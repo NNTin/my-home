@@ -44,7 +44,9 @@ below it.
 | below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types) and `chart`; `test-postgres`, `docker` and mutation skipped, browser checks pass as skipped |
 | `merge_group` (merge queue)    | the four required jobs in full on exactly what lands; no preview                                                                                                                           |
 
-The job `changes` writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
+The top is judged documentation only (`docs/deployment.md`) over the whole stack against `main`, not its own
+layer: a top that only changes docs still runs everything when a layer below changes code. The job `changes`
+writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
 request's light run is no proof of its own: read the top pull request's run before saying a stack is green.
 
 GitHub re-runs a pull request's CI only on its own events. When the top pull request leaves the stack (closed,

@@ -62,21 +62,23 @@ jobs:
         id: docs
         if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          TOP: ${{ github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
+          BASE: ${{ github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size && github.event.pull_request.stack.base.sha || github.event.pull_request.base.sha }}
         run: |
           set -uo pipefail
           judge="$RUNNER_TEMP/docs-only.mts"
           if git show "$BASE:.claude/skills/my-home-environments/src/client/docs-only.ts" > "$judge" 2>/dev/null; then
-            judged() { node "$judge" "$BASE" "$HEAD"; }
+            judged() { node "$judge" --event "$GITHUB_EVENT_PATH"; }
           else
             git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$RUNNER_TEMP/docs-only.sh" || : > "$RUNNER_TEMP/docs-only.sh"
-            judged() { bash "$RUNNER_TEMP/docs-only.sh" "$BASE" "$HEAD"; }
+            judged() { bash "$RUNNER_TEMP/docs-only.sh" --event "$GITHUB_EVENT_PATH"; }
           fi
+          what='this pull request changes'
+          [ "$TOP" = true ] && what='this stack changes'
           if verdict=$(judged) && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
             { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
-            { echo '### browser checks skipped: this pull request changes documentation only'; echo
+            { echo "### browser checks skipped: $what documentation only"; echo
               sed '$d; s/^/- /' <<<"$verdict"; } >> "$GITHUB_STEP_SUMMARY"
           fi
           tail -n1 <<<"$verdict"

@@ -351,7 +351,8 @@ check is retried on its own and none is quarantined: a re-run is a step of a dia
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
 - A pull request from a fork is not deployed and so not checked.
-- **Documentation only:** a pull request whose every changed file (all its commits, against its base) is on the
+- **Documentation only:** a pull request whose every changed file (all its commits, against its base; for the top
+  of a stack, every pull request of the stack, against `main`, as its merge brings them all) is on the
   allow-list of `docs-only.sh` (`docs/**`, `*.md` at the root, the skills' `.md` outside their `scripts/` and
   `tests/`, `packages/sakuga-vfx/AGENTS.md`) is not published or deployed, and has no staging checks: staging
   keeps the commit it has. `check`, `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
