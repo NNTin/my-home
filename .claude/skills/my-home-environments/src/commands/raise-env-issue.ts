@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
-import { type GhRunner, ghJson, ghRun } from '../client/gh';
+import { type GhRunner, ghJson, ghRun, parseOutput } from '../client/gh';
 import { checkEnvironment, type Report } from '../env-status/check';
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
@@ -51,6 +51,13 @@ async function must(gh: GhRunner, args: readonly string[], input?: string): Prom
   const result = await gh(args, input);
   if (!result.ok) throw new CheckError(result.message);
   return result.stdout;
+}
+
+const LabelNames = z.array(z.object({ name: z.string() }));
+
+function labelsFound(stdout: string): z.infer<typeof LabelNames> {
+  const searchFoundNone = stdout.trim() === '';
+  return searchFoundNone ? [] : parseOutput('gh label list', stdout, LabelNames);
 }
 
 export function raiseEnvIssue(deps: () => RaiseDeps = processRaiseDeps): Command {
@@ -154,13 +161,9 @@ export function raiseEnvIssue(deps: () => RaiseDeps = processRaiseDeps): Command
       }
 
       const title = `${titlePrefix(site.env)} ${redact(summaryArg)}`;
-      const labels = await ghJson(
-        gh,
-        ['label', 'list', '-R', repo, '--search', LABEL, '--json', 'name'],
-        z.array(z.object({ name: z.string() })),
-      );
-      if (!labels.ok) throw new CheckError(labels.message);
-      const hasLabel = labels.value.some((label) => label.name === LABEL);
+      const hasLabel = labelsFound(
+        await must(gh, ['label', 'list', '-R', repo, '--search', LABEL, '--json', 'name']),
+      ).some((label) => label.name === LABEL);
       if (dryRun) {
         if (!hasLabel) io.out(`dry run: would create label '${LABEL}'\n`);
         io.out(`dry run: would create issue '${title}' with label '${LABEL}':\n\n${body}\n`);
