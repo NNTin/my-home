@@ -262,7 +262,7 @@ jobs:
         run: tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$PREVIEW_RELEASE"
 
   perf:
-    name: staging-checks (perf)
+    name: staging-checks (perf ${{ matrix.shard }})
     needs: preview-ready
     if: >-
       !cancelled() && inputs.publish-result == 'success'
@@ -270,6 +270,11 @@ jobs:
       || (inputs.target == 'staging' && inputs.deploy-result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [1/2, 2/2]
     env:
       REVISION: ${{ inputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
@@ -284,8 +289,8 @@ jobs:
         env:
           NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-          NAME: perf
-          SHARD: ''
+          NAME: perf ${{ matrix.shard }}
+          SHARD: ${{ matrix.shard }}
         run: |
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
@@ -306,7 +311,7 @@ jobs:
         uses: ./.github/actions/staging-check
         with:
           check: perf
-          shard: ''
+          shard: ${{ matrix.shard }}
           bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
           staging-release: ${{ inputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || inputs.staging-release }}
       - name: What the check printed before it was cancelled

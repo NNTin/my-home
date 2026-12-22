@@ -42,32 +42,76 @@ jobs:
           echo "### The night checks staging at \`$commit\` (release $release)" >> "$GITHUB_STEP_SUMMARY"
 
   perf:
+    name: perf ${{ matrix.shard }}
     needs: staging
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [1/2, 2/2]
     env:
       REVISION: ${{ needs.staging.outputs.commit }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
       CHECK_ENV: staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: perf on staging, alone
+      - name: perf ${{ matrix.shard }} on staging, alone
         uses: ./.github/actions/staging-check
         with:
           check: perf
+          shard: ${{ matrix.shard }}
           bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
           staging-release: ${{ needs.staging.outputs.release }}
-      - name: The timed budgets, against the last green nights
+      - name: Keep this shard's log for the timed budgets
         if: always() && hashFiles('staging-checks/perf.log') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: perf-log-${{ strategy.job-index }}
+          path: staging-checks/perf.log
+          retention-days: 1
+
+  perf-timed:
+    needs: [staging, perf]
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REVISION: ${{ needs.staging.outputs.commit }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            .claude/skills
+            .github/actions
+            packages/shared
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - name: The perf shards' logs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: perf-log-*
+          path: perf-logs
+      - name: The timed budgets, against the last green nights
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          logs=()
+          for log in perf-logs/*/perf.log; do [ -f "$log" ] && logs+=(--log "$log"); done
+          if [ "${#logs[@]}" -ne 4 ]; then
+            echo "::error::perf left $(( ${#logs[@]} / 2 )) of its 2 shards' logs: the timed budgets need both"
+            exit 1
+          fi
           mkdir -p history
           for run in $(gh run list --workflow nightly.yml --branch main --status success --limit 14 --json databaseId --jq '.[].databaseId'); do
             gh run download "$run" --name nightly-timed --dir "history/$run" || echo "night $run left no timed record"
           done
-          "$SCRIPTS/nightly-timed.sh" --log staging-checks/perf.log --history history --record nightly-timed.json --commit "$REVISION"
+          "$SCRIPTS/nightly-timed.sh" "${logs[@]}" --history history --record nightly-timed.json --commit "$REVISION"
       - name: Keep this night's timed values for the nights after
         if: always() && hashFiles('nightly-timed.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

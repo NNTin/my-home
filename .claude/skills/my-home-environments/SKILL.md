@@ -93,8 +93,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
-- `$S/perf-smoke.sh staging`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
-- `$S/nightly-timed.sh --log perf.log --history nights/`: a night's timed values against `nightly-budgets.json`
+- `$S/perf-smoke.sh staging [--shard I/N]`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
+- `$S/nightly-timed.sh --log perf-1.log --log perf-2.log --history nights/`: a night's timed values against `nightly-budgets.json`
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -268,11 +268,12 @@ With `S=.claude/skills/my-home-environments/scripts`:
   pictures.
 - `nightly-timed.sh --log FILE... [--history DIR] [--record FILE]`: the nightly's judge of the timed lines a
   check printed. An absolute budget of `scripts/nightly-budgets.json` holds a time to its milliseconds. A relative
-  one divides a time bound to the GPU by the reference scene of the same run, and compares it with the median of
+  one divides a time bound to the GPU by the reference scene of the same log (each perf shard times its own), and compares it with the median of
   the green nights in DIR, recording only until there are enough of them. `--record` writes the night's values.
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
-  first home in the fast tier at a fixed time, alone in one browser: CI runs it before the other checks start.
+  first home in the fast tier at a fixed time, alone in one browser: CI runs its two shards (the desktop, then
+  the phone, each with the reference scene, 8 min per device) one after the other before the other checks start.
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
   linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
