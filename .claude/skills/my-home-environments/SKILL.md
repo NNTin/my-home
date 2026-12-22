@@ -308,7 +308,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed
   export of staging changed between the shoots. Appends a Markdown result (with the shard's parts and the time
   of each part) to `GITHUB_STEP_SUMMARY` when set. `staging-checks-result.sh` is the last job's: every shard passed,
-  or why nothing was checked. `docs-only.sh <base> <head>` (or `--event <path>`, CI's pull request event, which
+  or why nothing was checked; when one did not pass, its summary and the end of its log name each such shard with
+  its FAIL lines, read from the shard's job log. `failed-checks.sh` prints the same at the end of the `preview` job. `docs-only.sh <base> <head>` (or `--event <path>`, CI's pull request event, which
   judges the top of a stack, or a stackless one based on another branch, against `main`; or `--files`, the paths on stdin): whether a pull request
   changes documentation only, so CI skips its deploy and browser checks (`docs/deployment.md`).
 - `raise-env-issue.sh [--dry-run] [--force] <env> <summary> [details-file]`: refuses (exit 3) unless
@@ -337,7 +338,7 @@ The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands
 `photo-requests.sh`, `photos-copy.sh`, `uses.sh`, `seed.sh`, `staging-checks.sh`, `visual-diff.sh`, `screenshot.sh`
 the smokes' launchers (`walk`, `camera`, `compass`, `light`, `mobile`, `catalog`, `mcp-app`, and
 `mcp-app-host.sh`; a smoke or `screenshot.sh` exits with its browser program's code), `mcp.sh`, and CI's
-`chart-release.sh`, `wait-for-release.sh`, `visual-diff-shards.sh` and `staging-checks-result.sh`.
+`chart-release.sh`, `wait-for-release.sh`, `visual-diff-shards.sh`, `staging-checks-result.sh` and `failed-checks.sh`.
 `docs-only.sh` is one file without a dependency (`src/client/docs-only.ts`, run by Node alone), because CI runs the
 base's copy before anything is installed; it keeps its own contract: 0 documentation only, 1 anything else. Each smoke declares the
 environments it runs on in `src/smokes/table.ts`: `catalog-smoke.sh` takes staging and the preview only. Wrong arguments, and a write refused for want of

@@ -40,6 +40,8 @@ describe('the size rules in the configuration', () => {
       'packages/shared/src/catalog/effective.ts',
       'tools/check-bundle.mjs',
       '.claude/skills/my-home-environments/scripts/mobile-smoke.mjs',
+      'apps/api/mutation/api-write.vitest.mts',
+      'tools/ci/example.cts',
     ]) {
       const rules = SIZE_RULES.filter((rule) => !WEB_ONLY.includes(rule));
       assert.deepEqual(

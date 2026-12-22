@@ -326,7 +326,9 @@ check is retried on its own and none is quarantined: a re-run is a step of a dia
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same
   runner. Each shard reads the commit before and after it (and `visual-diff`'s the seed export), on its own.
 - **One result:** the job `staging-checks-result` needs every shard and fails if one failed, was cancelled or
-  was skipped though staging was deployed; its summary lists every shard with its conclusion. It says "not run"
+  was skipped though staging was deployed; its summary lists every shard with its conclusion. When one did not pass,
+  the summary and the last lines of the log of `staging-checks-result` and of `preview` name each such shard and its
+  FAIL lines, read from that shard's job log (`failed-checks.sh`); tokens and encoded data are cut out. It says "not run"
   for a push to `main` or a fork's pull request and "skipped" for Dependabot's, never "passed"; without the secret
   it fails (below).
 - **Results:** the run's summary page has a section per check (the smoke's failed checks, or the comparison

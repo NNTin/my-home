@@ -242,7 +242,13 @@ describe('visual-diff-shards.sh (visual-diff-shards.test.sh)', () => {
 });
 
 describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
-  const job = (name: string, conclusion: string | null) => ({ name, conclusion });
+  let ids = 0;
+  const job = (name: string, conclusion: string | null) => ({
+    id: ++ids,
+    name,
+    conclusion,
+    html_url: `https://github.com/o/r/actions/runs/42/job/${ids}`,
+  });
   const passedJobs = {
     jobs: [
       job('environment-checks / staging-checks (walk)', 'success'),

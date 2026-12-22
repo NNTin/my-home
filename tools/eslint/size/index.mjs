@@ -27,7 +27,7 @@ export const SIZE_RULES = [
 
 export const SIZE_BLOCKS = [
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
     plugins: { size },
     rules: {
       'size/max-lines': 'error',
