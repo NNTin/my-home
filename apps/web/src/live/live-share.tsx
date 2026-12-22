@@ -2,6 +2,7 @@ import type { LivePose } from '@my-home/shared/live';
 import { chunkLoaded } from '../published/states';
 import { useEffect, useState, type RefObject } from 'react';
 import { startSharing, type ShareState } from '../live-feed/publish';
+import { whileWalkSharing } from '../live-feed/sharing-ending';
 
 chunkLoaded('live-share');
 
@@ -36,7 +37,9 @@ export function WalkShare({
       read: () => livePoseOf(figureRef.current),
       onState: setState,
     });
+    const unregister = whileWalkSharing(stop);
     return () => {
+      unregister();
       stop();
       setState(undefined);
     };
