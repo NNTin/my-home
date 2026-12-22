@@ -75,6 +75,9 @@ export function shadowLights(scene: Object3D): Caster[] {
   return found;
 }
 
+export const drawnByWarmUp = (light: Caster): light is PointLight =>
+  (light as PointLight).isPointLight === true && light.shadow.map === null;
+
 export function sceneTextures(scene: Object3D): Texture[] {
   const found = new Set<Texture>();
   scene.traverseVisible((object) => {
@@ -109,7 +112,7 @@ export async function warmUp(
     steps.done();
   }
   scene.updateMatrixWorld();
-  for (const light of shadowLights(scene).filter((l) => l.shadow.map === null)) {
+  for (const light of shadowLights(scene).filter(drawnByWarmUp)) {
     await steps.next();
     if (steps.ended()) return;
     light.shadow.needsUpdate = true;

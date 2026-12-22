@@ -14,6 +14,7 @@ import { createScope } from '../scope/scope';
 import { manualClock } from '../test/manualClock';
 import {
   compileSteps,
+  drawnByWarmUp,
   paced,
   PARALLEL_COMPILE,
   sceneTextures,
@@ -103,30 +104,41 @@ describe('the warm-up after a compile', () => {
     expect(log).toEqual(['link 0 in step 1', 'done 1']);
   });
 
-  it('draws each shadow-casting light alone, after the links and before the uploads', async () => {
+  it('draws each shadow-casting lamp alone, after the links and before the uploads', async () => {
     const { renderer, steps, log } = rig({ parallel: false, programs: 1 });
     const scene = sceneWith(named('oak'));
-    const sun = Object.assign(new DirectionalLight(), { name: 'sun', castShadow: true });
     const lamp = Object.assign(new PointLight(), { name: 'lamp', castShadow: true });
+    const second = Object.assign(new PointLight(), { name: 'second', castShadow: true });
     const unlit = Object.assign(new PointLight(), { name: 'unlit', castShadow: false });
     const hidden = Object.assign(new PointLight(), {
       name: 'hidden',
       castShadow: true,
       visible: false,
     });
-    scene.add(sun, lamp, unlit, hidden);
+    scene.add(lamp, second, unlit, hidden);
     await warmUp(renderer, scene, camera, steps, warmedState());
     expect(log).toEqual([
       'link 0 in step 1',
       'done 1',
-      'shadow of sun in step 2',
+      'shadow of lamp in step 2',
       'done 2',
-      'shadow of lamp in step 3',
+      'shadow of second in step 3',
       'done 3',
       'upload oak in step 4',
       'done 4',
     ]);
-    expect([sun, lamp].map((light) => light.shadow.needsUpdate)).toEqual([true, true]);
+    expect([lamp, second].map((light) => light.shadow.needsUpdate)).toEqual([true, true]);
+  });
+
+  it("never draws the sun's shadow map: the frame draws it after fitting its camera", async () => {
+    const { renderer, steps, log } = rig({ parallel: true, programs: 0 });
+    const scene = new Scene();
+    const sun = Object.assign(new DirectionalLight(), { name: 'sun', castShadow: true });
+    const lamp = Object.assign(new PointLight(), { name: 'lamp', castShadow: true });
+    scene.add(sun, sun.target, lamp);
+    await warmUp(renderer, scene, camera, steps, warmedState());
+    expect(log).toEqual(['shadow of lamp in step 1', 'done 1']);
+    expect(drawnByWarmUp(sun)).toBe(false);
   });
 
   it('on a later compile, warms only the new: programs, never-drawn shadows and changed textures', async () => {
