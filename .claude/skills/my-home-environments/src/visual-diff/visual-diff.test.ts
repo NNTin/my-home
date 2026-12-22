@@ -14,6 +14,7 @@ import { spawnToFile } from '../client/tool';
 import { SCRIPTS } from '../commands/screenshot';
 import { visualDiff, type VisualDiffDeps } from '../commands/visual-diff';
 import { EXIT, execute } from '../exit';
+import { Baseline } from './baseline';
 import { fakeSite } from '../fixtures';
 import { captureIo } from '../testing';
 import {
@@ -213,7 +214,7 @@ describe('visual-diff.sh baseline', () => {
     shoot(one, 'chromium 1', { phone: sha('b'), 'orbit-180-beautiful': sha('c') });
     const { code, io } = await run(w.deps, ['baseline', '--out', file, one]);
     expect(code).toBe(EXIT.ok);
-    const written = JSON.parse(readFileSync(file, 'utf8'));
+    const written = Baseline.parse(JSON.parse(readFileSync(file, 'utf8')));
     expect(Object.keys(written.views)).toEqual([...VIEWS]);
     expect(written.views.phone).toBe(sha('b'));
     expect(written.views.default).toBe(sha('a'));
@@ -232,7 +233,7 @@ describe('visual-diff.sh baseline', () => {
     const rest = path.join(w.scripts, 'rest');
     shoot(rest, 'chromium 2', { ...every('d'), phone: sha('b') });
     expect((await run(w.deps, ['baseline', '--out', file, part, rest])).code).toBe(EXIT.ok);
-    expect(JSON.parse(readFileSync(file, 'utf8')).browser).toBe('chromium 2');
+    expect(Baseline.parse(JSON.parse(readFileSync(file, 'utf8'))).browser).toBe('chromium 2');
   });
 });
 
