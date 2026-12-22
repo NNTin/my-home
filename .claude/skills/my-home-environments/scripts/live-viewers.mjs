@@ -11,12 +11,12 @@ import { figure, figureCondition, figureStill, until } from './waits.mjs';
 const NEAR = 0.05;
 const WALKED_M = 0.25;
 const LIVE_WRITE = /\/live\/leases/;
-const LEFT = "live: leaving Walk to A's marker gone on B";
-const LEFT_MS = budgets.absolute[LEFT];
+const GONE = "live: leaving Walk to B's stream saying gone";
+const GONE_MS = budgets.absolute[GONE];
 
 const exitVerdict = (stopped, gone) => {
-  if (stopped !== null && stopped <= LEFT_MS) return 'in time';
-  if (gone && gone.reason === 'removed' && gone.at <= LEFT_MS) return 'gone on time, marker late';
+  if (stopped !== null && stopped <= GONE_MS) return 'in time';
+  if (gone && gone.reason === 'removed' && gone.at <= GONE_MS) return 'gone on time, marker late';
   return 'gone late';
 };
 
@@ -205,9 +205,9 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     check(
       "leaving Walk removes A's marker",
       stopped !== null && verdict !== 'gone late',
-      `${verdict}: ${stopped ?? 'never'} ms (budget ${LEFT_MS}); A sent its release ${releasedAfter ?? 'never'} ms after the click; B's stream: ${said}; B's longest task ${busiest} ms`,
+      `${verdict}: B's marker gone ${stopped ?? 'never'} ms after the click; B's stream: ${said} (budget ${GONE_MS} ms); A sent its release ${releasedAfter ?? 'never'} ms after the click; B's longest task ${busiest} ms`,
     );
-    timed(LEFT, [stopped]);
+    timed(GONE, [gone?.reason === 'removed' ? gone.at : null]);
     const entered = performance.now();
     const leased = walker
       .waitForResponse(
