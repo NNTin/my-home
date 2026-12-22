@@ -8,12 +8,12 @@ import { decide, existingIssue, issueBody } from './decide';
 
 const WRITES = ['issue create', 'issue comment', 'label create'];
 
-function world(state: 'BROKEN' | 'OK' | 'crash', issues: unknown[] = []) {
+function world(state: 'BROKEN' | 'OK' | 'crash', issues: unknown[], labels: unknown) {
   const github = fakeGh((args) => {
     const key = `${args[0]} ${args[1]}`;
     if (key === 'auth status') return '';
     if (key === 'issue list') return issues;
-    if (key === 'label list') return [];
+    if (key === 'label list') return labels;
     if (WRITES.includes(key)) return 'https://github.com/NNTin/my-home/issues/1\n';
     return new Error(`unexpected gh ${args.join(' ')}`);
   });
@@ -24,8 +24,13 @@ function world(state: 'BROKEN' | 'OK' | 'crash', issues: unknown[] = []) {
   return { github, check };
 }
 
-async function raise(state: 'BROKEN' | 'OK' | 'crash', args: string[], issues: unknown[] = []) {
-  const { github, check } = world(state, issues);
+async function raise(
+  state: 'BROKEN' | 'OK' | 'crash',
+  args: string[],
+  issues: unknown[] = [],
+  labels: unknown = [],
+) {
+  const { github, check } = world(state, issues, labels);
   const deps: RaiseDeps = {
     gh: github.gh,
     repo: 'NNTin/my-home',
@@ -117,6 +122,37 @@ describe('raise-env-issue.sh (raise-env-issue.test.sh)', () => {
     const { code, writes } = await raise('BROKEN', ['staging', 'test']);
     expect(code).toBe(EXIT.ok);
     expect(writes.map((call) => `${call[0]} ${call[1]}`)).toEqual(['label create', 'issue create']);
+  });
+
+  it('a missing label (gh prints nothing) is created before the issue', async () => {
+    const { code, io, writes } = await raise('BROKEN', ['staging', 'test'], [], '');
+    expect(code).toBe(EXIT.ok);
+    expect(io.errors()).toBe('');
+    expect(writes.map((call) => `${call[0]} ${call[1]}`)).toEqual(['label create', 'issue create']);
+  });
+
+  it('--dry-run names a missing label (gh prints nothing) it would create', async () => {
+    const { code, io, writes } = await raise('BROKEN', ['--dry-run', 'staging', 'test'], [], '\n');
+    expect(code).toBe(EXIT.ok);
+    expect(io.output()).toContain("dry run: would create label 'environment'");
+    expect(writes).toEqual([]);
+  });
+
+  it('an existing label is not created again', async () => {
+    const { code, writes } = await raise(
+      'BROKEN',
+      ['staging', 'test'],
+      [],
+      [{ name: 'environment' }],
+    );
+    expect(code).toBe(EXIT.ok);
+    expect(writes.map((call) => `${call[0]} ${call[1]}`)).toEqual(['issue create']);
+  });
+
+  it('a label list that is not JSON is exit 1', async () => {
+    const { code, writes } = await raise('BROKEN', ['staging', 'test'], [], 'nope');
+    expect(code).toBe(EXIT.error);
+    expect(writes).toEqual([]);
   });
 
   it('not broken: refuses with exit 3', async () => {

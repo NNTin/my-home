@@ -253,6 +253,8 @@ describe('the kinds of file', () => {
       [
         'a.ts',
         'a.tsx',
+        'a.mts',
+        'a.cts',
         'a.js',
         'a.mjs',
         'a.cjs',
@@ -268,6 +270,8 @@ describe('the kinds of file', () => {
         'Dockerfile.dev',
       ].map(kindOf),
       [
+        'script',
+        'script',
         'script',
         'script',
         'script',
