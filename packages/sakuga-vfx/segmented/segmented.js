@@ -122,18 +122,21 @@ let quiet = false, calm = reduce.matches; reduce.addEventListener?.('change', (e
 // The front layer is one fixed canvas over the whole page. A component can also have a back layer: a canvas inside it, behind the control.
 // Effects are placed in page coordinates, so they scroll with their control.
 let g = null, dpr = 1;
+// The effects are drawn on the CPU. A GPU 2D canvas is rate-limited: each frame waits for the GPU to finish an
+// earlier one, so while a page's 3D view keeps the GPU busy, the effects held the main thread for seconds.
+const CPU = { willReadFrequently: true };
 const front = { c: null, g: null, live: [], dirty: false }, layers = [front];
 function ensureFront() {
   if (front.c || !document.body) return;
   front.c = Object.assign(document.createElement('canvas'), { className: 'sakuga-fx' }); front.c.setAttribute('aria-hidden', 'true');
-  document.body.append(front.c); front.g = front.c.getContext('2d'); size();
+  document.body.append(front.c); front.g = front.c.getContext('2d', CPU); size();
 }
 function size() { dpr = Math.min(2.5, devicePixelRatio || 1); if (front.c) { front.c.width = innerWidth * dpr; front.c.height = innerHeight * dpr; } redraw(); }
 addEventListener('resize', size);
 // a resize or scroll: draw what is left once more, even asleep
 function redraw() { if (front.live.length) { front.dirty = true; start(); } }
 addEventListener('scroll', redraw, { capture: true, passive: true });
-function backLayer(canvas) { const L = { c: canvas, g: canvas.getContext('2d'), live: [], dirty: false }; layers.push(L); return L; }
+function backLayer(canvas) { const L = { c: canvas, g: canvas.getContext('2d', CPU), live: [], dirty: false }; layers.push(L); return L; }
 const add = (life, draw, L) => { const p = { t: 0, life, draw, o: origin }; if (!calm) { L = L || front; if (L === front) ensureFront(); L.live.push(p); start(); } return p; };
 // effects scale with the element that fires them: --sk-fx-scale (C2)
 let cur = null, curBox = null, origin = null, resetting = false;
@@ -303,10 +306,10 @@ function bake(name, fc, oc, dots) {
   const key = name + fc + oc + dots; let c = baked.get(key); if (c) return c;
   const s = word(name), pad = 24, e = s.w * 0.035;
   c = document.createElement('canvas'); c.width = s.w + pad * 2; c.height = s.h + pad * 2;
-  const x = c.getContext('2d'); x.translate(pad, pad); x.lineJoin = 'round';
+  const x = c.getContext('2d', CPU); x.translate(pad, pad); x.lineJoin = 'round';
   x.strokeStyle = x.fillStyle = oc; x.lineWidth = e * 2; x.stroke(s.p); x.fill(s.p);
   if (dots) {   // screentone letters: dots in the outline colour on white
-    const t = document.createElement('canvas'); t.width = 22; t.height = 44; const y = t.getContext('2d'); y.fillStyle = '#fff'; y.fillRect(0, 0, 22, 44); y.fillStyle = oc; y.beginPath();
+    const t = document.createElement('canvas'); t.width = 22; t.height = 44; const y = t.getContext('2d', CPU); y.fillStyle = '#fff'; y.fillRect(0, 0, 22, 44); y.fillStyle = oc; y.beginPath();
     for (const [px, py] of [[0, 0], [22, 0], [0, 44], [22, 44], [11, 22]]) { y.moveTo(px + 5.2, py); y.arc(px, py, 5.2, 0, TAU); } y.fill(); x.fillStyle = x.createPattern(t, 'repeat');
   } else x.fillStyle = fc;
   x.fill(s.p); baked.set(key, c); return c;

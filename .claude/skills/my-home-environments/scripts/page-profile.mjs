@@ -85,32 +85,106 @@ export async function explainStuck(page, stop, { where, answerMs, sourceOf, log,
 }
 
 const MAIN = 'CrRendererMain';
+const GPU_MAIN = 'CrGpuMain';
+const BEFORE = 6;
+const TIMELINE = new Set([
+  'FunctionCall',
+  'TimerFire',
+  'FireAnimationFrame',
+  'FireIdleCallback',
+  'EventDispatch',
+  'RunMicrotasks',
+  'EvaluateScript',
+  'v8.callFunction',
+  'UpdateLayoutTree',
+  'Layout',
+  'Paint',
+  'PrePaint',
+  'Layerize',
+  'UpdateLayer',
+  'Commit',
+  'BeginMainThreadFrame',
+  'ImageDecodeTask',
+  'Decode Image',
+]);
 
-export function longestTaskParts(traceEvents, top = 10) {
-  const mains = new Set(
+function threadsNamed(traceEvents, name) {
+  return new Set(
     traceEvents
-      .filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === MAIN)
+      .filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === name)
       .map((e) => `${e.pid}:${e.tid}`),
   );
-  const spans = traceEvents.filter(
-    (e) => e.ph === 'X' && e.dur > 0 && mains.has(`${e.pid}:${e.tid}`),
-  );
+}
+
+export function spansOf(traceEvents) {
+  const spans = traceEvents.filter((e) => e.ph === 'X' && e.dur > 0);
+  const open = new Map();
+  for (const e of [...traceEvents].sort((a, b) => a.ts - b.ts)) {
+    const thread = `${e.pid}:${e.tid}`;
+    if (e.ph === 'B') open.set(thread, [...(open.get(thread) ?? []), e]);
+    if (e.ph !== 'E') continue;
+    const stack = open.get(thread) ?? [];
+    const begin = stack.pop();
+    if (begin && e.ts > begin.ts)
+      spans.push({ ...begin, ph: 'X', dur: e.ts - begin.ts, args: { ...begin.args, ...e.args } });
+  }
+  return spans;
+}
+
+const fileOf = (url) => (url ?? '').split('?')[0].split('/').pop();
+
+export function detailOf(event) {
+  const data = event.args?.data ?? event.args?.beginData ?? {};
+  const bits = [];
+  if (data.functionName) bits.push(data.functionName);
+  if (data.url) bits.push(`${fileOf(data.url)}:${(data.lineNumber ?? 0) + 1}`);
+  if (data.type) bits.push(data.type);
+  if (data.timerId !== undefined) bits.push(`timer ${data.timerId}`);
+  if (data.id !== undefined && event.name === 'FireAnimationFrame') bits.push(`frame ${data.id}`);
+  return bits.length ? `${event.name} (${bits.join(' ')})` : event.name;
+}
+
+export function longestTaskParts(traceEvents, top = 10) {
+  const mains = threadsNamed(traceEvents, MAIN);
+  const all = spansOf(traceEvents);
+  const spans = all.filter((e) => mains.has(`${e.pid}:${e.tid}`));
   const task = spans.reduce((most, e) => (e.dur > (most?.dur ?? 0) ? e : most), undefined);
   if (!task) return [];
+  const end = task.ts + task.dur;
+  const sameThread = (e) => e.pid === task.pid && e.tid === task.tid && e !== task;
   const totals = new Map();
   for (const e of spans) {
-    const inside = e.pid === task.pid && e.tid === task.tid && e !== task;
-    if (!inside || e.ts < task.ts || e.ts + e.dur > task.ts + task.dur) continue;
-    totals.set(e.name, (totals.get(e.name) ?? 0) + e.dur / 1000);
+    if (!sameThread(e) || e.ts < task.ts || e.ts + e.dur > end) continue;
+    const name = TIMELINE.has(e.name) ? detailOf(e) : e.name;
+    totals.set(name, (totals.get(name) ?? 0) + e.dur / 1000);
   }
   const parts = [...totals].sort((a, b) => b[1] - a[1]).slice(0, top);
+  const ms = (us) => Math.round(us / 1000);
+  const before = spans
+    .filter((e) => sameThread(e) && TIMELINE.has(e.name) && e.ts < task.ts && e.ts + e.dur <= end)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, BEFORE)
+    .map((e) => `  before: ${detailOf(e)} ${ms(e.dur)} ms, ${ms(task.ts - e.ts)} ms earlier`);
+  const gpus = threadsNamed(traceEvents, GPU_MAIN);
+  const busy = new Map();
+  for (const e of all) {
+    if (!gpus.has(`${e.pid}:${e.tid}`)) continue;
+    const overlap = Math.min(end, e.ts + e.dur) - Math.max(task.ts, e.ts);
+    if (overlap > 0) busy.set(e.name, (busy.get(e.name) ?? 0) + overlap / 1000);
+  }
+  const gpu = [...busy]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, top)
+    .map(([name, total]) => `  gpu: ${Math.round(total)} ms ${name}`);
   return [
-    `${task.name} ${Math.round(task.dur / 1000)} ms`,
-    ...parts.map(([name, ms]) => `  ${Math.round(ms)} ms ${name}`),
+    `${detailOf(task)} ${ms(task.dur)} ms`,
+    ...parts.map(([name, total]) => `  ${Math.round(total)} ms ${name}`),
+    ...before,
+    ...gpu,
   ];
 }
 
-const TRACED = ['toplevel', 'devtools.timeline', 'gpu', 'cc'];
+const TRACED = ['toplevel', 'devtools.timeline', 'gpu', 'cc', 'blink'];
 
 async function traced(page) {
   const browser = page.context().browser();

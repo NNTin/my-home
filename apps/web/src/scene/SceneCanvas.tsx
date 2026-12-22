@@ -3,7 +3,7 @@ import { Canvas, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
-import { orbitControls } from '../controls/orbit';
+import { orbitControls, useTimedDamping } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
@@ -211,6 +211,7 @@ export function SceneOrbit({
   onOrbit?: (() => void) | undefined;
 }) {
   const held = useRef(false);
+  useTimedDamping();
   return (
     <OrbitControls
       makeDefault
