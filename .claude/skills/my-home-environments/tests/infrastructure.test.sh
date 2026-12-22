@@ -122,7 +122,7 @@ JS
 fail=0
 for script in "$scripts"/*.mjs; do
   guards=$(grep -c "host !== host) return route.continue();" "$script" || true)
-  filters=$(grep -cE "if \(answeredInfrastructure\(route, host(, \{ live: true \})?\)\) return;" "$script" || true)
+  filters=$(grep -cE "if \(answeredInfrastructure\(route, host(, \{ live(: true)? \})?\)\) return;" "$script" || true)
   if [[ $guards -ne $filters ]]; then
     echo "FAIL  ${script##*/}: $guards request guards, $filters with the infrastructure filter"
     fail=1
