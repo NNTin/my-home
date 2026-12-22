@@ -2,7 +2,7 @@ import { PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { describe, expect, it } from 'vitest';
 import { pointerEvent } from '../test/screen';
-import { DAMPING_AT_60_FPS, dampingFor } from './orbit';
+import { DAMPING_AT_60_FPS, dampingFor, FrameDamping } from './orbit';
 
 function swiped() {
   const camera = new PerspectiveCamera();
@@ -26,14 +26,21 @@ function swiped() {
   return { camera, controls };
 }
 
-function coast(frameS: number) {
+function coast(frameS: number, firstS = frameS) {
   const { camera, controls } = swiped();
+  const damping = new FrameDamping();
+  controls.addEventListener('change', () => damping.changed());
+  const factors: number[] = [];
   let frames = 0;
+  let moved: boolean;
   do {
-    controls.dampingFactor = dampingFor(frameS);
+    controls.dampingFactor = damping.before(frames === 0 ? firstS : frameS);
+    factors.push(controls.dampingFactor);
+    moved = controls.update();
+    damping.after();
     frames++;
-  } while (controls.update() && frames < 10_000);
-  return { seconds: frames * frameS, frames, at: camera.position.clone() };
+  } while (moved && frames < 10_000);
+  return { seconds: frames * frameS, frames, factors, at: camera.position.clone() };
 }
 
 describe('the damping of the orbit', () => {
@@ -52,5 +59,32 @@ describe('the damping of the orbit', () => {
     expect(slow.frames).toBeLessThan(15);
     expect(slow.seconds).toBeLessThan(smooth.seconds * 3);
     expect(slow.at.distanceTo(smooth.at)).toBeLessThan(0.05);
+  });
+
+  it('counts no idle gap as a frame: a swipe after a still view glides at 60 frames a second', () => {
+    const afterIdle = coast(1 / 60, 5);
+    expect(afterIdle.factors[0]).toBeCloseTo(DAMPING_AT_60_FPS, 10);
+    expect(afterIdle.frames).toBeGreaterThan(100);
+    expect(afterIdle.frames).toBe(coast(1 / 60).frames);
+  });
+
+  it('takes a slow device’s frame time from frames that follow each other, not from the gap before them', () => {
+    const slow = coast(0.44, 5);
+    expect(slow.factors[0]).toBeCloseTo(DAMPING_AT_60_FPS, 10);
+    expect(slow.factors[2]).toBeCloseTo(dampingFor(0.44), 10);
+    expect(slow.frames).toBeLessThan(20);
+  });
+
+  it('after the view has come to rest, the next frame uses the last frame time it measured', () => {
+    const damping = new FrameDamping();
+    damping.before(1 / 60);
+    damping.changed();
+    damping.after();
+    damping.before(0.2);
+    damping.changed();
+    damping.after();
+    damping.before(0.2);
+    damping.after();
+    expect(damping.before(3)).toBeCloseTo(dampingFor(0.2), 10);
   });
 });
