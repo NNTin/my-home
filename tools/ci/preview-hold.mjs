@@ -10,9 +10,9 @@ returns as soon as the last one has finished, so the cluster and its tunnel are 
 are the jobs whose name starts with "staging-checks (", and only those that ran in this attempt: after "Re-run
 failed jobs" GitHub lists the jobs it did not run again too, as finished, with the times of the attempt before,
 so a job counts when it started after this attempt did or has not finished. The hold also waits for the job
-"preview-ready" of this attempt: the checks exist only once it has finished. The shards need "staging-checks
-(perf)" as well, and GitHub lists them only after it finished, whether it passed or failed: while it is the
-only check and finished, neither cancelled nor skipped, the hold waits for them.
+"preview-ready" of this attempt: the checks exist only once it has finished. The shards need the shards of
+"staging-checks (perf I/N)" as well, and GitHub lists them only after those finished, whether they passed or
+failed: while perf's shards are the only checks and finished, none cancelled nor skipped, the hold waits for them.
 Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_HOLD_SECONDS (1320: what
 a 30-minute job has left after it built the cluster) and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
@@ -28,7 +28,7 @@ suite that does not fit is made faster or split into shards, never given a longe
 /** @type {State} */
 export const UNKNOWN = { gateOpen: 1, gateRan: 1, all: 0, open: 0, bad: 0, shardsDue: false };
 
-export const PERF = 'staging-checks (perf)';
+export const PERF = 'staging-checks (perf ';
 
 /** @param {unknown} value */
 const isJob = (value) =>
@@ -60,7 +60,7 @@ export function stateOf(listing, since) {
       checks.length > 0 &&
       checks.every(
         (job) =>
-          job.name === PERF &&
+          job.name.startsWith(PERF) &&
           job.status === 'completed' &&
           job.conclusion !== 'cancelled' &&
           job.conclusion !== 'skipped',

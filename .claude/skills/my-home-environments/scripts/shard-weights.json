@@ -1,5 +1,9 @@
 {
   "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines.",
+  "perf": {
+    "phone": 217.9,
+    "desktop": 240.9
+  },
   "mobile": {
     "layout": 208.4,
     "frames-phone": 212.5,

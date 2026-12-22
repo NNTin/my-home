@@ -107,6 +107,7 @@ export const SMOKES: Record<SmokeName, Smoke> = {
     usage: usage.perfSmoke,
     program: 'perf-smoke.mjs',
     out: null,
+    shard: true,
   },
   'mcp-app-host': {
     ...base,

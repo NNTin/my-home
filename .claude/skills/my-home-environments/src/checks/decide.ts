@@ -16,7 +16,7 @@ export const CHECKS = [
 
 export type Check = (typeof CHECKS)[number];
 
-const SHARDED: readonly Check[] = ['light', 'mobile', 'catalog', 'visual-diff'];
+const SHARDED: readonly Check[] = ['light', 'mobile', 'catalog', 'visual-diff', 'perf'];
 
 export function checkOf(name: string | undefined): Check {
   if (!(CHECKS as readonly string[]).includes(name ?? '')) {
@@ -64,7 +64,7 @@ export function stepOf(
     case 'live':
       return { script: 'live-smoke.sh', args: [where], env: {} };
     case 'perf':
-      return { script: 'perf-smoke.sh', args: [where], env: {} };
+      return { script: 'perf-smoke.sh', args: [where, ...shardArgs], env: {} };
     case 'light':
       return { script: 'light-smoke.sh', args: [where, ...shardArgs], env: {} };
     case 'mobile':

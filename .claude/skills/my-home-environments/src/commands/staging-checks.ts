@@ -61,12 +61,13 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   live         live-smoke.sh (the live pose feed through the edge and the web's API proxy, then two walkers and
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
   perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
-               medians, reported only; CI runs it alone before the other checks start)
+               medians, reported only; CI runs its two shards, the desktop and the phone, one after the other and
+               alone, before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
                except orbit-180 and its beautiful twin (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
---shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
+--shard I/N runs one shard of light, mobile, catalog, visual-diff or perf (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
 CHECK_ENV=preview runs it on a pull request's own cluster (PREVIEW_HOST; docs/deployment.md § The preview of a
 pull request) instead of staging: the same checks, the same counting.

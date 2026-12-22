@@ -99,7 +99,8 @@ The [environment workflow](../.github/workflows/environment-checks.yml) queues t
 across PRs. A newer push cancels the previous run on that PR. Up to 14 shards run concurrently
 against the active preview. Collect commits before pushing to avoid rebuilding it unnecessarily.
 
-- **Measure first.** `perf` runs alone so the other browsers cannot distort its measurements. Exact
+- **Measure first.** `perf` runs alone, its desktop and phone shards one after the other, so the other
+  browsers cannot distort its measurements. Exact
   counts such as shader links, requests and samples per pixel gate the PR. Free runners use Chromium
   with SwiftShader, so elapsed times vary with CPU load. CI reports those measurements on PRs.
   Browser timeouts still catch stalled journeys.
@@ -108,7 +109,7 @@ against the active preview. Collect commits before pushing to avoid rebuilding i
   Visual diffs compare two captures of the same revision to detect inconsistent rendering.
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first. The hold must account for the gap
-  between `perf` finishing and GitHub listing the matrix jobs. Tearing down during that gap once
+  between `perf`'s shards finishing and GitHub listing the matrix jobs. Tearing down during that gap once
   left every shard waiting for a DNS record that had already been deleted.
 
 ## Why broad checks still earn their time

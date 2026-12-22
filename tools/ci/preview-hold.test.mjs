@@ -145,22 +145,28 @@ describe('preview-hold', () => {
     const done = gate('completed', 'success');
     /** @param {string} status @param {string | null} [conclusion] */
     const perf = (status, conclusion) =>
-      job('environment-checks / staging-checks (perf)', status, conclusion);
+      job('environment-checks / staging-checks (perf 2/2)', status, conclusion);
+    /** @param {string} status @param {string | null} [conclusion] */
+    const desktop = (status, conclusion) =>
+      job('environment-checks / staging-checks (perf 1/2)', status, conclusion);
+    const first = desktop('completed', 'success');
     const held = await hold([
-      listed(done, perf('in_progress')),
-      listed(done, perf('completed', 'success')),
-      listed(done, perf('completed', 'success')),
-      listed(done, perf('completed', 'success'), check(1, 'queued'), check(2, 'queued')),
+      listed(done, desktop('in_progress')),
+      listed(done, first),
+      listed(done, first, perf('in_progress')),
+      listed(done, first, perf('completed', 'success')),
+      listed(done, first, perf('completed', 'success'), check(1, 'queued'), check(2, 'queued')),
       listed(
         done,
+        first,
         perf('completed', 'success'),
         check(1, 'completed', 'success'),
         check(2, 'completed', 'success'),
       ),
     ]);
     assert.equal(held.code, 0, held.out);
-    assert.equal(held.polls, 5);
-    assert.match(held.out, /the 3 checks of this attempt have finished/);
+    assert.equal(held.polls, 6);
+    assert.match(held.out, /the 4 checks of this attempt have finished/);
 
     const failed = await hold([
       listed(done, perf('completed', 'failure')),
