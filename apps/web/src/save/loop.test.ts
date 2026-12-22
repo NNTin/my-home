@@ -151,6 +151,60 @@ describe('the save loop', () => {
     expect(loop.offline).toBe(false);
   });
 
+  it('starts idle, online and signed in, before anything is kicked', () => {
+    const { loop } = setup();
+    expect(loop).toMatchObject({ running: false, busy: false, offline: false, signedOut: false });
+  });
+
+  it('is online and settled again once a retried conflict refresh succeeds with nothing queued after it', async () => {
+    const { loop, queue, calls, events, changedThrows } = setup();
+    changedThrows.value = true;
+    queue.push('a');
+    loop.kick();
+    nth(calls, 0).fail(failed(409));
+    await loop.flush();
+    expect(loop.offline).toBe(true);
+    changedThrows.value = false;
+    events.length = 0;
+    await vi.advanceTimersByTimeAsync(300);
+    await loop.flush();
+    expect(events).toEqual(['begin', 'changed a conflict', 'settled', 'rested']);
+    expect(loop).toMatchObject({ running: false, busy: false, offline: false, signedOut: false });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('retries a conflict refresh with no optional callbacks', async () => {
+    const reloads: (() => void)[] = [
+      () => {
+        throw new TypeError('reload failed');
+      },
+      () => undefined,
+    ];
+    let nexts = 0;
+    let left = 1;
+    const loop = saveLoop({
+      retryMs: 300,
+      next: () =>
+        ++nexts && left-- > 0
+          ? {
+              run: () => Promise.reject(failed(409)),
+              changed: () => reloads.shift()?.(),
+              refused: () => undefined,
+            }
+          : undefined,
+      offline: () => undefined,
+      rested: () => undefined,
+    });
+    loop.kick();
+    await loop.flush();
+    expect(loop.offline).toBe(true);
+    await vi.advanceTimersByTimeAsync(300);
+    await loop.flush();
+    expect(reloads).toEqual([]);
+    expect(nexts).toBe(2);
+    expect(loop).toMatchObject({ running: false, offline: false });
+  });
+
   it('retries the conflict refresh before the next write when changed throws', async () => {
     const { loop, queue, calls, failures, changedThrows, nexts } = setup();
     changedThrows.value = true;

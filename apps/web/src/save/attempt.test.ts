@@ -26,5 +26,17 @@ describe('attempt', () => {
     });
     expect(() => savedOrThrow(outcome)).toThrow(SaveFailed);
     expect(() => savedOrThrow(outcome)).toThrow('failed: 404');
+    const thrown = (() => {
+      try {
+        return savedOrThrow(outcome);
+      } catch (err) {
+        return err;
+      }
+    })();
+    expect(thrown).toMatchObject({
+      name: 'SaveFailed',
+      failure: { kind: 'gone', message: 'failed: 404' },
+    });
+    expect(String(thrown)).toBe('SaveFailed: failed: 404');
   });
 });
