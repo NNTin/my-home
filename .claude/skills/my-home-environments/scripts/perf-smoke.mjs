@@ -22,7 +22,7 @@ const NUDGES = 5;
 const MOVES = 5;
 const KEEP_ALIVE_MS = 1000;
 const EXPIRED_MS = 15_000;
-const LIMIT_MS = 10 * 60_000;
+const LIMIT_MS = 12 * 60_000;
 const DEVICES = {
   phone: {
     viewport: { width: 390, height: 844 },

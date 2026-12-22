@@ -40,6 +40,8 @@ export interface PerfData extends FrameReport {
   tier: Tier;
   state: FrameState;
   frames: number;
+  compileRuns: number;
+  heldFrames: number;
   recentDrawCalls: number;
   recentFrames: number;
   medianFrameMs: number | undefined;
@@ -85,6 +87,8 @@ export class FrameGovernor {
   private readonly times: number[] = [];
   private run: number[] = [];
   private frames = 0;
+  private compileRuns = 0;
+  private heldFrames = 0;
   private refining = false;
   private owed = false;
   private drawing: { tier: Tier; at: number; refined: boolean } | undefined;
@@ -178,6 +182,14 @@ export class FrameGovernor {
       this.unsettle();
     } else this.armSettle();
     if (was && !this.moving) this.loop?.onStill?.();
+  }
+
+  compileStarted() {
+    this.compileRuns += 1;
+  }
+
+  frameHeld() {
+    this.heldFrames += 1;
   }
 
   frameStarted(): Tier {
@@ -300,6 +312,8 @@ export class FrameGovernor {
       tier: this.shown,
       state: this.frameState,
       frames: this.frames,
+      compileRuns: this.compileRuns,
+      heldFrames: this.heldFrames,
       recentDrawCalls: recent.reduce((sum, f) => sum + f.drawCalls, 0),
       recentFrames: recent.length,
       medianFrameMs: percentile(sorted, 0.5),
