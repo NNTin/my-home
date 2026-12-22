@@ -11,6 +11,14 @@ async function dragRun(path) {
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   const drawn = () => window.__myHomePerf?.().frames ?? 0;
   const programs = () => window.__myHomePerf?.().programs ?? 0;
+  const counts = () => {
+    const perf = window.__myHomePerf?.();
+    return {
+      compiles: perf?.compileRuns ?? 0,
+      held: perf?.heldFrames ?? 0,
+      late: [...(perf?.lateLinks ?? [])],
+    };
+  };
   const id = drag.begin();
   if (id === undefined) return null;
   const start = drag.where(id);
@@ -18,6 +26,7 @@ async function dragRun(path) {
   await frame();
   const before = drawn();
   const linkedBefore = programs();
+  const countsBefore = counts();
   const stamps = [await frame()];
   let farthest = 0;
   for (const offset of path) {
@@ -30,10 +39,26 @@ async function dragRun(path) {
   const report = drag.report();
   const frames = drawn() - before;
   const linked = programs() - linkedBefore;
+  const countsAfter = counts();
+  const compiles = countsAfter.compiles - countsBefore.compiles;
+  const held = countsAfter.held - countsBefore.held;
+  const late = countsAfter.late.slice(countsBefore.late.length);
   drag.cancel();
   await frame();
   await frame();
-  return { id, start, farthest, back: drag.where(id), report, frames, linked, stamps };
+  return {
+    id,
+    start,
+    farthest,
+    back: drag.where(id),
+    report,
+    frames,
+    linked,
+    compiles,
+    held,
+    late,
+    stamps,
+  };
 }
 
 async function idleRun(steps) {
@@ -83,14 +108,16 @@ export async function dragProfile(device, { context, page }, check) {
     dragged
       .map(
         (run) =>
-          `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames`,
+          `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames, ${run.compiles} compiles holding ${run.held} frames`,
       )
       .join('; '),
   );
   check(
     `on a ${device}: a drag links no shader program`,
     dragged.every((run) => run.linked === 0),
-    dragged.map((run) => run.linked).join(', '),
+    dragged
+      .map((run) => `${run.linked}${run.late.length ? ` (late: ${run.late.join(', ')})` : ''}`)
+      .join(', '),
   );
   check(
     `on a ${device}: cancelling the drag put the item back where it started`,
