@@ -1,8 +1,10 @@
 import { TIMEOUT } from './timeouts.mjs';
-import { until } from './waits.mjs';
+import { settled, until } from './waits.mjs';
 
 const LIVE_API = /\/api\/homes\/[^/]+\/live(\/|$)/;
 const POLL_MS = 100;
+const QUIET_MS = 1000;
+const BEFORE_MS = 2000;
 
 const since = (clock) => Math.round(performance.now() - clock.from);
 
@@ -45,6 +47,7 @@ async function streamOf(page, from) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   const lines = [];
+  const gone = [];
   const posed = new Set();
   cdp.on('Network.eventSourceMessageReceived', ({ data }) => {
     let message;
@@ -61,6 +64,7 @@ async function streamOf(page, from) {
       posed.add(id);
       lines.push(`pose of ${id} at ${at} ms (first after the click)`);
     } else if (message.type === 'gone') {
+      gone.push({ entityId: message.entityId, reason: message.reason, at });
       lines.push(`gone ${message.entityId} (${message.reason}) at ${at} ms`);
     } else if (message.type === 'snapshot') {
       const ids = (message.entities ?? []).map((entity) => entity.entityId).join(', ');
@@ -69,7 +73,40 @@ async function streamOf(page, from) {
   });
   return async () => {
     await cdp.detach().catch(() => {});
-    return lines;
+    return { lines, gone };
+  };
+}
+
+async function longTasksOf(page) {
+  const pageAt = await page.evaluate(() => {
+    const trace = { tasks: [] };
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        trace.tasks.push({ start: entry.startTime, ms: entry.duration });
+    }).observe({ type: 'longtask', buffered: true });
+    window.__liveLongTasks = trace;
+    return performance.now();
+  });
+  const nodeAt = performance.now();
+  return {
+    quiet: () =>
+      until(
+        page,
+        `no long task for ${QUIET_MS} ms`,
+        (ms) => {
+          const last = window.__liveLongTasks.tasks.at(-1);
+          return performance.now() - (last ? last.start + last.ms : 0) >= ms;
+        },
+        QUIET_MS,
+        { timeout: TIMEOUT.SETTLE, polling: POLL_MS },
+      ),
+    read: async (clock) => {
+      const tasks = await page.evaluate(() => window.__liveLongTasks.tasks);
+      return tasks
+        .map(({ start, ms }) => ({ at: Math.round(nodeAt + start - pageAt - clock.from), ms }))
+        .filter(({ at, ms }) => at + ms >= -BEFORE_MS)
+        .map(({ at, ms }) => ({ at, ms: Math.round(ms) }));
+    },
   };
 }
 
@@ -124,20 +161,32 @@ export async function traceExit({ walker, watcher, homeId }) {
   const requests = requestsOf(walker, clock);
   const stream = await streamOf(watcher, clock);
   const held = await heldOf(watcher, homeId);
+  const busy = await longTasksOf(watcher);
   return {
+    ready: async () => {
+      await settled(watcher, { tier: 'fast' });
+      await busy.quiet();
+    },
     begin: () => (clock.from = performance.now()),
     end: async (entityId) => {
       await held.released(entityId);
-      const [frames, entities] = await Promise.all([stream(), held.stop(clock)]);
+      const [frames, entities, tasks] = await Promise.all([
+        stream(),
+        held.stop(clock),
+        busy.read(clock),
+      ]);
       const report = [
         ...requests().map((line) => `A's request ${line}`),
-        ...frames.map((line) => `B's stream ${line}`),
+        ...frames.lines.map((line) => `B's stream ${line}`),
         ...entities
           .filter((line) => !line.includes(' at -'))
           .map((line) => `the api's live entities ${line}`),
+        ...tasks.map(({ at, ms }) => `B's long task at ${at} ms for ${ms} ms`),
       ];
+      if (!tasks.length) report.push(`B had no long task from ${BEFORE_MS} ms before the click`);
       for (const line of report) console.log(`      (leaving Walk: ${line})`);
-      return frames.filter((line) => line.startsWith(`gone ${entityId} `));
+      const gone = frames.gone.find((frame) => frame.entityId === entityId);
+      return { gone, busiest: Math.max(0, ...tasks.map(({ ms }) => ms)) };
     },
   };
 }

@@ -907,8 +907,8 @@
   {
     "file": "live-viewers.mjs",
     "name": "leaving Walk removes A's marker",
-    "home": ["vitest", "perf"],
-    "note": "the removal in vitest with a fake clock; its time in perf; its milliseconds are a timed line, reported"
+    "home": ["vitest", "perf", "browser"],
+    "note": "the removal in vitest with a fake clock; in the browser it fails when B's stream says gone later than the nightly budget, and a late marker after an on-time gone is logged with B's long tasks; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-viewers.mjs",

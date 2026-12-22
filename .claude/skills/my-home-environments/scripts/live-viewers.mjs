@@ -3,6 +3,7 @@ import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { traceExit } from './live-exit-trace.mjs';
+import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, until } from './waits.mjs';
@@ -10,6 +11,14 @@ import { figure, figureCondition, figureStill, until } from './waits.mjs';
 const NEAR = 0.05;
 const WALKED_M = 0.25;
 const LIVE_WRITE = /\/live\/leases/;
+const LEFT = "live: leaving Walk to A's marker gone on B";
+const LEFT_MS = budgets.absolute[LEFT];
+
+const exitVerdict = (stopped, gone) => {
+  if (stopped !== null && stopped <= LEFT_MS) return 'in time';
+  if (gone && gone.reason === 'removed' && gone.at <= LEFT_MS) return 'gone on time, marker late';
+  return 'gone late';
+};
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li:not([data-quality=last-known])')].map(
@@ -175,6 +184,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await markers(watcher, 1, performance.now());
     const [walkerId] = (await watcher.evaluate(readRoster)).map((entry) => entry.id);
     const trace = await traceExit({ walker, watcher, homeId });
+    await trace.ready();
     const stop = trace.begin();
     const released = walker
       .waitForRequest(
@@ -189,13 +199,15 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await leaveWalk(walker);
     const stopped = await markers(watcher, 0, stop).catch(() => null);
     const releasedAfter = await released;
-    const gone = await trace.end(walkerId);
+    const { gone, busiest } = await trace.end(walkerId);
+    const verdict = exitVerdict(stopped, gone);
+    const said = gone ? `${gone.reason} at ${gone.at} ms` : 'no gone';
     check(
       "leaving Walk removes A's marker",
-      stopped !== null,
-      `${stopped ?? 'never'} ms; A sent its release ${releasedAfter ?? 'never'} ms after the click; B's stream: ${gone.join('; ') || 'no gone'}`,
+      stopped !== null && verdict !== 'gone late',
+      `${verdict}: ${stopped ?? 'never'} ms (budget ${LEFT_MS}); A sent its release ${releasedAfter ?? 'never'} ms after the click; B's stream: ${said}; B's longest task ${busiest} ms`,
     );
-    timed("live: leaving Walk to A's marker gone on B", [stopped]);
+    timed(LEFT, [stopped]);
     const entered = performance.now();
     const leased = walker
       .waitForResponse(
