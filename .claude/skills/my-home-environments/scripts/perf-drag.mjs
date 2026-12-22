@@ -10,12 +10,14 @@ async function dragRun(path) {
   const drag = window.__myHomeDrag;
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   const drawn = () => window.__myHomePerf?.().frames ?? 0;
+  const programs = () => window.__myHomePerf?.().programs ?? 0;
   const id = drag.begin();
   if (id === undefined) return null;
   const start = drag.where(id);
   await frame();
   await frame();
   const before = drawn();
+  const linkedBefore = programs();
   const stamps = [await frame()];
   let farthest = 0;
   for (const offset of path) {
@@ -27,10 +29,11 @@ async function dragRun(path) {
   await frame();
   const report = drag.report();
   const frames = drawn() - before;
+  const linked = programs() - linkedBefore;
   drag.cancel();
   await frame();
   await frame();
-  return { id, start, farthest, back: drag.where(id), report, frames, stamps };
+  return { id, start, farthest, back: drag.where(id), report, frames, linked, stamps };
 }
 
 async function idleRun(steps) {
@@ -83,6 +86,11 @@ export async function dragProfile(device, { context, page }, check) {
           `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames`,
       )
       .join('; '),
+  );
+  check(
+    `on a ${device}: a drag links no shader program`,
+    dragged.every((run) => run.linked === 0),
+    dragged.map((run) => run.linked).join(', '),
   );
   check(
     `on a ${device}: cancelling the drag put the item back where it started`,

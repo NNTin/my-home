@@ -280,9 +280,9 @@ export function FurnitureLayer({
 }) {
   const frame = useFrameControl();
   const casters = items.map((i) => `${i.id}:${i.position.join(',')}:${i.rotationY}`).join('|');
-  const glows = items.map((i) => (i.colliding ? 'c' : i.selected ? 's' : '')).join('');
+  const kinds = items.map((i) => i.id).join('|');
   useEffect(() => frame?.castersChanged(), [frame, casters]);
-  useEffect(() => frame?.materialsChanged(), [frame, glows, items.length]);
+  useEffect(() => frame?.materialsChanged(), [frame, kinds]);
   return (
     <group>
       {items.map((item) => (
