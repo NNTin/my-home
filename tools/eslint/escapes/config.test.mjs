@@ -61,6 +61,16 @@ describe('the ratcheted rules in the configuration', () => {
       );
   });
 
+  it('are errors for .mts and .cts as for .ts, the parse cast outside tests too', async () => {
+    for (const file of ['apps/web/mutation/web-save.vitest.mts', 'tools/ci/example.cts'])
+      assert.deepEqual(
+        await levels(file, [...RATCHETED_RULES, 'escapes/no-parse-cast']),
+        [...RATCHETED_RULES, 'escapes/no-parse-cast'].map(() => 2),
+        file,
+      );
+    assert.deepEqual(await levels('tools/ci/example.test.cts', ['escapes/no-parse-cast']), [0]);
+  });
+
   it('hold the end of an exception in the scripts too, and leave casts to TypeScript', async () => {
     assert.deepEqual(await levels('tools/check-bundle.mjs', ['escapes/exception']), [2]);
     assert.deepEqual(

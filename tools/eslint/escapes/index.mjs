@@ -26,7 +26,7 @@ export const RATCHETED_RULES = [
 
 export const ESCAPES_BLOCKS = [
   {
-    files: ['**/*.{ts,tsx}'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
     plugins: { escapes },
     rules: {
       'escapes/no-double-cast': 'error',
@@ -44,13 +44,13 @@ export const ESCAPES_BLOCKS = [
     },
   },
   {
-    files: ['**/*.{ts,tsx,mts}'],
-    ignores: ['**/*.test.{ts,tsx}', '**/test/**'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
+    ignores: ['**/*.test.{ts,tsx,mts,cts}', '**/test/**'],
     plugins: { escapes },
     rules: { 'escapes/no-parse-cast': 'error' },
   },
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
     plugins: { escapes },
     rules: { 'escapes/exception': 'error' },
   },
