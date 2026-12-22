@@ -276,8 +276,10 @@ check is retried on its own and none is quarantined: a re-run is a step of a dia
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only; `live`
   and `perf` write only to the api's in-memory live feed, and every other check gets an empty feed in its browser.
-- **`perf` runs first, alone.** The job `staging-checks (perf)` starts once the preview answers, and the other
-  checks wait for it and then run whatever its result, so it never measures the load they make. A counted budget
+- **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
+  phone), run one after the other once the preview answers, each stopping after 8 min, and the other checks wait
+  for both and then run whatever their result, so it never measures the load they make. Each shard ends with the
+  reference scene, so a time bound to the GPU is judged against its own runner. A counted budget
   is exact: a change in either direction fails, and the budget is changed in `perf-budgets.json` in the same pull
   request, with its reason. A timed value (the first view, an input to a settled view, a marker drawn, a pose in
   the roster) is the median of its samples and only reported. The job's summary tables both.

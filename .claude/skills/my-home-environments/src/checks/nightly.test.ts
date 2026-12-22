@@ -149,4 +149,30 @@ describe('the timed budgets of the night', () => {
     });
     expect((await execute(nightlyTimed(SCRIPTS, {}), [], captureIo())).valueOf()).toBe(EXIT.usage);
   });
+
+  it("nightly-timed.sh divides the values of each shard's log by the reference of that log", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'nightly-timed-'));
+    const phone = path.join(dir, 'perf-phone.log');
+    const desktop = path.join(dir, 'perf-desktop.log');
+    writeFileSync(
+      phone,
+      'timed  reference: a fixed WebGL scene, one frame\t40 ms\t40\ntimed  on a phone: from an input to a settled view\t28000 ms\t28000\n',
+    );
+    writeFileSync(
+      desktop,
+      'timed  reference: a fixed WebGL scene, one frame\t80 ms\t80\ntimed  on a desktop: from an input to a settled view\t1600 ms\t1600\n',
+    );
+    const record = path.join(dir, 'record.json');
+    const code = await execute(
+      nightlyTimed(SCRIPTS, {}),
+      ['--log', phone, '--log', desktop, '--record', record],
+      captureIo(),
+    );
+    expect(code).toBe(EXIT.ok);
+    const written = NightRecord.parse(JSON.parse(readFileSync(record, 'utf8')));
+    expect(written.relative).toEqual({
+      'on a phone: from an input to a settled view': 700,
+      'on a desktop: from an input to a settled view': 20,
+    });
+  });
 });

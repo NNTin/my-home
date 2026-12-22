@@ -65,6 +65,7 @@ function world(stub: Stub) {
     'mcp.sh',
     'mcp-app-smoke.sh',
     'live-smoke.sh',
+    'perf-smoke.sh',
   ]) {
     writeFileSync(path.join(dir, name), SMOKE, { mode: 0o755 });
   }
@@ -351,7 +352,7 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect((await world({}).run(check, 'abc', '--shard', shard)).code).toBe(EXIT.usage);
   });
 
-  it('camera, compass, live and light run their smokes with the right arguments', async () => {
+  it('camera, compass, live, light and perf run their smokes with the right arguments', async () => {
     const camera = world({});
     expect((await camera.run('camera', 'abc')).code).toBe(EXIT.ok);
     expect(camera.args()).toMatch(/--out .*\/camera\.png/);
@@ -366,6 +367,10 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect((await light.run('light', 'abc', '--shard', '2/3')).code).toBe(EXIT.ok);
     expect(light.args().trim()).toBe('staging --shard 2/3');
     expect(light.summary()).toContain('light 2/3 on staging at abc: passed');
+    const perf = world({});
+    expect((await perf.run('perf', 'abc', '--shard', '1/2')).code).toBe(EXIT.ok);
+    expect(perf.args().trim()).toBe('staging --shard 1/2');
+    expect(perf.summary()).toContain('perf 1/2 on staging at abc: passed');
     const whole = world({});
     await whole.run('light', 'abc');
     expect(whole.args().trim()).toBe('staging');
