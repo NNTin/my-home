@@ -62,10 +62,22 @@ jobs:
         id: docs
         if: github.event_name == 'pull_request'
         env:
-          TOP: ${{ github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
-          BASE: ${{ github.event.pull_request.stack != null && github.event.pull_request.stack.position == github.event.pull_request.stack.size && github.event.pull_request.stack.base.sha || github.event.pull_request.base.sha }}
+          STACKED: ${{ github.event.pull_request.stack != null }}
+          TOP: ${{ github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
+          STACK_BASE: ${{ github.event.pull_request.stack.base.sha }}
+          OWN_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -uo pipefail
+          what='this pull request changes'
+          if [ "$STACKED" = true ] && [ "$TOP" = true ]; then
+            BASE=$STACK_BASE what='this stack changes'
+          elif [ "$STACKED" != true ] && [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
+            BASE=origin/$DEFAULT_BRANCH what="this pull request, with the branches below it down to $DEFAULT_BRANCH, changes"
+          else
+            BASE=$OWN_BASE
+          fi
           judge="$RUNNER_TEMP/docs-only.mts"
           if git show "$BASE:.claude/skills/my-home-environments/src/client/docs-only.ts" > "$judge" 2>/dev/null; then
             judged() { node "$judge" --event "$GITHUB_EVENT_PATH"; }
@@ -73,8 +85,6 @@ jobs:
             git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$RUNNER_TEMP/docs-only.sh" || : > "$RUNNER_TEMP/docs-only.sh"
             judged() { bash "$RUNNER_TEMP/docs-only.sh" --event "$GITHUB_EVENT_PATH"; }
           fi
-          what='this pull request changes'
-          [ "$TOP" = true ] && what='this stack changes'
           if verdict=$(judged) && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
             { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"

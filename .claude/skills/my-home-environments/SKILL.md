@@ -309,7 +309,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   export of staging changed between the shoots. Appends a Markdown result (with the shard's parts and the time
   of each part) to `GITHUB_STEP_SUMMARY` when set. `staging-checks-result.sh` is the last job's: every shard passed,
   or why nothing was checked. `docs-only.sh <base> <head>` (or `--event <path>`, CI's pull request event, which
-  judges the top of a stack over the whole stack; or `--files`, the paths on stdin): whether a pull request
+  judges the top of a stack, or a stackless one based on another branch, against `main`; or `--files`, the paths on stdin): whether a pull request
   changes documentation only, so CI skips its deploy and browser checks (`docs/deployment.md`).
 - `raise-env-issue.sh [--dry-run] [--force] <env> <summary> [details-file]`: refuses (exit 3) unless
   `env-status.sh`'s check reports BROKEN (a check that could not run is a refusal too); then comments on the open `environment`-labelled issue titled

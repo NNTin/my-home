@@ -600,10 +600,14 @@ describe('docs-only (docs-only.test.sh)', () => {
     const docs1 = commit('README.md', 'r\n');
     g('checkout', '-qb', 'docs-2');
     const docs2 = commit('docs/c.md', 'c\n');
+    g('update-ref', 'refs/remotes/origin/main', main);
     let events = 0;
     const event = (pullRequest: object) => {
       const file = path.join(repo, '..', `${path.basename(repo)}-event-${(events += 1)}.json`);
-      writeFileSync(file, JSON.stringify({ pull_request: pullRequest }));
+      writeFileSync(
+        file,
+        JSON.stringify({ pull_request: pullRequest, repository: { default_branch: 'main' } }),
+      );
       const result = decide(['--event', file], () => '', repo);
       return typeof result === 'string' ? result : result.docsOnly;
     };
@@ -615,28 +619,53 @@ describe('docs-only (docs-only.test.sh)', () => {
     });
 
     it('runs everything on the top whose own layer is documentation only but a layer below is not', () => {
-      const top = { base: { sha: code }, head: { sha: docsOnCode }, stack: stack(2, 2) };
+      const top = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 2),
+      };
       expect(baseOf(pullRequestOf({ pull_request: top }))).toBe(main);
       expect(event(top)).toBe(false);
     });
 
-    it('skips a lone documentation-only pull request, as before', () => {
-      expect(event({ base: { sha: main }, head: { sha: docs1 } })).toBe(true);
-      expect(event({ base: { sha: main }, head: { sha: docs1 }, stack: null })).toBe(true);
+    it('runs everything on a stackless run whose base is a code branch, like the first run of a stack before its link', () => {
+      const first = { base: { ref: 'code', sha: code }, head: { sha: docsOnCode } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: first, repository: { default_branch: 'main' } })),
+      ).toBe('origin/main');
+      expect(event(first)).toBe(false);
+      expect(event({ ...first, stack: null })).toBe(false);
+    });
+
+    it('skips a lone documentation-only pull request on main, as before', () => {
+      const lone = { base: { ref: 'main', sha: main }, head: { sha: docs1 } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: lone, repository: { default_branch: 'main' } })),
+      ).toBe(main);
+      expect(event(lone)).toBe(true);
+      expect(event({ ...lone, stack: null })).toBe(true);
     });
 
     it('keeps a pull request below the top judged by its own layer', () => {
-      const middle = { base: { sha: code }, head: { sha: docsOnCode }, stack: stack(2, 3) };
+      const middle = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 3),
+      };
       expect(baseOf(pullRequestOf({ pull_request: middle }))).toBe(code);
       expect(event(middle)).toBe(true);
     });
 
     it('skips the top of a stack that is documentation only throughout: its merge brings only documentation', () => {
-      expect(event({ base: { sha: docs1 }, head: { sha: docs2 }, stack: stack(2, 2) })).toBe(true);
+      expect(
+        event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 }, stack: stack(2, 2) }),
+      ).toBe(true);
+      expect(event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 } })).toBe(true);
     });
 
     it('runs everything on an event it cannot read', () => {
       expect(event({ head: { sha: docs1 } })).toBe(false);
+      expect(event({ base: { ref: 'docs-1' }, head: { sha: docs2 } })).toBe(false);
       expect(
         event({ base: { sha: docs1 }, head: { sha: docs2 }, stack: { position: 2, size: 2 } }),
       ).toBe(false);

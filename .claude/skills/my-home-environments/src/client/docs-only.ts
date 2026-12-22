@@ -10,7 +10,9 @@ Whether a pull request changes documentation only, so CI can skip its deploy and
 Compares <head> with its merge base with <base> (every commit of the pull request, not only the last push),
 a rename counting as its old and its new path. With --event, the top of a stack is judged over the whole stack,
 from the stack's base (main): its merge brings every pull request of the stack into main, so a top whose own
-layer is documentation only still runs everything when a layer below is not. An allow-list: every path must be one of
+layer is documentation only still runs everything when a layer below is not. A pull request without a stack in
+its event whose base is not the default branch (a stack's first run, before GitHub links it) is judged from
+origin/<default branch>. An allow-list: every path must be one of
   docs/**                                  the project docs
   *.md at the repository root, CLAUDE.md   AGENTS.md, README.md
   .claude/skills/**/*.md                   the skills' texts, but not under a scripts/, src/ or tests/ folder
@@ -74,6 +76,8 @@ export function changedFiles(base: string, head: string, cwd: string): string | 
 
 export interface PullRequest {
   readonly base: string;
+  readonly baseRef: string;
+  readonly defaultBranch: string;
   readonly head: string;
   readonly stack?: { readonly position: unknown; readonly size: unknown; readonly base: string };
 }
@@ -84,9 +88,13 @@ function field(value: unknown, key: string): unknown {
     : undefined;
 }
 
+function text(value: unknown, key: string): string {
+  const found = field(value, key);
+  return typeof found === 'string' ? found : '';
+}
+
 function sha(value: unknown): string {
-  const text = field(value, 'sha');
-  return typeof text === 'string' ? text : '';
+  return text(value, 'sha');
 }
 
 export function pullRequestOf(event: unknown): PullRequest {
@@ -94,6 +102,8 @@ export function pullRequestOf(event: unknown): PullRequest {
   const stack = field(pullRequest, 'stack');
   return {
     base: sha(field(pullRequest, 'base')),
+    baseRef: text(field(pullRequest, 'base'), 'ref'),
+    defaultBranch: text(field(event, 'repository'), 'default_branch'),
     head: sha(field(pullRequest, 'head')),
     ...(stack
       ? {
@@ -109,7 +119,10 @@ export function pullRequestOf(event: unknown): PullRequest {
 
 export function baseOf(pullRequest: PullRequest): string {
   const stack = pullRequest.stack;
-  return stack && stack.position === stack.size ? stack.base : pullRequest.base;
+  if (stack) return stack.position === stack.size ? stack.base : pullRequest.base;
+  if (pullRequest.defaultBranch && pullRequest.baseRef !== pullRequest.defaultBranch)
+    return `origin/${pullRequest.defaultBranch}`;
+  return pullRequest.base;
 }
 
 function fromEvent(path: string, cwd: string): Verdict {
@@ -121,7 +134,7 @@ function fromEvent(path: string, cwd: string): Verdict {
   }
   const pullRequest = pullRequestOf(event);
   const base = baseOf(pullRequest);
-  if (!base || !pullRequest.head)
+  if (!pullRequest.base || !base || !pullRequest.head)
     return { lines: ['not docs-only: the event names no base or head'], docsOnly: false };
   const files = changedFiles(base, pullRequest.head, cwd);
   return typeof files === 'string' ? judge(files) : files;
