@@ -14,6 +14,7 @@ import { spawnToFile } from '../client/tool';
 import { SCRIPTS } from '../commands/screenshot';
 import { visualDiff, type VisualDiffDeps } from '../commands/visual-diff';
 import { EXIT, execute } from '../exit';
+import { Baseline } from './baseline';
 import { fakeSite } from '../fixtures';
 import { captureIo } from '../testing';
 import {
@@ -31,6 +32,7 @@ echo "$*" >>"$STUB_DIR/shots"
 out=''
 while [[ $# -gt 0 ]]; do [[ $1 == --out ]] && out=$2; shift; done
 printf 'png of %s' "$out" >"$out"
+echo "browser \${STUB_BROWSER:-chromium 159.0.8154.6}"
 [[ \${STUB_ERRORS:-} == yes ]] && { echo "errors "; echo "  console: boom"; echo "screenshot $out"; } || echo "errors none"
 echo "time  settle 2.0 s"
 [[ "$out" != *steep.png ]] || exit "\${STUB_STEEP_EXIT:-0}"
@@ -94,10 +96,11 @@ describe('visual-diff.sh shoot', () => {
     const manifest = Manifest.parse(
       JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8')),
     );
-    expect([manifest.env, manifest.commit, manifest.shotAt]).toEqual([
+    expect([manifest.env, manifest.commit, manifest.shotAt, manifest.browser]).toEqual([
       'staging',
       'abc',
       '2026-12-03T12:00:00Z',
+      'chromium 159.0.8154.6',
     ]);
     expect(manifest.views.map((view) => view.view)).toEqual([...VIEWS]);
     expect(manifest.views[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -171,6 +174,69 @@ describe('visual-diff.sh shoot', () => {
   });
 });
 
+describe('visual-diff.sh shoot without a browser line', () => {
+  it('fails: the manifest must name the browser the hashes belong to', async () => {
+    const w = world();
+    const out = path.join(w.scripts, 'out');
+    writeFileSync(
+      path.join(w.scripts, 'screenshot.sh'),
+      SCREENSHOT.replace(/^echo "browser.*$/m, ''),
+      { mode: 0o755 },
+    );
+    const { code, io } = await run(w.deps, ['staging', 'shoot', '--out', out, '--only', 'steep']);
+    expect(code).toBe(EXIT.error);
+    expect(io.errors()).toContain("printed no 'browser' line");
+  });
+});
+
+describe('visual-diff.sh baseline', () => {
+  const sha = (c: string) => c.repeat(64);
+  function shoot(dir: string, browser: string, views: Record<string, string>) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      path.join(dir, 'manifest.json'),
+      JSON.stringify({
+        env: 'preview',
+        commit: 'abc',
+        shotAt: '2026-12-03T12:00:00Z',
+        browser,
+        views: Object.entries(views).map(([view, sha256]) => ({ view, args: [], sha256 })),
+      }),
+    );
+  }
+  const every = (c: string) => Object.fromEntries(VIEWS.map((view) => [view, sha(c)]));
+
+  it('replaces the views shot and keeps the others, in the order of the views', async () => {
+    const w = world();
+    const file = path.join(w.scripts, 'baseline.json');
+    writeFileSync(file, JSON.stringify({ browser: 'chromium 1', views: every('a') }));
+    const one = path.join(w.scripts, 'one');
+    shoot(one, 'chromium 1', { phone: sha('b'), 'orbit-180-beautiful': sha('c') });
+    const { code, io } = await run(w.deps, ['baseline', '--out', file, one]);
+    expect(code).toBe(EXIT.ok);
+    const written = Baseline.parse(JSON.parse(readFileSync(file, 'utf8')));
+    expect(Object.keys(written.views)).toEqual([...VIEWS]);
+    expect(written.views.phone).toBe(sha('b'));
+    expect(written.views.default).toBe(sha('a'));
+    expect(io.output()).toContain('changed: phone');
+  });
+
+  it('another browser replaces the whole baseline and needs every view', async () => {
+    const w = world();
+    const file = path.join(w.scripts, 'baseline.json');
+    writeFileSync(file, JSON.stringify({ browser: 'chromium 1', views: every('a') }));
+    const part = path.join(w.scripts, 'part');
+    shoot(part, 'chromium 2', { phone: sha('b') });
+    const refused = await run(w.deps, ['baseline', '--out', file, part]);
+    expect(refused.code).toBe(EXIT.error);
+    expect(refused.io.errors()).toContain('a new browser (chromium 2) needs every view');
+    const rest = path.join(w.scripts, 'rest');
+    shoot(rest, 'chromium 2', { ...every('d'), phone: sha('b') });
+    expect((await run(w.deps, ['baseline', '--out', file, part, rest])).code).toBe(EXIT.ok);
+    expect(Baseline.parse(JSON.parse(readFileSync(file, 'utf8'))).browser).toBe('chromium 2');
+  });
+});
+
 describe('visual-diff.sh compare', () => {
   function shot(dir: string, views: string[]) {
     mkdirSync(dir, { recursive: true });
@@ -181,6 +247,7 @@ describe('visual-diff.sh compare', () => {
         env: 'staging',
         commit: 'abc',
         shotAt: '2026-12-03T12:00:00Z',
+        browser: 'chromium 1',
         views: views.map((view) => ({ view, args: [], sha256: 'x' })),
       }),
     );

@@ -136,12 +136,10 @@ export function dataEdited(at: Counted): { summary: string; warning: string } {
   };
 }
 
-const DRAGGED = /^\| orbit-180(-beautiful)? \|/;
-
 export function compareFails(table: string): boolean {
   const rows = table.split('\n').filter((line) => line.startsWith('| '));
   if (!rows.length) return true;
-  return rows.some((row) => row.includes('| DIFFERS |') && !DRAGGED.test(row));
+  return rows.some((row) => row.includes('| DIFFERS |'));
 }
 
 export function prefixTimes(output: string, prefix: string): string {
@@ -184,7 +182,7 @@ export function summaryOf(report: Report): string {
   if (shard) parts.push(`Shard: ${shard.slice(7)}\n\n`);
   if (report.compare) {
     parts.push(
-      'Two shoots of every view, compared (orbit-180, a drag view, may differ in either tier):\n\n',
+      'Two shoots of every view, compared, and the first against the baseline:\n\n',
       report.compare,
     );
   } else {

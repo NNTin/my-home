@@ -124,6 +124,7 @@ export const Manifest = z.object({
   env: z.string(),
   commit: z.string(),
   shotAt: z.string(),
+  browser: z.string(),
   views: z.array(ManifestView),
 });
 export type Manifest = z.infer<typeof Manifest>;
@@ -139,6 +140,10 @@ export function screenshotErrors(log: string): string | null {
   if (start < 0) return '';
   const end = lines.findIndex((line, i) => i > start && line.startsWith('screenshot'));
   return lines.slice(start, end < 0 ? undefined : end + 1).join('\n');
+}
+
+export function browserOf(log: string): string | null {
+  return /^browser (.+)$/m.exec(log)?.[1]?.trim() ?? null;
 }
 
 export function timeLines(log: string, prefix: string): string[] {

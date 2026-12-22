@@ -24,6 +24,9 @@ exit "\${STUB_SMOKE_EXIT:-0}"
 const VISUAL_DIFF = `#!/usr/bin/env bash
 if [[ $1 != compare ]]; then
   echo "$* jitter=\${SCREENSHOT_JITTER_MS:-0}" >>"$STUB_DIR/shoots"
+  out=''
+  for ((i = 1; i <= $#; i++)); do [[ \${!i} == --out ]] && { j=$((i + 1)); out=\${!j}; }; done
+  mkdir -p "$out" && cp "$STUB_DIR/manifest.json" "$out/manifest.json"
   echo "time  default 30.0 s"
   exit 0
 fi
@@ -49,6 +52,7 @@ interface Stub {
   seeds?: string;
   smokeExit?: number;
   table?: string;
+  shot?: { browser?: string; views?: Record<string, string> };
   location?: string;
   env?: Record<string, string>;
 }
@@ -71,6 +75,22 @@ function world(stub: Stub) {
   }
   writeFileSync(path.join(dir, 'visual-diff.sh'), VISUAL_DIFF, { mode: 0o755 });
   writeFileSync(path.join(dir, 'table.md'), stub.table ?? '');
+  writeFileSync(
+    path.join(dir, 'manifest.json'),
+    JSON.stringify({
+      env: 'staging',
+      commit: 'abc',
+      shotAt: '2026-12-22T12:00:00Z',
+      browser: stub.shot?.browser ?? BROWSER,
+      views: Object.entries(stub.shot?.views ?? { default: HASH }).map(([view, sha256]) => ({
+        view,
+        args: [],
+        sha256,
+      })),
+    }),
+  );
+  const baseline = path.join(dir, 'baseline.json');
+  writeFileSync(baseline, JSON.stringify({ browser: BROWSER, views: { default: HASH } }));
   const split = (text: string | undefined) => (text ? text.split(' ') : []);
   const commits = sequence(split(stub.commits ?? 'abc abc'));
   const pages = sequence(split(stub.pages ?? stub.commits ?? 'abc abc'));
@@ -102,6 +122,7 @@ function world(stub: Stub) {
     reads,
     spawnToFile,
     scripts: dir,
+    baseline,
     env: {
       ...process.env,
       STUB_DIR: dir,
@@ -142,6 +163,12 @@ function world(stub: Stub) {
 
 const TABLE_ORBIT =
   '| View | Result | Detail |\n| --- | --- | --- |\n| default | identical | sha256 1 |\n| orbit-180 | DIFFERS | 9 pixels |\n';
+const TABLE_SAME = TABLE_ORBIT.replace(
+  '| orbit-180 | DIFFERS | 9 pixels |',
+  '| orbit-180 | identical | sha256 2 |',
+);
+const BROWSER = 'chromium 159.0.8154.6';
+const HASH = 'a'.repeat(64);
 
 describe('staging-checks.sh (staging-checks.test.sh)', () => {
   it('a smoke that passes on the commit passes, with a summary of what passed and how long each part took', async () => {
@@ -277,14 +304,40 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect((await unset.run('walk', 'abc')).code).toBe(EXIT.ok);
   });
 
-  it('two identical shoots pass, orbit-180 may differ; the table and both shoots are timed in the summary', async () => {
-    const w = world({ table: TABLE_ORBIT });
+  it('two identical shoots that match the baseline pass; the tables and both shoots are timed in the summary', async () => {
+    const w = world({ table: TABLE_SAME });
     const { code, io } = await w.run('visual-diff', 'abc');
     expect(code).toBe(EXIT.ok);
     expect(w.summary()).toMatch(/^\| default \| identical/m);
     expect(w.summary()).toMatch(/^\| first\/default \| 30\.0 \|$/m);
     expect(w.summary()).toMatch(/^\| second\/default \| 30\.0 \|$/m);
     expect(io.output()).toContain("compare's own note");
+    expect(w.summary()).toMatch(/^\| default \| matches \| sha256 aaaaaaaaaaaa \|$/m);
+  });
+
+  it('orbit-180 differing between the shoots fails like any view', async () => {
+    expect((await world({ table: TABLE_ORBIT }).run('visual-diff', 'abc')).code).toBe(EXIT.error);
+  });
+
+  it('identical shoots whose hash is not the baseline fail, and the summary names the line to set', async () => {
+    const w = world({ table: TABLE_SAME, shot: { views: { default: 'b'.repeat(64) } } });
+    expect((await w.run('visual-diff', 'abc')).code).toBe(EXIT.error);
+    expect(w.summary()).toMatch(
+      /^\| default \| CHANGED \| baseline aaaaaaaaaaaa, shot bbbbbbbbbbbb \|$/m,
+    );
+    expect(w.summary()).toContain(`"default": "${'b'.repeat(64)}",`);
+  });
+
+  it('a shoot in another browser is named, warned about and not failed', async () => {
+    const w = world({
+      table: TABLE_SAME,
+      shot: { browser: 'chromium 160.0.0.1', views: { default: 'b'.repeat(64) } },
+    });
+    const { code, io } = await w.run('visual-diff', 'abc');
+    expect(code).toBe(EXIT.ok);
+    expect(w.summary()).toContain(`it is for ${BROWSER}, this shoot ran chromium 160.0.0.1`);
+    expect(w.summary()).not.toContain('| CHANGED |');
+    expect(io.output()).toContain('::warning::visual-diff: the baseline is for another browser');
   });
 
   it('any other view that differs fails; a comparison without a table fails', async () => {
@@ -428,7 +481,7 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     await staging.run('walk', 'abc');
     expect([...new Set(staging.envs)]).toEqual(['staging']);
     const preview = world({
-      table: TABLE_ORBIT,
+      table: TABLE_SAME,
       env: { CHECK_ENV: 'preview', PREVIEW_HOST: 'p.example' },
     });
     expect((await preview.run('visual-diff', 'abc')).code).toBe(EXIT.ok);
@@ -460,11 +513,11 @@ describe('the staging-checks decisions', () => {
   });
 
   it('compareFails reads the table', () => {
-    expect(compareFails(TABLE_ORBIT)).toBe(false);
+    expect(compareFails(TABLE_SAME)).toBe(false);
+    expect(compareFails(TABLE_ORBIT)).toBe(true);
     expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| orbit-180-beautiful |'))).toBe(
-      false,
+      true,
     );
-    expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| steep-beautiful |'))).toBe(true);
     expect(compareFails('')).toBe(true);
   });
 

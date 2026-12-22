@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const GOLDENS = ['furniture.json', 'outdoor.json', 'triangles.json'].map(
   (file) => `apps/web/src/catalog/__golden__/${file}`,
 );
+export const BASELINE = '.claude/skills/my-home-environments/scripts/visual-baseline.json';
 const MODULE = /^apps\/web\/src\/catalog\/([a-z]+)\/([a-z0-9-]+)\//;
 const PIECE = /"piece":"([a-z]+\.[a-z0-9-]+)"|^\s*"([a-z]+\.[a-z0-9-]+)":\s*\d/g;
 
@@ -36,6 +37,22 @@ export const unnamed = ({ files, goldenDiff, body }) => {
     .sort();
 };
 
+const VIEW = /^[-+]\s*"([a-z0-9-]+)":\s*"[0-9a-f]{64}"/;
+
+export const viewsIn = (diff) =>
+  new Set(
+    diff
+      .split('\n')
+      .map((line) => VIEW.exec(line)?.[1])
+      .filter(Boolean),
+  );
+
+export const unnamedViews = ({ baselineDiff, body }) =>
+  [...viewsIn(baselineDiff)].filter((view) => !(body ?? '').includes(`\`${view}\``)).sort();
+
+export const VIEW_MESSAGE =
+  "changed in the visual baseline (visual-diff.sh's known-good hashes): name it in backticks in the pull request's description and say why its picture changed";
+
 export const MESSAGE =
   "changed in the goldens though its own module did not: a shared helper (catalog/cabinet.ts, parts.ts, …) changed it. Name each such type id in the pull request's description, and say whether the change is meant";
 
@@ -55,13 +72,18 @@ export const main = (args, { error = console.error, log = console.log } = {}) =>
   const body = readFileSync(bodyFile, 'utf8');
   const missing = unnamed({ files, goldenDiff, body });
   for (const piece of missing) error(`${piece} ${MESSAGE}.`);
-  if (missing.length > 0) {
+  const baselineDiff = git(['diff', '--no-color', '-U0', range, '--', BASELINE]);
+  const views = unnamedViews({ baselineDiff, body });
+  for (const view of views) error(`${view} ${VIEW_MESSAGE}.`);
+  if (missing.length + views.length > 0) {
     error(
       '\nEdit the description, then re-run the check job: it reads the description as it is then.',
     );
     return 1;
   }
-  log('goldens: every type changed by another module is named in the pull request.');
+  log(
+    'goldens: every type changed by another module, and every view changed in the visual baseline, is named in the pull request.',
+  );
   return 0;
 };
 

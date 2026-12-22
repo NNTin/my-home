@@ -25,8 +25,10 @@ then waits for it to stand still: the same pose on every machine.
 --touch emulates a phone (touch screen, coarse pointer); the phone layout also shows without it at phone
 sizes such as 390x844 or 844x390. Open a panel with --path '/?panel=furniture&sheet=full' (docs/mobile.md).
 --canvas shoots only the 3D canvas: every other element is hidden and the shot is clipped to the canvas, so UI
-text (photo count, room names, panels) is left out; after a --drag page time is paused and advanced by a fixed
-amount, so the shot does not depend on the frame rate. visual-diff.sh uses it.
+text (photo count, room names, panels) is left out; after a --drag page time is paused and the coast is drawn
+as four frames of 6 s each: the orbit damps by the frame time (1 - 0.95^(60 s/frame)), so from the second frame on
+the rest of the coast is applied at once and the view stops where the drag ends, whatever frame time the app had
+measured before the drag. The shot does not depend on the frame rate. visual-diff.sh uses it.
 --click-if-present skips a selector that is not visible, for controls introduced after an older deploy.
 The site token is attached only to requests for the environment's own host and is never printed.
 Exits with the code of the browser program, 1 when it could not start, 2 on usage errors.`;
