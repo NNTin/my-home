@@ -1,11 +1,20 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { buildHome } from '../builder/buildHome';
+import type { SceneProps } from '../scene/Scene';
 import { fakeApi, homeSummary } from '../test/fakeApi';
+import { mockHome } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
 import { renderRequest } from './RenderMode';
 
-vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
+const scene = vi.hoisted(() => ({ last: undefined as SceneProps | undefined }));
+vi.mock('../scene/Scene', () => ({
+  Scene: (props: SceneProps) => {
+    scene.last = props;
+    return <div data-testid="scene" />;
+  },
+}));
 const loaded = vi.hoisted(() => ({ count: 0 }));
 vi.mock('../render-mode/render-path', () => {
   const Gate = () => <div data-testid="gate" />;
@@ -147,6 +156,22 @@ describe('"Render" in the Views control', () => {
     await waitFor(() => expect(screen.queryByTestId('still')).toBeNull());
     expect(renderButton()).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('radio', { name: 'Section' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('leaves Escape to the still once the surfaces are closed, keeping the selection', async () => {
+    withGpu({});
+    await open('/');
+    const [room] = buildHome(mockHome).roomFloors;
+    if (!room) throw new Error('The mock home has no room');
+    act(() => scene.last?.pieces?.onSelectRoom?.([room.labelAt[0], room.y, room.labelAt[2]]));
+    fireEvent.click(renderButton());
+    const still = await screen.findByTestId('still', undefined, { timeout: 10_000 });
+    expect(scene.last?.roomOutline).toBeDefined();
+    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(false);
+    expect(screen.queryByRole('group', { name: 'Views' })).toBeNull();
+    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(true);
+    expect(still).toBeInTheDocument();
+    expect(scene.last?.roomOutline).toBeDefined();
   });
 
   it('names the still of the free view "free"', async () => {

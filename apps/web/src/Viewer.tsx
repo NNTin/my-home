@@ -66,6 +66,7 @@ import {
 } from './editor/operations';
 import { chordOf, keptByTarget, type ActionId } from './keys/actions';
 import { boundAction, hint, useBindings } from './keys/bindings';
+import { escapeLayer, type EscapeLayer } from './keys/escape';
 import { rotationFromDrag } from './editor/snapping';
 import { useEditMode } from './editMode/editMode';
 import { editToolsMode, ViewerEditTools } from './scene/ViewerEditTools';
@@ -926,43 +927,38 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     const editingItem = editing && selectedItem !== undefined;
     switch (id) {
       case 'escape': {
-        if (clockOpen) return (closeSurface(), true);
-        const bigMap = document.querySelector<HTMLElement>(
-          '.walk-map-large [label="Close the map"]',
-        );
-        if (bigMap) return (bigMap.click(), true);
-        if (walking) {
-          const options = document.querySelector<HTMLElement>(
-            '.walk-options-toggle[expanded="true"]',
-          );
-          if (options) {
-            options.click();
-            options.focus();
-            return true;
-          }
-        }
-        if (sheet.isOpen('level')) {
-          sheet.close('level');
-          document.querySelector<HTMLElement>('.hud-level-trigger')?.focus();
-          return true;
-        }
-        if (mobile && (sheet.isOpen('tools') || sheet.isOpen('map'))) return (closeSurface(), true);
-        if (addOpen) return (closeAdd(), true);
-        if (!mobile && shown) return (closeSurface(), true);
-        if (mobile && snap !== 'collapsed') return (changeSheetSnap('collapsed'), true);
-        if (rendering) return false;
-        if (measuring) return (stopMeasure(), true);
-        if (
-          editor.selectedId !== undefined ||
-          selectedPieceId !== undefined ||
-          selection.roomId !== undefined
-        ) {
-          selection.clear();
-          dispatch({ type: 'select' });
-          return true;
-        }
-        if (walking) return (leaveWalk(), true);
-        return false;
+        const find = (selector: string) => document.querySelector<HTMLElement>(selector);
+        const bigMap = find('.walk-map-large [label="Close the map"]');
+        const options = find('.walk-options-toggle[expanded="true"]');
+        const layer = escapeLayer({
+          mobile,
+          walking,
+          rendering,
+          clockOpen,
+          walkMapOpen: bigMap !== null,
+          walkOptionsOpen: options !== null,
+          sheetOpen: sheet.isOpen,
+          addOpen,
+          surfaceOpen: shown !== undefined,
+          sheetExpanded: snap !== 'collapsed',
+          measuring,
+          selected: (editor.selectedId ?? selectedPieceId ?? selection.roomId) !== undefined,
+        });
+        if (layer === undefined) return false;
+        const dismiss: Record<EscapeLayer, () => void> = {
+          clock: closeSurface,
+          'walk-map': () => bigMap?.click(),
+          'walk-options': () => (options?.click(), options?.focus()),
+          level: () => (sheet.close('level'), find('.hud-level-trigger')?.focus()),
+          'phone-menu': closeSurface,
+          add: closeAdd,
+          surface: closeSurface,
+          sheet: () => changeSheetSnap('collapsed'),
+          measure: stopMeasure,
+          selection: () => (selection.clear(), dispatch({ type: 'select' })),
+          walk: leaveWalk,
+        };
+        return (dismiss[layer](), true);
       }
       case 'help':
         sheet.close('level');

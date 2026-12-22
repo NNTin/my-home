@@ -462,13 +462,13 @@
   },
   "apps/web/src/Viewer.tsx": {
     "size/complexity": {
-      "count": 197
+      "count": 181
     },
     "size/max-component-lines": {
-      "count": 1195
+      "count": 1190
     },
     "size/max-lines": {
-      "count": 1127
+      "count": 1123
     },
     "size/max-state": {
       "count": 14
