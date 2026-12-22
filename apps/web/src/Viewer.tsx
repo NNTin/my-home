@@ -120,7 +120,8 @@ import type { Figure } from './walk/figure';
 import { useWalk } from './walk/useWalk';
 import { saveHomeDeclination } from './walk/declination';
 import { WalkHud, type DeclinationSource, type WalkView } from './walk/WalkHud';
-import { loadWalkSession, type WalkSession } from './walk/walkSession';
+import type { WalkSession } from './walk/walkSession';
+import { useWalkView } from './walk/useWalkView';
 import { groundLevelId, minimapLevels } from './walk/minimap';
 import { placeAt, standAt, startPose } from './walk/world';
 import { useWalkWorld } from './walk/useWalkWorld';
@@ -164,12 +165,6 @@ const ConnectAiPanel = lazy(async () => ({ default: (await panels()).ConnectAiPa
 
 type Photos = typeof import('./photos-panel/PhotosPanel');
 const NONE: never[] = [];
-
-function initialWalk(): WalkView | undefined {
-  const value = new URLSearchParams(window.location.search).get('walk');
-  if (value === null) return undefined;
-  return value === 'third' ? 'third' : 'first';
-}
 
 export type PanelId = 'view' | 'furniture' | 'photos' | 'requests';
 
@@ -217,14 +212,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       return next;
     });
   const setRoomNames = (on: boolean) => setVisibility((v) => ({ ...v, showRoomNames: on }));
-  const [restored, setRestored] = useState(() => loadWalkSession(model.id));
-  const [walkView, setWalkView] = useState<WalkView | undefined>(
-    () => restored?.view ?? initialWalk(),
-  );
-  const leaveWalk = () => {
-    setWalkView(undefined);
-    setRestored(undefined);
-  };
+  const { restored, walkView, setWalkView, leaveWalk } = useWalkView(model.id);
   const namedViews = useNamedViews();
   const named = shownName(namedViews);
   const {

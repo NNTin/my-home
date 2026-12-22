@@ -2,6 +2,8 @@ import { atDoor, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
+import { traceExit } from './live-exit-trace.mjs';
+import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, until } from './waits.mjs';
@@ -9,6 +11,14 @@ import { figure, figureCondition, figureStill, until } from './waits.mjs';
 const NEAR = 0.05;
 const WALKED_M = 0.25;
 const LIVE_WRITE = /\/live\/leases/;
+const GONE = "live: leaving Walk to B's stream saying gone";
+const GONE_MS = budgets.absolute[GONE];
+
+const exitVerdict = (stopped, gone) => {
+  if (stopped !== null && stopped <= GONE_MS) return 'in time';
+  if (gone && gone.reason === 'removed' && gone.at <= GONE_MS) return 'gone on time, marker late';
+  return 'gone late';
+};
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li:not([data-quality=last-known])')].map(
@@ -171,13 +181,53 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
 
     await enterWalk(watcher, base, homeId);
     await markers(walker, 1, performance.now());
-    const stop = performance.now();
+    await markers(watcher, 1, performance.now());
+    const [walkerId] = (await watcher.evaluate(readRoster)).map((entry) => entry.id);
+    const trace = await traceExit({ walker, watcher, homeId });
+    await trace.ready();
+    const stop = trace.begin();
+    const released = walker
+      .waitForRequest(
+        (request) =>
+          request.method() === 'DELETE' && LIVE_WRITE.test(new URL(request.url()).pathname),
+        { timeout: TIMEOUT.REACTS },
+      )
+      .then(
+        () => Math.round(performance.now() - stop),
+        () => null,
+      );
     await leaveWalk(walker);
     const stopped = await markers(watcher, 0, stop).catch(() => null);
-    check("leaving Walk removes A's marker", stopped !== null, `${stopped ?? 'never'} ms`);
-    timed("live: leaving Walk to A's marker gone on B", [stopped]);
+    const releasedAfter = await released;
+    const { gone, busiest } = await trace.end(walkerId);
+    const verdict = exitVerdict(stopped, gone);
+    const said = gone ? `${gone.reason} at ${gone.at} ms` : 'no gone';
+    check(
+      "leaving Walk removes A's marker",
+      stopped !== null && verdict !== 'gone late',
+      `${verdict}: B's marker gone ${stopped ?? 'never'} ms after the click; B's stream: ${said} (budget ${GONE_MS} ms); A sent its release ${releasedAfter ?? 'never'} ms after the click; B's longest task ${busiest} ms`,
+    );
+    timed(GONE, [gone?.reason === 'removed' ? gone.at : null]);
+    const entered = performance.now();
+    const leased = walker
+      .waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          /\/live\/leases$/.test(new URL(response.url()).pathname),
+        { timeout: TIMEOUT.REACTS },
+      )
+      .then(
+        (response) =>
+          `answered ${response.status()} ${Math.round(performance.now() - entered)} ms after A entered Walk`,
+        () => 'not answered',
+      );
     await enterWalk(walker, base, homeId);
-    await markers(watcher, 1, performance.now());
+    const back = await markers(watcher, 1, entered).catch(() => null);
+    check(
+      'B sees A again after A walks again',
+      back !== null,
+      `${back ?? 'never'} ms; A's lease request ${await leased}`,
+    );
 
     const from = await figure(walker);
     a.state.dropping = true;
