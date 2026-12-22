@@ -1,9 +1,10 @@
-import { useThree, type RootState } from '@react-three/fiber';
+import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { Vector3, type EventDispatcher } from 'three';
 
 export interface OrbitControls {
   target: Vector3;
   enableDamping: boolean;
+  dampingFactor: number;
   getAzimuthalAngle(): number;
   update(): boolean;
   addEventListener(type: 'change', listener: () => void): void;
@@ -15,6 +16,8 @@ const isOrbitControls = (value: EventDispatcher): value is EventDispatcher & Orb
   value.target instanceof Vector3 &&
   'enableDamping' in value &&
   typeof value.enableDamping === 'boolean' &&
+  'dampingFactor' in value &&
+  typeof value.dampingFactor === 'number' &&
   'getAzimuthalAngle' in value &&
   typeof value.getAzimuthalAngle === 'function' &&
   'update' in value &&
@@ -32,3 +35,18 @@ export function orbitControls(controls: RootState['controls']): OrbitControls | 
 
 export const useOrbitControls = (): OrbitControls | null =>
   orbitControls(useThree((s) => s.controls));
+
+export const DAMPING_AT_60_FPS = 0.05;
+const MIN_DAMPING = 0.01;
+
+export const dampingFor = (deltaS: number): number =>
+  Math.min(1, Math.max(MIN_DAMPING, 1 - Math.pow(1 - DAMPING_AT_60_FPS, deltaS * 60)));
+
+const BEFORE_CONTROLS = -2;
+
+export function useTimedDamping(): void {
+  useFrame((state, delta) => {
+    const controls = orbitControls(state.controls);
+    if (controls) controls.dampingFactor = dampingFor(delta);
+  }, BEFORE_CONTROLS);
+}
