@@ -6,7 +6,7 @@ import { nightlyTimed } from '../commands/nightly-timed';
 import { SCRIPTS } from '../commands/screenshot';
 import { EXIT, execute } from '../exit';
 import { captureIo } from '../testing';
-import { judge, type NightlyBudgets, NightRecord, timedOf, verdictTable } from './nightly';
+import { judge, NightlyBudgets, NightRecord, timedOf, verdictTable } from './nightly';
 
 const budgets: NightlyBudgets = {
   reference: 'reference: one frame',
@@ -48,6 +48,26 @@ describe('the timed budgets of the night', () => {
     expect(verdicts.map(({ result }) => result)).toEqual(['FAIL', 'FAIL']);
     expect(verdicts[1]?.against).toContain('add it to nightly-budgets.json');
     expect(judge([{ name: 'live: a write', ms: null }], budgets, []).verdicts[0]?.result).toBe(
+      'FAIL',
+    );
+  });
+
+  it("budgets leaving Walk by when B's stream said gone, never by B's marker", () => {
+    const real = NightlyBudgets.parse(
+      JSON.parse(readFileSync(path.join(SCRIPTS, 'nightly-budgets.json'), 'utf8')),
+    );
+    const GONE = "live: leaving Walk to B's stream saying gone";
+    const night = (check: string, gone: string) =>
+      judge(timedOf(`${check}\ntimed  ${GONE}\t${gone}\t${gone}\n`), real, []).verdicts;
+    const markerLate = night(
+      "ok    leaving Walk removes A's marker: gone on time, marker late: B's marker gone 1816 ms after the click",
+      '300 ms',
+    );
+    expect(markerLate).toEqual([expect.objectContaining({ name: GONE, result: 'ok' })]);
+    expect(night("FAIL  leaving Walk removes A's marker: gone late", '1816 ms')[0]?.result).toBe(
+      'FAIL',
+    );
+    expect(night("FAIL  leaving Walk removes A's marker: gone late", 'never')[0]?.result).toBe(
       'FAIL',
     );
   });
