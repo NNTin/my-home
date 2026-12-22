@@ -3,6 +3,7 @@ package xyz.nntin.myhome.drafts
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.nntin.myhome.bridge.Bridge
 import xyz.nntin.myhome.bridge.FileTransfers
@@ -53,7 +54,7 @@ class DraftStateTest {
             drafts = Drafts(store, directory, FileTransfers(File(root, "transfers")) { "after" }, "staging") { 10_000L }
         }
 
-        fun listed(): JSONObject = drafts.list("owner").getJSONArray("captures").getJSONObject(0)
+        fun listed(): JSONObject = drafts.get("owner", capture).apply { remove("meta") }
 
         fun report(outcome: String) = drafts.report("owner", capture, outcome)
     }
@@ -169,6 +170,20 @@ class DraftStateTest {
             phone.report("conflicted")
             phone.drafts.discard("owner", capture)
         }
+    }
+
+    @Test
+    fun theNewestCaptureSaysWhatThePageReads() {
+        val found = Phone().apply { put() }.drafts.newest("owner")
+        assertEquals(setOf("capture"), found.keys().asSequence().toSet())
+        sameAs("ready", "drafts", found.getJSONObject("capture"))
+        val expected = fixture.getJSONObject("newest").getJSONObject("none")
+        val none = Phone().drafts.newest("owner")
+        assertEquals(expected.keys().asSequence().toSet(), none.keys().asSequence().toSet())
+        assertTrue(expected.isNull("capture"))
+        assertTrue(none.isNull("capture"))
+        val analysable = fixture.getJSONArray("analysable")
+        assertEquals((0 until analysable.length()).map(analysable::getString), DraftState.analysable.map { it.wire })
     }
 
     @Test

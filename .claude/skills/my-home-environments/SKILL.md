@@ -276,7 +276,11 @@ With `S=.claude/skills/my-home-environments/scripts`:
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
   linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
-  same pull request, with its reason. The job's summary tables both.
+  same pull request, with its reason. The job's summary tables both. Last, each device drags the first floor item
+  by id along a fixed diagonal 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
+  a control of as many frames without a drag (the phone with its CPU 4x slower): `drag` lines and a summary table
+  give drag events, committed updates, world rebuilds, the static and dynamic rebuild, the collision checks, frame
+  intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame).
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes

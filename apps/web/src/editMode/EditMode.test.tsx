@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { brandTypeId, ListPlacementsResponse } from '@my-home/shared';
+import { LayoutProposal } from '@my-home/shared/layout';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { openingSegment, roomEdges } from '../layout-review/dragGeometry';
@@ -21,9 +23,14 @@ vi.mock('../layout-review/LayoutScene', () => ({
   LayoutScene: ({
     label,
     model,
+    items,
   }: Parameters<typeof import('../layout-review/LayoutScene').LayoutScene>[0]) => (
     <section
       aria-label={label}
+      data-items={items
+        .map(({ id, position }) => `${id}@${position.x},${position.z}`)
+        .sort()
+        .join(' ')}
       data-hall-wall={
         model.walls.find(({ id }) => id === 'souterrain-wall-hall-west')?.start.x.value
       }
@@ -44,6 +51,12 @@ const key = (k: string, mods: Partial<KeyboardEventInit> = {}) =>
   fireEvent.keyDown(window, { key: k, ...mods });
 
 const bed = testPlacement({ id: 'bed-1', name: 'Bed' });
+const chair = testPlacement({
+  id: 'chair-1',
+  name: 'Chair',
+  typeId: brandTypeId('furniture.chair'),
+  position: { x: 1, z: 1 },
+});
 
 async function open(mode?: Parameters<typeof stubScreen>[0]) {
   if (mode) stubScreen(mode);
@@ -240,6 +253,104 @@ describe('edit mode on a desktop', () => {
     expect(evidence).toHaveTextContent('Opening souterrain-living-door: 2 walks, 3 passes');
     expect(screen.getByRole('region', { name: 'After' })).toBeInTheDocument();
     expect(window.location.search).not.toContain('layout-proposal');
+    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+  });
+
+  const storeFurniture = (id: string) =>
+    fetch(`/api/homes/${mockHome.id}/layout/proposals/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        baseRevision: 'seed',
+        version: 0,
+        operations: [],
+        placements: [
+          {
+            kind: 'create',
+            id: 'draft-stool',
+            body: { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: 2, z: -1 } },
+          },
+          { kind: 'update', id: 'bed-1', body: { version: 1, position: { x: -2, z: 2 } } },
+          { kind: 'remove', id: 'chair-1', version: 1 },
+        ],
+        source: { kind: 'manual' },
+      }),
+    });
+  const shown = (name: 'Before' | 'After') =>
+    screen.getByRole('region', { name }).getAttribute('data-items');
+  const savedItems = async () =>
+    ListPlacementsResponse.parse(
+      await (await fetch(`/api/homes/${mockHome.id}/placements`)).json(),
+    ).items.map(({ id, position }) => `${id}@${position.x},${position.z}`);
+  const openStoredFurniture = async () => {
+    window.history.replaceState(null, '', '/?layout-proposal=furniture-only');
+    const api = fakeApi({ placements: [bed, chair] });
+    await storeFurniture('furniture-only');
+    render(<App />);
+    await vi.waitFor(() => expect(shown('After')).toBe('bed-1@-2,2 draft-stool@2,-1'));
+    return api;
+  };
+  const decision = async (api: ReturnType<typeof fakeApi>) => {
+    expect(api.calls('POST', /furniture-only\/decision$/)).toHaveLength(1);
+    const url = `/api/homes/${mockHome.id}/layout/proposals/furniture-only`;
+    return LayoutProposal.parse(await (await fetch(url)).json());
+  };
+
+  it('reviews a stored furniture proposal in a fresh session and commits what it showed', async () => {
+    const api = await openStoredFurniture();
+    expect(shown('Before')).toBe('bed-1@-3,2.5 chair-1@1,1');
+    const accept = screen.getByRole('button', { name: 'Accept changes' });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+    expect(screen.getByRole('button', { name: 'Reject changes' })).toBeEnabled();
+
+    fireEvent.click(toggle());
+    drag([-3, 2]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('not part of this stored proposal');
+    expect(accept).toBeDisabled();
+    expect(shown('After')).toBe('bed-1@-2,2 draft-stool@2,-1');
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+    const accepted = await decision(api);
+    if (accepted.status !== 'accepted') throw new Error('Expected an accepted proposal');
+    const stool = accepted.createdPlacements['draft-stool'];
+    expect((await savedItems()).sort()).toEqual(['bed-1@-2,2', `${stool}@2,-1`].sort());
+    expect(
+      furniture()
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual(['bed-1', stool].sort());
+  });
+
+  it('rejects a stored furniture proposal and leaves the furniture and a local draft alone', async () => {
+    const api = await openStoredFurniture();
+    fireEvent.click(toggle());
+    drag([-3, 2]);
+    const dragged = furniture().find(({ id }) => id === 'bed-1')?.position;
+    expect(dragged).not.toEqual([-3, -1.2, 2.5]);
+    const reject = screen.getByRole('button', { name: 'Reject changes' });
+    await vi.waitFor(() => expect(reject).toBeEnabled());
+    fireEvent.click(reject);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await decision(api)).status).toBe('rejected');
+    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+    expect((await savedItems()).sort()).toEqual(['bed-1@-3,2.5', 'chair-1@1,1']);
+    expect(furniture().find(({ id }) => id === 'bed-1')?.position).toEqual(dragged);
+  });
+
+  it('keeps a local furniture draft out of a waiting proposal it opens', async () => {
+    const api = await open();
+    await arProposal('ar-souterrain-waiting');
+    fireEvent.click(toggle());
+    drag([-3, 2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Review AR proposal (1 change)' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Accept or reject your unsaved changes before opening a stored layout proposal.',
+    );
+    expect(screen.queryByRole('list', { name: 'AR evidence' })).toBeNull();
     expect(api.calls('PUT', /proposals/)).toHaveLength(1);
   });
 

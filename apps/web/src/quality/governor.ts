@@ -21,6 +21,7 @@ export interface FrameReport {
   programs: number;
   compiles: number;
   compiled: boolean;
+  lateLinks: readonly string[];
   textures: number;
   textureFiles: number;
   textureFailures: number;
@@ -98,6 +99,7 @@ export class FrameGovernor {
     programs: 0,
     compiles: 0,
     compiled: false,
+    lateLinks: [],
     textures: 0,
     textureFiles: 0,
     textureFailures: 0,

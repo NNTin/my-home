@@ -21,6 +21,7 @@ const pending: PendingProposal = {
   after: home,
   affected: [],
   operations: [],
+  placements: [],
   consequences: [],
   source: { kind: 'manual' },
   status: 'pending',

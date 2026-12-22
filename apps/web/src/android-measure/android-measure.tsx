@@ -3,7 +3,6 @@ import {
   AppInfo,
   AppLog,
   CaptureList,
-  DraftList,
   EchoResult,
   PreparedOperation,
   SessionChallenge,
@@ -40,6 +39,7 @@ import { LocateOptions } from './LocateOptions';
 import { LocateResults } from './LocateResults';
 import { walkEvidenceStore } from './locate/walk-evidence-store';
 import { measureXr } from './xr';
+import { analyseNewest } from './newest';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
 import { CATEGORY_NAMES, SUGGESTION_CATEGORIES } from '../vision/categories';
 import { suggestionsOf } from '../vision/suggestions';
@@ -49,7 +49,6 @@ chunkLoaded('android-measure');
 
 const ECHO_BYTES = [1024, 16 * 1024, 96 * 1024, 128 * 1024];
 const ECHO_RUNS = 5;
-const ANALYSABLE = ['ready', 'uploading', 'auth-required', 'retryable', 'refused', 'conflicted'];
 
 const failure = (error: unknown) =>
   error instanceof NativeFailure
@@ -156,10 +155,7 @@ export default function AndroidMeasurePage() {
         const read = await app.request('app.info', {}, AppInfo);
         setInfo(read);
         setThermal((await app.request('device.thermal', {}, Thermal)).status);
-        const listing = read.methods.includes('measure.captures')
-          ? 'measure.captures'
-          : 'captures.list';
-        setCaptures((await app.request(listing, {}, CaptureList)).captures);
+        setCaptures((await app.request('measure.captures', {}, CaptureList)).captures);
         if (read.methods.includes('app.log'))
           setAppLog((await app.request('app.log', {}, AppLog)).lines);
         setChannelError(undefined);
@@ -356,14 +352,7 @@ export default function AndroidMeasurePage() {
   const suggest = () =>
     doing('Analysing the newest photo…', async () => {
       try {
-        const listed = await app.request('captures.list', {}, DraftList);
-        const newest = listed.captures
-          .filter((draft) => ANALYSABLE.includes(draft.state))
-          .sort((a, b) => a.ageMs - b.ageMs)[0];
-        if (!newest) throw new Error('no photo of this account on the phone: Bind, then take one');
-        setAnalysed(
-          await app.request('vision.analyze', { captureId: newest.captureId }, VisionResult),
-        );
+        setAnalysed(await analyseNewest(app));
       } catch (error) {
         setAnalysed({ error: failure(error) });
       }

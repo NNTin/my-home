@@ -28,6 +28,7 @@ const data: PerfData = {
   programs: 7,
   compiles: 7,
   compiled: false,
+  lateLinks: [],
   textures: 4,
   textureFiles: 0,
   textureFailures: 0,

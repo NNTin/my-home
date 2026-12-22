@@ -74,7 +74,7 @@ them. They are not the finished features of the design.
   It keeps the last 200 steps in memory and in a file of its own. The page reads it with `app.log`
   and prints it in the measurement; when there is no channel to ask through, the launcher shortcut
   "Channel log" (a long press on the app's icon) shows the same text with a button that copies it.
-- **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `captures.list`,
+- **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `measure.captures`,
   `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
   contracts, and until then the app keeps nothing but measurements.
 - **The camera.** `operations.prepare` gives a one-use nonce, valid for a minute, inside an
@@ -176,28 +176,28 @@ A photo never crosses the channel in one message. A bound page moves a file in c
   process left behind stays on the phone. The durable ledger of drafts builds on it.
 - The feasibility methods (`operations.prepare`, `measure.captures`) still answer an unbound page:
   they expose measurements only, and the device run must not depend on a key that does not exist
-  yet. The measurement page asks an app from before this name for `captures.list`, which was the
-  feasibility listing then.
+  yet.
 
 ### Drafts: captures that stay on the phone
 
 A capture the app holds is a draft, a row of its ledger with its files in the app's private
 storage (`Drafts`, with unit tests of every rule; `SqliteDraftStore` beneath it). A draft belongs
 to the principal that was bound when it was made: another principal, or an unbound page, gets
-`not-authorized` for it and never sees it in a list. Signing out therefore locks drafts, and
+`not-authorized` for it and never gets it as the newest. Signing out therefore locks drafts, and
 signing in as someone else does not open them.
 
-| Method                          | What it does                                                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `captures.put`                  | keeps a committed file as a draft with its metadata; the same capture with the same image again changes nothing |
-| `captures.list`, `captures.get` | the principal's drafts: state, size, SHA-256, age, last failure; `get` adds the metadata                        |
-| `captures.update`               | replaces the metadata of a `ready` or `refused` draft; a refused one is `ready` again and no longer frozen      |
-| `captures.read`                 | a chunk of the draft's `original` or `prepared` file                                                            |
-| `captures.freezeUpload`         | keeps the prepared image and the exact metadata text of an upload, and answers both SHA-256                     |
-| `captures.report`               | what became of the upload: `auth-required`, `retryable`, `refused` or `conflicted`                              |
-| `captures.retry`                | uploads the same frozen snapshot again after `auth-required` or `retryable`                                     |
-| `captures.acknowledge`          | marks the draft `uploaded`, only for a receipt of this capture, principal, environment and both hashes          |
-| `captures.discard`              | deletes the draft's files; never while it is being uploaded, never once uploaded                                |
+| Method                  | What it does                                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `captures.put`          | keeps a committed file as a draft with its metadata; the same capture with the same image again changes nothing                          |
+| `captures.newest`       | the principal's newest draft that holds an image, by creation time and on a tie by the greater capture id, or `null`; it changes nothing |
+| `captures.get`          | a draft: state, size, SHA-256, age, last failure and its metadata                                                                        |
+| `captures.update`       | replaces the metadata of a `ready` or `refused` draft; a refused one is `ready` again and no longer frozen                               |
+| `captures.read`         | a chunk of the draft's `original` or `prepared` file                                                                                     |
+| `captures.freezeUpload` | keeps the prepared image and the exact metadata text of an upload, and answers both SHA-256                                              |
+| `captures.report`       | what became of the upload: `auth-required`, `retryable`, `refused` or `conflicted`                                                       |
+| `captures.retry`        | uploads the same frozen snapshot again after `auth-required` or `retryable`                                                              |
+| `captures.acknowledge`  | marks the draft `uploaded`, only for a receipt of this capture, principal, environment and both hashes                                   |
+| `captures.discard`      | deletes the draft's files; never while it is being uploaded, never once uploaded                                                         |
 
 ```mermaid
 stateDiagram-v2
@@ -342,6 +342,12 @@ CameraX preview with the control surface above it in a WebView:
   device or date), hashed, and published by the states above. A prepare made while a principal was
   bound makes a draft of that principal; an unbound one records measurements only, as in the
   feasibility slice.
+- An unbound capture is temporary (`MeasureCaptures`): its JPEG and the normalizer's intermediate
+  live in the app's cache, under `measurements`, and are deleted once the measurements are taken,
+  or once the shot, the normalizing or the analysis fails or the camera closes first. A new process
+  deletes what an interrupted one left there, and only capture files of that directory: never
+  drafts, transfers or anything else. Unbound JPEGs an older version kept under the app's files
+  (`captures`) are not migrated or deleted; clearing the app's storage removes them.
 - Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
 - Not built yet, and listed in the design: tap to focus and exposure (and with it selecting an
   outline), the orientation preference, the page's review, export and share, haptics, and the

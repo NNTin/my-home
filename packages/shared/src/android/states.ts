@@ -123,4 +123,17 @@ export const draftUnion = <Extra extends z.ZodRawShape>(extra: Extra) => {
 
 export const DraftSummary = draftUnion({});
 export type DraftSummary = z.infer<typeof DraftSummary>;
-export const DraftList = z.strictObject({ captures: z.array(DraftSummary).max(500) });
+export const ANALYSABLE_STATES = [
+  'ready',
+  'uploading',
+  'auth-required',
+  'retryable',
+  'refused',
+  'conflicted',
+] as const;
+export const NewestCapture = z.strictObject({
+  capture: DraftSummary.refine((draft) =>
+    (ANALYSABLE_STATES as readonly string[]).includes(draft.state),
+  ).nullable(),
+});
+export type NewestCapture = z.infer<typeof NewestCapture>;

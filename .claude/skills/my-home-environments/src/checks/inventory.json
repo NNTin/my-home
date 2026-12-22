@@ -1594,6 +1594,12 @@
   },
   {
     "file": "mobile-smoke.mjs",
+    "name": "${where}: opening ?view=eye never blocks the main thread for ${TIMEOUT.REACTS / 1000} s",
+    "home": ["browser"],
+    "note": "shader links on a browser without parallel compile, timed in the real page"
+  },
+  {
+    "file": "mobile-smoke.mjs",
     "name": "${where}: \"Free\" and \"Cutaway\" switch the view, and the second round compiles no shader",
     "home": ["perf"],
     "note": "counted: programs linked after boot"
@@ -2484,5 +2490,29 @@
     "name": "every budget of perf-budgets.json was measured",
     "home": ["perf"],
     "note": "the budgets file names nothing the check no longer measures"
+  },
+  {
+    "file": "perf-drag.mjs",
+    "name": "on a ${device}: the viewer offers its drag probe in perf mode",
+    "home": ["perf"],
+    "note": "counted: without the ?perf=1 probe the drag profile is not measured; its absence outside perf mode is in vitest"
+  },
+  {
+    "file": "perf-drag.mjs",
+    "name": "on a ${device}: the drag moved an item, drew frames and rebuilt the walking world",
+    "home": ["perf"],
+    "note": "counted: the measurement itself dragged and drew, so its times are never a false zero; the times are drag lines, reported"
+  },
+  {
+    "file": "perf-drag.mjs",
+    "name": "on a ${device}: cancelling the drag put the item back where it started",
+    "home": ["perf"],
+    "note": "the profile leaves no staged edit behind"
+  },
+  {
+    "file": "perf-drag.mjs",
+    "name": "on a ${device}: the control without movement rebuilt nothing",
+    "home": ["perf"],
+    "note": "counted: the control of the drag profile, the same frames without a drag"
   }
 ]
