@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, type Failure } from '../api';
+import { sessionAnswered } from '../api/session';
 import { nth } from '../test/nth';
 import {
   saveLoop,
@@ -11,6 +12,8 @@ import {
 } from './loop';
 
 const failed = (status: number) => new ApiRequestError(`failed: ${status}`, status, undefined);
+const expired = () =>
+  new ApiRequestError('expired', 0, undefined, { kind: 'signed-out', message: 'expired' });
 
 interface Call {
   answer(): void;
@@ -59,7 +62,10 @@ function setup(overrides: Partial<SaveLoopOptions> = {}) {
 
 describe('the save loop', () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionAnswered(true);
+  });
 
   it('runs every queued work item once, and leaves no timer behind', async () => {
     const { loop, queue, calls, sent, events } = setup();
@@ -258,6 +264,57 @@ describe('the save loop', () => {
     nth(calls, 1).fail(failed(409));
     await loop.flush();
     expect(loop).toMatchObject({ offline: false, signedOut: false });
+  });
+
+  it('keeps the work while signed out, tries nothing meanwhile, and saves it once signed in again', async () => {
+    const { loop, queue, calls, sent } = setup();
+    queue.push('a');
+    loop.kick();
+    sessionAnswered(false);
+    nth(calls, 0).fail(expired());
+    queue.unshift('a');
+    await loop.flush();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toEqual(['a']);
+    expect(loop).toMatchObject({ offline: true, signedOut: true, running: false });
+    expect(vi.getTimerCount()).toBe(0);
+
+    sessionAnswered(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual(['a', 'a']);
+    nth(calls, 1).answer();
+    await loop.flush();
+    expect(loop).toMatchObject({ offline: false, signedOut: false, running: false });
+  });
+
+  it('saves work that failed signed out once the sign-in came back before the failure arrived', async () => {
+    const { loop, queue, calls, sent } = setup();
+    queue.push('a');
+    loop.kick();
+    sessionAnswered(false);
+    sessionAnswered(true);
+    nth(calls, 0).fail(expired());
+    queue.unshift('a');
+    await loop.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual(['a', 'a']);
+    nth(calls, 1).answer();
+    await loop.flush();
+    expect(loop).toMatchObject({ offline: false, signedOut: false });
+  });
+
+  it('stops waiting for the sign-in once closed', async () => {
+    const { loop, queue, calls, sent } = setup();
+    queue.push('a');
+    loop.kick();
+    sessionAnswered(false);
+    nth(calls, 0).fail(expired());
+    queue.unshift('a');
+    await loop.flush();
+    loop.close();
+    sessionAnswered(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toEqual(['a']);
   });
 
   it('leaves a kick during a failing run to the retry', async () => {

@@ -1,6 +1,7 @@
 import { brandTypeId, typeId } from '@my-home/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, placementsApi, type PlacementsApi } from '../api';
+import { session, sessionAnswered } from '../api/session';
 import type { EditorItem } from '../editor/item';
 import { fakeApi } from '../test/fakeApi';
 import { nth } from '../test/nth';
@@ -65,7 +66,10 @@ function setup(
   return { server, sync, synced, states, ops, writes };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionAnswered(true);
+});
 
 describe('PlacementSync', () => {
   it('turns a diff into calls: create, patch (changed fields only) and delete', async () => {
@@ -179,6 +183,37 @@ describe('PlacementSync', () => {
     server.fetch.mockImplementation(realFetch);
     await vi.waitFor(() => expect(sync.current.status).toBe('saved'));
     expect(server.placements.get('souterrain-bed-1')?.rotationY).toBe(1);
+  });
+
+  it('keeps a change through an expired sign-in and a reload, and saves it once signed in again', async () => {
+    const ops = memoryOps();
+    const first = setup({ ops });
+    const [b, c] = first.sync.open([bed, chair]);
+    if (!b || !c) throw new Error('the bed and the chair did not open');
+    first.server.fetch.mockImplementationOnce(async () =>
+      Object.defineProperty(new Response(), 'type', { value: 'opaqueredirect' }),
+    );
+    first.sync.edit([{ ...b, rotationY: 1 }, c]);
+    await first.sync.flush();
+    expect(session.signedOut).toBe(true);
+    expect(first.sync.current.status).toBe('signed-out');
+    await pass(60_000);
+    expect(first.writes()).toEqual(['PATCH /souterrain-bed-1']);
+    expect(ops.saved.map((o) => `${o.op} ${o.id}`)).toEqual(['update souterrain-bed-1']);
+    first.sync.close();
+
+    const second = setup({ ops });
+    const shown = second.sync.open([bed, chair]);
+    expect(shown.find((i) => i.id === bed.id)?.rotationY).toBe(1);
+    await second.sync.flush();
+    expect(second.sync.current).toMatchObject({ status: 'signed-out', restored: true });
+    expect(second.writes()).toEqual([]);
+
+    sessionAnswered(true);
+    await vi.waitFor(() => expect(second.sync.current.status).toBe('saved'));
+    expect(second.writes()).toEqual(['PATCH /souterrain-bed-1']);
+    expect(second.server.placements.get(bed.id)).toMatchObject({ rotationY: 1, version: 2 });
+    expect(ops.saved).toEqual([]);
   });
 
   it('keeps pending changes for a reload and replays them on the server copy', async () => {

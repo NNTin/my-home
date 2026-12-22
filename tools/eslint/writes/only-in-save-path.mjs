@@ -20,9 +20,8 @@ const API_OBJECT = /^(api|client)$|Api$/;
 
 const USE =
   `Hand it to the save path (${SAVE_MODULE}): const { saved, failure } = await attempt(() => {{ call }}) ` +
-  `for one write from a button, draftQueue({ save }) for a draft that changes while it is saved, ` +
-  `saveLoop({ next }) with work({ run, changed, refused }) for a queue of changes. The save path says ` +
-  `what the failure means (offline: retried; conflict, gone: reload; refused: keep the draft, show the reason).`;
+  `for one write from a button, saveLoop({ next }) with work({ run, changed, refused }) for a queue of ` +
+  `changes. The save path says what the failure means (offline: retried; conflict, gone: reload; refused: keep the draft, show the reason).`;
 
 const objectName = (node) => {
   if (node.type === 'Identifier') return node.name;

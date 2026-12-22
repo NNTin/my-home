@@ -44,8 +44,8 @@ export const TARGETS = {
   },
   'web-save': {
     package: 'apps/web',
-    mutate: ['src/save/loop.ts', 'src/save/drafts.ts', 'src/save/attempt.ts'],
-    tests: ['src/save/*.test.ts'],
+    mutate: ['src/save/loop.ts', 'src/save/attempt.ts'],
+    tests: ['src/save/*.test.ts', 'src/placements/sync.test.ts'],
   },
   'web-operations-1': {
     package: 'apps/web',
