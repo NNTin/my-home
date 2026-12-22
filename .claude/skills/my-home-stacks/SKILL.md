@@ -44,7 +44,9 @@ below it.
 | below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types) and `chart`; `test-postgres`, `docker` and mutation skipped, browser checks pass as skipped |
 | `merge_group` (merge queue)    | the four required jobs in full on exactly what lands; no preview                                                                                                                           |
 
-The job `changes` writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
+The top is judged documentation only (`docs/deployment.md`) over the whole stack against `main`, not its own
+layer: a top that only changes docs still runs everything when a layer below changes code. The job `changes`
+writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
 request's light run is no proof of its own: read the top pull request's run before saying a stack is green.
 
 GitHub re-runs a pull request's CI only on its own events. When the top pull request leaves the stack (closed,
@@ -85,8 +87,10 @@ gh stack link 676 <your-pr-number>
 request is now the top: it runs the full pipeline, and the one below switches to light from its next push on.
 
 The run that opening the pull request starts has no stack in its event, even with `gh stack link <stack> <branch>`,
-which opens the pull request before linking it: it runs as a standalone pull request, and its mutation diffs from
-the branch below instead of `main`. Link at once, cancel that run, and let your next push run with the stack:
+which opens the pull request before linking it: it runs as a standalone pull request. Its documentation-only check
+needs nothing from you: a pull request without a stack whose base isn't `main` is judged against `main`, every
+branch below included, so a docs-only top can't skip its browser checks there. Its mutation, though, diffs from the
+branch below instead of `main`. Link at once, cancel that run, and let your next push run with the stack:
 
 ```sh
 gh run list --branch "$(git branch --show-current)" --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId'

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decide, documentation, judge } from '../client/docs-only';
+import { baseOf, decide, documentation, judge, pullRequestOf } from '../client/docs-only';
 import {
   chartRelease,
   type CiDeps,
@@ -562,6 +562,119 @@ describe('docs-only (docs-only.test.sh)', () => {
     g('commit', '-qam', 'main moves on');
     expect(verdictOf('main', 'docs')).toBe(true);
     expect(verdictOf('no-such-ref', 'docs')).toBe(false);
+  });
+
+  describe('a pull request event (--event): the top of a stack is judged over the whole stack', () => {
+    const repo = mkdtempSync(path.join(tmpdir(), 'docs-only-stack-'));
+    const g = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-C',
+          repo,
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          ...args,
+        ],
+        { encoding: 'utf8', stdio: 'pipe' },
+      ).trim();
+    const commit = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+      writeFileSync(path.join(repo, file), text);
+      g('add', '-A');
+      g('commit', '-qm', file);
+      return g('rev-parse', 'HEAD');
+    };
+    g('init', '-q', '-b', 'main');
+    const main = commit('docs/a.md', 'a\n');
+    g('checkout', '-qb', 'code');
+    const code = commit('apps/x.ts', 'x\n');
+    g('checkout', '-qb', 'docs-on-code');
+    const docsOnCode = commit('docs/b.md', 'b\n');
+    g('checkout', '-q', main);
+    g('checkout', '-qb', 'docs-1');
+    const docs1 = commit('README.md', 'r\n');
+    g('checkout', '-qb', 'docs-2');
+    const docs2 = commit('docs/c.md', 'c\n');
+    g('update-ref', 'refs/remotes/origin/main', main);
+    let events = 0;
+    const event = (pullRequest: object) => {
+      const file = path.join(repo, '..', `${path.basename(repo)}-event-${(events += 1)}.json`);
+      writeFileSync(
+        file,
+        JSON.stringify({ pull_request: pullRequest, repository: { default_branch: 'main' } }),
+      );
+      const result = decide(['--event', file], () => '', repo);
+      return typeof result === 'string' ? result : result.docsOnly;
+    };
+    const stack = (position: number, size: number) => ({
+      number: 676,
+      position,
+      size,
+      base: { ref: 'main', sha: main },
+    });
+
+    it('runs everything on the top whose own layer is documentation only but a layer below is not', () => {
+      const top = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 2),
+      };
+      expect(baseOf(pullRequestOf({ pull_request: top }))).toBe(main);
+      expect(event(top)).toBe(false);
+    });
+
+    it('runs everything on a stackless run whose base is a code branch, like the first run of a stack before its link', () => {
+      const first = { base: { ref: 'code', sha: code }, head: { sha: docsOnCode } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: first, repository: { default_branch: 'main' } })),
+      ).toBe('origin/main');
+      expect(event(first)).toBe(false);
+      expect(event({ ...first, stack: null })).toBe(false);
+    });
+
+    it('skips a lone documentation-only pull request on main, as before', () => {
+      const lone = { base: { ref: 'main', sha: main }, head: { sha: docs1 } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: lone, repository: { default_branch: 'main' } })),
+      ).toBe(main);
+      expect(event(lone)).toBe(true);
+      expect(event({ ...lone, stack: null })).toBe(true);
+    });
+
+    it('keeps a pull request below the top judged by its own layer', () => {
+      const middle = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 3),
+      };
+      expect(baseOf(pullRequestOf({ pull_request: middle }))).toBe(code);
+      expect(event(middle)).toBe(true);
+    });
+
+    it('skips the top of a stack that is documentation only throughout: its merge brings only documentation', () => {
+      expect(
+        event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 }, stack: stack(2, 2) }),
+      ).toBe(true);
+      expect(event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 } })).toBe(true);
+    });
+
+    it('runs everything on an event it cannot read', () => {
+      expect(event({ head: { sha: docs1 } })).toBe(false);
+      expect(event({ base: { ref: 'docs-1' }, head: { sha: docs2 } })).toBe(false);
+      expect(
+        event({ base: { sha: docs1 }, head: { sha: docs2 }, stack: { position: 2, size: 2 } }),
+      ).toBe(false);
+      expect(decide(['--event', path.join(repo, 'no-such.json')], () => '', repo)).toMatchObject({
+        docsOnly: false,
+      });
+      expect(decide(['--event'], () => '')).toBe('usage');
+      expect(decide(['--event', 'a', 'b'], () => '')).toBe('usage');
+    });
   });
 
   it('no argument, or a stray option, is a usage error that runs everything', () => {
