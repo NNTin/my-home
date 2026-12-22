@@ -43,6 +43,7 @@ const report = (patch: Partial<FrameReport> = {}): FrameReport => ({
   programs: 6,
   compiles: 6,
   compiled: false,
+  lateLinks: [],
   textures: 0,
   textureFiles: 0,
   textureFailures: 0,

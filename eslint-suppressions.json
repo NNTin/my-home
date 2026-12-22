@@ -57,7 +57,7 @@
       "count": 48
     },
     "size/max-lines": {
-      "count": 1422
+      "count": 1421
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
@@ -1466,7 +1466,7 @@
   },
   "apps/web/src/scene/Frame.tsx": {
     "size/max-component-lines": {
-      "count": 166
+      "count": 163
     },
     "size/max-state": {
       "count": 3

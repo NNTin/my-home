@@ -14,6 +14,7 @@ import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
+import { compileSteps } from './warm-up';
 import { textureFailed, type FinishTextures } from '../finishes/textures';
 
 function texturesLoading(textures: FinishTextures) {
@@ -33,6 +34,12 @@ const COMPILE_TIMEOUT_MS = 5000;
 const BEAUTIFUL_TIMEOUT_MS = 60_000;
 
 const programIds = (gl: WebGLRenderer) => (gl.info.programs ?? []).map((p) => p.id);
+
+function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
+  const added = (gl.info.programs ?? []).filter(({ id }) => !seen.has(id));
+  for (const { id } of added) seen.add(id);
+  return added.map((program) => program.name || program.cacheKey.split(',')[0] || 'unnamed');
+}
 
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
@@ -60,6 +67,7 @@ interface Pending {
   compile: boolean;
   compiling: boolean;
   programs: Set<number>;
+  lateLinks: string[];
 }
 
 export type BeautifulChunk = () => Promise<
@@ -119,6 +127,7 @@ export function FrameLoop({
     compile: true,
     compiling: false,
     programs: new Set(),
+    lateLinks: [],
   });
 
   const still = useRef({ ready: () => Promise.resolve(false), draw: (_tier: Tier) => {} });
@@ -178,11 +187,10 @@ export function FrameLoop({
     const marks = frameMarks(canvas);
     const mark = () => {
       const p = pending.current;
-      marks.mark(
-        governor.state,
-        governor.shownTier,
-        p.compile || p.compiling || get().internal.frames > 0,
-      );
+      marks.mark(governor.state, governor.shownTier, {
+        held: p.compile || p.compiling,
+        ahead: get().internal.frames > 0,
+      });
     };
     remark.current = mark;
     mark();
@@ -324,14 +332,14 @@ export function FrameLoop({
         invalidate();
         remark.current?.();
       };
-      const giveUp = compile.after(COMPILE_TIMEOUT_MS, done);
+      const steps = compileSteps(compile, COMPILE_TIMEOUT_MS, done, () => p.compiling);
       const compiled = async () => {
         try {
-          await output.compile(scene, camera);
+          await output.compile(scene, camera, steps);
         } catch {
           return;
         } finally {
-          giveUp();
+          steps.stop();
           done();
         }
       };
@@ -343,12 +351,8 @@ export function FrameLoop({
     const lamps = drawFrame(tier);
     lampChanges.current += lamps.reassigned;
 
-    let compiled = false;
-    for (const id of programIds(gl)) {
-      if (p.programs.has(id)) continue;
-      p.programs.add(id);
-      compiled = true;
-    }
+    const late = newPrograms(gl, p.programs);
+    p.lateLinks.push(...late);
     let shadowLights = 0;
     let lightsAtEye = 0;
     scene.traverseVisible((o) => {
@@ -363,7 +367,8 @@ export function FrameLoop({
       triangles: gl.info.render.triangles,
       programs: gl.info.programs?.length ?? 0,
       compiles: p.programs.size,
-      compiled,
+      compiled: late.length > 0,
+      lateLinks: p.lateLinks,
       textures: gl.info.memory.textures,
       textureFiles: finishSet.textures.counts().loaded,
       textureFailures: finishSet.textures.counts().failed,

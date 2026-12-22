@@ -5,10 +5,10 @@ export function frameMarks(canvas: HTMLCanvasElement) {
   const view = publisher('view');
   const tier = publisher('tier');
   return {
-    mark(state: FrameState, shown: Tier, frameAhead = false) {
-      canvas.setAttribute('data-frame', state);
+    mark(state: FrameState, shown: Tier, { ahead = false, held = false } = {}) {
+      canvas.setAttribute('data-frame', held ? 'moving' : state);
       canvas.setAttribute('data-tier', shown);
-      view.set(frameAhead ? 'moving' : state);
+      view.set(ahead || held ? 'moving' : state);
       tier.set(shown);
     },
     clear() {
