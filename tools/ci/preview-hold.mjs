@@ -123,7 +123,7 @@ export async function main(args, env, deps) {
       );
       if (state.bad > 0) {
         deps.out(
-          `::error::${state.bad} of the ${state.all} checks did not pass (see those jobs). This job fails with them so that "Re-run failed jobs" builds the preview again for them.`,
+          `::error::${state.bad} of the ${state.all} checks did not pass: the last step of this job names them and prints their FAIL lines. This job fails with them so that "Re-run failed jobs" builds the preview again for them.`,
         );
         return 3;
       }

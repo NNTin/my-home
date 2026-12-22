@@ -46,6 +46,18 @@ describe('the preview workflow', () => {
     assert.deepEqual(JSON.parse(smokeLists[1]), [...JSON.parse(smokeLists[2]), 'mcp-app']);
   });
 
+  it("ends the preview job's log with the failed checks' FAIL lines when its hold failed", () => {
+    const steps = environmentJob('preview').split('\n      - ');
+    const last = steps.at(-1) ?? '';
+    assert.match(last, /^name: The checks that did not pass, and what they said$/m);
+    assert.match(last, /^ {8}if: always\(\) && steps\.hold\.outcome == 'failure'$/m);
+    assert.match(last, /scripts\/failed-checks\.sh$/m);
+    assert.match(
+      environmentJob('preview'),
+      /^ {8}id: hold\n {8}if: .*\n {8}env:[\s\S]*?preview-hold\.sh$/m,
+    );
+  });
+
   it('only allows preview jobs for the current PR head', () => {
     for (const id of ['preview', 'preview-ready']) {
       const definition = environmentJob(id);

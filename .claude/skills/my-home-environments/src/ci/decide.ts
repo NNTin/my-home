@@ -25,17 +25,31 @@ export function shardArtifacts(
 }
 
 export const RunJobs = z.object({
-  jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })),
+  jobs: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      conclusion: z.string().nullable(),
+      html_url: z.string().nullable(),
+    }),
+  ),
 });
 
 export interface Shard {
+  readonly id: number;
   readonly name: string;
   readonly conclusion: string | null;
+  readonly url: string | null;
 }
 
 export function shardsOf(jobs: z.infer<typeof RunJobs>): Shard[] {
   return jobs.jobs
-    .map((job) => ({ name: job.name.split(' / ').at(-1) ?? job.name, conclusion: job.conclusion }))
+    .map((job) => ({
+      id: job.id,
+      name: job.name.split(' / ').at(-1) ?? job.name,
+      conclusion: job.conclusion,
+      url: job.html_url,
+    }))
     .filter((job) => job.name.startsWith('staging-checks ('));
 }
 

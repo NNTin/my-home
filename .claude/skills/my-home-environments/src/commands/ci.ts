@@ -9,12 +9,15 @@ import {
   type ResultInputs,
   RunJobs,
   shardArtifacts,
+  type Shard,
   shardsOf,
   type Shards,
 } from '../ci/decide';
+import { CHECKS_SHOWN, type Explained, explanation, type JobLog, notPassed } from '../ci/failed';
 import { type GhRunner, ghJson, ghRun } from '../client/gh';
 import { publicJson } from '../client/public';
 import { type Command, type Io, UsageError } from '../exit';
+import { secretsOf } from '../redact';
 
 export interface CiDeps {
   readonly env: NodeJS.ProcessEnv;
@@ -153,6 +156,84 @@ Exit 0 whenever the artifacts could be listed, 1 when they could not.`,
   };
 }
 
+async function listShards(run: CiDeps): Promise<Shards> {
+  const jobs = await ghJson(
+    run.gh,
+    [
+      'api',
+      `repos/${run.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${run.env.RUN_ID ?? ''}/jobs?filter=latest&per_page=100`,
+    ],
+    RunJobs,
+  );
+  return jobs.ok ? { listed: true, shards: shardsOf(jobs.value) } : { listed: false };
+}
+
+const LOG_TRIES = 3;
+const LOG_PAUSE_MS = 5000;
+
+async function jobLog(run: CiDeps, id: number): Promise<JobLog> {
+  const api = run.env.GITHUB_API_URL || 'https://api.github.com';
+  const url = `${api}/repos/${run.env.GITHUB_REPOSITORY ?? ''}/actions/jobs/${id}/logs`;
+  let why = '';
+  for (let attempt = 1; attempt <= LOG_TRIES; attempt++) {
+    try {
+      const answer = await run.fetch(url, {
+        headers: {
+          authorization: `Bearer ${run.env.GH_TOKEN ?? ''}`,
+          accept: 'application/vnd.github+json',
+        },
+      });
+      if (answer.ok) return { ok: true, text: await answer.text() };
+      why = `HTTP ${answer.status}`;
+    } catch (error) {
+      why = error instanceof Error ? error.message : String(error);
+    }
+    if (attempt < LOG_TRIES) await run.sleep(LOG_PAUSE_MS);
+  }
+  return { ok: false, why };
+}
+
+async function explainFailures(run: CiDeps, shards: readonly Shard[], io: Io): Promise<boolean> {
+  const failed = notPassed(shards);
+  if (!failed.length) return false;
+  const items: Explained[] = [];
+  for (const shard of failed.slice(0, CHECKS_SHOWN))
+    items.push({ shard, log: await jobLog(run, shard.id) });
+  const told = explanation(items, failed.length - items.length, secretsOf(run.env));
+  if (run.env.GITHUB_STEP_SUMMARY) await appendFile(run.env.GITHUB_STEP_SUMMARY, told.summary);
+  io.out(told.log);
+  return true;
+}
+
+export function failedChecks(deps: () => CiDeps = processCiDeps): Command {
+  return {
+    name: 'failed-checks.sh',
+    usage: `failed-checks.sh
+
+Names the staging-checks jobs (shards) of a CI run that did not pass and prints what each said: the lines of its
+log that start with FAIL or FAILED, its errors, and what staging-checks.sh itself reported (exit 6, not counted),
+${LOG_TRIES} tries per log. Nothing is run again. The job \`preview\` of .github/workflows/environment-checks.yml
+runs it last when its hold failed, so the end of its log and its summary show the cause, as
+staging-checks-result.sh does for its own. Tokens and long encoded runs (data: URIs, base64) are cut out of
+every line. In the environment:
+  RUN_ID, GITHUB_REPOSITORY  the run (gh api and its jobs' logs; GH_TOKEN with actions: read)
+Appends a section to GITHUB_STEP_SUMMARY when set; prints the same as the last lines of the log.
+Exit 0 when the jobs could be listed (whether or not one failed), 1 when they could not.`,
+    async main(args, io) {
+      if (args.length) throw new UsageError('no arguments: the run is named by the environment');
+      const run = deps();
+      const shards = await listShards(run);
+      if (!shards.listed) {
+        io.out(`::warning::the jobs of run ${run.env.RUN_ID ?? ''} could not be listed\n`);
+        return 'error';
+      }
+      if (!(await explainFailures(run, shards.shards, io)))
+        io.out('every staging-checks job of this run that finished passed or was skipped\n');
+      return 'ok';
+    },
+  };
+}
+
 export function inputsOf(env: NodeJS.ProcessEnv): ResultInputs {
   return {
     channel: env.CHANNEL ?? '',
@@ -196,22 +277,12 @@ failed, was cancelled or skipped though staging was deployed, the deploy did not
       if (args.length) throw new UsageError('no arguments: the results are in the environment');
       const run = deps();
       const inputs = inputsOf(run.env);
-      let shards: Shards | null = null;
-      if (needsShards(inputs)) {
-        const jobs = await ghJson(
-          run.gh,
-          [
-            'api',
-            `repos/${run.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${run.env.RUN_ID ?? ''}/jobs?filter=latest&per_page=100`,
-          ],
-          RunJobs,
-        );
-        shards = jobs.ok ? { listed: true, shards: shardsOf(jobs.value) } : { listed: false };
-      }
+      const shards = needsShards(inputs) ? await listShards(run) : null;
       const verdict = result(inputs, shards);
       if (verdict.annotation && verdict.passed) io.out(`${verdict.annotation}\n`);
       await write(run.env.GITHUB_STEP_SUMMARY, verdict.summary, io);
       if (!verdict.passed) io.out(`${verdict.annotation}\n`);
+      if (!verdict.passed && shards?.listed) await explainFailures(run, shards.shards, io);
       return verdict.passed ? 'ok' : 'error';
     },
   };
