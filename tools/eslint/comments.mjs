@@ -164,13 +164,14 @@ export const COMMENT_RULES = ['comments/no-comments', 'comments/no-reference-tit
 export const standaloneConfig = [
   { files: ['**/*.{js,mjs}'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module' } },
   { files: ['**/*.cjs'], languageOptions: { ecmaVersion: 'latest', sourceType: 'commonjs' } },
-  { files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } },
+  { files: ['**/*.{ts,mts}'], languageOptions: { parser: tseslint.parser } },
+  { files: ['**/*.cts'], languageOptions: { parser: tseslint.parser, sourceType: 'commonjs' } },
   {
     files: ['**/*.tsx'],
     languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
   },
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },
     plugins: { comments },
     rules: Object.fromEntries(COMMENT_RULES.map((rule) => [rule, 'error'])),

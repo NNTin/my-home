@@ -57,7 +57,7 @@
   },
   "lint-staged": {
     "*": "node tools/location/check.mjs --staged",
-    "*.{js,mjs,cjs,ts,tsx}": [
+    "*.{js,mjs,cjs,ts,tsx,mts,cts}": [
       "eslint --fix --no-warn-ignored --rule 'comments/no-comments: off' --rule 'comments/no-reference-title: off'",
       "node tools/check-comments.mjs",
       "prettier --write"

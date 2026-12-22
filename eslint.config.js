@@ -184,7 +184,7 @@ export default tseslint.config(
   ...ESCAPES_BLOCKS,
   ...SIZE_BLOCKS,
   {
-    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
     ignores: ['packages/sakuga-vfx/**'],
     plugins: { comments },
     rules: Object.fromEntries(COMMENT_RULES.map((rule) => [rule, 'error'])),

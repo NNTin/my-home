@@ -120,6 +120,8 @@ describe('the comments that fail, with their line', () => {
     ['a.ts', 'export {};\n/// <reference path="x" /> and more', 2],
     ['a.mjs', 'export {};\n// @ts-check', 2],
     ['a.tsx', 'export const A = () => <div>{/* a note */}</div>;', 1],
+    ['a.mts', 'export const n: number = 1;\n// The layers come first.', 2],
+    ['a.cts', 'const n: number = 1;\n// The layers come first.\nmodule.exports = n;', 2],
   ];
   for (const [filename, code, line] of findings)
     it(`reports ${filename} line ${line}: ${code.replaceAll('\n', ' ⏎ ')}`, () =>
@@ -196,7 +198,7 @@ describe('the eslint runs of pnpm lint and the commit hook', () => {
   const manifest = JSON.parse(readFileSync(path.join(repo, 'package.json'), 'utf8'));
   const runs = {
     lint: manifest.scripts.lint.split('&&')[0],
-    hook: manifest['lint-staged']['*.{js,mjs,cjs,ts,tsx}'][0],
+    hook: manifest['lint-staged']['*.{js,mjs,cjs,ts,tsx,mts,cts}'][0],
   };
   const SOURCE = [
     "import { useEffect } from 'react';",

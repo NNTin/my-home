@@ -469,7 +469,7 @@ export const kindOf = (file) => {
   const name = path.posix.basename(file);
   if (name.startsWith('Dockerfile')) return 'dockerfile';
   const extension = path.posix.extname(name).slice(1);
-  if (['ts', 'tsx', 'js', 'mjs', 'cjs'].includes(extension)) return 'script';
+  if (['ts', 'tsx', 'mts', 'cts', 'js', 'mjs', 'cjs'].includes(extension)) return 'script';
   if (extension === 'sh') return 'shell';
   if (extension === 'py') return 'python';
   if (['yml', 'yaml', 'tpl'].includes(extension)) return 'yaml';
