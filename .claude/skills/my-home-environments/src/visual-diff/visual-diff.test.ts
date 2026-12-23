@@ -311,6 +311,45 @@ describe('visual-diff.sh compare', () => {
     expect((await run(w.deps, ['compare', '--report', a, b])).code).toBe(EXIT.error);
   });
 
+  it('--report says why shoots are not comparable, and that is no failure: an old manifest, none, another browser', async () => {
+    const w = world();
+    const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
+    shot(a, ['default']);
+    shot(b, ['default']);
+    const manifest = path.join(a, 'manifest.json');
+    const current = JSON.parse(readFileSync(manifest, 'utf8')) as Record<string, unknown>;
+    const old = Object.fromEntries(Object.entries(current).filter(([key]) => key !== 'browser'));
+    const cases: [unknown, RegExp][] = [
+      [old, /^not comparable: .*a\/manifest\.json answered an unexpected shape: .*browser/],
+      [
+        { schema: 2, shots: [] },
+        /^not comparable: .*a\/manifest\.json answered an unexpected shape/,
+      ],
+      [
+        { ...current, browser: 'chromium 2' },
+        /\nnot comparable: A was shot in chromium 2, B in chromium 1/,
+      ],
+    ];
+    for (const [given, said] of cases) {
+      writeFileSync(manifest, JSON.stringify(given));
+      const reported = await run(w.deps, ['compare', '--common', '--report', a, b]);
+      expect([reported.code, reported.io.errors()]).toEqual([EXIT.ok, '']);
+      expect(reported.io.output()).toMatch(said);
+      expect(reported.io.output()).toMatch(/: nothing is compared, and nothing fails\n$/);
+    }
+    writeFileSync(manifest, JSON.stringify(old));
+    expect((await run(w.deps, ['compare', '--common', a, b])).code).toBe(EXIT.error);
+    rmSync(manifest);
+    const none = await run(w.deps, ['compare', '--report', a, b]);
+    expect([none.code, none.io.output()]).toEqual([
+      EXIT.ok,
+      expect.stringMatching(/^not comparable: .*a has no manifest\.json/),
+    ]);
+    expect(w.spawned.filter((call) => call.command !== 'sh')).toEqual([]);
+    writeFileSync(manifest, JSON.stringify({ ...current, browser: 'chromium 2' }));
+    expect((await run(w.deps, ['compare', a, b])).code).toBe(EXIT.differs);
+  });
+
   it('needs both manifests and every picture', async () => {
     const w = world();
     const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];

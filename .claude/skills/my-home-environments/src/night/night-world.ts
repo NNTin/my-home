@@ -11,10 +11,15 @@ import type { Job, NightVerdict, Row } from './decide';
 export const MAIN = 'a'.repeat(40);
 export const DEPLOY = 'another deploy came first: staging ran bbb before the check, not aaa';
 
-export const job = (name: string, conclusion: string | null = 'success'): Job => ({
+export const job = (
+  name: string,
+  conclusion: string | null = 'success',
+  failed?: readonly string[],
+): Job => ({
   name,
   conclusion,
   url: `https://github.example/job/${encodeURIComponent(name)}`,
+  ...(failed && { failed }),
 });
 export const NIGHT = [
   job('staging / staging'),
@@ -25,8 +30,8 @@ export const NIGHT = [
   job('properties'),
   job('mutation (web-save)'),
 ];
-export const withJob = (name: string, conclusion: string | null) =>
-  NIGHT.map((one) => (one.name === name ? job(name, conclusion) : one));
+export const withJob = (name: string, conclusion: string | null, failed?: readonly string[]) =>
+  NIGHT.map((one) => (one.name === name ? job(name, conclusion, failed) : one));
 export const row = (lane: string, result: Row['result']): Row => ({
   lane,
   result,
@@ -65,6 +70,13 @@ export function world(given: {
         name: one.name,
         conclusion: one.conclusion,
         html_url: one.url,
+        ...(one.failed && {
+          steps: [
+            { name: 'Set up job', conclusion: 'success' },
+            ...one.failed.map((name) => ({ name, conclusion: 'failure' })),
+            { name: 'Complete job', conclusion: 'success' },
+          ],
+        }),
       })),
     };
   });

@@ -25,6 +25,7 @@ export const Row = z.object({
   found: z.number().optional(),
   parts: z.array(z.string()).optional(),
   checks: z.array(z.string()).optional(),
+  harness: z.boolean().optional(),
 });
 export type Row = z.infer<typeof Row>;
 
@@ -46,7 +47,25 @@ export interface Job {
   readonly name: string;
   readonly conclusion: string | null;
   readonly url: string | null;
+  readonly failed?: readonly string[];
 }
+
+export interface Step {
+  readonly name: string;
+  readonly conclusion: string | null;
+}
+
+export function failedSteps(steps: readonly Step[] | undefined, conclusion: string | null) {
+  const named = (ended: string) =>
+    (steps ?? []).filter((step) => step.conclusion === ended).map(({ name }) => name);
+  const failed = named('failure');
+  return failed.length || conclusion !== 'timed_out' ? failed : named('cancelled');
+}
+
+const atStep = (failed: readonly string[] | undefined) => {
+  if (!failed?.length) return '';
+  return ` at the step${failed.length > 1 ? 's' : ''} ${failed.map((name) => `"${name}"`).join(', ')}`;
+};
 
 export interface Issue {
   readonly number: number;
@@ -133,17 +152,42 @@ const inStaging = (name: string) => name === STAGING || name.startsWith(`${STAGI
 const shown = (name: string) =>
   name.startsWith(`${STAGING} / `) ? name.slice(STAGING.length + 3) : name;
 
-function judged(job: Job, lane: Lane | undefined, branch: string, headPassed: boolean) {
-  const row = (result: Row['result'], cause: string, parts?: string[]) => ({
-    result,
-    cause,
-    ...(parts && { parts }),
-  });
-  const own = lane?.result === 'fail' ? (lane.parts ?? []) : [];
+type Judgement = Pick<Row, 'result' | 'cause' | 'parts' | 'harness'>;
+
+const judgement = (result: Row['result'], cause: string, parts?: string[]): Judgement => ({
+  result,
+  cause,
+  ...(parts && { parts }),
+});
+
+function notGreen(job: Job, lane: Lane | undefined): Judgement {
+  const at = atStep(job.failed);
+  const unnamed = `${job.conclusion}${at}: see its job`;
+  if (!lane) return judgement('fail', unnamed, []);
+  if (lane.result === 'not-counted')
+    return judgement('fail', `its job failed${at} after its check was not counted (${lane.cause})`);
+  if (lane.result === 'fail') return judgement('fail', lane.cause || unnamed, lane.parts ?? []);
+  const said = lane.result === 'found' ? `found ${lane.found ?? 0}` : 'passed';
+  return {
+    ...judgement(
+      'fail',
+      `harness failure${at}: its check ${said}, and its job failed afterwards. A fault of the nightly's own steps, not of main`,
+    ),
+    harness: true,
+  };
+}
+
+function judged(
+  job: Job,
+  lane: Lane | undefined,
+  branch: string,
+  headPassed: boolean,
+): Judgement | null {
+  const row = judgement;
   switch (job.conclusion) {
     case 'success':
       if (lane?.result === 'not-counted') return row('not-counted', lane.cause);
-      if (lane?.result === 'fail') return row('fail', lane.cause, own);
+      if (lane?.result === 'fail') return row('fail', lane.cause, lane.parts ?? []);
       if (lane?.result === 'found') return row('found', lane.cause);
       return row('pass', '');
     case 'skipped':
@@ -159,9 +203,7 @@ function judged(job: Job, lane: Lane | undefined, branch: string, headPassed: bo
     case 'cancelled':
       return row('fail', 'cancelled');
     default:
-      if (lane?.result === 'not-counted')
-        return row('fail', `its job failed after its check was not counted (${lane.cause})`);
-      return row('fail', lane?.cause || `${job.conclusion}: see its job`, own);
+      return notGreen(job, lane);
   }
 }
 
@@ -236,12 +278,17 @@ export function verdictOf(
   const open = rows.filter(({ result }) => result === 'not-counted');
   const notCounted = open.length > 0;
   if (!rows.length) return { result: 'fail', reason: 'The night has no lane to read.', notCounted };
-  if (failed.length)
+  if (failed.length) {
+    const harness = failed.filter((row) => row.harness);
+    const own = harness.length
+      ? ` ${count(harness, 'lane')} failed in the nightly's own steps after its check passed: a harness failure, which says nothing against main and is fixed like any shared CI failure.`
+      : '';
     return {
       result: 'fail',
-      reason: `${count(failed, 'lane')} failed. Fix it before new work (docs/ci.md).${late && ` ${late}`}`,
+      reason: `${count(failed, 'lane')} failed.${own} Fix it before new work (docs/ci.md).${late && ` ${late}`}`,
       notCounted,
     };
+  }
   if (late) return { result: 'fail', reason: late, notCounted };
   if (notCounted && previous?.notCounted)
     return {

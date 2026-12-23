@@ -182,6 +182,13 @@ The last two apply to a check that failed with that line in its log. What the ap
 fails: a console or page error, a 500, 502 or 503, a budget, a picture that differs. So does a job that is not
 green for any reason, and a lane that did not finish. The one exception is a check in [burn-in](#burn-in).
 
+A lane is judged by the result its job kept (`night-lane.json`), and the cause names what failed. A check that
+failed gives its own cause. Any other failure names the step of the job that failed. A job that failed after
+its check passed reads `harness failure at the step "…"`: the nightly's own steps broke, not `main`. It fails
+the night all the same, is never taken by burn-in, and is fixed like any shared CI failure. So a step that only
+reports is written to be unable to fail: it has `continue-on-error`, ends with `exit 0`, and prints the exit
+code of what it ran. After a lane is kept, a job only keeps files or reports.
+
 Not counted is no pass and no quarantine. Nothing is run again, and the cause stays on the page. A job whose
 lane was not counted ends green with a warning, because GitHub has no third colour; a first not counted night
 leaves the run green for the same reason. So never read the run's colour as the result. `nightly-on-nuc.sh`

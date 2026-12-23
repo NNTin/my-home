@@ -46,7 +46,9 @@ The deployed commit is read before and after: a deploy in between fails the shoo
 \`compare\` reports per view whether the PNGs are identical (sha256) or how many pixels differ, and writes
 DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). With --common it compares the
 views both shot and names the others (the nightly compares a night with the last green one this way). With --report
-differing views are reported, not failed: exit 0 unless the comparison itself fails. The diff runs in headless
+differing views are reported, not failed: exit 0 unless the comparison itself fails. Shoots that cannot be compared
+are no failure of it: a manifest that is missing or of another shape (a shoot from before the manifest named its
+browser), or two browsers, print "not comparable: <why>" and exit 0. The diff runs in headless
 Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.
 \`baseline\` writes the known-good hashes (default FILE: ${BASELINE_FILE}) from the manifests of shoots, e.g. every
 shard's first/ of a pull request's artifact (gh run download <run> -n visual-diff-<commit>): the views shot replace
@@ -179,19 +181,36 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
 async function readManifest(dir: string): Promise<Manifest> {
   const file = path.join(dir, 'manifest.json');
   if (!existsSync(file))
-    throw new CheckError('both directories need a manifest.json (shoot first)');
+    throw new CheckError(`${dir} has no manifest.json: both directories need one (shoot first)`);
   return parseAnswer(file, await readFile(file, 'utf8'), Manifest).value;
 }
+
+const NOT_COMPARABLE = 'nothing is compared, and nothing fails';
 
 async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
   const options = parseOptions(given, { common: 'flag', report: 'flag' });
   const dirs = options.positionals;
   const [a, b] = dirs;
   if (dirs.length !== 2 || !a || !b) throw new UsageError('compare takes two directories');
-  const [first, second] = [await readManifest(a), await readManifest(b)];
+  const report = has(options, 'report');
+  let manifests: [Manifest, Manifest];
+  try {
+    manifests = [await readManifest(a), await readManifest(b)];
+  } catch (error) {
+    if (!report || !(error instanceof CheckError)) throw error;
+    io.out(`not comparable: ${error.message}: ${NOT_COMPARABLE}\n`);
+    return 'ok' as const;
+  }
+  const [first, second] = manifests;
   io.out(
     `A: ${first.env} ${first.commit} (${first.shotAt})\nB: ${second.env} ${second.commit} (${second.shotAt})\n`,
   );
+  if (report && first.browser !== second.browser) {
+    io.out(
+      `not comparable: A was shot in ${first.browser}, B in ${second.browser}, and two browsers draw no pixel alike: ${NOT_COMPARABLE}\n`,
+    );
+    return 'ok' as const;
+  }
   const inB = new Set(second.views.map(({ view }) => view));
   const inA = new Set(first.views.map(({ view }) => view));
   const common = has(options, 'common');
@@ -222,7 +241,7 @@ async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
     env,
   );
   const code = await deps.spawn(program, args, env);
-  if (code !== EXIT.differs || !has(options, 'report')) return { code };
+  if (code !== EXIT.differs || !report) return { code };
   io.out('reported only: the views that differ do not fail this comparison\n');
   return 'ok' as const;
 }

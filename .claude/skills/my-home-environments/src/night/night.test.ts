@@ -4,6 +4,7 @@ import { EXIT } from '../exit';
 import {
   afterLane,
   environmentCause,
+  failedSteps,
   issueOf,
   type Lane,
   laneKey,
@@ -244,6 +245,80 @@ describe('the rows of the night, from every job and the lanes', () => {
     });
   });
 
+  it('a job that failed after its lane passed is a harness failure, naming the step; it never reads as its check', () => {
+    const name = 'checks (visual-diff 2/4)';
+    const step = 'Against the last green night, reported only';
+    const jobs = [...NIGHT, job(`staging / ${name}`, 'failure', [step])];
+    const passed = rowOf(
+      rowsOf(jobs, [{ lane: name, result: 'pass', cause: '' }], 'main', []),
+      name,
+    );
+    expect(passed).toEqual({
+      lane: name,
+      result: 'fail',
+      cause: `harness failure at the step "${step}": its check passed, and its job failed afterwards. A fault of the nightly's own steps, not of main`,
+      harness: true,
+      url: jobs.at(-1)?.url,
+      issue: 'none: open one',
+    });
+    const found: Lane = { lane: 'properties', result: 'found', cause: 'c', found: 2, issue: '#1' };
+    const kept = 'Keep this lane’s result for the night’s summary';
+    const after = rowOf(
+      rowsOf(withJob('properties', 'failure', [kept]), [found], 'main', []),
+      'properties',
+    );
+    expect(after).toMatchObject({ result: 'fail', harness: true });
+    expect(after?.cause).toContain(`harness failure at the step "${kept}": its check found 2,`);
+    const green = rowOf(
+      rowsOf(
+        [...NIGHT, job(`staging / ${name}`)],
+        [{ lane: name, result: 'pass', cause: '' }],
+        'main',
+        [],
+      ),
+      name,
+    );
+    expect(green).toMatchObject({ result: 'pass', cause: '' });
+    expect(green).not.toHaveProperty('harness');
+  });
+
+  it('a lane that failed for another reason than its check names the step that failed', () => {
+    const lanes: Lane[] = [
+      { lane: 'checks (live)', result: 'not-counted', cause: DEPLOY },
+      { lane: 'perf 1/2', result: 'fail', cause: 'FAIL  3 programs linked' },
+    ];
+    const cause = (name: string, conclusion: string, failed: string[], prefix = 'staging / ') =>
+      rowOf(rowsOf(withJob(`${prefix}${name}`, conclusion, failed), lanes, 'main', []), name)
+        ?.cause;
+    expect(cause('perf-timed', 'failure', ['The perf shards’ logs'])).toBe(
+      'failure at the step "The perf shards’ logs": see its job',
+    );
+    expect(cause('mutation (web-save)', 'failure', ['Stryker', 'The score'], '')).toBe(
+      'failure at the steps "Stryker", "The score": see its job',
+    );
+    expect(cause('checks (live)', 'failure', ['Keep this lane’s result'])).toBe(
+      `its job failed at the step "Keep this lane’s result" after its check was not counted (${DEPLOY})`,
+    );
+    expect(cause('perf 1/2', 'failure', ['The night’s result of this lane'])).toBe(
+      'FAIL  3 programs linked',
+    );
+    expect(cause('perf-timed', 'failure', [])).toBe('failure: see its job');
+  });
+
+  it('the failed steps of a job are those that ended in failure; of a job that timed out, the one it was cancelled in', () => {
+    const steps = [
+      { name: 'Set up job', conclusion: 'success' },
+      { name: 'the check', conclusion: 'failure' },
+      { name: 'a later one', conclusion: 'cancelled' },
+      { name: 'not reached', conclusion: null },
+    ];
+    expect(failedSteps(steps, 'failure')).toEqual(['the check']);
+    expect(failedSteps(steps, 'timed_out')).toEqual(['the check']);
+    expect(failedSteps(steps.slice(2), 'timed_out')).toEqual(['a later one']);
+    expect(failedSteps(steps.slice(2), 'failure')).toEqual([]);
+    expect(failedSteps(undefined, 'failure')).toEqual([]);
+  });
+
   it('a check that failed carries the parts its lane names; a job that never ran to it carries none', () => {
     const name = 'checks (visual-diff 1/4)';
     const failed: Lane = {
@@ -361,6 +436,15 @@ describe('the night’s one result', () => {
     const verdict = verdictOf([...open, row('checks (live)', 'fail')], null);
     expect(verdict).toMatchObject({ result: 'fail', notCounted: true });
     expect(verdict.reason).toContain('1 lane (checks (live)) failed');
+  });
+
+  it('names a harness failure as one: it fails the night, and says nothing against main', () => {
+    const harness = { ...row('checks (visual-diff 2/4)', 'fail'), harness: true };
+    const verdict = verdictOf([...green, row('checks (live)', 'fail'), harness], null);
+    expect(verdict.result).toBe('fail');
+    expect(verdict.reason).toBe(
+      "2 lanes (checks (live), checks (visual-diff 2/4)) failed. 1 lane (checks (visual-diff 2/4)) failed in the nightly's own steps after its check passed: a harness failure, which says nothing against main and is fixed like any shared CI failure. Fix it before new work (docs/ci.md).",
+    );
   });
 
   it('is not counted, and no pass, when a lane was not counted and none failed', () => {
@@ -576,6 +660,41 @@ describe('night.sh summary', () => {
     });
     expect((await summary(w)).code).toBe(EXIT.error);
     expect(w.summary()).toContain('| **FAIL** | failure: see its job | [#7](u/7) |');
+  });
+
+  it('the lane passes and a later reported-only step fails: a harness failure with that step, and burn-in does not take it', async () => {
+    const name = 'checks (visual-diff 2/4)';
+    const step = 'Against the last green night, reported only';
+    const w = world({
+      jobs: [...NIGHT, job(`staging / ${name}`, 'failure', [step])],
+      burnIn: [
+        {
+          check: 'visual-diff',
+          lane: 'visual-diff',
+          why: 'new',
+          entered: '2026-12-22',
+          by: '#714',
+        },
+      ],
+    });
+    w.put('lanes/night-lane-checks-4/night-lane.json', { lane: name, result: 'pass', cause: '' });
+    const { code, io } = await summary(w);
+    expect(code).toBe(EXIT.error);
+    const night = NightVerdict.parse(w.json('night.json'));
+    expect(night.result).toBe('fail');
+    expect(night.rows.filter(({ result }) => result !== 'pass')).toEqual([
+      expect.objectContaining({ lane: name, result: 'fail', harness: true }),
+    ]);
+    expect(w.summary()).toContain(
+      `| **FAIL** | harness failure at the step "${step}": its check passed, and its job failed afterwards.`,
+    );
+    expect(w.summary()).not.toContain('failure: see its job');
+    expect(io.output()).toContain(
+      `::error::The night on main: FAIL. 1 lane (${name}) failed. 1 lane (${name}) failed in the nightly's own steps after its check passed: a harness failure`,
+    );
+    expect(night.burnIn).toEqual([
+      expect.objectContaining({ check: 'visual-diff', tonight: 'not-judged', nights: 0 }),
+    ]);
   });
 
   it('a previous file that is no result counts as no night before', async () => {
