@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +22,25 @@ const read = (name) => readFileSync(path.join(WORKFLOWS, name), 'utf8');
 const nightly = read('nightly.yml');
 const staging = read('nightly-staging.yml');
 const has = (job, line) => job.lines.some((given) => given.trim() === line);
+
+function stepsOf(job) {
+  const steps = [];
+  for (const line of job.lines) {
+    const first = /^ {6}- (?:name|uses|run): (.*)$/.exec(line);
+    if (first) steps.push({ name: first[1], lines: [line.slice(8)], run: [] });
+    else if (steps.length && /^ {8}/.test(line)) {
+      const step = steps.at(-1);
+      if (/^ {10}/.test(line) && step.lines.at(-1) === 'run: |') step.run.push(line.slice(10));
+      else if (!/^ {10}/.test(line)) step.lines.push(line.slice(8));
+    }
+  }
+  return steps;
+}
+const everyStep = [nightly, staging].flatMap((text) =>
+  jobBlocks(text).flatMap((job) => stepsOf(job).map((step) => ({ ...step, job: job.name }))),
+);
+const ONLY_REPORTS = /reported only|never failing/i;
+const KEEPS_THE_LANE = /^Keep this lane's result/;
 
 describe('the job night of nightly.yml', () => {
   const jobs = jobBlocks(nightly);
@@ -127,6 +155,109 @@ describe('the lanes of the nightly', () => {
       assert.equal(lines[at - 1], 'continue-on-error: true');
       const next = lines.slice(at).findIndex((line) => line.startsWith('- name: '));
       assert.equal(lines[at + next], "- name: The night's result of this lane");
+    }
+  });
+});
+
+describe('a step of the nightly that only reports', () => {
+  const reporting = everyStep.filter(
+    (step) => ONLY_REPORTS.test(step.name) || step.run.some((line) => ONLY_REPORTS.test(line)),
+  );
+  const against = reporting.find(
+    ({ name }) => name === 'Against the last green night, reported only',
+  );
+
+  it('cannot fail its job: its failure is tolerated, no command of it ends the script, and it ends with exit 0', () => {
+    assert.ok(against, 'the comparison with the last green night is such a step');
+    for (const step of reporting) {
+      const at = `${step.job}: ${step.name}`;
+      assert.ok(step.lines.includes('continue-on-error: true'), `${at} has no continue-on-error`);
+      assert.match(step.run[0] ?? '', /^set \+e\b/, `${at} does not start with set +e`);
+      assert.equal(step.run.at(-1), 'exit 0', `${at} does not end with exit 0`);
+    }
+  });
+
+  it('after a lane is kept, a step only keeps files or only reports: none judges where the lane cannot say it', () => {
+    for (const job of jobBlocks(staging)) {
+      const steps = stepsOf(job);
+      const kept = steps.findIndex(({ name }) => KEEPS_THE_LANE.test(name));
+      assert.ok(kept >= 0, `${job.name} keeps no lane`);
+      for (const step of steps.slice(kept + 1))
+        assert.ok(
+          step.lines.some((line) => line.startsWith('uses: actions/upload-artifact@')) ||
+            step.lines.includes('continue-on-error: true'),
+          `${job.name}: "${step.name}" can fail the job after its lane was kept`,
+        );
+    }
+  });
+
+  it("the live check's timed budgets write their failure into the lane, before it is kept", () => {
+    const steps = stepsOf(jobBlocks(staging).find(({ name }) => name === 'checks'));
+    const timed = steps.findIndex(({ name }) => name.startsWith("The live check's timed budgets"));
+    assert.ok(timed >= 0 && timed < steps.findIndex(({ name }) => KEEPS_THE_LANE.test(name)));
+    assert.ok(
+      steps[timed].run.includes(
+        'if [ "$RESULT" = pass ]; then lane=(--lane "$LANE" --out night-lane.json); fi',
+      ),
+    );
+  });
+
+  function night({
+    list = 'echo 48872040856',
+    download = 'mkdir -p last-night/nightly-shots-3',
+    compare,
+  }) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'nightly-reported-'));
+    const script = (name, body) => {
+      mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+      writeFileSync(path.join(dir, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+    };
+    script(
+      'bin/gh',
+      `if [ "$2" = list ]; then ${list}; elif [ "$2" = download ]; then ${download}; else exit 1; fi`,
+    );
+    script('scripts/visual-diff.sh', compare);
+    script('step.sh', against.run.join('\n'));
+    const ran = spawnSync('bash', ['-e', path.join(dir, 'step.sh')], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        PATH: `${path.join(dir, 'bin')}:${process.env.PATH}`,
+        GITHUB_STEP_SUMMARY: path.join(dir, 'summary'),
+        SCRIPTS: path.join(dir, 'scripts'),
+        SHARD: '2/4',
+      },
+    });
+    return { code: ran.status, summary: readFileSync(path.join(dir, 'summary'), 'utf8') };
+  }
+
+  it('ends 0 under bash -e when the comparison fails, as against a night whose manifest names no browser, and says its exit code', () => {
+    const failed = night({
+      compare: 'echo "visual-diff.sh: manifest.json answered an unexpected shape" >&2; exit 1',
+    });
+    assert.equal(failed.code, 0);
+    assert.match(failed.summary, /### visual-diff 2\/4 against the last green night/);
+    assert.match(failed.summary, /manifest\.json answered an unexpected shape/);
+    assert.match(
+      failed.summary,
+      /The comparison with last-night\/nightly-shots-3\/ ended with exit code 1: reported here, and it fails nothing\./,
+    );
+    const fine = night({ compare: 'echo "all 7 views identical"' });
+    assert.equal(fine.code, 0);
+    assert.match(fine.summary, /all 7 views identical/);
+    assert.doesNotMatch(fine.summary, /exit code/);
+  });
+
+  it('ends 0 when the green nights cannot be listed, there is none, or the last one left no shots', () => {
+    const compare = 'exit 1';
+    for (const [given, said] of [
+      [{ list: 'exit 1' }, /The green nights could not be listed/],
+      [{ list: 'echo' }, /No green night before this one\./],
+      [{ download: 'exit 1' }, /The last green night \(run 48872040856\) left no shots\./],
+    ]) {
+      const ran = night({ ...given, compare });
+      assert.equal(ran.code, 0);
+      assert.match(ran.summary, said);
     }
   });
 });

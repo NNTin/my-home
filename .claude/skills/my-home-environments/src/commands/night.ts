@@ -12,6 +12,7 @@ import { CheckError, type Command, type Io, type Result, UsageError } from '../e
 import {
   afterLane,
   annotationOf,
+  failedSteps,
   type Issue,
   lateFindings,
   Lane,
@@ -62,8 +63,10 @@ never run again; whatever the app produces itself still fails.
   summary --lanes DIR --record FILE [--previous FILE]
       The night's one result, from every job of the run (gh api; RUN_ID, GITHUB_REPOSITORY, GITHUB_REF_NAME) and
       the lanes in DIR: a table of lane, result, cause and issue (an open issue titled "[nightly] <lane>: …", the
-      lane without its shard; for a not counted lane on staging also "[env] staging: …"). A job that is not
-      green fails; a green one is not counted when its lane says so. The night fails on any failed lane, and on
+      lane without its shard; for a not counted lane on staging also "[env] staging: …"). A lane is judged by
+      the result it kept, and a job that is not green fails: with the lane's cause when its check failed, as a
+      "harness failure" when its check passed and a step after it failed, and otherwise by its conclusion, each
+      naming the step that failed. A green job is not counted when its lane says so. The night fails on any failed lane, and on
       not counted lanes when the night before (--previous, the FILE that night recorded) had some too. A lane
       that "found N" passes; on main the night also fails on an open "[property] …" issue older than limitDays
       of scripts/night-findings.json. A check listed in scripts/night-burn-in.json is in burn-in: its row reads
@@ -198,7 +201,12 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
   const jobs = listed.ok
     ? listed.value.jobs
         .filter(({ name }) => name !== own)
-        .map(({ name, conclusion, html_url: url }) => ({ name, conclusion, url }))
+        .map(({ name, conclusion, html_url: url, steps }) => ({
+          name,
+          conclusion,
+          url,
+          failed: failedSteps(steps, conclusion),
+        }))
     : [];
   const issues = await openIssues(run, repo);
   const judgedRows = rowsOf(jobs, lanes, branch, issues);

@@ -31,6 +31,7 @@ export const RunJobs = z.object({
       name: z.string(),
       conclusion: z.string().nullable(),
       html_url: z.string().nullable(),
+      steps: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })).optional(),
     }),
   ),
 });
