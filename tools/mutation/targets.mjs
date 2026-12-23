@@ -90,7 +90,6 @@ const targetOf = (name) => {
 
 export const vitestConfigOf = (name) => `${targetOf(name).package}/mutation/${name}.vitest.mts`;
 export const reportFile = (name) => path.join(REPO, REPORTS, `${name}.json`);
-export const incrementalFile = (name) => path.join(REPO, REPORTS, `${name}.incremental.json`);
 
 export function strykerConfig(name, env = process.env) {
   const target = targetOf(name);
@@ -107,8 +106,6 @@ export function strykerConfig(name, env = process.env) {
     checkers: [],
     coverageAnalysis: 'perTest',
     concurrency: WORKERS,
-    incremental: true,
-    incrementalFile: incrementalFile(name),
     inPlace: env.GITHUB_ACTIONS === 'true' || env.MUTATION_IN_PLACE === '1',
     reporters: ['clear-text', 'json', 'progress'],
     jsonReporter: { fileName: reportFile(name) },

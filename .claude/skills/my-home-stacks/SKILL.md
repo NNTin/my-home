@@ -88,9 +88,9 @@ request is now the top: it runs the full pipeline, and the one below switches to
 
 The run that opening the pull request starts has no stack in its event, even with `gh stack link <stack> <branch>`,
 which opens the pull request before linking it: it runs as a standalone pull request. Its documentation-only check
-needs nothing from you: a pull request without a stack whose base isn't `main` is judged against `main`, every
-branch below included, so a docs-only top can't skip its browser checks there. Its mutation, though, diffs from the
-branch below instead of `main`. Link at once, cancel that run, and let your next push run with the stack:
+and its mutation targets need nothing from you: a pull request without a stack whose base isn't `main` is judged
+against `main`, every branch below included. Still, link at once, cancel that run, and let your next push run with
+the stack:
 
 ```sh
 gh run list --branch "$(git branch --show-current)" --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId'

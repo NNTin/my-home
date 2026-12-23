@@ -1,13 +1,12 @@
 {
-  "reportOnlyUntil": "2026-12-27",
   "floors": {
-    "shared-live": 93,
-    "api-live-feed": 77,
-    "api-write": 88,
-    "web-scope": 97,
-    "web-save": 98,
+    "shared-live": 94.23,
+    "api-live-feed": 92.2,
+    "api-write": 100,
+    "web-scope": 97.7,
+    "web-save": 99.14,
     "web-escape": 100,
-    "web-operations-1": 91,
-    "web-operations-2": 86
+    "web-operations-1": 92.27,
+    "web-operations-2": 86.32
   }
 }
