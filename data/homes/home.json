@@ -4416,9 +4416,9 @@
       "wallId": "souterrain-wall-work-room-corridor",
       "type": "door",
       "offset": {
-        "value": 1.45,
+        "value": 1.1,
         "source": "estimated-from-photo",
-        "note": "Frame outer x ≈4.10–5.05 (±0.2): the #60 survey (east casing ≈2.2 m west of the Bath room door's west casing, 8576e27c, 3f24cf70) re-anchored on the #78 layout (+0.15). Hinge side not seen"
+        "note": "Opening x ≈3.82–4.64 (±0.1): in 46d299e6 (calibrated on the south wall's vanishing point, the leaf's 1.985 as the scale) the leaf's west edge is 0.96 m from the Work room's south-west corner, which shows above the cube shelves; the shelf's front stands 0.58 m west of the leaf and 0.38 m off the corner (its depth, 0.39). 8b2a0c2d shows the same strip of wall between the frame and the shelf (#729). Replaces 1.45 (±0.2), read along the corridor's axis in 8576e27c and 3f24cf70"
       },
       "width": {
         "value": 0.82,
