@@ -233,6 +233,8 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
 - between two poses it glides for 150 ms, the heading and the phone's roll the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
+  A write that leaves the place and the look as they are (the same pose again, or only another confidence) starts no
+  glide and draws nothing.
 
 The walk map shows each remote entity on its level in its colour, with its heading when it has one and an
 icon per kind: a phone for the phone holder, two footprints for the walker, a dot for the rest; a tracked one is

@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
   Fragment,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -20,6 +21,7 @@ import {
   GLIDE_MS,
   gliding,
   retarget,
+  samePlace,
   sample,
   shownOf,
   type Glide,
@@ -46,6 +48,7 @@ export interface FrameSource {
 }
 
 const ROSTER_MS = 100;
+const OVERLAY = { overlay: true };
 const NO_SWINGS: readonly DoorSwing[] = [];
 
 export function levelShown(levelId: string | undefined, view: LevelView): boolean {
@@ -89,17 +92,27 @@ function useMarked(): readonly LiveEntity[] {
   }, [entities]);
 }
 
-function Marker({
-  entity,
-  materials,
-  group,
-  phone,
-}: {
+interface MarkerProps {
   entity: LiveEntity;
   materials: MarkerMaterials;
   group(node: Group | null): void;
   phone(node: Group | null): void;
-}) {
+}
+
+function looksTheSame(before: MarkerProps, after: MarkerProps): boolean {
+  const [a, b] = [before.entity, after.entity];
+  const [styleBefore, style] = [markerStyle(a.quality), markerStyle(b.quality)];
+  return (
+    before.materials === after.materials &&
+    a.entityId === b.entityId &&
+    figureKind(a) === figureKind(b) &&
+    (a.pose.yaw === undefined) === (b.pose.yaw === undefined) &&
+    styleBefore.tracked === style.tracked &&
+    styleBefore.limited === style.limited
+  );
+}
+
+const Marker = memo(function Marker({ entity, materials, group, phone }: MarkerProps) {
   const colour = colourOf(entity.entityId);
   const { tracked, limited } = markerStyle(entity.quality);
   return (
@@ -123,7 +136,7 @@ function Marker({
       </Fragment>
     </group>
   );
-}
+}, looksTheSame);
 
 const ROSTER_TEXT = {
   walking: 'Someone is walking here',
@@ -184,6 +197,8 @@ export function LiveMarkers({
     for (const entity of entities) {
       const to = shownOf(entity);
       const before = glides.current.get(entity.entityId);
+      const shown = drawn.get(entity.entityId)?.shown;
+      if (before && samePlace(before.to, to) && shown === levelShown(to.levelId, view)) continue;
       const seen = before !== undefined && levelShown(sample(before, now).levelId, view);
       if (seen || levelShown(to.levelId, view)) {
         glides.current.set(entity.entityId, retarget(before, to, now));
@@ -247,7 +262,7 @@ export function LiveMarkers({
   });
 
   return (
-    <group userData={{ overlay: true }}>
+    <group userData={OVERLAY}>
       {entities.map((entity) => (
         <Marker
           key={entity.entityId}

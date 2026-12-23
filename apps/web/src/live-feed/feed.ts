@@ -15,8 +15,11 @@ let received = 0;
 function changed() {
   const shown = [...entities.values()].filter(({ entityId }) => !own.has(entityId));
   remote = shown.length ? shown : NONE;
-  shownDoors = doors.size ? [...doors.values()] : NO_DOORS;
   for (const listener of [...listeners]) listener();
+}
+
+function doorsChanged() {
+  shownDoors = doors.size ? [...doors.values()] : NO_DOORS;
 }
 
 export function applyLiveMessage(message: LiveMessage): void {
@@ -26,12 +29,15 @@ export function applyLiveMessage(message: LiveMessage): void {
     doors.clear();
     for (const entity of message.entities) entities.set(entity.entityId, entity);
     for (const door of message.doors ?? []) doors.set(door.openingId, door);
+    doorsChanged();
   } else if (message.type === 'pose') {
     entities.set(message.entity.entityId, message.entity);
   } else if (message.type === 'door') {
     doors.set(message.door.openingId, message.door);
+    doorsChanged();
   } else if (message.type === 'door-gone') {
     doors.delete(message.openingId);
+    doorsChanged();
   } else {
     entities.delete(message.entityId);
   }
@@ -54,6 +60,7 @@ export const liveFeed = {
     if (!entities.size && !doors.size) return;
     entities.clear();
     doors.clear();
+    doorsChanged();
     changed();
   },
 };
