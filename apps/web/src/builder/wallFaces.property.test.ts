@@ -103,6 +103,39 @@ function isSimple(loop: readonly Vec2[]) {
 const inRegion = (p: Vec2, region: { outline: Vec2[]; holes: Vec2[][] }) =>
   pointInPolygon(p, region.outline) && !region.holes.some((h) => pointInPolygon(p, h));
 
+type Case = { wall: Wall; cuts: WallCut[] };
+const cut = (id: string, from: number, to: number, bottom: number, top: number): WallCut => ({
+  id,
+  from,
+  to,
+  bottom,
+  top,
+});
+
+const nightly1241333394SolidPartsMeetAtACorner: Case = {
+  wall: { from: 0.7, to: 2.3, height: 1.4 },
+  cuts: [
+    cut('cut-0', 0, 0, 0, 1.4),
+    cut('cut-1', 0.19999999999999996, 2.8, 0, 0),
+    cut('cut-2', 0.19999999999999996, 2.8, 1.4, 1.4),
+    cut('cut-3', 2.1, 2.2, 0, 1.3),
+    cut('cut-4', 0, 2.1, 1.3, 1.4),
+  ],
+};
+const holeMeetsANotchOfTheOutlineAtACorner: Case = {
+  wall: { from: 0, to: 3, height: 3 },
+  cuts: [cut('a', 1, 2, 1, 2), cut('b', 2, 3.5, 2, 3.5)],
+};
+const twoHolesMeetAtACorner: Case = {
+  wall: { from: 0, to: 4, height: 4 },
+  cuts: [cut('a', 1, 2, 1, 2), cut('b', 2, 3, 2, 3)],
+};
+const cornerCases: [Case][] = [
+  [nightly1241333394SolidPartsMeetAtACorner],
+  [holeMeetsANotchOfTheOutlineAtACorner],
+  [twoHolesMeetAtACorner],
+];
+
 describe('the faces of a wall with cuts', () => {
   it('draw exactly the wall without its clipped cuts, each spot once, as the grid sweep finds it', () => {
     fc.assert(
@@ -120,7 +153,7 @@ describe('the faces of a wall with cuts', () => {
         );
         expect(drawnArea).toBeCloseTo(expected, 9);
       }),
-      propertyConfig('pure'),
+      { ...propertyConfig('pure'), examples: cornerCases },
     );
   });
 
@@ -143,8 +176,21 @@ describe('the faces of a wall with cuts', () => {
           }
         }
       }),
-      propertyConfig('pure'),
+      { ...propertyConfig('pure'), examples: cornerCases },
     );
+  });
+});
+
+describe('two solid parts of a wall that meet only at a corner', () => {
+  it('are two faces, each with the corner once', () => {
+    const { wall, cuts } = nightly1241333394SolidPartsMeetAtACorner;
+    const regions = faceRegions(wall.from, wall.to, wall.height, cuts);
+    expect(regions).toHaveLength(2);
+    for (const region of regions) {
+      expect(region.holes).toEqual([]);
+      expect(region.outline.filter(([x, y]) => x === 2.1 && y === 1.3)).toHaveLength(1);
+    }
+    expect(regions.map((r) => r.outline.length).sort()).toEqual([4, 6]);
   });
 });
 
