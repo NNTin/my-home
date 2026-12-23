@@ -53,44 +53,43 @@ describe('the score of a run', () => {
 });
 
 describe('the floor of a target', () => {
-  const night = { floor: 80, reportOnlyUntil: '2026-12-27' };
-
-  it('fails a score below the floor once the floors hold, and only reports it before', () => {
-    assert.deepEqual(verdict({ ...night, score: 79.99, today: '2026-12-27' }), {
+  it('fails a score below the floor, and a run without a mutant', () => {
+    assert.deepEqual(verdict({ floor: 80, score: 79.99 }), {
       ok: false,
-      reportOnly: false,
       reason: 'is below its floor of 80%',
     });
-    assert.equal(verdict({ ...night, score: 79.99, today: '2026-12-26' }).ok, true);
-    assert.equal(verdict({ ...night, score: null, today: '2026-12-27' }).ok, false);
+    assert.equal(verdict({ floor: 80, score: null }).ok, false);
   });
 
   it('passes the floor itself and asks to raise a floor that is beaten', () => {
-    assert.deepEqual(verdict({ ...night, score: 80, today: '2026-12-28' }), {
-      ok: true,
-      reportOnly: false,
-      reason: 'holds its floor',
-    });
-    assert.match(verdict({ ...night, score: 91, today: '2026-12-28' }).reason, /raise it/);
+    assert.deepEqual(verdict({ floor: 80, score: 80 }), { ok: true, reason: 'holds its floor' });
+    assert.match(verdict({ floor: 80, score: 91 }).reason, /raise it/);
   });
 
-  it('fails a target without a floor, even before the floors hold', () => {
-    assert.equal(verdict({ ...night, floor: undefined, score: 99, today: '2026-12-13' }).ok, false);
+  it('fails a target without a floor', () => {
+    assert.equal(verdict({ floor: undefined, score: 99 }).ok, false);
+  });
+});
+
+describe('the summary of a run', () => {
+  it('names the score, the verdict and every survivor with its place, mutator and replacement', () => {
+    const result = scoreOf(report);
+    const text = summary('web-save', result, verdict({ score: 50, floor: 60 }));
+    assert.match(text, /^### Mutation: web-save, 50%/);
+    assert.match(text, /below its floor of 60%\./);
+    assert.doesNotMatch(text, /selection missed/);
+    assert.match(text, /\| `src\/a\.ts:4` \| StringLiteral \| `""` \| no coverage \|/);
+    assert.match(text, /\| `src\/b\.ts:9` \| ConditionalExpression \| `true` \|/);
   });
 });
 
 describe('the summary of a night', () => {
-  it('names the score, the verdict and every survivor with its place, mutator and replacement', () => {
-    const result = scoreOf(report);
-    const text = summary(
-      'web-save',
-      result,
-      verdict({ score: 50, floor: 60, today: '2026-12-13', reportOnlyUntil: '2026-12-27' }),
-    );
-    assert.match(text, /^### Mutation: web-save, 50%/);
-    assert.match(text, /below its floor of 60% \(reported only until the floors hold\)/);
-    assert.match(text, /\| `src\/a\.ts:4` \| StringLiteral \| `""` \| no coverage \|/);
-    assert.match(text, /\| `src\/b\.ts:9` \| ConditionalExpression \| `true` \|/);
+  const night = (floor) =>
+    summary('web-save', scoreOf(report), verdict({ score: 50, floor }), { night: true });
+
+  it('calls a score below its floor a change the pull requests missed, and says nothing of one that holds', () => {
+    assert.match(night(60), /selection missed this change.*A missed change is a CI bug/);
+    assert.doesNotMatch(night(50), /selection missed/);
   });
 });
 
@@ -113,7 +112,7 @@ describe('the targets, floors, configs and nightly', () => {
 
   it('name a target without a floor, config or night, and a floor without a target', () => {
     const found = sync({
-      floors: { reportOnlyUntil: 'soon', floors: { 'web-save': 90, gone: 50 } },
+      floors: { floors: { 'web-save': 90, gone: 50 } },
       targets: {
         'web-save': TARGETS['web-save'],
         extra: { package: 'apps/web', mutate: ['src/x.ts'], tests: [] },
@@ -140,7 +139,6 @@ describe('the targets, floors, configs and nightly', () => {
         'lean: apps/web/mutation/lean.vitest.mts shares one database between its workers',
         'lean: apps/web/mutation/lean.vitest.mts does not include src/lean/*.test.ts',
         'tools/mutation/floors.json: gone is no mutation target',
-        'tools/mutation/floors.json: reportOnlyUntil is a date, YYYY-MM-DD',
       ].sort(),
     );
     assert.ok(Object.keys(floors.floors).length > 0);
@@ -184,15 +182,11 @@ describe('the targets, floors, configs and nightly', () => {
     );
   });
 
-  it('run two workers, incremental with one file per target, in place only on the runner, without a checker', () => {
+  it('run two workers, every mutant each time, in place only on the runner, without a checker', () => {
     for (const name of Object.keys(TARGETS)) {
       const config = strykerConfig(name, {});
       assert.equal(config.concurrency, 2);
-      assert.equal(config.incremental, true);
-      assert.match(
-        config.incrementalFile,
-        new RegExp(`reports/mutation/${name}\\.incremental\\.json$`),
-      );
+      assert.equal(config.incremental, undefined);
       assert.equal(config.inPlace, false);
       assert.equal(strykerConfig(name, { GITHUB_ACTIONS: 'true' }).inPlace, true);
       assert.equal(strykerConfig(name, { MUTATION_IN_PLACE: '1' }).inPlace, true);
@@ -209,23 +203,13 @@ describe('the targets, floors, configs and nightly', () => {
 });
 
 describe('a run that did not finish', () => {
-  const { reportOnlyUntil } = JSON.parse(
-    readFileSync(path.join(REPO, 'tools/mutation/floors.json'), 'utf8'),
-  );
-  const run = (today) => {
+  it('fails, and points at the Stryker step', () => {
     const said = [];
     const code = main(['--report', 'no-such-target-report'], {
       out: (text) => said.push(text),
       error: () => {},
-      today,
     });
-    return { code, said: said.join('\n') };
-  };
-
-  it('is reported only until the floors hold, and blocks from then on', () => {
-    const before = run('2000-01-01');
-    assert.equal(before.code, 0);
-    assert.match(before.said, /did not finish within its time \(reported only/);
-    assert.equal(run(reportOnlyUntil).code, 1);
+    assert.equal(code, 1);
+    assert.match(said.join(), /did not finish: read the Stryker step's log/);
   });
 });

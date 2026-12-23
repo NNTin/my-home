@@ -9,6 +9,10 @@ export const WORKFLOW = '.github/workflows/nightly.yml';
 const DETECTED = new Set(['Killed', 'Timeout']);
 const UNDETECTED = new Set(['Survived', 'NoCoverage']);
 const MOST_SURVIVORS = 60;
+const MISSED =
+  'Pull requests run a target they change in full, so their selection missed this change, or two of them ' +
+  'crossed this floor only together. A missed change is a CI bug: extend `runsInFull` in ' +
+  'tools/mutation/changed.mjs in its own pull request (docs/testing.md).';
 
 export function scoreOf(report) {
   const counts = { detected: 0, survived: 0, noCoverage: 0 };
@@ -33,29 +37,27 @@ export function scoreOf(report) {
   return { ...counts, score, survivors };
 }
 
-export function verdict({ score, floor, today, reportOnlyUntil }) {
-  const reportOnly = today < reportOnlyUntil;
-  if (floor === undefined) return { ok: false, reportOnly, reason: 'has no floor' };
-  if (score === null) return { ok: reportOnly, reportOnly, reason: 'ran no mutant' };
-  if (score < floor)
-    return { ok: reportOnly, reportOnly, reason: `is below its floor of ${floor}%` };
+export function verdict({ score, floor }) {
+  if (floor === undefined) return { ok: false, reason: 'has no floor' };
+  if (score === null) return { ok: false, reason: 'is missing: no mutant ran' };
+  if (score < floor) return { ok: false, reason: `is below its floor of ${floor}%` };
   return {
     ok: true,
-    reportOnly,
     reason: score > floor ? `beats its floor of ${floor}%: raise it` : 'holds its floor',
   };
 }
 
 const oneLine = (text) => text.replace(/\s+/g, ' ').replace(/`/g, "'").slice(0, 80);
 
-export function summary(target, result, judged) {
+export function summary(target, result, judged, { night = false } = {}) {
   const score = result.score === null ? 'no score' : `${result.score}%`;
   const lines = [
     `### Mutation: ${target}, ${score}`,
     '',
     `${result.detected} detected, ${result.survived} survived, ${result.noCoverage} without coverage. ` +
-      `The score ${judged.reason}${judged.reportOnly ? ' (reported only until the floors hold)' : ''}.`,
+      `The score ${judged.reason}.`,
     '',
+    ...(night && !judged.ok ? [MISSED, ''] : []),
   ];
   if (result.survivors.length === 0) return [...lines, 'No mutant survived.', ''].join('\n');
   lines.push('| Where | Mutator | Replacement | |', '| --- | --- | --- | --- |');
@@ -137,8 +139,6 @@ export function sync({ floors, targets, workflow, exists, read }) {
   found.push(...coverage(targets, exists, read));
   for (const name of Object.keys(floors.floors ?? {}))
     if (!names.includes(name)) found.push(`${FLOORS}: ${name} is no mutation target`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(floors.reportOnlyUntil ?? ''))
-    found.push(`${FLOORS}: reportOnlyUntil is a date, YYYY-MM-DD`);
   return found;
 }
 
@@ -152,28 +152,22 @@ const readJson = (file) => JSON.parse(readFileSync(path.join(REPO, file), 'utf8'
 
 export function main(
   argv = process.argv.slice(2),
-  { out = console.log, error = console.error, today = new Date().toISOString().slice(0, 10) } = {},
+  { out = console.log, error = console.error } = {},
 ) {
   const floors = readJson(FLOORS);
   if (argv[0] === '--report') {
     const target = argv[1] ?? '';
     const file = reportFile(target);
     if (!existsSync(file)) {
-      const reportOnly = today < floors.reportOnlyUntil;
       out(
-        `### Mutation: ${target}, no score\n\nThe run did not finish within its time${reportOnly ? ' (reported only until the floors hold)' : ''}.\n`,
+        `### Mutation: ${target}, no score\n\nThe run did not finish: read the Stryker step's log.\n`,
       );
       error(`${target}: no report at ${path.relative(REPO, file)}: the run did not finish`);
-      return reportOnly ? 0 : 1;
+      return 1;
     }
     const result = scoreOf(JSON.parse(readFileSync(file, 'utf8')));
-    const judged = verdict({
-      score: result.score,
-      floor: floors.floors?.[target],
-      today,
-      reportOnlyUntil: floors.reportOnlyUntil,
-    });
-    out(summary(target, result, judged));
+    const judged = verdict({ score: result.score, floor: floors.floors?.[target] });
+    out(summary(target, result, judged, { night: argv[2] === '--night' }));
     if (!judged.ok) error(`${target}: ${result.score ?? 'no'}% ${judged.reason}`);
     return judged.ok ? 0 : 1;
   }

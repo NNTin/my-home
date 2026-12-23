@@ -74,39 +74,45 @@ night. A night started by hand (`gh workflow run nightly.yml`) does not take the
 Mutation testing changes the code one small step at a time (a condition to `true`, a string to `""`) and runs the
 tests: a change no test notices is a surviving mutant, behaviour nothing checks.
 
-| Where          | What runs                                                                                                                                                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a pull request | the job `mutation` in `ci.yml`: the lines it changes in a target file, reported, never blocking; a target whose tests it changes, in full, against its floor; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
-| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run`                                                                                                                                        |
-| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target                                                                                                                                                    |
+| Where          | What runs                                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a pull request | the job `mutation` in `ci.yml`: every target it changes, in full, **blocking** below the target's floor; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
+| locally        | nothing: mutation runs in CI only                                                                                                                                                   |
+| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target, the backstop and the trend                                                                   |
 
 The targets are in [`tools/mutation/targets.mjs`](../tools/mutation/targets.mjs): the files to mutate, the tests that
 kill them, and whether they need Postgres. Each has a Stryker config (`tools/mutation/<target>.stryker.mjs`) and a
 vitest config in its package (`<package>/mutation/<target>.vitest.mts`, which merges the package's own). All of them
-run two workers, `perTest` coverage and `incremental`, with one incremental file per target kept in the Actions cache
-from night to night, `ignoreStatic` and no type checker. Stryker mutates in place only on the runner's checkout and
+run two workers, `perTest` coverage, `ignoreStatic` and no type checker, and every run tests every mutant: Stryker's
+incremental mode keeps a result while the killing test's own text is unchanged, so a weakened helper or fixture would
+stay hidden. Stryker mutates in place only on the runner's checkout and
 with `MUTATION_IN_PLACE=1` in a `/tmp` copy; elsewhere it works in a sandbox, where a test that imports from another
 package cannot run. On Postgres each Stryker worker gets a database of its own (`<database>_worker_<n>`,
 `apps/api/mutation/worker-database.ts`), so one worker's clears and inserts never reach another's assertions.
 
-Each night's summary shows every target's score and its surviving mutants (file and line, mutator, replacement), and
-the report stays as the artifact `mutation-<target>` for 30 days. A score below its floor fails the night from
-2026-12-27 (`reportOnlyUntil`); until then it is only reported. Floors only go up: raise a floor in a pull request when
-the nights beat it. A mutant that cannot change behaviour is excluded in the target's config, with a `mutate` range or
-`excludedMutations`, never by a comment in the code.
+Each run's summary shows the target's score and its surviving mutants (file and line, mutator, replacement); the
+nightly also keeps the report as the artifact `mutation-<target>` for 30 days. The same code scores the same every
+time, so a floor is the measured score, rounded down to two decimals. Floors only go up: raise one in the pull request
+whose run beats it. A mutant that cannot change behaviour is excluded in the target's config, with a `mutate` range or
+`excludedMutations`, never by a comment in the code. A run that did not finish fails like a score below the floor.
 
-On a pull request that changes a target file, `mutation-plan` turns its diff into Stryker line ranges
-(`tools/mutation/changed.mjs --plan`), and `mutation` runs Stryker on only those lines, starting from the nightly's
-incremental file of `main`, two workers, at most 9 minutes. The summary lists the survivors on the changed lines and
-the time it took. It never fails the pull request; whether it ever blocks is decided once the nightly floors have held
-for four weeks.
+On a pull request, `mutation-plan` (`tools/mutation/changed.mjs --plan`) runs a target in full when any of these
+changes:
 
-A pull request that changes a target's tests (a file its `tests` match, before or after, its test list in
-`targets.mjs`, or its vitest config; a new target too) runs that target in full instead, in the same job and budget,
-and judges its score against its floor like the nightly: reported only until `reportOnlyUntil`, blocking from then on,
-and a run that did not finish counts as below its floor. The diff runs from the merge base with the pull request's base,
-the stack's base at the top of a stack, and `origin/<default branch>` when the event has no stack but a base other
-than the default branch (a stack top's first run), the rule `docs-only.ts` decides with (`baseOf`).
+- a file it mutates, or a file its `tests` match;
+- its entry in `targets.mjs`, or anything else that changes the config Stryker gets (`mutate`, `excludedMutations`, a
+  shared option);
+- its `tools/mutation/<target>.stryker.mjs` or its vitest config;
+- its floor. A new target runs too.
+
+The diff runs from the merge base with the pull request's base, the stack's base at the top of a stack, and
+`origin/<default branch>` when the event has no stack but a base other than the default branch (a stack top's first
+run), the rule `docs-only.ts` decides with (`baseOf`).
+
+So a night below a floor means the selection missed a change, such as one to a module the target only imports, a test
+helper or a dependency, or that two pull requests crossed the floor only together. A missed change is a CI bug: extend
+`runsInFull` in `changed.mjs` in its own pull request, and kill the mutants there or in a second one. Never lower the
+floor.
 
 A target is added in `targets.mjs`, with its two configs, a floor and a matrix entry in the job;
 `node tools/mutation/ratchet.mjs` (in `pnpm lint`) checks that the four agree.
