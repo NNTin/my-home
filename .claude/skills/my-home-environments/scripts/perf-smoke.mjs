@@ -5,13 +5,14 @@ import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs'
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
 import { dragProfile } from './perf-drag.mjs';
+import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
 import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { fixedDatePage, frozenPage } from './smoke-page.mjs';
 import { slowFactor, TIMEOUT } from './timeouts.mjs';
-import { reacted, settled, stateIs, until } from './waits.mjs';
+import { settled, stateIs, until } from './waits.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -21,9 +22,6 @@ const BUDGETS = JSON.parse(readFileSync(new URL('perf-budgets.json', import.meta
 const LIMITS = JSON.parse(readFileSync(new URL('perf-limits.json', import.meta.url), 'utf8'));
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 const NUDGES = 5;
-const MOVES = 5;
-const KEEP_ALIVE_MS = 1000;
-const EXPIRED_MS = 15_000;
 const DEVICES = {
   phone: {
     viewport: { width: 390, height: 844 },
@@ -51,17 +49,6 @@ function counted(device, name, value) {
     value === budget,
     `measured ${value}, budget ${budget ?? 'none: add it to perf-budgets.json'}`,
   );
-}
-
-const num = (value) => (typeof value === 'object' && value !== null ? value.value : value);
-
-function centreOf(model) {
-  const points = model.rooms.flatMap((room) => room.outline.map((p) => [num(p.x), num(p.z)]));
-  const span = (axis) => {
-    const values = points.map((point) => point[axis]);
-    return (Math.min(...values) + Math.max(...values)) / 2;
-  };
-  return { x: span(0), z: span(1) };
 }
 
 async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
@@ -242,98 +229,6 @@ async function actorBudgets(device, { page, requests }) {
   timed(`on a ${device}: a fast frame with an actor walking, the app's own median`, [frame]);
 }
 
-async function share(homeId, at) {
-  const lease = await api('POST', `/api/homes/${homeId}/live/leases`, {
-    entities: [{ category: 'person', source: 'synthetic' }],
-  });
-  const [entityId] = lease.entityIds;
-  const url = `/api/homes/${homeId}/live/leases/${lease.leaseId}`;
-  const headers = { 'x-live-lease': lease.secret };
-  let seq = 0;
-  let x = at.x;
-  let chain = Promise.resolve();
-  const write = () => {
-    let sent = 0;
-    chain = chain.then(() => {
-      sent = performance.now();
-      return api(
-        'PUT',
-        url,
-        { seq: seq++, poses: [{ entityId, pose: { position: { x, y: 0, z: at.z }, yaw: 0 } }] },
-        headers,
-      );
-    });
-    return chain.then(() => sent);
-  };
-  await write();
-  const alive = setInterval(() => write().catch(() => {}), KEEP_ALIVE_MS);
-  return {
-    entityId,
-    move: (to) => {
-      x = to;
-      return write();
-    },
-    stop: async () => {
-      clearInterval(alive);
-      await chain.catch(() => {});
-    },
-  };
-}
-
-const roster = (entityId, shown) =>
-  `document.querySelector('[data-testid=live-roster] li[data-entity="${entityId}"]${shown ? '[data-shown="true"]' : ''}')`;
-
-async function liveBudgets(page, homeId, model) {
-  const at = centreOf(model);
-  const marker = async (what) => {
-    const from = performance.now();
-    const shared = await share(homeId, at);
-    await until(page, what, `${roster(shared.entityId, true)} !== null`, undefined, {
-      timeout: TIMEOUT.REACTS,
-    });
-    await reacted(page);
-    return { shared, ms: performance.now() - from };
-  };
-  const first = await marker('the first marker drawn');
-  await first.shared.stop();
-  await until(
-    page,
-    'the first marker gone',
-    `${roster(first.shared.entityId)} === null`,
-    undefined,
-    { timeout: EXPIRED_MS },
-  );
-  await settled(page);
-  const before = await page.evaluate(readTally);
-  const again = await marker('a marker drawn again');
-  const after = await page.evaluate(readTally);
-  counted(
-    'desktop',
-    'programs linked by a live marker that comes back',
-    after.links - before.links,
-  );
-  for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
-  const reached = [];
-  for (let move = 1; move <= MOVES; move++) {
-    const to = at.x + (move % 2 ? 0.5 : -0.5);
-    const from = await again.shared.move(to);
-    const seen = await until(
-      page,
-      'the marker heading to where it was moved',
-      `${roster(again.shared.entityId)}?.dataset.to?.startsWith('${to.toFixed(2)} ') === true`,
-      undefined,
-      { timeout: TIMEOUT.REACTS, polling: 'raf' },
-    ).then(
-      () => performance.now() - from,
-      () => null,
-    );
-    reached.push(seen);
-  }
-  await again.shared.stop();
-  timed('on a desktop: from sharing to a drawn marker', [first.ms, again.ms]);
-  timed('on a desktop: from a written pose to the roster', reached);
-}
-
 async function main() {
   const [home] = (await api('GET', '/api/homes')).items ?? [];
   if (!home) throw new Error('the environment has no home');
@@ -353,7 +248,7 @@ async function main() {
         await actorBudgets(device, viewer);
         if (sharesLive(device)) {
           limits.doing('sharing a live marker');
-          await liveBudgets(viewer.page, home.id, model);
+          await liveBudgets(viewer.page, { base, homeId: home.id, model, counted });
         }
         await viewer.context.close();
       }

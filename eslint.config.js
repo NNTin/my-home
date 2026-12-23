@@ -42,6 +42,7 @@ const PAGE_GLOBALS = {
   'perf-smoke.mjs': ['document', 'window'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
   'live-exit-trace.mjs': ['window'],
+  'live-move-trace.mjs': ['document', 'window', 'MutationObserver'],
   'live-pages.mjs': ['document', 'window'],
   'live-viewers.mjs': ['document', 'window'],
   'live-walker.mjs': ['document', 'window'],

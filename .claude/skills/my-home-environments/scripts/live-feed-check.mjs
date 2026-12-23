@@ -39,7 +39,7 @@ function frames(state, chunk) {
   }
 }
 
-async function openStream(base, homeId, stop) {
+export async function openStream(base, homeId, stop) {
   const response = await fetch(`${base}/api/homes/${homeId}/live/stream`, {
     headers: { ...auth, accept: 'text/event-stream' },
     redirect: 'manual',
