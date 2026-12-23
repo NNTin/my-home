@@ -9,6 +9,9 @@ export const Baseline = z.object({
 });
 export type Baseline = z.infer<typeof Baseline>;
 
+export const SHOT_AGAINST_SHOT = 'shot against shot';
+export const AGAINST_BASELINE = 'against the baseline';
+
 export interface Judged {
   readonly table: string;
   readonly fails: boolean;

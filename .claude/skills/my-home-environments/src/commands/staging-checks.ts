@@ -30,7 +30,13 @@ import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, type Io, UsageError } from '../exit';
 import { readDefinitions, touchedPieces } from '../checks/touched';
 import { parseAnswer } from '../client/api';
-import { Baseline, BASELINE_FILE, judgeBaseline } from '../visual-diff/baseline';
+import {
+  AGAINST_BASELINE,
+  Baseline,
+  BASELINE_FILE,
+  judgeBaseline,
+  SHOT_AGAINST_SHOT,
+} from '../visual-diff/baseline';
 import { Manifest, VIEWS } from '../visual-diff/views';
 import { type Connect, connector } from './context';
 import { REPO } from './smoke';
@@ -241,8 +247,9 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         const started = run.clock();
         let status = 0;
         let compare: string | null = null;
+        let named: { parts?: string[] } = {};
         if (check === 'visual-diff') {
-          ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
+          ({ status, compare, named } = await visualDiffTwice(run, env, site.env, out, shard, log));
         } else {
           status = await smokeAsItComes(run, check, { where: site.env, out, shard, log }, env, io);
         }
@@ -262,7 +269,7 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         }
         const ended = status === 0 ? PASSED : FAILED;
         await summary(summaryOf({ at, passed: ended.result === 'pass', log: text, compare }));
-        await record({ result: ended.result, cause: '' });
+        await record({ result: ended.result, cause: '', ...named });
         return ended.exit;
       } catch (error) {
         if (!(error instanceof NotCounted)) throw error;
@@ -323,7 +330,7 @@ async function visualDiffTwice(
   out: string,
   shard: string,
   log: string,
-): Promise<{ status: number; compare: string | null }> {
+): Promise<{ status: number; compare: string | null; named: { parts?: string[] } }> {
   const script = path.join(run.scripts, 'visual-diff.sh');
   const shardArgs = shard ? ['--shard', shard] : [];
   const work = await mkdtemp(path.join(tmpdir(), 'staging-checks-'));
@@ -337,7 +344,7 @@ async function visualDiffTwice(
         part,
       );
       await appendFile(log, prefixTimes(await readText(part), shoot));
-      if (code !== 0) return { status: code, compare: null };
+      if (code !== 0) return { status: code, compare: null, named: {} };
     }
     const table = path.join(work, 'compare');
     await run.spawnToFile(
@@ -357,8 +364,15 @@ async function visualDiffTwice(
         log,
         '::warning::visual-diff: the baseline is for another browser, update it\n',
       );
-    const fails = compareFails(shots) || judged.fails;
-    return { status: fails ? 1 : 0, compare: compare.length ? compare : null };
+    const parts = [
+      ...(compareFails(shots) ? [SHOT_AGAINST_SHOT] : []),
+      ...(judged.fails ? [AGAINST_BASELINE] : []),
+    ];
+    return {
+      status: parts.length ? 1 : 0,
+      compare: compare.length ? compare : null,
+      named: parts.length ? { parts } : {},
+    };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

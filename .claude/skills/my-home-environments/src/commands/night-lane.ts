@@ -1,10 +1,12 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { z } from 'zod';
 import { last, type parseOptions } from '../args';
 import type { GhRunner } from '../client/gh';
 import { jsonOf } from '../client/json';
 import { CheckError, type Io, type Result, UsageError } from '../exit';
 import type { Lane } from '../night/decide';
+import { BURN_IN_FILE, type BurnInConfig, burnInConfig } from '../night/burn-in';
 import { FindingsConfig } from '../night/findings';
 
 export const NIGHT_SCRIPTS = path.resolve(import.meta.dirname, '../../scripts');
@@ -33,6 +35,13 @@ export async function findingsConfig(run: NightDeps): Promise<FindingsConfig> {
   const file = path.join(run.scripts ?? NIGHT_SCRIPTS, 'night-findings.json');
   const config = jsonOf(FindingsConfig, await readFile(file, 'utf8').catch(() => ''));
   if (!config) throw new CheckError('scripts/night-findings.json does not give limitDays');
+  return config;
+}
+
+export async function burnInOf(run: NightDeps): Promise<BurnInConfig> {
+  const file = path.join(run.scripts ?? NIGHT_SCRIPTS, BURN_IN_FILE);
+  const config = burnInConfig(jsonOf(z.unknown(), await readFile(file, 'utf8').catch(() => '')));
+  if (!config) throw new CheckError(`scripts/${BURN_IN_FILE} is no burn-in list`);
   return config;
 }
 

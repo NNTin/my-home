@@ -6,7 +6,7 @@ import { nightlyTimed } from '../commands/nightly-timed';
 import { SCRIPTS } from '../commands/screenshot';
 import { EXIT, execute } from '../exit';
 import { captureIo } from '../testing';
-import { judge, NightlyBudgets, NightRecord, timedOf, verdictTable } from './nightly';
+import { failedLane, judge, NightlyBudgets, NightRecord, timedOf, verdictTable } from './nightly';
 
 const budgets: NightlyBudgets = {
   reference: 'reference: one frame',
@@ -148,6 +148,38 @@ describe('the timed budgets of the night', () => {
       relative: { 'on a phone: from an input to a settled view': 700 },
     });
     expect((await execute(nightlyTimed(SCRIPTS, {}), [], captureIo())).valueOf()).toBe(EXIT.usage);
+  });
+
+  it('nightly-timed.sh --lane writes the failed values as the parts of its lane, and nothing when none failed', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'nightly-timed-'));
+    const run = async (roster: number, out: string, ...more: string[]) => {
+      const log = path.join(dir, `${out}.log`);
+      writeFileSync(
+        log,
+        `timed  reference: a fixed WebGL scene, one frame\t40 ms\t40\ntimed  on a desktop: from a written pose to the roster\t${roster} ms\t${roster}\ntimed  live: a write through the proxy to the stream\t900 ms\t900\n`,
+      );
+      const file = path.join(dir, `${out}.json`);
+      const code = await execute(
+        nightlyTimed(SCRIPTS, {}),
+        ['--log', log, ...(more.length ? more : ['--lane', 'perf-timed', '--out', file])],
+        captureIo(),
+      );
+      return { code, file };
+    };
+    const slow = await run(2100, 'slow');
+    expect(slow.code).toBe(EXIT.differs);
+    expect(JSON.parse(readFileSync(slow.file, 'utf8'))).toEqual({
+      lane: 'perf-timed',
+      result: 'fail',
+      cause:
+        'on a desktop: from a written pose to the roster: 2100 ms, against ≤ 500 ms, and 1 more: see its job',
+      parts: [
+        'on a desktop: from a written pose to the roster',
+        'live: a write through the proxy to the stream',
+      ],
+    });
+    expect((await run(120, 'alone', '--lane', 'perf-timed')).code).toBe(EXIT.usage);
+    expect(failedLane('perf-timed', [])).toMatchObject({ parts: [] });
   });
 
   it("nightly-timed.sh divides the values of each shard's log by the reference of that log", async () => {

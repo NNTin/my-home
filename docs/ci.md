@@ -45,7 +45,9 @@ flowchart TD
    necessary diagnostics to CI with an offline test and continue the investigation.
 
 A failed night takes priority before new work even though GitHub does not block a merge on it. A night
-that was not counted does not: see [what a night's result means](#what-a-nights-result-means).
+that was not counted does not: see [what a night's result means](#what-a-nights-result-means). A nightly check
+that fails by its own bug is no reason for a rerun either: it goes back to [burn-in](#burn-in), with its cause
+and its issue.
 Keep house location, photos, recordings and smoke screenshots out of public reports.
 
 ## What a pull request runs
@@ -164,7 +166,7 @@ cause and issue. Read that job: it is the night's one result, and a lane's own c
 
 | Result      | What it says                                                                                   | What to do                                                                 |
 | ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Pass        | Every lane ran and passed; `properties` may read `found N`                                     | Nothing; a finding is fixed through its issue                              |
+| Pass        | Every lane ran and passed; `properties` may read `found N`, a lane in burn-in `reported`       | Nothing; a finding is fixed through its issue, a report is looked into     |
 | Fail        | `main` is worse than it was, and the same night would say so again                             | Fix it before new work, in its own pull request                            |
 | Not counted | The night could not judge a lane on staging, for the cause it names. It says nothing of `main` | Read the cause. Run nothing again, build no workaround, carry on with work |
 
@@ -178,7 +180,7 @@ A lane on staging is not counted for one of these causes, and for nothing else:
 
 The last two apply to a check that failed with that line in its log. What the app or its api produces still
 fails: a console or page error, a 500, 502 or 503, a budget, a picture that differs. So does a job that is not
-green for any reason, and a lane that did not finish.
+green for any reason, and a lane that did not finish. The one exception is a check in [burn-in](#burn-in).
 
 Not counted is no pass and no quarantine. Nothing is run again, and the cause stays on the page. A job whose
 lane was not counted ends green with a warning, because GitHub has no third colour; a first not counted night
@@ -204,6 +206,53 @@ counted lane on staging also takes the open `[env] staging: …` issue. A failed
 A nightly dispatched on a branch runs the code lanes only (`properties`, `mutation`), and its table says that the
 lanes on staging did not run. A finding on a branch opens no issue and fails its lane. Staging runs `main`'s deployment, so those lanes would judge `main` with the
 branch's scripts and blame the branch. A pull request's own preview runs the same checks on the branch's build.
+
+## Burn-in
+
+A new or rewritten nightly check reports before it gates. In its first nights a check fails more often by its
+own bug than by the app's: six red jobs of the nightly's 12 red runs, and three more before them, came from a
+check's own bug in one of its first nights.
+
+[`night-burn-in.json`](../.claude/skills/my-home-environments/scripts/night-burn-in.json) lists the checks in
+burn-in, and nothing else puts one there. An entry names the check, its lane without the shard, and the `part`
+of the lane the check is; without a part it is the whole lane. A lane names the parts that failed:
+`visual-diff` says `shot against shot` or `against the baseline`, `perf-timed` the timed values beyond their
+budgets.
+
+The job `night` shows each entry as its own row under the lanes, `burn-in (n/5)`. A lane that failed on checks
+in burn-in only reads `reported`, and never fails the night; its own job stays red, which is one more reason to
+read the job `night` and not a colour. A lane that failed on anything else as well fails as before, and so does
+every other lane. A report is still looked into, to find whether the check or the app is
+wrong: its issue column says `none: open one` like a failure's.
+
+**How a check enters.** The pull request that adds or rewrites a nightly check adds its entry, with `why`
+`new` or `rewritten`, the day it `entered` and the pull request it came `by`.
+
+**How it leaves.** It gates after 5 counted nights on `main` in a row without failing. A night counts for a check
+when the night was no not counted night and every shard of the check's lane passed. A night that does not count
+changes nothing. A failure in burn-in starts the 5 nights again. The count is carried in the artifact `night`:
+each night reads the count of the night before and records its own. The fifth night says that the check gates
+from the next night on; from then its row reads `gates (5/5)` and asks for a pull request that removes the entry.
+Remove it then: an entry left for long loses its count with the artifacts, 90 days after the last night.
+
+**How a gating check goes back.** Only when its failure was traced to its own bug, never because it is red. Its
+entry then has `why: own-bug`, the `cause` in a sentence and the `issue`'s address. An entry without both is
+refused: the night names it under the table, and the failure fails the night as before, so burn-in cannot become
+a quiet quarantine. Until the fix has merged the check reports at `burn-in (0/5)`. The pull request of the fix
+adds `fixed` with its number, and the 5 counted nights start from there.
+
+A rerun never fixes a flake, and neither does burn-in: both leave the cause where it was. Burn-in only keeps a
+named, owned bug of a check from stopping work while its fix earns five nights.
+
+What stays strict is in burn-in only for its own bug: the counted perf budgets, a browser error the app makes,
+the visual diff shot against shot, the live budgets and the mutation floors. Two checks are in the list now:
+
+| Check                                           | Why                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `visual-diff: against the baseline`             | New on 22 December. The pull request's own check of it gates; shot against shot gates every night |
+| `perf-timed: from a written pose to the roster` | Rewritten on 23 December, after 4 failures that no product bug explained                          |
+
+The property search is new as well, and needs no entry: it is a finder and fails no night.
 
 See [checks on staging](deployment.md#checks-on-staging) for each assertion and
 [the preview lifecycle](deployment.md#the-preview-of-a-pull-request) for readiness, diagnostics and teardown.

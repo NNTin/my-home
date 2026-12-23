@@ -366,6 +366,22 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.summary()).toContain(`"default": "${'b'.repeat(64)}",`);
   });
 
+  it('a failed visual-diff names the part that failed, for the night to tell the baseline from the shots', async () => {
+    const parts = async (given: Parameters<typeof world>[0]) => {
+      const w = world(given);
+      await w.run('visual-diff', 'abc');
+      return (JSON.parse(w.result('visual-diff')) as { parts?: string[] }).parts;
+    };
+    const changed = { views: { default: 'b'.repeat(64) } };
+    expect(await parts({ table: TABLE_SAME })).toBeUndefined();
+    expect(await parts({ table: TABLE_SAME, shot: changed })).toEqual(['against the baseline']);
+    expect(await parts({ table: TABLE_ORBIT })).toEqual(['shot against shot']);
+    expect(await parts({ table: TABLE_ORBIT, shot: changed })).toEqual([
+      'shot against shot',
+      'against the baseline',
+    ]);
+  });
+
   it('a shoot in another browser is named, warned about and not failed', async () => {
     const w = world({
       table: TABLE_SAME,

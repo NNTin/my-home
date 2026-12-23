@@ -22,10 +22,11 @@ import {
   summaryOf,
   verdictOf,
 } from '../night/decide';
+import { applyBurnIn } from '../night/burn-in';
 import { openFindings } from '../night/findings';
 import { secretsOf } from '../redact';
 import { connector } from './context';
-import { findingsConfig, needed, type NightDeps, told, write } from './night-lane';
+import { burnInOf, findingsConfig, needed, type NightDeps, told, write } from './night-lane';
 import { properties } from './night-properties';
 import { siteReads } from './staging-checks';
 
@@ -65,7 +66,9 @@ never run again; whatever the app produces itself still fails.
       green fails; a green one is not counted when its lane says so. The night fails on any failed lane, and on
       not counted lanes when the night before (--previous, the FILE that night recorded) had some too. A lane
       that "found N" passes; on main the night also fails on an open "[property] …" issue older than limitDays
-      of scripts/night-findings.json. Writes the
+      of scripts/night-findings.json. A check listed in scripts/night-burn-in.json is in burn-in: its row reads
+      "burn-in (n/5)", counted from the night before's FILE, and a lane that failed on such checks only reads
+      "reported" and fails no night. After 5 counted nights on main in a row without failing it gates. Writes the
       result to FILE (the artifact \`night\`, which nightly-on-nuc.sh and the next night read), and the table to
       GITHUB_STEP_SUMMARY (stdout without it).
 Exit 0 on pass and on not counted (with a warning), 1 on fail or when it could not run, 2 on usage errors.`;
@@ -198,12 +201,21 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
         .map(({ name, conclusion, html_url: url }) => ({ name, conclusion, url }))
     : [];
   const issues = await openIssues(run, repo);
-  const rows = rowsOf(jobs, lanes, branch, issues);
+  const judgedRows = rowsOf(jobs, lanes, branch, issues);
   const { limitDays } = await findingsConfig(run);
   const findings = issues && openFindings(issues, run.now(), limitDays);
   const aged = branch === 'main';
   const previousFile = last(options, 'previous');
   const previous = previousFile ? jsonOf(NightVerdict, await readText(previousFile)) : null;
+  const burnIn = await burnInOf(run);
+  const counted = listed.ok && aged && !judgedRows.some(({ result }) => result === 'not-counted');
+  const { rows, standings } = applyBurnIn(
+    judgedRows,
+    burnIn,
+    previous?.burnIn ?? [],
+    counted,
+    (row, checks) => ({ ...row, result: 'reported' as const, checks: [...checks] }),
+  );
   const judged = listed.ok
     ? verdictOf(rows, previous, aged && findings ? lateFindings(findings, limitDays) : '')
     : {
@@ -218,6 +230,8 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
     ...judged,
     rows,
     ...(aged && { findings }),
+    ...(standings.length > 0 && { burnIn: standings }),
+    ...(burnIn.refused.length > 0 && { refused: [...burnIn.refused] }),
   };
   await writeFile(record, `${JSON.stringify(night, null, 2)}\n`);
   const text = summaryOf(night, previous);
