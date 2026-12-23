@@ -7,7 +7,7 @@ import { reacted, settled, until } from './waits.mjs';
 
 const MOVES = 5;
 const KEEP_ALIVE_MS = 1000;
-const QUIET_KEEP_ALIVE_MS = 2500;
+const QUIET_KEEP_ALIVE_MS = 3000;
 const EXPIRED_MS = 15_000;
 
 const num = (value) => (typeof value === 'object' && value !== null ? value.value : value);
@@ -42,7 +42,7 @@ async function share(api, homeId, at) {
     let sent = 0;
     chain = chain.then(() => {
       sent = performance.now();
-      if (keepAliveMs === QUIET_KEEP_ALIVE_MS) arm();
+      arm();
       return api(
         'PUT',
         url,
@@ -53,22 +53,18 @@ async function share(api, homeId, at) {
     return chain.then(() => sent);
   };
   await write();
-  let ticking = setInterval(() => write().catch(() => {}), KEEP_ALIVE_MS);
   return {
     entityId,
     move: (to) => {
       x = to;
       return write();
     },
-    quiet: () => {
-      clearInterval(ticking);
-      ticking = undefined;
-      keepAliveMs = QUIET_KEEP_ALIVE_MS;
+    keepAliveEvery: (ms) => {
+      keepAliveMs = ms;
       arm();
     },
     stop: async () => {
       stopped = true;
-      clearInterval(ticking);
       clearTimeout(alive);
       await chain.catch(() => {});
     },
@@ -112,15 +108,13 @@ export async function liveBudgets(page, { base, homeId, model, counted }) {
   const stop = new AbortController();
   const reader = await openStream(base, homeId, stop);
   const read = await traceMoves(page, again.shared.entityId, reader);
-  const moves = [];
   const round = async (name, before = async () => {}) => {
+    const moves = [];
     for (let move = 1; move <= MOVES; move++) {
       const x = at.x + (move % 2 ? 0.5 : -0.5);
       const asked = performance.now();
-      const settledView = await before().then(
-        () => Math.round(performance.now() - asked),
-        () => 'never',
-      );
+      await before();
+      const waited = Math.round(performance.now() - asked);
       const from = await again.shared.move(x);
       const seen = await until(
         page,
@@ -132,24 +126,22 @@ export async function liveBudgets(page, { base, homeId, model, counted }) {
         () => performance.now() - from,
         () => null,
       );
-      moves.push({ name: `${name}, move ${move}, settled in ${settledView} ms`, from, x, seen });
+      moves.push({ name: `${name}, move ${move}, settled in ${waited} ms`, from, x, seen });
     }
+    again.shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
+    await still();
+    for (const [index, sample] of (await read(moves)).entries())
+      console.log(`      (${moves[index].name}: ${sampleLine(sample)})`);
+    return moves.map(({ seen }) => seen);
   };
   const still = () => settled(page, { tier: 'fast' });
-  await round('back to back');
-  const reached = moves.map(({ seen }) => seen);
-  await still();
-  await round('back to back again');
-  await still();
-  await round('settled, a keepalive each second', () =>
-    settled(page, { tier: 'fast', timeout: TIMEOUT.REACTS }),
-  );
-  again.shared.quiet();
-  await round('settled', still);
-  await round('settled again', still);
-  await still();
-  for (const [index, sample] of (await read(moves)).entries())
-    console.log(`      (${moves[index].name}: ${sampleLine(sample)})`);
+  const reached = await round('back to back');
+  for (const nth of [2, 3]) {
+    again.shared.keepAliveEvery(KEEP_ALIVE_MS);
+    await round(`back to back ${nth}`);
+  }
+  for (const nth of [1, 2, 3]) await round(`settled ${nth}`, still);
+  await read.stop();
   stop.abort();
   await reader.reading;
   await again.shared.stop();

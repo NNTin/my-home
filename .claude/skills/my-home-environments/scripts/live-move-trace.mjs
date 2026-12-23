@@ -51,12 +51,12 @@ export async function traceMoves(page, entityId, reader) {
   });
   const roster = await rosterOf(page, entityId);
   const busy = await longTasksOf(page);
-  return async (moves) => {
+  const samples = async (moves) => {
     const wire = reader.messages
       .filter(({ message }) => message.type === 'pose' && message.entity.entityId === entityId)
       .map(({ at, message }) => ({ at, x: xOf(message.entity.pose.position.x) }));
     const read = { stream, wire, roster: await roster(), tasks: await busy.read({ from: 0 }) };
-    await detach();
     return moves.map((move) => sampleOf(move, read));
   };
+  return Object.assign(samples, { stop: detach });
 }
