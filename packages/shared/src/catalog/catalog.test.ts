@@ -292,7 +292,7 @@ describe('catalog', () => {
       'bath.shower': ['width', 'depth', 'height', 'corner'],
       'bath.toilet': ['depth'],
       'bath.vanity': ['color', 'width', 'depth', 'height', 'drawers'],
-      'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height'],
+      'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height', 'ends'],
       'bath.trolley': ['color', 'width', 'depth', 'height', 'shelves'],
       'bath.mirror-cabinet': ['color', 'width', 'height', 'depth', 'doors'],
       'bath.laundry-hamper': ['color', 'width', 'depth', 'height'],

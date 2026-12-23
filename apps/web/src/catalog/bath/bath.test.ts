@@ -29,7 +29,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.vanity', { width: 1.4, depth: 0.55, height: 0.7, drawers: 1 }, 2],
   ['bath.ledge', {}, 1],
   ['bath.ledge', { width: 0.3, depth: 0.08, height: 0.2 }, 1],
-  ['bath.ledge', { width: 4, depth: 0.6, height: 2.3 }, 1],
+  ['bath.ledge', { width: 4, depth: 0.6, height: 2.6, ends: 'both' }, 1],
+  ['bath.ledge', { width: 0.9, depth: 0.22, height: 2.35, ends: 'right' }, 1],
   ['bath.trolley', {}, 2],
   ['bath.trolley', { width: 0.3, depth: 0.2, height: 0.5, shelves: 4 }, 2],
   ['bath.trolley', { width: 0.8, depth: 0.5, height: 1, shelves: 2 }, 2],
@@ -82,6 +83,31 @@ describe('the bath room pieces', () => {
       expect(min[2]).toBeCloseTo(-size.depth / 2, 2);
     },
   );
+
+  it('the ledge clads the ends it is told to in the tile of the top, and the body fills the rest', () => {
+    const cases: Record<string, number[]> = { none: [], left: [-1], right: [1], both: [-1, 1] };
+    for (const [ends, sides] of Object.entries(cases)) {
+      const { parts, size, values } = draw('bath.ledge', { ends, height: 2.35, width: 0.9 });
+      const [body, top, ...clad] = parts;
+      if (!body || !top) throw new Error('the ledge has a body and a top');
+      const t = Number(values.top);
+      expect(clad.map((part) => part.color)).toEqual(sides.map(() => top.color));
+      expect(body.color).not.toBe(top.color);
+      clad.forEach((part, i) => {
+        const side = sides[i] ?? 0;
+        const end = boundsOf([part]);
+        expect(side * (side < 0 ? end.min[0] : end.max[0])).toBeCloseTo(size.width / 2);
+        expect(end.max[0] - end.min[0]).toBeCloseTo(t);
+        expect(end.min[1]).toBeCloseTo(0);
+        expect(end.max[1]).toBeCloseTo(size.height - t);
+        expect(end.min[2]).toBeCloseTo(-size.depth / 2);
+        expect(end.max[2]).toBeCloseTo(size.depth / 2);
+      });
+      const b = boundsOf([body]);
+      expect(b.min[0]).toBeCloseTo(-size.width / 2 + (sides.includes(-1) ? t : 0));
+      expect(b.max[0]).toBeCloseTo(size.width / 2 - (sides.includes(1) ? t : 0));
+    }
+  });
 
   it('the tub fills its corner: the rim along both walls, the front a quarter round, the apron under the lip', () => {
     for (const corner of ['left', 'right'] as const) {
