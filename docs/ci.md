@@ -44,7 +44,8 @@ flowchart TD
    relaxed assertions and longer timeouts that hide the failure. If evidence is missing, add the
    necessary diagnostics to CI with an offline test and continue the investigation.
 
-A red nightly takes priority before new work even though GitHub does not block a merge on it.
+A failed night takes priority before new work even though GitHub does not block a merge on it. A night
+that was not counted does not: see [what a night's result means](#what-a-nights-result-means).
 Keep house location, photos, recordings and smoke screenshots out of public reports.
 
 ## What a pull request runs
@@ -71,6 +72,9 @@ the four jobs in full on what lands, without a preview. The `my-home-stacks` ski
 The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. The
 `mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
 target's floor. The nightly runs them all, so a nightly score below a floor points at a gap in the PR's selection.
+`mutation-result` is the one result of those jobs, and the check a ruleset requires: the targets' own checks
+change name with what a PR touches. It always runs. It passes when every planned target passed, and when nothing
+was planned, which it says instead of "passed". It fails when a target failed, was cancelled or did not finish.
 See [testing](testing.md#mutation-testing) for the property seeds, the targets and the selection rules.
 
 ## Why the staging checks use a preview
@@ -152,6 +156,47 @@ share a queue with staging deploys so the release stays fixed during measurement
 enforce live latency budgets and compare GPU-sensitive timings to a reference scene once enough
 green nights exist. They report visual changes against the last green night separately from failures
 to reproduce a picture within one run.
+
+## What a night's result means
+
+The night has three results. Its last job, `night`, reads every other job and prints one table of lane, result,
+cause and issue. Read that job: it is the night's one result, and a lane's own colour is not.
+
+| Result      | What it says                                                                                   | What to do                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Pass        | Every lane ran and passed                                                                      | Nothing                                                                    |
+| Fail        | `main` is worse than it was, and the same night would say so again                             | Fix it before new work, in its own pull request                            |
+| Not counted | The night could not judge a lane on staging, for the cause it names. It says nothing of `main` | Read the cause. Run nothing again, build no workaround, carry on with work |
+
+A lane on staging is not counted for one of these causes, and for nothing else:
+
+- another deploy came first, or staging's data was edited during the shoot (exit 6 of `staging-checks.sh`);
+- staging runs a commit that is not `main`'s head when the night starts, or does not say which it runs. The
+  other lanes on staging then do not run;
+- the edge answered for an origin that gave it no answer: Cloudflare's own 520 to 527 and 530;
+- a page never answered: its document was still unanswered when the wait ran out.
+
+The last two apply to a check that failed with that line in its log. What the app or its api produces still
+fails: a console or page error, a 500, 502 or 503, a budget, a picture that differs. So does a job that is not
+green for any reason, and a lane that did not finish.
+
+Not counted is no pass and no quarantine. Nothing is run again, and the cause stays on the page. A job whose
+lane was not counted ends green with a warning, because GitHub has no third colour; a first not counted night
+leaves the run green for the same reason. So never read the run's colour as the result. `nightly-on-nuc.sh`
+does not: it prints `nightly pass`, `nightly not-counted` or `nightly fail`, and exits 0 only on a pass.
+
+Lanes not counted two nights in a row fail the night: the environment then comes before new work, with its own
+issue (`raise-env-issue.sh`). The job `night` keeps its result as the artifact `night` (`night.json`, 90 days),
+which the next night and `nightly-on-nuc.sh` read: `gh run download <run> --name night`.
+
+"Fix before new work" applies to a failed night on `main` only. The issue column shows the open issue titled
+`[nightly] <lane>: …`, the lane without its shard (`[nightly] catalog: …` for `checks (catalog 1/2)`); a not
+counted lane on staging also takes the open `[env] staging: …` issue. A failed lane without one says
+`none: open one`, so one cause is one issue however many nights it spans.
+
+A nightly dispatched on a branch runs the code lanes only (`properties`, `mutation`), and its table says that the
+lanes on staging did not run. Staging runs `main`'s deployment, so those lanes would judge `main` with the
+branch's scripts and blame the branch. A pull request's own preview runs the same checks on the branch's build.
 
 See [checks on staging](deployment.md#checks-on-staging) for each assertion and
 [the preview lifecycle](deployment.md#the-preview-of-a-pull-request) for readiness, diagnostics and teardown.

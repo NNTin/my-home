@@ -257,8 +257,10 @@ against its own past.
 | Mutation                              | StrykerJS on the audited targets ([`testing.md`](testing.md#mutation-testing))                                         | the changed lines, reported; a lowered floor fails `check`                                             | every target; floors held from 2026-12-27                                                                                       |
 | After the merge                       | `mcp`, `mcp-app` and the drag profile on staging (`staging-after-merge`)                                               | —                                                                                                      | —                                                                                                                               |
 
-A red night blocks no pull request, merge or deploy; it is read the next morning and fixed before new work. No
-check is retried on its own and none is quarantined: a re-run is a step of a diagnosis, never the fix.
+A failed night blocks no pull request, merge or deploy; it is read the next morning and fixed before new work. A
+night that could not judge staging is not counted, which is neither a pass nor a failure
+([`ci.md`](ci.md#what-a-nights-result-means)). No check is retried on its own and none is quarantined: a re-run is
+a step of a diagnosis, never the fix.
 
 ### The checks
 
@@ -397,13 +399,17 @@ check is retried on its own and none is quarantined: a re-run is a step of a dia
 ### The nightly checks
 
 The workflow `nightly.yml` runs on `main` when the NUC dispatches it at night inside the heavy-job slot
-([`testing.md`](testing.md#when-the-nightly-runs)), and on a dispatch by hand, against staging as it is that night
-(the job `staging` reads its commit and release, and every check counts only if staging ran them before and
-after). A night can still meet a merge that deploys. So the checks on staging
+([`testing.md`](testing.md#when-the-nightly-runs)), and on a dispatch by hand, against staging when it runs `main`'s
+head that night (the job `staging` reads its commit and release and compares the commit with `main`'s head; on
+another commit the lanes on staging are not counted and do not run. Every check counts only if staging ran that
+commit and release before and after). A dispatch on a branch runs `properties` and `mutation` only. A night can
+still meet a merge that deploys. So the checks on staging
 (`nightly-staging.yml`) and the deploy to staging take one concurrency group, `staging`, and queue in it: a deploy
 waits for the night's checks on staging, and the night waits for a deploy that runs (`tools/ci/check-staging-lock.mjs`
 holds the two groups equal). `properties` and `mutation` stay outside it, and the night blocks no pull request; a
-red night is read the next morning and fixed before new work.
+failed night is read the next morning and fixed before new work. The last job, `night`, gives the night its one
+result, pass, fail or not counted, from every job and the lane each job on staging kept (`night.sh`;
+[`ci.md`](ci.md#what-a-nights-result-means)).
 
 - **`perf` first, alone**, then its timed values judged by `nightly-timed.sh` against `scripts/nightly-budgets.json`.
   A time not bound to the GPU (a write reaching a viewer, an entity expiring) must stay within its milliseconds.

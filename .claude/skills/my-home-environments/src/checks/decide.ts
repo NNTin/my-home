@@ -1,4 +1,14 @@
+import { z } from 'zod';
 import { UsageError } from '../exit';
+
+export const CheckResult = z.object({
+  result: z.enum(['pass', 'fail', 'not-counted']),
+  cause: z.string(),
+});
+
+export type CheckResult = z.infer<typeof CheckResult>;
+
+export const resultFile = (out: string, check: string) => `${out}/${check}.result.json`;
 
 export const CHECKS = [
   'walk',
@@ -116,21 +126,25 @@ export interface Counted {
   readonly release: string;
 }
 
-export function anotherDeploy(
-  at: Counted,
-  seen: Seen,
-  when: 'before' | 'after',
-): { summary: string; warning: string } {
+export interface NotCountedText {
+  readonly summary: string;
+  readonly warning: string;
+  readonly cause: string;
+}
+
+export function anotherDeploy(at: Counted, seen: Seen, when: 'before' | 'after'): NotCountedText {
   const ran = ranText(seen, at.release);
   const wanted = `${at.commit}${at.release ? ` (release ${at.release})` : ''}`;
   return {
+    cause: `another deploy came first: ${at.where} ran ${ran} ${when} the check, not ${wanted}`,
     summary: `### ${at.name} on ${at.where}: not counted\n\nIt ran ${ran} ${when} the check, not ${wanted}: another deploy came first, or this one has not rolled out yet. Run the job again once this commit is deployed.\n`,
     warning: `${at.where} runs ${ran} ${when} the check, not ${wanted}: another deploy came first, run it again`,
   };
 }
 
-export function dataEdited(at: Counted): { summary: string; warning: string } {
+export function dataEdited(at: Counted): NotCountedText {
   return {
+    cause: `the placements, overrides or notes on ${at.where} were edited while the views were shot`,
     summary: `### ${at.name} on ${at.where}: not counted\n\nThe placements, overrides or notes there were changed while the views were shot (someone edited them there), so the two shoots show different data. Run the job again.\n`,
     warning: `the placements, overrides or notes on ${at.where} changed during the check: not counted, run it again`,
   };
@@ -200,13 +214,10 @@ export function summaryOf(report: Report): string {
   return parts.join('');
 }
 
-export function unanswered(
-  at: Counted,
-  seen: Seen,
-  when: 'before' | 'after',
-): { summary: string; warning: string } {
+export function unanswered(at: Counted, seen: Seen, when: 'before' | 'after'): NotCountedText {
   const ran = ranText(seen, at.release);
   return {
+    cause: `${at.where} did not answer which commit it runs ${when} the check (it said ${ran})`,
     summary: `### ${at.name} on ${at.where}: not counted\n\n${at.where} did not answer which commit it runs ${when} the check: its api's /api/health/live or its page gave no answer (it said ${ran}). Run the job again.\n`,
     warning: `${at.where} did not answer which commit it runs ${when} the check (it said ${ran}): run it again`,
   };

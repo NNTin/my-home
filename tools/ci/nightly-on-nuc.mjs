@@ -1,5 +1,8 @@
 // @ts-check
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -7,15 +10,20 @@ export const USAGE = `nightly-on-nuc.sh
 
 Runs the nightly from the NUC that hosts staging, inside the shared heavy-job slot (ao-heavy), so that no other
 heavy job on the NUC runs while the night checks staging. It dispatches nightly.yml on main, finds the run it
-started, and holds the slot until that run ends. Its last line is the result and the run's address:
-  nightly success https://github.com/<repo>/actions/runs/<id>
+started, and holds the slot until that run ends. Then it reads the night's one result, which the run's last job
+\`night\` keeps as the artifact \`night\` (night.json). Its last line is that result and the run's address:
+  nightly pass https://github.com/<repo>/actions/runs/<id>
+  nightly not-counted …   the night could not judge a lane on staging: no pass, and nothing about main
+  nightly fail …          a lane failed, or lanes were not counted two nights in a row: fix it before new work
+  nightly cancelled …, nightly unfinished …
 NIGHTLY_POLL_SECONDS (60) between two looks at the run, NIGHTLY_MOST_MINUTES (120) before it gives up.
-Exit 0 when the night is green, 1 when it is red, cancelled or not over in time, 3 when it could not dispatch
-or find the run, 2 on a usage error.`;
+Exit 0 when the night passed, 6 when it was not counted, 1 when it failed, was cancelled, left no result or
+was not over in time, 3 when it could not dispatch or find the run, 2 on a usage error.`;
 
 /**
  * @typedef {{
  *   gh: (args: string[]) => { status: number, stdout: string },
+ *   night: (run: number) => string | undefined,
  *   now: () => number,
  *   sleep: (seconds: number) => Promise<void>,
  *   out: (line: string) => void,
@@ -69,6 +77,30 @@ export function runState(viewed) {
   return {
     done: run.status === 'completed',
     conclusion: typeof run.conclusion === 'string' && run.conclusion ? run.conclusion : 'none',
+  };
+}
+
+/**
+ * @param {string} conclusion
+ * @param {string | undefined} recorded
+ * @returns {{ word: string, code: number, note?: string }}
+ */
+export function nightResult(conclusion, recorded) {
+  const night = /** @type {{ result?: unknown } | undefined} */ (
+    recorded === undefined ? undefined : parsed(recorded)
+  );
+  const result = night?.result;
+  if (conclusion !== 'success')
+    return { word: conclusion === 'failure' ? 'fail' : conclusion, code: 1 };
+  if (result === 'pass') return { word: 'pass', code: 0 };
+  if (result === 'not-counted') return { word: 'not-counted', code: 6 };
+  return {
+    word: 'fail',
+    code: 1,
+    note:
+      result === 'fail'
+        ? 'the run is green, but its result says fail: read the job night'
+        : 'the run is green, but left no result to read (the artifact night of its job night)',
   };
 }
 
@@ -127,8 +159,13 @@ export async function main(args, env, deps) {
     const viewed = deps.gh(['run', 'view', String(run.id), '--json', 'status,conclusion']);
     const state = viewed.status === 0 ? runState(viewed.stdout) : undefined;
     if (state?.done) {
-      deps.out(`nightly ${state.conclusion} ${run.url}`);
-      return state.conclusion === 'success' ? 0 : 1;
+      const night = nightResult(
+        state.conclusion,
+        state.conclusion === 'success' ? deps.night(run.id) : undefined,
+      );
+      if (night.note) deps.err(`nightly: ${night.note}`);
+      deps.out(`nightly ${night.word} ${run.url}`);
+      return night.code;
     }
     if (waited >= most) {
       deps.out(`nightly unfinished ${run.url}`);
@@ -144,6 +181,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url))
       const result = spawnSync('gh', args, { encoding: 'utf8' });
       if (result.status !== 0) process.stderr.write(result.stderr);
       return { status: result.status ?? 1, stdout: result.stdout };
+    },
+    night: (run) => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'night-'));
+      try {
+        const got = spawnSync(
+          'gh',
+          ['run', 'download', String(run), '--name', 'night', '--dir', dir],
+          {
+            encoding: 'utf8',
+          },
+        );
+        if (got.status !== 0) {
+          process.stderr.write(got.stderr);
+          return undefined;
+        }
+        return readFileSync(path.join(dir, 'night.json'), 'utf8');
+      } catch {
+        return undefined;
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     },
     now: () => Date.now(),
     sleep: (seconds) => sleep(seconds * 1000),

@@ -54,8 +54,10 @@ the NUC that hosts staging, and the night's checks on staging timed out against 
 instead: an Orchestrator automation of the project runs [`tools/ci/nightly-on-nuc.sh`](../tools/ci/nightly-on-nuc.sh)
 at 02:30 Europe/Berlin. The script takes the shared heavy-job slot (`ao-heavy`), dispatches `nightly.yml` on `main`,
 and holds the slot until the run ends, so no other heavy job on the NUC runs during the night. Its last line is the
-result and the run's address (`nightly success https://github.com/…/actions/runs/<id>`); it exits 0 only on a green
-night. A night started by hand (`gh workflow run nightly.yml`) does not take the slot.
+night's result and the run's address (`nightly pass https://github.com/…/actions/runs/<id>`, or `not-counted`, or
+`fail`), read from the run's job `night` ([`ci.md`](ci.md#what-a-nights-result-means)). It exits 0 only on a pass,
+6 on a night that was not counted and 1 on a failed one. A night started by hand (`gh workflow run nightly.yml`)
+does not take the slot, and one started on a branch runs `properties` and `mutation` only.
 
 ## Turning a nightly counterexample into a fixed example
 
