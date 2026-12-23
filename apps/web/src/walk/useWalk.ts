@@ -19,6 +19,7 @@ import {
   type Figure,
   type WalkInput,
 } from './figure';
+import { figureFeed, PUBLISH_INTERVAL_MS } from './figureFeed';
 import { easeAngle, type FollowTarget } from './orientation';
 import { chordOf, type ActionId } from '../keys/actions';
 import { boundAction, heldAction } from '../keys/bindings';
@@ -34,6 +35,7 @@ export interface Walk {
   nudge(forward: number, right: number): void;
   setYaw(yaw: number): void;
   place(figure: Figure): void;
+  track(figure: Figure): void;
   setFollow(target: FollowTarget | undefined): void;
   setSensorMode(on: boolean): void;
 }
@@ -43,7 +45,6 @@ export function useFigure(walk: Pick<Walk, 'published' | 'subscribe'>): Figure {
 }
 
 const MAX_FRAME_SECONDS = 0.25;
-const PUBLISH_INTERVAL_MS = 100;
 const AXIS_KEY: Partial<Record<ActionId, string>> = {
   forward: 'w',
   back: 's',
@@ -59,9 +60,8 @@ const isTyping = (target: EventTarget | null) =>
 
 export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk {
   const figureRef = useRef(start);
-  const [levelId, setLevelId] = useState(start.levelId);
-  const announced = useRef(start);
-  const listeners = useRef(new Set<() => void>());
+  const feed = useState(() => figureFeed(start))[0];
+  const levelId = useSyncExternalStore(feed.subscribe, () => feed.published().levelId);
   const worldRef = useRef(world);
   const pad = useRef<WalkInput>(NO_INPUT);
   const keys = useRef(new Set<string>());
@@ -114,10 +114,8 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
       if (figureRef.current !== published && now - publishedAt >= PUBLISH_INTERVAL_MS) {
         published = figureRef.current;
         publishedAt = now;
-        announced.current = published;
         announcedNow = true;
-        setLevelId(published.levelId);
-        for (const listener of listeners.current) listener();
+        feed.announce(published);
       }
       const still = next === seen && published === next && !announcedNow;
       seen = next;
@@ -161,7 +159,7 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     scope.listen(document, 'visibilitychange', hidden);
     scope.onEnd(release);
     return () => scope.end();
-  }, [active]);
+  }, [active, feed]);
 
   const setPad = useCallback((x: number, y: number) => {
     padXY.current = [x, y];
@@ -190,26 +188,29 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     figureRef.current = look({ ...figureRef.current, yaw }, 0, 0);
   }, []);
 
-  const subscribe = useCallback((listener: () => void) => {
-    listeners.current.add(listener);
-    return () => void listeners.current.delete(listener);
-  }, []);
-  const published = useCallback(() => announced.current, []);
-
   const place = useCallback((figure: Figure) => {
     figureRef.current = figure;
   }, []);
 
+  const track = useCallback(
+    (figure: Figure) => {
+      figureRef.current = figure;
+      feed.track(figure, performance.now());
+    },
+    [feed],
+  );
+
   return {
     figureRef,
     levelId,
-    published,
-    subscribe,
+    published: feed.published,
+    subscribe: feed.subscribe,
     setPad,
     lookBy,
     nudge,
     setYaw,
     place,
+    track,
     setFollow,
     setSensorMode,
   };

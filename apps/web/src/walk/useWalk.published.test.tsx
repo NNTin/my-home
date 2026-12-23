@@ -49,4 +49,23 @@ describe('the walk publishes its figure', () => {
     ]);
     unmount();
   });
+
+  it('a tracked pose at once, without a frame of its own, at most every 100 ms', async () => {
+    const { result, unmount } = renderHook(() => useWalk(world, start, false));
+    const heard: Figure[] = [];
+    result.current.subscribe(() => heard.push(result.current.published()));
+    const first = { ...start, x: 1.5, levelId: 'ground' };
+    const second = { ...start, x: 2 };
+    const third = { ...start, x: 2.5 };
+    act(() => result.current.track(first));
+    act(() => result.current.track(second));
+    expect(heard).toEqual([first]);
+    expect(result.current.levelId).toBe('ground');
+    expect(result.current.figureRef.current).toBe(second);
+    await act(() => pass(100));
+    act(() => result.current.track(third));
+    expect(heard).toEqual([first, third]);
+    expect(result.current.levelId).toBe('souterrain');
+    unmount();
+  });
 });

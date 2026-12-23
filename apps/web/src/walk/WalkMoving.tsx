@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { SkSegmented } from '../hud/SkSegmented';
 import { createScope, inScope, type Scope } from '../scope/scope';
+import { jpegOf } from './arJpeg';
+import { photoTap, type PhotoTap } from './arPhoto';
+import type { CameraHints } from './prepareImage';
 import type { Walk } from './useWalk';
 
 const WalkShare = lazy(async () => ({
@@ -12,7 +15,18 @@ const MOVING = [
   { value: 'automatic', label: 'Automatic' },
 ] as const;
 
-type Moving = (typeof MOVING)[number]['value'];
+export type Moving = (typeof MOVING)[number]['value'];
+
+export interface MovingControl {
+  mode: Moving;
+  supported: boolean;
+  notice: string | undefined;
+  root(element: HTMLElement | null): void;
+  panel(element: HTMLElement | null): void;
+  start(): void;
+  stop(): Promise<void>;
+  photo(): Promise<{ blob: Blob; camera: CameraHints } | undefined>;
+}
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -24,19 +38,15 @@ async function arSupported(): Promise<boolean> {
   }
 }
 
-export function WalkMoving({
-  homeId,
-  walk,
-}: {
-  homeId: string;
-  walk: Pick<Walk, 'figureRef' | 'place'>;
-}) {
-  const [moving, setMoving] = useState<Moving>('manual');
+export function useMoving(walk: Pick<Walk, 'track' | 'setPad'>, holding: boolean): MovingControl {
+  const [mode, setMode] = useState<Moving>('manual');
   const [supported, setSupported] = useState(false);
   const [notice, setNotice] = useState<string>();
-  const overlay = useRef<HTMLDivElement>(null);
-  const end = useRef<HTMLButtonElement>(null);
-  const running = useRef<Scope | null>(null);
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const running = useRef<{ scope: Scope; photos: PhotoTap; done: Promise<void> } | null>(null);
+  const held = useRef(false);
+  const alive = useRef(true);
 
   useEffect(
     () =>
@@ -46,67 +56,123 @@ export function WalkMoving({
       }),
     [],
   );
-  useEffect(() => () => running.current?.end(), []);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      running.current?.scope.end();
+    };
+  }, []);
+  useEffect(() => {
+    held.current = holding;
+  }, [holding]);
 
-  const automatic = async () => {
-    const root = overlay.current;
-    const button = end.current;
-    if (!root || !button || running.current) return;
-    const scope = createScope();
-    running.current = scope;
-    setMoving('automatic');
-    setNotice(undefined);
+  const automatic = async (
+    overlay: HTMLElement,
+    slot: HTMLElement,
+    scope: Scope,
+    photos: PhotoTap,
+  ) => {
     try {
       const { default: locate } = await import('../android-measure/locate/android-locate');
       const run = await locate({
-        overlay: root,
-        end: button,
+        overlay: slot,
+        root: overlay,
         scope,
         channel: 'walk',
         depth: 'default',
         quiet: true,
+        photos,
+        onPose: (figure) => {
+          if (!held.current && !scope.ended) walk.track(figure);
+        },
       });
       if (scope.ended) return;
-      if (run.last) walk.place(run.last);
+      if (run.last && !held.current) walk.track(run.last);
       const failed = 'failed' in run.outcome ? run.outcome.failed : run.outcome.error;
       if (failed) setNotice(`Automatic stopped: ${failed}`);
     } catch (error) {
       if (!scope.ended) setNotice(`Automatic did not start: ${message(error)}`);
     } finally {
-      if (running.current === scope) running.current = null;
-      if (!scope.ended) setMoving('manual');
+      scope.end();
+      if (running.current?.scope === scope) running.current = null;
+      if (alive.current) setMode('manual');
     }
   };
 
+  return {
+    mode,
+    supported,
+    notice,
+    root: setRoot,
+    panel: setPanel,
+    start() {
+      if (!root || !panel || running.current) return;
+      const scope = createScope();
+      const photos = photoTap(scope);
+      walk.setPad(0, 0);
+      setMode('automatic');
+      setNotice(undefined);
+      running.current = { scope, photos, done: automatic(root, panel, scope, photos) };
+    },
+    async stop() {
+      const run = running.current;
+      if (!run) return;
+      run.scope.end();
+      setMode('manual');
+      await run.done;
+    },
+    async photo() {
+      held.current = true;
+      setNotice(undefined);
+      try {
+        if (!running.current) throw new Error('Automatic is not running');
+        const { image, fovH } = await running.current.photos.take();
+        const camera = { width: image.width, height: image.height, fovH };
+        return { blob: await jpegOf(image), camera };
+      } catch (error) {
+        held.current = false;
+        setNotice(`No photo: ${message(error)}`);
+        return undefined;
+      }
+    },
+  };
+}
+
+export function WalkMoving({
+  homeId,
+  walk,
+  moving,
+}: {
+  homeId: string;
+  walk: Pick<Walk, 'figureRef'>;
+  moving: Pick<MovingControl, 'mode' | 'supported' | 'notice' | 'start' | 'stop'>;
+}) {
   return (
     <>
-      {supported && (
+      {moving.supported && (
         <SkSegmented
           className="walk-moving"
           label="Moving"
           size="compact"
           options={MOVING}
-          value={moving}
+          value={moving.mode}
           onChange={(next) => {
-            if (next === 'automatic') void automatic();
+            if (next === 'automatic') moving.start();
+            else void moving.stop();
           }}
         />
       )}
-      {moving === 'manual' && (
+      {moving.mode === 'manual' && (
         <Suspense fallback={null}>
           <WalkShare homeId={homeId} figureRef={walk.figureRef} />
         </Suspense>
       )}
-      {notice && (
+      {moving.notice && (
         <span className="walk-share-notice" role="status">
-          {notice}
+          {moving.notice}
         </span>
       )}
-      <div className="android-measure-overlay walk-ar-overlay" ref={overlay}>
-        <button type="button" className="android-measure-end" ref={end}>
-          Manual
-        </button>
-      </div>
     </>
   );
 }

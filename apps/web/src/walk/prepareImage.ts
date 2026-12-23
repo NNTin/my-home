@@ -8,6 +8,7 @@ export interface CameraHints {
   height?: number;
   zoom?: number;
   source?: 'in-page' | 'camera-app';
+  fovH?: number;
 }
 
 export const MAIN_CAMERA_FOCAL_RANGE = { min: 20, max: 30 } as const;
@@ -141,9 +142,11 @@ export async function prepareImage(file: Blob, camera: CameraHints = {}): Promis
     rememberFocalLength(focal);
   }
   const fov = (width: number, height: number) =>
-    focal === undefined
-      ? horizontalFov(width, height, rememberedFocalLength(), camera.zoom ?? 1)
-      : horizontalFov(width, height, focal);
+    camera.fovH !== undefined
+      ? camera.fovH
+      : focal === undefined
+        ? horizontalFov(width, height, rememberedFocalLength(), camera.zoom ?? 1)
+        : horizontalFov(width, height, focal);
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const scale = Math.min(1, MAX_UPLOAD_EDGE / Math.max(bitmap.width, bitmap.height));

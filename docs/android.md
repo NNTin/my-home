@@ -478,7 +478,11 @@ Step 8 of the measurement page measures locating in the home before the AR view 
 Locate is the developer's view of locating. Walk's **Automatic** ([walking.md](walking.md#sharing-and-moving))
 runs the same session quietly (`quiet` in `LocateOptions`): the same home view, cats and doors, walking position
 and object detection, with Share position always on and without the status line, the report, the buttons
-(I am here, Check now, Cube to start), the hand model, the cube and the reticle.
+(I am here, Check now, Cube to start), the hand model, the cube and the reticle. Its DOM overlay is the walk HUD, not
+the measurement page's overlay (`root`), it has no End button (it ends with the scope that started it: every AR
+session of this page and of Walk ends when its scope does, `android-measure/hands/ending.ts`), it gives each
+tracked pose to the walk figure (`onPose`), and it takes a photo from the session's camera picture when the HUD
+asks for one (`photos`, [walking.md](walking.md#the-hud-in-automatic)).
 
 - **The start** is the walk mode of the same tab. Select the floor there before opening Locate.
   The saved position and heading are used for diagnostics and for the older matcher outside the modeled rooms.

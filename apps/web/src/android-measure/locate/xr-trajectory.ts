@@ -12,7 +12,9 @@ import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker'
 import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
 import type { LiveDevice } from '@my-home/shared/live';
-import { deviceOf, type Floor } from './live-pose';
+import type { Figure } from '../../walk/figure';
+import { deviceOf, trackedFigure } from './live-pose';
+import type { LocateOptions } from './locate-run';
 import { shareTracking } from './xr-live';
 import { recordWalk } from './xr-walk-recording';
 
@@ -51,8 +53,8 @@ export function startTrajectory(
   session: XRSession,
   recorder: Recorder | null,
   row: HTMLElement,
-  start: { homeId: string; figure: Floor },
-  quiet = false,
+  start: { homeId: string; figure: Figure },
+  { quiet = false, onPose }: Pick<LocateOptions, 'quiet' | 'onPose'> = {},
 ) {
   const model = trajectoryMap(map);
   if (!model) return null;
@@ -81,7 +83,7 @@ export function startTrajectory(
   let checked = false;
   let lastFrame: number | null = null;
   let published: ReturnType<TrajectoryTracker['position']> = null;
-  let lastTracked: ReturnType<TrajectoryTracker['position']> = null;
+  let lastTracked: Figure | null = null;
   let started: number | undefined;
   let search: Worker | null = null;
   let busy = false;
@@ -251,7 +253,10 @@ export function startTrajectory(
       schedule();
       const position = tracker.position(pose);
       published = position;
-      if (position?.status === 'tracking') lastTracked = position;
+      if (position?.status === 'tracking') {
+        lastTracked = trackedFigure(start.figure, position, device);
+        onPose?.(lastTracked);
+      }
       report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
       diagnostics?.frame(now, report.status, position, pose);
       if (position) {
@@ -268,10 +273,8 @@ export function startTrajectory(
       lastFrame = now;
       return plan ? { ...plan, ty: base.ty } : null;
     },
-    lastAt<F extends Floor & { x: number; z: number; yaw: number }>(start: F): F | undefined {
-      return lastTracked
-        ? { ...start, x: lastTracked.x, z: lastTracked.z, yaw: lastTracked.yaw ?? start.yaw }
-        : undefined;
+    lastAt(): Figure | undefined {
+      return lastTracked ?? undefined;
     },
     shown(base: PlanTransform): PlanTransform | null {
       const plan = tracker.shown;

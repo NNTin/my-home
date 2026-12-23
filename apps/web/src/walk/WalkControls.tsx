@@ -1,0 +1,176 @@
+import { createElement, useEffect, useRef, useState } from 'react';
+import { SkIconButton } from '../hud/SkIconButton';
+import { Joystick } from './Joystick';
+import type { CameraHints } from './prepareImage';
+import type { MovingControl } from './WalkMoving';
+
+export const CAMERA_APP: CameraHints = { source: 'camera-app' };
+
+interface Props {
+  moving: Pick<MovingControl, 'mode' | 'stop' | 'photo'>;
+  view: 'first' | 'third';
+  onView(view: 'first' | 'third'): void;
+  tone?: 'dark' | 'light' | undefined;
+  onPad(x: number, y: number): void;
+  requests: number;
+  listed: boolean;
+  onListed(): void;
+  inPage: boolean;
+  onViewfinder(): void;
+  onLeaving(): void;
+  onPicked(photo: Blob | undefined, camera?: CameraHints): void;
+  onShutter(): void;
+  onPhoto(photo: Blob, camera?: CameraHints): void;
+}
+
+export function WalkControls({
+  moving,
+  view,
+  onView,
+  tone,
+  onPad,
+  requests,
+  listed,
+  onListed,
+  inPage,
+  onViewfinder,
+  onLeaving,
+  onPicked,
+  onShutter,
+  onPhoto,
+}: Props) {
+  const automatic = moving.mode === 'automatic';
+  const [busy, setBusy] = useState(false);
+  const changeView = async () => {
+    if (automatic) await moving.stop();
+    onView(view === 'first' ? 'third' : 'first');
+  };
+  const takeArPhoto = async () => {
+    setBusy(true);
+    onShutter();
+    const shot = await moving.photo();
+    if (shot) onPhoto(shot.blob, shot.camera);
+    setBusy(false);
+  };
+  return (
+    <div className="walk-controls">
+      {!automatic && <Joystick onChange={onPad} />}
+      <div className="walk-actions">
+        <SkIconButton
+          size="compact"
+          appearance="clear"
+          backing
+          tone={tone}
+          icon="view"
+          label={view === 'first' ? 'Overview' : 'First person'}
+          onClick={() => void changeView()}
+        />
+        {requests > 0 && (
+          <SkIconButton
+            size="compact"
+            appearance="clear"
+            backing
+            tone={tone}
+            icon="requests"
+            label={`Requests (${requests})`}
+            pressed={listed}
+            onClick={onListed}
+          />
+        )}
+        {automatic ? (
+          <button
+            type="button"
+            className="shutter"
+            title="Take a photo here"
+            aria-label="Take photo"
+            disabled={busy}
+            onClick={() => void takeArPhoto()}
+          >
+            <Shutter busy={busy} />
+          </button>
+        ) : inPage ? (
+          <button
+            type="button"
+            className="shutter"
+            title="Take a photo here"
+            aria-label="Take photo"
+            onClick={onViewfinder}
+          >
+            <Shutter />
+          </button>
+        ) : (
+          <FileInput
+            shutter
+            camera
+            label="Take photo"
+            icon="📷"
+            onOpen={onLeaving}
+            onPick={(photo) => onPicked(photo, CAMERA_APP)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface FileInputProps {
+  camera?: boolean;
+  shutter?: boolean;
+  label: string;
+  icon: string;
+  onOpen(): void;
+  onPick(photo: File | undefined): void;
+}
+
+export function FileInput({
+  camera = false,
+  shutter = false,
+  label,
+  icon,
+  onOpen,
+  onPick,
+}: FileInputProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const cancelled = useRef(onPick);
+  useEffect(() => {
+    cancelled.current = onPick;
+  });
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    const cancel = () => cancelled.current(undefined);
+    element.addEventListener('cancel', cancel);
+    return () => element.removeEventListener('cancel', cancel);
+  }, []);
+  return (
+    <label className={shutter ? 'shutter' : 'camera-alt'} title={label}>
+      {shutter ? (
+        <Shutter />
+      ) : (
+        <>
+          <span aria-hidden="true">{icon}</span>
+          <span>{label}</span>
+        </>
+      )}
+      <input
+        ref={input}
+        aria-label={label}
+        type="file"
+        accept="image/*"
+        {...(camera && { capture: 'environment' })}
+        onClick={onOpen}
+        onChange={(e) => {
+          onPick(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
+}
+
+function Shutter({ busy = false }: { busy?: boolean }) {
+  return createElement('sakuga-shutter', {
+    'aria-hidden': 'true',
+    ref: (element: HTMLElement | null) => void element?.toggleAttribute('busy', busy),
+  });
+}

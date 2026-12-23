@@ -358,11 +358,21 @@ body {
   pointer-events: auto;
 }
 
-.walk-ar-overlay {
+.walk-clock {
+  display: contents;
+}
+
+.walk-ar:empty,
+.walk-ar .android-hands-actions:empty {
   display: none;
 }
 
-.walk-where {
+.walk-ar p {
+  margin: 0.25rem 0 0;
+}
+
+.walk-where,
+.walk-ar p {
   padding: 0.25rem 0.5rem;
   border-radius: var(--hud-r-compact);
   background: color-mix(in srgb, var(--hud-clear-edge) 68%, transparent);
@@ -405,6 +415,7 @@ body {
 }
 
 .walk-actions {
+  margin-left: auto;
   justify-content: flex-end;
   flex-wrap: wrap;
 }

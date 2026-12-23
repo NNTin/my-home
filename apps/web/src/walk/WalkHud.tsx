@@ -1,21 +1,13 @@
 import type { PhotoRequest, PhotoSensors } from '@my-home/shared';
-import {
-  createElement,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { inScope } from '../scope/scope';
 import type { PhotosApi } from '../api';
 import { activeRequest, openRequests } from '../photos/requests';
 import { hasInPageCamera } from './inPageCamera';
 import type { Figure } from './figure';
-import { Joystick } from './Joystick';
 import { Minimap, type MapSpot } from './Minimap';
-import { WalkMoving } from './WalkMoving';
+import { CAMERA_APP, FileInput, WalkControls } from './WalkControls';
+import { useMoving, WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
 
 import type { MinimapLevel } from './minimap';
@@ -29,7 +21,7 @@ import { yawTowards } from './world';
 import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
-import { SkIconButton } from '../hud/SkIconButton';
+import { setClockOutlet } from '../hud/clockOutlet';
 import { SkPanel } from '../hud/SkPanel';
 import { pickedValue, SkSegmented } from '../hud/SkSegmented';
 
@@ -42,13 +34,13 @@ const CAMERA_MODES = [
   { value: 'manual', label: 'Manual' },
 ] as const;
 
-const CAMERA_APP: CameraHints = { source: 'camera-app' };
-
 export type WalkView = 'first' | 'third';
 
 export type DeclinationSource = 'geodata' | 'measured';
 
 const LOOK_SENSITIVITY = 0.005;
+const heldText = (automatic: boolean) =>
+  automatic ? 'follows the AR tracking' : 'held for the photo';
 
 interface Props {
   homeId: string;
@@ -122,12 +114,14 @@ export function WalkHud({
   }>();
   const tap = useRef<{ figure: Figure; sensors: PhotoSensors } | undefined>(undefined);
   const file = capture?.file;
+  const { root, panel, ...moving } = useMoving(walk, capture !== undefined);
+  const automatic = moving.mode === 'automatic';
   const compass = useCompass({
     northBearing,
     declination,
     setFollow: walk.setFollow,
     getFigure: () => figureRef.current,
-    held: capture !== undefined,
+    held: capture !== undefined || automatic,
     initialMode: sensors ? (restored?.mode ?? storedCameraMode()) : 'manual',
   });
   const sensorMode = compass.mode === 'sensors';
@@ -252,7 +246,7 @@ export function WalkHud({
     const hold = (e: TouchEvent) => e.preventDefault();
     layer.addEventListener('touchmove', hold, { passive: false });
     return () => layer.removeEventListener('touchmove', hold);
-  }, [view]);
+  }, [view, automatic]);
 
   const lookMove = (e: PointerEvent<HTMLDivElement>) => {
     const from = drag.current;
@@ -266,8 +260,10 @@ export function WalkHud({
 
   return (
     <div
+      ref={root}
       className="walk-hud"
       data-testid="walk-hud"
+      data-moving={moving.mode}
       data-x={figure.x.toFixed(2)}
       data-z={figure.z.toFixed(2)}
       data-y={figure.y.toFixed(2)}
@@ -276,7 +272,7 @@ export function WalkHud({
       data-level={figure.levelId ?? ''}
       data-mode={compass.mode}
     >
-      {view === 'first' && (
+      {view === 'first' && !automatic && (
         <div
           ref={lookLayer}
           className="walk-look"
@@ -322,11 +318,12 @@ export function WalkHud({
           >
             Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
           </SkButton>
-          <WalkMoving homeId={homeId} walk={walk} />
+          <WalkMoving homeId={homeId} walk={walk} moving={moving} />
         </div>
         <span className="walk-where" role="status" aria-label="Figure location">
           {where}
         </span>
+        <div className="walk-ar" ref={panel} />
         {statusText && (
           <p className="walk-notice" role="alert">
             {statusText}
@@ -364,7 +361,7 @@ export function WalkHud({
                   {following
                     ? accuracy.text
                     : compass.held
-                      ? 'held for the photo'
+                      ? heldText(automatic)
                       : compass.heading === 'paused'
                         ? 'paused'
                         : '…'}
@@ -527,7 +524,7 @@ export function WalkHud({
                 : [],
             )}
             photos={map.photos}
-            onPlace={map.onPlace}
+            onPlace={automatic ? undefined : map.onPlace}
             onExpand={() => onPad(0, 0)}
           />
         </div>
@@ -596,115 +593,27 @@ export function WalkHud({
           />
         </Suspense>
       ) : (
-        <div className="walk-controls">
-          <Joystick onChange={onPad} />
-          <div className="walk-actions">
-            <SkIconButton
-              size="compact"
-              appearance="clear"
-              backing
-              tone={tone}
-              icon="view"
-              label={view === 'first' ? 'Overview' : 'First person'}
-              onClick={() => onView(view === 'first' ? 'third' : 'first')}
-            />
-            {open.length > 0 && (
-              <SkIconButton
-                size="compact"
-                appearance="clear"
-                backing
-                tone={tone}
-                icon="requests"
-                label={`Requests (${open.length})`}
-                pressed={listed}
-                onClick={() => {
-                  setListed(!listed);
-                  setOptionsOpen(false);
-                }}
-              />
-            )}
-            {inPage ? (
-              <button
-                type="button"
-                className="shutter"
-                title="Take a photo here"
-                aria-label="Take photo"
-                onClick={() => setViewfinder(true)}
-              >
-                <Shutter />
-              </button>
-            ) : (
-              <FileInput
-                shutter
-                camera
-                label="Take photo"
-                icon="📷"
-                onOpen={leaving}
-                onPick={(photo) => picked(photo, CAMERA_APP)}
-              />
-            )}
-          </div>
-        </div>
+        <WalkControls
+          moving={moving}
+          view={view}
+          onView={onView}
+          tone={tone}
+          onPad={onPad}
+          requests={open.length}
+          listed={listed}
+          onListed={() => {
+            setListed(!listed);
+            setOptionsOpen(false);
+          }}
+          inPage={inPage}
+          onViewfinder={() => setViewfinder(true)}
+          onLeaving={leaving}
+          onPicked={picked}
+          onShutter={shutter}
+          onPhoto={took}
+        />
       )}
+      <div className="walk-clock" ref={setClockOutlet} />
     </div>
   );
-}
-
-interface FileInputProps {
-  camera?: boolean;
-  shutter?: boolean;
-  label: string;
-  icon: string;
-  onOpen(): void;
-  onPick(photo: File | undefined): void;
-}
-
-function FileInput({
-  camera = false,
-  shutter = false,
-  label,
-  icon,
-  onOpen,
-  onPick,
-}: FileInputProps) {
-  const input = useRef<HTMLInputElement>(null);
-  const cancelled = useRef(onPick);
-  useEffect(() => {
-    cancelled.current = onPick;
-  });
-  useEffect(() => {
-    const element = input.current;
-    if (!element) return;
-    const cancel = () => cancelled.current(undefined);
-    element.addEventListener('cancel', cancel);
-    return () => element.removeEventListener('cancel', cancel);
-  }, []);
-  return (
-    <label className={shutter ? 'shutter' : 'camera-alt'} title={label}>
-      {shutter ? (
-        <Shutter />
-      ) : (
-        <>
-          <span aria-hidden="true">{icon}</span>
-          <span>{label}</span>
-        </>
-      )}
-      <input
-        ref={input}
-        aria-label={label}
-        type="file"
-        accept="image/*"
-        {...(camera && { capture: 'environment' })}
-        onClick={onOpen}
-        onChange={(e) => {
-          onPick(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-    </label>
-  );
-}
-
-function Shutter() {
-  return createElement('sakuga-shutter', { 'aria-hidden': 'true' });
 }

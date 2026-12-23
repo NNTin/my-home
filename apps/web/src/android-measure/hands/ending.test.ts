@@ -26,14 +26,24 @@ describe('ending an AR session', () => {
     next.detach();
   });
 
-  it('lets go of the button when the page ends', () => {
+  it('ends the session when the page ends, and lets go of the button', () => {
     const end = vi.fn(async () => undefined);
     const button = document.createElement('button');
     const page = createScope();
-    sessionEnding({ end }, button, page);
+    const ending = sessionEnding({ end }, button, page);
     page.end();
     button.click();
-    expect(end).not.toHaveBeenCalled();
+    expect(end).toHaveBeenCalledTimes(1);
+    expect(ending.endedBy()).toBe('the page');
+  });
+
+  it('leaves a session alone that was stopped or detached before the page ends', async () => {
+    const end = vi.fn(async () => undefined);
+    const page = createScope();
+    await sessionEnding({ end }, undefined, page).stop('the limit');
+    sessionEnding({ end }, undefined, page).detach();
+    page.end();
+    expect(end).toHaveBeenCalledTimes(1);
   });
 
   it('swallows the refusal of a session that has already ended', async () => {
