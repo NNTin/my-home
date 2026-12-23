@@ -10,10 +10,12 @@ import {
   RingGeometry,
   type Material,
 } from 'three';
-import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { useThree } from '@react-three/fiber';
+import { act, useLayoutEffect } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actorStore } from '../actors/store';
 import { applyLiveMessage } from '../live-feed/feed';
+import { GLIDE_MS } from '../live-feed/glide';
 import {
   levelShown,
   LiveMarkers,
@@ -432,5 +434,137 @@ describe('the live markers', () => {
     const item = screen.getByText('Someone is walking here');
     expect(item.dataset.entity).toBe('walker-0001');
     expect(screen.getByRole('list', { name: 'People sharing their position' })).toBeTruthy();
+  });
+});
+
+describe('a pose that a keepalive repeats', () => {
+  const walker = entity('walker-0001', { yaw: 1 });
+  const phone: LiveEntity = {
+    ...entity('phone-00001', { yaw: 0, device: { height: 1.2, pitch: 0.1, roll: 0.2 } }),
+    source: 'android-tracking',
+    quality: { state: 'tracking' },
+  };
+  const again = (one: LiveEntity): LiveEntity => ({
+    ...structuredClone(one),
+    updatedAt: '2026-12-09T10:00:01.000Z',
+  });
+
+  async function atRest(shared: LiveEntity) {
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const requested = vi.fn();
+    const setMoving = vi.fn();
+    const frame = { setMoving };
+    const CountsFrames = () => {
+      const set = useThree((state) => state.set);
+      useLayoutEffect(() => set({ invalidate: requested }), [set]);
+      return null;
+    };
+    const layer = (maxLevelIndex: number) => (
+      <>
+        <CountsFrames />
+        <LiveMarkers
+          homeId="home"
+          levels={view.levels}
+          visibility={{ ...view, maxLevelIndex }}
+          frame={frame}
+        />
+      </>
+    );
+    act(() => applyLiveMessage({ type: 'snapshot', entities: [shared] }));
+    const renderer = await ReactThreeTestRenderer.create(layer(1));
+    const after = async (ms: number) => {
+      now += ms;
+      await renderer.advanceFrames(1, 16);
+    };
+    await after(0);
+    await after(GLIDE_MS + 1);
+    requested.mockClear();
+    setMoving.mockClear();
+    return {
+      requested,
+      setMoving,
+      after,
+      cutAt: (index: number) => renderer.update(layer(index)),
+      marker: () => {
+        const instance = renderer.scene.children[0]?.children[0]?.instance;
+        if (!instance) throw new Error('expected a marker');
+        return instance;
+      },
+      send: (next: LiveEntity) => act(() => applyLiveMessage({ type: 'pose', entity: next })),
+      close: () => renderer.unmount(),
+    };
+  }
+
+  afterEach(() => void vi.restoreAllMocks());
+
+  it.each([
+    ['walker', walker],
+    ['tracked phone', phone],
+  ])('starts no glide and asks for no frame for a %s', async (_, shared) => {
+    const { requested, setMoving, after, send, close } = await atRest(shared);
+    send(again(shared));
+    expect(requested).not.toHaveBeenCalled();
+    await after(GLIDE_MS / 2);
+    expect(requested).not.toHaveBeenCalled();
+    expect(setMoving).not.toHaveBeenCalled();
+    await close();
+  });
+
+  it('starts no glide and asks for no frame when a write changes only the confidence', async () => {
+    const seen = (confidence: number): LiveEntity => ({
+      ...again(phone),
+      quality: { state: 'tracking', confidence },
+    });
+    const { requested, setMoving, after, send, close } = await atRest(seen(0.81));
+    send(seen(0.84));
+    await after(GLIDE_MS / 2);
+    expect(requested).not.toHaveBeenCalled();
+    expect(setMoving).not.toHaveBeenCalled();
+    await close();
+  });
+
+  it('leaves a glide on its way to the same place alone', async () => {
+    const { after, marker, send, close } = await atRest(walker);
+    const moved = entity('walker-0001', { yaw: 1, position: { x: 2, y: 0, z: 2 } });
+    send(moved);
+    await after(GLIDE_MS / 2);
+    send(again(moved));
+    await after(GLIDE_MS / 2);
+    expect(marker().position.x).toBe(2);
+    await close();
+  });
+
+  it.each([
+    ['place', { position: { x: 1.5, y: 0, z: 2 } }],
+    ['heading', { yaw: 1.5 }],
+    ['device', { device: { height: 1, pitch: 0, roll: 0 } }],
+  ])('still glides to a new %s', async (_, change) => {
+    const { requested, setMoving, after, send, close } = await atRest(walker);
+    send({ ...walker, pose: { ...walker.pose, ...change } });
+    expect(requested).toHaveBeenCalled();
+    await after(GLIDE_MS / 2);
+    expect(setMoving.mock.calls).toEqual([['live', true]]);
+    await after(GLIDE_MS);
+    expect(setMoving.mock.calls).toEqual([
+      ['live', true],
+      ['live', false],
+    ]);
+    await close();
+  });
+
+  it('is still drawn anew when its quality changes, and hidden and shown with its level', async () => {
+    const { requested, after, cutAt, marker, send, close } = await atRest(phone);
+    send({ ...again(phone), quality: { state: 'limited' } });
+    expect(requested).toHaveBeenCalled();
+    await cutAt(0);
+    await after(16);
+    expect(marker().visible).toBe(false);
+    requested.mockClear();
+    await cutAt(1);
+    expect(requested).toHaveBeenCalled();
+    await after(16);
+    expect(marker().visible).toBe(true);
+    await close();
   });
 });

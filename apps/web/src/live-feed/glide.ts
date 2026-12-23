@@ -32,6 +32,17 @@ export function turnBetween(from: number, to: number): number {
   return turn > Math.PI ? turn - TURN : turn;
 }
 
+const sameDevice = (a: LiveDevice | undefined, b: LiveDevice | undefined) =>
+  a?.height === b?.height && a?.pitch === b?.pitch && a?.roll === b?.roll;
+
+export const samePlace = (a: Shown, b: Shown) =>
+  a.x === b.x &&
+  a.y === b.y &&
+  a.z === b.z &&
+  a.yaw === b.yaw &&
+  a.levelId === b.levelId &&
+  sameDevice(a.device, b.device);
+
 const apart = (a: Shown, b: Shown) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 export function sample(glide: Glide, now: number): Shown {
