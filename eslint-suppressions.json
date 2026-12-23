@@ -23,11 +23,6 @@
       "count": 1
     }
   },
-  ".claude/skills/my-home-environments/scripts/camera-smoke.mjs": {
-    "size/complexity": {
-      "count": 3
-    }
-  },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
       "count": 90
@@ -44,7 +39,7 @@
       "count": 7
     },
     "size/max-lines": {
-      "count": 170
+      "count": 140
     }
   },
   ".claude/skills/my-home-environments/scripts/mcp-app-smoke.mjs": {
@@ -129,7 +124,7 @@
       "count": 2
     },
     "size/max-lines": {
-      "count": 38
+      "count": 28
     }
   },
   "apps/api/src/db/home-settings.ts": {
@@ -468,7 +463,7 @@
       "count": 1190
     },
     "size/max-lines": {
-      "count": 1123
+      "count": 1108
     },
     "size/max-state": {
       "count": 14
@@ -762,7 +757,7 @@
       "count": 1
     },
     "size/max-component-lines": {
-      "count": 116
+      "count": 52
     }
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
@@ -1221,10 +1216,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 324
+      "count": 320
     },
     "size/max-lines": {
-      "count": 340
+      "count": 337
     }
   },
   "apps/web/src/photos/generated.ts": {
@@ -1690,13 +1685,13 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 36
+      "count": 34
     },
     "size/max-component-lines": {
-      "count": 388
+      "count": 382
     },
     "size/max-lines": {
-      "count": 204
+      "count": 201
     },
     "size/max-state": {
       "count": 8

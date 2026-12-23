@@ -4,6 +4,7 @@ import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
+import { parseMultipart, storedPhoto, storedRender } from './camera-uploads.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -21,30 +22,6 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(name);
 };
 const errors = [];
-
-function parseMultipart(body, contentType) {
-  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType ?? '');
-  const parts = {};
-  if (!boundary || !body) return parts;
-  const marker = Buffer.from(`--${boundary[1] ?? boundary[2]}`);
-  let start = body.indexOf(marker);
-  while (start !== -1) {
-    const next = body.indexOf(marker, start + marker.length);
-    if (next === -1) break;
-    const part = body.subarray(start + marker.length + 2, next - 2);
-    const split = part.indexOf('\r\n\r\n');
-    const head = part.subarray(0, split).toString('utf8');
-    const name = /name="([^"]*)"/.exec(head)?.[1];
-    if (name) {
-      parts[name] = {
-        type: /content-type:\s*([^\r\n]+)/i.exec(head)?.[1],
-        data: part.subarray(split + 4),
-      };
-    }
-    start = next;
-  }
-  return parts;
-}
 
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 
@@ -81,31 +58,44 @@ function checkUpload(label, request, homeId) {
       /^image\/jpeg/.test(parts.image?.type ?? ''),
     `${parts.image?.type}, ${image.length} bytes`,
   );
-  const now = new Date().toISOString();
-  const stored = { contentType: 'image/webp', width: 320, height: 240, byteSize: 1 };
-  return {
-    id: `camera-smoke-${label}-not-stored`.replace(/\W+/g, '-'),
-    homeId,
-    levelId: meta?.levelId ?? null,
-    pose,
-    capturedRoomId: null,
-    capturedRoomName: null,
-    capturedRoomStatus: 'none',
-    room: null,
-    levelInModel: true,
-    takenAt: meta?.takenAt ?? now,
-    note: meta?.note ?? '',
-    tags: meta?.tags ?? [],
-    requestId: null,
-    image: stored,
-    thumbnail: stored,
-    sensors: meta?.sensors ?? null,
-    createdAt: now,
-    updatedAt: now,
-    deletedAt: null,
-    purgeAt: null,
-  };
+  return storedPhoto(homeId, `camera-smoke-${label}-not-stored`.replace(/\W+/g, '-'), meta);
 }
+
+function checkRender(label, request, homeId, photo) {
+  const parts = parseMultipart(request.postDataBuffer(), request.headers()['content-type']);
+  let meta;
+  try {
+    meta = JSON.parse(parts.meta?.data.toString('utf8') ?? '');
+  } catch {
+    meta = undefined;
+  }
+  const params = meta?.params ?? {};
+  check(
+    `${label}: the model render names the photo and its pose`,
+    Boolean(
+      photo &&
+      meta?.kind === 'model-render' &&
+      meta.generator === 'my-home' &&
+      params.photoId === photo.id &&
+      JSON.stringify(params.pose) === JSON.stringify(photo.pose) &&
+      meta.sources?.some((source) => source.kind === 'photo' && source.id === photo.id),
+    ),
+    JSON.stringify({ kind: meta?.kind, params, photo: photo?.id }),
+  );
+  const image = parts.image?.data ?? Buffer.alloc(0);
+  check(
+    `${label}: the model render is a JPEG in the shape of the photo`,
+    image.length > 1000 &&
+      image.length < 25 * 1024 * 1024 &&
+      image[0] === 0xff &&
+      image[1] === 0xd8 &&
+      params.viewport === '1440x1080',
+    `${parts.image?.type}, ${image.length} bytes, ${params.viewport}`,
+  );
+  return storedRender(homeId, meta);
+}
+
+const PAIR = ['photo', 'model-render'];
 
 async function open(browser, label, { denyCamera = false } = {}) {
   const context = await browser.newContext({
@@ -115,6 +105,7 @@ async function open(browser, label, { denyCamera = false } = {}) {
   });
   if (!denyCamera) await context.grantPermissions(['camera'], { origin: base });
   const uploads = [];
+  const sent = [];
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
@@ -123,10 +114,24 @@ async function open(browser, label, { denyCamera = false } = {}) {
       const homeId = decodeURIComponent(request.url().split('/').at(-2));
       const photo = checkUpload(`${label} #${uploads.length + 1}`, request, homeId);
       uploads.push(photo);
+      sent.push('photo');
       return route.fulfill({
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify(photo),
+      });
+    }
+    if (
+      request.method() === 'POST' &&
+      /\/api\/homes\/[^/]+\/generated-images$/.test(request.url())
+    ) {
+      const homeId = decodeURIComponent(request.url().split('/').at(-2));
+      const render = checkRender(`${label} #${uploads.length}`, request, homeId, uploads.at(-1));
+      sent.push('model-render');
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify(render),
       });
     }
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
@@ -148,7 +153,7 @@ async function open(browser, label, { denyCamera = false } = {}) {
   await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.PAGE });
   await loadingScreenGone(page, TIMEOUT.PAGE);
   await settled(page);
-  return { context, page, uploads };
+  return { context, page, uploads, sent };
 }
 
 async function syntheticJpeg(page) {
@@ -187,6 +192,22 @@ const saved = async (page) => {
       () => true,
       () => false,
     );
+};
+
+const modelKept = async (page) => {
+  const kept = await page
+    .getByText("The model's picture from here is kept")
+    .waitFor({ timeout: TIMEOUT.PHOTO })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (kept) return '';
+  const shown = await page
+    .locator('.capture-sheet')
+    .textContent()
+    .catch(() => '');
+  return shown || 'the sheet says nothing about it';
 };
 
 const VIEW_CHECK_MS = 90_000;
@@ -239,7 +260,7 @@ async function smoke() {
   });
   try {
     {
-      const { context, page, uploads } = await open(browser, 'in-page camera');
+      const { context, page, uploads, sent } = await open(browser, 'in-page camera');
       await page.getByRole('button', { name: 'Take photo' }).tap();
       const shutter = page.getByRole('button', { name: 'Take the photo' });
       await page
@@ -261,12 +282,21 @@ async function smoke() {
       await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       await page.getByLabel('Note').fill('camera-smoke: not stored');
       check('the photo of the page camera is saved', await saved(page));
+      const unkept = await modelKept(page);
+      check("the model's picture of the page camera photo is kept", unkept === '', unkept);
       check('exactly one upload was sent', uploads.length === 1, String(uploads.length));
+      check(
+        'the page camera shot uploaded its photo, then its model render',
+        sent.join() === PAIR.join(),
+        sent.join(),
+      );
       await context.close();
     }
 
     {
-      const { context, page, uploads } = await open(browser, 'camera app', { denyCamera: true });
+      const { context, page, uploads, sent } = await open(browser, 'camera app', {
+        denyCamera: true,
+      });
       await page.getByRole('button', { name: 'Take photo' }).tap();
       const alert = await page
         .locator('.camera-view [role=alert]')
@@ -276,12 +306,25 @@ async function smoke() {
       await page.getByLabel('Camera app').setInputFiles(await syntheticJpeg(page));
       await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       check('the photo of the camera app is saved', await saved(page));
+      const appUnkept = await modelKept(page);
+      check("the model's picture of the camera app photo is kept", appUnkept === '', appUnkept);
       await page.getByRole('button', { name: 'Done' }).tap();
       await page.getByRole('button', { name: 'Take photo' }).tap();
       await page.getByLabel('Gallery').setInputFiles(await syntheticJpeg(page));
       await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       check('a photo from the gallery is saved', await saved(page));
+      const galleryUnkept = await modelKept(page);
+      check(
+        "the model's picture of the gallery photo is kept",
+        galleryUnkept === '',
+        galleryUnkept,
+      );
       check('two uploads were sent', uploads.length === 2, String(uploads.length));
+      check(
+        'each of the two shots uploaded its photo, then its model render',
+        sent.join() === [...PAIR, ...PAIR].join(),
+        sent.join(),
+      );
       await context.close();
     }
 

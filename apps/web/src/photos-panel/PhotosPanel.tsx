@@ -18,6 +18,7 @@ import {
   generatedLabel,
 } from '../photos/generated';
 import { GeneratedDetail, GeneratedFromPhoto, GeneratedThumbnail } from './GeneratedImages';
+import { PhotoPicture } from './PhotoPicture';
 import { PoseEditor } from './PoseEditor';
 import { openRequests } from '../photos/requests';
 import { NO_GENERATED_IMAGES, type GeneratedImages } from '../photos/useGeneratedImages';
@@ -135,8 +136,10 @@ function Detail({
   onDraftPose,
   onClose,
   generated,
+  images,
   onSelect,
 }: {
+  images: GeneratedImage[];
   photo: Photo;
   request: PhotoRequest | undefined;
   levelName(id: string | null): string | undefined;
@@ -156,14 +159,7 @@ function Detail({
 
   return (
     <div className="photo-detail" role="group" aria-label="Photo details">
-      <a
-        href={photosApi.imageUrl(photo.id)}
-        target="_blank"
-        rel="noreferrer"
-        title="Open the photo"
-      >
-        <img src={photosApi.imageUrl(photo.id)} alt={`Photo taken in ${room.name}`} />
-      </a>
+      <PhotoPicture photo={photo} images={images} />
       <p>
         <strong>{room.name}</strong>
         {room.missing && <span className="warning"> (room not in this model)</span>}
@@ -534,6 +530,7 @@ export function PhotosPanel({
                 onSelect(undefined);
               }}
               generated={filters.ai === 'none' ? [] : generatedFrom(generated.images, selected.id)}
+              images={generated.images}
               onSelect={select}
             />
           )}

@@ -178,6 +178,28 @@ describe('generated images API', () => {
       ]);
     });
 
+    it("stores the owner's model render as approved, and an agent's as pending", async () => {
+      const render = meta({
+        kind: 'model-render',
+        generator: 'my-home',
+        sources: [{ kind: 'photo', id: photoId, role: 'reference' }],
+        params: { photoId, viewport: '1440x1080', commit: 'abc1234' },
+      });
+      const owners = await post(render, image, OWNER);
+      expect(owners.statusCode, owners.body).toBe(201);
+      expect(GeneratedImage.parse(owners.json())).toMatchObject({
+        status: 'approved',
+        actor: 'owner',
+        params: { photoId },
+      });
+      for (const [, headers] of AGENTS) {
+        const agents = await post(render, image, headers);
+        expect(GeneratedImage.parse(agents.json()).status).toBe('pending');
+      }
+      const cleanup = await post(meta(), image, OWNER);
+      expect(GeneratedImage.parse(cleanup.json()).status).toBe('pending');
+    });
+
     it('refuses a source that is not in the home', async () => {
       const res = await post(
         meta({ sources: [{ kind: 'photo', id: 'no-such-photo', role: 'base' }] }),

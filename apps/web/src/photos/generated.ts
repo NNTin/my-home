@@ -1,4 +1,9 @@
-import type { GeneratedImage, GeneratedImageKind, Photo } from '@my-home/shared';
+import {
+  PhotoPose,
+  type GeneratedImage,
+  type GeneratedImageKind,
+  type Photo,
+} from '@my-home/shared';
 import { filterPhotos, type PhotoFilters } from './filters';
 
 export const GENERATED_KINDS: { value: GeneratedImageKind; label: string }[] = [
@@ -38,4 +43,48 @@ export function filterGenerated(
   return byKind.filter((image) =>
     image.sources.some((s) => s.kind === 'photo' && matching.has(s.id)),
   );
+}
+
+const POSE_TOLERANCE = 1e-6;
+
+function samePose(a: PhotoPose, b: PhotoPose) {
+  const near = (x: number | undefined, y: number | undefined) =>
+    x === y || (x !== undefined && y !== undefined && Math.abs(x - y) <= POSE_TOLERANCE);
+  return (
+    near(a.position.x, b.position.x) &&
+    near(a.position.y, b.position.y) &&
+    near(a.position.z, b.position.z) &&
+    near(a.yaw, b.yaw) &&
+    near(a.pitch, b.pitch) &&
+    near(a.fovH, b.fovH)
+  );
+}
+
+export interface ModelRenderOfPhoto {
+  image: GeneratedImage;
+  current: boolean;
+  commit: string | undefined;
+}
+
+export function modelRenderOf(
+  images: GeneratedImage[],
+  photo: Pick<Photo, 'id' | 'pose'>,
+): ModelRenderOfPhoto | undefined {
+  const image = images
+    .filter(
+      (i) =>
+        i.kind === 'model-render' &&
+        i.deletedAt === null &&
+        i.status !== 'rejected' &&
+        i.params.photoId === photo.id,
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!image) return undefined;
+  const pose = PhotoPose.safeParse(image.params.pose);
+  const { commit } = image.params;
+  return {
+    image,
+    current: pose.success && samePose(pose.data, photo.pose),
+    commit: typeof commit === 'string' ? commit : undefined,
+  };
 }

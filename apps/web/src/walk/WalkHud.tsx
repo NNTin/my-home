@@ -16,6 +16,8 @@ import { accuracyLabel } from './orientation';
 import { compassStatusText, storedCameraMode, useCompass, type CameraMode } from './useCompass';
 import { useFigure, type Walk } from './useWalk';
 import { useKeptWalk } from './useKeptWalk';
+import { useModelPicture, type PictureSource } from './useModelPicture';
+import { WalkNotices } from './WalkNotices';
 import type { WalkSession } from './walkSession';
 import { yawTowards } from './world';
 import { HudIcon } from '../hud/HudIcon';
@@ -54,6 +56,7 @@ interface Props {
   onDeclination?(degrees: number, source: DeclinationSource): Promise<void>;
   calibrationTargets?(figure: Figure): CalibrationTarget[];
   api: Pick<PhotosApi, 'upload' | 'update'>;
+  pictures?: PictureSource | undefined;
   requests?: PhotoRequest[];
   roomIdOf?(figure: Figure): string | undefined;
   onGoTo?(request: PhotoRequest): void;
@@ -85,6 +88,7 @@ export function WalkHud({
   onDeclination,
   calibrationTargets,
   api,
+  pictures,
   requests = [],
   roomIdOf,
   onGoTo,
@@ -131,6 +135,7 @@ export function WalkHud({
   const [viewfinder, setViewfinder] = useState(false);
   const [away, setAway] = useState(false);
   const [notice, setNotice] = useState(restored?.lostPhoto ?? false);
+  const model = useModelPicture(homeId, pictures);
 
   const place = describe(figure);
   const { keepPending, keepDraft } = useKeptWalk({
@@ -535,17 +540,8 @@ export function WalkHud({
         </p>
       )}
 
-      {notice && !file && (
-        <div className="walk-notice" role="alert">
-          <p>
-            The browser reloaded the page while the camera app was open, so that photo did not
-            arrive. You are back where you took it: please take it again.
-            {inPage && ' The 📷 button now uses the camera inside this page, which avoids this.'}
-          </p>
-          <SkButton size="compact" variant="secondary" onClick={() => setNotice(false)}>
-            OK
-          </SkButton>
-        </div>
+      {!file && (
+        <WalkNotices lost={notice} inPage={inPage} onLost={() => setNotice(false)} model={model} />
       )}
       {viewfinder && !file && (
         <Suspense fallback={null}>
@@ -579,6 +575,7 @@ export function WalkHud({
             onLook={walk.lookBy}
             getSensors={() => capture.sensors}
             request={request}
+            model={model}
             onSaved={() => {
               choose(undefined);
               setDraft(undefined);

@@ -2,7 +2,7 @@ import { RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { testGeneratedImage, testPhoto } from '../test/fixtures';
 import { filterPhotos, NO_FILTERS } from './filters';
-import { filterGenerated, generatedFrom, generatedLabel } from './generated';
+import { filterGenerated, generatedFrom, generatedLabel, modelRenderOf } from './generated';
 
 const hallway = testPhoto({ id: 'hallway', tags: ['wall'] });
 const kitchen = testPhoto({
@@ -67,5 +67,44 @@ describe('generated images in the library', () => {
     expect(generatedLabel(cleanup)).toBe('AI generated · Cleanup · pending');
     expect(generatedLabel(geometry)).toBe('AI generated · Geometry · approved');
     expect(generatedLabel(render)).toBe('Rendered from the model · Model render · pending');
+  });
+
+  describe('the model render of a photo', () => {
+    const shot = (id: string, overrides: Parameters<typeof testGeneratedImage>[0] = {}) =>
+      testGeneratedImage({
+        id: `ai-00000000-0000-4000-8000-00000000001${id}`,
+        kind: 'model-render',
+        generator: 'my-home',
+        status: 'approved',
+        sources: [],
+        params: { photoId: 'hallway', pose: hallway.pose, commit: 'abc1234def' },
+        ...overrides,
+      });
+
+    it('is the newest render that names the photo, with its commit', () => {
+      const older = shot('1', { createdAt: '2026-03-05T10:00:00.000Z' });
+      const newer = shot('2', { createdAt: '2026-03-06T10:00:00.000Z' });
+      expect(modelRenderOf([older, newer, cleanup], hallway)).toEqual({
+        image: newer,
+        current: true,
+        commit: 'abc1234def',
+      });
+      expect(modelRenderOf([older, newer], kitchen)).toBeUndefined();
+      expect(modelRenderOf([cleanup, render], hallway)).toBeUndefined();
+    });
+
+    it('leaves out a render in the trash and a rejected one', () => {
+      const trashed = shot('1', { deletedAt: '2026-03-07T10:00:00.000Z' });
+      const rejected = shot('2', { status: 'rejected' });
+      expect(modelRenderOf([trashed, rejected], hallway)).toBeUndefined();
+    });
+
+    it('says when the photo has moved since the render', () => {
+      const moved = { ...hallway, pose: { ...hallway.pose, yaw: hallway.pose.yaw + 0.1 } };
+      expect(modelRenderOf([shot('1')], moved)?.current).toBe(false);
+      expect(modelRenderOf([shot('1', { params: { photoId: 'hallway' } })], hallway)).toMatchObject(
+        { current: false, commit: undefined },
+      );
+    });
   });
 });

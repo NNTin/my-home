@@ -41,8 +41,10 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 2. **Look:** `fetch.sh` (WebP → JPEG; the image reader cannot open WebP) into a temp dir **outside the repo**.
    Use [my-home-ai-images](../my-home-ai-images/SKILL.md) freely to understand a room or an object
    (§ AI images as aids): an aid for looking and for measuring, which may show things that are not there.
-3. **Compare:** run `overlay-shots.sh` for each photo and list every mismatch (a missing opening, a wall in the
-   wrong place). The stored poses are hand-set and often off, so a bad overlay is not proof that the model is wrong.
+3. **Compare:** first look for the model render the app kept with the photo
+   ([workflow.md](references/workflow.md#the-apps-model-render)): when its commit still matches the model, it
+   stands in for the `-model.png` of `overlay-shots.sh` and costs no six minutes. Else, and for the overlay, run
+   `overlay-shots.sh` for each photo. List every mismatch (a missing opening, a wall in the wrong place). The stored poses are hand-set and often off, so a bad overlay is not proof that the model is wrong.
    When a calibration shows the pose is off, correct it with `pose.sh` (yaw, pitch, fovH; recorded as an agent
    edit with your reason, undoable, the sensor snapshot untouched) and shoot the overlay again.
 4. **Measure:** read pixels on the grid, calibrate with `measure.py`, and fix the scale with a known size. Then
@@ -77,7 +79,8 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 - **Blocked or capped (exit 75), or the script fails:** skip the images and work from the original photos. No
   refinement waits for an image; say in the report that none was made.
 - **What they are for:** seeing which pieces and fixtures exist, how they are built and where they meet. Compare
-  them with the model's render (`overlay-shots.sh`, or the geometry image's own `model-render` source) and write
+  them with the model's render (the app's `model-render` of the photo, `overlay-shots.sh`, or the geometry
+  image's own `model-render` source) and write
   the differences down as a list; that list is what you then measure.
 - **Measuring:** a size or position may come from a generated image, which may show things that are
   not there. Where a photo shows the item, find it again there and measure it (`measure.py`), and name the photo
