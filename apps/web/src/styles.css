@@ -314,14 +314,14 @@ body {
   cursor: grab;
 }
 
-.walk-hud button,
+.walk-hud button:where(:not(.scene-clock *)),
 .walk-hud .shutter {
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.walk-hud button:disabled {
+.walk-hud button:where(:not(.scene-clock *)):disabled {
   cursor: default;
 }
 
@@ -2084,7 +2084,7 @@ body {
   font-weight: 500;
 }
 
-.viewer.mobile .walk-hud button {
+.viewer.mobile .walk-hud button:where(:not(.scene-clock *)) {
   min-height: 2.75rem;
 }
 
