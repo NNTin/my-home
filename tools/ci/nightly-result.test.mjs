@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,62 @@ describe('the job night of nightly.yml', () => {
       'path: night.json',
     ])
       assert.ok(has(night, line), line);
+  });
+});
+
+describe('the job properties of nightly.yml, a finder', () => {
+  const jobs = jobBlocks(nightly);
+  const properties = jobs.find(({ name }) => name === 'properties');
+
+  it('runs every package after one failed, and leaves the result to night.sh properties', () => {
+    assert.ok(properties);
+    for (const line of [
+      'pnpm -r --no-bail --report-summary --workspace-concurrency=1 test',
+      'echo "exit=$?" >> "$GITHUB_OUTPUT"',
+      'PROPERTY_REPORTS: ${{ github.workspace }}/property-reports',
+      '.claude/skills/my-home-environments/scripts/night.sh properties --exit "$SUITES_EXIT"',
+      '--summary pnpm-exec-summary.json --reports "$PROPERTY_REPORTS" --homes data/homes --out night-lane.json',
+      'name: night-lane-properties',
+      'path: night-lane.json',
+    ])
+      assert.ok(has(properties, line), line);
+  });
+
+  it('alone may write issues: no other job of the night, and not the workflow', () => {
+    assert.ok(properties && has(properties, 'issues: write'));
+    for (const text of [nightly, staging]) {
+      const writers = jobBlocks(text).filter((job) => has(job, 'issues: write'));
+      assert.deepEqual(
+        writers.map(({ name }) => name),
+        text === nightly ? ['properties'] : [],
+      );
+      assert.equal(text.match(/issues: write/g)?.length ?? 0, text === nightly ? 1 : 0);
+    }
+  });
+
+  it('gets a report from every package whose tests vitest runs', () => {
+    const root = path.resolve(WORKFLOWS, '../..');
+    const packages = ['apps', 'packages']
+      .flatMap((dir) => readdirSync(path.join(root, dir)).map((name) => path.join(dir, name)))
+      .concat('.claude/skills')
+      .filter((dir) => existsSync(path.join(root, dir, 'package.json')));
+    const withVitest = packages.filter((dir) =>
+      /\bvitest\b/.test(
+        JSON.parse(readFileSync(path.join(root, dir, 'package.json'), 'utf8')).scripts?.test ?? '',
+      ),
+    );
+    assert.ok(withVitest.length >= 5, `${withVitest.length} packages run vitest`);
+    for (const dir of withVitest) {
+      const config = ['vitest.config.ts', 'vite.config.ts']
+        .map((name) => path.join(root, dir, name))
+        .find((file) => existsSync(file));
+      assert.ok(config, `${dir} has no vitest config`);
+      assert.match(
+        readFileSync(config, 'utf8'),
+        /\.\.\.propertyReport\(\)/,
+        `${dir}: its vitest config spreads propertyReport() into test, or a failure there has no report`,
+      );
+    }
   });
 });
 

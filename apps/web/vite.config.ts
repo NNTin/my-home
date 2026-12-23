@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
+import { propertyReport } from '../../packages/shared/test-fixtures/property';
 import { bundleReport } from './bundle-report-plugin';
 import { cameraSurface } from './camera-surface-plugin';
 import { handLandmarker } from './hand-landmarker-plugin';
@@ -35,6 +36,7 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test-setup.ts'],
       maxWorkers: 2,
+      ...propertyReport(),
     },
   };
 });

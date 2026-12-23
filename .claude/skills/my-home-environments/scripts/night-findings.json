@@ -1,0 +1,4 @@
+{
+  "_about": "The nightly's property search is a finder (night.sh properties): a counterexample opens or updates the issue '[property] <package>: <test>' and fails no night. limitDays: the days such an issue may stay open before the job night fails on it (night.sh summary). 7, set on 23 Dec 2026: every finding so far was an old bug a random seed happened to reach, not the day before's commit, so it need not stop work that day; a week holds a replay, a fix and its review, weekend included; and it is short enough that an open finding never becomes the usual state of the night. Change it here only, with the reason.",
+  "limitDays": 7
+}

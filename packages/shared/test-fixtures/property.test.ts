@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { NIGHTLY_FACTOR, PULL_REQUEST_SEED, propertyConfig, propertyTimeout } from './property';
+import {
+  NIGHTLY_FACTOR,
+  PULL_REQUEST_SEED,
+  propertyConfig,
+  propertyReport,
+  propertyTimeout,
+} from './property';
 
 describe('the property configuration', () => {
   it('runs a fixed seed on a pull request: 100 runs for pure properties, 20 against PGlite', () => {
@@ -47,5 +53,21 @@ describe('the property configuration', () => {
     })();
     expect(failure).toMatch(/seed: 7, path: "[\d:]+"/);
     expect(failure).toContain('Counterexample: [10]');
+  });
+});
+
+describe('the report the nightly reads', () => {
+  it('is not written on a pull request or locally', () => {
+    expect(propertyReport({})).toEqual({});
+    expect(propertyReport({ PROPERTY_REPORTS: '', npm_package_name: '@my-home/web' })).toEqual({});
+  });
+
+  it('is vitest’s JSON beside its usual output, one file per package', () => {
+    expect(
+      propertyReport({ PROPERTY_REPORTS: '/tmp/r', npm_package_name: '@my-home/web' }),
+    ).toEqual({ reporters: ['default', 'json'], outputFile: { json: '/tmp/r/my-home-web.json' } });
+    expect(propertyReport({ PROPERTY_REPORTS: '/tmp/r' }).outputFile).toEqual({
+      json: '/tmp/r/package.json',
+    });
   });
 });

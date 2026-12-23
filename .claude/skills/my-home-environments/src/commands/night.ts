@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { last, parseOptions } from '../args';
 import { CheckResult, resultFile } from '../checks/decide';
 import { RunJobs } from '../ci/decide';
-import { type GhRunner, ghJson, ghRun } from '../client/gh';
+import { ghJson, ghRun } from '../client/gh';
 import { jsonOf } from '../client/json';
 import { parseEnvironment } from '../environment';
 import { CheckError, type Command, type Io, type Result, UsageError } from '../exit';
@@ -13,6 +13,7 @@ import {
   afterLane,
   annotationOf,
   type Issue,
+  lateFindings,
   Lane,
   laneOf,
   NightVerdict,
@@ -21,11 +22,16 @@ import {
   summaryOf,
   verdictOf,
 } from '../night/decide';
+import { openFindings } from '../night/findings';
 import { secretsOf } from '../redact';
 import { connector } from './context';
+import { findingsConfig, needed, type NightDeps, told, write } from './night-lane';
+import { properties } from './night-properties';
 import { siteReads } from './staging-checks';
 
-const USAGE = `night.sh <staging|lane|after|summary> ...
+export type { NightDeps } from './night-lane';
+
+const USAGE = `night.sh <staging|lane|after|properties|summary> ...
 
 The three results of the nightly (.github/workflows/nightly.yml): pass, fail and not counted. A lane is not counted
 when the night could not judge it, and names the cause: another deploy came first or staging's data was edited
@@ -42,23 +48,27 @@ never run again; whatever the app produces itself still fails.
   after <name> --lanes DIR --out FILE
       The lane of a job that reads what the lanes in DIR (*.json, at any depth) measured: not counted when one of
       them was, and then written to FILE. Writes result= to GITHUB_OUTPUT.
+  properties --exit CODE --summary FILE --reports DIR --homes DIR --out FILE
+      The lane of the random-seed property search, a finder and no gate. CODE is what
+      \`pnpm -r --no-bail --report-summary test\` ended with, FILE its pnpm-exec-summary.json, and DIR the
+      vitest JSON report each package wrote (PROPERTY_REPORTS). A test that failed with a fast-check
+      counterexample is a finding: on main it opens the issue "[property] <package>: <test>", or comments on
+      the open one with that title, with the seed, the path, the shrunk counterexample, the commit and the run;
+      strings of --homes (data/homes) that are no id are left out of it. The lane then reads "found N" and its
+      job stays green. Anything else that failed fails the lane as before: a timeout, a test without a
+      counterexample, a file that did not load, a package without a report, an issue that could not be
+      written. On another branch a finding opens no issue and fails the lane. Writes the lane to FILE.
   summary --lanes DIR --record FILE [--previous FILE]
       The night's one result, from every job of the run (gh api; RUN_ID, GITHUB_REPOSITORY, GITHUB_REF_NAME) and
       the lanes in DIR: a table of lane, result, cause and issue (an open issue titled "[nightly] <lane>: …", the
       lane without its shard; for a not counted lane on staging also "[env] staging: …"). A job that is not
       green fails; a green one is not counted when its lane says so. The night fails on any failed lane, and on
-      not counted lanes when the night before (--previous, the FILE that night recorded) had some too. Writes the
+      not counted lanes when the night before (--previous, the FILE that night recorded) had some too. A lane
+      that "found N" passes; on main the night also fails on an open "[property] …" issue older than limitDays
+      of scripts/night-findings.json. Writes the
       result to FILE (the artifact \`night\`, which nightly-on-nuc.sh and the next night read), and the table to
       GITHUB_STEP_SUMMARY (stdout without it).
 Exit 0 on pass and on not counted (with a warning), 1 on fail or when it could not run, 2 on usage errors.`;
-
-export interface NightDeps {
-  readonly env: NodeJS.ProcessEnv;
-  readonly gh: GhRunner;
-  readonly live: () => Promise<{ commit: string; release: string } | null>;
-  readonly sleep: (ms: number) => Promise<void>;
-  readonly now: () => Date;
-}
 
 export function processNightDeps(): NightDeps {
   const connect = connector();
@@ -69,11 +79,6 @@ export function processNightDeps(): NightDeps {
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => new Date(),
   };
-}
-
-async function write(file: string | undefined, text: string, io: Io): Promise<void> {
-  if (file) await appendFile(file, text);
-  else io.out(text);
 }
 
 async function readText(file: string): Promise<string> {
@@ -95,29 +100,6 @@ async function lanesIn(dir: string): Promise<Lane[]> {
   };
   await walk(dir);
   return found;
-}
-
-function needed(options: ReturnType<typeof parseOptions>, name: string): string {
-  const value = last(options, name);
-  if (!value) throw new UsageError(`--${name} is needed`);
-  return value;
-}
-
-async function told(run: NightDeps, lane: Lane, out: string, io: Io): Promise<Result> {
-  await writeFile(out, `${JSON.stringify(lane)}\n`);
-  await write(run.env.GITHUB_OUTPUT, `result=${lane.result}\n`, io);
-  if (lane.result === 'not-counted') {
-    io.out(
-      `::warning::${lane.lane}: not counted, ${lane.cause}. Not run again: the next night judges it.\n`,
-    );
-    if (run.env.GITHUB_STEP_SUMMARY)
-      await appendFile(
-        run.env.GITHUB_STEP_SUMMARY,
-        `### ${lane.lane}: the night does not count it\n\n${lane.cause}. This says nothing about main and is no pass; it is not run again.\n`,
-      );
-  }
-  if (lane.result === 'fail') io.out(`::error::${lane.lane}: ${lane.cause}\n`);
-  return lane.result === 'fail' ? 'error' : 'ok';
 }
 
 async function staging(run: NightDeps, args: readonly string[], io: Io): Promise<Result> {
@@ -177,12 +159,19 @@ async function after(run: NightDeps, args: readonly string[], io: Io): Promise<R
   return 'ok';
 }
 
-const Issues = z.array(z.object({ number: z.number(), title: z.string(), url: z.string() }));
+const Issues = z.array(
+  z.object({
+    number: z.number(),
+    title: z.string(),
+    url: z.string(),
+    createdAt: z.string().optional(),
+  }),
+);
 
 async function openIssues(run: NightDeps, repo: string): Promise<Issue[] | null> {
   const args = ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '200'];
   try {
-    const listed = await ghJson(run.gh, [...args, '--json', 'number,title,url'], Issues);
+    const listed = await ghJson(run.gh, [...args, '--json', 'number,title,url,createdAt'], Issues);
     return listed.ok ? listed.value : null;
   } catch {
     return null;
@@ -208,17 +197,28 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
         .filter(({ name }) => name !== own)
         .map(({ name, conclusion, html_url: url }) => ({ name, conclusion, url }))
     : [];
-  const rows = rowsOf(jobs, lanes, branch, await openIssues(run, repo));
+  const issues = await openIssues(run, repo);
+  const rows = rowsOf(jobs, lanes, branch, issues);
+  const { limitDays } = await findingsConfig(run);
+  const findings = issues && openFindings(issues, run.now(), limitDays);
+  const aged = branch === 'main';
   const previousFile = last(options, 'previous');
   const previous = previousFile ? jsonOf(NightVerdict, await readText(previousFile)) : null;
   const judged = listed.ok
-    ? verdictOf(rows, previous)
+    ? verdictOf(rows, previous, aged && findings ? lateFindings(findings, limitDays) : '')
     : {
         result: 'fail' as const,
         reason: `The jobs of run ${id} could not be listed: ${listed.message}.`,
         notCounted: false,
       };
-  const night: NightVerdict = { night: run.now().toISOString(), run: id, branch, ...judged, rows };
+  const night: NightVerdict = {
+    night: run.now().toISOString(),
+    run: id,
+    branch,
+    ...judged,
+    rows,
+    ...(aged && { findings }),
+  };
   await writeFile(record, `${JSON.stringify(night, null, 2)}\n`);
   const text = summaryOf(night, previous);
   await write(run.env.GITHUB_STEP_SUMMARY, text, io);
@@ -234,6 +234,7 @@ const COMMANDS = new Map<
   ['staging', staging],
   ['lane', lane],
   ['after', after],
+  ['properties', properties],
   ['summary', summary],
 ]);
 

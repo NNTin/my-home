@@ -164,7 +164,7 @@ cause and issue. Read that job: it is the night's one result, and a lane's own c
 
 | Result      | What it says                                                                                   | What to do                                                                 |
 | ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Pass        | Every lane ran and passed                                                                      | Nothing                                                                    |
+| Pass        | Every lane ran and passed; `properties` may read `found N`                                     | Nothing; a finding is fixed through its issue                              |
 | Fail        | `main` is worse than it was, and the same night would say so again                             | Fix it before new work, in its own pull request                            |
 | Not counted | The night could not judge a lane on staging, for the cause it names. It says nothing of `main` | Read the cause. Run nothing again, build no workaround, carry on with work |
 
@@ -189,13 +189,20 @@ Lanes not counted two nights in a row fail the night: the environment then comes
 issue (`raise-env-issue.sh`). The job `night` keeps its result as the artifact `night` (`night.json`, 90 days),
 which the next night and `nightly-on-nuc.sh` read: `gh run download <run> --name night`.
 
+The lane `properties` is a finder. A counterexample of its random seed opens or updates the issue
+`[property] <package>: <test name>` and the lane reads `found N` with that issue: no fail, because the bug is
+rarely the day before's. Its fix adds the counterexample as a fixed `examples` entry and closes the issue
+([testing](testing.md#a-finding-of-the-nightly)). A night on `main` fails on a `[property]` issue open for more
+than 7 days, whatever its lanes say, and lists the open ones under its table. Any other failure of that lane,
+such as a timeout or a package without a report, fails as before.
+
 "Fix before new work" applies to a failed night on `main` only. The issue column shows the open issue titled
 `[nightly] <lane>: …`, the lane without its shard (`[nightly] catalog: …` for `checks (catalog 1/2)`); a not
 counted lane on staging also takes the open `[env] staging: …` issue. A failed lane without one says
 `none: open one`, so one cause is one issue however many nights it spans.
 
 A nightly dispatched on a branch runs the code lanes only (`properties`, `mutation`), and its table says that the
-lanes on staging did not run. Staging runs `main`'s deployment, so those lanes would judge `main` with the
+lanes on staging did not run. A finding on a branch opens no issue and fails its lane. Staging runs `main`'s deployment, so those lanes would judge `main` with the
 branch's scripts and blame the branch. A pull request's own preview runs the same checks on the branch's build.
 
 See [checks on staging](deployment.md#checks-on-staging) for each assertion and

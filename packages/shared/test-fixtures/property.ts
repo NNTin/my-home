@@ -28,3 +28,18 @@ export function propertyConfig<T>(
 export function propertyTimeout(baseMs: number, env: PropertyEnv = process.env): number {
   return (env.PROPERTY_SEED ?? '') === '' ? baseMs : baseMs * NIGHTLY_FACTOR;
 }
+
+export type ReportEnv = Partial<Record<'PROPERTY_REPORTS' | 'npm_package_name', string>>;
+
+export function propertyReport(env: ReportEnv = process.env): {
+  reporters?: ['default', 'json'];
+  outputFile?: { json: string };
+} {
+  const dir = env.PROPERTY_REPORTS ?? '';
+  if (dir === '') return {};
+  const name = (env.npm_package_name ?? '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+  return {
+    reporters: ['default', 'json'],
+    outputFile: { json: `${dir}/${name || 'package'}.json` },
+  };
+}

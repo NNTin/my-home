@@ -43,9 +43,10 @@ A property that runs ten times the cases needs ten times the time: give a PGlite
 `propertyTimeout(15_000)`, which is 15 s on a pull request and 150 s in the nightly. A case that is slow on its own
 is a finding; the timeout grows only with the number of runs.
 
-A pull request always runs the same inputs, so its result never depends on luck. The nightly job `properties` in
-[`nightly.yml`](../.github/workflows/nightly.yml) runs every vitest suite with `PROPERTY_SEED=random`. A failed property
-prints `seed: …, path: "…"` and its counterexample, and the job copies those lines into the run summary.
+A pull request always runs the same inputs, so its result never depends on luck, and a counterexample there fails
+it. The nightly job `properties` in [`nightly.yml`](../.github/workflows/nightly.yml) runs every vitest suite with
+`PROPERTY_SEED=random`, every package even after one failed. It is a finder, not a gate: see
+[a finding of the nightly](#a-finding-of-the-nightly).
 
 ## When the nightly runs
 
@@ -59,9 +60,30 @@ night's result and the run's address (`nightly pass https://github.com/…/actio
 6 on a night that was not counted and 1 on a failed one. A night started by hand (`gh workflow run nightly.yml`)
 does not take the slot, and one started on a branch runs `properties` and `mutation` only.
 
-## Turning a nightly counterexample into a fixed example
+## A finding of the nightly
 
-1. Replay it: `PROPERTY_SEED=<seed> pnpm --filter <package> exec vitest run <file>`.
+A random seed reaches bugs that are weeks old: one needed 905 cases, after nine nights had passed. So a
+counterexample of the night is a finding with an issue, not a red night that stops the day's work.
+
+- A test that failed with a fast-check counterexample opens the issue `[property] <package>: <test name>`
+  (`[property] web: the wall faces › cover every wall once`). The same property found again comments on its open
+  issue instead of opening another.
+- The issue holds the seed, the path, the shrunk counterexample, the commit, the run and the replay command.
+  Strings of `data/homes` that are no id (names, descriptions, notes) are left out of it; the seed gives them back.
+- The lane `properties` then reads `found 1` in the night's table, with the issue, and the night still passes.
+- Anything else that failed is no finding and fails the lane: a timeout, a test that failed without a
+  counterexample, a file that did not load, a package that failed without a report, an issue that could not be
+  written.
+- A night dispatched on a branch opens no issue: a finding there fails the lane, like on a pull request.
+- A finding open for more than 7 days fails the night (`limitDays` in
+  [`night-findings.json`](../.claude/skills/my-home-environments/scripts/night-findings.json), with its reason).
+
+Each package's vitest config spreads `propertyReport()` into `test`: with `PROPERTY_REPORTS` set it writes the JSON
+report the job reads.
+
+Fixing one:
+
+1. Replay it with the command in the issue: `PROPERTY_SEED=<seed> pnpm --filter <package> exec vitest run <file>`.
 2. Fix the cause.
 3. Keep the counterexample, so that every pull request runs it from then on:
 
@@ -70,6 +92,8 @@ does not take the slot, and one started on a branch runs `properties` and `mutat
    ```
 
    Each `examples` entry is the tuple of the property's arguments.
+
+4. Close the issue with that pull request (`Fixes #<issue>`). A property that fails again later opens a new one.
 
 ## Mutation testing
 

@@ -243,7 +243,7 @@ describe('the rows of the night, from every job and the lanes', () => {
     });
   });
 
-  it('a lane outside staging is read from its job alone', () => {
+  it('a lane outside staging is never not counted: its job alone says so', () => {
     const rows = rowsOf(
       withJob('properties', 'failure'),
       [{ lane: 'properties', result: 'not-counted', cause: 'x' }],
