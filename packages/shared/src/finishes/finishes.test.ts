@@ -66,6 +66,7 @@ describe('the finish library', () => {
       'floor.neutral',
       'plaster.fine',
       'paint.plain',
+      'brick.red',
       'shell.neutral',
       'render.facade',
       'roof.clay-tile',
@@ -83,7 +84,7 @@ describe('the finish library', () => {
       'plastic.matt',
       'glass.clear',
     ]);
-    expect(finishes.finishes.filter((f) => f.texture)).toHaveLength(14);
+    expect(finishes.finishes.filter((f) => f.texture)).toHaveLength(15);
     expect(finishes.get('paint.plain')?.tintable).toBe(true);
     expect(finishes.get('nope.nope')).toBeUndefined();
   });
