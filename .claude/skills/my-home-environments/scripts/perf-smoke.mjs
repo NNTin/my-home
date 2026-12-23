@@ -248,9 +248,7 @@ async function main() {
         await actorBudgets(device, viewer);
         if (sharesLive(device)) {
           limits.doing('sharing a live marker');
-          const openReal = () =>
-            openViewer(browser, device, home.id, { open: fixedDatePage, live: true });
-          await liveBudgets(viewer.page, { base, homeId: home.id, model, counted, openReal });
+          await liveBudgets(viewer.page, { base, homeId: home.id, model, counted });
         }
         await viewer.context.close();
       }

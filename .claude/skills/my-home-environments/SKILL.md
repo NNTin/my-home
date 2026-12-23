@@ -283,7 +283,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   `PERF_ONLY=drag` runs the drag profile below alone, on both devices: CI does that on staging after a merge.
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
-  linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
+  linked when a live marker leaves and another comes back. Its live moves (`perf-live.mjs`) are timed
+  one by one on a settled view, each with a line that says when the pose reached a reader without a page, the
+  page's stream and its roster, and the page's longest task: a late roster behind an early reader is the page. A changed budget is changed in that file, in the
   same pull request, with its reason. The job's summary tables both. Last, each device drags the first floor item
   by id along a fixed diagonal 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
   a control of as many frames without a drag (the phone with its CPU 4x slower): `drag` lines and a summary table

@@ -7,7 +7,6 @@ import { reacted, settled, until } from './waits.mjs';
 
 const MOVES = 5;
 const KEEP_ALIVE_MS = 1000;
-const QUIET_KEEP_ALIVE_MS = 3000;
 const EXPIRED_MS = 15_000;
 
 const num = (value) => (typeof value === 'object' && value !== null ? value.value : value);
@@ -21,10 +20,7 @@ function centreOf(model) {
   return { x: span(0), z: span(1) };
 }
 
-async function share(api, homeId, at) {
-  let keepAliveMs = KEEP_ALIVE_MS;
-  let alive;
-  let stopped = false;
+export async function share(api, homeId, at) {
   const lease = await api('POST', `/api/homes/${homeId}/live/leases`, {
     entities: [{ category: 'person', source: 'synthetic' }],
   });
@@ -32,126 +28,50 @@ async function share(api, homeId, at) {
   const url = `/api/homes/${homeId}/live/leases/${lease.leaseId}`;
   const headers = { 'x-live-lease': lease.secret };
   let seq = 0;
-  let x = at.x;
   let chain = Promise.resolve();
-  const arm = () => {
-    clearTimeout(alive);
-    if (!stopped) alive = setTimeout(() => write().catch(() => {}), keepAliveMs);
-  };
-  const write = () => {
+  const write = (poses) => {
     let sent = 0;
     chain = chain.then(() => {
       sent = performance.now();
-      arm();
-      return api(
-        'PUT',
-        url,
-        { seq: seq++, poses: [{ entityId, pose: { position: { x, y: 0, z: at.z }, yaw: 0 } }] },
-        headers,
-      );
+      return api('PUT', url, { seq: seq++, poses }, headers);
     });
     return chain.then(() => sent);
   };
-  await write();
+  const move = (x) => write([{ entityId, pose: { position: { x, y: 0, z: at.z }, yaw: 0 } }]);
+  await move(at.x);
+  const alive = setInterval(() => write([]).catch(() => {}), KEEP_ALIVE_MS);
   return {
     entityId,
-    move: (to) => {
-      x = to;
-      return write();
-    },
-    keepAliveEvery: (ms) => {
-      keepAliveMs = ms;
-      arm();
-    },
+    move,
     stop: async () => {
-      stopped = true;
-      clearTimeout(alive);
+      clearInterval(alive);
       await chain.catch(() => {});
     },
   };
 }
 
-const roster = (entityId, shown) =>
-  `document.querySelector('[data-testid=live-roster] li[data-entity="${entityId}"]${shown ? '[data-shown="true"]' : ''}')`;
-
-async function pageState(page) {
-  const { app, perf } = await page.evaluate(() => {
-    const p = window.__myHomePerf?.() ?? {};
-    return {
-      app: Object.fromEntries(
-        ['view', 'live', 'actors'].map((name) => [
-          name,
-          document.documentElement.getAttribute(`data-app-${name}`),
-        ]),
-      ),
-      perf: {
-        frames: p.frames,
-        held: p.heldFrames,
-        compiles: p.compileRuns,
-        recent: p.recentFrames,
-      },
-    };
-  });
-  return JSON.stringify({ ...app, ...perf });
-}
-
-async function diagnose(page, { base, homeId, at, shared, clock }) {
-  const say = (line) => console.log(`      (${clock}: ${line})`);
-  const move = async (x) => {
-    const from = await shared.move(x);
-    const seen = await until(
-      page,
-      'the marker heading to where it was moved',
-      `${roster(shared.entityId)}?.dataset.to?.startsWith('${x.toFixed(2)} ') === true`,
-      undefined,
-      { timeout: TIMEOUT.REACTS, polling: 'raf' },
-    ).then(
+export async function sampleMoves(centre, { settle, move, see }) {
+  const moves = [];
+  for (let index = 1; index <= MOVES; index++) {
+    const asked = performance.now();
+    await settle();
+    const settledIn = performance.now() - asked;
+    const x = centre + (index % 2 ? 0.5 : -0.5);
+    const from = await move(x);
+    const seen = await see(x).then(
       () => performance.now() - from,
       () => null,
     );
-    return { from, x, seen };
-  };
-  const still = async () => {
-    const asked = performance.now();
-    const how = await settled(page, { tier: 'fast', timeout: TIMEOUT.ANSWER }).then(
-      () => 'settled',
-      () => 'NOT settled',
-    );
-    say(`${how} after ${Math.round(performance.now() - asked)} ms ${await pageState(page)}`);
-  };
-  const round = async (name, { read, before } = {}) => {
-    const seen = [];
-    say(`${name} begins ${await pageState(page)}`);
-    for (let index = 1; index <= MOVES; index++) {
-      await before?.();
-      const moved = await move(at.x + (index % 2 ? 0.5 : -0.5));
-      seen.push(moved.seen);
-      const said = read
-        ? sampleLine((await read([moved]))[0])
-        : `roster seen after ${Math.round(moved.seen ?? -1)} ms`;
-      say(`${name}, move ${index}: ${said}`);
-    }
-    say(`${name} ended ${await pageState(page)}`);
-    return seen;
-  };
-  const plain = await round('plain back to back');
-  shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
-  await still();
-  const stop = new AbortController();
-  const reader = await openStream(base, homeId, stop);
-  const read = await traceMoves(page, shared.entityId, reader);
-  shared.keepAliveEvery(KEEP_ALIVE_MS);
-  await round('traced back to back', { read });
-  shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
-  await round('traced settled', { read, before: still });
-  await round('plain settled', { before: still });
-  await read.stop();
-  stop.abort();
-  await reader.reading;
-  return plain;
+    moves.push({ settledIn, from, x, seen });
+  }
+  await settle();
+  return moves;
 }
 
-export async function liveBudgets(page, { base, homeId, model, counted, openReal }) {
+const roster = (entityId, shown) =>
+  `document.querySelector('[data-testid=live-roster] li[data-entity="${entityId}"]${shown ? '[data-shown="true"]' : ''}')`;
+
+export async function liveBudgets(page, { base, homeId, model, counted }) {
   const api = apiOf(base);
   const at = centreOf(model);
   const marker = async (what) => {
@@ -182,17 +102,32 @@ export async function liveBudgets(page, { base, homeId, model, counted, openReal
     after.links - before.links,
   );
   for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
-  const reached = await diagnose(page, { base, homeId, at, shared: again.shared, clock: 'frozen' });
+  const stop = new AbortController();
+  const reader = await openStream(base, homeId, stop);
+  const trace = await traceMoves(page, again.shared.entityId, reader);
+  const moves = await sampleMoves(at.x, {
+    settle: () => settled(page, { tier: 'fast' }),
+    move: again.shared.move,
+    see: (x) =>
+      until(
+        page,
+        'the marker heading to where it was moved',
+        `${roster(again.shared.entityId)}?.dataset.to?.startsWith('${x.toFixed(2)} ') === true`,
+        undefined,
+        { timeout: TIMEOUT.REACTS, polling: 'raf' },
+      ),
+  });
+  for (const [index, sample] of (await trace.read(moves)).entries())
+    console.log(
+      `      (move ${index + 1}, on a view settled after ${Math.round(moves[index].settledIn)} ms: ${sampleLine(sample)})`,
+    );
+  await trace.stop();
+  stop.abort();
+  await reader.reading;
   await again.shared.stop();
   timed('on a desktop: from sharing to a drawn marker', [first.ms, again.ms]);
-  timed('on a desktop: from a written pose to the roster', reached);
-  const real = await openReal();
-  await settled(real.page, { tier: 'fast' });
-  const shared = await share(api, homeId, at);
-  await until(real.page, 'a marker drawn', `${roster(shared.entityId, true)} !== null`, undefined, {
-    timeout: TIMEOUT.REACTS,
-  });
-  await diagnose(real.page, { base, homeId, at, shared, clock: 'real frames' });
-  await shared.stop();
-  await real.context.close();
+  timed(
+    'on a desktop: from a written pose to the roster',
+    moves.map(({ seen }) => seen),
+  );
 }
