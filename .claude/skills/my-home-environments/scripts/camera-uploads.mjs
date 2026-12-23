@@ -22,6 +22,61 @@ export function parseMultipart(body, contentType) {
   return parts;
 }
 
+export function metaOf(request) {
+  const parts = parseMultipart(request.postDataBuffer(), request.headers()['content-type']);
+  try {
+    return JSON.parse(parts.meta?.data.toString('utf8') ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
+export function storedPhoto(homeId, id, meta) {
+  const now = new Date().toISOString();
+  const stored = { contentType: 'image/webp', width: 320, height: 240, byteSize: 1 };
+  return {
+    id,
+    homeId,
+    levelId: meta?.levelId ?? null,
+    pose: meta?.pose,
+    capturedRoomId: null,
+    capturedRoomName: null,
+    capturedRoomStatus: 'none',
+    room: null,
+    levelInModel: true,
+    takenAt: meta?.takenAt ?? now,
+    note: meta?.note ?? '',
+    tags: meta?.tags ?? [],
+    requestId: null,
+    image: stored,
+    thumbnail: stored,
+    sensors: meta?.sensors ?? null,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+    purgeAt: null,
+  };
+}
+
+const UPLOADS = /\/api\/homes\/[^/]+\/(photos|generated-images)$/;
+
+export async function answeredShot(page, homeId, id) {
+  const sent = {};
+  await page.route(UPLOADS, (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.continue();
+    const meta = metaOf(request);
+    const render = new URL(request.url()).pathname.endsWith('/generated-images');
+    sent[render ? 'render' : 'photo'] = meta;
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify(render ? storedRender(homeId, meta) : storedPhoto(homeId, id, meta)),
+    });
+  });
+  return sent;
+}
+
 export function storedRender(homeId, meta) {
   const params = meta?.params ?? {};
   const now = new Date().toISOString();

@@ -4,7 +4,7 @@ import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
-import { parseMultipart, storedRender } from './camera-uploads.mjs';
+import { parseMultipart, storedPhoto, storedRender } from './camera-uploads.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -58,30 +58,7 @@ function checkUpload(label, request, homeId) {
       /^image\/jpeg/.test(parts.image?.type ?? ''),
     `${parts.image?.type}, ${image.length} bytes`,
   );
-  const now = new Date().toISOString();
-  const stored = { contentType: 'image/webp', width: 320, height: 240, byteSize: 1 };
-  return {
-    id: `camera-smoke-${label}-not-stored`.replace(/\W+/g, '-'),
-    homeId,
-    levelId: meta?.levelId ?? null,
-    pose,
-    capturedRoomId: null,
-    capturedRoomName: null,
-    capturedRoomStatus: 'none',
-    room: null,
-    levelInModel: true,
-    takenAt: meta?.takenAt ?? now,
-    note: meta?.note ?? '',
-    tags: meta?.tags ?? [],
-    requestId: null,
-    image: stored,
-    thumbnail: stored,
-    sensors: meta?.sensors ?? null,
-    createdAt: now,
-    updatedAt: now,
-    deletedAt: null,
-    purgeAt: null,
-  };
+  return storedPhoto(homeId, `camera-smoke-${label}-not-stored`.replace(/\W+/g, '-'), meta);
 }
 
 function checkRender(label, request, homeId, photo) {

@@ -23,11 +23,6 @@
       "count": 1
     }
   },
-  ".claude/skills/my-home-environments/scripts/camera-smoke.mjs": {
-    "size/complexity": {
-      "count": 3
-    }
-  },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
       "count": 90
@@ -44,7 +39,7 @@
       "count": 7
     },
     "size/max-lines": {
-      "count": 170
+      "count": 140
     }
   },
   ".claude/skills/my-home-environments/scripts/mcp-app-smoke.mjs": {

@@ -4,6 +4,7 @@ import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { settled, until, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
+import { answeredShot } from './camera-uploads.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -330,44 +331,13 @@ async function android(browser, home) {
   );
   await s.page.locator('.shutter input').setInputFiles(photoFile);
   await s.page.getByLabel('Note').fill('compass-smoke: not stored');
-  let meta;
-  await s.page.route('**/api/homes/*/photos', async (route) => {
-    const request = route.request();
-    if (request.method() !== 'POST') return route.continue();
-    const body = request.postDataBuffer()?.toString('utf8') ?? '';
-    meta = JSON.parse(/name="meta"\r\n\r\n([\s\S]*?)\r\n--/.exec(body)?.[1] ?? 'null');
-    const image = { contentType: 'image/webp', width: 320, height: 240, byteSize: 1 };
-    const now = new Date().toISOString();
-    await route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        id: 'compass-smoke-not-stored',
-        homeId: home.id,
-        levelId: meta?.levelId ?? null,
-        pose: meta?.pose,
-        capturedRoomId: null,
-        capturedRoomName: null,
-        capturedRoomStatus: 'none',
-        room: null,
-        levelInModel: true,
-        takenAt: meta?.takenAt ?? now,
-        note: meta?.note ?? '',
-        tags: meta?.tags ?? [],
-        requestId: null,
-        image,
-        thumbnail: image,
-        sensors: meta?.sensors ?? null,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-        purgeAt: null,
-      }),
-    });
-  });
+  const sent = await answeredShot(s.page, home.id, 'compass-smoke-not-stored');
   await s.button('Save photo').click();
   await s.page.getByText('Photo saved').waitFor({ timeout: TIMEOUT.PHOTO });
-  await s.page.unroute('**/api/homes/*/photos');
+  await s.page
+    .getByText("The model's picture from here is kept")
+    .waitFor({ timeout: TIMEOUT.PHOTO });
+  const meta = sent.photo;
   const photo = meta ?? {};
   const sensors = photo.sensors ?? {};
   check('the upload carries the pose and a sensor snapshot', Boolean(meta?.pose && meta?.sensors));
