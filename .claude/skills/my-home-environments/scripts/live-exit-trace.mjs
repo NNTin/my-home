@@ -43,12 +43,9 @@ function requestsOf(page, from) {
   };
 }
 
-async function streamOf(page, from) {
+export async function onStream(page, take) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
-  const lines = [];
-  const gone = [];
-  const posed = new Set();
   cdp.on('Network.eventSourceMessageReceived', ({ data }) => {
     let message;
     try {
@@ -56,6 +53,16 @@ async function streamOf(page, from) {
     } catch {
       return;
     }
+    take(message);
+  });
+  return () => cdp.detach().catch(() => {});
+}
+
+async function streamOf(page, from) {
+  const lines = [];
+  const gone = [];
+  const posed = new Set();
+  const detach = await onStream(page, (message) => {
     if (from.from === undefined) return;
     const at = since(from);
     if (message.type === 'pose') {
@@ -72,12 +79,12 @@ async function streamOf(page, from) {
     }
   });
   return async () => {
-    await cdp.detach().catch(() => {});
+    await detach();
     return { lines, gone };
   };
 }
 
-async function longTasksOf(page) {
+export async function longTasksOf(page) {
   const pageAt = await page.evaluate(() => {
     const trace = { tasks: [] };
     new PerformanceObserver((list) => {
@@ -85,7 +92,7 @@ async function longTasksOf(page) {
         trace.tasks.push({ start: entry.startTime, ms: entry.duration });
     }).observe({ type: 'longtask', buffered: true });
     window.__liveLongTasks = trace;
-    return performance.now();
+    return new PerformanceMark('now').startTime;
   });
   const nodeAt = performance.now();
   return {
@@ -95,7 +102,7 @@ async function longTasksOf(page) {
         `no long task for ${QUIET_MS} ms`,
         (ms) => {
           const last = window.__liveLongTasks.tasks.at(-1);
-          return performance.now() - (last ? last.start + last.ms : 0) >= ms;
+          return new PerformanceMark('now').startTime - (last ? last.start + last.ms : 0) >= ms;
         },
         QUIET_MS,
         { timeout: TIMEOUT.SETTLE, polling: POLL_MS },
