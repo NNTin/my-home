@@ -6,7 +6,7 @@ SCRIPTS_DIR=$scripts node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -33,14 +33,23 @@ const failedRequest = (url, errorText) => ({
   failure: () => ({ errorText }),
 });
 
-await check('every browser check launches Chromium through browser.mjs, and nothing else asks for Playwright', () => {
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.mjs') && f !== 'browser.mjs')) {
-    const text = readFileSync(path.join(dir, file), 'utf8');
+await check('every browser script of every skill launches Chromium through browser.mjs, and nothing else asks for Playwright', () => {
+  const skills = path.join(dir, '../..');
+  const files = readdirSync(skills, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'node_modules')
+    .map((entry) => path.join(skills, entry.name, 'scripts'))
+    .filter((scripts) => existsSync(scripts))
+    .flatMap((scripts) => readdirSync(scripts).map((f) => path.join(scripts, f)))
+    .filter((f) => f.endsWith('.mjs') && f !== path.join(dir, 'browser.mjs'));
+  assert.ok(files.some((f) => f.endsWith(path.join('my-home-photo-modelling', 'scripts', 'overlay-shots.mjs'))));
+  for (const full of files) {
+    const file = path.relative(skills, full);
+    const text = readFileSync(full, 'utf8');
     assert.ok(!/require\(['"]playwright/.test(text), `${file} requires Playwright itself`);
     assert.ok(!/chromium\.launch/.test(text), `${file} launches Chromium itself`);
     assert.ok(!/addInitScript\(/.test(text), `${file}: an init script goes through addSiteScript`);
     if (/\blaunch\(/.test(text))
-      assert.match(text, /import \{[^}]*\blaunch\b[^}]*\} from '\.\/browser\.mjs'/, `${file}: launch from browser.mjs`);
+      assert.match(text, /import \{[^}]*\blaunch\b[^}]*\} from '(\.|\.\.\/\.\.\/my-home-environments\/scripts)\/browser\.mjs'/, `${file}: launch from browser.mjs`);
   }
 });
 

@@ -1,25 +1,15 @@
-import { createRequire } from 'node:module';
 import path from 'node:path';
+import { launch, redact } from '../../my-home-environments/scripts/browser.mjs';
 import { answeredInfrastructure } from '../../my-home-environments/scripts/infrastructure.mjs';
 import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/scene.mjs';
 import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
 import { settled, until } from '../../my-home-environments/scripts/waits.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
-
 const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;
 const [out, home, width, height, opacity, ...ids] = process.argv.slice(2);
-const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const HIDE_UI = `* { visibility: hidden !important; } ${SCENE}, img.photo-overlay { visibility: visible !important; }`;
 
-const redact = (text) => {
-  let s = String(text).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[redacted-jwt]');
-  if (SITE_TOKEN.length >= 8) s = s.split(SITE_TOKEN).join('[redacted]');
-  return s;
-};
-
-const browser = await chromium.launch({ args: LAUNCH_ARGS });
+const browser = await launch();
 let failed = 0;
 try {
   for (const id of ids) {

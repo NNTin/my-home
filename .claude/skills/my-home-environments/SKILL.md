@@ -548,7 +548,7 @@ fails. It deletes nothing: the revoked row stays in AI access until the api purg
 Attach the token only to requests for the environment's own host. Never use `extraHTTPHeaders`: it sends the
 token to every third-party host the page loads from. Chromium here needs `--no-sandbox` and SwiftShader for WebGL.
 
-**Every browser check of this skill launches Chromium with `launch()` of `scripts/browser.mjs`** (a test fails a
+**Every browser script of every skill launches Chromium with `launch()` of `scripts/browser.mjs`** (a test fails a
 script that requires Playwright or launches Chromium itself). It watches every page of every context and, when
 the browser closes, prints `ok` or `FAIL` for "no console, page or request errors in the browser" with each error's
 message, source and page, and a check that passed exits 1 when there was one (`docs/deployment.md` § Checks on
