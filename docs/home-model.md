@@ -613,6 +613,8 @@ Every descriptor carries its **finish**, resolved from the model or its default 
 
 - A wall is drawn face by face (`wallFaces`, `builder/wallFaces.ts`): each long face is one flat polygon per
   room it borders, with the windows as holes and the doors as notches, so a wall with openings has no seams.
+  Only where two openings, or two solid parts, meet at nothing but a corner is the face split there, top to
+  bottom: no outline then touches itself, and no hole its outline or another hole.
   The builder finds that room with a point 5 cm in front of the face. A face that borders no room takes the
   facade finish when that point is outside the footprint, and the level's default wall finish otherwise. The
   reveal of an opening is in two halves, each with the finish of the long face it meets. The top is a cut face

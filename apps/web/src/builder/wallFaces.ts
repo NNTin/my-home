@@ -110,6 +110,16 @@ export function faceRegions(
     const y = (ys[j]! + ys[j + 1]!) / 2;
     return !within.some((c) => x > c.from && x < c.to && y > c.bottom && y < c.top);
   };
+  const meetsOnlyAtCorner = (i: number, j: number) =>
+    solid(i - 1, j - 1) === solid(i, j) &&
+    solid(i, j - 1) === solid(i - 1, j) &&
+    solid(i, j) !== solid(i, j - 1);
+  const splitAt = xs.find(
+    (_, i) => i > 0 && i < xs.length - 1 && ys.some((_y, j) => j > 0 && meetsOnlyAtCorner(i, j)),
+  );
+  if (splitAt !== undefined) {
+    return [...faceRegions(from, splitAt, height, cuts), ...faceRegions(splitAt, to, height, cuts)];
+  }
   const key = (i: number, j: number) => i * ys.length + j;
   const next = new Map<number, number[]>();
   const edge = (a: number, b: number) => next.set(a, [...(next.get(a) ?? []), b]);
