@@ -17,13 +17,14 @@ jobs:
     outputs:
       commit: ${{ steps.runs.outputs.commit }}
       release: ${{ steps.runs.outputs.release }}
+      counted: ${{ steps.runs.outputs.counted }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/skills
-      - name: What staging runs tonight
+      - name: What staging runs tonight, against main's head
         id: runs
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
@@ -33,17 +34,20 @@ jobs:
             echo "::error::The secret NNTIN_BOT_TOKEN is not set: the nightly checks nothing (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
             exit 1
           fi
-          live=$(.claude/skills/my-home-environments/scripts/site-curl.sh staging /api/health/live)
-          commit=$(jq -r '.commit // ""' <<<"$live")
-          release=$(jq -r '.release // ""' <<<"$live")
-          [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "::error::staging named no commit: $live"; exit 1; }
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-          echo "### The night checks staging at \`$commit\` (release $release)" >> "$GITHUB_STEP_SUMMARY"
+          .claude/skills/my-home-environments/scripts/night.sh staging --out night-lane.json
+      - name: Keep this lane's result for the night's summary
+        if: always() && hashFiles('night-lane.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-lane-staging
+          path: night-lane.json
+          retention-days: 1
+          overwrite: true
 
   perf:
     name: perf ${{ matrix.shard }}
     needs: staging
+    if: needs.staging.outputs.counted == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -58,14 +62,30 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: perf ${{ matrix.shard }} on staging, alone
+        continue-on-error: true
         uses: ./.github/actions/staging-check
         with:
           check: perf
           shard: ${{ matrix.shard }}
           bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
           staging-release: ${{ needs.staging.outputs.release }}
+      - name: The night's result of this lane
+        id: lane
+        if: ${{ !cancelled() }}
+        env:
+          LANE: perf ${{ matrix.shard }}
+          CHECK: perf
+        run: '"$SCRIPTS/night.sh" lane "$LANE" --check "$CHECK" --dir staging-checks --out night-lane.json'
+      - name: Keep this lane's result for the night's summary
+        if: always() && hashFiles('night-lane.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-lane-perf-${{ strategy.job-index }}
+          path: night-lane.json
+          retention-days: 1
+          overwrite: true
       - name: Keep this shard's log for the timed budgets
-        if: always() && hashFiles('staging-checks/perf.log') != ''
+        if: always() && steps.lane.outputs.result != 'not-counted' && hashFiles('staging-checks/perf.log') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-log-${{ strategy.job-index }}
@@ -74,7 +94,7 @@ jobs:
 
   perf-timed:
     needs: [staging, perf]
-    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    if: ${{ !cancelled() && needs.staging.result == 'success' && needs.staging.outputs.counted == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -91,12 +111,30 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/skills
+      - name: The perf shards' lanes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: night-lane-perf-*
+          path: perf-lanes
+      - name: Not counted when a perf shard was not
+        id: lane
+        run: '"$SCRIPTS/night.sh" after perf-timed --lanes perf-lanes --out night-lane.json'
+      - name: Keep this lane's result for the night's summary
+        if: always() && hashFiles('night-lane.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-lane-timed
+          path: night-lane.json
+          retention-days: 1
+          overwrite: true
       - name: The perf shards' logs
+        if: steps.lane.outputs.result != 'not-counted'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: perf-log-*
           path: perf-logs
       - name: The timed budgets, against the last green nights
+        if: steps.lane.outputs.result != 'not-counted'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -123,7 +161,7 @@ jobs:
   checks:
     name: checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: [staging, perf]
-    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    if: ${{ !cancelled() && needs.staging.result == 'success' && needs.staging.outputs.counted == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -146,17 +184,33 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on staging
+        continue-on-error: true
         uses: ./.github/actions/staging-check
         with:
           check: ${{ matrix.check }}
           shard: ${{ matrix.shard }}
           bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
           staging-release: ${{ needs.staging.outputs.release }}
+      - name: The night's result of this lane
+        id: lane
+        if: ${{ !cancelled() }}
+        env:
+          LANE: checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+          CHECK: ${{ matrix.check }}
+        run: '"$SCRIPTS/night.sh" lane "$LANE" --check "$CHECK" --dir staging-checks --out night-lane.json'
+      - name: Keep this lane's result for the night's summary
+        if: always() && hashFiles('night-lane.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-lane-checks-${{ strategy.job-index }}
+          path: night-lane.json
+          retention-days: 1
+          overwrite: true
       - name: The live check's timed budgets
-        if: always() && matrix.check == 'live' && hashFiles('staging-checks/live.log') != ''
+        if: always() && steps.lane.outputs.result != 'not-counted' && matrix.check == 'live' && hashFiles('staging-checks/live.log') != ''
         run: '"$SCRIPTS/nightly-timed.sh" --log staging-checks/live.log'
       - name: Against the last green night, reported only
-        if: always() && matrix.check == 'visual-diff' && hashFiles('staging-checks/first/manifest.json') != ''
+        if: always() && steps.lane.outputs.result != 'not-counted' && matrix.check == 'visual-diff' && hashFiles('staging-checks/first/manifest.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
           SHARD: ${{ matrix.shard }}
@@ -184,7 +238,7 @@ jobs:
             staging-checks/compare.md
           if-no-files-found: ignore
       - name: Keep this night's shots for the night after
-        if: always() && matrix.check == 'visual-diff'
+        if: always() && steps.lane.outputs.result != 'not-counted' && matrix.check == 'visual-diff'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nightly-shots-${{ strategy.job-index }}

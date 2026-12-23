@@ -4,16 +4,16 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { main, runState, startedRun } from './nightly-on-nuc.mjs';
+import { main, nightResult, runState, startedRun } from './nightly-on-nuc.mjs';
 
 /** @param {number} id */
 const URL_OF = (id) => `https://github.com/o/r/actions/runs/${id}`;
 const START = Date.parse('2026-12-15T01:30:00Z');
 
 /**
- * @param {{ dispatch?: number, lists?: string[], views?: string[], env?: Record<string, string>, args?: string[] }} given
+ * @param {{ dispatch?: number, lists?: string[], views?: string[], env?: Record<string, string>, args?: string[], recorded?: string | undefined }} given
  */
-async function night({ dispatch = 0, lists = [], views = [], env = {}, args = [] }) {
+async function night({ dispatch = 0, lists = [], views = [], env = {}, args = [], recorded }) {
   /** @type {string[]} */
   const asked = [];
   /** @type {string[]} */
@@ -31,6 +31,10 @@ async function night({ dispatch = 0, lists = [], views = [], env = {}, args = []
         return { status: 0, stdout: lists[Math.min(list++, lists.length - 1)] ?? '[]' };
       return { status: 0, stdout: views[Math.min(view++, views.length - 1)] ?? '' };
     },
+    night: (run) => {
+      asked.push(`night ${run}`);
+      return recorded;
+    },
     now: () => clock,
     sleep: async (seconds) => {
       clock += seconds * 1000;
@@ -46,6 +50,8 @@ const listed = (...runs) =>
   JSON.stringify(runs.map(([id, at]) => ({ databaseId: id, createdAt: at, url: URL_OF(id) })));
 /** @param {string} status @param {string} [conclusion] */
 const state = (status, conclusion = '') => JSON.stringify({ status, conclusion });
+/** @param {string} result */
+const nightOf = (result) => JSON.stringify({ result, run: '7', rows: [] });
 
 describe('the run the dispatch started', () => {
   it('is the first run created since the dispatch, a minute of clock skew allowed', () => {
@@ -73,14 +79,28 @@ describe('the run the dispatch started', () => {
   });
 });
 
+describe('the result of a night that is over', () => {
+  it('is the one its job night recorded when the run is green, and never a pass without it', () => {
+    assert.deepEqual(nightResult('success', nightOf('pass')), { word: 'pass', code: 0 });
+    assert.deepEqual(nightResult('success', nightOf('not-counted')), {
+      word: 'not-counted',
+      code: 6,
+    });
+    assert.equal(nightResult('success', undefined).code, 1);
+    assert.deepEqual(nightResult('failure', nightOf('pass')), { word: 'fail', code: 1 });
+    assert.deepEqual(nightResult('timed_out', undefined), { word: 'timed_out', code: 1 });
+  });
+});
+
 describe('a night run from the NUC', () => {
   it('dispatches, finds its run, holds until the run ends, and says the result in one line', async () => {
     const { code, out, asked } = await night({
       lists: ['[]', listed([7, '2026-12-15T01:30:04Z'])],
       views: [state('queued'), state('in_progress'), state('completed', 'success')],
+      recorded: nightOf('pass'),
     });
     assert.equal(code, 0);
-    assert.deepEqual(out, [`nightly started ${URL_OF(7)}`, `nightly success ${URL_OF(7)}`]);
+    assert.deepEqual(out, [`nightly started ${URL_OF(7)}`, `nightly pass ${URL_OF(7)}`]);
     assert.deepEqual(asked, [
       'workflow run',
       'run list',
@@ -88,16 +108,48 @@ describe('a night run from the NUC', () => {
       'run view',
       'run view',
       'run view',
+      'night 7',
     ]);
   });
 
-  it('exits 1 on a red night, naming it', async () => {
+  it('exits 6 on a night that was not counted: a green run that is no pass', async () => {
     const { code, out } = await night({
+      lists: [listed([7, '2026-12-15T01:30:04Z'])],
+      views: [state('completed', 'success')],
+      recorded: nightOf('not-counted'),
+    });
+    assert.equal(code, 6);
+    assert.equal(out.at(-1), `nightly not-counted ${URL_OF(7)}`);
+  });
+
+  it('exits 1 on a red night, naming it, without reading more', async () => {
+    const { code, out, asked } = await night({
       lists: [listed([8, '2026-12-15T01:30:04Z'])],
       views: [state('completed', 'failure')],
+      recorded: nightOf('pass'),
     });
     assert.equal(code, 1);
-    assert.equal(out.at(-1), `nightly failure ${URL_OF(8)}`);
+    assert.equal(out.at(-1), `nightly fail ${URL_OF(8)}`);
+    assert.equal(asked.includes('night 8'), false);
+    const cancelled = await night({
+      lists: [listed([8, '2026-12-15T01:30:04Z'])],
+      views: [state('completed', 'cancelled')],
+    });
+    assert.equal(cancelled.code, 1);
+    assert.equal(cancelled.out.at(-1), `nightly cancelled ${URL_OF(8)}`);
+  });
+
+  it('exits 1 on a green run that left no result, or one that is no result, and says so', async () => {
+    for (const recorded of [undefined, 'not json', '{}', nightOf('fail')]) {
+      const { code, out, err } = await night({
+        lists: [listed([8, '2026-12-15T01:30:04Z'])],
+        views: [state('completed', 'success')],
+        recorded,
+      });
+      assert.equal(code, 1, recorded);
+      assert.equal(out.at(-1), `nightly fail ${URL_OF(8)}`);
+      assert.match(err.join('\n'), /^nightly: the run is green, but /);
+    }
   });
 
   it('gives up after NIGHTLY_MOST_MINUTES, and still names the run', async () => {

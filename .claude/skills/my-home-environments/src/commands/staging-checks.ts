@@ -10,6 +10,7 @@ import {
   anotherDeploy,
   unanswered,
   type Check,
+  type CheckResult,
   checkOf,
   compareFails,
   type Counted,
@@ -18,6 +19,7 @@ import {
   pageText,
   servedBy,
   prefixTimes,
+  resultFile,
   runs,
   type Seen,
   shardOf,
@@ -77,8 +79,10 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
 part is in exactly one shard), with its own reads of the commit and the data before and after.
 CHECK_ENV=preview runs it on a pull request's own cluster (PREVIEW_HOST; docs/deployment.md § The preview of a
 pull request) instead of staging: the same checks, the same counting.
-The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
-of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
+The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), the result and name
+of every check to DIR/<check>.names, and the result of the whole (pass, fail or not-counted, with the cause of a
+not counted one) to DIR/<check>.result.json, which the nightly reads (night.sh lane); with GITHUB_STEP_SUMMARY
+set, the result is appended to it as Markdown.
 A check prints its lines as they come, so one that is stopped shows how far it got (visual-diff prints its two
 shoots and their comparison at the end).
 Exit 0 passed, 1 the check failed or could not run, 2 on usage errors, 6 not counted: staging ran another
@@ -150,6 +154,9 @@ export function processChecksDeps(): ChecksDeps {
 
 class NotCounted extends Error {}
 
+const PASSED = { result: 'pass', exit: 'ok' } as const;
+const FAILED = { result: 'fail', exit: 'error' } as const;
+
 async function readText(file: string): Promise<string> {
   return existsSync(file) ? readFile(file, 'utf8') : '';
 }
@@ -186,6 +193,8 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         if (run.env.GITHUB_STEP_SUMMARY) await appendFile(run.env.GITHUB_STEP_SUMMARY, text);
       };
       const reads = run.reads(site);
+      const record = (result: CheckResult) =>
+        writeFile(resultFile(out, check), `${JSON.stringify(result)}\n`);
       const tries = Number(run.env.STAGING_SETTLE_TRIES || 60);
       const pause = Number(run.env.STAGING_SETTLE_SLEEP || 5) * 1000;
 
@@ -205,7 +214,7 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         const told = unread ? unanswered(at, seen, when) : anotherDeploy(at, seen, when);
         await summary(told.summary);
         io.err(`staging-checks.sh: ${told.warning}\n`);
-        throw new NotCounted();
+        throw new NotCounted(told.cause);
       };
 
       try {
@@ -248,14 +257,17 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
             const told = dataEdited(at);
             await summary(told.summary);
             io.err(`staging-checks.sh: ${told.warning}\n`);
-            throw new NotCounted();
+            throw new NotCounted(told.cause);
           }
         }
-        await summary(summaryOf({ at, passed: status === 0, log: text, compare }));
-        return status === 0 ? 'ok' : 'error';
+        const ended = status === 0 ? PASSED : FAILED;
+        await summary(summaryOf({ at, passed: ended.result === 'pass', log: text, compare }));
+        await record({ result: ended.result, cause: '' });
+        return ended.exit;
       } catch (error) {
-        if (error instanceof NotCounted) return 'rejected';
-        throw error;
+        if (!(error instanceof NotCounted)) throw error;
+        await record({ result: 'not-counted', cause: error.message });
+        return 'rejected';
       }
     },
   };

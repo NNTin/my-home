@@ -300,10 +300,16 @@ export async function explainedLoad(page, load) {
           `${pathOf(request)} ${((performance.now() - at) / 1000).toFixed(0)} s (${cdp ? onWire(pathOf(request)) : 'unknown'})`,
       );
     const seconds = ((performance.now() - from) / 1000).toFixed(0);
+    const navigation = [...open.keys()].find(
+      (request) => request.isNavigationRequest() && request.frame() === page.mainFrame(),
+    );
     throw new Error(
       `${error.message.split('\n')[0]}\n` +
         `requests during the wait: ${asked.length} in ${seconds} s, most asked ${busiest.join(', ') || 'none'}\n` +
         `still unanswered: ${waiting.join(', ') || 'none'}\n` +
+        (navigation
+          ? `the page never answered: document ${new URL(navigation.url()).pathname}\n`
+          : '') +
         `answers by protocol: ${[...wire.protocols].map(([protocol, n]) => `${protocol} ×${n}`).join(', ') || 'none'}`,
       { cause: error },
     );

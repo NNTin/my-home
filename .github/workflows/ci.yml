@@ -264,6 +264,27 @@ jobs:
           set -o pipefail
           node tools/mutation/ratchet.mjs --report "$TARGET" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  mutation-result:
+    needs: [changes, mutation-plan, mutation]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/mutation
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: The mutation jobs' result
+        env:
+          EVENT: ${{ github.event_name }}
+          SCOPE: ${{ needs.changes.outputs.scope }}
+          PLAN: ${{ needs.mutation-plan.result }}
+          TARGETS: ${{ needs.mutation-plan.outputs.targets }}
+          MUTATION: ${{ needs.mutation.result }}
+        run: node tools/mutation/result.mjs
+
   docker:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' }}

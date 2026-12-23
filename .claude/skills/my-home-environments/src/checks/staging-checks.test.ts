@@ -154,6 +154,7 @@ function world(stub: Stub) {
     shoots: () => read(path.join(dir, 'shoots')),
     names: (check: string) => read(path.join(out, `${check}.names`)),
     log: (check: string) => read(path.join(out, `${check}.log`)),
+    result: (check: string) => read(path.join(out, `${check}.result.json`)),
     pageCalls: () => pages.count(),
     liveCalls: () => commits.count(),
     seedCalls: () => seeds.count(),
@@ -270,6 +271,28 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     );
     await pr.run('walk', 'abc');
     expect(pr.pieces()).toBe('unset');
+  });
+
+  it('writes the result of the whole for the nightly: pass, fail, or not counted with its cause', async () => {
+    const passed = world({});
+    await passed.run('mobile', 'abc');
+    expect(passed.result('mobile')).toBe('{"result":"pass","cause":""}\n');
+    const failed = world({ smokeExit: 1 });
+    await failed.run('mobile', 'abc');
+    expect(failed.result('mobile')).toBe('{"result":"fail","cause":""}\n');
+    const raced = world({ commits: 'abc new' });
+    await raced.run('mobile', 'abc');
+    expect(JSON.parse(raced.result('mobile'))).toEqual({
+      result: 'not-counted',
+      cause: 'another deploy came first: staging ran new (its page: new) after the check, not abc',
+    });
+    const down = world({ commits: 'down' });
+    await down.run('mobile', 'abc');
+    expect(JSON.parse(down.result('mobile'))).toMatchObject({
+      result: 'not-counted',
+      cause:
+        'staging did not answer which commit it runs before the check (it said an unknown commit (its page: unknown))',
+    });
   });
 
   it('staging on another commit before the check: not counted (6), the smoke does not run', async () => {
