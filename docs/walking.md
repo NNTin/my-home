@@ -198,7 +198,7 @@ How it works:
   `android-measure/locate/xr-photo-camera.ts`): one tap, no viewfinder. Its pose is the tracked pose
   at the tap, and its field of view is the one of the session's view, not a guess from the lens. While the
   capture sheet is open the figure holds still, so the pose can be adjusted; it follows the phone again when
-  the sheet closes. A session without `camera-access` says "No photo: the AR session gives no camera picture" in the bar.
+  the sheet closes. A session without `camera-access` says "No photo: the AR session gives no camera picture" in the bar. So does a tap that gets no camera frame within 3 s, as while tracking is lost.
   The photo's height is the figure's eye height, as for every photo, not the phone's.
 
 On a phone (ARCore, Chrome), check: the HUD stays where Manual has it, also in landscape and beside the camera

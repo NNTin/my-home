@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LocateOptions } from '../android-measure/locate/locate-run';
 import { ENDED, NO_PICTURE } from './arPhoto';
 import type { Figure } from './figure';
-import { useMoving, WalkMoving, type MovingControl } from './WalkMoving';
+import { NO_FRAME, useMoving, WalkMoving, type MovingControl } from './WalkMoving';
 
 const locate = vi.hoisted(() => vi.fn());
 
@@ -183,6 +183,21 @@ describe('WalkMoving', () => {
     await finish({ outcome: { error: null } });
     await act(async () => expect(await late).toBeUndefined());
     expect(screen.getByRole('status')).toHaveTextContent(`No photo: ${ENDED}`);
+  });
+
+  it('gives up a photo after 3 s without a camera frame, as while tracking is lost', async () => {
+    const { walk, options, finish } = await automatic();
+    vi.useFakeTimers();
+    const none = control.current?.photo();
+    await act(() => vi.advanceTimersByTimeAsync(2999));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    await act(async () => expect(await none).toBeUndefined());
+    vi.useRealTimers();
+    expect(screen.getByRole('status')).toHaveTextContent(`No photo: ${NO_FRAME}`);
+    options.onPose?.(LAST);
+    expect(walk.track).toHaveBeenCalledWith(LAST);
+    await finish({ outcome: { error: null } });
   });
 
   it('says why Automatic stopped and stays where it was', async () => {

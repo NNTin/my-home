@@ -28,6 +28,14 @@ export interface MovingControl {
   photo(): Promise<{ blob: Blob; camera: CameraHints } | undefined>;
 }
 
+const PHOTO_WAIT_MS = 3000;
+export const NO_FRAME = 'the camera gave no picture in time: hold the phone up and try again';
+
+async function tooLate(scope: Scope): Promise<never> {
+  await scope.sleep(PHOTO_WAIT_MS);
+  throw new Error(NO_FRAME);
+}
+
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 async function arSupported(): Promise<boolean> {
@@ -126,8 +134,9 @@ export function useMoving(walk: Pick<Walk, 'track' | 'setPad'>, holding: boolean
       held.current = true;
       setNotice(undefined);
       try {
-        if (!running.current) throw new Error('Automatic is not running');
-        const { image, fovH } = await running.current.photos.take();
+        const run = running.current;
+        if (!run) throw new Error('Automatic is not running');
+        const { image, fovH } = await Promise.race([run.photos.take(), tooLate(run.scope)]);
         const camera = { width: image.width, height: image.height, fovH };
         return { blob: await jpegOf(image), camera };
       } catch (error) {
