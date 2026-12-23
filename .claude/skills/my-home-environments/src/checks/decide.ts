@@ -4,6 +4,7 @@ import { UsageError } from '../exit';
 export const CheckResult = z.object({
   result: z.enum(['pass', 'fail', 'not-counted']),
   cause: z.string(),
+  parts: z.array(z.string()).optional(),
 });
 
 export type CheckResult = z.infer<typeof CheckResult>;

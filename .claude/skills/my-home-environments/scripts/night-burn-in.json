@@ -1,0 +1,22 @@
+{
+  "_about": "The nightly checks in burn-in (night.sh summary; docs/ci.md § Burn-in). A check listed here reports: its failure fails no night, until it has had `nights` counted nights on main in a row without failing; the job night counts them, from the artifact night of the night before, and shows 'burn-in (n/5)'. Then it gates: remove its entry. lane: the lane without its shard ('visual-diff' for 'checks (visual-diff 2/4)'). part: the part of the lane the check is, as the lane names what failed; without it the entry is the whole lane. why 'new' or 'rewritten': entered (the day) and by (the pull request). why 'own-bug': a gating check whose failure was traced to its own bug; it needs cause and issue (the issue's address), or the entry is refused and the failure fails as before; its nights start when fixed names the pull request of the merged fix.",
+  "nights": 5,
+  "checks": [
+    {
+      "check": "visual-diff: against the baseline",
+      "lane": "visual-diff",
+      "part": "against the baseline",
+      "why": "new",
+      "entered": "2026-12-22",
+      "by": "#714"
+    },
+    {
+      "check": "perf-timed: from a written pose to the roster",
+      "lane": "perf-timed",
+      "part": "on a desktop: from a written pose to the roster",
+      "why": "rewritten",
+      "entered": "2026-12-23",
+      "by": "#719"
+    }
+  ]
+}

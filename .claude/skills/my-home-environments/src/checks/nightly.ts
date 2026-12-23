@@ -108,6 +108,20 @@ export function judge(
   return { verdicts, relative, reference };
 }
 
+export function failedLane(
+  lane: string,
+  failed: readonly Verdict[],
+): { lane: string; result: 'fail'; cause: string; parts: string[] } {
+  const [first] = failed;
+  const more = failed.length > 1 ? `, and ${failed.length - 1} more: see its job` : '';
+  return {
+    lane,
+    result: 'fail',
+    cause: first ? `${first.name}: ${first.measured}, against ${first.against}${more}` : '',
+    parts: failed.map(({ name }) => name),
+  };
+}
+
 export function verdictTable(verdicts: readonly Verdict[]): string {
   if (!verdicts.length) return 'No timed value.\n';
   return [

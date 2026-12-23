@@ -271,10 +271,11 @@ With `S=.claude/skills/my-home-environments/scripts`:
   and a dropped connection leave no duplicate or lingering marker. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
-- `nightly-timed.sh --log FILE... [--history DIR] [--record FILE]`: the nightly's judge of the timed lines a
+- `nightly-timed.sh --log FILE... [--history DIR] [--record FILE] [--lane NAME --out FILE]`: the nightly's judge of the timed lines a
   check printed. An absolute budget of `scripts/nightly-budgets.json` holds a time to its milliseconds. A relative
   one divides a time bound to the GPU by the reference scene of the same log (each perf shard times its own), and compares it with the median of
   the green nights in DIR, recording only until there are enough of them. `--record` writes the night's values.
+  `--lane NAME --out FILE` writes the failed values as the parts of the night's lane.
 - `night.sh <staging|lane|after|properties|summary>`: the nightly's three results. `staging` compares what staging runs with
   `main`'s head. `lane` turns one `staging-checks.sh` run (its `<check>.result.json` and log) into pass, fail or
   not counted: exit 6, the edge's own 520 to 527 and 530, or a page whose document never answered are not
@@ -283,7 +284,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   lane reads `found N`; any other failure fails (`docs/testing.md` § A finding of the nightly). `summary` is the
   job `night`: one table of
   lane, result, cause and issue from every job of the run, failing on any failed lane, on lanes not counted
-  two nights in a row and on a `[property]` issue open past `limitDays` of `scripts/night-findings.json`, and kept as the artifact `night` (`gh run download <run> --name night`). Read a night
+  two nights in a row and on a `[property]` issue open past `limitDays` of `scripts/night-findings.json`, and kept as the artifact `night` (`gh run download <run> --name night`). A check
+  listed in `scripts/night-burn-in.json` reports instead of failing, as `burn-in (n/5)`, until it has had 5
+  counted nights on `main` in a row without failing (`docs/ci.md` § Burn-in). Read a night
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the

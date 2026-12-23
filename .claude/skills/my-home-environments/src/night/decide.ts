@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import type { CheckResult } from '../checks/decide';
 import { failLines } from '../ci/failed';
+import { laneKey, Standing, standingWord } from './burn-in';
 import { OpenFinding } from './findings';
+
+export { laneKey };
 
 export const Lane = z.object({
   lane: z.string(),
@@ -9,16 +12,19 @@ export const Lane = z.object({
   cause: z.string(),
   found: z.number().optional(),
   issue: z.string().optional(),
+  parts: z.array(z.string()).optional(),
 });
 export type Lane = z.infer<typeof Lane>;
 
 export const Row = z.object({
   lane: z.string(),
-  result: z.enum(['pass', 'fail', 'not-counted', 'not-run', 'found']),
+  result: z.enum(['pass', 'fail', 'not-counted', 'not-run', 'found', 'reported']),
   cause: z.string(),
   url: z.string().nullable(),
   issue: z.string(),
   found: z.number().optional(),
+  parts: z.array(z.string()).optional(),
+  checks: z.array(z.string()).optional(),
 });
 export type Row = z.infer<typeof Row>;
 
@@ -31,6 +37,8 @@ export const NightVerdict = z.object({
   notCounted: z.boolean(),
   rows: z.array(Row),
   findings: z.array(OpenFinding).nullable().optional(),
+  burnIn: z.array(Standing).optional(),
+  refused: z.array(z.string()).optional(),
 });
 export type NightVerdict = z.infer<typeof NightVerdict>;
 
@@ -75,10 +83,14 @@ export function laneOf(
   if (check.result !== 'fail') return { lane, result: check.result, cause: check.cause };
   const environment = environmentCause(log);
   if (environment) return { lane, result: 'not-counted', cause: environment };
+  const parts = check.parts?.length ? check.parts : undefined;
   return {
     lane,
     result: 'fail',
-    cause: failLines(log, secrets).lines[0] ?? 'the check failed: see its job',
+    cause:
+      failLines(log, secrets).lines[0] ??
+      (parts ? `it differs ${parts.join(', and ')}: see its job` : 'the check failed: see its job'),
+    ...(parts && { parts }),
   };
 }
 
@@ -122,11 +134,16 @@ const shown = (name: string) =>
   name.startsWith(`${STAGING} / `) ? name.slice(STAGING.length + 3) : name;
 
 function judged(job: Job, lane: Lane | undefined, branch: string, headPassed: boolean) {
-  const row = (result: Row['result'], cause: string) => ({ result, cause });
+  const row = (result: Row['result'], cause: string, parts?: string[]) => ({
+    result,
+    cause,
+    ...(parts && { parts }),
+  });
+  const own = lane?.result === 'fail' ? (lane.parts ?? []) : [];
   switch (job.conclusion) {
     case 'success':
       if (lane?.result === 'not-counted') return row('not-counted', lane.cause);
-      if (lane?.result === 'fail') return row('fail', lane.cause);
+      if (lane?.result === 'fail') return row('fail', lane.cause, own);
       if (lane?.result === 'found') return row('found', lane.cause);
       return row('pass', '');
     case 'skipped':
@@ -144,13 +161,8 @@ function judged(job: Job, lane: Lane | undefined, branch: string, headPassed: bo
     default:
       if (lane?.result === 'not-counted')
         return row('fail', `its job failed after its check was not counted (${lane.cause})`);
-      return row('fail', lane?.cause || `${job.conclusion}: see its job`);
+      return row('fail', lane?.cause || `${job.conclusion}: see its job`, own);
   }
-}
-
-export function laneKey(lane: string): string {
-  const inner = /^checks \((.+)\)$/.exec(lane)?.[1] ?? lane;
-  return inner.replace(/ \d+\/\d+$/, '');
 }
 
 export function issueOf(
@@ -244,17 +256,25 @@ export function verdictOf(
       notCounted,
     };
   const unrun = rows.filter(({ result }) => result === 'not-run');
+  const reported = rows.filter(({ result }) => result === 'reported');
   const found = rows.reduce((sum, row) => sum + (row.result === 'found' ? (row.found ?? 0) : 0), 0);
-  const passed = unrun.length
-    ? `Every lane that ran passed; ${count(unrun, 'lane')} did not run.`
-    : 'Every lane passed.';
-  return {
-    result: 'pass',
-    reason: found
-      ? `${passed} The property search found ${found}: a finding has its issue and fails no night until it stays open past its limit.`
-      : passed,
-    notCounted,
-  };
+  const every = reported.length ? 'No lane failed the night' : 'Every lane passed';
+  const passed = [
+    unrun.length
+      ? `${every.replace('lane', 'lane that ran')}; ${count(unrun, 'lane')} did not run.`
+      : `${every}.`,
+    ...(reported.length
+      ? [
+          `${count(reported, 'lane')} failed on a check in burn-in only: that is reported and fails no night, and is still looked into (docs/ci.md § Burn-in).`,
+        ]
+      : []),
+    ...(found
+      ? [
+          `The property search found ${found}: a finding has its issue and fails no night until it stays open past its limit.`,
+        ]
+      : []),
+  ];
+  return { result: 'pass', reason: passed.join(' '), notCounted };
 }
 
 const WORD: Record<Exclude<Row['result'], 'found'>, string> = {
@@ -262,6 +282,7 @@ const WORD: Record<Exclude<Row['result'], 'found'>, string> = {
   fail: '**FAIL**',
   'not-counted': 'not counted',
   'not-run': 'not run',
+  reported: 'reported',
 };
 const wordOf = (row: Pick<Row, 'result' | 'found'>) =>
   row.result === 'found' ? `found ${row.found ?? 0}` : WORD[row.result];
@@ -273,12 +294,27 @@ const HEADING: Record<NightVerdict['result'], string> = {
 
 const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 
-export function tableOf(rows: readonly Row[]): string {
+const reportedCause = (row: Row) =>
+  row.result === 'reported' && row.checks?.length
+    ? `${row.cause} (in burn-in: ${row.checks.join(', ')})`
+    : row.cause;
+
+export function tableOf(rows: readonly Row[], burnIn: readonly Standing[] = []): string {
   const lines = rows.map(
     (row) =>
-      `| ${row.url ? `[${cell(row.lane)}](${row.url})` : cell(row.lane)} | ${wordOf(row)} | ${cell(row.cause)} | ${row.issue} |\n`,
+      `| ${row.url ? `[${cell(row.lane)}](${row.url})` : cell(row.lane)} | ${wordOf(row)} | ${cell(reportedCause(row))} | ${row.issue} |\n`,
   );
-  return `| Lane | Result | Cause | Issue |\n| --- | --- | --- | --- |\n${lines.join('')}`;
+  const checks = burnIn.map(
+    (standing) =>
+      `| ${cell(standing.check)} | ${standingWord(standing)} | ${cell(standing.cause)} | ${standing.issue} |\n`,
+  );
+  return `| Lane | Result | Cause | Issue |\n| --- | --- | --- | --- |\n${lines.join('')}${checks.join('')}`;
+}
+
+function refusedOf(refused: readonly string[] | undefined): string {
+  if (!refused?.length) return '';
+  const lines = refused.map((line) => `- ${cell(line)}\n`);
+  return `Entries of the burn-in list that were refused, so that their checks fail as before:\n\n${lines.join('')}\n`;
 }
 
 function findingsOf(findings: readonly OpenFinding[] | null | undefined): string {
@@ -296,7 +332,7 @@ export function summaryOf(night: NightVerdict, previous: NightVerdict | null): s
   const before = previous
     ? `The night before on main (run ${previous.run}): ${WORD[previous.result].replace(/\*/g, '')}${previous.notCounted && previous.result !== 'not-counted' ? ', with lanes not counted' : ''}.`
     : 'No night before this one on main left a result.';
-  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows)}\n${findingsOf(night.findings)}${before}\n`;
+  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows, night.burnIn)}\n${refusedOf(night.refused)}${findingsOf(night.findings)}${before}\n`;
 }
 
 export function annotationOf(night: NightVerdict): string {

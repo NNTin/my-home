@@ -1,15 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { night, type NightDeps } from '../commands/night';
-import { EXIT, execute } from '../exit';
-import { captureIo, fakeGh } from '../testing';
+import { EXIT } from '../exit';
 import {
   afterLane,
   environmentCause,
   issueOf,
-  type Job,
   type Lane,
   laneKey,
   laneOf,
@@ -21,15 +16,25 @@ import {
   tableOf,
   verdictOf,
 } from './decide';
+import {
+  before,
+  DEPLOY,
+  job,
+  MAIN,
+  NIGHT,
+  notCounted,
+  row,
+  summary,
+  withJob,
+  world,
+} from './night-world';
 
-const MAIN = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
 const SERVER_520 = 'server  phone: 520 script /assets/SkCard-d4usequS.js';
 const CONSOLE_520 =
   '      browser error  console: Failed to load resource: the server responded with a status of 520 () | at https://home-staging.example/assets/SkCard.js:1:1 | page https://home-staging.example/catalog';
 const UNANSWERED =
   'FAILED: desktop: page.goto: Timeout 60000ms exceeded. Opening /, unanswered: document /';
-const DEPLOY = 'another deploy came first: staging ran bbb before the check, not aaa';
 
 describe('a cause of the environment in a failed check’s log', () => {
   it.each([
@@ -118,6 +123,18 @@ describe('the lane of one check on staging', () => {
     });
   });
 
+  it('a failed check that names its failed parts hands them on, and says them without a FAIL line', () => {
+    const parts = ['against the baseline'];
+    expect(lane({ result: 'fail', cause: '', parts })).toEqual({
+      lane: 'checks (catalog 1/2)',
+      result: 'fail',
+      cause: 'it differs against the baseline: see its job',
+      parts,
+    });
+    expect(lane({ result: 'fail', cause: '', parts: [] })).not.toHaveProperty('parts');
+    expect(lane({ result: 'fail', cause: '', parts }, SERVER_520).result).toBe('not-counted');
+  });
+
   it('a token in the FAIL line is cut out of the cause', () => {
     const secret = 'ghp_abcdefghijklmnopqrstuvwxyz0123456789';
     expect(lane({ result: 'fail', cause: '' }, `FAIL  the key ${secret} works`).cause).toBe(
@@ -163,22 +180,6 @@ describe('a job that reads what other lanes measured', () => {
   });
 });
 
-const job = (name: string, conclusion: string | null = 'success'): Job => ({
-  name,
-  conclusion,
-  url: `https://github.example/job/${encodeURIComponent(name)}`,
-});
-const NIGHT = [
-  job('staging / staging'),
-  job('staging / perf 1/2'),
-  job('staging / perf-timed'),
-  job('staging / checks (live)'),
-  job('staging / checks (catalog 1/2)'),
-  job('properties'),
-  job('mutation (web-save)'),
-];
-const withJob = (name: string, conclusion: string | null) =>
-  NIGHT.map((one) => (one.name === name ? job(name, conclusion) : one));
 const results = (rows: readonly Row[]) =>
   Object.fromEntries(rows.map(({ lane, result }) => [lane, result]));
 const rowOf = (rows: readonly Row[], lane: string) => rows.find((row) => row.lane === lane);
@@ -241,6 +242,29 @@ describe('the rows of the night, from every job and the lanes', () => {
       result: 'fail',
       cause: 'it did not finish',
     });
+  });
+
+  it('a check that failed carries the parts its lane names; a job that never ran to it carries none', () => {
+    const name = 'checks (visual-diff 1/4)';
+    const failed: Lane = {
+      lane: name,
+      result: 'fail',
+      cause: 'c',
+      parts: ['against the baseline'],
+    };
+    const jobs = (conclusion: string | null) => [...NIGHT, job(`staging / ${name}`, conclusion)];
+    const parts = (conclusion: string | null, lanes: Lane[]) =>
+      rowOf(rowsOf(jobs(conclusion), lanes, 'main', []), name)?.parts;
+    expect(parts('failure', [failed])).toEqual(['against the baseline']);
+    expect(parts('success', [failed])).toEqual(['against the baseline']);
+    expect(parts('failure', [])).toEqual([]);
+    expect(
+      parts('failure', [{ lane: name, result: 'not-counted', cause: DEPLOY }]),
+    ).toBeUndefined();
+    expect(parts('cancelled', [failed])).toBeUndefined();
+    expect(parts(null, [failed])).toBeUndefined();
+    expect(parts('skipped', [failed])).toBeUndefined();
+    expect(parts('success', [])).toBeUndefined();
   });
 
   it('a lane outside staging is never not counted: its job alone says so', () => {
@@ -324,23 +348,6 @@ describe('the issue of a lane', () => {
   });
 });
 
-const row = (lane: string, result: Row['result']): Row => ({
-  lane,
-  result,
-  cause: result === 'pass' ? '' : 'a cause',
-  url: null,
-  issue: '',
-});
-const before = (result: NightVerdict['result'], notCounted: boolean): NightVerdict => ({
-  night: '2026-12-22T01:30:00.000Z',
-  run: '41',
-  branch: 'main',
-  result,
-  reason: '',
-  notCounted,
-  rows: [],
-});
-
 describe('the night’s one result', () => {
   const green = [row('staging', 'pass'), row('properties', 'pass')];
   const open = [row('staging', 'not-counted'), row('properties', 'pass')];
@@ -403,75 +410,6 @@ describe('the table a person reads', () => {
     );
   });
 });
-
-function world(given: {
-  jobs?: Job[] | Error;
-  issues?: unknown;
-  live?: ({ commit: string; release: string } | null)[];
-  head?: string | Error;
-  env?: Record<string, string>;
-}) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'night-test-'));
-  const lives = [...(given.live ?? [])];
-  const slept: number[] = [];
-  const gh = fakeGh((args) => {
-    if (args[0] === 'issue') return given.issues ?? [];
-    if (args[1]?.includes('/commits/main')) return given.head ?? `${MAIN}\n`;
-    if (given.jobs instanceof Error) return given.jobs;
-    return {
-      jobs: [...(given.jobs ?? NIGHT), job('night', null)].map((one, id) => ({
-        id,
-        name: one.name,
-        conclusion: one.conclusion,
-        html_url: one.url,
-      })),
-    };
-  });
-  const files = { output: path.join(dir, 'output'), summary: path.join(dir, 'summary') };
-  const deps: NightDeps = {
-    env: {
-      GITHUB_REPOSITORY: 'o/r',
-      RUN_ID: '42',
-      GITHUB_REF_NAME: 'main',
-      GITHUB_OUTPUT: files.output,
-      GITHUB_STEP_SUMMARY: files.summary,
-      NIGHT_STAGING_TRIES: '3',
-      ...given.env,
-    },
-    gh: gh.gh,
-    live: async () => (lives.length > 1 ? lives.shift() : lives[0]) ?? null,
-    sleep: async (ms) => {
-      slept.push(ms);
-    },
-    now: () => new Date('2026-12-23T01:30:00Z'),
-  };
-  const read = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
-  return {
-    dir,
-    slept,
-    gh,
-    run: async (...args: string[]) => {
-      const io = captureIo();
-      const code = await execute(
-        night(() => deps),
-        args,
-        io,
-      );
-      return { code, io };
-    },
-    output: () => read(files.output),
-    summary: () => read(files.summary),
-    file: (name: string) => path.join(dir, name),
-    json: (name: string) => JSON.parse(read(path.join(dir, name))) as unknown,
-    put: (name: string, value: unknown) => {
-      mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
-      writeFileSync(
-        path.join(dir, name),
-        typeof value === 'string' ? value : JSON.stringify(value),
-      );
-    },
-  };
-}
 
 describe('night.sh staging', () => {
   it('staging on main’s head is counted, and hands on its commit and release', async () => {
@@ -592,24 +530,6 @@ describe('night.sh after', () => {
 });
 
 describe('night.sh summary', () => {
-  const summary = async (w: ReturnType<typeof world>, previous?: NightVerdict) => {
-    if (previous) w.put('previous/night.json', previous);
-    return w.run(
-      'summary',
-      '--lanes',
-      w.file('lanes'),
-      '--record',
-      w.file('night.json'),
-      ...(previous ? ['--previous', w.file('previous/night.json')] : []),
-    );
-  };
-  const notCounted = (w: ReturnType<typeof world>) =>
-    w.put('lanes/night-lane-checks-1/night-lane.json', {
-      lane: 'checks (catalog 1/2)',
-      result: 'not-counted',
-      cause: DEPLOY,
-    });
-
   it('a green night passes, records it, and leaves its own job out of the table', async () => {
     const w = world({});
     const { code, io } = await summary(w);
