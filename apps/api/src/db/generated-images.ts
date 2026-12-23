@@ -28,6 +28,7 @@ import {
   photos,
   type GeneratedImageRow,
 } from './media-schema';
+import { describedBy } from './generated-image-row';
 import { imageGenerationStore } from './image-generation';
 import { subjectResolver } from './subjects';
 
@@ -192,18 +193,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         const [inserted] = await insertIfAbsent(tx, generatedImages, {
           id,
           homeId,
-          kind: meta.kind,
-          generator: meta.generator,
-          prompt: meta.prompt,
-          template: meta.template ?? null,
-          model: meta.model ?? null,
-          generatorVersion: meta.generatorVersion ?? null,
-          params: meta.params,
-          actor: who.actor,
-          actorName: who.username,
-          note: meta.note,
-          tags: meta.tags,
-          supersedesId: meta.supersedesId ?? null,
+          ...describedBy(meta, who),
           contentType: processed.image.contentType,
           width: processed.image.width,
           height: processed.image.height,

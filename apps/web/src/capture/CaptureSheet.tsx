@@ -1,5 +1,5 @@
 import type { Photo, PhotoRequest, PhotoSensors } from '@my-home/shared';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { PhotosApi } from '../api';
 import { SakugaProgress } from '../loading/SakugaProgress';
 import { poseOf, type Figure } from '../walk/figure';
@@ -14,9 +14,9 @@ import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
 import { PHOTO_TAGS } from '../photos/tags';
-
-export const NUDGE_DISTANCE = 0.1;
-export const NUDGE_ANGLE = (5 * Math.PI) / 180;
+import { ModelPictureStatus } from './ModelPictureStatus';
+import { Nudges } from './Nudges';
+import type { ModelPictures } from '../walk/useModelPicture';
 
 type Phase =
   | { step: 'compose' }
@@ -36,6 +36,7 @@ interface Props {
   getSensors?(): PhotoSensors;
   request?: PhotoRequest | undefined;
   onSaved?(): void;
+  model?: Pick<ModelPictures, 'picture' | 'keep'> | undefined;
   draft?: { note: string; tags: string[] } | undefined;
   onDraft?(draft: { note: string; tags: string[] }): void;
   onClose(): void;
@@ -53,6 +54,7 @@ export function CaptureSheet({
   getSensors,
   request,
   onSaved,
+  model,
   draft,
   onDraft,
   onClose,
@@ -103,6 +105,7 @@ export function CaptureSheet({
       );
       setPhase({ step: 'saved', photo });
       onSaved?.();
+      model?.keep(photo);
     });
     if (failure) setPhase({ step: 'failed', message: failure.message });
   };
@@ -117,79 +120,12 @@ export function CaptureSheet({
       });
       setPhase({ step: 'saved', photo: updated, adjusted: 'saved' });
       onSaved?.();
+      model?.keep(updated);
     });
     if (failure) setPhase({ step: 'saved', photo, adjusted: 'failed' });
   };
 
   const busy = phase.step === 'uploading';
-  const nudges = (
-    <div className="nudges" role="group" aria-label="Adjust the pose">
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onLook(NUDGE_ANGLE, 0)}
-        aria-label="Turn left"
-      >
-        ⟲
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onNudge(NUDGE_DISTANCE, 0)}
-        aria-label="Forward"
-      >
-        ↑
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onLook(-NUDGE_ANGLE, 0)}
-        aria-label="Turn right"
-      >
-        ⟳
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onLook(0, NUDGE_ANGLE)}
-        aria-label="Look up"
-      >
-        ⤒
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onNudge(0, -NUDGE_DISTANCE)}
-        aria-label="Left"
-      >
-        ←
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onNudge(-NUDGE_DISTANCE, 0)}
-        aria-label="Back"
-      >
-        ↓
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onNudge(0, NUDGE_DISTANCE)}
-        aria-label="Right"
-      >
-        →
-      </SkButton>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        onClick={() => onLook(0, -NUDGE_ANGLE)}
-        aria-label="Look down"
-      >
-        ⤓
-      </SkButton>
-    </div>
-  );
 
   return (
     <section className="capture-sheet" aria-label="New photo">
@@ -216,16 +152,17 @@ export function CaptureSheet({
       )}
 
       {phase.step === 'saved' ? (
-        <>
+        <Fragment key="saved">
           <p className="hint">
             Not quite where you stood? Move the figure, then update the pose of this photo.
           </p>
-          {nudges}
+          <Nudges onNudge={onNudge} onLook={onLook} />
           <p role="status" className="hint">
             {phase.adjusted === 'saving' && 'Updating the pose…'}
             {phase.adjusted === 'saved' && 'Pose updated.'}
             {phase.adjusted === 'failed' && 'Could not update the pose. Try again.'}
           </p>
+          <ModelPictureStatus model={model} photo={phase.photo} />
           <div className="capture-actions">
             <SkButton
               size="compact"
@@ -239,9 +176,9 @@ export function CaptureSheet({
               Done
             </SkButton>
           </div>
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="compose">
           <label className="capture-note">
             Note
             <SkField size="compact">
@@ -283,7 +220,7 @@ export function CaptureSheet({
             </SkCheckbox>
           )}
           <p className="hint">The photo is saved at the figure's position and view. Adjust:</p>
-          {nudges}
+          <Nudges onNudge={onNudge} onLook={onLook} />
           {phase.step === 'failed' && (
             <p role="alert" className="error">
               Upload failed: {phase.message}. The photo stays here: try again, or save a copy on the
@@ -306,7 +243,7 @@ export function CaptureSheet({
               {phase.step === 'failed' ? 'Try again' : busy ? 'Saving…' : 'Save photo'}
             </SkButton>
           </div>
-        </>
+        </Fragment>
       )}
     </section>
   );

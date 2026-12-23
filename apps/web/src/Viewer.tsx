@@ -34,13 +34,7 @@ import {
 import type { Vec2, Vec3 } from './geom/types';
 import { furniture as furnitureTypes, UNKNOWN_SIZE } from './catalog/furniture';
 import { compassMarkers } from './compass/compass';
-import {
-  defaultVisibility,
-  roofIndex,
-  roomLabels,
-  visibleScene,
-  type Visibility,
-} from './builder/visibility';
+import { defaultVisibility, roomLabels, visibleScene, type Visibility } from './builder/visibility';
 import { groupShown, scenePieceDraws } from './builder/drawList';
 import { canRedo, canUndo } from './editor/editorState';
 import { elevationOfItem, mountingOfItem, type EditorItem } from './editor/item';
@@ -120,9 +114,11 @@ import { calibrationTargets } from './walk/calibration';
 import type { Figure } from './walk/figure';
 import { useWalk } from './walk/useWalk';
 import { saveHomeDeclination } from './walk/declination';
-import { WalkHud, type DeclinationSource, type WalkView } from './walk/WalkHud';
+import { WalkHud, type DeclinationSource } from './walk/WalkHud';
 import type { WalkSession } from './walk/walkSession';
 import { useWalkView } from './walk/useWalkView';
+import { eyeVisibility } from './walk/visibility';
+import { useModelShot } from './scene/useModelShot';
 import { groundLevelId, minimapLevels } from './walk/minimap';
 import { placeAt, standAt, startPose } from './walk/world';
 import { useWalkWorld } from './walk/useWalkWorld';
@@ -140,18 +136,6 @@ export function orbitTarget(scene: HomeScene, v: Visibility): Vec3 {
   const top = currentLevel(scene, v);
   const { min, max } = scene.bounds;
   return [(min[0] + max[0]) / 2, top ? top.elevation + top.height / 2 : 0, (min[2] + max[2]) / 2];
-}
-
-export function walkVisibility(
-  scene: HomeScene,
-  v: Visibility,
-  view: WalkView,
-  levelId: string | undefined,
-): Visibility {
-  const level = scene.levels.find((l) => l.id === levelId);
-  const whole = { ...v, maxLevelIndex: roofIndex(scene), hiddenLevels: [] };
-  if (view === 'first') return { ...whole, hiddenApartments: [], showRoomNames: false };
-  return level ? { ...whole, maxLevelIndex: level.index } : whole;
 }
 
 function initialFocus(): string | undefined {
@@ -243,6 +227,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   );
   const photos = usePhotos(model.id);
   const generated = useGeneratedImages(model.id, photos.reload);
+  const { shooting, draw: shotDraw, hud: walkHud } = useModelShot(generated.reload);
   const layout = useLayoutMode();
   const mobile = layout !== 'desktop';
   useBindings();
@@ -351,11 +336,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const viewpoint = useViewpoint(viewed);
 
   const presented = walkView || viewedPhoto ? undefined : view;
-  const visibility = useMemo(() => {
-    if (walkView) return walkVisibility(scene, chosenVisibility, walkView, figureLevel?.id);
-    if (viewedPhoto) return walkVisibility(scene, chosenVisibility, 'first', undefined);
-    return chosenVisibility;
-  }, [scene, chosenVisibility, walkView, figureLevel?.id, viewedPhoto]);
+  const visibility = useMemo(
+    () => eyeVisibility(scene, chosenVisibility, walkView, figureLevel?.id, viewedPhoto, shooting),
+    [scene, chosenVisibility, walkView, figureLevel?.id, viewedPhoto, shooting],
+  );
   const labels = useMemo(() => roomLabels(scene, visibility), [scene, visibility]);
 
   const markersShown = !viewed && (walkView === 'third' || (!walking && photosOpen));
@@ -1280,7 +1264,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             onOrbit={leaveView}
             moving={{ id: model.id, actors: model.actors, world }}
             busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
-            walk={walkView && { figure: walk.figureRef, view: walkView }}
+            walk={walkView && { figure: walk.figureRef, view: walkView, draw: shotDraw }}
             photoMarkers={photoMarkers}
             onSelectPhoto={(id) => {
               photoFocus.select(id);
@@ -1447,7 +1431,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               declination={declination}
               onDeclination={saveDeclination}
               calibrationTargets={targetsFor}
-              api={photosApi}
+              {...walkHud}
               requests={photos.requests}
               roomIdOf={roomIdOf}
               onGoTo={(request) => {

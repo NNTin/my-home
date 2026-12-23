@@ -13,6 +13,7 @@ import {
   UndoResponse,
   WhoAmIResponse,
   EmptyTrashResponse,
+  CreateGeneratedImageMeta,
   GeneratedImage,
   HomeSettings,
   ImageGenerationLimit,
@@ -259,6 +260,12 @@ export type PhotosApi = typeof photosApi;
 const generatedUrl = (id: string) => `/api/generated-images/${encodeURIComponent(id)}`;
 
 export const generatedImagesApi = {
+  upload(homeId: string, meta: CreateGeneratedImageMeta, image: Blob): Promise<GeneratedImage> {
+    const form = new FormData();
+    form.set('meta', JSON.stringify(CreateGeneratedImageMeta.parse(meta)));
+    form.set('image', image, 'image');
+    return request('POST', `${homeUrl(homeId)}/generated-images`, GeneratedImage, { form });
+  },
   async list(homeId: string, signal?: AbortSignal): Promise<GeneratedImage[]> {
     const items: GeneratedImage[] = [];
     for (;;) {

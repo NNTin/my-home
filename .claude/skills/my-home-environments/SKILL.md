@@ -315,7 +315,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   **fake** camera: the camera inside the page (viewfinder, shutter, sheet, save), the fallback to the camera app
   and the gallery when the camera is refused, and walk mode coming back at the same pose with a "take it again"
   message after a reload while the camera app was open. Each upload is parsed and checked (a `meta` JSON with a
-  valid pose and a JPEG `image`) and answered in the browser. Last it opens the measurement page
+  valid pose and a JPEG `image`) and answered in the browser, and so is the model render that follows each
+  photo (it names the photo and its pose). Last it opens the measurement page
   (`/?android=measure`) and runs its check without AR: the home as Locate shows it in AR, drawn as Walk does on
   a plain canvas. Read-only: nothing is stored.
 - `walk-smoke.sh <env> [--out file.png]`: opens walk mode at 390x844 with touch, pushes the pad and checks that

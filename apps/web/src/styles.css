@@ -782,7 +782,23 @@ body {
   padding-left: 1rem;
 }
 
-.photo-detail > a img {
+.photo-pair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.photo-pair figure {
+  margin: 0;
+}
+
+.photo-pair figcaption {
+  font-size: 0.75rem;
+}
+
+.photo-detail > a img,
+.photo-pair img {
   display: block;
   width: 100%;
   max-height: 16rem;

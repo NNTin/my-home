@@ -321,6 +321,11 @@ two tabs of the sheet, and the trash is behind **🗑 Trash** at the end of eith
 - **Camera markers**: while the gallery is open, every listed photo on a visible level (the cutaway decides;
   outdoor photos always show) is drawn in 3D as a camera with its view cone. Clicking a marker opens the photo.
   The markers follow the gallery's filters. They also show in the walking overview.
+- **Photo and model side by side:** a photo that has a [model render](#the-models-picture-of-a-walk-photo) shows
+  it next to the photo at the top of its details, the photo on the left and the model on the right, in the same
+  shape, also at phone width. Each opens at full size. The caption names the render's commit, and says "from the
+  pose before it was changed" when the photo's pose was corrected since. A photo without a render (an older
+  photo, a failed render, a rejected one) shows the photo alone.
 - **View from here** puts the 3D camera at the photo's pose with a matching field of view. **Lay the photo over
   the 3D view** draws the photo semi-transparently on top (opacity slider) to compare model and reality: where
   walls, doors and windows do not line up, the model or the pose is off. The photo is scaled to fit the view and
@@ -401,13 +406,16 @@ camera marker, answers no request and is not in the photo lists. The design is
 | `media.image_generation_attempts`                                 | one row per call of the provider, with its outcome                                                 |
 
 - **Id:** `ai-<uuid>`, issued by the server, so an id alone says that the image is generated.
-- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, or `model-render` (a render of the model used as a
-  source, generator `my-home`). A texture is stored at a higher quality; like every image it is scaled down only
-  above 2560 px.
+- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, or `model-render` (a render of the model, generator
+  `my-home`: the one the app keeps with a walk photo, or the one an agent shoots as a source). A texture is
+  stored at a higher quality; like every image it is scaled down only above 2560 px.
 - **Sources** are soft references of the same home, checked when the image is uploaded. Read back, each has a
-  `status`: `current`, `deleted` (in the trash) or `missing` (purged). Only a model render has none.
+  `status`: `current`, `deleted` (in the trash) or `missing` (purged). Only a model render may have none: an
+  agent's has none, the app's names its photo (role `reference`).
 - **Status:** `pending` when uploaded, then `approved` or `rejected`, set by the **owner** only (an agent gets
   403). Workers may look at a pending image; a value recorded in `home.json` or the seed cites only an approved one.
+  The one exception: a `model-render` the **owner** uploads is stored as `approved`
+  ([why](#the-models-picture-of-a-walk-photo)); an agent's stays `pending`.
 - **A texture in the viewer:** a finish use of `home.json` or a placement of the seed may name an approved
   texture by its id; the viewer loads it from `…/texture` at runtime and shows the finish wherever that answers
   404 ([home-model.md](home-model.md#a-texture-from-the-image-store)).
@@ -422,6 +430,36 @@ camera marker, answers no request and is not in the photo lists. The design is
   the table does not allow, is a 409 with `currentVersion`.
 - **The limit** only moves later: a `PUT` with an earlier time changes nothing. `blocked` is true while
   `blockedUntil` lies in the future. Only the owner clears it.
+
+### The model's picture of a walk photo
+
+A photo taken in [walk mode](walking.md#the-models-picture), in Manual and in Automatic, keeps a second picture:
+the 3D model drawn from the photo's pose.
+
+- **What is drawn:** the model only, from the photo's stored pose (position, yaw, pitch, roll), with its
+  horizontal field of view and in its shape (`matchingVerticalFov`), 1080 px on the short edge. No HUD, no
+  figure, no live markers, no request tripods and no camera markers; the whole building is drawn as in first
+  person, also when the photo is taken from the overview. Always the `fast` tier, so pairs stay comparable over
+  time and no phone has to load the beautiful view for it.
+- **When:** after the photo's upload has answered, never before: the camera, the capture sheet and the photo's
+  upload do not wait for it. **Update pose** in the sheet renders again from the new pose; that render names
+  the first one as `supersedesId`.
+- **How it is stored:** a `model-render` generated image with the photo as its source and
+  `params: { photoId, pose, roll, fovH, viewport, commit, tier }`; `commit` is the deployed commit
+  (`GET /api/health/live`), `viewport` is `<width>x<height>`. An agent's `overlay-shots.sh` render carries the
+  same `photoId`, `pose`, `viewport` and `commit`.
+- **Approved without a click.** The approval exists for what Codex makes up from the owner's photos. This
+  picture holds nothing from a photo and nothing invented: the app draws the committed model, on the owner's
+  own tap. So the api stores a `model-render` uploaded by the owner as `approved`. An agent's upload of the
+  kind stays `pending`, since an agent could upload any picture under it.
+- **A failed render never costs the photo.** The photo is saved first. When the render or its upload fails, the
+  sheet says so with the reason and offers to try again; once the sheet is closed, the walk bar does.
+- **In the gallery:** the photo's details show [the pair](#browsing-photos). The newest render that names the
+  photo and is neither rejected nor in the trash is the one shown. The render is also in the list of generated
+  images, with the badge `Model`.
+- Code: `photos/modelRender.ts` (the shot and its metadata), `capture/poseRender.ts` (the drawing),
+  `capture/modelRender.ts` (render, then upload), `scene/useModelShot.ts` (the 3D view held for the shot),
+  `walk/useModelPicture.ts` (its state in the HUD), `photos-panel/PhotoPicture.tsx` (the pair).
 
 ### In the app
 

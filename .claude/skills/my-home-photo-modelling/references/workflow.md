@@ -24,6 +24,24 @@
 - Mirror check: facing south (+z), plan east (+x) is on the **left** of the image; facing north, it is on the
   right. Write down "left = larger x" or "left = smaller x" before matching openings to model ids.
 
+## The app's model render
+
+A photo taken in walk mode has a picture of the model from its pose, made by the app at the shutter
+(`docs/photos.md` § The model's picture of a walk photo). It is the same view as `overlay-shots.sh`'s
+`<id8>-model.png`, and it is there already.
+
+- **Find it:** `ai-image.sh staging list --source photo:<photo-id> --kind model-render` (the my-home-ai-images
+  skill's script). Take the newest; `download <ai-id>` saves `<ai-id>.webp` and `<ai-id>.json`.
+- **Use it only while it still shows the model you are judging.** Its `params.commit` is the commit that drew
+  it. Compare it with the deployed one (`env-status.sh staging`): when the model of the photo's surroundings
+  changed in between (`git log <commit>..HEAD -- data/homes apps/web/src/builder`), shoot with
+  `overlay-shots.sh` instead.
+- **Use it only for the pose it was drawn from.** `params.pose` must equal the photo's pose now
+  (`photos.sh staging get <photo-id>`); after a `pose.sh set` it is stale. The app's gallery says so too.
+- **What it is not:** it is no overlay (compare it side by side with the photo, or shoot the overlay), it is
+  always the `fast` tier (no ambient occlusion, plain edges), and a photo from before the feature, or one whose
+  render failed, has none.
+
 ## View from here and the overlay
 
 - There is no URL parameter for it. `overlay-shots.sh` drives the gallery: `/?home=…&panel=photos&hints=off`,

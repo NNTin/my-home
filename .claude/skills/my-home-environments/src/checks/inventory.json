@@ -102,6 +102,48 @@
     "note": "the home's view of Locate in a real browser: its own R3F root on a WebGL2 canvas"
   },
   {
+    "file": "camera-smoke.mjs",
+    "name": "${label}: the model render names the photo and its pose",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "${label}: the model render is a JPEG in the shape of the photo",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the model's picture of the page camera photo is kept",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the page camera shot uploaded its photo, then its model render",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the model's picture of the camera app photo is kept",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the model's picture of the gallery photo is kept",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "each of the two shots uploaded its photo, then its model render",
+    "home": ["browser"],
+    "note": "the model's picture of a walk photo: the real canvas drawn from the photo's pose, uploaded after the photo"
+  },
+  {
     "file": "catalog-smoke.mjs",
     "name": "${label}: ?focus= selects ${shown.id} and its chip shows its name",
     "home": ["browser"],

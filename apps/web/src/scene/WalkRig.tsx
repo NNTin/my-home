@@ -6,12 +6,18 @@ import { turnRose, type RoseTarget } from '../compass/Compass';
 import { FOOTPRINT, footprints } from '../live-feed/figures';
 import type { Figure } from '../walk/figure';
 import { EYE_HEIGHT, FIGURE_HEIGHT, FIGURE_RADIUS } from '../walk/world';
+import { DrawAccess } from './DrawAccess';
 import { useFrameControl } from './Frame';
+import type { ShotAccess } from './useModelShot';
 
 export interface WalkRigProps {
   figure: RefObject<Figure>;
   view: 'first' | 'third';
+  draw?: ShotAccess | undefined;
 }
+
+export const walkEye = (walk: WalkRigProps | undefined) =>
+  walk?.view === 'first' || walk?.draw?.shot !== undefined;
 
 interface Props extends WalkRigProps {
   rose?: RoseTarget;
@@ -23,6 +29,8 @@ const HEIGHT_EASE = 12;
 
 const HEIGHT_SETTLED = 0.002;
 
+const FIGURE = { figure: true };
+
 export const sameFigure = (a: Figure, b: Figure) =>
   a.x === b.x && a.y === b.y && a.z === b.z && a.yaw === b.yaw && a.pitch === b.pitch;
 
@@ -31,7 +39,7 @@ interface OrbitLike {
   update(): void;
 }
 
-export function WalkRig({ figure, view, rose }: Props) {
+export function WalkRig({ figure, view, rose, draw }: Props) {
   const get = useThree((s) => s.get);
   const group = useRef<Group>(null);
   const feet = useRef(figure.current.y);
@@ -108,7 +116,8 @@ export function WalkRig({ figure, view, rose }: Props) {
   const body = FIGURE_HEIGHT - 2 * FIGURE_RADIUS;
   return (
     <group ref={group}>
-      <group visible={view === 'third'}>
+      {draw && <DrawAccess {...draw} />}
+      <group visible={view === 'third'} userData={FIGURE}>
         <mesh position={[0, FIGURE_RADIUS + body / 2, 0]} castShadow>
           <capsuleGeometry args={[FIGURE_RADIUS, body, 6, 16]} />
           <meshStandardMaterial color="#e4572e" />

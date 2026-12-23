@@ -7,7 +7,9 @@ import { buildHome } from '../builder/buildHome';
 import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { useClockOutlet } from '../hud/clockOutlet';
-import { mockHome } from '../test/fixtures';
+import { mockHome, testGeneratedImage, testPhoto } from '../test/fixtures';
+import type { RenderModel } from '../photos/modelRender';
+import type { PictureSource } from './useModelPicture';
 import { fakeTime, pass } from '../test/time';
 import { NO_PICTURE } from './arPhoto';
 import type { Figure } from './figure';
@@ -35,6 +37,15 @@ const tracked: Figure = { ...start, x: 1.5, z: -0.75, yaw: 0.6, pitch: -0.2 };
 type Api = Parameters<typeof WalkHud>[0]['api'];
 const upload = vi.fn<Api['upload']>(() => Promise.reject(new Error('no upload in this test')));
 const api: Api = { upload, update: vi.fn<Api['update']>() };
+const renderModel = vi.fn<RenderModel>();
+const renders = { upload: vi.fn<PictureSource['api']['upload']>() };
+const pictures: PictureSource = { render: renderModel, api: renders };
+const trackedPose = {
+  position: { x: 1.5, y: start.y + EYE_HEIGHT, z: -0.75 },
+  yaw: 0.6,
+  pitch: -0.2,
+  fovH: 1.1,
+};
 const picture = (width: number, height: number): ImageData => ({
   width,
   height,
@@ -65,6 +76,7 @@ function Harness() {
         onView={setView}
         onExit={() => undefined}
         api={api}
+        pictures={pictures}
         roomIdOf={() => 'souterrain-hallway'}
         sensors
         map={{ levels: mapLevels, groundLevelId: 'souterrain', photos: [], onPlace: () => true }}
@@ -109,6 +121,8 @@ describe('WalkHud in Automatic', () => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
     locate.mockReset();
+    renderModel.mockReset();
+    renders.upload.mockReset();
     sessionStorage.clear();
   });
 
@@ -201,6 +215,68 @@ describe('WalkHud in Automatic', () => {
     });
     await finish({ outcome: { error: null }, last: { ...tracked, x: 3 } });
     expect(figure()).toMatchObject({ x: 1.5 });
+  });
+
+  const arPhoto = async () => {
+    upload.mockImplementation(async (_home, meta) =>
+      testPhoto({
+        pose: meta.pose,
+        image: { contentType: 'image/webp', width: 640, height: 480, byteSize: 1 },
+      }),
+    );
+    const session = await automatic();
+    await follow(tracked, session.options);
+    fireEvent.click(screen.getByRole('button', { name: 'Take photo' }));
+    act(() => session.options.photos?.frame(() => ({ image: picture(640, 480), fovH: 1.1 })));
+    await screen.findByLabelText('Note');
+    act(() => session.options.onPose?.({ ...tracked, x: 3 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
+    return session;
+  };
+
+  it('renders the model from the tracked pose and the session’s field of view, while the session runs', async () => {
+    renderModel.mockImplementation(async () => {
+      expect(upload).toHaveBeenCalledTimes(1);
+      return new Blob(['render']);
+    });
+    renders.upload.mockResolvedValue(
+      testGeneratedImage({ kind: 'model-render', generator: 'my-home' }),
+    );
+    const { options, finish } = await arPhoto();
+    await screen.findByText(/model's picture from here is kept/);
+    expect(renderModel.mock.calls[0]?.[0]).toEqual({
+      pose: trackedPose,
+      roll: 0,
+      fovH: 1.1,
+      aspect: 4 / 3,
+      width: 1440,
+      height: 1080,
+    });
+    expect(renders.upload.mock.calls[0]?.[1].params).toMatchObject({
+      photoId: 'photo-1',
+      pose: trackedPose,
+      viewport: '1440x1080',
+    });
+    expect(options.scope.ended).toBe(false);
+    expect(hud()).toHaveAttribute('data-moving', 'automatic');
+    await finish({ outcome: { error: null } });
+  });
+
+  it('keeps the photo and the session when the render fails', async () => {
+    renderModel.mockRejectedValue(new Error('context lost'));
+    const { options, finish } = await arPhoto();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /model's picture from here was not kept: context lost. The photo is saved/,
+    );
+    expect(screen.getByText('Photo saved')).toBeInTheDocument();
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(renders.upload).not.toHaveBeenCalled();
+    expect(options.scope.ended).toBe(false);
+    expect(hud()).toHaveAttribute('data-moving', 'automatic');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await follow({ ...tracked, x: 3 }, options);
+    expect(hud()).toHaveAttribute('data-x', '3.00');
+    await finish({ outcome: { error: null } });
   });
 
   it('follows the phone again once the photo is put away', async () => {

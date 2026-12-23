@@ -31,7 +31,7 @@ import { LiveInScene, LiveOverlay } from './LiveSlots';
 import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
-import { WalkRig, type WalkRigProps } from './WalkRig';
+import { walkEye, WalkRig, type WalkRigProps } from './WalkRig';
 import { useDragMotion } from '../walk/useDragProbe';
 
 const actorsOf = (moving: SceneProps['moving']) => ({
@@ -141,7 +141,7 @@ export function Scene({
   const measureLabel = useRef<HTMLDivElement>(null);
   const northUpRef = useRef<() => void>(undefined);
   const rose = useMemo(() => ({ ref: roseRef, northBearing }), [northBearing]);
-  const eye = walk?.view === 'first' || viewpoint !== undefined || rigView?.kind === 'eye';
+  const eye = walkEye(walk) || viewpoint !== undefined || rigView?.kind === 'eye';
   const [stepDown] = useState(
     () => new URLSearchParams(window.location.search).get('stepdown') !== 'off',
   );
@@ -181,7 +181,7 @@ export function Scene({
           governor={governor}
           onOrbit={onOrbit}
         />
-        {walk && <WalkRig figure={walk.figure} view={walk.view} rose={rose} />}
+        {walk && <WalkRig {...walk} rose={rose} />}
         <LiveInScene homeId={moving?.id} scene={scene} visibility={visibility} frame={governor} />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}

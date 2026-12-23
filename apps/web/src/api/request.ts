@@ -106,6 +106,7 @@ interface ReadOptions {
 
 interface WriteOptions extends ReadOptions {
   body?: Sent;
+  form?: FormData;
 }
 
 export function request<T>(
@@ -136,7 +137,7 @@ export async function request<T>(
   method: Method,
   url: string,
   schema: Schema<T> | undefined,
-  { body, signal, headers = {} }: WriteOptions = {},
+  { body, form, signal, headers = {} }: WriteOptions = {},
 ): Promise<T | void> {
   if (session.signedOut) throw signedOutError(method, url);
   const init: RequestInit = { redirect: 'manual', ...(signal && { signal }) };
@@ -147,6 +148,7 @@ export async function request<T>(
     init.headers = { ...headers, 'content-type': 'application/json' };
     init.body = JSON.stringify(body.value);
   }
+  if (form) init.body = form;
   const res = await fetch(url, init);
   if (res.type === 'opaqueredirect') {
     sessionAnswered(false);

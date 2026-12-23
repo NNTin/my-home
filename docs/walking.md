@@ -204,7 +204,8 @@ How it works:
 On a phone (ARCore, Chrome), check: the HUD stays where Manual has it, also in landscape and beside the camera
 cut-out; the minimap's dot and the place follow while walking; a photo is upright and its overlay fits; Manual,
 Orbit and Overview each end the camera picture; the sound-effect drawings of a pressed control may be missing
-during AR, the controls work without them.
+during AR, the controls work without them. After **Save photo** the sheet says that the model's picture is kept
+while the camera picture and the tracking go on, and the gallery then shows the pair.
 
 ## Minimap
 
@@ -261,6 +262,30 @@ the cutaway and the photo's `levelId` follow.
    and the camera's horizontal field of view. A progress bar shows the upload; if it fails, the photo and the
    note stay and **Try again** repeats it.
 4. Afterwards **Update pose** corrects the pose of the saved photo from the figure's current pose.
+5. The sheet then says that [the model's picture](#the-models-picture) from there is kept, or why it was not.
+
+### The model's picture
+
+Every photo saved in walk mode keeps a second picture: the 3D model drawn from the photo's pose, with its field
+of view and in its shape, so the two can be compared side by side in the gallery
+([photos.md](photos.md#the-models-picture-of-a-walk-photo) has what is drawn and how it is stored).
+
+- **The pose is the photo's.** The render is made from the pose the photo was saved with: the pose kept at the
+  tap on the shutter (`shutter()`, also for the camera app and the gallery, `keepPending`), plus what the
+  sheet's arrow buttons changed before **Save photo**. Where the figure is afterwards does not matter.
+- **After the photo, never before.** The render starts when the photo's upload has answered. It takes a moment
+  on a phone, and the walk goes on meanwhile; **Done** does not cancel it.
+- **The 3D view is held for one frame.** For the shot the whole building is drawn as in first person, the
+  markers and the figure are hidden, the canvas is sized to the photo's shape and drawn once at the `fast`
+  tier, then everything is put back. In the overview the cutaway is gone for that moment.
+- **In Automatic the same render runs while the AR session goes on.** The session draws into a canvas and a
+  WebGL context of its own (`android-locate`), so the viewer's renderer is free under it. The shot is drawn
+  into the viewer's canvas by one direct call (`drawNow`), not by a page frame, which a browser may hold back
+  during AR; nothing of the session is touched. The alternatives were worse: a render after AR ends would
+  come minutes later or never (a closed tab), and a second renderer would build the whole home twice in a
+  phone's memory. A render that fails says so in the sheet; the session and the photo stay.
+- **A failure is shown, the photo is kept:** in the sheet with **Try the model's picture again**, and in the
+  walk bar once the sheet is closed.
 
 ### Why the camera is inside the page
 
@@ -304,6 +329,7 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 | Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                         |
 | Controls                              | `apps/web/src/walk/WalkHud.tsx`, `WalkControls.tsx`, `Joystick.tsx`   |
 | Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                               |
+| The model's picture of a photo        | `apps/web/src/capture/poseRender.ts`, `scene/useModelShot.ts`         |
 | Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                 |
 | Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                    |
 | Figure and camera in the 3D scene     | `apps/web/src/scene/WalkRig.tsx`                                      |
@@ -330,7 +356,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 
 - `$S/walk-smoke.sh staging`: the movement pad, the minimap and the stair
 - `$S/compass-smoke.sh staging`: Sensors and Manual with mocked sensor events
-- `$S/camera-smoke.sh staging`: taking a photo with a fake camera, and a reload
+- `$S/camera-smoke.sh staging`: taking a photo with a fake camera, each shot's photo and then its model render
+  (both answered in the browser, nothing stored), and a reload
 - `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment: the picture's
   brightness between stops, no light at the eye
 - `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md)
