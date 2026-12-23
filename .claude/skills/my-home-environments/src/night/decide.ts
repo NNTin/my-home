@@ -1,20 +1,24 @@
 import { z } from 'zod';
 import type { CheckResult } from '../checks/decide';
 import { failLines } from '../ci/failed';
+import { OpenFinding } from './findings';
 
 export const Lane = z.object({
   lane: z.string(),
-  result: z.enum(['pass', 'fail', 'not-counted']),
+  result: z.enum(['pass', 'fail', 'not-counted', 'found']),
   cause: z.string(),
+  found: z.number().optional(),
+  issue: z.string().optional(),
 });
 export type Lane = z.infer<typeof Lane>;
 
 export const Row = z.object({
   lane: z.string(),
-  result: z.enum(['pass', 'fail', 'not-counted', 'not-run']),
+  result: z.enum(['pass', 'fail', 'not-counted', 'not-run', 'found']),
   cause: z.string(),
   url: z.string().nullable(),
   issue: z.string(),
+  found: z.number().optional(),
 });
 export type Row = z.infer<typeof Row>;
 
@@ -26,6 +30,7 @@ export const NightVerdict = z.object({
   reason: z.string(),
   notCounted: z.boolean(),
   rows: z.array(Row),
+  findings: z.array(OpenFinding).nullable().optional(),
 });
 export type NightVerdict = z.infer<typeof NightVerdict>;
 
@@ -122,6 +127,7 @@ function judged(job: Job, lane: Lane | undefined, branch: string, headPassed: bo
     case 'success':
       if (lane?.result === 'not-counted') return row('not-counted', lane.cause);
       if (lane?.result === 'fail') return row('fail', lane.cause);
+      if (lane?.result === 'found') return row('found', lane.cause);
       return row('pass', '');
     case 'skipped':
       if (job.name === STAGING && branch !== 'main')
@@ -153,7 +159,7 @@ export function issueOf(
   staging: boolean,
   issues: readonly Issue[] | null,
 ): string {
-  if (result === 'pass' || result === 'not-run') return '';
+  if (result === 'pass' || result === 'not-run' || result === 'found') return '';
   if (!issues) return 'the issues could not be listed';
   const starts = (prefix: string) =>
     issues.find(({ title }) => title.toLowerCase().startsWith(prefix.toLowerCase()));
@@ -171,13 +177,21 @@ export function rowsOf(
   issues: readonly Issue[] | null,
 ): Row[] {
   const laneFor = (job: Job) =>
-    inStaging(job.name) ? lanes.find(({ lane }) => lane === shown(job.name)) : undefined;
+    lanes.find(
+      ({ lane, result }) =>
+        lane === shown(job.name) && (inStaging(job.name) || result !== 'not-counted'),
+    );
   const headJob = jobs.find(({ name }) => name === STAGING_HEAD);
   const headPassed = !headJob || judged(headJob, laneFor(headJob), branch, true)?.result === 'pass';
   return jobs.flatMap((job) => {
     const found = judged(job, laneFor(job), branch, headPassed);
     if (!found) return [];
     const lane = shown(job.name);
+    const given = laneFor(job);
+    if (found.result === 'found')
+      return [
+        { lane, ...found, url: job.url, issue: given?.issue ?? '', found: given?.found ?? 0 },
+      ];
     return [
       {
         lane,
@@ -192,9 +206,19 @@ export function rowsOf(
 const count = (rows: readonly Row[], noun: string) =>
   `${rows.length} ${noun}${rows.length === 1 ? '' : 's'} (${rows.map(({ lane }) => lane).join(', ')})`;
 
+export function lateFindings(findings: readonly OpenFinding[], limitDays: number): string {
+  const late = findings.filter(({ stale }) => stale);
+  if (!late.length) return '';
+  const named = late
+    .map(({ number, days }) => `#${number}, ${days < 0 ? 'of no known age' : `${days} days`}`)
+    .join('; ');
+  return `${late.length} finding${late.length === 1 ? '' : 's'} of the property search (${named}) stayed open for more than ${limitDays} days: a finding past its limit fails the night. Fix it before new work: add its counterexample as an examples entry and close its issue (docs/testing.md).`;
+}
+
 export function verdictOf(
   rows: readonly Row[],
   previous: NightVerdict | null,
+  late = '',
 ): Pick<NightVerdict, 'result' | 'reason' | 'notCounted'> {
   const failed = rows.filter(({ result }) => result === 'fail');
   const open = rows.filter(({ result }) => result === 'not-counted');
@@ -203,9 +227,10 @@ export function verdictOf(
   if (failed.length)
     return {
       result: 'fail',
-      reason: `${count(failed, 'lane')} failed. Fix it before new work (docs/ci.md).`,
+      reason: `${count(failed, 'lane')} failed. Fix it before new work (docs/ci.md).${late && ` ${late}`}`,
       notCounted,
     };
+  if (late) return { result: 'fail', reason: late, notCounted };
   if (notCounted && previous?.notCounted)
     return {
       result: 'fail',
@@ -219,21 +244,27 @@ export function verdictOf(
       notCounted,
     };
   const unrun = rows.filter(({ result }) => result === 'not-run');
+  const found = rows.reduce((sum, row) => sum + (row.result === 'found' ? (row.found ?? 0) : 0), 0);
+  const passed = unrun.length
+    ? `Every lane that ran passed; ${count(unrun, 'lane')} did not run.`
+    : 'Every lane passed.';
   return {
     result: 'pass',
-    reason: unrun.length
-      ? `Every lane that ran passed; ${count(unrun, 'lane')} did not run.`
-      : 'Every lane passed.',
+    reason: found
+      ? `${passed} The property search found ${found}: a finding has its issue and fails no night until it stays open past its limit.`
+      : passed,
     notCounted,
   };
 }
 
-const WORD: Record<Row['result'], string> = {
+const WORD: Record<Exclude<Row['result'], 'found'>, string> = {
   pass: 'pass',
   fail: '**FAIL**',
   'not-counted': 'not counted',
   'not-run': 'not run',
 };
+const wordOf = (row: Pick<Row, 'result' | 'found'>) =>
+  row.result === 'found' ? `found ${row.found ?? 0}` : WORD[row.result];
 const HEADING: Record<NightVerdict['result'], string> = {
   pass: 'pass',
   fail: 'FAIL',
@@ -245,19 +276,59 @@ const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, '
 export function tableOf(rows: readonly Row[]): string {
   const lines = rows.map(
     (row) =>
-      `| ${row.url ? `[${cell(row.lane)}](${row.url})` : cell(row.lane)} | ${WORD[row.result]} | ${cell(row.cause)} | ${row.issue} |\n`,
+      `| ${row.url ? `[${cell(row.lane)}](${row.url})` : cell(row.lane)} | ${wordOf(row)} | ${cell(row.cause)} | ${row.issue} |\n`,
   );
   return `| Lane | Result | Cause | Issue |\n| --- | --- | --- | --- |\n${lines.join('')}`;
+}
+
+function findingsOf(findings: readonly OpenFinding[] | null | undefined): string {
+  if (findings === null)
+    return 'The open findings of the property search could not be listed: none was judged for its age tonight.\n\n';
+  if (!findings?.length) return '';
+  const lines = findings.map(
+    ({ number, title, url, days, stale }) =>
+      `- [#${number}](${url}) ${cell(title)}: ${days < 0 ? 'of no known age' : `open ${days} day${days === 1 ? '' : 's'}`}${stale ? ', **past its limit**' : ''}\n`,
+  );
+  return `Open findings of the property search:\n\n${lines.join('')}\n`;
 }
 
 export function summaryOf(night: NightVerdict, previous: NightVerdict | null): string {
   const before = previous
     ? `The night before on main (run ${previous.run}): ${WORD[previous.result].replace(/\*/g, '')}${previous.notCounted && previous.result !== 'not-counted' ? ', with lanes not counted' : ''}.`
     : 'No night before this one on main left a result.';
-  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows)}\n${before}\n`;
+  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows)}\n${findingsOf(night.findings)}${before}\n`;
 }
 
 export function annotationOf(night: NightVerdict): string {
   const level = { pass: 'notice', fail: 'error', 'not-counted': 'warning' }[night.result];
   return `::${level}::The night on ${night.branch}: ${HEADING[night.result]}. ${night.reason}`;
+}
+
+export interface Recorded {
+  readonly key: string;
+  readonly number: number;
+  readonly url: string;
+}
+
+export function propertiesLane(
+  lane: string,
+  recorded: readonly Recorded[],
+  failures: readonly string[],
+): Lane {
+  const found = recorded.length;
+  const links = recorded.map(({ number, url }) => `[#${number}](${url})`).join(', ');
+  const first = failures[0];
+  if (first !== undefined) {
+    const more = failures.length > 1 ? `, and ${failures.length - 1} more: see its job` : '';
+    const beside = found ? `; beside ${found} found (${links})` : '';
+    return { lane, result: 'fail', cause: `${first}${more}${beside}` };
+  }
+  if (!found) return { lane, result: 'pass', cause: '' };
+  return {
+    lane,
+    result: 'found',
+    cause: `a random input broke ${found === 1 ? 'a property' : `${found} properties`}: ${recorded.map(({ key }) => key).join('; ')}`,
+    found,
+    issue: links,
+  };
 }

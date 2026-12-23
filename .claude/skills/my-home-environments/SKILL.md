@@ -275,12 +275,15 @@ With `S=.claude/skills/my-home-environments/scripts`:
   check printed. An absolute budget of `scripts/nightly-budgets.json` holds a time to its milliseconds. A relative
   one divides a time bound to the GPU by the reference scene of the same log (each perf shard times its own), and compares it with the median of
   the green nights in DIR, recording only until there are enough of them. `--record` writes the night's values.
-- `night.sh <staging|lane|after|summary>`: the nightly's three results. `staging` compares what staging runs with
+- `night.sh <staging|lane|after|properties|summary>`: the nightly's three results. `staging` compares what staging runs with
   `main`'s head. `lane` turns one `staging-checks.sh` run (its `<check>.result.json` and log) into pass, fail or
   not counted: exit 6, the edge's own 520 to 527 and 530, or a page whose document never answered are not
-  counted, each with its cause; anything the app produces fails. `summary` is the job `night`: one table of
-  lane, result, cause and issue from every job of the run, failing on any failed lane and on lanes not counted
-  two nights in a row, and kept as the artifact `night` (`gh run download <run> --name night`). Read a night
+  counted, each with its cause; anything the app produces fails. `properties` is the property search as a
+  finder: a fast-check counterexample opens or comments on the issue `[property] <package>: <test>` and the
+  lane reads `found N`; any other failure fails (`docs/testing.md` § A finding of the nightly). `summary` is the
+  job `night`: one table of
+  lane, result, cause and issue from every job of the run, failing on any failed lane, on lanes not counted
+  two nights in a row and on a `[property]` issue open past `limitDays` of `scripts/night-findings.json`, and kept as the artifact `night` (`gh run download <run> --name night`). Read a night
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the

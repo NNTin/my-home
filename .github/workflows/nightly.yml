@@ -29,8 +29,12 @@ jobs:
   properties:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
     env:
       PROPERTY_SEED: random
+      PROPERTY_REPORTS: ${{ github.workspace }}/property-reports
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ImageMagick for the structure check's test
@@ -41,19 +45,29 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: The vitest suites with a random seed and ten times the runs
+      - name: The vitest suites of every package, with a random seed and ten times the runs
+        id: suites
         run: |
-          set -o pipefail
-          pnpm -r --workspace-concurrency=1 test 2>&1 | tee properties.log
-      - name: The seed and path of each failed property
-        if: failure() && hashFiles('properties.log') != ''
-        run: |
-          {
-            echo '### Failed properties: replay with PROPERTY_SEED=<seed>, or fix the path as an examples entry (docs/testing.md)'
-            echo '```'
-            { grep -E 'Property failed|seed: -?[0-9]+, path:|Counterexample:' properties.log || true; } | sed 's/\x1b\[[0-9;]*m//g' | head -60
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          pnpm -r --no-bail --report-summary --workspace-concurrency=1 test
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: A counterexample opens or updates its issue, and anything else that failed fails
+        id: lane
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          SUITES_EXIT: ${{ steps.suites.outputs.exit }}
+        run: >-
+          .claude/skills/my-home-environments/scripts/night.sh properties --exit "$SUITES_EXIT"
+          --summary pnpm-exec-summary.json --reports "$PROPERTY_REPORTS" --homes data/homes --out night-lane.json
+      - name: Keep this lane's result for the night's summary
+        if: always() && hashFiles('night-lane.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-lane-properties
+          path: night-lane.json
+          retention-days: 1
+          overwrite: true
 
   mutation:
     name: mutation (${{ matrix.target }})
