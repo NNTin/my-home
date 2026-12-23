@@ -74,7 +74,84 @@ async function share(api, homeId, at) {
 const roster = (entityId, shown) =>
   `document.querySelector('[data-testid=live-roster] li[data-entity="${entityId}"]${shown ? '[data-shown="true"]' : ''}')`;
 
-export async function liveBudgets(page, { base, homeId, model, counted }) {
+async function pageState(page) {
+  const { app, perf } = await page.evaluate(() => {
+    const p = window.__myHomePerf?.() ?? {};
+    return {
+      app: Object.fromEntries(
+        ['view', 'live', 'actors'].map((name) => [
+          name,
+          document.documentElement.getAttribute(`data-app-${name}`),
+        ]),
+      ),
+      perf: {
+        frames: p.frames,
+        held: p.heldFrames,
+        compiles: p.compileRuns,
+        recent: p.recentFrames,
+      },
+    };
+  });
+  return JSON.stringify({ ...app, ...perf });
+}
+
+async function diagnose(page, { base, homeId, at, shared, clock }) {
+  const say = (line) => console.log(`      (${clock}: ${line})`);
+  const move = async (x) => {
+    const from = await shared.move(x);
+    const seen = await until(
+      page,
+      'the marker heading to where it was moved',
+      `${roster(shared.entityId)}?.dataset.to?.startsWith('${x.toFixed(2)} ') === true`,
+      undefined,
+      { timeout: TIMEOUT.REACTS, polling: 'raf' },
+    ).then(
+      () => performance.now() - from,
+      () => null,
+    );
+    return { from, x, seen };
+  };
+  const still = async () => {
+    const asked = performance.now();
+    const how = await settled(page, { tier: 'fast', timeout: TIMEOUT.ANSWER }).then(
+      () => 'settled',
+      () => 'NOT settled',
+    );
+    say(`${how} after ${Math.round(performance.now() - asked)} ms ${await pageState(page)}`);
+  };
+  const round = async (name, { read, before } = {}) => {
+    const seen = [];
+    say(`${name} begins ${await pageState(page)}`);
+    for (let index = 1; index <= MOVES; index++) {
+      await before?.();
+      const moved = await move(at.x + (index % 2 ? 0.5 : -0.5));
+      seen.push(moved.seen);
+      const said = read
+        ? sampleLine((await read([moved]))[0])
+        : `roster seen after ${Math.round(moved.seen ?? -1)} ms`;
+      say(`${name}, move ${index}: ${said}`);
+    }
+    say(`${name} ended ${await pageState(page)}`);
+    return seen;
+  };
+  const plain = await round('plain back to back');
+  shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
+  await still();
+  const stop = new AbortController();
+  const reader = await openStream(base, homeId, stop);
+  const read = await traceMoves(page, shared.entityId, reader);
+  shared.keepAliveEvery(KEEP_ALIVE_MS);
+  await round('traced back to back', { read });
+  shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
+  await round('traced settled', { read, before: still });
+  await round('plain settled', { before: still });
+  await read.stop();
+  stop.abort();
+  await reader.reading;
+  return plain;
+}
+
+export async function liveBudgets(page, { base, homeId, model, counted, openReal }) {
   const api = apiOf(base);
   const at = centreOf(model);
   const marker = async (what) => {
@@ -105,46 +182,17 @@ export async function liveBudgets(page, { base, homeId, model, counted }) {
     after.links - before.links,
   );
   for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
-  const stop = new AbortController();
-  const reader = await openStream(base, homeId, stop);
-  const read = await traceMoves(page, again.shared.entityId, reader);
-  const round = async (name, before = async () => {}) => {
-    const moves = [];
-    for (let move = 1; move <= MOVES; move++) {
-      const x = at.x + (move % 2 ? 0.5 : -0.5);
-      const asked = performance.now();
-      await before();
-      const waited = Math.round(performance.now() - asked);
-      const from = await again.shared.move(x);
-      const seen = await until(
-        page,
-        'the marker heading to where it was moved',
-        `${roster(again.shared.entityId)}?.dataset.to?.startsWith('${x.toFixed(2)} ') === true`,
-        undefined,
-        { timeout: TIMEOUT.REACTS, polling: 'raf' },
-      ).then(
-        () => performance.now() - from,
-        () => null,
-      );
-      moves.push({ name: `${name}, move ${move}, settled in ${waited} ms`, from, x, seen });
-    }
-    again.shared.keepAliveEvery(QUIET_KEEP_ALIVE_MS);
-    await still();
-    for (const [index, sample] of (await read(moves)).entries())
-      console.log(`      (${moves[index].name}: ${sampleLine(sample)})`);
-    return moves.map(({ seen }) => seen);
-  };
-  const still = () => settled(page, { tier: 'fast' });
-  const reached = await round('back to back');
-  for (const nth of [2, 3]) {
-    again.shared.keepAliveEvery(KEEP_ALIVE_MS);
-    await round(`back to back ${nth}`);
-  }
-  for (const nth of [1, 2, 3]) await round(`settled ${nth}`, still);
-  await read.stop();
-  stop.abort();
-  await reader.reading;
+  const reached = await diagnose(page, { base, homeId, at, shared: again.shared, clock: 'frozen' });
   await again.shared.stop();
   timed('on a desktop: from sharing to a drawn marker', [first.ms, again.ms]);
   timed('on a desktop: from a written pose to the roster', reached);
+  const real = await openReal();
+  await settled(real.page, { tier: 'fast' });
+  const shared = await share(api, homeId, at);
+  await until(real.page, 'a marker drawn', `${roster(shared.entityId, true)} !== null`, undefined, {
+    timeout: TIMEOUT.REACTS,
+  });
+  await diagnose(real.page, { base, homeId, at, shared, clock: 'real frames' });
+  await shared.stop();
+  await real.context.close();
 }
