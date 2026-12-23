@@ -109,7 +109,7 @@ export const ledge = defineType({
   family: 'bath',
   name: 'Tiled ledge',
   description:
-    'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes.',
+    'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top.',
   icon: '🧱',
   category: 'Bath room',
   placement: 'floor',
@@ -119,7 +119,13 @@ export const ledge = defineType({
     topColor: color('Top colour', '#8f8b86'),
     width: length('Length', 2.0, 0.3, 4.0),
     depth: length('Depth', 0.2, 0.08, 0.6),
-    height: length('Height', 1.05, 0.2, 2.3),
+    height: length('Height', 1.05, 0.2, 2.6),
+    ends: choice('Ends in the tile of the top (seen from the front)', {
+      none: 'None',
+      left: 'The left end',
+      right: 'The right end',
+      both: 'Both ends',
+    }),
     top: fixedLength('Top thickness', 0.012),
   },
   snapping: { wall: 'back' },

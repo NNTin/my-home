@@ -274,7 +274,7 @@
       "name": "Bath room · bathtub",
       "levelId": "souterrain",
       "position": {
-        "x": 7.42,
+        "x": 7.49,
         "z": -9.57
       },
       "rotationY": 0,
@@ -879,7 +879,8 @@
       "rotationY": 0,
       "params": {
         "depth": 0.2,
-        "height": 1.05,
+        "height": 1.1,
+        "topColor": "#91877a",
         "width": 2.15
       }
     },
@@ -889,14 +890,33 @@
       "name": "Bath room · west ledge",
       "levelId": "souterrain",
       "position": {
-        "x": 6.645,
-        "z": -9.32
+        "x": 6.68,
+        "z": -9.2775
       },
       "rotationY": 1.5707963267948966,
       "params": {
-        "depth": 0.15,
-        "height": 1.05,
-        "width": 1.9
+        "depth": 0.22,
+        "height": 1.1,
+        "topColor": "#91877a",
+        "width": 1.985
+      }
+    },
+    {
+      "id": "souterrain-ledge-3",
+      "typeId": "bath.ledge",
+      "name": "Bath room · west pre-wall",
+      "levelId": "souterrain",
+      "position": {
+        "x": 6.68,
+        "z": -7.835
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.22,
+        "ends": "right",
+        "height": 2.35,
+        "topColor": "#91877a",
+        "width": 0.9
       }
     },
     {
@@ -1382,11 +1402,11 @@
       "levelId": "souterrain",
       "position": {
         "x": 6.66,
-        "z": -8.805
+        "z": -8.73
       },
       "rotationY": 1.5707963267948966,
       "mounting": "wall",
-      "elevation": 1.27,
+      "elevation": 1.3,
       "params": {
         "band": 0.05,
         "carcassColor": "#f1f0ec",
@@ -1394,9 +1414,9 @@
         "doors": 2,
         "frontColor": "#f1f0ec",
         "frontStyle": "bottom-bar",
-        "height": 0.705,
-        "shelf": 0.165,
-        "width": 0.65
+        "height": 0.81,
+        "shelf": 0.18,
+        "width": 0.77
       }
     },
     {
@@ -1444,11 +1464,12 @@
       "name": "Bath room · washing machine and dryer",
       "levelId": "souterrain",
       "position": {
-        "x": 6.9,
+        "x": 7.05,
         "z": -7.745
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "depth": 0.52,
         "height": 1.7
       }
     }

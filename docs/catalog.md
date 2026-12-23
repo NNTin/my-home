@@ -299,7 +299,7 @@ in its colour (D81).
 | `bath.shower`               | floor                | 90 × 90 cm, glass 200 high on the front and one side, a rail       | corner (the second wall left or right) |
 | `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                        |
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                       |
-| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             |                                        |
+| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top            |
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                        |
 | `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)              |
 | `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                         |
