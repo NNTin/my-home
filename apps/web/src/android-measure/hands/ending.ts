@@ -8,22 +8,30 @@ export interface Ending {
 
 export function sessionEnding(
   session: Pick<XRSession, 'end'>,
-  button: HTMLElement,
+  button: HTMLElement | undefined,
   parent: Scope,
   initial = 'the browser',
 ): Ending {
   let endedBy = initial;
   const own = parent.child();
-  const stop = async (why: string) => {
-    if (own.ended) return;
-    endedBy = why;
-    own.end();
+  const end = async () => {
     try {
       await session.end();
     } catch {
       return;
     }
   };
-  own.listen(button, 'click', () => void stop('the End button'));
+  const stop = async (why: string) => {
+    if (own.ended) return;
+    endedBy = why;
+    own.end();
+    await end();
+  };
+  const left = parent.onEnd(() => {
+    endedBy = 'the page';
+    void end();
+  });
+  own.onEnd(left);
+  if (button) own.listen(button, 'click', () => void stop('the End button'));
   return { endedBy: () => endedBy, stop, detach: () => own.end() };
 }

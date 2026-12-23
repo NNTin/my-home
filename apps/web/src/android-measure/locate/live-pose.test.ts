@@ -6,6 +6,7 @@ import {
   LivePoseSource,
   LOST_AFTER_MS,
   readingOfTracked,
+  trackedFigure,
   type Tracked,
 } from './live-pose';
 import { liveMarkdown, type LiveRow } from './live-replay';
@@ -50,6 +51,26 @@ describe('the Android tracking as a live pose', () => {
       roll: -0.25,
     });
     expect(deviceOf(view(-1.2, -3, 3, 1), 0)).toEqual({ height: 1, pitch: -1.2, roll: 3 });
+  });
+
+  it('puts the walk figure where the phone is tracked, with its tilt within what a figure looks', () => {
+    const start = { x: 1, y: -2.6, z: 2, yaw: 0.5, pitch: 0.1, levelId: 'souterrain' };
+    expect(trackedFigure(start, at(4), { pitch: -0.4 })).toEqual({
+      ...start,
+      x: 4,
+      z: -3,
+      yaw: 0.5,
+      pitch: -0.4,
+    });
+    expect(trackedFigure(start, at(4, 'tracking', 2), { pitch: 1.5 })).toMatchObject({
+      yaw: 2,
+      pitch: 1.45,
+    });
+    expect(trackedFigure(start, at(4, 'position', null), { pitch: -1.5 }).pitch).toBe(-1.45);
+    expect(trackedFigure(start, at(4, 'position', null), null)).toMatchObject({
+      yaw: 0.5,
+      pitch: 0.1,
+    });
   });
 
   it('keeps the height within the contract and refuses a view it cannot read', () => {

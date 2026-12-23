@@ -1,4 +1,6 @@
 import { cameraReader, readbackSize } from '../hands/readback';
+import type { PhotoTap } from '../../walk/arPhoto';
+import { cameraPhotos } from './xr-photo-camera';
 import type { LocateResult } from '../locate-report';
 import type { Candidate } from './match';
 import { DEPTH_BETWEEN_HZ, type Recorder } from './recorder';
@@ -30,8 +32,18 @@ export function cameraRecording(
   recorder: Recorder | null,
   session: XRSession,
   gl: WebGL2RenderingContext,
+  photos?: PhotoTap,
 ) {
-  if (!recorder) return null;
+  if (!recorder && !photos) return null;
+  const record = recorder && frameRecording(recorder, session, gl);
+  const read = cameraPhotos(session, gl);
+  return (view: XRView, seen: XRFrame, within: XRReferenceSpace) => {
+    record?.(view, seen, within);
+    photos?.frame(() => read(view));
+  };
+}
+
+function frameRecording(recorder: Recorder, session: XRSession, gl: WebGL2RenderingContext) {
   const binding = new XRWebGLBinding(session, gl);
   let reader: ((image: WebGLTexture) => ImageData) | null = null;
   let frame: XRFrame | null = null;

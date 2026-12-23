@@ -1693,10 +1693,10 @@
       "count": 36
     },
     "size/max-component-lines": {
-      "count": 412
+      "count": 388
     },
     "size/max-lines": {
-      "count": 291
+      "count": 204
     },
     "size/max-state": {
       "count": 8
@@ -1750,7 +1750,7 @@
       "count": 1
     },
     "size/max-state": {
-      "count": 4
+      "count": 2
     }
   },
   "apps/web/src/walk/world.test.ts": {

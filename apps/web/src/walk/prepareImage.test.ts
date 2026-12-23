@@ -135,6 +135,13 @@ describe('prepareImage', () => {
     );
   });
 
+  it('takes the field of view an AR session measured over any guess', async () => {
+    const frame = new Blob(['frame'], { type: 'image/jpeg' });
+    expect((await prepareImage(frame, { width: 1440, height: 1920, fovH: 0.93 })).fovH).toBe(0.93);
+    const still = new Blob([cameraJpeg({ width: 3000, height: 4000, focal: 23 })]);
+    expect((await prepareImage(still, { fovH: 0.93 })).fovH).toBe(0.93);
+  });
+
   it("remembers the phone's focal length from its last EXIF photo for later frames", async () => {
     expect(rememberedFocalLength()).toBe(26);
     await prepareImage(new Blob([cameraJpeg({ width: 3000, height: 4000, focal: 23 })]), {

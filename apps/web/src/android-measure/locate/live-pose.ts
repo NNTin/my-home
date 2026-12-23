@@ -4,6 +4,7 @@ import {
   type LivePose,
   type LiveQuality,
 } from '@my-home/shared/live';
+import { MAX_PITCH } from '../../walk/figure';
 import type { TrackedPose } from './trajectory-types';
 
 export const LOST_AFTER_MS = 2_000;
@@ -56,6 +57,20 @@ export function deviceOf(matrix: ArrayLike<number>, floorY: number): LiveDevice 
     height: rounded(within(y - floorY, 0, LIVE_DEVICE_MAX_HEIGHT), CM),
     pitch: rounded(Math.asin(within(-backY, -1, 1)), MILLIRAD),
     roll: rounded(Math.atan2(rightY, upY), MILLIRAD),
+  };
+}
+
+export function trackedFigure<F extends { x: number; z: number; yaw: number; pitch: number }>(
+  start: F,
+  at: Pick<TrackedPose, 'x' | 'z' | 'yaw'>,
+  device: Pick<LiveDevice, 'pitch'> | null,
+): F {
+  return {
+    ...start,
+    x: at.x,
+    z: at.z,
+    yaw: at.yaw ?? start.yaw,
+    pitch: device ? within(device.pitch, -MAX_PITCH, MAX_PITCH) : start.pitch,
   };
 }
 

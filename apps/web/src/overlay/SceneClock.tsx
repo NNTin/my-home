@@ -8,6 +8,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { useClockOutlet } from '../hud/clockOutlet';
 import { SkIconButton } from '../hud/SkIconButton';
 import { useHost } from '../hud/useElement';
 import { clockMinute, clockText, wrapMinute } from '../lighting/sceneTime';
@@ -84,7 +86,13 @@ export interface SceneClockProps {
   onScrub(active: boolean): void;
 }
 
-export function SceneClock({
+export function SceneClock(props: SceneClockProps) {
+  const outlet = useClockOutlet();
+  const clock = <Clock {...props} />;
+  return outlet ? createPortal(clock, outlet) : clock;
+}
+
+function Clock({
   minute,
   simulated,
   open,

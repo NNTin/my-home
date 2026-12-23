@@ -23,7 +23,7 @@ import { checkSearch, judgeCheck } from './pipeline';
 import { firstFix, recoveryFor, type FirstFix } from './recovery';
 import { startRecorder, type Recorder } from './recorder';
 import { rounded } from './recording';
-import type { LocateOptions, LocateRun } from './locate-run';
+import { overlayRoot, type LocateOptions, type LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
 import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
@@ -112,7 +112,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local-floor', 'depth-sensing'],
       optionalFeatures: ['hit-test', 'dom-overlay', 'plane-detection', 'camera-access'],
-      domOverlay: { root: overlay },
+      domOverlay: { root: overlayRoot(options) },
       depthSensing: {
         usagePreference: ['cpu-optimized'],
         dataFormatPreference: ['luminance-alpha', 'float32', 'unsigned-short'],
@@ -146,7 +146,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
-  const walking = startTrajectory(map, result, session, recorder, row, start, quiet);
+  const walking = startTrajectory(map, result, session, recorder, row, start, options);
   const walkingFloor = walking ? new WalkFloor() : null;
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
@@ -271,7 +271,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       quiet,
     });
     scene = shown;
-    const recordCamera = cameraRecording(recorder, session, gl);
+    const recordCamera = cameraRecording(recorder, session, gl, options.photos);
     result.granted = [...(session.enabledFeatures ?? [])];
     result.planeDetection = result.granted.includes('plane-detection');
     try {
@@ -706,7 +706,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   result.seconds = (performance.now() - started) / 1000;
   result.endedBy = failedBy ?? ending.endedBy();
   const evidence = walkEvidence(walking, home, placements, figure.levelId);
-  if (!recorder) return { outcome: result, ...evidence, last: walking?.lastAt(figure) };
+  if (!recorder) return { outcome: result, ...evidence, last: walking?.lastAt() };
   const recorded = await finishLocateRecording(recorder, result, {
     startedAt,
     commit: options.commit ?? null,

@@ -164,10 +164,47 @@ not available right now".
 - **Manual**, the default: the touch pad, the keys and the drag to look, as above.
 - **Automatic**: the phone's camera walks the figure. It starts the same AR session as Locate on the measurement
   page ([android.md](android.md#locate-the-measurement)) from the figure's place, without its measurements:
-  the screen shows the home as Locate draws it, with the cats and the doors, and one line of guidance (point at
-  the floor, walk on, the room). The phone's walking position, its cats and the doors it sees are shared as in
-  Locate with sharing on. **Manual** in the AR overlay ends it; Walk goes on in Manual from where the phone was
-  last placed.
+  the screen shows the home as Locate draws it, with the cats and the doors. The phone's walking position, its
+  cats and the doors it sees are shared as in Locate with sharing on.
+
+### The HUD in Automatic
+
+Automatic shows the HUD of Manual over the camera picture, without the touch pad:
+
+- **Top left:** Orbit, Walk options and the Moving switch, then where the figure is and one line of guidance
+  from the session (point at the floor, walk on, the room, whether the position is shared).
+- **Top right:** the minimap, with the scene clock below it.
+- **Bottom:** Overview and the camera button. There is no touch pad and no drag to look: the phone's tracking
+  gives the position, and a tap on the enlarged map places nothing.
+
+How it works:
+
+- **One element shows during AR.** WebXR's DOM overlay shows one element and its subtree over the camera and
+  hides the rest of the page. That element is the HUD's own root (`.walk-hud`, `root` in `LocateOptions`); the
+  session's guidance goes into `.walk-ar` inside it. The scene clock is the viewer's, so while walking it is
+  drawn into the HUD's `.walk-clock` (`hud/clockOutlet.ts`, a portal): it keeps its place below the minimap and
+  is inside that root too.
+- **The figure follows the phone.** Every frame with a tracked position, the session calls `onPose` with the
+  figure there: position and heading from the tracking, the tilt from the phone. `walk.track()` puts the figure
+  there and tells the HUD at most every 100 ms, by itself (`walk/figureFeed.ts`): it does not wait for a page
+  frame, which a browser may hold back during AR. The minimap, the place in the bar and the HUD's `data-x`, `data-z` follow. While the
+  position is not tracked the figure stays at the last tracked one. The compass and tilt sensors are held for as
+  long as Automatic runs.
+- **Manual in the switch ends the session,** and so does leaving for Orbit. Walk goes on in Manual from where
+  the phone was last tracked. A session the browser ends (the back gesture, 15 minutes, an error) does the
+  same, and after an error the bar says why it stopped.
+- **Overview ends the session first,** then switches to the overview: the 3D view is not visible during AR.
+- **The camera button takes the photo from the session's camera picture** (`camera-access`, `walk/arPhoto.ts`,
+  `android-measure/locate/xr-photo-camera.ts`): one tap, no viewfinder. Its pose is the tracked pose
+  at the tap, and its field of view is the one of the session's view, not a guess from the lens. While the
+  capture sheet is open the figure holds still, so the pose can be adjusted; it follows the phone again when
+  the sheet closes. A session without `camera-access` says "No photo: the AR session gives no camera picture" in the bar. So does a tap that gets no camera frame within 3 s, as while tracking is lost.
+  The photo's height is the figure's eye height, as for every photo, not the phone's.
+
+On a phone (ARCore, Chrome), check: the HUD stays where Manual has it, also in landscape and beside the camera
+cut-out; the minimap's dot and the place follow while walking; a photo is upright and its overlay fits; Manual,
+Orbit and Overview each end the camera picture; the sound-effect drawings of a pressed control may be missing
+during AR, the controls work without them.
 
 ## Minimap
 
@@ -265,7 +302,7 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 | Frame loop, keyboard, follow easing   | `apps/web/src/walk/useWalk.ts`                                        |
 | Sensor maths, camera modes            | `apps/web/src/walk/orientation.ts`, `useCompass.ts`, `calibration.ts` |
 | Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                         |
-| Controls                              | `apps/web/src/walk/WalkHud.tsx`, `Joystick.tsx`                       |
+| Controls                              | `apps/web/src/walk/WalkHud.tsx`, `WalkControls.tsx`, `Joystick.tsx`   |
 | Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                               |
 | Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                 |
 | Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                    |
