@@ -1,4 +1,4 @@
-import { pointInPolygon, resolveFinish, type HomeModel } from '@my-home/shared';
+import { pointInPolygon, resolveFinish, solidWalls, type HomeModel } from '@my-home/shared';
 import { buildHome, type HomeScene, type PieceOverrides } from '../builder/buildHome';
 import type { Part } from '../catalog/types';
 import { toOutline } from '../geom/plan';
@@ -13,7 +13,7 @@ const OUTSIDE_PROBE = 0.1;
 const STANDING = 0.05;
 const WALL_REACH = 0.15;
 
-type Walls = Pick<HomeModel, 'walls' | 'building'>;
+type Walls = Pick<HomeModel, 'walls' | 'building' | 'levels' | 'pillars'>;
 
 export function focusWallTops(
   model: Walls,
@@ -22,7 +22,7 @@ export function focusWallTops(
 ): Map<string, number> {
   const plan = toOutline(model.building.footprint);
   const tops = new Map<string, number>();
-  for (const wall of model.walls) {
+  for (const wall of solidWalls(model)) {
     if (wall.levelId !== levelId) continue;
     const [sx, sz, ex, ez] = [
       wall.start.x.value,
@@ -129,7 +129,7 @@ export function apartmentFocus(
   const base = scene.levels.find((l) => l.id === levelId)?.elevation ?? 0;
   const topOf = (wallId: string) => base + (tops.get(wallId) ?? Infinity);
   const box = levelBox(scene, levelId);
-  const walls = model.walls
+  const walls = solidWalls(model)
     .filter((w) => w.levelId === levelId)
     .map((w) => ({
       start: [w.start.x.value, w.start.z.value] as Vec2,

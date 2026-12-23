@@ -3,7 +3,6 @@ import { TypeId } from '../catalog/ids';
 import { OpeningType } from '../catalog/opening-type';
 import { ParamValues } from '../catalog/params';
 import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
-import { FinishId } from '../finishes/types';
 import { interiorLevelId } from '../model/finish-defaults';
 import {
   type Dimension,
@@ -21,6 +20,10 @@ import {
 } from '../model/home-model';
 import { pointInPolygon } from '../model/plan-maths';
 import { PlacementMounting, type Placement } from '../model/userdata';
+import { ViewerFinish } from './finish';
+import { modelPillars, ViewerPillar, viewerPillars } from './pillars';
+
+export * from './finish';
 
 export const VIEWER_CONTRACT = 1;
 
@@ -30,16 +33,6 @@ const Name = z.string().min(1).max(200);
 const Metres = z.number();
 const ViewerPoint = z.strictObject({ x: Metres, z: Metres });
 const Outline = z.array(ViewerPoint).min(3);
-
-export const ViewerFinish = z.strictObject({
-  finish: FinishId,
-  tint: z
-    .string()
-    .regex(/^#[0-9a-f]{6}$/)
-    .optional(),
-  rotation: z.union([z.literal(0), z.literal(90)]).optional(),
-});
-export type ViewerFinish = z.infer<typeof ViewerFinish>;
 
 export const ViewerHome = z.strictObject({
   id: HomeId,
@@ -107,6 +100,7 @@ export const ViewerHome = z.strictObject({
       height: Metres.positive(),
     }),
   ),
+  pillars: z.array(ViewerPillar),
   stairs: z.array(
     z.strictObject({
       id: Id,
@@ -244,6 +238,7 @@ export function viewerHome(model: HomeModel): ViewerHome {
         outline: c.outline.map(pointOf),
         height: c.height.value,
       })),
+    pillars: viewerPillars(model.pillars, level.id),
     stairs: stairs.map((s) => ({
       id: s.id,
       name: s.name,
@@ -397,6 +392,7 @@ export function viewerModel(home: ViewerHome): HomeModel {
       outline: c.outline.map(modelPoint),
       height: dimension(c.height),
     })),
+    pillars: modelPillars(home.pillars, level.id, TRANSPORTED),
     stairs: home.stairs.map((s) => ({
       id: s.id,
       name: s.name,

@@ -159,5 +159,6 @@ export function withoutFinishes(model: HomeModel): HomeModel {
     delete stair.risers;
     delete stair.railing;
   }
+  for (const pillar of bare.pillars ?? []) delete pillar.finish;
   return bare;
 }
