@@ -41,9 +41,12 @@ export type TextureEvent = FinishTextureEvent | CustomTextureEvent;
 export const textureFailed = (event: TextureEvent) =>
   !event.texture && !('custom' in event && event.unavailable);
 
+type Repeat = readonly [across: number, up: number];
+
 export class FinishTextures {
   private readonly requested = new Set<string>();
   private readonly loaded = new Map<string, Partial<Record<TextureMap, Texture>>>();
+  private readonly files = new Map<string, Promise<Texture>>();
   private readonly customs = new Map<string, Texture | undefined>();
   private readonly listeners = new Set<(event: TextureEvent) => void>();
   private inFlight = 0;
@@ -97,7 +100,7 @@ export class FinishTextures {
     this.requested.add(finishId);
     const finish = finishes.get(finishId);
     if (!finish?.tileSize) return;
-    const repeat = 1 / finish.tileSize;
+    const repeat: Repeat = [1 / finish.tileSize, 1 / (finish.tileHeight ?? finish.tileSize)];
     for (const file of deviceTextureFiles(finish, this.device)) {
       if (!this.offers(file.path)) continue;
       this.inFlight += 1;
@@ -105,16 +108,23 @@ export class FinishTextures {
     }
   }
 
-  private async arrive(finishId: string, file: TextureFile, repeat: number) {
+  private async arrive(finishId: string, file: TextureFile, [across, up]: Repeat) {
+    const shared = this.files.get(file.path);
+    const loading = shared ?? this.fetch(file);
+    if (!shared) this.files.set(file.path, loading);
     let texture: Texture;
     try {
-      texture = await this.fetch(file);
+      texture = await loading;
     } catch {
       return this.settle(0, 1, { finish: finishId, map: file.map });
     }
-    if (this.disposed) return texture.dispose();
+    if (this.disposed) return shared ? undefined : texture.dispose();
+    if (shared) {
+      texture = texture.clone();
+      texture.needsUpdate = true;
+    }
     texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.repeat.set(repeat, -repeat);
+    texture.repeat.set(across, -up);
     texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
     texture.anisotropy = 4;
     this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: texture });
@@ -185,6 +195,7 @@ export class FinishTextures {
       for (const texture of Object.values(maps)) texture.dispose();
     }
     this.loaded.clear();
+    this.files.clear();
     for (const texture of this.customs.values()) texture?.dispose();
     this.customs.clear();
   }

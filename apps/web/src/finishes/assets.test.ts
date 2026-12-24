@@ -31,7 +31,7 @@ const facts: FileFacts = new Map(
     return [path, { bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') }];
   }),
 );
-const listed = finishes.finishes.flatMap(textureFiles).map((f) => f.path);
+const listed = [...new Set(finishes.finishes.flatMap(textureFiles).map((f) => f.path))];
 const manifest = readFileSync(join(here, 'ASSETS.md'), 'utf8');
 const rows = new Map(
   [...manifest.matchAll(/^\| `([^`]+)`\s*\|[^|]*\| `([0-9a-f]{64})`\s*\|$/gm)].map((m) => [

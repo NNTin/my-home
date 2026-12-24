@@ -438,8 +438,9 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
 
 - **Finishes are appearance.** They may be refined from photos like windows and furniture. They never move,
   resize or re-angle anything: the geometry rules are unchanged.
-- **`walls` is per room, not per wall.** Every wall face takes the `walls` finish of the room it borders; a face
-  that borders no room is an outer face and takes the facade finish.
+- **`walls` is the room's wall finish.** Every wall face takes the `walls` finish of the room it borders, unless
+  the room names that face in `faces` ([below](#one-wall-face-with-its-own-finish)); a face that borders no room
+  is an outer face and takes the facade finish.
 - **Only rooms of the lowest level take finishes.** That is the level modelled inside (the souterrain of
   "Our home"). The rooms of every level above are neutral shells (`shell.neutral`), and `finishes` on one of
   them is an error.
@@ -451,10 +452,53 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
   `my-home-photo-modelling` skill, § Finishes from photos. A surface no photo shows keeps its default, either by
   leaving the field out or as the default finish with `source: "mock"` and a note that names the photo request.
 
+#### One wall face with its own finish
+
+A room may give single wall faces their own finish in `finishes.faces`: a tiled wall in a painted room, one
+coloured wall, tiles up to a height with paint above.
+
+```json
+"finishes": {
+  "walls": { "finish": "paint.plain", "source": "estimated-from-photo", "photos": ["<photo id>"] },
+  "faces": [
+    {
+      "wallId": "<wall id>",
+      "from": { "value": 1.76, "source": "estimated-from-photo" },
+      "finish": { "finish": "tile.light-60", "source": "estimated-from-photo", "photos": ["<photo id>"] },
+      "upTo": { "value": 1.2, "source": "estimated-from-photo" },
+      "above": { "finish": "plaster.fine", "source": "estimated-from-photo", "photos": ["<photo id>"] }
+    }
+  ]
+}
+```
+
+| Field        | Meaning                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `wallId`     | A wall of the room's level that has a face in the room. The room says which side: the one it borders                                  |
+| `from`, `to` | Optional: the stretch, in metres along the wall from its start, like an opening's `offset`. Without them, the whole face in this room |
+| `finish`     | The finish use of the stretch, a finish for walls                                                                                     |
+| `upTo`       | Optional: the finish is a **band** that stops at this height above the floor                                                          |
+| `above`      | Optional, only with `upTo`: the finish use above the band. Without it, the room's `walls`                                             |
+
+- A wall that runs past several rooms is cut at the room: a face of the Bath room on the outer wall never
+  reaches into the next room, whatever `from` and `to` say.
+- Two entries of a room on the same wall do not overlap. A band stops below the top of its wall.
+- The builder cuts the face at the stretch, top to bottom, and at the band's height, and gives the faces beside
+  a band a point where it ends, so that no edge ends in the middle of another. A window or a door across the
+  band's height is a notch in both parts; its reveal changes finish at that height.
+- The skirting, the wall's ends and the pillars keep following the room.
+- A piece in front of a wall (a tiled ledge, a pre-wall) covers the wall behind it and has its own colours: the
+  face says what the wall shows above and beside it.
+
 Which finishes exist, with their surfaces, tints and sources, is listed on the catalogue page (`/catalog`,
 section "Finishes") and in the definitions. A textured finish has files under
 [`apps/web/src/finishes/textures/`](../apps/web/src/finishes/textures/), all from CC0 libraries, each listed with
 its source, licence and SHA-256 in [`apps/web/src/finishes/ASSETS.md`](../apps/web/src/finishes/ASSETS.md).
+
+**A second format of the same tile** draws the files of another finish instead of having its own:
+`texture.sharedWith` names that finish, and `tileHeight` the metres one repeat covers up a wall when they differ
+from `tileSize` across it. `tile.light-20x50` is the 60 cm tile's four by four tiles on 2 m by 0.8 m. A shared
+file is fetched and held on the GPU once, so such a finish costs no download and no memory.
 
 **Adding a finish** is its own pull request: the definition and its entry in the group's `.about.ts`, then `pnpm finishes:fetch <finish id>` (downloads
 from the CC0 library, checks the provider's checksum, writes the WebP files and the manifest; needs ImageMagick
@@ -516,6 +560,8 @@ and the seed script, not in the editor:
 - names are unique across all uses, ignoring case
 - every finish use names a finish of the library that is for that kind of surface; a `tint` only on a tintable
   finish, a `rotation` only on a room's floor; `finishes` only on rooms of the lowest level
+- a wall face with its own finish names a wall with a face in that room, a stretch inside the wall that overlaps
+  no other of the room, and a band below the wall's top
 
 Errors carry a path into the document, for example
 `openings[2].width: Opening "x" spans 7.65 m to 9.15 m but wall "y" is only 8 m long`.
@@ -659,7 +705,9 @@ Every descriptor carries its **finish**, resolved from the model or its default 
   Only where two openings, or two solid parts, meet at nothing but a corner is the face split there, top to
   bottom: no outline then touches itself, and no hole its outline or another hole.
   The builder finds that room with a point 5 cm in front of the face. A face that borders no room takes the
-  facade finish when that point is outside the footprint, and the level's default wall finish otherwise. The
+  facade finish when that point is outside the footprint, and the level's default wall finish otherwise. A face
+  the room names in `finishes.faces` is cut at its stretch and at its band's height (§ One wall face with its
+  own finish). The
   reveal of an opening is in two halves, each with the finish of the long face it meets. The top is a cut face
   (`cut.dark`), drawn only while the level above or the roof is hidden. An end that looks into a room takes that
   room's finish; an end inside another wall and the underside are not drawn. The solid stretches of a wall
@@ -681,7 +729,8 @@ Every descriptor carries its **finish**, resolved from the model or its default 
 - Texture coordinates are in metres and are written when the draw items are merged: floors and the ground on
   the plan from the plan origin (so neighbours line up), a wall face along the wall from its start and up from
   its floor, a roof plane along the eave and up the slope at true length. The finish's `tileSize` then says how
-  many metres one repeat covers, so a tile of 60 cm measures 60 cm on every surface.
+  many metres one repeat covers, so a tile of 60 cm measures 60 cm on every surface; with a `tileHeight` the
+  repeat is that high, so a tile of 20 by 50 cm lies flat on a wall.
 - The viewer's **Plan colours** switch (off by default, remembered per device) draws the room floors in the
   pastel colours that tell rooms apart, instead of their finishes.
   The R3F

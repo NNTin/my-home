@@ -12,6 +12,7 @@ import {
 import { describeIssues, formatIssues, formatPath, type ValidationIssue } from './issues';
 import { catalog } from '../catalog';
 import { modelUses } from './uses';
+import { roomFinishUses } from './finish-defaults';
 import { ListHomesQuery } from './homes';
 
 const readJson = (path: string): unknown =>
@@ -1013,7 +1014,7 @@ describe('finishes', () => {
   it('accepts the real home: every finish cites photos, or is a default that names its photo request', () => {
     const home = HomeModel.parse(realHome());
     const uses = [
-      ...home.rooms.flatMap((r) => Object.values(r.finishes ?? {}).flatMap((u) => (u ? [u] : []))),
+      ...home.rooms.flatMap(roomFinishUses),
       ...Object.values(home.building.finishes ?? {}).flatMap((u) => (u ? [u] : [])),
       ...home.outdoorAreas.flatMap((a) => (a.finish ? [a.finish] : [])),
     ];
@@ -1033,11 +1034,8 @@ describe('finishes', () => {
       }
     }
     for (const room of home.rooms.filter((r) => r.levelId === 'souterrain')) {
-      expect(Object.keys(room.finishes ?? {}).sort(), room.id).toEqual([
-        'ceiling',
-        'floor',
-        'walls',
-      ]);
+      const kinds = Object.keys(room.finishes ?? {}).filter((key) => key !== 'faces');
+      expect(kinds.sort(), room.id).toEqual(['ceiling', 'floor', 'walls']);
     }
   });
 

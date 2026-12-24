@@ -28,8 +28,20 @@ describe("the viewer's inlined textures", () => {
     );
   });
 
+  it('offers a finish that draws the files of one of the three: the wall tile of the bath room', () => {
+    const tile = finishes.get('tile.light-20x50');
+    if (!tile) throw new Error('the library has no 20 x 50 tile');
+    expect(tile.texture?.sharedWith).toBe('tile.light-60');
+    expect(deviceTextureFiles(tile, 'phone').map((file) => offersTexture(file.path))).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it('offers no other finish: a wall and a piece of furniture keep their tint', () => {
-    const others = finishes.finishes.filter((f) => f.tileSize && !FLOORS.includes(f.id));
+    const others = finishes.finishes.filter(
+      (f) => f.tileSize && !FLOORS.includes(f.texture?.sharedWith ?? f.id),
+    );
     expect(others.length).toBeGreaterThan(3);
     for (const finish of others) {
       for (const file of deviceTextureFiles(finish, 'phone')) {

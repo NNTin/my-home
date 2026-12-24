@@ -119,6 +119,48 @@ describe('the texture loader', () => {
     expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 1 });
   });
 
+  it('repeats a finish with a tile height at its own size up the wall', async () => {
+    const { textures, arrive } = fake('phone');
+    textures.request('tile.light-20x50');
+    const color = await arrive('tile-light-60/color-512.webp');
+    expect(color.repeat.x).toBeCloseTo(1 / 2, 12);
+    expect(color.repeat.y).toBeCloseTo(-1 / 0.8, 12);
+  });
+
+  it('fetches a file two finishes share once: the second draws the same image at its own repeat', async () => {
+    const { textures, requests, arrive } = fake('phone');
+    textures.request('tile.light-60');
+    textures.request('tile.light-20x50');
+    expect(requests).toEqual([
+      '/assets/tile-light-60/color-512.webp',
+      '/assets/tile-light-60/normal-512.webp',
+    ]);
+    expect(textures.pending).toBe(4);
+    const color = await arrive('tile-light-60/color-512.webp');
+    await arrive('tile-light-60/normal-512.webp');
+    const [square, flat] = [textures.maps('tile.light-60'), textures.maps('tile.light-20x50')];
+    expect(square.color).toBe(color);
+    expect(flat.color).not.toBe(color);
+    expect(flat.color?.source).toBe(color.source);
+    expect(flat.color?.version).toBeGreaterThan(0);
+    expect(square.color?.repeat.toArray()).toEqual([1 / 2.4, -1 / 2.4]);
+    expect(flat.color?.repeat.toArray()).toEqual([1 / 2, -1 / 0.8]);
+    expect(flat.normal?.colorSpace).toBe(NoColorSpace);
+    expect(textures.counts()).toEqual({ loaded: 4, failed: 0, pending: 0 });
+  });
+
+  it('a shared file that fails is reported for both finishes', async () => {
+    const { textures, fail, events } = fake('phone');
+    textures.request('tile.light-20x50');
+    textures.request('tile.light-60');
+    await fail('tile-light-60/color-512.webp');
+    expect(events.map((e) => 'finish' in e && [e.finish, e.texture])).toEqual([
+      ['tile.light-20x50', undefined],
+      ['tile.light-60', undefined],
+    ]);
+    expect(textures.counts()).toEqual({ loaded: 0, failed: 2, pending: 2 });
+  });
+
   it('a file that fails is reported without a texture, and the others still arrive', async () => {
     const { textures, arrive, fail, events } = fake('phone');
     textures.request('grass.lawn');

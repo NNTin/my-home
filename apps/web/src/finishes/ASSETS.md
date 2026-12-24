@@ -59,6 +59,10 @@ Fine plaster. Source: [Poly Haven · white_plaster_02](https://polyhaven.com/a/w
 | `plaster-fine/normal-512.webp`  | 16.4 kB  | `b60d3b2b3083a7748f3f708e44a4bb74463003d59e14daaf06a391c92e9ce7f0` |
 | `plaster-fine/normal-1024.webp` | 144.9 kB | `d228c16c6ab07fec7bc10e08fe025ce0fe28ef0e2afa3d83b8e9cc64ffea7795` |
 
+## tile.light-20x50
+
+Light wall tile, 20 x 50 cm. Draws the files of `tile.light-60` ([ambientCG · Tiles107](https://ambientcg.com/a/Tiles107), licence CC0-1.0), and no file of its own. One repeat covers 2 m across and 0.8 m up.
+
 ## brick.red
 
 Red brick. Source: [ambientCG · Bricks059](https://ambientcg.com/a/Bricks059), licence CC0-1.0, fetched 2026-12-24. One repeat covers 1.05 m.

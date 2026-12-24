@@ -6,8 +6,17 @@ export type FileFacts = ReadonlyMap<string, { bytes: number; sha256: string }>;
 const kb = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 
+const distinct = <T extends { path: string }>(files: readonly T[]) => [
+  ...new Map(files.map((f) => [f.path, f])).values(),
+];
+
+export const repeatText = (finish: Pick<Finish, 'tileSize' | 'tileHeight'>) =>
+  finish.tileHeight === undefined
+    ? `${finish.tileSize} m`
+    : `${finish.tileSize} m across and ${finish.tileHeight} m up`;
+
 export function deviceTotals(finishes: readonly Finish[], device: DeviceClass, files: FileFacts) {
-  const fetched = finishes.flatMap((f) => deviceTextureFiles(f, device));
+  const fetched = distinct(finishes.flatMap((f) => deviceTextureFiles(f, device)));
   return {
     files: fetched.length,
     download: fetched.reduce((sum, f) => sum + (files.get(f.path)?.bytes ?? 0), 0),
@@ -17,7 +26,7 @@ export function deviceTotals(finishes: readonly Finish[], device: DeviceClass, f
 
 export function assetManifest(finishes: readonly ListedFinish[], files: FileFacts): string {
   const textured = finishes.filter((f) => f.texture);
-  const all = textured.flatMap(textureFiles);
+  const all = distinct(textured.flatMap(textureFiles));
   const lines = [
     '# Finish textures',
     '',
@@ -42,11 +51,22 @@ export function assetManifest(finishes: readonly ListedFinish[], files: FileFact
   ];
   for (const finish of textured) {
     const source = finish.source!;
+    const owner = finish.texture?.sharedWith;
+    if (owner !== undefined) {
+      lines.push(
+        `## ${finish.id}`,
+        '',
+        `${finish.name}. Draws the files of \`${owner}\` ([${source.provider} · ${source.assetId}](${source.url}), licence ${source.licence}), and no file of its own.` +
+          ` One repeat covers ${repeatText(finish)}.`,
+        '',
+      );
+      continue;
+    }
     lines.push(
       `## ${finish.id}`,
       '',
       `${finish.name}. Source: [${source.provider} · ${source.assetId}](${source.url}), licence ${source.licence}, fetched ${source.fetched}.` +
-        ` One repeat covers ${finish.tileSize} m${source.crop === undefined ? '' : `, cut from ${source.crop * 100} % of the source's width`}.`,
+        ` One repeat covers ${repeatText(finish)}${source.crop === undefined ? '' : `, cut from ${source.crop * 100} % of the source's width`}.`,
       '',
       '| File | Size | SHA-256 |',
       '| --- | --- | --- |',

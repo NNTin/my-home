@@ -662,17 +662,14 @@
     }
   },
   "apps/web/src/builder/buildHome.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "escapes/no-non-null": {
-      "count": 14
+      "count": 11
     },
     "size/complexity": {
       "count": 13
     },
     "size/max-lines": {
-      "count": 539
+      "count": 527
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -729,9 +726,6 @@
   "apps/web/src/builder/wallFaces.ts": {
     "escapes/no-non-null": {
       "count": 28
-    },
-    "size/complexity": {
-      "count": 2
     }
   },
   "apps/web/src/builder/windowSides.test.ts": {
@@ -1851,7 +1845,7 @@
       "count": 154
     },
     "size/max-lines": {
-      "count": 381
+      "count": 379
     }
   },
   "packages/shared/src/model/home-model.ts": {
@@ -1859,7 +1853,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 457
+      "count": 454
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {

@@ -209,6 +209,13 @@
                   },
                   "ceiling": {
                     "$ref": "#/$defs/FinishUse"
+                  },
+                  "faces": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/WallFaceFinish"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -811,6 +818,32 @@
       },
       "required": ["id", "name", "roomId", "viaId"],
       "additionalProperties": false
+    },
+    "WallFaceFinish": {
+      "type": "object",
+      "properties": {
+        "wallId": {
+          "$ref": "#/$defs/Id"
+        },
+        "from": {
+          "$ref": "#/$defs/NonNegativeDimension"
+        },
+        "to": {
+          "$ref": "#/$defs/PositiveDimension"
+        },
+        "finish": {
+          "$ref": "#/$defs/FinishUse"
+        },
+        "upTo": {
+          "$ref": "#/$defs/PositiveDimension"
+        },
+        "above": {
+          "$ref": "#/$defs/FinishUse"
+        }
+      },
+      "required": ["wallId", "finish"],
+      "additionalProperties": false,
+      "description": "The finish of one wall face of a room, or of a stretch of it: \"from\" and \"to\" are metres along the wall from its start, like an opening's offset. With \"upTo\" the finish is a band that stops at that height above the floor; \"above\" is the finish over it (the room's \"walls\" when omitted)."
     },
     "Outbuilding": {
       "type": "object",
