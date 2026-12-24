@@ -1,21 +1,23 @@
 import { defineType } from '../types';
-import { color, fixedLength, length } from './specs';
+import { choice, color, fixedLength, length } from './specs';
 
 export const fridgeFreezer = defineType({
   id: 'appliance.fridge-freezer',
   kind: 'furniture',
   family: 'appliance',
   name: 'Fridge-freezer',
-  description: 'Freestanding, the freezer at the bottom; the doors are its front.',
+  description:
+    'Freestanding; the doors are its front. The freezer is under the fridge or, side by side, beside it behind the narrower door.',
   icon: '🧊',
   category: 'Kitchen',
   placement: 'floor',
   mounting: 'floor',
   params: {
     color: color('Colour', '#b9bdc1'),
-    width: length('Width', 0.6, 0.5, 0.75),
+    width: length('Width', 0.6, 0.5, 0.95),
     height: length('Height', 1.85, 1.2, 2.05),
     depth: length('Depth', 0.65, 0.55, 0.75),
+    doors: choice('Doors', { 'over-under': 'Fridge over freezer', 'side-by-side': 'Side by side' }),
     freezer: fixedLength('Freezer door height', 0.7),
     handleColor: color('Handle colour', '#8e9296', 'design'),
   },

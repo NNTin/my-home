@@ -747,11 +747,28 @@
       "name": "Kitchen · fridge-freezer",
       "levelId": "souterrain",
       "position": {
-        "x": 12.615,
-        "z": -8.5
+        "x": 12.57,
+        "z": -9.34
       },
       "rotationY": -1.5707963267948966,
       "params": {}
+    },
+    {
+      "id": "souterrain-fridge-freezer-2",
+      "typeId": "appliance.fridge-freezer",
+      "name": "Kitchen · side-by-side fridge",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.365,
+        "z": -8.47
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "color": "#716e68",
+        "doors": "side-by-side",
+        "height": 1.79,
+        "width": 0.93
+      }
     },
     {
       "id": "souterrain-grass-1",

@@ -1,14 +1,17 @@
 import { act, renderHook } from '@testing-library/react';
-import { typeId } from '@my-home/shared';
+import { HomeModel, HomeSeed, LevelId, typeId } from '@my-home/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import realHomeJson from '../../../../data/homes/home.json';
+import realSeedJson from '../../../../data/homes/home.seed.json';
 import { isEditMode, setEditMode } from '../editMode/editMode';
 import { furniture } from '../catalog/furniture';
-import { createContext } from '../editor/operations';
+import { createContext, moveItem } from '../editor/operations';
 import type { EditorItem } from '../editor/item';
 import { setPerfShown } from '../quality/perfSwitch';
-import { editorItem, mockHome } from '../test/fixtures';
+import { editorItem, mockHome, seedItem } from '../test/fixtures';
 import { createDragProfile, noDragProfile, type DragProfile } from './dragProfile';
 import {
+  DRAG_REACH,
   dragItemOf,
   useDragMotion,
   useDragProbe,
@@ -47,6 +50,28 @@ describe('the drag probe of the perf check', () => {
   it('drags the first floor item that blocks the walk, by id', () => {
     expect(dragItemOf(ctx, [chair, bed, rug, shelf])?.id).toBe('c-bed');
     expect(dragItemOf(ctx, [rug, shelf])).toBeUndefined();
+  });
+
+  it('passes over a floor item that cannot move, and takes it when none can', () => {
+    const stuck = editorItem({ id: 'a-stuck', levelId: LevelId.parse('no-such-level') });
+    expect(dragItemOf(ctx, [chair, bed, stuck, rug, shelf])?.id).toBe('c-bed');
+    expect(dragItemOf(ctx, [stuck, rug, shelf])?.id).toBe('a-stuck');
+  });
+
+  it('finds an item in the real home that the perf check\u2019s path moves by more than 5 cm', () => {
+    const real = createContext(HomeModel.parse(structuredClone(realHomeJson)), furniture);
+    const items = HomeSeed.parse(realSeedJson).placements.map(seedItem);
+    const item = dragItemOf(real, items);
+    if (!item) throw new Error('no item to drag');
+    const { x, z } = item.position;
+    const farthest = Math.max(
+      ...Array.from({ length: 60 }, (_, k) => {
+        const along = DRAG_REACH * Math.sin((2 * Math.PI * (k + 1)) / 60);
+        const moved = moveItem(real, items, item, [x + along, z + along]);
+        return moved.ok ? Math.hypot(moved.item.position.x - x, moved.item.position.z - z) : 0;
+      }),
+    );
+    expect(farthest).toBeGreaterThan(0.05);
   });
 
   it('exists only in perf mode, so an ordinary session neither records nor exposes it', () => {

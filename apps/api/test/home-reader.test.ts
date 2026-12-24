@@ -30,6 +30,7 @@ const seed = HomeSeed.parse(
 const KITCHEN = 'souterrain-kitchen';
 const BED_ROOM = 'souterrain-bed-room';
 const FRIDGE = 'souterrain-fridge-freezer-1';
+const SIDE_BY_SIDE = 'souterrain-fridge-freezer-2';
 const FORBIDDEN = [
   'lat',
   'lon',
@@ -263,7 +264,21 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         roomId: KITCHEN,
         levelId: LevelId.parse('souterrain'),
         size: { width: 0.6, depth: 0.65, height: 1.85 },
-        position: { x: 12.62, z: -8.5 },
+        position: { x: 12.57, z: -9.34 },
+        rotation: -90,
+        mounting: 'floor',
+        elevation: 0,
+        status: 'ok',
+        problems: [],
+      },
+      {
+        id: SIDE_BY_SIDE,
+        name: 'Kitchen · side-by-side fridge',
+        type: { id: 'appliance.fridge-freezer', name: 'Fridge-freezer' },
+        roomId: KITCHEN,
+        levelId: LevelId.parse('souterrain'),
+        size: { width: 0.93, depth: 0.65, height: 1.79 },
+        position: { x: 12.37, z: -8.47 },
         rotation: -90,
         mounting: 'floor',
         elevation: 0,
@@ -343,6 +358,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         name: 'Kitchen · fridge-freezer',
         roomId: KITCHEN,
         matched: { field: 'name', text: 'Kitchen · fridge-freezer' },
+      },
+      {
+        kind: 'furniture',
+        id: SIDE_BY_SIDE,
+        name: 'Kitchen · side-by-side fridge',
+        roomId: KITCHEN,
+        matched: { field: 'name', text: 'Kitchen · side-by-side fridge' },
       },
       {
         kind: 'catalog-type',
@@ -435,6 +457,10 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     );
     expect(byType.items).toMatchObject([
       { id: FRIDGE, matched: { field: 'type', text: 'Fridge-freezer (appliance.fridge-freezer)' } },
+      {
+        id: SIDE_BY_SIDE,
+        matched: { field: 'type', text: 'Fridge-freezer (appliance.fridge-freezer)' },
+      },
     ]);
     const body = `${'Lorem ipsum dolor sit amet. '.repeat(20)}The needle is here. ${'Consectetur. '.repeat(20)}`;
     const created = await inject(

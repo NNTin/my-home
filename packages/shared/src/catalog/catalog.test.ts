@@ -293,7 +293,7 @@ describe('catalog', () => {
         'height',
         'depth',
       ],
-      'appliance.fridge-freezer': ['color', 'width', 'height', 'depth'],
+      'appliance.fridge-freezer': ['color', 'width', 'height', 'depth', 'doors'],
       'appliance.microwave': ['color', 'width', 'height', 'depth'],
       'appliance.washing-machine': ['color', 'width', 'height', 'depth'],
       'appliance.satellite-dish': ['color', 'diameter'],
