@@ -1,43 +1,11 @@
 import type { ParamValues } from '@my-home/shared';
 import type { Vec3 } from '../../geom/types';
 import { FABRIC, GLASS, LACQUER } from '../cabinet';
-import { box, colorParam, numberParam, shade } from '../parts';
+import { box, shade } from '../parts';
 import type { Part, PieceContext } from '../types';
 import { fittingCount, framedDimensions } from './frame';
-
-export function windowOptions(values: ParamValues) {
-  return {
-    frameColor: colorParam(values, 'frameColor'),
-    handleSide: String(values.handleSide) === 'left' ? ('left' as const) : ('right' as const),
-    boardColor: colorParam(values, 'boardColor'),
-    shutter: String(values.shutter) as 'none' | 'outside' | 'inside',
-    shutterClosed: clamp01(numberParam(values, 'shutterClosed')),
-    shutterColor: colorParam(values, 'shutterColor'),
-    curtain: String(values.curtain) as 'none' | 'both' | 'left' | 'right',
-    curtainClosed: clamp01(numberParam(values, 'curtainClosed')),
-    curtainColor: colorParam(values, 'curtainColor'),
-    frameWidth: numberParam(values, 'frameWidth'),
-    frameDepth: numberParam(values, 'frameDepth'),
-    sashWidth: numberParam(values, 'sashWidth'),
-    sashDepth: numberParam(values, 'sashDepth'),
-    frameSetback: numberParam(values, 'frameSetback'),
-    glassDepth: numberParam(values, 'glassDepth'),
-    glassColor: colorParam(values, 'glassColor'),
-    glassOpacity: numberParam(values, 'glassOpacity'),
-    handleColor: colorParam(values, 'handleColor'),
-    boardThickness: numberParam(values, 'boardThickness'),
-    boardOverhang: numberParam(values, 'boardOverhang'),
-    sillColor: colorParam(values, 'sillColor'),
-    sillOverhang: numberParam(values, 'sillOverhang'),
-    shutterBoxHeight: numberParam(values, 'shutterBoxHeight'),
-    shutterBoxDepth: numberParam(values, 'shutterBoxDepth'),
-    curtainRodColor: colorParam(values, 'curtainRodColor'),
-    curtainRodHeight: numberParam(values, 'curtainRodHeight'),
-    curtainRodReach: numberParam(values, 'curtainRodReach'),
-  };
-}
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+import { curtainParts, shutterParts } from './windowCoverings';
+import { windowLayout, type PartFn } from './windowLayout';
 
 const rounded = (part: Part, radius: number): Part => ({
   ...part,
@@ -45,22 +13,7 @@ const rounded = (part: Part, radius: number): Part => ({
   radius: Math.min(radius, ...part.size.map((n) => n / 2)),
 });
 
-const ROD = 0.022;
 const BOARD_RISE = 0.02;
-const THINNEST = 0.001;
-
-export function windowLayout(ctx: PieceContext, values: ParamValues) {
-  const o = windowOptions(values);
-  const { width: w, height: h, wallDepth: d } = ctx;
-  const f = Math.min(o.frameWidth, w / 4, h / 4);
-  const frameDepth = Math.min(o.frameDepth, d);
-  const setback = Math.min(Math.max(o.frameSetback, 0), Math.max(0, d - frameDepth));
-  const frameOuter = d / 2 - setback;
-  const frameInner = frameOuter - frameDepth;
-  const sashOuter = frameOuter - Math.min(0.01, frameDepth / 4);
-  const sashInner = Math.max(-d / 2, sashOuter - o.sashDepth);
-  return { o, w, h, d, f, frameDepth, setback, frameOuter, frameInner, sashOuter, sashInner };
-}
 
 export function windowParts(typeId: string, values: ParamValues, ctx: PieceContext): Part[] {
   const L = windowLayout(ctx, values);
@@ -70,16 +23,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
     center: [x, y, (s * (t1 + t2)) / 2] as Vec3,
     size: [size[0], size[1], Math.abs(t2 - t1)] as Vec3,
   });
-  const part = (
-    x: number,
-    y: number,
-    t1: number,
-    t2: number,
-    size: [number, number],
-    color: string,
-    role: Part['role'],
-    material?: Part['material'],
-  ) => {
+  const part: PartFn = (x, y, t1, t2, size, color, role, material) => {
     const { center, size: full } = at(x, y, t1, t2, size);
     return box(center, full, color, role, material ?? (role === 'curtain' ? FABRIC : LACQUER));
   };
@@ -173,103 +117,6 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   if (o.shutter !== 'none') parts.push(...shutterParts(L, ctx, part));
   if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx, part));
-  return parts;
-}
-
-type PartFn = (
-  x: number,
-  y: number,
-  t1: number,
-  t2: number,
-  size: [number, number],
-  color: string,
-  role: Part['role'],
-  material?: Part['material'],
-) => Part;
-
-function shutterParts(L: ReturnType<typeof windowLayout>, ctx: PieceContext, part: PartFn): Part[] {
-  const { o, w, h, d } = L;
-  const parts: Part[] = [];
-  const casing = shade(o.shutterColor, -0.08);
-  const bh =
-    o.shutter === 'inside'
-      ? Math.min(o.shutterBoxHeight, ctx.headroom ?? Infinity)
-      : o.shutterBoxHeight;
-  const inReveal = o.shutter === 'inside' && L.setback >= 0.05;
-  if (o.shutter === 'outside') {
-    parts.push(
-      part(0, h / 2 + bh / 2, d / 2, d / 2 + o.shutterBoxDepth, [w + 0.06, bh], casing, 'shutter'),
-    );
-  } else if (bh >= THINNEST) {
-    parts.push(
-      part(0, h / 2 + bh / 2, -d / 2, -d / 2 - 0.03, [w + 0.1, bh], o.frameColor, 'shutter'),
-    );
-  }
-  const [r1, r2] = inReveal ? [L.frameOuter + 0.005, L.frameOuter + 0.05] : [d / 2, d / 2 + 0.05];
-  const railX = inReveal ? w / 2 - 0.015 : w / 2 + 0.015;
-  parts.push(part(-railX, 0, r1, r2, [0.03, h], casing, 'shutter'));
-  parts.push(part(railX, 0, r1, r2, [0.03, h], casing, 'shutter'));
-  const drop = o.shutterClosed * h;
-  if (drop > 1e-3) {
-    const mid = (r1 + r2) / 2;
-    parts.push(
-      part(
-        0,
-        h / 2 - drop / 2,
-        mid - 0.007,
-        mid + 0.007,
-        [2 * railX - 0.01, drop],
-        o.shutterColor,
-        'shutter',
-      ),
-    );
-  }
-  return parts;
-}
-
-function curtainParts(
-  L: ReturnType<typeof windowLayout>,
-  s: number,
-  ctx: PieceContext,
-  part: PartFn,
-): Part[] {
-  const { o, w, h, d } = L;
-  const span = w + 2 * o.curtainRodReach;
-  const room = ctx.headroom ?? Infinity;
-  const underCeiling = Math.max(room - 0.03 - ROD / 2, Math.min(ROD / 2, room - ROD / 2));
-  const rodY = h / 2 + Math.min(o.curtainRodHeight, underCeiling);
-  const rodT = -d / 2 - 0.09;
-  const parts = [
-    part(
-      0,
-      rodY,
-      rodT - ROD / 2,
-      rodT + ROD / 2,
-      [span, ROD],
-      o.curtainRodColor,
-      'curtain',
-      LACQUER,
-    ),
-  ];
-  const top = rodY - 0.01;
-  const bottom = ctx.sill !== undefined ? -h / 2 - ctx.sill + 0.015 : -h / 2 - 0.15;
-  const bunched = Math.min(0.32, span / 4);
-  const panel = (fromEnd: 1 | -1, full: number) => {
-    const width = bunched + (full - bunched) * o.curtainClosed;
-    const x = fromEnd * (span / 2 - width / 2);
-    return part(
-      x,
-      (top + bottom) / 2,
-      rodT - 0.035,
-      rodT + 0.005,
-      [width, top - bottom],
-      o.curtainColor,
-      'curtain',
-    );
-  };
-  const leftEnd = s > 0 ? 1 : -1;
-  if (o.curtain === 'both') parts.push(panel(1, span / 2), panel(-1, span / 2));
-  else parts.push(panel(o.curtain === 'left' ? leftEnd : (-leftEnd as 1 | -1), span));
   return parts;
 }
 

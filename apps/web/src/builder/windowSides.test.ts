@@ -41,22 +41,76 @@ describe.each([
   });
 });
 
-describe('the curtain rod in the real home', () => {
-  it('hangs under the box in the living room (head and underside 2.03, level 2.35)', () => {
-    const model = HomeModel.parse(structuredClone(realHomeJson));
-    const id = 'window-souterrain-living-room-south';
-    const opening = model.openings.find((o) => o.id === id)!;
-    const level = model.levels.find((l) => l.id === 'souterrain')!;
-    const head = opening.sill.value + opening.height.value;
-    expect(head).toBeCloseTo(2.03, 9);
-    expect(level.height.value).toBeCloseTo(2.35, 9);
-    const built = buildHome(model, new Map([[id, { curtain: 'right' }]])).openings.find(
-      (o) => o.id === id,
-    )!;
-    expect(built.context.headroom).toBeCloseTo(0, 9);
-    const rod = built.parts.find((p) => p.role === 'curtain' && p.size[1] < 0.05)!;
-    const rodTop = opening.sill.value + opening.height.value / 2 + rod.center[1] + rod.size[1] / 2;
-    expect(rodTop).toBeLessThanOrEqual(head + 1e-9);
-    expect(rodTop).toBeGreaterThan(head - 0.05);
+describe('the curtains of the living room in the real home', () => {
+  const model = HomeModel.parse(structuredClone(realHomeJson));
+  const closed = { curtainClosed: 1, curtainHem: 0.4 };
+  const ids = ['window-souterrain-living-room-south', 'window-souterrain-living-room-south-east'];
+  const scene = buildHome(
+    model,
+    new Map([
+      ['window-souterrain-living-room-south', { curtain: 'right', ...closed }],
+      ['window-souterrain-living-room-south-east', { curtain: 'left', ...closed }],
+    ]),
+  );
+  const found = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new Error('not in the scene');
+    return value;
+  };
+  const windows = ids.map((id) => {
+    const built = found(scene.openings.find((o) => o.id === id));
+    const { context } = built;
+    const cloth = built.parts.filter((p) => p.role === 'curtain');
+    type Cloth = (typeof cloth)[number];
+    const inPlan = (p: Cloth) => {
+      const [x, z] = planPoint(p.center, built.center, built.rotationY);
+      return { x: [x - p.size[0] / 2, x + p.size[0] / 2], z };
+    };
+    const floor = built.center[1] - context.height / 2 - (context.sill ?? 0);
+    const y = (p: Cloth) => {
+      const mid = built.center[1] + p.center[1] - floor;
+      return { bottom: mid - p.size[1] / 2, top: mid + p.size[1] / 2 };
+    };
+    const rod = found(cloth.find((p) => p.size[1] < 0.05));
+    const panel = found(cloth.find((p) => p.size[1] > 0.5));
+    return { context, rod, panel, inPlan, y };
+  });
+  const near = (values: number[]): unknown[] => values.map((v): unknown => expect.closeTo(v, 9));
+
+  it('have the box over them: head and underside 2.03, the ceiling beyond it 2.15, 0.30 from the wall', () => {
+    for (const { context } of windows) {
+      expect((context.sill ?? 0) + context.height).toBeCloseTo(2.03, 9);
+      expect(context.headroom).toBeCloseTo(0, 9);
+      expect(context.ceilingStep?.reach).toBeCloseTo(0.3, 3);
+      expect(context.ceilingStep?.headroom).toBeCloseTo(0.12, 9);
+    }
+    const piers = windows.map((w) => w.context.pier ?? {});
+    expect(piers.map((pier) => Object.keys(pier))).toEqual([['after'], ['before']]);
+    for (const pier of piers) expect(pier.after ?? pier.before).toBeCloseTo(0.1, 9);
+  });
+
+  it('hang their rods on the face of the box, not under it (31ca7d51)', () => {
+    for (const { rod, inPlan, y } of windows) {
+      expect(inPlan(rod).z).toBeCloseTo(-0.48 - 0.3 - 0.06, 3);
+      expect(y(rod).bottom).toBeGreaterThan(2.03);
+      expect(y(rod).top).toBeLessThan(2.15);
+    }
+  });
+
+  it('read as one rod, and the closed panels meet between the windows without overlapping', () => {
+    const pier = 0.48 + 1.79 + 0.88 + 0.1;
+    const ends = [
+      [0.48 + 1.79 - 0.25, pier],
+      [pier, 0.48 + 2.87 + 0.88 + 0.25],
+    ].map(near);
+    expect(windows.map((w) => w.inPlan(w.rod).x)).toEqual(ends);
+    expect(windows.map((w) => w.inPlan(w.panel).x)).toEqual(ends);
+  });
+
+  it('end 0.40 above the floor, in front of the box', () => {
+    for (const { panel, inPlan, y } of windows) {
+      expect(y(panel).bottom).toBeCloseTo(0.4, 9);
+      expect(y(panel).top).toBeGreaterThan(2.03);
+      expect(inPlan(panel).z + panel.size[2] / 2).toBeLessThan(-0.78);
+    }
   });
 });

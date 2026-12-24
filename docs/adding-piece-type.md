@@ -133,7 +133,9 @@ export default definePiece({
   along z; `ctx` is the hole (`width`, `height`, `wallDepth`), the `sill` height and `outside` (which
   way local z points to the outdoors: the builder derives it from the footprint; the catalogue and
   piece pages show the room side, `-1`) and, in the house, `headroom` (from the hole's top to the lowest
-  ceiling in front of it, inside the room). Doors use [`openings/frame.ts`](../apps/web/src/catalog/openings/frame.ts),
+  ceiling in front of it, inside the room), `ceilingStep` (a lowered box over the hole: its face is `reach` in
+  front of the wall, at most 0.6 m, and the ceiling beyond it is `headroom` over the hole's top) and `pier` (half
+  the wall to the next opening `before` and `after` the hole along x). Doors use [`openings/frame.ts`](../apps/web/src/catalog/openings/frame.ts),
   the wall windows [`openings/window.ts`](../apps/web/src/catalog/openings/window.ts). Furniture: origin on the floor at
   the centre of the footprint, the front faces **+z** (a headboard or backrest sits at `-depth / 2`).
   A wall piece uses the same frame: its back (-z) against the wall, the origin at its bottom (the mounting
@@ -266,21 +268,22 @@ over its whole parameter range**. It reads `catalog.types`, so a new type is cov
   each end of its range, the others at their defaults; every corner of all ranges together (at most 256, drawn
   by seed when there are more); 64 seeded values in between. A choice counts with all its options. An opening
   also varies its hole: 0.4 to 3 m wide, 0.4 to 2.6 m high, a wall of 0.05 to 0.6 m, a sill of 0 to 1.5 m or
-  unknown, either side or no side outdoors, and a headroom of 0 to 1.5 m or unknown. That is every `PieceContext`
+  unknown, either side or no side outdoors, a headroom of 0 to 1.5 m or unknown, a ceiling step or none, and a
+  pier or none. That is every `PieceContext`
   the builder and the pages give. A case has a name (`height = 1.2`, `corner seed 2139429493`), and
   `seededCase(type, kind, seed)` gives a seeded one again.
 - **The properties** ([`test/pieces/properties.ts`](../apps/web/src/test/pieces/properties.ts)):
 
-  | Property     | What must hold                                                                                                                                                                                                                                                                           |
-  | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `builds`     | `parts`, `dimensions`, `emits` and `section` do not throw, every number is finite, and no part has a size of 0 or less                                                                                                                                                                   |
-  | `inside`     | every part, as it is drawn (turned and tilted), is inside the type's size: `furnitureSize` of its values from the floor up, or the hole. In a wall opening, a part that reaches into the room also stays over the floor and under the ceiling, where the sill and the headroom are known |
-  | `attached`   | nothing floats: from every part a chain of touching parts (within 0.1 mm, measured as drawn) leads to what the piece is mounted on: the floor, the wall of a wall piece (and of a piece that snaps its back to a wall), the ceiling, the hole and the wall of an opening                 |
-  | `slits`      | no part is more than 6 mm and less than 20 mm over another with nothing between them. Up to 6 mm is a reveal, as round a front. Side by side, parts may stand apart (cushions, bins)                                                                                                     |
-  | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the centre line of a round bar (a `cylinder`), or on the floor (a sill height)                   |
-  | `emitters`   | each light is inside the size, with an intensity and a range above 0                                                                                                                                                                                                                     |
-  | `sections`   | each shape of the piece's own section is inside the size                                                                                                                                                                                                                                 |
-  | `monotone`   | a larger width, depth, length, height or diameter, and a larger hole, never gives a smaller box round the parts: each from its least to its greatest value in 8 steps, from the defaults and from 4 seeded cases                                                                         |
+  | Property     | What must hold                                                                                                                                                                                                                                                                                                                              |
+  | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `builds`     | `parts`, `dimensions`, `emits` and `section` do not throw, every number is finite, and no part has a size of 0 or less                                                                                                                                                                                                                      |
+  | `inside`     | every part, as it is drawn (turned and tilted), is inside the type's size: `furnitureSize` of its values from the floor up, or the hole. In a wall opening, a part that reaches into the room also stays over the floor and under the ceiling (past a ceiling step: under the ceiling beyond it), where the sill and the headroom are known |
+  | `attached`   | nothing floats: from every part a chain of touching parts (within 0.1 mm, measured as drawn) leads to what the piece is mounted on: the floor, the wall of a wall piece (and of a piece that snaps its back to a wall), the ceiling, the hole and the wall of an opening                                                                    |
+  | `slits`      | no part is more than 6 mm and less than 20 mm over another with nothing between them. Up to 6 mm is a reveal, as round a front. Side by side, parts may stand apart (cushions, bins)                                                                                                                                                        |
+  | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the centre line of a round bar (a `cylinder`), or on the floor (a sill height)                                                                      |
+  | `emitters`   | each light is inside the size, with an intensity and a range above 0                                                                                                                                                                                                                                                                        |
+  | `sections`   | each shape of the piece's own section is inside the size                                                                                                                                                                                                                                                                                    |
+  | `monotone`   | a larger width, depth, length, height or diameter, and a larger hole, never gives a smaller box round the parts: each from its least to its greatest value in 8 steps, from the defaults and from 4 seeded cases                                                                                                                            |
 
 - **A failure names** the part or line, by how much, the case, and the values that are not the defaults. The piece
   is wrong, or it reaches out on purpose.
@@ -300,6 +303,7 @@ allowance: { front: 0.03, why: 'The door handles.' },
 | `above`, `below` | metres past the top, and under the bottom                                                                                    |
 | `front`, `back`  | metres past the depth. Of a placed piece the front is +z. Of an opening the front is the room, the back outdoors             |
 | `toFloor`        | a wall opening only: down to the floor of the room, where the sill is known (a curtain)                                      |
+| `pastStep`       | a wall opening only: `front` counts from the face of a lowered box over the opening, where one is known (a curtain's rod)    |
 | `swing`          | a wall opening only: a leaf swings out of the wall, on either side, by up to the width of the hole (a door)                  |
 | `emitter`        | metres a light may be outside the size (a downlight's light hangs under the ceiling)                                         |
 | `clearance`      | metres: a gap of exactly this height between one part and the part over it is meant (a bin hangs clear of the board over it) |

@@ -127,14 +127,15 @@ export const tallCabinet = defineType({
   kind: 'furniture',
   family: 'kitchen',
   name: 'Tall cabinet',
-  description: 'Floor-to-head cabinet with one door, solid or smoked glass, and shelves inside.',
+  description:
+    'Floor-to-head cabinet with one door, solid or smoked glass, and shelves inside, or all of glass with two doors.',
   icon: '🍷',
   category: 'Kitchen',
   placement: 'floor',
   mounting: 'floor',
   params: {
     carcassColor: color('Carcass colour', '#efeee9'),
-    door: choice('Door', { glass: 'Glass', solid: 'Solid' }),
+    door: choice('Door', { glass: 'Glass', solid: 'Solid', 'all-glass': 'All glass, two doors' }),
     glassColor: color('Glass colour', '#2b2f33'),
     frontColor: color('Door colour', '#efeee9'),
     width: length('Width', 0.5, 0.3, 0.9),
@@ -145,7 +146,7 @@ export const tallCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
-  allowance: { front: 0.03, why: 'The door handle.' },
+  allowance: { front: 0.03, why: 'The door handle, or the knobs of two glass doors.' },
 });
 
 export const kitchen = [baseCabinet, wallCabinet, wallShelf, tallCabinet];

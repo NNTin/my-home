@@ -42,6 +42,8 @@ describe('the ceilings of the real home', () => {
 
   it('end where the photos end them', () => {
     expect(at(5.8, -3), 'north of the Living room box on the east wall').toBe(2.15);
+    expect(at(1.5, -0.6), "the Living room box's west end (31ca7d51)").toBe(2.03);
+    expect(at(1.4, -0.6), 'the last metre of the south wall, up to the west wall').toBe(2.15);
     expect(at(9.2, -9.5), "the Bath room's east wall, where two photos disagree").toBe(2.15);
     expect(at(8, -9.9), "0.30 out from the Bath room's north wall").toBe(2.15);
   });

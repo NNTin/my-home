@@ -8,7 +8,7 @@ export interface PieceCase {
   ctx: PieceContext;
 }
 
-type Value = string | number | undefined;
+type Value = string | number | object | undefined;
 
 interface Axis {
   key: string;
@@ -23,6 +23,9 @@ export const HOLE = {
   wallDepth: [0.05, 0.6],
   sill: [0, 1.5],
   headroom: [0, 1.5],
+  stepReach: [0.1, 0.6],
+  stepRise: [0, 0.5],
+  pier: [0, 1],
 } as const;
 
 export const CORNERS = 256;
@@ -116,7 +119,45 @@ function axesOf(type: CatalogType): Axis[] {
     ends: [undefined, low, tall],
     between: (random) => (random() < 0.25 ? undefined : stepped(low, tall, 0.001, random())),
   });
+  const [near, deep] = HOLE.stepReach;
+  const [flat, risen] = HOLE.stepRise;
+  axes.push({
+    key: 'ceilingStep',
+    hole: true,
+    ends: [undefined, { reach: near, rise: risen }, { reach: deep, rise: flat }],
+    between: (random) =>
+      random() < 0.5
+        ? undefined
+        : {
+            reach: stepped(near, deep, 0.001, random()),
+            rise: stepped(flat, risen, 0.001, random()),
+          },
+  });
+  const [tight, wide] = HOLE.pier;
+  axes.push({
+    key: 'pier',
+    hole: true,
+    ends: [undefined, { before: tight }, { before: wide, after: tight }],
+    between: (random) =>
+      random() < 0.5
+        ? undefined
+        : {
+            before: stepped(tight, wide, 0.001, random()),
+            after: stepped(tight, wide, 0.001, random()),
+          },
+  });
   return axes;
+}
+
+interface Step {
+  reach: number;
+  rise: number;
+}
+
+function withStep({ ceilingStep, ...ctx }: PieceContext & { ceilingStep?: Step }): PieceContext {
+  if (!ceilingStep || ctx.headroom === undefined) return ctx;
+  const { reach, rise } = ceilingStep;
+  return { ...ctx, ceilingStep: { reach, headroom: ctx.headroom + rise } };
 }
 
 function assemble(type: CatalogType, name: string, chosen: Map<Axis, Value>): PieceCase {
@@ -128,7 +169,7 @@ function assemble(type: CatalogType, name: string, chosen: Map<Axis, Value>): Pi
     if (value === undefined) delete ctx[axis.key];
     else ctx[axis.key] = value;
   }
-  return { name, values, ctx: ctx as unknown as PieceContext };
+  return { name, values, ctx: withStep(ctx as unknown as PieceContext & { ceilingStep?: Step }) };
 }
 
 export function seededCase(type: CatalogType, kind: 'corner' | 'random', seed: number): PieceCase {
@@ -139,12 +180,14 @@ export function seededCase(type: CatalogType, kind: 'corner' | 'random', seed: n
   return assemble(type, `${kind} seed ${seed}`, chosen);
 }
 
+const said = (value: Value) => (typeof value === 'object' ? JSON.stringify(value) : String(value));
+
 export function casesOf(type: CatalogType): PieceCase[] {
   const axes = axesOf(type);
   const cases = [assemble(type, 'default', new Map())];
   for (const axis of axes)
     for (const end of axis.ends)
-      cases.push(assemble(type, `${axis.key} = ${String(end)}`, new Map([[axis, end]])));
+      cases.push(assemble(type, `${axis.key} = ${said(end)}`, new Map([[axis, end]])));
   const corners = axes.reduce((product, axis) => product * axis.ends.length, 1);
   const base = seedOf(type.id);
   if (corners <= CORNERS) {

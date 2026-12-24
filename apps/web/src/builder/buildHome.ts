@@ -1,6 +1,5 @@
 import {
   buildingFinishes,
-  ceilingHeightAt,
   CUT_FINISH,
   DEFAULT_FINISHES,
   interiorLevelId,
@@ -44,7 +43,7 @@ import type { Gable, ProfileSolid, UvFrame } from './types';
 import { EPS, rotationFor, toOutline, toVec2 } from '../geom/plan';
 import { buildPillars, pointInWalls } from './pillars';
 import type { WallCuts, WallFace, WallSegment } from './wallTypes';
-import { openingContext, pieceUse, swingOf, type PieceOverrides } from './pieces';
+import { ceilingInside, openingContext, pieceUse, swingOf, type PieceOverrides } from './pieces';
 import { buildStair, type StairDescriptor } from './stair';
 
 export { FENCE_BAY } from '../catalog/fence';
@@ -578,16 +577,14 @@ export function buildHome(
       const reach = thickness / 2 + 0.1;
       return pointInPolygon([cx - dz * reach, cz + dx * reach], plan) ? -1 : 1;
     };
-    const clearInside = (at: number, out: number, r = out * (thickness / 2 + 0.1)) =>
-      ceilingHeightAt(model, wall.levelId, sx + dx * at + dz * r, sz + dz * at - dx * r);
+    const clearInside = ceilingInside(model, wall.levelId, [sx, sz], [dx, dz], thickness);
     for (const o of wallOpenings) {
       const width = o.width.value;
       const height = o.height.value;
       const { piece, values } = pieceUse(o.typeId, o.id, overrides);
       const mid = o.offset.value + width / 2;
       const out = outsideOf(mid);
-      const clear = clearInside(mid, out);
-      const context = openingContext(o, thickness, out, clear);
+      const context = openingContext(o, thickness, out, clearInside(mid, out), wallOpenings);
       openings.push({
         ...common,
         id: o.id,

@@ -149,4 +149,63 @@ describe('windowParts', () => {
     expect(panels({ curtain: 'left' })[0]!.center[0]).toBeGreaterThan(0);
     expect(panels({ curtain: 'right' })[0]!.center[0]).toBeLessThan(0);
   });
+  const found = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new Error('no such part');
+    return value;
+  };
+  const rodOf = (parts: Part[]) => found(parts.find((p) => p.size[1] < 0.05));
+  const xs = (p: Part) => [p.center[0] - p.size[0] / 2, p.center[0] + p.size[0] / 2];
+
+  it('ends a curtain above the floor by its hem, and keeps a panel when the hem is over the rod', () => {
+    const panel = (curtainHem: number, hole = ctx()) =>
+      found(
+        of(windowParts(ID, values({ curtain: 'left', curtainHem }), hole), 'curtain').find(
+          (p) => p.size[1] > 0.04,
+        ),
+      );
+    const bottom = (p: Part) => p.center[1] - p.size[1] / 2;
+    expect(bottom(panel(0))).toBeCloseTo(-0.5 - 1.1 + 0.015, 9);
+    expect(bottom(panel(0.4))).toBeCloseTo(-0.5 - 1.1 + 0.4, 9);
+    expect(panel(1.5).size[1]).toBeGreaterThan(0.04);
+    const unknownFloor: PieceContext = { width: 1, height: 1, wallDepth: 0.36, outside: 1 };
+    expect(bottom(panel(0.4, unknownFloor))).toBeCloseTo(-0.5 - 0.15, 9);
+  });
+
+  it('hangs the rod on the face of a lowered box that leaves it no room, the panels in front of it', () => {
+    const drawn = (step?: PieceContext['ceilingStep'], headroom = 0) =>
+      of(
+        windowParts(ID, values({ curtain: 'both' }), {
+          ...ctx(),
+          headroom,
+          ...(step && { ceilingStep: step }),
+        }),
+        'curtain',
+      );
+    expect(rodOf(drawn()).center[2]).toBeCloseTo(-0.18 - 0.09, 9);
+    const onFace = drawn({ reach: 0.3, headroom: 0.12 });
+    expect(rodOf(onFace).center[2]).toBeCloseTo(-0.18 - 0.3 - 0.06, 9);
+    expect(rodOf(onFace).center[1]).toBeCloseTo(0.5 + 0.06, 9);
+    for (const p of onFace) expect(zs(p)[1]).toBeLessThan(-0.18 - 0.3);
+    expect(rodOf(drawn({ reach: 0.3, headroom: 0.5 })).center[1]).toBeCloseTo(0.5 + 0.15, 9);
+    expect(rodOf(drawn({ reach: 0.3, headroom: 0.03 })).center[2]).toBeCloseTo(-0.18 - 0.09, 9);
+    expect(rodOf(drawn({ reach: 0.3, headroom: 0.6 }, 0.4)).center[2]).toBeCloseTo(-0.18 - 0.09, 9);
+  });
+
+  it('ends the rod and the panels in the middle of the pier to the next opening', () => {
+    const drawn = (pier?: PieceContext['pier']) =>
+      of(
+        windowParts(ID, values({ curtain: 'both', curtainClosed: 1 }), {
+          ...ctx(),
+          ...(pier && { pier }),
+        }),
+        'curtain',
+      );
+    const near = (ends: number[]): unknown[] => ends.map((x): unknown => expect.closeTo(x, 9));
+    expect(xs(rodOf(drawn()))).toEqual(near([-0.75, 0.75]));
+    const beside = drawn({ after: 0.1 });
+    expect(xs(rodOf(beside))).toEqual(near([-0.75, 0.6]));
+    const panels = beside.filter((p) => p.size[1] > 0.5).flatMap(xs);
+    expect([Math.min(...panels), Math.max(...panels)]).toEqual(near([-0.75, 0.6]));
+    expect(xs(rodOf(drawn({ before: 0, after: 1 })))).toEqual(near([-0.5, 0.75]));
+  });
 });
