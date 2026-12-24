@@ -58,6 +58,9 @@ describe('catalog', () => {
       'furniture.cube-tower-doors',
       'furniture.cube-tower-open',
       'furniture.printer-cabinet',
+      'furniture.screen',
+      'furniture.pc-tower',
+      'furniture.printer-3d',
       'kitchen.base-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
@@ -247,6 +250,9 @@ describe('catalog', () => {
         'openSide',
         'strip',
       ],
+      'furniture.screen': ['color', 'width', 'height', 'depth', 'support'],
+      'furniture.pc-tower': ['color', 'width', 'height', 'depth', 'glassSide'],
+      'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'kitchen.base-cabinet': [
         'frontColor',
         'worktopColor',
@@ -357,6 +363,9 @@ describe('catalog', () => {
         .map((t) => [t.id, [t.mounting, t.elevation]]),
     );
     expect(mounted).toEqual({
+      'furniture.screen': ['floor', 0.75],
+      'furniture.pc-tower': ['floor', 0.75],
+      'furniture.printer-3d': ['floor', 0.63],
       'kitchen.wall-cabinet': ['wall', 1.33],
       'kitchen.wall-shelf': ['wall', 1.52],
       'appliance.microwave': ['floor', 0.9],

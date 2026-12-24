@@ -175,13 +175,16 @@ describe('furniture types', () => {
       'furniture.display-cabinet',
       'furniture.coffee-table-pair',
       'furniture.rug',
+      'furniture.screen',
       'furniture.sofa',
       'furniture.tv-lowboard',
+      'furniture.printer-3d',
       'furniture.cube-tower-doors',
       'furniture.desk',
       'furniture.hutch',
       'furniture.printer-cabinet',
       'furniture.cube-tower-open',
+      'furniture.pc-tower',
     ]);
     expect(furniture.get('furniture.bed')?.snapping).toBe('back');
     expect(furniture.get('bed')).toBeUndefined();
