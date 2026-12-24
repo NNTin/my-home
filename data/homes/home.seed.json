@@ -1234,13 +1234,15 @@
       "name": "Bath room · shower",
       "levelId": "souterrain",
       "position": {
-        "x": 8.845,
-        "z": -8.085
+        "x": 8.83,
+        "z": -8.02
       },
       "rotationY": 3.141592653589793,
       "params": {
-        "depth": 1.4,
-        "width": 0.95
+        "depth": 1.27,
+        "entry": "corner",
+        "step": 0.18,
+        "width": 0.98
       }
     },
     {

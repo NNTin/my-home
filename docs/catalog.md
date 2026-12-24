@@ -296,7 +296,7 @@ in its colour (D81).
 | Type                        | Mounting             | Defaults                                                           | Basic besides colours and sizes        |
 | --------------------------- | -------------------- | ------------------------------------------------------------------ | -------------------------------------- |
 | `bath.corner-tub`           | floor                | 140 × 140 cm, rim at 58, a quarter-round apron                     | corner (the second wall left or right) |
-| `bath.shower`               | floor                | 90 × 90 cm, glass 200 high on the front and one side, a rail       | corner (the second wall left or right) |
+| `bath.shower`               | floor                | 90 × 90 cm, glass to 200 on the front and one side, a rail, level  | corner, step height, entry             |
 | `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                        |
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                       |
 | `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top            |
@@ -307,6 +307,13 @@ in its colour (D81).
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
+- The **shower** is level with the floor (`step` 0) or stands on a tiled step up to 30 cm high. A step fills the
+  footprint, in lacquer of the step's tile colour (the room's floor tile), with a metal trim along its two open
+  edges; the glass then stands 8 cm in from those edges, and `height` is still the top of the glass above the
+  room's floor, so the panes are shorter by the step. The rail ends 5 cm under the top of the glass.
+  `entry` is `side` (one pane in front, a door pane with a handle in the side) or `corner`: on each open side a
+  fixed pane at the wall, a post and a door of up to 50 cm, the two doors meeting at the free corner with no
+  post, a bar handle on each and a brace from each fixed pane's top to its wall.
 - The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
   parts. The tub's apron is plain for the same reason (the real one is a mosaic).
 - The **mirror cabinet**'s doors are `glass.clear`, opaque, in a pale grey: no finish mirrors, and bright metal
