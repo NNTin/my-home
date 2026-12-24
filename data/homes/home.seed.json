@@ -189,12 +189,13 @@
       "name": "Living room · chair 1",
       "levelId": "souterrain",
       "position": {
-        "x": 4.5,
-        "z": -2.62
+        "x": 3.84,
+        "z": -2.61
       },
       "rotationY": 0,
       "params": {
-        "color": "#3b3d40"
+        "color": "#3b3d40",
+        "style": "shell"
       }
     },
     {
@@ -203,12 +204,13 @@
       "name": "Living room · chair 2",
       "levelId": "souterrain",
       "position": {
-        "x": 5.2,
-        "z": -2.62
+        "x": 4.43,
+        "z": -2.61
       },
       "rotationY": 0,
       "params": {
-        "color": "#3b3d40"
+        "color": "#3b3d40",
+        "style": "shell"
       }
     },
     {
@@ -217,12 +219,13 @@
       "name": "Living room · chair 3",
       "levelId": "souterrain",
       "position": {
-        "x": 4.5,
-        "z": -1.28
+        "x": 3.84,
+        "z": -1.27
       },
       "rotationY": 3.141592653589793,
       "params": {
-        "color": "#3b3d40"
+        "color": "#3b3d40",
+        "style": "shell"
       }
     },
     {
@@ -231,18 +234,19 @@
       "name": "Living room · chair 4",
       "levelId": "souterrain",
       "position": {
-        "x": 5.2,
-        "z": -1.28
+        "x": 4.43,
+        "z": -1.27
       },
       "rotationY": 3.141592653589793,
       "params": {
-        "color": "#3b3d40"
+        "color": "#3b3d40",
+        "style": "shell"
       }
     },
     {
       "id": "souterrain-chair-9",
       "typeId": "furniture.chair",
-      "name": "Work room · office chair",
+      "name": "Work room · chair",
       "levelId": "souterrain",
       "position": {
         "x": 5.8,
@@ -251,7 +255,7 @@
       "rotationY": 3.141592653589793,
       "params": {
         "color": "#26272b",
-        "style": "office"
+        "style": "round"
       }
     },
     {
@@ -383,13 +387,14 @@
       "name": "Living room · dining table",
       "levelId": "souterrain",
       "position": {
-        "x": 4.85,
-        "z": -1.95
+        "x": 4.38,
+        "z": -1.94
       },
       "rotationY": 0,
       "params": {
         "depth": 0.8,
-        "width": 1.8
+        "legs": "frames",
+        "width": 1.9
       }
     },
     {

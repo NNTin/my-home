@@ -14,6 +14,11 @@ function draw(id: string, overrides: Record<string, unknown> = {}) {
   return { parts: pieces.get(id)!.parts(values, ctx), size };
 }
 
+function the<T>(part: T | undefined): T {
+  if (part === undefined) throw new Error('the part is missing');
+  return part;
+}
+
 const top = (p: Part) => boundsOf([p]).max[1];
 const bottom = (p: Part) => boundsOf([p]).min[1];
 
@@ -27,6 +32,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['furniture.dining-table', {}, 2],
   ['furniture.dining-table', { width: 0.8, depth: 0.6 }, 2],
   ['furniture.dining-table', { width: 2.4, depth: 1.2, color: '#5b4130' }, 2],
+  ['furniture.dining-table', { legs: 'frames', width: 1.9, depth: 0.8 }, 2],
+  ['furniture.dining-table', { legs: 'frames', width: 0.8, depth: 0.6 }, 2],
 ];
 
 describe('the shoe rack, the rug and the dining table', () => {
@@ -124,5 +131,49 @@ describe('the shoe rack, the rug and the dining table', () => {
       }
       expect(top(board)).toBeCloseTo(size.height);
     }
+  });
+
+  it('a dining table on frames stands on two closed loops of flat steel, set in from its ends and edges', () => {
+    for (const overrides of [{ width: 1.9, depth: 0.8 }, { width: 0.8, depth: 0.6 }, {}]) {
+      const { parts, size } = draw('furniture.dining-table', { legs: 'frames', ...overrides });
+      const board = the(parts.find((p) => p.role === 'board'));
+      const underside = bottom(board);
+      expect(top(board)).toBeCloseTo(size.height);
+      const uprights = parts.filter((p) => p.role === 'post');
+      const bars = parts.filter((p) => p.role === 'body');
+      expect(uprights).toHaveLength(4);
+      expect(bars).toHaveLength(4);
+      for (const side of [-1, 1]) {
+        const loop = [...uprights, ...bars].filter((p) => Math.sign(p.center[0]) === side);
+        expect(loop).toHaveLength(4);
+        const { min, max } = boundsOf(loop);
+        expect(min[1]).toBeCloseTo(0);
+        expect(max[1]).toBeCloseTo(underside);
+        expect(max[0] - min[0]).toBeCloseTo(0.06);
+        expect(size.width / 2 - Math.abs((min[0] + max[0]) / 2)).toBeCloseTo(
+          Math.min(0.2, size.width / 4),
+        );
+        expect(min[2]).toBeCloseTo(-size.depth / 2 + 0.1);
+        expect(max[2]).toBeCloseTo(size.depth / 2 - 0.1);
+        const [first, second] = loop
+          .filter((p) => p.role === 'body')
+          .sort((p, q) => bottom(p) - bottom(q));
+        const [low, high] = [the(first), the(second)];
+        expect(bottom(low)).toBeCloseTo(0);
+        expect(top(high)).toBeCloseTo(underside);
+        for (const upright of loop.filter((p) => p.role === 'post')) {
+          expect(bottom(upright)).toBeCloseTo(0);
+          expect(top(upright)).toBeCloseTo(underside);
+          const u = boundsOf([upright]);
+          const l = boundsOf([low]);
+          expect(
+            Math.min(Math.abs(u.min[2] - l.max[2]), Math.abs(u.max[2] - l.min[2])),
+          ).toBeCloseTo(0);
+        }
+      }
+    }
+    expect(draw('furniture.dining-table', { legs: 'corner' }).parts).toEqual(
+      draw('furniture.dining-table').parts,
+    );
   });
 });

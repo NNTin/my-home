@@ -24,7 +24,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['furniture.sofa', { width: 3.2 }, 2],
   ['furniture.sofa', { width: 1.2 }, 2],
   ['furniture.chair', {}, 1],
-  ['furniture.chair', { style: 'office', color: '#26272b' }, 2],
+  ['furniture.chair', { style: 'shell', color: '#3b3d40' }, 2],
+  ['furniture.chair', { style: 'round', color: '#26272b' }, 2],
   ['furniture.table', {}, 1],
   ['furniture.table', { diameter: 1.6, color: '#6b4a2b' }, 2],
   ['furniture.desk', {}, 2],
@@ -204,35 +205,58 @@ describe('seating and tables', () => {
     expect(box.min[2]).toBeCloseTo(-0.25 + 0.02);
   });
 
-  it('a swivel office chair stands on five castors, its cushion at the seat height, its round back at its height', () => {
-    const { parts, size } = draw('furniture.chair', { style: 'office', color: '#26272b' });
-    const castors = parts.filter((p) => p.role === 'detail');
-    expect(castors).toHaveLength(5);
-    for (const castor of castors) expect(boundsOf([castor]).min[1]).toBeCloseTo(0);
-    const spokes = parts.filter((p) => p.shape === 'box' && p.size[1] === 0.025);
-    expect(spokes).toHaveLength(5);
-    spokes.forEach((spoke, i) => {
-      const castor = the(castors[i]);
-      const reach = Math.hypot(castor.center[0], castor.center[2]);
-      expect(spoke.center[0]).toBeCloseTo(castor.center[0] / 2);
-      expect(spoke.center[2]).toBeCloseTo(castor.center[2] / 2);
-      expect(spoke.size[2]).toBeCloseTo(reach);
-      expect(Math.sin(spoke.rotationY)).toBeCloseTo(castor.center[0] / reach);
-      expect(Math.cos(spoke.rotationY)).toBeCloseTo(castor.center[2] / reach);
+  it('an upholstered shell chair stands on four splayed legs, its seat at the seat height, its back rounded behind it', () => {
+    const { parts, size } = draw('furniture.chair', { style: 'shell', color: '#3b3d40' });
+    const legs = parts.filter((p) => p.role === 'post');
+    expect(legs).toHaveLength(4);
+    const [seat, wings, back] = parts.filter((p) => p.role === 'body').map((p) => boundsOf([p]));
+    for (const leg of legs) {
+      const { min, max } = boundsOf([leg]);
+      expect(min[1]).toBeCloseTo(0);
+      expect(max[1]).toBeCloseTo(the(seat).min[1]);
+      expect(Math.abs(leg.center[0])).toBeGreaterThan(0.1);
+      expect(Math.abs(leg.center[2])).toBeGreaterThan(0.1);
+    }
+    expect(the(seat).max[1]).toBeCloseTo(0.46);
+    expect(the(wings).min[1]).toBeCloseTo(the(seat).min[1]);
+    expect(the(wings).max[1]).toBeCloseTo(the(back).min[1]);
+    expect(the(wings).max[0] - the(wings).min[0]).toBeCloseTo(size.width);
+    expect(the(back).max[1]).toBeCloseTo(size.height);
+    expect(the(back).max[2]).toBeLessThan(0);
+    expect(the(back).max[0] - the(back).min[0]).toBeLessThan(size.width);
+    const seam = boundsOf([the(parts.find((p) => p.role === 'detail'))]);
+    expect(seam.min[2]).toBeCloseTo(-size.depth / 2);
+    expect(seam.max[2]).toBeCloseTo(the(back).min[2]);
+    expect((seam.min[0] + seam.max[0]) / 2).toBeCloseTo(0);
+  });
+
+  it('a round chair has a round seat with its cushion at the seat height, a round back at its height and four bent legs on small feet', () => {
+    const { parts, size } = draw('furniture.chair', { style: 'round', color: '#26272b' });
+    const legs = parts.filter((p) => p.role === 'post');
+    const feet = parts.filter((p) => p.role === 'detail');
+    expect(legs).toHaveLength(4);
+    expect(feet).toHaveLength(4);
+    const discs = parts.filter((p) => p.shape === 'cylinder' && p.role === 'body');
+    const [base, cushion] = discs.filter((p) => p.rotationX === undefined);
+    const back = the(discs.find((p) => p.rotationX !== undefined));
+    expect(boundsOf([the(cushion)]).max[1]).toBeCloseTo(0.46);
+    expect(boundsOf([the(cushion)]).min[1]).toBeCloseTo(boundsOf([the(base)]).max[1]);
+    expect(the(cushion).color).not.toBe('#26272b');
+    expect(the(base).color).toBe('#26272b');
+    expect(back.color).toBe('#26272b');
+    expect(boundsOf([back]).max[1]).toBeCloseTo(size.height);
+    expect(boundsOf([back]).min[2]).toBeCloseTo(-size.depth / 2);
+    expect(boundsOf([back]).max[2]).toBeCloseTo(boundsOf([the(cushion)]).min[2]);
+    expect(boundsOf([the(cushion)]).max[0]).toBeCloseTo(size.width / 2);
+    const under = boundsOf([the(base)]).min[1];
+    legs.forEach((leg, i) => {
+      const foot = boundsOf([the(feet[i])]);
+      const drawn = boundsOf([leg]);
+      expect(foot.min[1]).toBeCloseTo(0);
+      expect(drawn.min[1]).toBeCloseTo(foot.max[1]);
+      expect(drawn.max[1]).toBeGreaterThanOrEqual(under);
+      expect(leg.shape === 'extrude' && leg.profile.length).toBe(8);
     });
-    const cushion = the(parts.find((p) => p.shape === 'roundedBox'));
-    expect(cushion.center[1] + cushion.size[1] / 2).toBeCloseTo(0.46);
-    expect(cushion.color).toBe('#26272b');
-    const column = the(
-      parts.find((p) => p.shape === 'cylinder' && p.role === 'body' && !p.rotationX),
-    );
-    expect(column.center[1] + column.size[1] / 2).toBeCloseTo(
-      cushion.center[1] - cushion.size[1] / 2,
-    );
-    const back = the(parts.find((p) => p.shape === 'cylinder' && p.rotationX !== undefined));
-    expect(back.center[1] + back.size[0] / 2).toBeCloseTo(size.height);
-    expect(back.center[2] - back.size[1] / 2).toBeCloseTo(-size.depth / 2);
-    expect(back.center[2]).toBeLessThan(cushion.center[2]);
     expect(draw('furniture.chair', { style: 'dining' }).parts).toEqual(
       draw('furniture.chair').parts,
     );

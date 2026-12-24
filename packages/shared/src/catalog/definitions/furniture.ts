@@ -74,14 +74,19 @@ export const chair = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Chair',
-  description: 'Dining chair or swivel office chair; the backrest is its back.',
+  description:
+    'Wooden dining chair, upholstered shell chair on four splayed legs, or round chair on four bent legs; the backrest is its back.',
   icon: '🪑',
   category: 'Dining',
   placement: 'floor',
   mounting: 'floor',
   params: {
     color: color('Colour', '#9c7148'),
-    style: choice('Style', { dining: 'Dining chair', office: 'Swivel office chair' }),
+    style: choice('Style', {
+      dining: 'Wooden dining chair',
+      shell: 'Upholstered shell on splayed legs',
+      round: 'Round seat and back on bent legs',
+    }),
     width: fixedLength('Width', 0.45),
     depth: fixedLength('Depth', 0.5),
     height: fixedLength('Height', 0.9),
@@ -173,7 +178,7 @@ export const diningTable = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Dining table',
-  description: 'Rectangular table top on four slim legs.',
+  description: 'Rectangular table top on four slim legs or on two closed steel frames.',
   icon: '🍽️',
   category: 'Dining',
   placement: 'floor',
@@ -181,6 +186,7 @@ export const diningTable = defineType({
   params: {
     color: color('Top colour', '#c9a77c'),
     legColor: color('Leg colour', '#2b2b2b'),
+    legs: choice('Legs', { corner: 'Four corner legs', frames: 'Two closed steel frames' }),
     width: length('Width', 1.6, 0.8, 2.4),
     depth: length('Depth', 0.9, 0.6, 1.2),
     height: fixedLength('Height', 0.75),

@@ -181,7 +181,7 @@ describe('catalog', () => {
       'furniture.sofa': ['color', 'width'],
       'furniture.table': ['color', 'diameter'],
       'furniture.chair': ['color', 'style'],
-      'furniture.dining-table': ['color', 'legColor', 'width', 'depth'],
+      'furniture.dining-table': ['color', 'legColor', 'legs', 'width', 'depth'],
       'furniture.wardrobe': ['color', 'width', 'height', 'depth'],
       'furniture.desk': [
         'color',
