@@ -178,7 +178,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   asked for in one size (512 px on the phone, 1024 px with roughness maps on the desktop), leave the view unsettled
   until they are here, and compile no shader when they arrive; `auto` rests on a refined frame, and after input draws fast frames and exactly one more refined
   frame; the Quality control switches fast → beautiful → fast without compiling a shader; and a moving frame of the first view and of the whole
-  house is within the draw-call budget (250 and 350 on a phone, 350 and 500 on a desktop) and compiles no
+  house is within the draw-call budget (150 and 250 on a phone, 250 and 400 on a desktop) and compiles no
   shader. For every setting lamps are lit, at most 6 on a phone and 12 on a desktop, and 1 light casts a shadow on
   a phone (the sun) and 5 on a desktop; then the figure walks (`?walk=first`) until the lamp pool has moved to
   other lamps (a phone), and the shader program count and the compile counter are what they were. The readout's

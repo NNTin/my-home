@@ -11,6 +11,8 @@ import { createContext, defaultSettings } from '../editor/operations';
 import { batches } from './batches';
 import { BUDGETS } from '../quality/perfReport';
 import { capSolids, furnitureItems, homeItems } from '../views/caps';
+import { furnitureMerger, mergeable } from './furnitureBatches';
+import { furnitureDraws } from './FurnitureLayer';
 import { furnitureViews } from './furnitureViews';
 
 const DRAW_CALLS = BUDGETS.drawCalls;
@@ -36,17 +38,23 @@ const items = seed.placements.map((p) => ({
 const shell = batches(shellItems(scene));
 const pieceDraws = scenePieceDraws(scene).map((p) => ({ ...p, meshes: partBatches(p.parts) }));
 
-function frame(v: Visibility) {
+function frame(v: Visibility, selectedId?: string) {
   const shellShown = shell.filter((b) => groupShown(b.group, scene, v));
   const piecesShown = pieceDraws.filter((p) => groupShown(p.group, scene, v));
-  const placed = furnitureViews(ctx, items, scene, v).map((f) => partBatches(f.parts));
-  const meshes = [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...placed.flat()];
+  const views = furnitureViews(ctx, items, scene, v, selectedId);
+  const { draws, merged } = furnitureDraws(views, furnitureMerger());
+  const own = draws.flatMap((d) =>
+    [...d.fixed, ...d.moving].filter((b) => !d.merged || !mergeable(b)),
+  );
+  const meshes = [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...merged, ...own];
   return {
     shell: shellShown.length,
     pieces: piecesShown.length,
     pieceMeshes: piecesShown.reduce((n, p) => n + p.meshes.length, 0),
-    placements: placed.length,
-    placementMeshes: placed.flat().length,
+    placements: views.length,
+    placementMeshes: merged.length + own.length,
+    placementParts: views.reduce((n, f) => n + f.parts.length, 0),
+    mergedMeshes: merged.length,
     drawCalls: meshes.length + OTHER_DRAW_CALLS,
     triangles: meshes.reduce((n, m) => n + m.triangles, 0),
   };
@@ -65,6 +73,19 @@ describe('draw-call and triangle budgets of "Our home"', () => {
     const { phone, desktop } = DRAW_CALLS[name];
     expect(f.drawCalls).toBeLessThanOrEqual(phone);
     expect(f.drawCalls).toBeLessThanOrEqual(desktop);
+  });
+
+  it('a selected piece, drawn on its own, keeps the default view within the budget', () => {
+    const v = defaultVisibility(scene);
+    const worst = Math.max(...items.map((item) => frame(v, item.id).drawCalls));
+    expect(worst).toBeGreaterThan(frame(v).drawCalls);
+    expect(worst).toBeLessThanOrEqual(DRAW_CALLS.default.phone);
+  });
+
+  it('the furniture of the default view draws as fewer meshes than it has pieces', () => {
+    const f = frame(defaultVisibility(scene));
+    expect(f.placements).toBeGreaterThan(50);
+    expect(f.placementMeshes * 2).toBeLessThan(f.placements);
   });
 
   it('the whole house with a section is within the draw-call budget of a phone', () => {
@@ -104,7 +125,7 @@ describe('draw-call and triangle budgets of "Our home"', () => {
       pieceDraws
         .filter((p) => groupShown(p.group, scene, v))
         .reduce((n, p) => n + p.parts.length, 0) +
-      furnitureViews(ctx, items, scene, v).reduce((n, f) => n + f.parts.length, 0);
+      frame(v).placementParts;
     expect(before).toBeGreaterThan(600);
     expect(frame(v).drawCalls * 5).toBeLessThan(before);
   });
