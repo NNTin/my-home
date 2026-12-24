@@ -672,7 +672,7 @@
       "count": 13
     },
     "size/max-lines": {
-      "count": 542
+      "count": 539
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -736,7 +736,7 @@
   },
   "apps/web/src/builder/windowSides.test.ts": {
     "escapes/no-non-null": {
-      "count": 6
+      "count": 2
     }
   },
   "apps/web/src/capture/CameraView.test.ts": {

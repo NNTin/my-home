@@ -125,7 +125,8 @@ export function declaredSpace(type: CatalogType, { values, ctx }: PieceCase): Bo
   const hole = -h / 2 - below;
   const bottom = a?.toFloor && floor !== undefined ? Math.min(floor, hole) : hole;
   const swing = a?.swing ? w : 0;
-  const [room, outdoors] = [d / 2 + front + swing, d / 2 + back + swing];
+  const step = a?.pastStep ? (ctx.ceilingStep?.reach ?? 0) : 0;
+  const [room, outdoors] = [d / 2 + front + swing + step, d / 2 + back + swing];
   return [
     x,
     [bottom, h / 2 + above],
@@ -157,7 +158,7 @@ function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Findin
   const wall = !isPlacedKind(type) && type.placement === 'wall';
   const outside = ctx.outside ?? 1;
   const floor = ctx.sill === undefined ? undefined : -ctx.height / 2 - ctx.sill;
-  const ceiling = ctx.headroom === undefined ? undefined : ctx.height / 2 + ctx.headroom;
+  const lowCeiling = ctx.headroom === undefined ? undefined : ctx.height / 2 + ctx.headroom;
   parts.forEach((part, i) => {
     const bounds = boundsOf(part);
     const space = part.loose && loose ? loose : own;
@@ -180,6 +181,13 @@ function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Findin
       outside > 0 ? zLow < -ctx.wallDepth / 2 - TOLERANCE : zHigh > ctx.wallDepth / 2 + TOLERANCE;
     if (!inRoom) return;
     const [yLow, yHigh] = bounds[1];
+    const step = ctx.ceilingStep;
+    const pastStep =
+      step !== undefined &&
+      (outside > 0
+        ? zHigh < -ctx.wallDepth / 2 - step.reach + TOLERANCE
+        : zLow > ctx.wallDepth / 2 + step.reach - TOLERANCE);
+    const ceiling = pastStep ? ctx.height / 2 + step.headroom : lowCeiling;
     if (floor !== undefined && floor - yLow > TOLERANCE)
       findings.push({
         property: 'inside',

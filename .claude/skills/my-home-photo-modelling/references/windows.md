@@ -42,6 +42,7 @@ is the same for every wall window. What differs per window is a **basic paramete
 | `curtain`       | an inside photo         | `both`, `left`, `right` (as seen from the room) or `none`. Curtains on a rod over the window, not blinds in the frame.                                                                     |
 | `curtainClosed` | the photo               | 0 = pushed to the sides.                                                                                                                                                                   |
 | `curtainColor`  | an inside photo         | Pick the fabric's mid-tone in daylight, not a highlight.                                                                                                                                   |
+| `curtainHem`    | an inside photo         | The lower edge above the floor in metres; 0 = down to the floor. A curtain that ends over a radiator: measure the gap under it.                                                            |
 
 Fabric roller blinds, pleated blinds (Plissee) and privacy film are **not** modelled (neither shutter nor
 curtain). Mention them in the PR or in the use's note.
@@ -50,7 +51,7 @@ curtain). Mention them in the PR or in the use's note.
 
 - **Pairs of windows** (two openings with a pier, one curtain rod over both, as in the living room): each window
   gets its outer panel. `curtain: left` goes on the window that is on the left as seen from the room, `right` on the
-  other. The handles of a pair face the pier, so the window on the right as seen from the room gets
+  other. The two rods end in the middle of the pier, so they read as one and two closed panels meet there. The handles of a pair face the pier, so the window on the right as seen from the room gets
   `handleSide: left`. Work out left and right from the heading: facing south from inside, east is on the left.
 - **Colours from indoor photos** read too dark and too warm (lamp light, auto exposure). Average a patch:
   `convert in.webp -crop WxH+X+Y +repage -resize 1x1\! -format '%[hex:p{0,0}]' info:`. Then scale it by a surface of
@@ -58,7 +59,8 @@ curtain). Mention them in the PR or in the use's note.
   Say in the issue that the colour is an estimate.
 - **Check the render, not only the values:** "View from here" at each photo pose after setting them. The curtain rod
   hangs 15 cm over the opening but never higher than 3 cm under the ceiling (`headroom` from the level's clear
-  height). Souterrain windows sit about 10 cm under the ceiling.
+  height). Under a lowered box that leaves it no room, it hangs on the box's face, the panels in front of the box
+  (a `ceilings` entry in `home.json` up to 0.6 m deep over the window). Souterrain windows sit about 10 cm under the ceiling.
 - **Staging, then the seed:** set the values on staging with `uses.sh staging set <useId> --param k=v … --allow-write`,
   check the render, then `seed.sh staging export > data/homes/home.seed.json` and commit it. Production gets the same
   values from the merge's deploy; never set them there by hand. Every set (and every deploy's change) is in the

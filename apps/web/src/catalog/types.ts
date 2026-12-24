@@ -14,6 +14,8 @@ export interface PieceContext {
   sill?: number;
   outside?: 1 | -1;
   headroom?: number;
+  ceilingStep?: { reach: number; headroom: number };
+  pier?: { before?: number; after?: number };
 }
 
 export type PartRole =

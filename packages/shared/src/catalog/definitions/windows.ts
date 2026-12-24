@@ -1,5 +1,5 @@
 import { defineType } from '../types';
-import { choice, color, count, fixedLength, fraction, number } from './specs';
+import { choice, color, count, fixedLength, fraction, length, number } from './specs';
 
 const wallWindowParams = {
   frameColor: color('Frame colour', '#f7f7f5'),
@@ -12,6 +12,7 @@ const wallWindowParams = {
   curtain: choice('Curtain', { none: 'None', both: 'Both sides', left: 'Left', right: 'Right' }),
   curtainClosed: fraction('Curtain closed', 0),
   curtainColor: color('Curtain colour', '#9ea596'),
+  curtainHem: length('Curtain hem above the floor', 0, 0, 1.5),
   frameWidth: fixedLength('Frame width', 0.065),
   frameDepth: fixedLength('Frame depth', 0.07),
   sashWidth: fixedLength('Sash width', 0.06),
@@ -39,7 +40,8 @@ const wallWindowAllowance = {
   front: 0.125,
   back: 0.18,
   toFloor: true,
-  why: 'The curtain and its rod on the room side, down to the floor; the shutter box above and outside; the window board and the outside sill.',
+  pastStep: true,
+  why: 'The curtain and its rod on the room side, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
 } as const;
 
 const wallWindowPreview = { width: 1.2, height: 1.2, sill: 0.9, wallDepth: 0.36 };

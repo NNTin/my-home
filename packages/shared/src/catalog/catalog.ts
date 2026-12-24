@@ -75,6 +75,8 @@ function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | 
   if (allowance.nominal !== undefined && !(allowance.nominal > 0 && allowance.nominal < 1))
     return 'allowance "nominal" is a fraction of the measure, above 0 and below 1';
   if (allowance.toFloor && !wallOpening) return 'only a piece in a wall opening reaches the floor';
+  if (allowance.pastStep && !wallOpening)
+    return 'only a piece in a wall opening hangs in front of a ceiling step';
   if (allowance.swing && !wallOpening) return 'only a piece in a wall opening swings out of it';
   return undefined;
 }

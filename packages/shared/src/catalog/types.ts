@@ -24,6 +24,7 @@ export interface Allowance {
   front?: number;
   back?: number;
   toFloor?: true;
+  pastStep?: true;
   swing?: true;
   emitter?: number;
   nominal?: number;

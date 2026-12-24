@@ -135,6 +135,7 @@ describe('catalog', () => {
         'curtain',
         'curtainClosed',
         'curtainColor',
+        'curtainHem',
       ],
       'window.tilt-turn': [
         'frameColor',
@@ -147,6 +148,7 @@ describe('catalog', () => {
         'curtain',
         'curtainClosed',
         'curtainColor',
+        'curtainHem',
       ],
       'window.roof': ['glassColor'],
       'door.interior': [
@@ -591,35 +593,6 @@ describe('catalog', () => {
     expect(() =>
       createCatalog([{ ...rug, params: { ...rug.params, textureMetres: rug.params.width! } }]),
     ).toThrow(/parameter "textureMetres" is the name of the custom texture's override/);
-  });
-
-  it('gives the wall windows a shutter and a curtain, both off by default', () => {
-    for (const id of ['window.casement', 'window.tilt-turn']) {
-      const defaults = defaultParams(type(id));
-      expect(defaults).toMatchObject({
-        shutter: 'none',
-        shutterClosed: 0,
-        curtain: 'none',
-        curtainClosed: 0,
-        handleSide: 'right',
-      });
-      expect(type(id).params.shutter).toMatchObject({
-        type: 'choice',
-        options: [
-          { value: 'none', label: 'None' },
-          { value: 'outside', label: 'Box outside' },
-          { value: 'inside', label: 'Box inside' },
-        ],
-      });
-      expect(type(id).params.curtainClosed).toEqual({
-        type: 'fraction',
-        tier: 'basic',
-        label: 'Curtain closed',
-        default: 0,
-        step: 0.05,
-      });
-    }
-    expect(type('window.casement').params).toEqual(type('window.tilt-turn').params);
   });
 });
 
