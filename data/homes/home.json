@@ -4228,8 +4228,9 @@
         "note": "Each window ≈0.88 at the wall face, about square (7a0b7fa8)"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.78,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the curtain hides the window, daylight leaves above it right under the box (31ca7d51). Sill kept, so ±0.1 and low confidence; was 1.0 (head 2.25, above the 2.15 ceiling)"
       },
       "sill": {
         "value": 1.25,
@@ -4253,8 +4254,9 @@
         "note": "Each window ≈0.88 at the wall face, about square (7a0b7fa8)"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.78,
+        "source": "estimated-from-photo",
+        "note": "See window-souterrain-living-room-south"
       },
       "sill": {
         "value": 1.25,
@@ -4277,8 +4279,9 @@
         "source": "estimated-from-photo"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.98,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs into it (307bf122). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.05,
@@ -4302,8 +4305,9 @@
         "note": "Wall opening 1.00 (the owner's measurement); the frame fills it (≈1.03 seen outside, eea54171, 0ab48d98)"
       },
       "height": {
-        "value": 2.05,
-        "source": "estimated-from-photo"
+        "value": 1.95,
+        "source": "estimated-from-photo",
+        "note": "Head 1.95, 0.08 under the box: a strip of wall between the reveal's head and the box (5e391f1d: reveal 1.93, frame top 1.91 with the underside at 2.00). ±0.05; was 2.05"
       },
       "sill": {
         "value": 0,
@@ -4327,8 +4331,9 @@
         "note": "About square like the other north windows; 0.96 calibrated (ba8127e3, #60 survey), sill 1.10 / head 2.06 there; was 0.6"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs straight into it, the frame's top is 0.07 lower (f4f88317, calibrated on the worktop: board 1.07, frame top 1.93, underside 2.00). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.1,
@@ -4352,8 +4357,9 @@
         "note": "Wider than tall: frame 400×340 px next to the kitchen window in cbe9bda7, 760×650 inside (0e7191b4); was 1.0"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs straight into it, the frame sits a few cm lower (fec8c08f). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.1,
@@ -4376,8 +4382,9 @@
         "source": "estimated-from-photo"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal ends at it (7e112a2d, soft). ±0.07; was 1.0"
       },
       "sill": {
         "value": 1.1,

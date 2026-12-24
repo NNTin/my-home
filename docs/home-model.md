@@ -618,6 +618,7 @@ clear height stays 2.35, and the Stair hall and the Boiler room keep it. A box 0
 2.03, along the outer walls over the windows and the patio door (the Bath room and the Work room's north wall,
 the kitchen's north and east walls with the corridor's east end, the Bed room's east and south walls under a
 shallow upper step, the Living room's south wall and the south end of its east wall) and over the shower.
+The souterrain's windows end at that box, head 2.03; the patio door's head is 1.95, 0.08 under it.
 The Living room has the chimney breast in its north-east corner, a pillar clad in red brick under the roof's
 `roof-chimney`.
 Never add the house's address or location (coordinates, map

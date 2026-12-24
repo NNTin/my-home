@@ -58,4 +58,21 @@ describe('the ceilings of the real home', () => {
     );
     expect(boxes.map((c) => c.height.value)).toEqual([2.03, 2.03, 2.03, 2.03, 2.03, 2.03]);
   });
+
+  it('leave every outer opening its head: the windows end at the box, the patio door 0.08 under it', () => {
+    const head = (id: string) => {
+      const o = model.openings.find((x) => x.id === id);
+      return o ? Math.round((o.sill.value + o.height.value) * 1000) / 1000 : undefined;
+    };
+    for (const id of [
+      'window-souterrain-kitchen-north',
+      'window-souterrain-bath-room-north',
+      'window-souterrain-work-room-north',
+      'window-souterrain-bed-room-east',
+      'window-souterrain-living-room-south',
+      'window-souterrain-living-room-south-east',
+    ])
+      expect(head(id), id).toBe(2.03);
+    expect(head('door-souterrain-corridor-patio')).toBe(1.95);
+  });
 });
