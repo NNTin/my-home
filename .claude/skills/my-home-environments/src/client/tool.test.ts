@@ -1,7 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { spawnToFile } from './tool';
 
 const PROGRAM = `echo one
@@ -43,5 +45,27 @@ describe('spawnToFile', () => {
     ).toBe(0);
     expect(readFileSync(log, 'utf8')).toBe('out\n');
     expect(readFileSync(errors, 'utf8')).toBe('err\n');
+  });
+
+  it('answers only once the stderr log is written, however long that takes', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'tool-'));
+    const errors = path.join(dir, 'errors');
+    execFileSync('mkfifo', [errors]);
+    let answered = false;
+    const run = spawnToFile(
+      'bash',
+      ['-c', 'echo out; echo err >&2'],
+      process.env,
+      path.join(dir, 'log'),
+      errors,
+    ).then((code) => {
+      answered = true;
+      return code;
+    });
+    await vi.waitFor(() => expect(readFileSync(path.join(dir, 'log'), 'utf8')).toBe('out\n'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(answered).toBe(false);
+    expect(await readFile(errors, 'utf8')).toBe('err\n');
+    expect(await run).toBe(0);
   });
 });

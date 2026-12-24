@@ -83,8 +83,8 @@ export const spawnToFile: SpawnToFile = (command, args, env, log, errorLog, live
         stream.on('data', (chunk: Buffer) => live(decoder.write(chunk)));
       }
     const done = (then: () => void) => {
-      if (errors !== file) errors.end();
-      file.end(then);
+      if (errors === file) file.end(then);
+      else errors.end(() => file.end(then));
     };
     child.on('error', (error) =>
       done(() => reject(new CheckError(`cannot run ${command}: ${error.message}`))),
