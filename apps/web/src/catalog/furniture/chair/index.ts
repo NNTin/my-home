@@ -1,101 +1,163 @@
 import { CHAIR_SEAT as SEAT } from '@my-home/shared';
-import type { Vec2 } from '../../../geom/types';
+import type { Vec2, Vec3 } from '../../../geom/types';
 import { FABRIC, METAL, wood } from '../../cabinet';
 import type { ParamValues } from '@my-home/shared';
 import {
+  arc,
   box,
   colorParam,
   cylinder,
   endUnder,
   extrude,
   rod,
-  roundedBox,
   shade,
   slab,
   strip,
   tilted,
+  upright,
 } from '../../parts';
-import type { Part } from '../../types';
+import type { Part, PartMaterial } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
 const LEG = 0.036;
 const RAKE = 0.045;
-const SWIVEL = { spokes: 5, castor: 0.04, column: 0.05, cushion: 0.07, back: 0.36, pad: 0.05 };
 const FRAME = '#1d1d1f';
+const SHELL = { cushion: 0.09, wall: 0.035, wing: 0.07, leg: 0.022, seam: 0.004 };
+const ROUND = { base: 0.04, cushion: 0.05, back: 0.4, pad: 0.05, tube: 0.022, hub: 0.035 };
+const BAR = 0.012;
 
-function office(values: ParamValues): Part[] {
+const of = (part: Part, material: PartMaterial): Part => ({ ...part, material });
+
+function legs(
+  origin: Vec3,
+  [x, z]: Vec2,
+  gauge: number,
+  material: PartMaterial,
+  outline: (reach: number) => Vec2[],
+  foot?: (at: Vec3, top: number) => Part,
+): Part[] {
+  const drawn = outline(Math.hypot(x, z));
+  const low = Math.min(...drawn.map((point) => point[1]));
+  return [-1, 1].flatMap((sx) =>
+    [-1, 1].flatMap((sz) => [
+      extrude(origin, drawn, gauge, FRAME, 'post', Math.atan2(-sz * z, sx * x), material),
+      ...(foot ? [foot([origin[0] + sx * x, low / 2, origin[2] + sz * z], low)] : []),
+    ]),
+  );
+}
+
+function shell(values: ParamValues): Part[] {
   const { width: w, depth: d, height: h } = sizeOf(values);
   const color = colorParam(values, 'color');
-  const metal = (part: Part): Part => ({ ...part, material: METAL });
-  const reach = Math.min(w, d) / 2 - SWIVEL.castor / 2;
-  const arm = 0.025;
-  const hub = SWIVEL.castor + arm / 2;
-  const parts: Part[] = [];
-  for (let i = 0; i < SWIVEL.spokes; i++) {
-    const turn = (2 * Math.PI * i) / SWIVEL.spokes;
-    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-    parts.push(
-      {
-        ...box(
-          [(reach / 2) * sin, hub, (reach / 2) * cos],
-          [0.03, arm, reach],
-          FRAME,
-          'body',
-          METAL,
-        ),
-        rotationY: turn,
-      },
-      metal(
-        cylinder(
-          [reach * sin, SWIVEL.castor / 2, reach * cos],
-          SWIVEL.castor,
-          SWIVEL.castor,
-          FRAME,
-          'detail',
-        ),
-      ),
-    );
-  }
-  const under = SEAT - SWIVEL.cushion;
-  const gauge = 0.015;
-  const backY = h - SWIVEL.back / 2;
-  const backZ = -d / 2 + SWIVEL.pad / 2;
-  parts.push(
-    metal(
-      cylinder(
-        [0, (SWIVEL.castor + under) / 2, 0],
-        SWIVEL.column,
-        under - SWIVEL.castor,
-        FRAME,
-        'body',
-      ),
-    ),
-    roundedBox(
-      [0, SEAT - SWIVEL.cushion / 2, SWIVEL.pad / 2 + 0.01],
-      [w, SWIVEL.cushion, d - SWIVEL.pad - 0.02],
-      SWIVEL.cushion / 2,
+  const { wall, leg, seam } = SHELL;
+  const under = SEAT - SHELL.cushion;
+  const [rear, turn] = [-d / 2 + seam, -d / 2 + seam + w / 2];
+  const bend = (inset: number, from = 0, to = Math.PI): Vec2[] =>
+    arc([0, 0], 1, from, to, 12).map(([c, s]): Vec2 => [
+      (w / 2 - inset) * c,
+      turn - (turn - rear - inset) * s,
+    ]);
+  const open = 0.1 * Math.PI;
+  return [
+    upright(
+      [[w / 2 - wall, d / 2], ...bend(wall), [-w / 2 + wall, d / 2]],
+      under,
+      SEAT,
       color,
       'body',
       FABRIC,
     ),
-    box([0, under - gauge / 2, backZ / 2], [0.05, gauge, -backZ + gauge], FRAME, 'body', METAL),
+    upright(strip(bend(wall / 2), wall), under, SEAT + SHELL.wing, color, 'body', FABRIC),
+    upright(
+      strip(bend(wall / 2, open, Math.PI - open), wall),
+      SEAT + SHELL.wing,
+      h,
+      color,
+      'body',
+      FABRIC,
+    ),
     box(
-      [0, (under - gauge + backY) / 2, backZ],
-      [0.05, backY - under + gauge, gauge],
+      [0, (under + h) / 2, -d / 2 + seam / 2],
+      [0.008, h - under, seam],
+      shade(color, -0.35),
+      'detail',
+      FABRIC,
+    ),
+    ...legs([0, 0, 0], [w / 2 - leg, d / 2 - leg], leg, FABRIC, (reach) => [
+      [reach * 0.6 - leg / 2, under],
+      [reach * 0.6 + leg / 2, under],
+      [reach + leg / 2, 0],
+      [reach - leg / 2, 0],
+    ]),
+  ];
+}
+
+function round(values: ParamValues): Part[] {
+  const { width: w, depth: d, height: h } = sizeOf(values);
+  const color = colorParam(values, 'color');
+  const { tube, pad } = ROUND;
+  const across = Math.min(w, d - pad);
+  const middle = pad / 2;
+  const under = SEAT - ROUND.cushion - ROUND.base;
+  const back = Math.min(ROUND.back, w, h - SEAT - 0.02);
+  const [backY, backZ] = [h - back / 2, -d / 2 + pad];
+  const reach = Math.min(w / 2, d / 2 - middle) - 2 * tube;
+  return [
+    of(
+      cylinder([0, under + ROUND.base / 2, middle], across - 0.04, ROUND.base, color, 'body'),
+      FABRIC,
+    ),
+    of(
+      cylinder(
+        [0, SEAT - ROUND.cushion / 2, middle],
+        across,
+        ROUND.cushion,
+        shade(color, 0.3),
+        'body',
+      ),
+      FABRIC,
+    ),
+    rod([0, backY, backZ - pad / 2], back, pad, color, 'body', 'z', FABRIC),
+    box(
+      [0, under - BAR / 2, (backZ - BAR + middle) / 2],
+      [0.04, BAR, middle - backZ + BAR],
       FRAME,
       'body',
       METAL,
     ),
-    rod([0, backY, backZ], SWIVEL.back, SWIVEL.pad, color, 'body', 'z', FABRIC),
-  );
-  return parts;
+    box(
+      [0, (under - BAR + backY) / 2, backZ - BAR / 2],
+      [0.04, backY - under + BAR, BAR],
+      FRAME,
+      'body',
+      METAL,
+    ),
+    ...legs(
+      [0, 0, middle],
+      [reach, reach],
+      tube,
+      METAL,
+      (r) =>
+        strip(
+          [
+            [ROUND.hub, under],
+            [ROUND.hub + 0.04, under * 0.55],
+            [r * 0.62, under * 0.22],
+            [r, tube],
+          ],
+          tube,
+        ),
+      (at, top) => of(cylinder(at, 0.034, top, FRAME, 'detail'), METAL),
+    ),
+  ];
 }
 
 export default definePiece({
   id: 'furniture.chair',
   parts: (values) => {
-    if (values.style === 'office') return office(values);
+    if (values.style === 'shell') return shell(values);
+    if (values.style === 'round') return round(values);
     const { width: w, depth: d, height: h } = sizeOf(values);
     const { color, material } = wood(colorParam(values, 'color'));
     const frame = shade(color, -0.2);

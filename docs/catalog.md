@@ -353,7 +353,7 @@ defaults, each placement sets its own.
 | ------------------------ | -------- | ------------------------------------------------------------- | ------------------------------- |
 | `furniture.shoe-rack`    | floor    | 90 × 40 × 30 cm, white end frames, bars 1.4 cm a tier         | tiers (1–4)                     |
 | `furniture.rug`          | floor    | 80 × 50 cm, 1.2 cm thick, a 4 cm border; takes no floor space |                                 |
-| `furniture.dining-table` | floor    | 160 × 90 cm, 75 high, wood top on four square metal legs      |                                 |
+| `furniture.dining-table` | floor    | 160 × 90 cm, 75 high, wood top on four square metal legs      | legs (corner legs, two frames)  |
 
 - A **rug or mat** is footprint `none`: it collides with nothing and the walking figure walks over it, like a
   stepping stone. A doormat and a living-room rug are the same type in another size.
@@ -400,8 +400,12 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
   sides it is built in, three drawers under the top, where the desk leaves 75 cm of knee room. Under a sit/stand
   top it is a container of its own: 40 cm wide, 60 high, two drawers, on the floor inside the leg, from a desk
   width of 1 m.
-- A **swivel office chair** is `furniture.chair` with `style: office` (category "Dining"): a five-star base on
-  castors, a column, a cushion at the seat height and a round back, in the dining chair's 45 × 50 × 90 cm.
+- A **chair** (`furniture.chair`, category "Dining") has a `style`, all in the same 45 × 50 × 90 cm with the seat
+  at 46: `dining`, a wooden slat-back chair; `shell`, an upholstered seat in a fabric shell that bends round its
+  back, with a seam down the middle, on four thin splayed metal legs; `round`, a round seat with a lighter
+  cushion and a round back on four bent tube legs with small feet.
+- A **dining table on frames** (`legs: frames`) stands on two closed loops of flat steel instead of four corner
+  legs and an apron: 20 cm in from each end, 10 cm in from each long edge, under a 4 cm top.
 - The **hutch**: glass-front bays with a drawer beneath each at both ends, an open bay with a shelf over two
   drawers in the middle; above the worktop, open shelves either side of a door. Its LED strip runs under the
   upper cabinet's front edge and lights the back and the worktop.
