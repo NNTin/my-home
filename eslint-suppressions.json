@@ -60,7 +60,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 186
+      "count": 143
     }
   },
   ".claude/skills/my-home-environments/src/client/site.ts": {
@@ -1782,7 +1782,7 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 16
+      "count": 15
     }
   },
   "packages/shared/src/catalog/definitions/specs.ts": {

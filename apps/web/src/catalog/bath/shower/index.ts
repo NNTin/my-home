@@ -1,9 +1,9 @@
+import { cornerSide } from '@my-home/shared';
 import { GLASS, LACQUER } from '../../cabinet';
 import { box, colorParam, cylinder, dimension, numberParam, rod, slab } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
-import { wallSide } from '../sanitary';
 
 const PROFILE = 0.03;
 const PANE = 0.008;
@@ -23,7 +23,7 @@ interface Run {
 
 function layout(values: Parameters<typeof sizeOf>[0]) {
   const { width: w, depth: d, height: h } = sizeOf(values);
-  const open = -wallSide(values);
+  const open = -cornerSide(values);
   const step = numberParam(values, 'step');
   const border = step > 0 ? BORDER : 0;
   const gx = open * (w / 2 - border - PROFILE / 2);

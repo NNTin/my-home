@@ -62,6 +62,7 @@ const PAGE_GLOBALS = {
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
   'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
   'walk-smoke.mjs': ['document', 'window'],
+  'walk-steering.mjs': ['document'],
 };
 
 export default tseslint.config(

@@ -321,9 +321,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   a plain canvas. Read-only: nothing is stored.
 - `walk-smoke.sh <env> [--out file.png]`: opens walk mode at 390x844 with touch, pushes the pad and checks that
   the figure walks, turns and stops, that the controls and the minimap fit without overlapping, that the
-  minimap tracks the figure, and, after putting the figure at the stair from the enlarged map, that the pad
-  walks it up and the minimap switches level; and in `auto` walking draws fast frames and one beautiful frame
-  follows when the figure stops; and held sideways (844x390) the `?perf=1` readout starts folded, covers no
+  minimap tracks the figure, that the pad walks it from the Bath room door to the toilet, and, after putting
+  the figure at the stair from the enlarged map, that the pad walks it up and the minimap switches level; and
+  in `auto` walking draws fast frames and one beautiful frame follows when the figure stops; and held sideways
+  (844x390) the `?perf=1` readout starts folded, covers no
   walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright is a dependency of the workspace
   package `@my-home/skills` (`pnpm install`; its version is the one in `pnpm-lock.yaml`), Chromium is in
   `~/.cache/ms-playwright`; `screenshot.sh --check` installs Chromium if missing and verifies a headless launch, and

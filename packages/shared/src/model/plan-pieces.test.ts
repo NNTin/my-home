@@ -116,3 +116,28 @@ describe('an angle parameter', () => {
     expect(() => createCatalog([turned(120)])).toThrow(/outside -90 to 90/);
   });
 });
+
+describe('a corner footprint', () => {
+  it('leaves the corner of the box in front of the round apron free', () => {
+    const tub = catalog.get('bath.corner-tub');
+    if (!tub) throw new Error('no corner tub');
+    for (const [corner, side] of [
+      ['left', -1],
+      ['right', 1],
+    ] as const) {
+      const footprint = footprintOf(tub, values(tub, { corner }));
+      expect(pointInPolygon([side * 0.69, -0.69], footprint)).toBe(true);
+      expect(pointInPolygon([side * -0.5, 0.5], footprint)).toBe(false);
+    }
+  });
+
+  it('is refused on a type without a left or right corner', () => {
+    const tub = catalog.get('bath.corner-tub');
+    if (!tub) throw new Error('no corner tub');
+    const { width, depth, height } = tub.params;
+    if (!width || !depth || !height) throw new Error('no size');
+    expect(() => createCatalog([{ ...tub, params: { width, depth, height } }])).toThrow(
+      /corner footprint needs/,
+    );
+  });
+});
