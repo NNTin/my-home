@@ -154,7 +154,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       apartmentId: 'apt-souterrain',
       floorArea: 11.22,
       bounds: { width: 3.5, depth: 3.21 },
-      ceilingHeight: { lowest: 2.15, highest: 2.15 },
+      ceilingHeight: { lowest: 2.03, highest: 2.15 },
       finishes: { floor: 'Oak laminate', walls: 'Plain paint', ceiling: 'Plain paint' },
     });
     const corridor = rooms.items.find((r) => r.id === 'souterrain-corridor')!;

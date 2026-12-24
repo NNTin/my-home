@@ -612,8 +612,12 @@ There are exactly **two ways into the apartment** (`apartments[].entrances`):
 The stair in the stair hall climbs clockwise (from the owner's photos): eight risers north along
 the west wall, a landing across the north end under the window, and six back south along the east wall,
 with the railing between the two flights and a storage space under the upper one. The ground floor and the attic are not laid out yet: each has
-one placeholder room covering its floor. The corridor and the kitchen have a suspended ceiling at 2.15
-with a box down to 2.00 at the east end of the corridor's north wall; the level's clear height stays 2.35.
+one placeholder room covering its floor. The corridor, the kitchen, the Bath room, the Work room, the Living room and the Bed room have a
+suspended ceiling at 2.15, with a box down to 2.00 at the east end of the corridor's north wall; the level's
+clear height stays 2.35, and the Stair hall and the Boiler room keep it. A box 0.30 deep hangs 0.12 lower, at
+2.03, along the outer walls over the windows and the patio door (the Bath room and the Work room's north wall,
+the kitchen's north and east walls with the corridor's east end, the Bed room's east and south walls under a
+shallow upper step, the Living room's south wall and the south end of its east wall) and over the shower.
 The Living room has the chimney breast in its north-east corner, a pillar clad in red brick under the roof's
 `roof-chimney`.
 Never add the house's address or location (coordinates, map
