@@ -162,7 +162,7 @@ describe('the souterrain rooms', () => {
     const zs = entry.outline.map((p) => p[1]);
     expect([Math.min(...zs), Math.max(...zs)]).toEqual([-8.1, -6.7]);
     const window = scene.openings.find((o) => o.id === 'window-souterrain-bed-room-east')!;
-    expect(window.center[2]).toBeCloseTo(-3.9);
+    expect(window.center[2]).toBeCloseTo(-4.28);
   });
 
   it('are listed by the furniture editor, which places items inside the chosen room', () => {

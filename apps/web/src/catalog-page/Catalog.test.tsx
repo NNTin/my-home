@@ -53,7 +53,7 @@ describe('catalogSections', () => {
           'Wooden trolley',
         ],
       ],
-      ['Bed room', ['Bed', 'Wardrobe']],
+      ['Bed room', ['Bed', 'Chest of drawers', 'Wardrobe']],
       ['Corridor', ['Shoe cabinet', 'Shoe rack']],
       ['Dining', ['Chair', 'Dining table', 'Round table']],
       ['Facade', ['Satellite dish']],
@@ -72,8 +72,10 @@ describe('catalogSections', () => {
       [
         'Living room',
         [
+          'Armchair',
           'Corner sofa',
           'Display cabinet',
+          'Floor lamp',
           'Nesting coffee tables',
           'Rug or mat',
           'Screen',
@@ -185,7 +187,12 @@ describe('CatalogPage', () => {
       section('Furniture')
         .getAllByRole('link')
         .map((l) => l.dataset.typeId),
-    ).toEqual(['furniture.bed', 'furniture.wardrobe', 'furniture.corner-sofa']);
+    ).toEqual([
+      'furniture.bed',
+      'furniture.chest-of-drawers',
+      'furniture.wardrobe',
+      'furniture.corner-sofa',
+    ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
     fireEvent.input(search(), { target: { value: '' } });
