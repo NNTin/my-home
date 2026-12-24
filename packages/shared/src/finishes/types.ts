@@ -41,6 +41,7 @@ export interface FinishSource {
 export interface FinishTexture {
   id: string;
   maps: readonly TextureMap[];
+  sharedWith?: string;
 }
 
 export interface Finish {
@@ -49,6 +50,7 @@ export interface Finish {
   surfaces: readonly FinishSurface[];
   texture?: FinishTexture;
   tileSize?: number;
+  tileHeight?: number;
   tint: string;
   tintable: boolean;
   roughness: number;

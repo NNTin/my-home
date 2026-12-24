@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { HomeModel, LevelId, OutbuildingKind, OutdoorAreaKind } from '../model/home-model';
 import { GeneratedImageId } from './custom-texture';
 import {
+  assetManifest,
   createFinishLibrary,
   deviceTextureFiles,
+  deviceTotals,
   finishes,
+  repeatText,
   textureFiles,
+  textureMemoryBytes,
   type Finish,
   type FinishSource,
   type FinishSurface,
@@ -42,10 +46,11 @@ const plain: Finish = {
   roughness: 1,
   metalness: 0,
 };
+const MAPS = ['color', 'normal'] as const;
 const textured: Finish = {
   ...plain,
   id: 'wood.test',
-  texture: { id: 'wood-test', maps: ['color', 'normal'] },
+  texture: { id: 'wood-test', maps: MAPS },
   tileSize: 1,
 };
 
@@ -66,6 +71,7 @@ describe('the finish library', () => {
       'floor.neutral',
       'plaster.fine',
       'paint.plain',
+      'tile.light-20x50',
       'brick.red',
       'shell.neutral',
       'render.facade',
@@ -84,7 +90,10 @@ describe('the finish library', () => {
       'plastic.matt',
       'glass.clear',
     ]);
-    expect(finishes.finishes.filter((f) => f.texture)).toHaveLength(15);
+    expect(finishes.finishes.filter((f) => f.texture)).toHaveLength(16);
+    expect(new Set(finishes.finishes.flatMap((f) => (f.texture ? [f.texture.id] : []))).size).toBe(
+      15,
+    );
     expect(finishes.get('paint.plain')?.tintable).toBe(true);
     expect(finishes.get('nope.nope')).toBeUndefined();
   });
@@ -108,6 +117,78 @@ describe('the finish library', () => {
       tileSize: 2.4,
       surfaces: ['floor', 'wall'],
     });
+  });
+
+  it('draws a wall tile of 20 by 50 cm with the files of the 60 cm tile: four tiles each way in 2 m by 0.8 m', () => {
+    const [square, flat] = [finishes.get('tile.light-60'), finishes.get('tile.light-20x50')];
+    if (!square || !flat) throw new Error('the library has both tiles');
+    expect(flat).toMatchObject({ tileSize: 2, tileHeight: 0.8, surfaces: ['wall'] });
+    expect(flat.texture).toEqual({ ...square.texture, sharedWith: 'tile.light-60' });
+    expect(textureFiles(flat)).toEqual(textureFiles(square));
+    expect(square.tileHeight).toBeUndefined();
+  });
+
+  it('lets a finish share the texture set of an earlier one only by naming it, with the same maps', () => {
+    const shared = (
+      texture: Partial<NonNullable<Finish['texture']>>,
+      rest: Partial<Finish> = {},
+    ) => ({
+      ...textured,
+      id: 'wood.other',
+      texture: { id: 'wood-test', maps: MAPS, sharedWith: 'wood.test', ...texture },
+      ...rest,
+    });
+    expect(createFinishLibrary([textured, shared({}, { tileHeight: 0.5 })]).finishes).toHaveLength(
+      2,
+    );
+    expect(() => createFinishLibrary([shared({}), textured])).toThrow(
+      'texture set "wood-test" is not the set of "wood.test"',
+    );
+    expect(() => createFinishLibrary([textured, shared({ sharedWith: 'wood.gone' })])).toThrow(
+      'is not the set of "wood.gone"',
+    );
+    expect(() => createFinishLibrary([textured, shared({ maps: ['normal'] })])).toThrow(
+      'a shared texture set is drawn with the maps of "wood.test"',
+    );
+    expect(() => createFinishLibrary([textured, shared({}, { tileHeight: 0 })])).toThrow(
+      'the tile height is in metres',
+    );
+    expect(() => createFinishLibrary([{ ...plain, tileHeight: 1 }])).toThrow(
+      'a plain finish has no tile size',
+    );
+  });
+
+  it('counts a shared file once in what a device fetches, and says whose files a finish draws', () => {
+    const library = createFinishLibrary([
+      textured,
+      {
+        ...textured,
+        id: 'wood.other',
+        tileHeight: 0.5,
+        texture: { id: 'wood-test', maps: MAPS, sharedWith: 'wood.test' },
+      },
+    ]);
+    const facts = new Map(
+      library.finishes
+        .flatMap(textureFiles)
+        .map((f) => [f.path, { bytes: 10, sha256: 'a'.repeat(64) }]),
+    );
+    expect(deviceTotals(library.finishes, 'phone', facts)).toEqual({
+      files: 2,
+      download: 20,
+      memory: 2 * textureMemoryBytes(512),
+    });
+    const listing = createFinishListing(library, {
+      'wood.test': { description: 'A test wood.', source },
+      'wood.other': { description: 'The same wood, narrower.', source },
+    });
+    const manifest = assetManifest(listing, facts);
+    expect(manifest).toContain('In the repository: 4 files, 0.00 MB.');
+    expect(manifest).toContain(
+      'Test paint. Draws the files of `wood.test` ([Poly Haven · x](https://polyhaven.com/a/x), licence CC0-1.0), and no file of its own. One repeat covers 1 m across and 0.5 m up.',
+    );
+    expect(manifest.match(/wood-test\/color-512\.webp/g)).toHaveLength(1);
+    expect(repeatText(textured)).toBe('1 m');
   });
 
   it('rejects a broken definition at import', () => {

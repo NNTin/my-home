@@ -1,5 +1,6 @@
 import {
   deviceTextureFiles,
+  repeatText,
   type DeviceClass,
   type FinishSurface,
   type ListedFinish as Finish,
@@ -52,7 +53,7 @@ function FinishCard({ finish, device }: { finish: Finish; device: DeviceClass })
           <span className="finish-for">
             {surfacesText(finish)}
             {finish.tintable ? ' · can be tinted' : ''}
-            {finish.tileSize !== undefined ? ` · one repeat covers ${finish.tileSize} m` : ''}
+            {finish.tileSize !== undefined ? ` · one repeat covers ${repeatText(finish)}` : ''}
           </span>
           <span className="finish-source">
             {source ? (

@@ -8,6 +8,7 @@ import type { Vec2, Vec3 } from '../geom/types';
 import { groupShown, shellItems } from './drawList';
 import { defaultVisibility, visibleScene, wholeVisibility } from './visibility';
 import { faceRegions, wallFaceShapes, type WallCut, type WallFacesInput } from './wallFaces';
+import { faceStretches } from './wallRuns';
 
 const realModel = HomeModel.parse(structuredClone(realHomeJson));
 const home = buildHome(realModel);
@@ -52,6 +53,152 @@ const wall = (over: Partial<WallFacesInput> = {}): WallFacesInput => ({
   finish: facade,
   cutFinish: dark,
   ...over,
+});
+
+describe('a face with a band', () => {
+  const tile = resolveFinish(undefined, { finish: 'tile.light-60' });
+  const banded = (over: Partial<WallFacesInput> = {}, height = 1.2) =>
+    wallFaceShapes(
+      wall({
+        runs: {
+          1: [
+            { from: 0, to: 1, roomId: 'a', finish: paint },
+            { from: 1, to: 3, roomId: 'a', finish: tile, above: { height, finish: paint } },
+            { from: 3, to: 4, roomId: 'a', finish: paint },
+          ],
+          [-1]: [{ from: 0, to: 4, finish: facade }],
+        },
+        ...over,
+      }),
+    );
+  const flat = (f: { outline: Vec3[] }) => f.outline.map(([x, y]) => [x, y]);
+  const fronts = (faces: ReturnType<typeof wallFaceShapes>) =>
+    faces.filter((f) => f.part === 'front');
+  const four = (faces: ReturnType<typeof wallFaceShapes>) => {
+    const [left, below, above, right] = fronts(faces);
+    if (!left || !below || !above || !right) throw new Error('the band makes four front faces');
+    return { left, below, above, right };
+  };
+
+  it('is two rectangles, the finish below and the other above, that fill the run', () => {
+    const { left, below, above, right } = four(banded());
+    expect([left, below, above, right].map((f) => f.finish)).toEqual([paint, tile, paint, paint]);
+    expect(flat(below)).toEqual([
+      [1, 0],
+      [3, 0],
+      [3, 1.2],
+      [1, 1.2],
+    ]);
+    expect(flat(above)).toEqual([
+      [1, 1.2],
+      [3, 1.2],
+      [3, 2.5],
+      [1, 2.5],
+    ]);
+    expect(fronts(banded()).reduce((sum, f) => sum + faceArea(f), 0)).toBeCloseTo(4 * 2.5, 9);
+  });
+
+  it('gives the faces beside it a point where the band ends: no edge ends in the middle of another', () => {
+    const { left, right } = four(banded());
+    expect(flat(left)).toEqual([
+      [0, 0],
+      [1, 0],
+      [1, 1.2],
+      [1, 2.5],
+      [0, 2.5],
+    ]);
+    expect(flat(right)).toEqual([
+      [3, 0],
+      [4, 0],
+      [4, 2.5],
+      [3, 2.5],
+      [3, 1.2],
+    ]);
+    expect(banded().find((f) => f.part === 'back')?.outline).toHaveLength(4);
+  });
+
+  it('is the one finish where the wall is not higher than the band', () => {
+    for (const height of [2.5, 3, 0]) {
+      const faces = fronts(banded({}, height));
+      expect(faces.map((f) => f.finish)).toEqual([paint, tile, paint]);
+      expect(faces[1]?.outline).toHaveLength(4);
+    }
+  });
+
+  it('a window across the band is a notch in both parts, and its reveal changes finish at the band', () => {
+    const faces = banded({ cuts: [cut('w', 1.5, 2.5, 1, 2)] });
+    const { below, above } = four(faces);
+    expect(below.holes).toEqual([]);
+    expect(above.holes).toEqual([]);
+    expect(faceArea(below) + faceArea(above)).toBeCloseTo(2 * 2.5 - 1, 9);
+    const reveals = Object.fromEntries(
+      faces
+        .filter((f) => f.part === 'reveal' && f.id.endsWith('-front'))
+        .map((f) => [f.id, [f.finish.finish, f.outline[0]?.[1], f.outline[2]?.[1]].join(' ')]),
+    );
+    expect(reveals).toEqual({
+      'reveal:w:left-front': 'tile.light-60 1 1.2',
+      'reveal:w:left-above-front': 'paint.plain 1.2 2',
+      'reveal:w:right-front': 'tile.light-60 1 1.2',
+      'reveal:w:right-above-front': 'paint.plain 1.2 2',
+      'reveal:w:head-front': 'paint.plain 2 2',
+      'reveal:w:sill-front': 'tile.light-60 1 1',
+    });
+    const backs = faces.filter((f) => f.part === 'reveal' && f.id.endsWith('-back'));
+    expect(backs.map((f) => f.finish)).toEqual([facade, facade, facade, facade]);
+  });
+
+  it('a window above the band keeps its hole and the finish above in its whole reveal', () => {
+    const faces = banded({ cuts: [cut('w', 1.5, 2.5, 1.4, 2)] });
+    const { below, above } = four(faces);
+    expect(below.holes).toEqual([]);
+    expect(above.holes).toHaveLength(1);
+    const reveals = faces.filter((f) => f.part === 'reveal' && f.id.endsWith('-front'));
+    expect(reveals.map((f) => f.finish)).toEqual([paint, paint, paint, paint]);
+  });
+
+  it('a door in the band is a notch below and leaves the part above whole', () => {
+    const { below, above } = four(banded({ cuts: [cut('d', 1.5, 2.5, 0, 1)] }));
+    expect(faceArea(below)).toBeCloseTo(2 * 1.2 - 1, 9);
+    expect(above.outline).toHaveLength(4);
+  });
+});
+
+describe('faceStretches', () => {
+  const tile = resolveFinish(undefined, { finish: 'tile.light-60' });
+  const face = (from: number, to: number, above?: { height: number; finish: typeof paint }) => ({
+    wallId: 'w',
+    from,
+    to,
+    finish: tile,
+    ...(above && { above }),
+  });
+
+  it('is the base finish alone without a face on the stretch', () => {
+    expect(faceStretches(1, 3, paint, [])).toEqual([{ from: 1, to: 3, finish: paint }]);
+    expect(faceStretches(1, 3, paint, [face(3, 4), face(0, 1)])).toEqual([
+      { from: 1, to: 3, finish: paint },
+    ]);
+  });
+
+  it('cuts the stretch at the faces, in order, with the base between them', () => {
+    const above = { height: 1.2, finish: paint };
+    expect(faceStretches(0, 4, paint, [face(2.5, Infinity, above), face(0.5, 1)])).toEqual([
+      { from: 0, to: 0.5, finish: paint },
+      { from: 0.5, to: 1, finish: tile },
+      { from: 1, to: 2.5, finish: paint },
+      { from: 2.5, to: 4, finish: tile, above },
+    ]);
+    expect(faceStretches(1, 3, paint, [face(0, Infinity)])).toEqual([
+      { from: 1, to: 3, finish: tile },
+    ]);
+  });
+
+  it('leaves no sliver at an end of the stretch', () => {
+    expect(faceStretches(0, 4, paint, [face(0.0004, 4 - 0.0004)])).toEqual([
+      { from: 0, to: 4, finish: tile },
+    ]);
+  });
 });
 
 describe('a wall face without its openings', () => {
@@ -269,7 +416,21 @@ describe('the wall faces of a home', () => {
         const faces = home.wallFaces.filter((f) => f.wallId === w.id && f.part === part);
         const drawn = faces.reduce((sum, f) => sum + faceArea(f), 0);
         expect(drawn, `${w.id} ${part}`).toBeCloseTo(wallLength(w) * w.height.value - open, 6);
-        const windows = openings.filter((o) => o.sill.value > 0).length;
+        const roomAt = (x: number) =>
+          faces.find((f) => f.outline.some((p) => p[0] < x) && f.outline.some((p) => p[0] > x))
+            ?.roomId;
+        const notched = (o: (typeof openings)[number]) =>
+          realModel.rooms
+            .filter((r) => r.id === roomAt(o.offset.value + o.width.value / 2))
+            .flatMap((r) => r.finishes?.faces ?? [])
+            .some(
+              (f) =>
+                f.wallId === w.id &&
+                f.upTo !== undefined &&
+                f.upTo.value > o.sill.value &&
+                f.upTo.value < o.sill.value + o.height.value,
+            );
+        const windows = openings.filter((o) => o.sill.value > 0 && !notched(o)).length;
         expect(
           faces.reduce((n, f) => n + f.holes.length, 0),
           `${w.id} ${part}`,

@@ -136,6 +136,11 @@ changes come in by hand). The design is `docs/design/hud.md` §6; the README's n
 none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another component. Chrome hit-tests a tap
   again when it ends: without it, a 60 ms touch 4 px above a compact icon button clicked the page behind (its squash is
   0.74; a primary button's 0.5).
+- **C7. Every 2D canvas is drawn on the CPU** (#698, #777): `getContext('2d', CPU)` in the core (the effects layers,
+  the baked words) and `getContext('2d', fx.CPU)` for a component's own canvas (the toggle's frame at rest, the input's
+  text measure). Chrome rate-limits a GPU 2D canvas: its frame waits for the GPU to finish an earlier one, so while
+  the 3D view kept the GPU busy, one HUD drawing held the main thread for 16 s. `test/cpu-canvas.test.mjs` fails on
+  a 2D context without it.
 - Checked frame by frame on every upstream element the app uses (button primary and secondary, tabs, checkbox,
   slider, input, toast, toggle, progress), with `Math.random` seeded: at scale 1 the sheets before and after are
   the same pixel for pixel, but for CSS transitions (the wall's clock, not Sakuga's) and sub-pixel noise.

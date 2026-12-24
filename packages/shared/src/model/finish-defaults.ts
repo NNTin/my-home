@@ -111,6 +111,41 @@ export function roomFinishes(
   };
 }
 
+export interface ResolvedWallFace {
+  wallId: string;
+  from: number;
+  to: number;
+  finish: ResolvedFinish;
+  above?: { height: number; finish: ResolvedFinish };
+}
+
+export function roomWallFaces(
+  model: Pick<HomeModel, 'levels'>,
+  room: Pick<Room, 'levelId' | 'finishes'>,
+): ResolvedWallFace[] {
+  if (room.levelId !== interiorLevelId(model)) return [];
+  const walls = { finish: DEFAULT_FINISHES.walls };
+  return (room.finishes?.faces ?? []).map((face) => ({
+    wallId: face.wallId,
+    from: face.from?.value ?? 0,
+    to: face.to?.value ?? Infinity,
+    finish: resolveFinish(face.finish, walls),
+    ...(face.upTo && {
+      above: {
+        height: face.upTo.value,
+        finish: resolveFinish(face.above ?? room.finishes?.walls, walls),
+      },
+    }),
+  }));
+}
+
+export function roomFinishUses(room: Pick<Room, 'finishes'>): FinishUse[] {
+  const { floor, walls, ceiling, faces = [] } = room.finishes ?? {};
+  return [floor, walls, ceiling, ...faces.flatMap((f) => [f.finish, f.above])].filter(
+    (use) => use !== undefined,
+  );
+}
+
 export function buildingFinishes(building: Pick<HomeModel['building'], 'finishes'>) {
   return {
     facade: resolveFinish(building.finishes?.facade, { finish: DEFAULT_FINISHES.facade }),

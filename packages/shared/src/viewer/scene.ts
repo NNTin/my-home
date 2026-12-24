@@ -6,7 +6,6 @@ import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-tex
 import { interiorLevelId } from '../model/finish-defaults';
 import {
   type Dimension,
-  type FinishUse,
   HOME_SCHEMA_VERSION,
   HomeId,
   type HomeModel,
@@ -20,7 +19,7 @@ import {
 } from '../model/home-model';
 import { pointInPolygon } from '../model/plan-maths';
 import { PlacementMounting, type Placement } from '../model/userdata';
-import { ViewerFinish } from './finish';
+import { faceOf, faceUse, finishOf, finishUse, ViewerFinish, ViewerWallFace } from './finish';
 import { modelPillars, ViewerPillar, viewerPillars } from './pillars';
 
 export * from './finish';
@@ -63,6 +62,7 @@ export const ViewerHome = z.strictObject({
           floor: ViewerFinish.optional(),
           walls: ViewerFinish.optional(),
           ceiling: ViewerFinish.optional(),
+          faces: z.array(ViewerWallFace).optional(),
         })
         .optional(),
     }),
@@ -146,13 +146,6 @@ const some = <K extends string, V>(key: K, value: V | undefined) =>
 
 const pointOf = (p: Point) => ({ x: p.x.value, z: p.z.value });
 
-const finishOf = (use: FinishUse | undefined): ViewerFinish | undefined =>
-  use && {
-    finish: use.finish,
-    ...some('tint', use.tint),
-    ...some('rotation', use.rotation),
-  };
-
 function paramsOf(params: ParamValues): ParamValues {
   const kept: ParamValues = {};
   for (const [key, value] of Object.entries(params)) {
@@ -198,6 +191,7 @@ export function viewerHome(model: HomeModel): ViewerHome {
           ...some('floor', finishOf(r.finishes?.floor)),
           ...some('walls', finishOf(r.finishes?.walls)),
           ...some('ceiling', finishOf(r.finishes?.ceiling)),
+          ...some('faces', r.finishes?.faces?.map(faceOf)),
         };
         return {
           id: r.id,
@@ -307,14 +301,12 @@ const modelPoint = (p: { x: number; z: number }): Point => ({
   x: dimension(p.x),
   z: dimension(p.z),
 });
-const finishUse = (finish: ViewerFinish | undefined): FinishUse | undefined =>
-  finish && { ...finish, source: TRANSPORTED };
 
 export function viewerModel(home: ViewerHome): HomeModel {
   const { level } = home;
   const height = dimension(level.height);
   const slabThickness = dimension(level.slabThickness);
-  const facade = finishUse(home.building.facade);
+  const facade = finishUse(TRANSPORTED, home.building.facade);
   return {
     schemaVersion: HOME_SCHEMA_VERSION,
     id: home.id,
@@ -356,9 +348,13 @@ export function viewerModel(home: ViewerHome): HomeModel {
       outline: r.outline.map(modelPoint),
       ...(r.finishes && {
         finishes: {
-          ...some('floor', finishUse(r.finishes.floor)),
-          ...some('walls', finishUse(r.finishes.walls)),
-          ...some('ceiling', finishUse(r.finishes.ceiling)),
+          ...some('floor', finishUse(TRANSPORTED, r.finishes.floor)),
+          ...some('walls', finishUse(TRANSPORTED, r.finishes.walls)),
+          ...some('ceiling', finishUse(TRANSPORTED, r.finishes.ceiling)),
+          ...some(
+            'faces',
+            r.finishes.faces?.map((f) => faceUse(TRANSPORTED, f)),
+          ),
         },
       }),
     })),
@@ -401,9 +397,9 @@ export function viewerModel(home: ViewerHome): HomeModel {
       ...some('apartmentId', s.apartmentId),
       path: s.path.map(modelPoint),
       width: dimension(s.width),
-      ...some('finish', finishUse(s.finish)),
-      ...some('risers', finishUse(s.risers)),
-      ...some('railing', finishUse(s.railing)),
+      ...some('finish', finishUse(TRANSPORTED, s.finish)),
+      ...some('risers', finishUse(TRANSPORTED, s.risers)),
+      ...some('railing', finishUse(TRANSPORTED, s.railing)),
     })),
   };
 }
