@@ -24,6 +24,7 @@ const RESOURCE = `${ORIGIN}/api/mcp`;
 const OWNER = { 'x-authentik-username': 'the-owner' };
 const KITCHEN = 'souterrain-kitchen';
 const FRIDGE = 'souterrain-fridge-freezer-1';
+const SIDE_BY_SIDE = 'souterrain-fridge-freezer-2';
 const FORBIDDEN = [
   'lat',
   'lon',
@@ -617,7 +618,8 @@ describe('the MCP endpoint', () => {
         query: 'fridge',
       });
       expect(found.items).toMatchObject([
-        { id: FRIDGE, roomId: KITCHEN, position: { x: 12.62, z: -8.5 }, rotation: -90 },
+        { id: FRIDGE, roomId: KITCHEN, position: { x: 12.57, z: -9.34 }, rotation: -90 },
+        { id: SIDE_BY_SIDE, roomId: KITCHEN, position: { x: 12.37, z: -8.47 }, rotation: -90 },
       ]);
       const lights = await answer<{ total: number }>('list_furniture', {
         typeId: 'fixture.downlight',
@@ -649,6 +651,7 @@ describe('the MCP endpoint', () => {
       });
       expect(found.items.map((m) => [m.kind, m.id])).toEqual([
         ['furniture', FRIDGE],
+        ['furniture', SIDE_BY_SIDE],
         ['catalog-type', 'appliance.fridge-freezer'],
       ]);
       await answer('search', { query: 'door', kinds: ['opening', 'room'] });
