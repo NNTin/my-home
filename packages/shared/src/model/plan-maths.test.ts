@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   angleDiff,
   centroid,
+  chamfer,
   convexOverlap,
   ellipse,
   normalizeAngle,
@@ -67,6 +68,18 @@ describe('geometry', () => {
         return sum + (x * nz - nx * z) / 2;
       }, 0);
       expect(area).toBeCloseTo((Math.PI * 1.6 * 1.2) / 4, 1);
+    }
+  });
+
+  it('cuts a triangle across the corner at the back, on the side it names', () => {
+    for (const side of [1, -1] as const) {
+      const triangle = chamfer(0.4, 0.3, side);
+      const at = (x: number, z: number) => pointInPolygon([side * x, z], triangle, 1e-9);
+      expect(triangle).toHaveLength(3);
+      expect([at(0.2, -0.15), at(-0.2, -0.15), at(0.2, 0.15)]).toEqual([true, true, true]);
+      expect([at(0.19, -0.14), at(0.02, 0.01)]).toEqual([true, true]);
+      expect([at(-0.01, 0.01), at(-0.19, 0.14)]).toEqual([false, false]);
+      expect(convexOverlap(triangle, quarterRound(0.4, 0.3, side))).toBe(true);
     }
   });
 });

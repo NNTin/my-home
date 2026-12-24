@@ -240,7 +240,8 @@ From the outdoors in:
 - the inside **window board** (Fensterbank innen), 3 cm thick, 3 cm past the inner wall face.
 
 Basic parameters a use may set (all off by default, so a window looks the same everywhere until its use
-says otherwise): `handleSide` (`right`/`left`, as seen from the room), `boardColor`, a **roller shutter**
+says otherwise): `handleSide` (`right`/`left`, as seen from the room), `glazing` (`clear`, or `frosted`: pale
+and nearly opaque, its pattern not drawn), `boardColor`, a **roller shutter**
 (`shutter`: `none`, `outside` = a box on the facade, `inside` = a lid over the window in the room with the
 slats in the outer reveal; `shutterClosed` 0–100 %; `shutterColor`) and a **curtain** (`curtain`:
 `none`, `both`, `left`, `right`; `curtainClosed` 0–100 %; `curtainColor`; `curtainHem`, the lower edge above
@@ -305,6 +306,7 @@ in its colour (D81).
 | `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                        |
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                       |
 | `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top            |
+| `bath.corner-panel`         | floor                | 30 × 30 cm, 215 high: a tiled panel across a corner                | corner (the second wall left or right) |
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                        |
 | `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)              |
 | `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                         |
@@ -319,6 +321,8 @@ in its colour (D81).
   `entry` is `side` (one pane in front, a door pane with a handle in the side) or `corner`: on each open side a
   fixed pane at the wall, a post and a door of up to 50 cm, the two doors meeting at the free corner with no
   post, a bar handle on each and a brace from each fixed pane's top to its wall.
+- The **tiled corner** is a triangle in plan, from the corner to a panel across it (`width` along the back,
+  `depth` along the side): the boxing of a pipe. Its footprint is that triangle, so the floor in front is free.
 - The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
   parts. The tub's apron is plain for the same reason (the real one is a mosaic).
 - The **mirror cabinet**'s doors are `glass.clear`, opaque, in a pale grey: no finish mirrors, and bright metal

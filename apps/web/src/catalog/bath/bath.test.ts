@@ -47,6 +47,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.ledge', { width: 0.3, depth: 0.08, height: 0.2 }, 1],
   ['bath.ledge', { width: 4, depth: 0.6, height: 2.6, ends: 'both' }, 1],
   ['bath.ledge', { width: 0.9, depth: 0.22, height: 2.35, ends: 'right' }, 1],
+  ['bath.corner-panel', {}, 1],
+  ['bath.corner-panel', { width: 0.1, depth: 1, height: 0.2, corner: 'right' }, 1],
   ['bath.trolley', {}, 2],
   ['bath.trolley', { width: 0.3, depth: 0.2, height: 0.5, shelves: 4 }, 2],
   ['bath.trolley', { width: 0.8, depth: 0.5, height: 1, shelves: 2 }, 2],
@@ -97,6 +99,32 @@ describe('the bath room pieces', () => {
       const { min, max } = boundsOf(parts);
       expect(max[1]).toBeCloseTo(size.height, 2);
       expect(min[2]).toBeCloseTo(-size.depth / 2, 2);
+    },
+  );
+
+  it.each(['left', 'right'])(
+    'the tiled corner on the %s fills its footprint, a triangle, from the floor to its height',
+    (corner) => {
+      const { parts, size, values } = draw('bath.corner-panel', {
+        corner,
+        width: 0.27,
+        depth: 0.3,
+      });
+      const footprint = footprintOf(the(catalog.get('bath.corner-panel')), values);
+      const [panel] = parts;
+      if (parts.length !== 1 || panel?.shape !== 'extrude') throw new Error('one extruded part');
+      const drawn = panel.profile.map(([x, z]): [number, number] => [
+        panel.center[0] + x,
+        panel.center[2] + z,
+      ]);
+      expect(drawn).toHaveLength(3);
+      for (const [x, z] of footprint)
+        expect(Math.min(...drawn.map(([a, b]) => Math.hypot(a - x, b - z)))).toBeLessThan(1e-9);
+      const side = corner === 'right' ? 1 : -1;
+      expect(pointInPolygon([side * 0.13, -0.14], footprint)).toBe(true);
+      expect(pointInPolygon([side * -0.05, 0.05], footprint)).toBe(false);
+      const { min, max } = boundsOf(parts);
+      expect([min[1], max[1]]).toEqual([0, size.height]);
     },
   );
 

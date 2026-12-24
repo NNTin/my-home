@@ -138,6 +138,28 @@ export const ledge = defineType({
   footprint: 'rectangle',
 });
 
+export const cornerPanel = defineType({
+  id: 'bath.corner-panel',
+  kind: 'furniture',
+  family: 'bath',
+  name: 'Tiled corner',
+  description:
+    'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe.',
+  icon: '📐',
+  category: 'Bath room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Tile colour', '#97856f'),
+    width: length('Width along the back', 0.3, 0.1, 1.0),
+    depth: length('Depth along the side', 0.3, 0.1, 1.0),
+    height: length('Height', 2.15, 0.2, 2.6),
+    corner,
+  },
+  snapping: { wall: 'back' },
+  footprint: 'chamfer',
+});
+
 export const trolley = defineType({
   id: 'bath.trolley',
   kind: 'furniture',
@@ -210,6 +232,7 @@ export const bath = [
   toilet,
   vanity,
   ledge,
+  cornerPanel,
   trolley,
   mirrorCabinet,
   laundryHamper,

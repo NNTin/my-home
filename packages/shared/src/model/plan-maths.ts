@@ -152,6 +152,15 @@ export function quarterRound(width: number, depth: number, side: 1 | -1, segment
   return side < 0 ? polygon : polygon.reverse();
 }
 
+export function chamfer(width: number, depth: number, side: 1 | -1): Vec2[] {
+  const polygon: Vec2[] = [
+    [(side * width) / 2, -depth / 2],
+    [(-side * width) / 2, -depth / 2],
+    [(side * width) / 2, depth / 2],
+  ];
+  return side < 0 ? polygon : polygon.reverse();
+}
+
 export function convexHull(points: Vec2[]): Vec2[] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (sorted.length < 3) return sorted;

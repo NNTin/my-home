@@ -81,7 +81,7 @@ describe('the per-use editor', () => {
     const rows = [...document.querySelectorAll('.use-editor .use-param-source')].map(
       (r) => r.textContent,
     );
-    expect(rows).toEqual(['Overridden Reset to type default', ...Array(10).fill('Type default')]);
+    expect(rows).toEqual(['Overridden Reset to type default', ...Array(11).fill('Type default')]);
     expect(dimension('Width')).toBe('150.0 cm');
     expect(dimension('Sill height')).toBe('90.0 cm');
     expect(inspector!.parts[0]!.color).toBe('#383e42');

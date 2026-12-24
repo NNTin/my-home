@@ -2,7 +2,15 @@ import { distanceToOutline, insideOutline, type Polygon } from './home-model';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import type { CatalogType } from '../catalog/types';
-import { convexHull, ellipse, quarterRound, rectangle, transform, type Vec2 } from './plan-maths';
+import {
+  chamfer,
+  convexHull,
+  ellipse,
+  quarterRound,
+  rectangle,
+  transform,
+  type Vec2,
+} from './plan-maths';
 
 const EPS = 1e-6;
 const FIT_TOLERANCE_M = 1e-3;
@@ -63,6 +71,7 @@ export function footprintsOf(
   const { width, depth } = furnitureSize(values);
   if (type.footprint === 'ellipse') return [ellipse(width, depth)];
   if (type.footprint === 'corner') return [quarterRound(width, depth, cornerSide(values))];
+  if (type.footprint === 'chamfer') return [chamfer(width, depth, cornerSide(values))];
   return [rectangle(width, depth)];
 }
 

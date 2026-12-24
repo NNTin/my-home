@@ -61,12 +61,12 @@ function specProblem(spec: ParamSpec): string | undefined {
 }
 
 function footprintProblem(type: TypeDefinition<string>): string | undefined {
-  if (type.footprint !== 'corner') return undefined;
+  if (type.footprint !== 'corner' && type.footprint !== 'chamfer') return undefined;
   const spec = type.params.corner;
   const sides = spec?.type === 'choice' ? spec.options.map((o) => o.value).sort() : [];
   return sides.join() === 'left,right'
     ? undefined
-    : 'a corner footprint needs a "corner" choice of "left" and "right"';
+    : `a ${type.footprint} footprint needs a "corner" choice of "left" and "right"`;
 }
 
 function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | undefined {
