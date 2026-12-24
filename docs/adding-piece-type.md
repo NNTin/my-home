@@ -52,7 +52,8 @@ export const lamp = defineType({
 - `id` is `<family>.<variant>` and never changes once used. `category` (furniture and fixtures) is the
   catalogue group, spelled like the rooms ("Bed room"). `placement: 'floor'` puts furniture and fixtures in a
   room. `snapping.wall` is `'back'`, `'any'` or `'none'`; `footprint` is `'rectangle'` (the default, from the
-  effective width and depth), `'ellipse'` or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
+  effective width and depth), `'ellipse'`, `'corner'` (a quarter round about the back corner that the type's
+  `corner` choice, `left` or `right`, names) or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
   is a basic parameter with its limits, `fixedLength` a design one.
 - `sharesSpaceWith: [{ with: '<type id>', why: '…' }]` names a type this one may overlap in plan and height (a
   chair under a table): the only exception to the geometry check's overlap rule

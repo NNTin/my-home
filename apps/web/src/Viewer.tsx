@@ -102,11 +102,13 @@ import { usePhotoFocus } from './photos/photoFocus';
 import { useViewpoint } from './photos/viewpoint';
 import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
 import { openRequests } from './photos/requests';
+import { useRequestSwitch } from './walk/requestSettings';
+import { requestGhostsOf } from './walk/walkRequests';
 import { useGeneratedImages } from './photos/useGeneratedImages';
 import { usePhotos } from './photos/usePhotos';
 import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
-import type { PhotoMarkerView, RequestGhostView } from './scene/PhotoMarkers';
+import type { PhotoMarkerView } from './scene/PhotoMarkers';
 import { Scene } from './scene/Scene';
 import type { NamedView } from './views/named';
 import { shownName, useNamedViews } from './named-views/namedViews';
@@ -255,6 +257,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const [helpAsked, setHelpAsked] = useState(0);
   const [photoFilters, setPhotoFilters] = useState(NO_FILTERS);
   const photoFocus = usePhotoFocus();
+  const requestSwitch = useRequestSwitch();
   const [overlay, setOverlay] = useState<OverlaySettings>({ on: false, opacity: 0.5 });
   const closePhotos = () => {
     setPhotosOpen(false);
@@ -362,21 +365,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     const on = scene.levels.find((l) => l.id === request.levelId);
     return placeAt(world, [request.position.x, request.position.z], on?.elevation ?? 0);
   };
-  const waiting = new Set(openRequests(photos.requests).map((r) => r.id));
   const requestGhosts = walking
-    ? photos.requests.flatMap((request): RequestGhostView[] => {
-        const spot = waiting.has(request.id) ? requestSpot(request) : undefined;
-        return spot
-          ? [
-              {
-                id: request.id,
-                position: [spot.x, spot.y, spot.z],
-                yaw: request.yaw,
-                pitch: request.pitch,
-                active: request.id === photoFocus.requestId,
-              },
-            ]
-          : [];
+    ? requestGhostsOf(photos.requests, requestSpot, {
+        shown: requestSwitch.shown,
+        chosenId: photoFocus.requestId,
       })
     : [];
 
@@ -1433,6 +1425,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               calibrationTargets={targetsFor}
               {...walkHud}
               requests={photos.requests}
+              requestSwitch={requestSwitch}
               roomIdOf={roomIdOf}
               onGoTo={(request) => {
                 const spot = requestSpot(request);

@@ -606,6 +606,64 @@ describe('photo gallery', () => {
       );
     });
 
+    it('hides the requests with a switch that is kept, but still answers a chosen one', async () => {
+      fakeApi({ photos: [hallway], requests: [open] });
+      const view = render(<App />);
+      const walk = async () => {
+        fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
+        await waitFor(() => expect(lastScene?.walk).toBeDefined());
+      };
+      const options = () => fireEvent.click(screen.getByRole('button', { name: 'Walk options' }));
+      const toggle = () => screen.getByRole('switch', { name: 'Photo requests' });
+      const list = () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+        return within(screen.getByRole('list', { name: 'Open photo requests' }));
+      };
+      const ghosts = () => lastScene?.requestGhosts?.map((g) => g.id);
+      const marks = () => document.querySelectorAll('.map-request').length;
+      const banner = () => screen.queryByRole('status', { name: 'Photo request here' });
+      const enlarge = () => fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
+      const shrink = () => fireEvent.click(screen.getByRole('button', { name: 'Close the map' }));
+      const expectShown = (shown: boolean) => {
+        expect(ghosts()).toEqual(shown ? ['request-1'] : []);
+        expect(banner() !== null).toBe(shown);
+        enlarge();
+        expect(marks()).toBe(shown ? 1 : 0);
+        shrink();
+      };
+
+      await walk();
+      await waitFor(() => expect(ghosts()).toEqual(['request-1']));
+      fireEvent.click(list().getByRole('button', { name: 'Go there' }));
+      expectShown(true);
+
+      options();
+      expect(toggle()).toBeChecked();
+      fireEvent.click(toggle());
+      options();
+      expectShown(false);
+
+      fireEvent.click(list().getByRole('button', { name: 'Answer this' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+      expectShown(true);
+      fireEvent.click(list().getByRole('button', { name: 'Answering this' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+      expectShown(false);
+      fireEvent.click(list().getByRole('button', { name: 'Go there' }));
+      expectShown(true);
+
+      view.unmount();
+      render(<App />);
+      await walk();
+      await screen.findByRole('button', { name: 'Requests (1)' });
+      expectShown(false);
+      options();
+      expect(toggle()).not.toBeChecked();
+      fireEvent.click(toggle());
+      options();
+      expect(ghosts()).toEqual(['request-1']);
+    });
+
     it('shows the photo markers in the overview and opens the gallery from one', async () => {
       fakeApi({ photos: [hallway, upstairs] });
       render(<App />);

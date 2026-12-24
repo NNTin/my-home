@@ -82,7 +82,7 @@ export interface CatalogType {
   params: Readonly<Record<string, ParamSpec>>;
   texture?: string;
   snapping?: { wall: 'back' | 'any' | 'none' };
-  footprint?: 'rectangle' | 'ellipse' | 'none';
+  footprint?: 'rectangle' | 'ellipse' | 'corner' | 'none';
   plan?: (values: ParamValues) => PlanPiece[];
   loose?: LoosePiece;
   allowance?: Allowance;

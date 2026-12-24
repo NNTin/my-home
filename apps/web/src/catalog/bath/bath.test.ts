@@ -1,4 +1,10 @@
-import { catalog, effectiveParams, furnitureSize } from '@my-home/shared';
+import {
+  catalog,
+  effectiveParams,
+  footprintOf,
+  furnitureSize,
+  pointInPolygon,
+} from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { boundsOf } from '../../piece-page/Inspector';
 import { BUDGETS } from '../../quality/perfReport';
@@ -151,6 +157,23 @@ describe('the bath room pieces', () => {
       expect(far.every((p) => p.shape === 'extrude')).toBe(true);
     }
   });
+
+  it.each(['left', 'right'])(
+    'the tub in a corner on the %s is drawn on its footprint, a quarter round',
+    (corner) => {
+      const { parts, values } = draw('bath.corner-tub', { corner, width: 1.6, depth: 1.2 });
+      const footprint = footprintOf(the(catalog.get('bath.corner-tub')), values);
+      const rim = parts.flatMap((part) =>
+        part.shape === 'extrude'
+          ? part.profile.map(([x, z]): [number, number] => [part.center[0] + x, part.center[2] + z])
+          : [],
+      );
+      expect(rim.length).toBeGreaterThan(50);
+      for (const point of rim) expect(pointInPolygon(point, footprint, 0.005)).toBe(true);
+      for (const [x, z] of footprint)
+        expect(Math.min(...rim.map(([a, b]) => Math.hypot(a - x, b - z)))).toBeLessThan(0.02);
+    },
+  );
 
   it('the shower’s glass is on the front and on the side away from the wall, between profiles', () => {
     for (const corner of ['left', 'right'] as const) {

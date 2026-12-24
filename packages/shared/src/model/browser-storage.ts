@@ -62,6 +62,10 @@ export const StoredMinimap = z.union([
     })),
 ]);
 
+export const WALK_REQUESTS_VERSION = 1;
+
+export const StoredWalkRequests = versioned(WALK_REQUESTS_VERSION, z.boolean());
+
 export const PETS_VERSION = 1;
 
 export const PetsWanted = z.enum(['wander', 'rest']);

@@ -228,6 +228,13 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
   the bar with the mode switch, or the compass rose, in portrait and landscape and within the safe areas. It
   steps aside while the capture, calibration and request sheets are open; the request hint moves above it.
 
+## Photo requests
+
+The **Photo requests** switch in the walk options (Manual and Automatic; on by default, remembered per device) shows
+or hides the request cameras and their cones, the request marks on the minimap and the request hint. The list of open
+requests stays in the HUD; with the switch off, the request chosen there (**Go there**, **Answer this**) is shown
+again, and the capture sheet offers only that one.
+
 ## What blocks the figure
 
 The rules live in [`apps/web/src/walk/world.ts`](../apps/web/src/walk/world.ts), pure geometry with unit tests on
@@ -243,6 +250,9 @@ the real home:
   Pieces on a wall or under the ceiling (wall cabinets, shelves, the radiator, lights) never block it: it walks
   under them. **Doorways are open** (`door` and `french-door` openings; windows and garage doors
   are not), a boundary without a wall (kitchen to corridor) needs nothing, and a fence of kind `gate` is open.
+- A piece blocks with its **footprint's shape** ([adding-piece-type.md](adding-piece-type.md)), not its box: a round
+  table is round, and the corner bathtub leaves the floor in front of its rounded apron free. The shower blocks
+  with its glass, whatever its step.
 - It slides along what it touches instead of sticking.
 
 The figure is 0.44 m wide and 1.7 m tall with its eyes at 1.6 m. It starts just inside the first entrance that

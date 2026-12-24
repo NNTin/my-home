@@ -24,7 +24,7 @@ export const cornerTub = defineType({
     bowl: fixedLength('Bowl depth', 0.42),
   },
   snapping: { wall: 'back' },
-  footprint: 'rectangle',
+  footprint: 'corner',
 });
 
 export const shower = defineType({

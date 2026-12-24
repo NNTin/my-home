@@ -60,6 +60,15 @@ function specProblem(spec: ParamSpec): string | undefined {
   }
 }
 
+function footprintProblem(type: TypeDefinition<string>): string | undefined {
+  if (type.footprint !== 'corner') return undefined;
+  const spec = type.params.corner;
+  const sides = spec?.type === 'choice' ? spec.options.map((o) => o.value).sort() : [];
+  return sides.join() === 'left,right'
+    ? undefined
+    : 'a corner footprint needs a "corner" choice of "left" and "right"';
+}
+
 function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | undefined {
   if (allowance.why.trim() === '') return 'an allowance says why';
   const reaches = ALLOWANCE_LENGTHS.filter((side) => allowance[side] !== undefined);
@@ -80,6 +89,10 @@ function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | 
   if (allowance.swing && !wallOpening) return 'only a piece in a wall opening swings out of it';
   return undefined;
 }
+
+const extentProblem = (type: TypeDefinition<string>): string | undefined =>
+  footprintProblem(type) ??
+  (type.allowance && allowanceProblem(type.allowance, type.placement === 'wall'));
 
 export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog {
   const byId = new Map<string, CatalogType>();
@@ -114,7 +127,7 @@ export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog
       const taken = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY].find((key) => key in type.params);
       if (taken) fail(`parameter "${taken}" is the name of the custom texture's override`);
     }
-    const unfit = type.allowance && allowanceProblem(type.allowance, type.placement === 'wall');
+    const unfit = extentProblem(type);
     if (unfit) fail(unfit);
     if (type.light) {
       const spec = type.params[type.light.rgb];

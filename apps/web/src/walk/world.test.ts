@@ -4,10 +4,10 @@ import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import type { Vec2 } from '../geom/types';
-import { createContext, typeOf, worldFootprints } from '../editor/operations';
-import { elevationOfItem, mountingOfItem } from '../editor/item';
+import { createContext } from '../editor/operations';
 import { furniture } from '../catalog/furniture';
 import { mockHome, seedItem } from '../test/fixtures';
+import { furnitureBlockers } from './useWalkWorld';
 import {
   buildWalkWorld,
   FIGURE_RADIUS,
@@ -25,6 +25,11 @@ const scene = buildHome(home);
 const world = buildWalkWorld(home, scene);
 const context = createContext(home, furniture);
 const { plans } = context;
+const furnished = buildWalkWorld(
+  home,
+  scene,
+  furnitureBlockers(scene, context, HomeSeed.parse(realSeedJson).placements.map(seedItem)),
+);
 const SOUTERRAIN = -2.6;
 const PATIO = -1.65;
 
@@ -99,18 +104,6 @@ describe('walking through the souterrain apartment', () => {
   });
 
   it('keeps the work room, bathroom and living room routes open with seeded furniture', () => {
-    const seed = HomeSeed.parse(realSeedJson);
-    const blockers = seed.placements.map(seedItem).flatMap((item): FurnitureBlocker[] => {
-      const type = typeOf(context, item);
-      if (!type || type.outdoor || type.open || mountingOfItem(item) !== 'floor') return [];
-      return worldFootprints(context, item).map((polygon) => ({
-        levelId: item.levelId,
-        polygon,
-        height: type.size.height,
-        bottom: elevationOfItem(item),
-      }));
-    });
-    const furnished = buildWalkWorld(home, scene, blockers);
     const routes: [Vec2, Vec2[]][] = [
       [[4.225, -6.6], [[4.225, -8.7]]],
       [[7.725, -6.6], [[7.725, -8.55]]],
@@ -129,6 +122,28 @@ describe('walking through the souterrain apartment', () => {
       expect(end.x).toBeCloseTo(route.at(-1)?.[0] ?? 0, 1);
       expect(end.z).toBeCloseTo(route.at(-1)?.[1] ?? 0, 1);
     }
+  });
+
+  it('walks from the Bath room door to the toilet and back, past the tub and the shower', () => {
+    const door: Vec2 = [7.725, -7.6];
+    const toilet: Vec2 = [8.5, -9.82];
+    const there = go(stand(7.725, -6.6), [door, toilet], furnished);
+    expect(there.x).toBeCloseTo(toilet[0], 1);
+    expect(there.z).toBeCloseTo(toilet[1], 1);
+    expect(roomOf(there)).toBe('souterrain-bath-room');
+    const back = go(there, [door, [7.725, -6.6]], furnished);
+    expect(roomOf(back)).toBe('souterrain-corridor');
+  });
+
+  it('stops at the tub’s round apron, not at the corner of its box', () => {
+    const stopped = go(stand(8.4, -8.7), [[7, -10.1]], furnished);
+    expect(Math.hypot(stopped.x - 6.79, stopped.z + 10.27)).toBeCloseTo(1.4 + FIGURE_RADIUS, 1);
+  });
+
+  it('is kept out of the shower by its glass, however low its step', () => {
+    const stopped = go(stand(7.9, -8.1), [[8.9, -8.1]], furnished);
+    expect(stopped.x).toBeCloseTo(8.34 - FIGURE_RADIUS, 2);
+    expect(stopped.y).toBe(SOUTERRAIN);
   });
 
   it('crosses the open boundary between the kitchen and the corridor freely', () => {

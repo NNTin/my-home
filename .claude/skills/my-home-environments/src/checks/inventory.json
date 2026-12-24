@@ -2377,6 +2377,12 @@
   },
   {
     "file": "walk-smoke.mjs",
+    "name": "the pad walks the figure from the Bath room door to the toilet",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
     "name": "the pad walks the figure up the stair",
     "home": ["browser"],
     "note": "real input and layout"
