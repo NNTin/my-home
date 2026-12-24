@@ -19,6 +19,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['appliance.fridge-freezer', {}, 1],
   ['appliance.fridge-freezer', { width: 0.75, height: 2.05, depth: 0.75 }, 1],
   ['appliance.fridge-freezer', { height: 1.2 }, 1],
+  ['appliance.fridge-freezer', { doors: 'side-by-side', width: 0.93, height: 1.79 }, 1],
+  ['appliance.fridge-freezer', { doors: 'side-by-side', width: 0.5, height: 1.2 }, 1],
   ['appliance.microwave', {}, 2],
   ['appliance.microwave', { width: 0.4, height: 0.24, depth: 0.3 }, 2],
   ['appliance.satellite-dish', {}, 3],
@@ -79,6 +81,39 @@ describe('the appliances and fixtures', () => {
     expect(handles[1]!.center[1]).toBeLessThan(0.7);
     expect(handles.every((p) => p.material?.finish === 'plastic.matt')).toBe(true);
   });
+
+  it.each([0.5, 0.6, 0.93, 0.95])(
+    'a side-by-side fridge %s m wide has two full-height doors, the narrower on the left, bars at their joint and a display in the wider',
+    (width) => {
+      const { parts, size } = draw('appliance.fridge-freezer', { doors: 'side-by-side', width });
+      const [left, right] = parts.filter((p) => p.role === 'leaf').map((p) => boundsOf([p]));
+      const [first, second] = parts.filter((p) => p.role === 'handle').map((p) => boundsOf([p]));
+      const panel = parts.at(-1);
+      if (!left || !right || !first || !second || !panel) throw new Error('a part is missing');
+      expect(parts.filter((p) => p.role === 'leaf')).toHaveLength(2);
+      expect(parts.filter((p) => p.role === 'handle')).toHaveLength(2);
+      for (const door of [left, right]) {
+        expect(door.min[1]).toBeCloseTo(0.043);
+        expect(door.max[1]).toBeCloseTo(size.height - 0.003);
+      }
+      const joint = -width / 2 + width * 0.43;
+      expect(left.min[0]).toBeCloseTo(-width / 2 + 0.002);
+      expect(left.max[0]).toBeCloseTo(joint - 0.002);
+      expect(right.min[0]).toBeCloseTo(joint + 0.002);
+      expect(right.max[0]).toBeCloseTo(width / 2 - 0.002);
+      expect(first.max[0]).toBeLessThan(joint);
+      expect(second.min[0]).toBeGreaterThan(joint);
+      for (const bar of [first, second]) {
+        expect(bar.max[1] - bar.min[1]).toBeCloseTo(0.82);
+        expect(bar.min[1]).toBeGreaterThan(left.min[1]);
+        expect(bar.max[1]).toBeLessThan(left.max[1]);
+      }
+      const display = boundsOf([panel]);
+      expect(display.min[0]).toBeGreaterThan(Math.max(right.min[0], second.max[0]));
+      expect(display.max[0]).toBeLessThan(right.max[0]);
+      expect(display.min[2]).toBeCloseTo(size.depth / 2);
+    },
+  );
 
   it.each([1.2, 1.25, 1.3, 1.85, 2.05])(
     'a fridge %s m high keeps its upright handle on the fridge door',
