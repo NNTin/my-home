@@ -309,7 +309,19 @@ between the builder and three.js.
   own group and meshes, so the click handler, the "is it frontmost" ray test and the highlight work as now.
   The highlight clones the piece's material while it glows.
 - **Walking is unaffected:** collision is computed from descriptors, not meshes.
-- **Furniture being dragged** is its own piece batch, so a drag moves a group and rebuilds nothing.
+- **Placed furniture is merged once more, across pieces (D119).** The opaque meshes of every resting piece
+  that share a finish, material settings and shadow flags are one mesh for the whole layer, in world
+  coordinates: a new placement costs a draw call only for a material the view does not have yet, or for a
+  translucent part. Each piece keeps its own group and meshes, hidden: three.js casts a ray at a hidden mesh,
+  so the pointer still finds the piece by its own shape, and the drag, the click and the measuring point work
+  as before. A translucent mesh stays with its piece, drawn, so glass is still sorted by distance per piece.
+  The merged mesh copies the pieces' vertices, turned and moved; nothing is built again from the parts.
+  Its bounding box is the union of the pieces' turned boxes, which the sun's shadow was fitted to before.
+  What reads the scene mesh by mesh takes the piece's hidden mesh for the piece: the lawn's tufts stay out
+  from under a mat because its hidden mesh says `userData.cover`, and the merged mesh says it is no cover.
+- **Furniture being dragged** is out of the merged mesh: a selected or colliding piece draws its own meshes,
+  which glow, and a drag starts by selecting. So a drag moves a group and rebuilds nothing. Selecting a piece
+  and releasing it rebuild the merged meshes of that piece's materials only.
 
 Expected draw calls for the default view: about 40 shell and outdoor batches plus about 80 pieces at one or two
 meshes each, so **150 to 250 per frame** instead of about 1,400. §10 turns that into a budget.
@@ -1067,8 +1079,8 @@ textures load (D116). If they do not load, or the network fails, the still is th
 
 | Budget                                                           | Phone                       | Desktop                                        |
 | ---------------------------------------------------------------- | --------------------------- | ---------------------------------------------- |
-| Draw calls, default view, moving frame                           | ≤ 250                       | ≤ 350                                          |
-| Draw calls, whole house                                          | ≤ 350                       | ≤ 500                                          |
+| Draw calls, default view, moving frame                           | ≤ 150                       | ≤ 250                                          |
+| Draw calls, whole house                                          | ≤ 250                       | ≤ 400                                          |
 | Draw calls while idle                                            | 0                           | 0                                              |
 | Triangles, whole house                                           | ≤ 150,000                   | ≤ 150,000                                      |
 | Triangles per catalogue piece                                    | ≤ 5,000                     | ≤ 5,000                                        |
@@ -1089,6 +1101,20 @@ Texture memory is computed, not measured: width × height × 4 bytes × 1.33 for
 summed. A device holds **one** size of each set in every tier (§5.3), so this is the real footprint: a phone
 holds fourteen sets at 512 px with two maps (one for a relief-only set), about 35 MB; a desktop holds them at
 1024 px, seven of them with a roughness map, about 179 MB. The shadow maps and the frame's targets are outside this budget.
+
+The draw-call budgets were 250 and 350 for the default view and 350 and 500 for the whole house until the
+furniture was merged across pieces (D119). Counted by the unit test of §10.2 on "Our home" with 106 placements
+in the default view, the same on a phone and on a desktop, where only the budget differs:
+
+| Moving frame                   | Before | After | Of that, placed furniture |
+| ------------------------------ | ------ | ----- | ------------------------- |
+| Default view                   | 250    | 118   | 157 → 25 meshes           |
+| Default view, a piece selected | –      | ≤ 122 |                           |
+| Whole house                    | 297    | 163   | 160 → 26 meshes           |
+| Whole house with a section     | 322    | 188   |                           |
+
+The 25 are 11 merged meshes, one per material, and 14 translucent ones. The triangles are the same, 72,849
+in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 doors and windows, and 8 others.
 
 ### 10.2 How each is enforced
 
@@ -1520,6 +1546,7 @@ All seven proposed defaults were accepted.
 | D116 | `oidn-webgpu` 0.6.1, pinned; the weights are files in git (`render-mode/weights/`, Apache-2.0); `render-denoise` may be 781 kB, its code gzipped and the small weights as sent             | Measured 678.8 kB: 37.3 kB of code and 641.5 kB of weights, plus 15 % room (the owner's approval). The server does not gzip the weights (they gain 7 %): they are counted as downloaded. The default weights (1.84 MB) are the measuring page's `&weights=default` only. Upstream `RenderKit/oidn-weights` at `28883d1`                                                |
 | D117 | Denoising at a checkpoint moves the library's sample target from one checkpoint to the next; the tracer waits while a pass runs                                                            | The library denoises only once every pixel has its target, and keeps the samples when the target is raised. Each checkpoint then has exactly its samples, and the gate's times include the passes, as the still's do. The raw image for the measuring page is the tracer's with its denoiser set aside for one presentation                                            |
 | D118 | No light at the viewer; a pool lamp's intensity is a smooth function of the focus's position, 0 where it loses its light                                                                   | The head lamp lit every room without an emitter and the outdoors, and switched at each boundary. Swapping the nearest lamps at full intensity pops likewise with more emitters than lights. A fade over time keeps drawing after the view rests and differs by frame rate; a function of position has no state and is tested exactly                                   |
+| D119 | Resting placed furniture merges its opaque meshes across pieces, one per material; a piece keeps its meshes hidden for the pointer and draws them when selected, colliding or translucent  | Every placement cost one to four draw calls, so each new piece met the phone's budget: the default view goes from 250 to 118. A ray still hits a hidden mesh, so picking and dragging need no second path. Merged glass would have one order whatever the camera, where pieces are sorted by distance                                                                  |
 
 ## 14. Open questions
 
