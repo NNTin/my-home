@@ -228,6 +228,13 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
   the bar with the mode switch, or the compass rose, in portrait and landscape and within the safe areas. It
   steps aside while the capture, calibration and request sheets are open; the request hint moves above it.
 
+## Photo requests
+
+The **Photo requests** switch in the walk options (Manual and Automatic; on by default, remembered per device) shows
+or hides the request cameras and their cones, the request marks on the minimap and the request hint. The list of open
+requests stays in the HUD; with the switch off, the request chosen there (**Go there**, **Answer this**) is shown
+again, and the capture sheet offers only that one.
+
 ## What blocks the figure
 
 The rules live in [`apps/web/src/walk/world.ts`](../apps/web/src/walk/world.ts), pure geometry with unit tests on

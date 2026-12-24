@@ -2,10 +2,12 @@ import type { PhotoRequest, PhotoSensors } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { inScope } from '../scope/scope';
 import type { PhotosApi } from '../api';
-import { activeRequest, openRequests } from '../photos/requests';
 import { hasInPageCamera } from './inPageCamera';
 import type { Figure } from './figure';
 import { Minimap, type MapSpot } from './Minimap';
+import { RequestsSwitch } from './RequestsSwitch';
+import type { RequestSwitch } from './requestSettings';
+import { useWalkRequests } from './walkRequests';
 import { CAMERA_APP, FileInput, WalkControls } from './WalkControls';
 import { useMoving, WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
@@ -58,6 +60,7 @@ interface Props {
   api: Pick<PhotosApi, 'upload' | 'update'>;
   pictures?: PictureSource | undefined;
   requests?: PhotoRequest[];
+  requestSwitch?: RequestSwitch;
   roomIdOf?(figure: Figure): string | undefined;
   onGoTo?(request: PhotoRequest): void;
   onChoose?(requestId: string | undefined): void;
@@ -89,7 +92,8 @@ export function WalkHud({
   calibrationTargets,
   api,
   pictures,
-  requests = [],
+  requests,
+  requestSwitch,
   roomIdOf,
   onGoTo,
   onChoose,
@@ -101,15 +105,14 @@ export function WalkHud({
   restored,
 }: Props) {
   const figure = useFigure(walk);
-  const open = openRequests(requests);
-  const [chosenId, setChosenId] = useState<string>();
   const [listed, setListed] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const request = activeRequest(open, { ...figure, roomId: roomIdOf?.(figure) }, chosenId);
-  const choose = (id: string | undefined) => {
-    setChosenId(id);
-    onChoose?.(id);
-  };
+  const { open, request, spots, chosenId, choose, ...switched } = useWalkRequests({
+    requests,
+    standing: { ...figure, roomId: roomIdOf?.(figure) },
+    requestSwitch,
+    onChoose,
+  });
   const { setPad: onPad, nudge: onNudge, figureRef } = walk;
   const [capture, setCapture] = useState<{
     file: Blob;
@@ -353,6 +356,7 @@ export function WalkHud({
                 />
               </div>
             )}
+            <RequestsSwitch {...switched} />
             <span className="walk-compass" role="status" aria-label="View tilt">
               {pitchDegrees > 0 ? '▲' : pitchDegrees < 0 ? '▼' : '◆'} {Math.abs(pitchDegrees)}°
             </span>
@@ -515,19 +519,7 @@ export function WalkHud({
             groundLevelId={map.groundLevelId}
             northBearing={northBearing}
             roomId={roomIdOf?.(figure)}
-            requests={open.flatMap((r): MapSpot[] =>
-              r.position
-                ? [
-                    {
-                      ...r.position,
-                      id: r.id,
-                      ...(r.yaw !== null && { yaw: r.yaw }),
-                      levelId: r.levelId ?? undefined,
-                      active: r.id === request?.id,
-                    },
-                  ]
-                : [],
-            )}
+            requests={spots}
             photos={map.photos}
             onPlace={automatic ? undefined : map.onPlace}
             onExpand={() => onPad(0, 0)}

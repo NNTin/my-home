@@ -460,10 +460,10 @@
       "count": 181
     },
     "size/max-component-lines": {
-      "count": 1190
+      "count": 1181
     },
     "size/max-lines": {
-      "count": 1108
+      "count": 1101
     },
     "size/max-state": {
       "count": 14
@@ -1685,16 +1685,16 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 34
+      "count": 33
     },
     "size/max-component-lines": {
-      "count": 382
+      "count": 371
     },
     "size/max-lines": {
-      "count": 201
+      "count": 193
     },
     "size/max-state": {
-      "count": 8
+      "count": 7
     }
   },
   "apps/web/src/walk/calibration.test.ts": {
