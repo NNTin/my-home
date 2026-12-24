@@ -80,3 +80,100 @@ describe('the RGB strips', () => {
     );
   });
 });
+
+function one(parts: Part[], role: Part['role']): Part {
+  const part = parts.find((p) => p.role === role);
+  if (!part) throw new Error(`no ${role} part`);
+  return part;
+}
+
+const wide = (part: Part) => part.size[part.rotationY ? 2 : 0];
+const box = (part: Part) => ({
+  left: part.center[0] - wide(part) / 2,
+  right: part.center[0] + wide(part) / 2,
+  bottom: part.center[1] - part.size[1] / 2,
+  top: part.center[1] + part.size[1] / 2,
+});
+
+describe('the display cabinet beside an open column', () => {
+  const { parts, emitters } = build('furniture.display-cabinet', {
+    layout: 'glazed-open',
+    width: 1.2,
+    height: 2,
+  });
+  const leaves = parts.filter((p) => p.role === 'leaf' && p.color !== '#282725').map(box);
+  const glass = parts.filter((p) => p.role === 'glass').map(box);
+
+  it('has two glass doors over a wide drawer over two doors on the left two thirds', () => {
+    expect(glass).toHaveLength(2);
+    for (const pane of glass) {
+      expect(pane.right).toBeLessThan(0.2);
+      expect(pane.bottom).toBeGreaterThan(0.79);
+    }
+    const left = leaves.filter((leaf) => leaf.right < 0.2 + 1e-6);
+    expect(left.map((leaf) => Math.round((leaf.right - leaf.left) * 100) / 100).sort()).toEqual([
+      0.4, 0.4, 0.8,
+    ]);
+    expect(Math.max(...left.map((leaf) => leaf.top))).toBeCloseTo(0.79, 2);
+  });
+
+  it('leaves the right third open over three drawers', () => {
+    const column = leaves.filter((leaf) => leaf.left > 0.2 - 1e-6);
+    expect(column).toHaveLength(3);
+    expect(Math.max(...column.map((leaf) => leaf.top))).toBeCloseTo(0.61, 2);
+    expect(Math.min(...column.map((leaf) => leaf.bottom))).toBeCloseTo(0.07, 2);
+    expect(parts.filter((p) => p.role === 'handle')).toHaveLength(6);
+  });
+
+  it('lights the glazed part only', () => {
+    expect(glowing(parts).every((strip) => box(strip).right < 0.2)).toBe(true);
+    expect(emitters.map((e) => Math.sign(e.position[0]))).toEqual([-1]);
+  });
+});
+
+describe('the screen', () => {
+  const panelOf = (parts: Part[]) => box(one(parts, 'body'));
+
+  it('is 16:9 at the top of its height, on a stand, on two feet or on a bracket', () => {
+    const stand = build('furniture.screen', { width: 0.61, height: 0.5 }).parts;
+    const panel = panelOf(stand);
+    expect(panel.top).toBeCloseTo(0.5);
+    expect(panel.right - panel.left).toBeCloseTo(0.61);
+    expect(panel.top - panel.bottom).toBeCloseTo((0.61 * 9) / 16 + 0.016);
+    expect(stand.filter((p) => p.role === 'detail')).toHaveLength(2);
+
+    const feet = build('furniture.screen', { width: 1.4, height: 0.86, support: 'feet' }).parts;
+    expect(xs(feet.filter((p) => p.role === 'detail'))).toEqual([-0.504, -0.504, 0.504, 0.504]);
+    expect(panelOf(feet).top).toBeCloseTo(0.86);
+  });
+
+  it('fills its height on a bracket, with the panel at the front', () => {
+    const { parts } = build('furniture.screen', { height: 0.4, depth: 0.2, support: 'bracket' });
+    const panel = one(parts, 'body');
+    expect(panelOf(parts)).toMatchObject({ bottom: 0, top: 0.4 });
+    expect(panel.center[2]).toBeGreaterThan(0.07);
+    expect(one(parts, 'glass').center[2]).toBeCloseTo(0.0995);
+  });
+});
+
+describe('the PC tower and the 3D printer', () => {
+  it('puts the glass on the side asked for, or leaves it out', () => {
+    const side = (glassSide: string) =>
+      build('furniture.pc-tower', { glassSide })
+        .parts.filter((p) => p.role === 'glass')
+        .map((p) => Math.sign(p.center[0]));
+    expect(side('left')).toEqual([-1]);
+    expect(side('right')).toEqual([1]);
+    expect(side('none')).toEqual([]);
+  });
+
+  it('hangs two spools on the side asked for, or none', () => {
+    const spools = (side: string) =>
+      build('furniture.printer-3d', { spools: side })
+        .parts.filter((p) => p.shape === 'cylinder')
+        .map((p) => Math.sign(p.center[0]));
+    expect(spools('right')).toEqual([1, 1]);
+    expect(spools('left')).toEqual([-1, -1]);
+    expect(spools('none')).toEqual([]);
+  });
+});

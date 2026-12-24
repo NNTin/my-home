@@ -457,6 +457,7 @@
       "params": {
         "depth": 0.4,
         "height": 2,
+        "layout": "glazed-open",
         "width": 1.2
       }
     },
@@ -1068,6 +1069,19 @@
       "params": {}
     },
     {
+      "id": "souterrain-pc-tower-1",
+      "typeId": "furniture.pc-tower",
+      "name": "Work room · PC tower",
+      "levelId": "souterrain",
+      "position": {
+        "x": 6.17,
+        "z": -9.12
+      },
+      "rotationY": 0,
+      "elevation": 0.76,
+      "params": {}
+    },
+    {
       "id": "souterrain-pergola-1",
       "typeId": "garden.pergola",
       "name": "Patio · pergola",
@@ -1106,6 +1120,19 @@
         "z": -11.25
       },
       "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "souterrain-printer-3d-1",
+      "typeId": "furniture.printer-3d",
+      "name": "Work room · 3D printer",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.94,
+        "z": -10.2
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.63,
       "params": {}
     },
     {
@@ -1214,6 +1241,19 @@
         "depth": 0.5,
         "width": 0.8
       }
+    },
+    {
+      "id": "souterrain-screen-1",
+      "typeId": "furniture.screen",
+      "name": "Work room · monitor",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.73,
+        "z": -9.24
+      },
+      "rotationY": 0,
+      "elevation": 0.76,
+      "params": {}
     },
     {
       "id": "souterrain-shoe-cabinet-1",

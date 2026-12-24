@@ -365,12 +365,13 @@ defaults, each placement sets its own.
 Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6ba55550`, `66f083f7`, `4a2f0645`,
 `29fa6dc9`) and the owner's reference pictures of the tables. Kind `furniture`, category "Living room".
 
-| Type                          | Mounting      | Defaults                                                                                           | Basic besides colours and sizes                                         |
-| ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `furniture.corner-sofa`       | floor         | 272 cm long, 175 cm with the chaise, 89 cm chaise, 90 high, seat 106 deep, padded arm, chrome feet | chaise side, bed pulled out (0–100 %)                                   |
-| `furniture.tv-lowboard`       | floor         | 178 × 36 × 33 cm, oak, an open bay of 58 cm with a shelf, one flap with a long dark handle         | open bay side                                                           |
-| `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower or glazed-left layout and shelf light colour |
-| `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                    |
+| Type                          | Mounting      | Defaults                                                                                           | Basic besides colours and sizes                                                      |
+| ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `furniture.corner-sofa`       | floor         | 272 cm long, 175 cm with the chaise, 89 cm chaise, 90 high, seat 106 deep, padded arm, chrome feet | chaise side, bed pulled out (0–100 %)                                                |
+| `furniture.tv-lowboard`       | floor         | 178 × 36 × 33 cm, oak, an open bay of 58 cm with a shelf, one flap with a long dark handle         | open bay side                                                                        |
+| `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower, glazed-left or glazed-open layout and shelf light colour |
+| `furniture.screen`            | floor         | 61 cm wide (27 inch), 16:9, 50 cm high with its stand, standing at 75 cm                           | support: a central stand, two feet or a wall bracket                                 |
+| `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                                 |
 
 - The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
   bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
@@ -392,7 +393,18 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 | `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                                                       |
 | `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour                                |
 | `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides, a drawer pedestal on the right                                | worktop height, sit/stand T-base, privacy panel width, pedestal (right, left, none) |
+| `furniture.pc-tower`         | floor    | 22 × 45 × 47 cm, black, three fans behind the front, standing at 75 cm                                   | glass side (left, right, none)                                                      |
+| `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                          |
 
+- The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
+  the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
+  column of three compartments and a low one over three drawers, all on a plinth. Its levels are fractions of the
+  height (at 2 m: plinth 0.07, drawers to 0.61, the wide drawer 0.62 to 0.79, shelves at 1.20 and 1.60).
+- The **screen** is one type for a monitor and a television: the panel is 16:9 of the width and sits at the top
+  of the height, and the support fills the rest, a central stand, two feet, or a bracket to the wall behind (the
+  panel then fills the height). It stands on another piece by its `elevation`, as the microwave does, and so do
+  the **PC tower** and the **3D printer** (`bad29b49`, `f98a456f`, `f48afd42`). The printer's spools reach 7 cm
+  past its width, outside its footprint.
 - The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
   the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill
   the rows from the top: glass doors (with a glass shelf), then drawers, then doors; the rest are open.

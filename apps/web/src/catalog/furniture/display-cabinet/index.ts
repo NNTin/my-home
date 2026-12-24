@@ -38,9 +38,109 @@ function layout(values: ParamValues): Bay[] {
   ]);
 }
 
+const OPEN = {
+  column: 1 / 3,
+  plinth: 0.035,
+  drawers: 0.305,
+  lower: 0.31,
+  band: 0.395,
+  shelves: [0.6, 0.8],
+  handle: 0.13,
+} as const;
+
+function glazedBesideOpen(values: ParamValues): Part[] {
+  const { width, height, depth } = sizeOf(values);
+  const { color, material } = wood(colorParam(values, 'color'));
+  const light = colorParam(values, 'lightColor');
+  const face = depth / 2;
+  const front = face - BOARD;
+  const plinth = OPEN.plinth * height;
+  const drawers = OPEN.drawers * height;
+  const lower = OPEN.lower * height;
+  const band = OPEN.band * height;
+  const divider = width / 2 - OPEN.column * width;
+  const glazed = { from: -width / 2 + BOARD, to: divider - BOARD / 2 };
+  const open = { from: divider + BOARD / 2, to: width / 2 - BOARD };
+  const middle = (bay: { from: number; to: number }) => (bay.from + bay.to) / 2;
+  const deep = front + face - 0.008;
+  const board = (bay: { from: number; to: number }, y: number, inset = 0) =>
+    box(
+      [middle(bay), y, (front - face + 0.008 - inset) / 2],
+      [bay.to - bay.from, BOARD, deep - inset],
+      color,
+      'board',
+      material,
+    );
+  const leaf = (x: number, bottom: number, top: number, wide: number) =>
+    plank(
+      [x, (bottom + top) / 2, face - BOARD / 2],
+      [wide - FRONT_GAP, top - bottom - FRONT_GAP, BOARD],
+      color,
+      'leaf',
+      material,
+    );
+  const pull = (x: number, y: number, upright = false) =>
+    handle(x, y, face, Math.min(OPEN.handle, height * 0.08), DARK, upright, LACQUER);
+  const parts: Part[] = [
+    box([0, plinth / 2, -0.01], [width, plinth, depth - 0.02], color, 'body', material),
+    ...carcass(width, plinth, height, -face, front, color, material),
+    box(
+      [divider, (plinth + height) / 2, (front - face + 0.008) / 2],
+      [BOARD, height - plinth - 2 * BOARD, deep],
+      color,
+      'body',
+      material,
+    ),
+    board(glazed, lower - BOARD / 2),
+    board(glazed, band - BOARD / 2),
+    board(open, drawers + BOARD / 2),
+    board(open, band - BOARD / 2),
+  ];
+  const lit = [...OPEN.shelves.map((at) => at * height), height - BOARD / 2];
+  lit.forEach((y, i) => {
+    const shelf = i < OPEN.shelves.length;
+    if (shelf) parts.push(board(glazed, y, BOARD), board(open, y));
+    const strip = ledStrip(
+      [middle(glazed), y, face - 0.045 - BOARD],
+      glazed.to - glazed.from - 2 * BOARD,
+      light,
+    );
+    parts.push(under(shelf ? y - BOARD / 2 : height - BOARD, strip));
+  });
+
+  const half = (divider + width / 2) / 2;
+  const [left, right] = [-width / 2 + half / 2, divider - half / 2];
+  const column = width / 2 - (OPEN.column * width) / 2;
+  const span = OPEN.column * width;
+  const drawer = (drawers - plinth) / 3;
+  for (const x of [left, right]) parts.push(leaf(x, plinth, lower, half));
+  parts.push(
+    pull(divider - half - 0.04, (plinth + lower) / 2, true),
+    pull(divider - half + 0.04, (plinth + lower) / 2, true),
+    leaf(-width / 2 + half, lower, band, 2 * half),
+    pull(-width / 2 + half, (lower + band) / 2),
+  );
+  for (let i = 0; i < 3; i++) {
+    const bottom = plinth + drawer * i;
+    parts.push(leaf(column, bottom, bottom + drawer, span), pull(column, bottom + drawer / 2));
+  }
+  for (const x of [left, right])
+    parts.push(
+      ...glassDoor(
+        [x, (band + height) / 2],
+        [half - FRONT_GAP, height - band - FRONT_GAP],
+        face,
+        { color: DARK, rail: 0.018, material: LACQUER },
+        GLASS,
+      ),
+    );
+  return parts;
+}
+
 export default definePiece({
   id: 'furniture.display-cabinet',
   parts: (values) => {
+    if (values.layout === 'glazed-open') return glazedBesideOpen(values);
     const { depth } = sizeOf(values);
     const { color, material } = wood(colorParam(values, 'color'));
     const light = colorParam(values, 'lightColor');
@@ -90,6 +190,20 @@ export default definePiece({
   emits: (values) => {
     const { width, depth } = sizeOf(values);
     const color = colorParam(values, 'lightColor');
+    if (values.layout === 'glazed-open') {
+      const { height } = sizeOf(values);
+      const band = OPEN.band * height;
+      return [
+        {
+          ...stripLight(
+            [(-OPEN.column * width) / 2, band + (height - band) * 0.65, depth / 2 - 0.045 - BOARD],
+            color,
+          ),
+          intensity: 3,
+          range: Math.min(width + 0.7, 1.4),
+        },
+      ];
+    }
     const glazed = layout(values).find(({ shelves }) => shelves > 0);
     if (!glazed) return [];
     const x = values.layout === 'glazed-left' ? glazed.x : 0;
