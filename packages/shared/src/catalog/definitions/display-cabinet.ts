@@ -6,7 +6,8 @@ export const displayCabinet = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Display cabinet',
-  description: 'Lit display cabinet with glazed and solid fronts for floor or wall mounting.',
+  description:
+    'Lit display cabinet with glazed and solid fronts, or beside an open column of shelves, for floor or wall mounting.',
   icon: '🗄️',
   category: 'Living room',
   placement: 'floor',
@@ -21,6 +22,7 @@ export const displayCabinet = defineType({
       'glazed-upper': 'Two glazed bays over solid doors',
       'glazed-lower': 'Solid door over a glazed bay',
       'glazed-left': 'Glazed column beside a solid door',
+      'glazed-open': 'Glazed doors over a drawer and doors, beside an open column over drawers',
     }),
   },
   snapping: { wall: 'back' },

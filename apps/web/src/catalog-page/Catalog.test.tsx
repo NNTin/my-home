@@ -76,6 +76,7 @@ describe('catalogSections', () => {
           'Display cabinet',
           'Nesting coffee tables',
           'Rug or mat',
+          'Screen',
           'Sofa',
           'TV lowboard',
         ],
@@ -83,11 +84,13 @@ describe('catalogSections', () => {
       [
         'Work room',
         [
+          '3D printer',
           'Cube tower with inserts',
           'Desk',
           'Hutch with LED strip',
           'Low cabinet with LED strip',
           'Open cube tower',
+          'PC tower',
         ],
       ],
     ]);
