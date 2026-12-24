@@ -112,11 +112,12 @@ export class FinishTextures {
     const shared = this.files.get(file.path);
     const loading = shared ?? this.fetch(file);
     if (!shared) this.files.set(file.path, loading);
+    const own = shared ? 0 : 1;
     let texture: Texture;
     try {
       texture = await loading;
     } catch {
-      return this.settle(0, 1, { finish: finishId, map: file.map });
+      return this.settle(0, own, { finish: finishId, map: file.map });
     }
     if (this.disposed) return shared ? undefined : texture.dispose();
     if (shared) {
@@ -128,7 +129,7 @@ export class FinishTextures {
     texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
     texture.anisotropy = 4;
     this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: texture });
-    this.settle(1, 0, { finish: finishId, map: file.map, texture });
+    this.settle(own, 0, { finish: finishId, map: file.map, texture });
   }
 
   private fetch(file: TextureFile): Promise<Texture> {

@@ -127,7 +127,7 @@ describe('the texture loader', () => {
     expect(color.repeat.y).toBeCloseTo(-1 / 0.8, 12);
   });
 
-  it('fetches a file two finishes share once: the second draws the same image at its own repeat', async () => {
+  it('fetches a file two finishes share once: the second draws the same image at its own repeat and counts no file', async () => {
     const { textures, requests, arrive } = fake('phone');
     textures.request('tile.light-60');
     textures.request('tile.light-20x50');
@@ -146,10 +146,10 @@ describe('the texture loader', () => {
     expect(square.color?.repeat.toArray()).toEqual([1 / 2.4, -1 / 2.4]);
     expect(flat.color?.repeat.toArray()).toEqual([1 / 2, -1 / 0.8]);
     expect(flat.normal?.colorSpace).toBe(NoColorSpace);
-    expect(textures.counts()).toEqual({ loaded: 4, failed: 0, pending: 0 });
+    expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 0 });
   });
 
-  it('a shared file that fails is reported for both finishes', async () => {
+  it('a shared file that fails is reported for both finishes and counted once', async () => {
     const { textures, fail, events } = fake('phone');
     textures.request('tile.light-20x50');
     textures.request('tile.light-60');
@@ -158,7 +158,7 @@ describe('the texture loader', () => {
       ['tile.light-20x50', undefined],
       ['tile.light-60', undefined],
     ]);
-    expect(textures.counts()).toEqual({ loaded: 0, failed: 2, pending: 2 });
+    expect(textures.counts()).toEqual({ loaded: 0, failed: 1, pending: 2 });
   });
 
   it('a file that fails is reported without a texture, and the others still arrive', async () => {
