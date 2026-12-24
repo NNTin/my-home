@@ -8,6 +8,7 @@ import {
   resolveFinish,
   roofOf,
   roomFinishes,
+  roomWallFaces,
   pointInPolygon,
   SHELL_FINISHES,
   splitWall,
@@ -38,6 +39,7 @@ import {
   type SkirtingDescriptor,
 } from './shellDetail';
 import { simplify, wallFaceShapes, wallUv, type WallEnd } from './wallFaces';
+import { wallRuns } from './wallRuns';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import type { Gable, ProfileSolid, UvFrame } from './types';
 import { EPS, rotationFor, toOutline, toVec2 } from '../geom/plan';
@@ -261,7 +263,6 @@ export interface HomeScene {
 export const SURFACE_OFFSET = 0.01;
 
 const FACE_PROBE = 0.05;
-const FACE_MIN = 0.01;
 
 export type { PieceOverrides } from './pieces';
 
@@ -416,6 +417,7 @@ export function buildHome(
     levelId: r.levelId,
     outline: toOutline(r.outline),
     finishes: roomFinishes(model, r),
+    faces: roomWallFaces(model, r),
   }));
   const roomAt = (levelId: string, point: Vec2) =>
     rooms.find((r) => r.levelId === levelId && pointInPolygon(point, r.outline));
@@ -454,32 +456,18 @@ export function buildHome(
       })),
     );
 
-    const corners = rooms
-      .filter((r) => r.levelId === wall.levelId)
-      .flatMap((r) => r.outline.map(([x, z]) => (x - sx) * dx + (z - sz) * dz))
-      .filter((t) => t > FACE_MIN && t < length - FACE_MIN)
-      .sort((a, b) => a - b);
-    const stops = [0, ...corners, length].filter((t, i, all) => i === 0 || t - all[i - 1]! > EPS);
-    const runsOf = (side: 1 | -1) => {
-      const reach = side * (thickness / 2 + FACE_PROBE);
-      const runs: { from: number; to: number; roomId?: string; finish: ResolvedFinish }[] = [];
-      for (let i = 0; i + 1 < stops.length; i++) {
-        const [from, to] = [stops[i]!, stops[i + 1]!];
-        const mid = (from + to) / 2;
-        const probe: Vec2 = [sx + dx * mid - dz * reach, sz + dz * mid + dx * reach];
-        const room = roomAt(wall.levelId, probe);
-        const finish = room
-          ? room.finishes.walls
-          : wall.kind === 'exterior' && !pointInPolygon(probe, plan)
-            ? exteriorFinishes.facade
-            : levelFinishes(wall.levelId).walls;
-        const last = runs.at(-1);
-        if (last && last.roomId === room?.id && last.finish === finish) last.to = to;
-        else runs.push({ from, to, ...(room && { roomId: room.id }), finish });
-      }
-      return runs;
-    };
-    const runs = { 1: runsOf(1), [-1]: runsOf(-1) } as Record<1 | -1, ReturnType<typeof runsOf>>;
+    const { faces: runs, rooms: roomRuns } = wallRuns({
+      wallId: wall.id,
+      start: [sx, sz],
+      dir: [dx, dz],
+      length,
+      thickness,
+      rooms: rooms.filter((r) => r.levelId === wall.levelId),
+      shell: (probe) =>
+        wall.kind === 'exterior' && !pointInPolygon(probe, plan)
+          ? exteriorFinishes.facade
+          : levelFinishes(wall.levelId).walls,
+    });
 
     spans.forEach((s, i) => {
       const outline = trim && clipSpan(s, trim.ceiling, trim.kinks);
@@ -557,7 +545,7 @@ export function buildHome(
       thickness,
     };
     const inside = wall.levelId === interiorLevel;
-    if (inside) skirting.push(...wallSkirting(detail, runs, ends, cuts, SURFACE_OFFSET));
+    if (inside) skirting.push(...wallSkirting(detail, roomRuns, ends, cuts, SURFACE_OFFSET));
     wallOpenings.forEach((o, i) => {
       if ((o.type !== 'door' && o.type !== 'french-door') || o.sill.value > EPS) return;
       const frame = pieceUse(o.typeId, o.id, overrides).values.frameColor;

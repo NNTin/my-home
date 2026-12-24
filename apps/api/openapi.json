@@ -183,6 +183,32 @@
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
       },
+      "WallFaceFinishInput": {
+        "type": "object",
+        "properties": {
+          "wallId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "from": {
+            "$ref": "#/components/schemas/NonNegativeDimensionInput"
+          },
+          "to": {
+            "$ref": "#/components/schemas/PositiveDimensionInput"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/FinishUseInput"
+          },
+          "upTo": {
+            "$ref": "#/components/schemas/PositiveDimensionInput"
+          },
+          "above": {
+            "$ref": "#/components/schemas/FinishUseInput"
+          }
+        },
+        "required": ["wallId", "finish"],
+        "additionalProperties": false,
+        "description": "The finish of one wall face of a room, or of a stretch of it: \"from\" and \"to\" are metres along the wall from its start, like an opening's offset. With \"upTo\" the finish is a band that stops at that height above the floor; \"above\" is the finish over it (the room's \"walls\" when omitted)."
+      },
       "PillarInput": {
         "type": "object",
         "properties": {
@@ -842,6 +868,13 @@
                     },
                     "ceiling": {
                       "$ref": "#/components/schemas/FinishUseInput"
+                    },
+                    "faces": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WallFaceFinishInput"
+                      }
                     }
                   },
                   "additionalProperties": false
@@ -1945,6 +1978,32 @@
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
       },
+      "WallFaceFinish": {
+        "type": "object",
+        "properties": {
+          "wallId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "from": {
+            "$ref": "#/components/schemas/NonNegativeDimension"
+          },
+          "to": {
+            "$ref": "#/components/schemas/PositiveDimension"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/FinishUse"
+          },
+          "upTo": {
+            "$ref": "#/components/schemas/PositiveDimension"
+          },
+          "above": {
+            "$ref": "#/components/schemas/FinishUse"
+          }
+        },
+        "required": ["wallId", "finish"],
+        "additionalProperties": false,
+        "description": "The finish of one wall face of a room, or of a stretch of it: \"from\" and \"to\" are metres along the wall from its start, like an opening's offset. With \"upTo\" the finish is a band that stops at that height above the floor; \"above\" is the finish over it (the room's \"walls\" when omitted)."
+      },
       "Pillar": {
         "type": "object",
         "properties": {
@@ -2604,6 +2663,13 @@
                     },
                     "ceiling": {
                       "$ref": "#/components/schemas/FinishUse"
+                    },
+                    "faces": {
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WallFaceFinish"
+                      }
                     }
                   },
                   "additionalProperties": false

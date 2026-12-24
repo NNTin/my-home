@@ -237,10 +237,10 @@ describe('lowered ceilings', () => {
     if (shower === undefined) throw new Error('the seed has no shower');
     const { width, depth } = shower.params as { width: number; depth: number };
     const showerBox = byId('souterrain-ceiling-bath-room-shower-box');
-    expect(Math.min(...showerBox.outline.map((p) => p[0]))).toBeLessThan(
+    expect(Math.min(...showerBox.outline.map((p) => p[0]))).toBeCloseTo(
       shower.position.x - width / 2,
     );
-    expect(Math.min(...showerBox.outline.map((p) => p[1]))).toBeLessThan(
+    expect(Math.min(...showerBox.outline.map((p) => p[1]))).toBeCloseTo(
       shower.position.z - depth / 2,
     );
     const type = catalog.get(shower.typeId);

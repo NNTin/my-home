@@ -115,9 +115,10 @@ geometry rules are untouched. Upper floors take no finishes.
 2. **Choose** the library finish that matches the **material and pattern**, not the lighting: a floor in lamp light
    and in daylight is the same floor. A generated texture ([my-home-ai-images](../my-home-ai-images/SKILL.md))
    shows the pattern flat and evenly lit, as a reference for this choice; once the owner approved it, the use
-   may also name it (`textureImageId`, `textureMetres`), and the viewer draws it over the finish. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. One finish
-   covers all walls of a room: take the one that covers most of them and say in the `note` what differs (a tiled
-   strip, one coloured wall).
+   may also name it (`textureImageId`, `textureMetres`), and the viewer draws it over the finish. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. `walls`
+   is the finish that covers most of the room's walls; a wall that differs (a tiled wall, one coloured wall,
+   tiles up to a height) gets its own entry in `finishes.faces` (`docs/home-model.md` § One wall face with its
+   own finish), with its own photos and note.
 3. **Tint,** only where the finish is `tintable`: measure a **lit, unshadowed** patch of the surface in **two**
    photos and use a value both agree on.
    - `convert <id>.webp -crop 300x150+X+Y +repage -scale 1x1! -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]' info:`

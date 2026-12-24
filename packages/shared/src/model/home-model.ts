@@ -23,6 +23,7 @@ import {
   PositiveDimension,
 } from './dimensions';
 import { FinishUse, Name } from './finish-use';
+import { checkWallFaces, RoomFinishUses } from './wall-faces';
 import { formatPath } from './issues';
 import { checkPillars, Pillar } from './pillars';
 
@@ -30,6 +31,7 @@ export const HOME_SCHEMA_VERSION = 1;
 
 export * from './dimensions';
 export * from './finish-use';
+export * from './wall-faces';
 export * from './pillars';
 
 export const Pitch = z
@@ -178,13 +180,7 @@ export const Room = z.strictObject({
   levelId: LevelId,
   apartmentId: Id.optional(),
   outline: Polygon,
-  finishes: z
-    .strictObject({
-      floor: FinishUse.optional(),
-      walls: FinishUse.optional(),
-      ceiling: FinishUse.optional(),
-    })
-    .optional(),
+  finishes: RoomFinishUses.optional(),
 });
 export type Room = z.infer<typeof Room>;
 
@@ -810,6 +806,7 @@ function checkFinishes(
     check(r.finishes.floor, 'floor', [...path, 'floor'], true);
     check(r.finishes.walls, 'wall', [...path, 'walls']);
     check(r.finishes.ceiling, 'ceiling', [...path, 'ceiling']);
+    checkWallFaces(r, model.walls, path, issue, (use, at) => check(use, 'wall', at));
   });
   check(model.building.finishes?.facade, 'facade', ['building', 'finishes', 'facade']);
   check(model.building.finishes?.roof, 'roof', ['building', 'finishes', 'roof']);

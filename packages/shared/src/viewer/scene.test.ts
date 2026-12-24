@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../catalog/catalog';
 import { GeneratedImageId } from '../finishes/custom-texture';
-import { interiorLevelId } from '../model/finish-defaults';
+import { interiorLevelId, roomWallFaces } from '../model/finish-defaults';
 import { HomeModel, LevelId, PlacementId } from '../model/home-model';
 import { HomeSeed } from '../model/home-seed';
 import { pointInPolygon } from '../model/plan-maths';
@@ -185,6 +185,35 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
     expect(viewerHome(withTexture).rooms[0]!.finishes).toEqual({
       floor: { finish: 'wood.oak-laminate', tint: '#aabbcc', rotation: 90 },
     });
+  });
+});
+
+describe('the finishes of single wall faces', () => {
+  const inBath = <R extends { id: string }>(rooms: R[]) =>
+    rooms.filter((r) => r.id === 'souterrain-bath-room');
+  const [bath] = inBath(model.rooms);
+  const [sent] = inBath(viewerHome(model).rooms);
+  const faces = bath?.finishes?.faces ?? [];
+
+  it('are sent without their provenance: the wall, the stretch, the band and the looks', () => {
+    expect(faces.length).toBeGreaterThan(2);
+    expect(sent?.finishes?.faces).toEqual(
+      faces.map((face) => ({
+        wallId: face.wallId,
+        ...(face.from && { from: face.from.value }),
+        ...(face.to && { to: face.to.value }),
+        finish: { finish: face.finish.finish, tint: face.finish.tint },
+        ...(face.upTo && { upTo: face.upTo.value }),
+      })),
+    );
+    expect(JSON.stringify(sent?.finishes)).not.toMatch(/photos|note|source/);
+  });
+
+  it('come back as the same faces, so the viewer draws what the app draws', () => {
+    const returned = viewerModel(viewerHome(model));
+    const [back] = inBath(returned.rooms);
+    if (!bath || !back) throw new Error('the home has a bath room');
+    expect(roomWallFaces(returned, back)).toEqual(roomWallFaces(model, bath));
   });
 });
 

@@ -2,33 +2,10 @@ import { pointInPolygon, type ResolvedFinish } from '@my-home/shared';
 import type { UvFrame } from './types';
 import type { Vec2, Vec3 } from '../geom/types';
 import { EPS } from '../geom/plan';
+import { bandStops, faceLayers, revealFaces, withStops } from './faceBands';
+import type { FaceRun, WallCut, WallFaceShape } from './faceTypes';
 
-export type WallFacePart = 'front' | 'back' | 'top' | 'end' | 'reveal';
-
-export interface WallFaceShape {
-  id: string;
-  part: WallFacePart;
-  roomId?: string;
-  openingId?: string;
-  finish: ResolvedFinish;
-  outline: Vec3[];
-  holes: Vec3[][];
-}
-
-export interface WallCut {
-  id: string;
-  from: number;
-  to: number;
-  bottom: number;
-  top: number;
-}
-
-export interface FaceRun {
-  from: number;
-  to: number;
-  roomId?: string;
-  finish: ResolvedFinish;
-}
+export type { FaceBand, FaceRun, WallCut, WallFacePart, WallFaceShape } from './faceTypes';
 
 export interface WallEnd {
   covered?: boolean;
@@ -80,12 +57,13 @@ export function faceRegions(
   to: number,
   height: number,
   cuts: readonly WallCut[],
+  bottom = 0,
 ): { outline: Vec2[]; holes: Vec2[][] }[] {
   const within = cuts
     .map((c) => ({
       from: Math.max(c.from, from),
       to: Math.min(c.to, to),
-      bottom: Math.max(c.bottom, 0),
+      bottom: Math.max(c.bottom, bottom),
       top: Math.min(c.top, height),
     }))
     .filter((c) => c.to - c.from > EPS && c.top - c.bottom > EPS);
@@ -93,8 +71,8 @@ export function faceRegions(
     return [
       {
         outline: [
-          [from, 0],
-          [to, 0],
+          [from, bottom],
+          [to, bottom],
           [to, height],
           [from, height],
         ],
@@ -103,7 +81,7 @@ export function faceRegions(
     ];
   }
   const xs = sorted([from, to, ...within.flatMap((c) => [c.from, c.to])]);
-  const ys = sorted([0, height, ...within.flatMap((c) => [c.bottom, c.top])]);
+  const ys = sorted([bottom, height, ...within.flatMap((c) => [c.bottom, c.top])]);
   const solid = (i: number, j: number) => {
     if (i < 0 || j < 0 || i >= xs.length - 1 || j >= ys.length - 1) return false;
     const x = (xs[i]! + xs[i + 1]!) / 2;
@@ -118,7 +96,10 @@ export function faceRegions(
     (_, i) => i > 0 && i < xs.length - 1 && ys.some((_y, j) => j > 0 && meetsOnlyAtCorner(i, j)),
   );
   if (splitAt !== undefined) {
-    return [...faceRegions(from, splitAt, height, cuts), ...faceRegions(splitAt, to, height, cuts)];
+    return [
+      ...faceRegions(from, splitAt, height, cuts, bottom),
+      ...faceRegions(splitAt, to, height, cuts, bottom),
+    ];
   }
   const key = (i: number, j: number) => i * ys.length + j;
   const next = new Map<number, number[]>();
@@ -186,9 +167,6 @@ function chainAt(chain: readonly Vec2[], x: number): number {
   return chain.at(-1)![1];
 }
 
-const runAt = (runs: readonly FaceRun[], x: number) =>
-  runs.find((r) => x >= r.from && x <= r.to) ?? runs[0];
-
 export function wallFaceShapes(wall: WallFacesInput): WallFaceShape[] {
   const { length, height, thickness, chain, runs } = wall;
   const half = thickness / 2;
@@ -211,8 +189,9 @@ export function wallFaceShapes(wall: WallFacesInput): WallFaceShape[] {
       return side > 0 ? points : points.reverse();
     };
     let n = 0;
-    for (const run of runs[side]) {
-      for (const region of faceRegions(run.from, run.to, height, cuts)) {
+    const stops = bandStops(runs[side], height);
+    for (const { run, bottom, top, finish } of faceLayers(runs[side], height)) {
+      for (const region of faceRegions(run.from, run.to, top, cuts, bottom)) {
         const outline = flat ? region.outline : trimmed(region.outline, chain);
         if (outline.length < 3) continue;
         const holes = region.holes
@@ -222,8 +201,8 @@ export function wallFaceShapes(wall: WallFacesInput): WallFaceShape[] {
           id: `${side > 0 ? 'front' : 'back'}-${n++}`,
           part: side > 0 ? 'front' : 'back',
           ...room(run),
-          finish: run.finish,
-          outline: lift(outline),
+          finish,
+          outline: lift(withStops(outline, stops)),
           holes: holes.map(lift),
         });
       }
@@ -280,57 +259,7 @@ export function wallFaceShapes(wall: WallFacesInput): WallFaceShape[] {
     });
   });
 
-  for (const c of cuts) {
-    const mid = (c.from + c.to) / 2;
-    for (const side of [1, -1] as const) {
-      const run = runAt(runs[side], mid);
-      if (!run) continue;
-      const [lo, hi] = side > 0 ? [0, half] : [-half, 0];
-      const name = side > 0 ? 'front' : 'back';
-      const reveal = (id: string, outline: Vec3[]) =>
-        faces.push({
-          id: `reveal:${c.id}:${id}-${name}`,
-          part: 'reveal',
-          ...room(run),
-          openingId: c.id,
-          finish: run.finish,
-          outline,
-          holes: [],
-        });
-      if (c.from > EPS) {
-        reveal('left', [
-          [c.from, c.bottom, hi],
-          [c.from, c.bottom, lo],
-          [c.from, c.top, lo],
-          [c.from, c.top, hi],
-        ]);
-      }
-      if (c.to < length - EPS) {
-        reveal('right', [
-          [c.to, c.bottom, lo],
-          [c.to, c.bottom, hi],
-          [c.to, c.top, hi],
-          [c.to, c.top, lo],
-        ]);
-      }
-      if (c.top < height - EPS) {
-        reveal('head', [
-          [c.from, c.top, lo],
-          [c.to, c.top, lo],
-          [c.to, c.top, hi],
-          [c.from, c.top, hi],
-        ]);
-      }
-      if (c.bottom > EPS) {
-        reveal('sill', [
-          [c.from, c.bottom, hi],
-          [c.to, c.bottom, hi],
-          [c.to, c.bottom, lo],
-          [c.from, c.bottom, lo],
-        ]);
-      }
-    }
-  }
+  faces.push(...revealFaces(cuts, { length, height, half, runs }));
   return faces;
 }
 

@@ -271,7 +271,129 @@ describe('finishes of the home model', () => {
   });
 });
 
+function bathRoom(model: HomeModel) {
+  const room = model.rooms.find((r) => r.id === 'souterrain-bath-room');
+  if (!room) throw new Error('the home has no bath room');
+  return room;
+}
+
+describe('a wall face with its own finish', () => {
+  const tile = chosen('tile.light-20x50', { tint: '#e8dfcc' });
+  const d = (value: number) => ({ value, source: 'mock' as const });
+  const EAST = 'souterrain-wall-bath-room-kitchen';
+  const SOUTH = 'souterrain-wall-bath-room-corridor';
+  const NORTH = 'souterrain-wall-north';
+  const bathFaces = (faces: unknown[], walls = chosen('plaster.fine')) => {
+    const model = realModel();
+    bathRoom(model).finishes = { walls, faces: faces as never };
+    return longFaces(buildHome(HomeModel.parse(model)));
+  };
+  const span = (f: WallFace, axis: 0 | 1) => {
+    const values = f.outline.map((p) => p[axis]);
+    return [Math.min(...values), Math.max(...values)].map((v) => Math.round(v * 1000) / 1000);
+  };
+
+  it('draws that face in it, and the room’s other faces and the far side of the wall as before', () => {
+    const faces = bathFaces([{ wallId: EAST, finish: tile }]);
+    const east = faces.filter((f) => f.wallId === EAST);
+    expect(east.filter((f) => f.roomId === 'souterrain-bath-room').map((f) => f.finish)).toEqual([
+      { finish: 'tile.light-20x50', tint: '#e8dfcc', rotation: 0 },
+    ]);
+    expect(
+      east.filter((f) => f.roomId === 'souterrain-kitchen').map((f) => f.finish.finish),
+    ).toEqual(['paint.plain']);
+    const others = faces.filter((f) => f.roomId === 'souterrain-bath-room' && f.wallId !== EAST);
+    expect(others.length).toBeGreaterThan(2);
+    expect(new Set(others.map((f) => f.finish.finish))).toEqual(new Set(['plaster.fine']));
+  });
+
+  it('draws a stretch of a face in it: the face is cut there, top to bottom', () => {
+    const south = bathFaces([{ wallId: SOUTH, from: d(1.76), finish: tile }]).filter(
+      (f) => f.wallId === SOUTH && f.roomId === 'souterrain-bath-room',
+    );
+    expect(south.map((f) => [f.finish.finish, ...span(f, 0)])).toEqual([
+      ['plaster.fine', 0, 1.76],
+      ['tile.light-20x50', 1.76, 2.99],
+    ]);
+    const all = bathFaces([{ wallId: SOUTH, to: d(3.11), finish: tile }]).filter(
+      (f) => f.wallId === SOUTH && f.part === south[0]?.part,
+    );
+    expect(all.map((f) => [f.roomId, f.finish.finish, ...span(f, 0)])).toEqual([
+      ['souterrain-bath-room', 'tile.light-20x50', 0, 2.99],
+      ['souterrain-kitchen', 'paint.plain', 2.99, 3.11],
+    ]);
+  });
+
+  it('draws a band up to its height and the room’s walls above, on the room’s part of a long wall only', () => {
+    const band = { wallId: NORTH, finish: chosen('tile.light-60'), upTo: d(1.18) };
+    const north = bathFaces([band]).filter((f) => f.wallId === NORTH && f.part === 'back');
+    const bath = north.filter((f) => f.roomId === 'souterrain-bath-room');
+    expect(bath.map((f) => [f.finish.finish, ...span(f, 0), ...span(f, 1)])).toEqual([
+      ['tile.light-60', 3.5, 6.49, 0, 1.18],
+      ['plaster.fine', 3.5, 6.49, 1.18, 2.6],
+    ]);
+    const beside = north.filter((f) => f.roomId !== 'souterrain-bath-room');
+    expect(beside.length).toBeGreaterThan(1);
+    for (const f of beside) expect(span(f, 1), f.id).toEqual([0, 2.6]);
+    const above = bathFaces([{ ...band, above: tile }]).filter(
+      (f) => f.wallId === NORTH && f.roomId === 'souterrain-bath-room',
+    );
+    expect(above.map((f) => f.finish.finish)).toEqual(['tile.light-60', 'tile.light-20x50']);
+  });
+
+  it('a band that a section cuts off below its height is the one finish', () => {
+    const model = realModel();
+    bathRoom(model).finishes = {
+      faces: [{ wallId: EAST as never, finish: chosen('tile.light-60'), upTo: d(1.18) }],
+    };
+    const cut = buildHome(HomeModel.parse(model), undefined, {
+      tops: new Map([[EAST, 1]]),
+      finish: tile as never,
+    });
+    const east = longFaces(cut).filter(
+      (f) => f.wallId === EAST && f.roomId === 'souterrain-bath-room',
+    );
+    expect(east.map((f) => [f.finish.finish, ...span(f, 1)])).toEqual([['tile.light-60', 0, 1]]);
+  });
+
+  it('keeps the skirting of the room in one piece along a face of two finishes', () => {
+    const count = (scene: HomeScene) =>
+      scene.skirting.filter((s) => s.roomId === 'souterrain-bath-room').length;
+    const model = realModel();
+    const plain = count(buildHome(HomeModel.parse(model)));
+    bathRoom(model).finishes = {
+      faces: [{ wallId: SOUTH as never, from: d(1.76), finish: tile }],
+    };
+    expect(count(buildHome(HomeModel.parse(model)))).toBe(plain);
+  });
+});
+
 describe('the finishes of the real home', () => {
+  it('tiles the bath room face by face: light tiles east, the floor’s tile behind the shower, a dark strip over the ledges', () => {
+    const real = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
+    const bath = longFaces(real).filter((f) => f.roomId === 'souterrain-bath-room');
+    const looks = (wallId: string) =>
+      bath
+        .filter((f) => f.wallId === wallId)
+        .map(
+          (f) =>
+            `${f.finish.finish} ${f.finish.tint} to ${Math.max(...f.outline.map((p) => p[1]))}`,
+        );
+    expect(looks('souterrain-wall-bath-room-kitchen')).toEqual([
+      'tile.light-20x50 #e8dfcc to 2.35',
+    ]);
+    expect(looks('souterrain-wall-bath-room-corridor')).toEqual([
+      'paint.plain #f2efe8 to 2.35',
+      'tile.light-60 #b0a698 to 2.35',
+    ]);
+    for (const wallId of ['souterrain-wall-north', 'souterrain-wall-work-room-bath-room']) {
+      expect(looks(wallId).map((look) => look.replace(/ to 2\.(35|6)$/, ' to the top'))).toEqual([
+        'tile.light-60 #91877a to 1.18',
+        'paint.plain #f2efe8 to the top',
+      ]);
+    }
+  });
+
   const real = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
   const items = shellItems(real);
   const item = (id: string) => items.find((i) => i.id === id)!;
@@ -287,7 +409,9 @@ describe('the finishes of the real home', () => {
     const faces = real.wallFaces;
     const walls = (room: string) =>
       new Set(faces.filter((f) => f.roomId === `souterrain-${room}`).map((f) => f.finish.finish));
-    expect(walls('bath-room')).toEqual(new Set(['tile.light-60']));
+    expect(walls('bath-room')).toEqual(
+      new Set(['paint.plain', 'tile.light-20x50', 'tile.light-60']),
+    );
     expect(walls('corridor')).toEqual(new Set(['plaster.fine']));
     expect(walls('kitchen')).toEqual(new Set(['paint.plain']));
     expect(item('souterrain-stair-hall:floor')).toMatchObject({

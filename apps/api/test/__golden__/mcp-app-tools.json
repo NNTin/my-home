@@ -447,6 +447,90 @@
                           "finish"
                         ],
                         "additionalProperties": false
+                      },
+                      "faces": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "wallId": {
+                              "$ref": "#/$defs/Id"
+                            },
+                            "from": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "to": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "finish": {
+                              "type": "object",
+                              "properties": {
+                                "finish": {
+                                  "$ref": "#/$defs/FinishId"
+                                },
+                                "tint": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "rotation": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "const": 0
+                                    },
+                                    {
+                                      "type": "number",
+                                      "const": 90
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "finish"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "upTo": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "above": {
+                              "type": "object",
+                              "properties": {
+                                "finish": {
+                                  "$ref": "#/$defs/FinishId"
+                                },
+                                "tint": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "rotation": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "const": 0
+                                    },
+                                    {
+                                      "type": "number",
+                                      "const": 90
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "finish"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "wallId",
+                            "finish"
+                          ],
+                          "additionalProperties": false
+                        }
                       }
                     },
                     "additionalProperties": false

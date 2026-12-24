@@ -2576,31 +2576,104 @@
           "tint": "#c2b7a8",
           "source": "estimated-from-photo",
           "photos": [
-            "5726165a-7628-424f-b48c-9c57f26d3f4b",
-            "c3d258bf-4959-4b07-a4b7-9ccb91cd87af"
+            "3410ebc6-5154-4059-a1bb-4e28fac8a51e",
+            "4e9b9dc6-7e40-476d-a3c9-86dc585ce945"
           ],
-          "note": "Grey-beige stone-look tiles, 60 x 60 cm (two tiles are 1.2 m beside the 0.82 m door opening in 5726165a), laid square to the walls and through the level shower. Tint from the lit floor in both photos, against the white door"
+          "note": "Grey-beige stone-look tiles, 60 x 60 cm, laid square to the walls. The shower stands on a 0.18 m step in the same tile, which is the bath.shower piece. Tint checked on the lit floor of both photos against the white washbasin cabinet and the door: 0.81 to 0.84 of white in red, 0.70 to 0.77 in green, within 5 % of the stored value, which stays"
         },
         "walls": {
-          "finish": "tile.light-60",
-          "tint": "#ded5cc",
+          "finish": "paint.plain",
           "source": "estimated-from-photo",
           "photos": [
-            "0e7191b4-fabc-4d1c-9fbf-90a4ccbccef2",
-            "c7ba57e6-2a94-493b-b49a-95fdbad50d1e",
-            "2505beb2-70bc-4c6c-b613-6d4c0f373697",
-            "c3d258bf-4959-4b07-a4b7-9ccb91cd87af",
-            "f28aae8e-7ba6-46d9-9a2c-6437ac9ffbb2",
-            "91f9d3f0-6227-4a3d-bb63-b37a3d78befc"
+            "572a0e4e-8e58-4217-8671-f92a73618850",
+            "957312eb-8cac-4a07-9eb8-d795fe84cfdf",
+            "fec8c08f-9224-422e-a36a-469e5bf1b86b"
           ],
-          "note": "Light warm-grey tiles, 20 x 50 cm laid flat. East wall: tiled to about 2.1 m, white above. West wall: a pre-wall to the ceiling in its south 0.90 m, its return in the dark tile of the ledge tops (957312eb). North and west: tiled only on the 1.10 m ledges, white above. North-east: a tiled box to the ceiling box, then a darker 60 cm tiled panel across the corner (f28aae8e). Pieces: bath.ledge, bath.corner-panel. South wall: white. Shower wall: larger, darker tiles. Tint from the first two photos"
+          "note": "White paint: the south wall west of the door, and the north and west walls above the ledges. The tiled faces are in faces; the ledges, the pre-wall, the north-east box and the dark panel across the corner are pieces (bath.ledge, bath.corner-panel). No tint: no photo separates a faint tint from the lamps"
         },
         "ceiling": {
           "finish": "paint.plain",
           "source": "estimated-from-photo",
-          "photos": ["0e7191b4-fabc-4d1c-9fbf-90a4ccbccef2"],
+          "photos": [
+            "7d7bdfb2-844a-4ca1-9521-aff8fe8d0483",
+            "fec8c08f-9224-422e-a36a-469e5bf1b86b"
+          ],
           "note": "Smooth and white"
-        }
+        },
+        "faces": [
+          {
+            "wallId": "souterrain-wall-bath-room-kitchen",
+            "finish": {
+              "finish": "tile.light-20x50",
+              "tint": "#e8dfcc",
+              "source": "estimated-from-photo",
+              "photos": [
+                "91f9d3f0-6227-4a3d-bb63-b37a3d78befc",
+                "957312eb-8cac-4a07-9eb8-d795fe84cfdf",
+                "76e91e03-f40a-49c5-a718-a209efea6055",
+                "572a0e4e-8e58-4217-8671-f92a73618850"
+              ],
+              "note": "East wall: light tiles of 20 x 50 cm laid flat, joint over joint, from the floor to the suspended ceiling, also inside the shower (91f9d3f0, 4e9b9dc6). Tint from the same tile on the pre-wall and the ledge fronts against the painted wall beside them: 0.96, 0.93, 0.88 of the white (957312eb, 76e91e03, 572a0e4e), lightness ±8 %; in 91f9d3f0 it is as light as the flush plate"
+            }
+          },
+          {
+            "wallId": "souterrain-wall-bath-room-corridor",
+            "from": {
+              "value": 1.76,
+              "source": "estimated-from-photo",
+              "note": "The east casing of the door (opening to 1.685, casing 0.07 ±0.03): the tile runs from the casing to the east wall, behind the shower (4e9b9dc6)"
+            },
+            "finish": {
+              "finish": "tile.light-60",
+              "tint": "#b0a698",
+              "source": "estimated-from-photo",
+              "photos": [
+                "4e9b9dc6-7e40-476d-a3c9-86dc585ce945",
+                "3410ebc6-5154-4059-a1bb-4e28fac8a51e",
+                "7d7bdfb2-844a-4ca1-9521-aff8fe8d0483"
+              ],
+              "note": "South wall east of the door: grey stone-look tiles of 60 cm, the floor's tile on the wall, up to the box over the shower (joints 0.60 apart against the 2.03 of the box, 4e9b9dc6). Tint between the two photos: 0.60 to 0.68 of the white washbasin cabinet in 3410ebc6, 0.78 to 0.89 of the white door casing in 4e9b9dc6; lightness ±12 %, low confidence"
+            }
+          },
+          {
+            "wallId": "souterrain-wall-north",
+            "finish": {
+              "finish": "tile.light-60",
+              "tint": "#91877a",
+              "source": "estimated-from-photo",
+              "photos": [
+                "572a0e4e-8e58-4217-8671-f92a73618850",
+                "fec8c08f-9224-422e-a36a-469e5bf1b86b",
+                "f28aae8e-7ba6-46d9-9a2c-6437ac9ffbb2"
+              ],
+              "note": "A strip of the ledge tops' dark tile stands on the ledge, between the window and the walls and around the foot of the window's reveal; the paint of the room above it. Tint as the ledge tops (topColor of the bath.ledge pieces): 0.50 to 0.60 of the painted wall beside it in the three photos of the two walls"
+            },
+            "upTo": {
+              "value": 1.18,
+              "source": "estimated-from-photo",
+              "note": "0.08 ±0.02 above the 1.10 ledge: 0.084 against the 20 cm tile rows of the ledge front in fec8c08f, 0.068 against those of the north-east box in f28aae8e"
+            }
+          },
+          {
+            "wallId": "souterrain-wall-work-room-bath-room",
+            "finish": {
+              "finish": "tile.light-60",
+              "tint": "#91877a",
+              "source": "estimated-from-photo",
+              "photos": [
+                "572a0e4e-8e58-4217-8671-f92a73618850",
+                "76e91e03-f40a-49c5-a718-a209efea6055",
+                "fec8c08f-9224-422e-a36a-469e5bf1b86b"
+              ],
+              "note": "A strip of the ledge tops' dark tile stands on the ledge, from the pre-wall to the north wall, also under the wall cabinet; the paint of the room above it. Tint as the ledge tops (topColor of the bath.ledge pieces): 0.50 to 0.60 of the painted wall beside it in the three photos of the two walls"
+            },
+            "upTo": {
+              "value": 1.18,
+              "source": "estimated-from-photo",
+              "note": "As on the north wall: one strip around the corner (572a0e4e)"
+            }
+          }
+        ]
       }
     },
     {
@@ -8572,9 +8645,9 @@
       "outline": [
         {
           "x": {
-            "value": 8.32,
+            "value": 8.34,
             "source": "estimated-from-photo",
-            "note": "West face 0.05 west of the shower's glass (x 8.37), above the east casing of the door; north face 0.05 north of the shower (z -8.785): ±0.1 (7d7bdfb2, 4e9b9dc6)"
+            "note": "West face over the west edge of the shower's step (x 8.34), north face over its north edge (z -8.655): the shower is 0.98 x 1.27 since #760, and the glass, which stands about 0.06 inside the step's edge, ends just under the box, 0.03 to 0.05 inside its faces (7d7bdfb2, 4e9b9dc6): ±0.06"
           },
           "z": {
             "value": -7.265,
@@ -8597,17 +8670,17 @@
             "source": "measured"
           },
           "z": {
-            "value": -8.84,
+            "value": -8.655,
             "source": "estimated-from-photo"
           }
         },
         {
           "x": {
-            "value": 8.32,
+            "value": 8.34,
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -8.84,
+            "value": -8.655,
             "source": "estimated-from-photo"
           }
         }
@@ -9014,9 +9087,16 @@
             "source": "mock",
             "note": "A place Chili likes: chosen, not measured"
           },
-          "z": { "value": -2.6, "source": "mock" }
+          "z": {
+            "value": -2.6,
+            "source": "mock"
+          }
         },
-        "yaw": { "value": 137, "source": "mock", "note": "Degrees, zero facing -z" },
+        "yaw": {
+          "value": 137,
+          "source": "mock",
+          "note": "Degrees, zero facing -z"
+        },
         "state": "sit"
       }
     },
@@ -9027,10 +9107,19 @@
       "rest": {
         "levelId": "souterrain",
         "at": {
-          "x": { "value": 3.2, "source": "mock" },
-          "z": { "value": -2.6, "source": "mock" }
+          "x": {
+            "value": 3.2,
+            "source": "mock"
+          },
+          "z": {
+            "value": -2.6,
+            "source": "mock"
+          }
         },
-        "yaw": { "value": 215, "source": "mock" },
+        "yaw": {
+          "value": 215,
+          "source": "mock"
+        },
         "state": "lie"
       }
     }

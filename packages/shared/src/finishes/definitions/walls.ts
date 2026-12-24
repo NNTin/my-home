@@ -22,6 +22,22 @@ export const walls: Finish[] = [
     metalness: 0,
   },
   {
+    id: 'tile.light-20x50',
+    name: 'Light wall tile, 20 x 50 cm',
+    surfaces: ['wall'],
+    texture: {
+      id: 'tile-light-60',
+      maps: ['color', 'normal', 'roughness'],
+      sharedWith: 'tile.light-60',
+    },
+    tileSize: 2,
+    tileHeight: 0.8,
+    tint: '#ffffff',
+    tintable: true,
+    roughness: 1,
+    metalness: 0,
+  },
+  {
     id: 'brick.red',
     name: 'Red brick',
     surfaces: ['wall'],
