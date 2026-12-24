@@ -270,6 +270,24 @@
       }
     },
     {
+      "id": "souterrain-corner-panel-1",
+      "typeId": "bath.corner-panel",
+      "name": "Bath room · dark tiled corner",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.185,
+        "z": -10.135
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#97856f",
+        "corner": "right",
+        "depth": 0.27,
+        "height": 2.15,
+        "width": 0.27
+      }
+    },
+    {
       "id": "souterrain-corner-sofa-1",
       "typeId": "furniture.corner-sofa",
       "name": "Living room · corner sofa",
@@ -941,7 +959,7 @@
       "name": "Bath room · north ledge",
       "levelId": "souterrain",
       "position": {
-        "x": 7.645,
+        "x": 7.59,
         "z": -10.37
       },
       "rotationY": 0,
@@ -949,7 +967,7 @@
         "depth": 0.2,
         "height": 1.1,
         "topColor": "#91877a",
-        "width": 2.15
+        "width": 2.04
       }
     },
     {
@@ -985,6 +1003,24 @@
         "height": 2.15,
         "topColor": "#91877a",
         "width": 0.9
+      }
+    },
+    {
+      "id": "souterrain-ledge-4",
+      "typeId": "bath.ledge",
+      "name": "Bath room · north-east tiled box",
+      "levelId": "souterrain",
+      "position": {
+        "x": 8.965,
+        "z": -10.37
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.2,
+        "ends": "left",
+        "height": 2.03,
+        "topColor": "#91877a",
+        "width": 0.71
       }
     },
     {
@@ -1626,7 +1662,9 @@
       "useId": "window-souterrain-bath-room-north",
       "typeId": "window.tilt-turn",
       "params": {
-        "boardColor": "#c3c1c2"
+        "boardColor": "#c3c1c2",
+        "glazing": "frosted",
+        "handleSide": "right"
       }
     },
     {

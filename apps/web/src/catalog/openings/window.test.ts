@@ -82,6 +82,21 @@ describe('windowParts', () => {
     },
   );
 
+  it('draws frosted glazing pale and nearly opaque, and clear glazing as before', () => {
+    const glass = (over: ParamValues) =>
+      of(windowParts(ID, values(over), ctx()), 'glass').map((pane) => ({
+        color: pane.color,
+        opacity: pane.material?.opacity,
+        size: pane.size,
+      }));
+    const [clear] = glass({});
+    expect(glass({ glazing: 'clear' })).toEqual([clear]);
+    expect(clear).toMatchObject({ color: '#a8d4ff', opacity: 0.35 });
+    expect(glass({ glazing: 'frosted' })).toEqual([
+      { color: '#e6ebea', opacity: 0.92, size: clear?.size },
+    ]);
+  });
+
   it('puts the handle on the side the use asks for, as seen from the room', () => {
     const handleX = (over: ParamValues, outside: 1 | -1) =>
       of(windowParts(ID, values(over), ctx(outside)), 'handle')[0]!.center[0];

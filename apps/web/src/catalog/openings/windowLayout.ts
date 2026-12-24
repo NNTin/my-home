@@ -14,6 +14,7 @@ export type PartFn = (
 ) => Part;
 
 export function windowOptions(values: ParamValues) {
+  const glass = String(values.glazing) === 'frosted' ? 'frosted' : 'glass';
   return {
     frameColor: colorParam(values, 'frameColor'),
     handleSide: String(values.handleSide) === 'left' ? ('left' as const) : ('right' as const),
@@ -31,8 +32,8 @@ export function windowOptions(values: ParamValues) {
     sashDepth: numberParam(values, 'sashDepth'),
     frameSetback: numberParam(values, 'frameSetback'),
     glassDepth: numberParam(values, 'glassDepth'),
-    glassColor: colorParam(values, 'glassColor'),
-    glassOpacity: numberParam(values, 'glassOpacity'),
+    glassColor: colorParam(values, `${glass}Color`),
+    glassOpacity: numberParam(values, `${glass}Opacity`),
     handleColor: colorParam(values, 'handleColor'),
     boardThickness: numberParam(values, 'boardThickness'),
     boardOverhang: numberParam(values, 'boardOverhang'),

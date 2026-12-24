@@ -27851,7 +27851,7 @@
                           },
                           "footprint": {
                             "type": "string",
-                            "enum": ["rectangle", "ellipse", "corner", "none"]
+                            "enum": ["rectangle", "ellipse", "corner", "chamfer", "none"]
                           },
                           "light": {
                             "type": "object",

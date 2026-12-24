@@ -147,6 +147,7 @@ describe('furniture types', () => {
       'bath.corner-tub',
       'bath.laundry-hamper',
       'bath.mirror-cabinet',
+      'bath.corner-panel',
       'bath.ledge',
       'bath.shower',
       'bath.toilet',

@@ -44,6 +44,7 @@ describe('catalogSections', () => {
           'Corner bathtub',
           'Laundry hamper',
           'Mirror cabinet',
+          'Tiled corner',
           'Tiled ledge',
           'Walk-in shower',
           'Wall-hung toilet',

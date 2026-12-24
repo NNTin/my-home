@@ -141,3 +141,28 @@ describe('a corner footprint', () => {
     );
   });
 });
+
+describe('a chamfer footprint', () => {
+  const panel = catalog.get('bath.corner-panel');
+  if (!panel) throw new Error('no corner panel');
+
+  it('is the triangle between the corner and the panel, not its box', () => {
+    for (const [corner, side] of [
+      ['left', -1],
+      ['right', 1],
+    ] as const) {
+      const footprint = footprintOf(panel, values(panel, { corner, width: 0.4, depth: 0.3 }));
+      expect(footprint).toHaveLength(3);
+      expect(pointInPolygon([side * 0.19, -0.14], footprint)).toBe(true);
+      expect(pointInPolygon([side * -0.05, 0.05], footprint)).toBe(false);
+    }
+  });
+
+  it('is refused on a type without a left or right corner', () => {
+    const { width, depth, height } = panel.params;
+    if (!width || !depth || !height) throw new Error('no size');
+    expect(() => createCatalog([{ ...panel, params: { width, depth, height } }])).toThrow(
+      /chamfer footprint needs/,
+    );
+  });
+});
