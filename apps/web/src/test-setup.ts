@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { resetSessionForTests } from './api/session';
+import './catalog-pieces/builders';
 import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
 

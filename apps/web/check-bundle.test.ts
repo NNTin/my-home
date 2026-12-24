@@ -280,3 +280,61 @@ describe('check-bundle: what the main chunk is made of', () => {
     expect(result.stdout).toMatch(/packages in more than one version: zustand 4\.5\.7, 5\.1\.0/);
   });
 });
+
+describe("check-bundle: a lazy chunk's modules (the catalogue's piece builders)", () => {
+  const PIECES = '^src/catalog/[^/]+/[^/]+/index\\.ts$';
+
+  function buildWithPieces(mainModules: Record<string, number>, report = true) {
+    dir = mkdtempSync(path.join(tmpdir(), 'check-bundle-'));
+    mkdirSync(path.join(dir, 'assets'));
+    writeFileSync(
+      path.join(dir, 'index.html'),
+      '<html><head><script type="module" crossorigin src="/assets/index-a.js"></script></head></html>',
+    );
+    writeFileSync(path.join(dir, 'assets/index-a.js'), 'export{};');
+    writeFileSync(path.join(dir, 'assets/catalog-pieces-1234abcd.js'), noise(2000));
+    const lazy = { 'catalog-pieces': { maxGzipBytes: 5000, required: true, modules: PIECES } };
+    writeFileSync(path.join(dir, 'budget.json'), JSON.stringify({ main: budget.main, lazy }));
+    const file = path.join(dir, 'report.json');
+    if (report)
+      writeFileSync(
+        file,
+        JSON.stringify([
+          { file: 'assets/index-a.js', entry: true, modules: mainModules },
+          {
+            file: 'assets/catalog-pieces-1234abcd.js',
+            entry: false,
+            modules: { 'src/catalog/furniture/sofa/index.ts': 900 },
+          },
+        ]),
+      );
+    return spawnSync(
+      process.execPath,
+      [tool, '--dist', dir, '--budget', path.join(dir, 'budget.json'), '--report', file],
+      { encoding: 'utf8' },
+    );
+  }
+
+  it('passes when the main chunk holds the shared helpers only', () => {
+    const result = buildWithPieces({ 'src/catalog/parts.ts': 500, 'src/catalog/registry.ts': 300 });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/catalog-pieces \d+\.\d kB gzipped, budget 5\.0 kB/);
+  });
+
+  it('fails when the main chunk holds a piece module', () => {
+    const result = buildWithPieces({
+      'src/catalog/parts.ts': 500,
+      'src/catalog/gate/swing/index.ts': 400,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(
+      /the main chunk holds src\/catalog\/gate\/swing\/index\.ts, a module of the lazy chunk catalog-pieces/,
+    );
+  });
+
+  it('fails without the report: the modules cannot be checked', () => {
+    const result = buildWithPieces({}, false);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/there is no bundle-report\.json to check them/);
+  });
+});

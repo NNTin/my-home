@@ -23,7 +23,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 2     | `save`                                                                                                    | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                                                                                                                   |
 | 3     | `hud`, `live-feed`, `actors`                                                                              | the Sakuga wrappers; the live feed a viewer follows (`docs/live.md`); where the home's pets are (`docs/models.md`)                                                                                                                                   |
 | 4     | `catalog`, `vision`, `live`, `models`                                                                     | the piece modules; the photo suggestions of the Android app; the GLB models (lazy)                                                                                                                                                                   |
-| 5     | `builder`                                                                                                 | home model to draw list                                                                                                                                                                                                                              |
+| 5     | `builder`, `catalog-pieces`                                                                               | home model to draw list; the chunk of every piece module (lazy)                                                                                                                                                                                      |
 | 6     | `editor`                                                                                                  | the furniture editor's maths                                                                                                                                                                                                                         |
 | 7     | `finishes`, `lighting`                                                                                    | materials and textures; lamps and the light rig                                                                                                                                                                                                      |
 | 8     | `placements`, `editMode`, `quality`, `compass`, `measure`                                                 |                                                                                                                                                                                                                                                      |
@@ -85,6 +85,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | Entry                                       | Loaded by                                                    |
 | ------------------------------------------- | ------------------------------------------------------------ |
 | `beautiful/render-beautiful`                | `scene/Frame.tsx`                                            |
+| `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                            |
 | `views/render-views`                        | `Viewer.tsx`                                                 |
 | `photos-panel/PhotosPanel`                  | `Viewer.tsx`                                                 |
 | `capture/capture`                           | `walk/WalkHud.tsx`                                           |
@@ -181,5 +182,5 @@ What to do with a report:
   comments. `pnpm test` runs it first (`node --test`, about 3 s, offline).
 
 A file that finds others from its own place (`import.meta.url`, `import.meta.glob`) is not seen by the rules or
-by `tsc`: `catalog/registry.ts` (`./*/*/index.ts`), `finishes/urls.ts` (`./textures/*/*.webp`), the api's
+by `tsc`: `catalog-pieces/builders.ts` (`../catalog/*/*/index.ts`), `finishes/urls.ts` (`./textures/*/*.webp`), the api's
 `paths.ts`, and the fixtures of the shared package's tests. Run their tests after a move.

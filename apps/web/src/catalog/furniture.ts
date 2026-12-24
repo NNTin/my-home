@@ -14,7 +14,7 @@ import {
 import { box } from './parts';
 import { pieces } from './registry';
 import { sizeOf } from './furniture/size';
-import type { Part, PieceEmitter, PieceModule } from './types';
+import type { Part, PieceEmitter } from './types';
 
 export interface ItemSize {
   width: number;
@@ -27,7 +27,6 @@ export type WallSnap = 'back' | 'any' | 'none';
 export interface FurnitureType {
   id: string;
   type: CatalogType;
-  piece: PieceModule;
   name: string;
   icon: string;
   description: string;
@@ -72,12 +71,9 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
   const byId = new Map<string, FurnitureType>();
   for (const type of types) {
     if (!isPlacedKind(type)) continue;
-    const piece = pieces.get(type.id);
-    if (!piece) throw new Error(`Furniture type ${type.id} needs a piece`);
     byId.set(type.id, {
       id: type.id,
       type,
-      piece,
       name: type.name,
       icon: type.icon,
       description: type.description,
@@ -106,8 +102,10 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     const footprint = footprintOf(found.type, values);
     const footprints = footprintsOf(found.type, values);
     const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
-    const parts = found.piece.parts(values, ctx);
-    const emitters = found.piece.emits?.(values, ctx) ?? NO_EMITTERS;
+    const piece = pieces.get(id);
+    if (!piece) throw new Error(`Furniture type ${id} needs a piece`);
+    const parts = piece.parts(values, ctx);
+    const emitters = piece.emits?.(values, ctx) ?? NO_EMITTERS;
     const standing = seatOf(values) ?? size.height;
     return { ...found, values, size, standing, footprint, footprints, parts, emitters };
   };

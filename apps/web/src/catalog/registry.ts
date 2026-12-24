@@ -46,4 +46,23 @@ export function createPieces(
   return { get: (id) => byId.get(id), all: types.map((t) => byId.get(t.id)!) };
 }
 
-export const pieces = createPieces(import.meta.glob('./*/*/index.ts', { eager: true }));
+let loaded: PieceRegistry | undefined;
+
+export function providePieces(registry: PieceRegistry) {
+  loaded = registry;
+}
+
+function built(): PieceRegistry {
+  if (!loaded)
+    throw new Error(
+      'The piece builders are not loaded: await loadPieces() (catalog/load.ts) first',
+    );
+  return loaded;
+}
+
+export const pieces: PieceRegistry = {
+  get: (id) => built().get(id),
+  get all() {
+    return built().all;
+  },
+};
