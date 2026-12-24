@@ -24,7 +24,7 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['furniture.sofa', { width: 3.2 }, 2],
   ['furniture.sofa', { width: 1.2 }, 2],
   ['furniture.chair', {}, 1],
-  ['furniture.chair', { style: 'shell', color: '#3b3d40' }, 1],
+  ['furniture.chair', { style: 'shell', color: '#3b3d40' }, 2],
   ['furniture.chair', { style: 'round', color: '#26272b' }, 2],
   ['furniture.table', {}, 1],
   ['furniture.table', { diameter: 1.6, color: '#6b4a2b' }, 2],

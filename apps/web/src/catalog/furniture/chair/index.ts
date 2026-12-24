@@ -84,7 +84,7 @@ function shell(values: ParamValues): Part[] {
       'detail',
       FABRIC,
     ),
-    ...legs([0, 0, 0], [w / 2 - leg, d / 2 - leg], leg, FABRIC, (reach) => [
+    ...legs([0, 0, 0], [w / 2 - leg, d / 2 - leg], leg, METAL, (reach) => [
       [reach * 0.6 - leg / 2, under],
       [reach * 0.6 + leg / 2, under],
       [reach + leg / 2, 0],
