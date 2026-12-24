@@ -22,6 +22,7 @@ export const displayCabinet = defineType({
       'glazed-upper': 'Two glazed bays over solid doors',
       'glazed-lower': 'Solid door over a glazed bay',
       'glazed-left': 'Glazed column beside a solid door',
+      'glazed-right': 'Solid door, its handle at the top, beside a glazed column',
       'glazed-open': 'Glazed doors over a drawer and doors, beside an open column over drawers',
     }),
   },

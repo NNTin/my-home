@@ -17,8 +17,8 @@ export const wallsAbout: Record<string, FinishAbout> = {
   },
   'brick.red': {
     description:
-      'Red facing brick in a running bond with light joints: a brick-clad chimney breast or pillar indoors.',
-    source: ambientCg('Bricks059', {}, '2026-12-24'),
+      'Red-brown facing brick in a running bond with light joints, lighter and less red than its source: a brick-clad chimney breast or pillar indoors.',
+    source: ambientCg('Bricks059', { tone: { brightness: 1.12, saturation: 0.72 } }, '2026-12-25'),
   },
   'shell.neutral': {
     description:

@@ -250,6 +250,14 @@ describe('the finish library', () => {
     expect(broken({ 'wood.test': { description: 'x', source: { ...source, crop: 2 } } })).toThrow(
       'the crop is a share',
     );
+    for (const tone of [
+      { brightness: 1.6, saturation: 1 },
+      { brightness: 1, saturation: 0.4 },
+      { brightness: Number.NaN, saturation: 1 },
+    ])
+      expect(broken({ 'wood.test': { description: 'x', source: { ...source, tone } } })).toThrow(
+        'factors from 0.5 to 1.5',
+      );
     expect(broken({ 'tile.gone': { description: 'x' } })).toThrow('described, but not defined');
     expect(
       joinAbout([{ 'paint.test': said['paint.test'] }, { 'wood.test': said['wood.test'] }]),

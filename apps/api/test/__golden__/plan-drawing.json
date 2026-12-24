@@ -860,6 +860,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-display-cabinet-5",
+   "polygon": [
+    [
+     5.915,
+     -5.2
+    ],
+    [
+     5.915,
+     -4.55
+    ],
+    [
+     5.565,
+     -4.55
+    ],
+    [
+     5.565,
+     -5.2
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-fridge-freezer-1",
    "polygon": [
     [
@@ -1234,6 +1256,50 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-rug-2",
+   "polygon": [
+    [
+     3.405,
+     -2.505
+    ],
+    [
+     5.705,
+     -2.505
+    ],
+    [
+     5.705,
+     -1.155
+    ],
+    [
+     3.405,
+     -1.155
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-rug-3",
+   "polygon": [
+    [
+     1.1,
+     -4.9
+    ],
+    [
+     4.1,
+     -4.9
+    ],
+    [
+     4.1,
+     -2.9
+    ],
+    [
+     1.1,
+     -2.9
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-screen-1",
    "polygon": [
     [
@@ -1251,6 +1317,28 @@
     [
      5.425,
      -9.14
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-screen-2",
+   "polygon": [
+    [
+     5.845,
+     -4.265
+    ],
+    [
+     5.845,
+     -3.035
+    ],
+    [
+     5.595,
+     -3.035
+    ],
+    [
+     5.595,
+     -4.265
     ]
    ]
   },
@@ -1603,6 +1691,28 @@
     [
      9.81,
      -7.85
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-shelf-2",
+   "polygon": [
+    [
+     5.92,
+     -4.32
+    ],
+    [
+     5.92,
+     -2.96
+    ],
+    [
+     5.74,
+     -2.96
+    ],
+    [
+     5.74,
+     -4.32
     ]
    ]
   },

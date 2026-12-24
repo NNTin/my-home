@@ -29,6 +29,11 @@ export const TEXTURE_LICENCE = 'CC0-1.0';
 export const TEXTURE_PROVIDERS = ['Poly Haven', 'ambientCG'] as const;
 export type TextureProvider = (typeof TEXTURE_PROVIDERS)[number];
 
+export interface FinishTone {
+  brightness: number;
+  saturation: number;
+}
+
 export interface FinishSource {
   provider: TextureProvider;
   assetId: string;
@@ -36,6 +41,7 @@ export interface FinishSource {
   licence: typeof TEXTURE_LICENCE;
   fetched: string;
   crop?: number;
+  tone?: FinishTone;
 }
 
 export interface FinishTexture {

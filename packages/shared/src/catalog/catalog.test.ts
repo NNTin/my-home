@@ -290,6 +290,7 @@ describe('catalog', () => {
         'width',
         'depth',
         'height',
+        'back',
         'rail',
         'railLength',
         'railAt',

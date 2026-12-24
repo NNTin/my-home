@@ -494,17 +494,17 @@ its kind of surface.
 Definitions live in `packages/shared/src/finishes/definitions/` and are validated at import, like the type
 catalogue. The api and CI read them to check that a home refers only to finishes that exist.
 
-| Field                    | Meaning                                                                                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | `<material>.<name>`, lower case, e.g. `wood.oak-laminate`, `paint.plain`, `tile.light-60`                                                       |
-| `name`, `description`    | For the catalogue page and for people choosing                                                                                                  |
-| `surfaces`               | Where it may be used: `floor`, `wall`, `ceiling`, `facade`, `roof`, `ground`, `part`. Empty for `cut.dark`: only the viewer draws it            |
-| `texture`                | The id of its texture set, or none: a **plain** finish is a colour with roughness and has no files                                              |
-| `tileSize`               | Metres covered by one repeat of the texture, measured from the source                                                                           |
-| `tint`                   | Its default colour as `#rrggbb`; the texture is multiplied by it                                                                                |
-| `tintable`               | Whether a use may change the tint (paint: yes; clay tiles: no)                                                                                  |
-| `roughness`, `metalness` | Numbers; the roughness map, where a set has one, multiplies `roughness`                                                                         |
-| `source`                 | For textured finishes: provider, asset id, URL, licence (`CC0-1.0`), date fetched, and `crop` where one repeat is cut from a part of the source |
+| Field                    | Meaning                                                                                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `<material>.<name>`, lower case, e.g. `wood.oak-laminate`, `paint.plain`, `tile.light-60`                                                                                                                                                            |
+| `name`, `description`    | For the catalogue page and for people choosing                                                                                                                                                                                                       |
+| `surfaces`               | Where it may be used: `floor`, `wall`, `ceiling`, `facade`, `roof`, `ground`, `part`. Empty for `cut.dark`: only the viewer draws it                                                                                                                 |
+| `texture`                | The id of its texture set, or none: a **plain** finish is a colour with roughness and has no files                                                                                                                                                   |
+| `tileSize`               | Metres covered by one repeat of the texture, measured from the source                                                                                                                                                                                |
+| `tint`                   | Its default colour as `#rrggbb`; the texture is multiplied by it                                                                                                                                                                                     |
+| `tintable`               | Whether a use may change the tint (paint: yes; clay tiles: no)                                                                                                                                                                                       |
+| `roughness`, `metalness` | Numbers; the roughness map, where a set has one, multiplies `roughness`                                                                                                                                                                              |
+| `source`                 | For textured finishes: provider, asset id, URL, licence (`CC0-1.0`), date fetched, `crop` where one repeat is cut from a part of the source, and `tone` (brightness and saturation factors) where the colour map is lightened or muted on the way in |
 
 The library starts with these finishes. Textured ones count against the budget; plain ones are free.
 
