@@ -7,14 +7,14 @@ import {
   rotate,
   scale,
   segmentRectangle,
+  solidWalls,
   sub,
   wallLength,
   type HomeModel,
   type Point,
 } from '@my-home/shared';
-import type { HomeScene } from '../builder/buildHome';
+import { slopeY, solidPoint, type HomeScene } from '../builder/buildHome';
 import type { Box, Vec2 } from '../geom/types';
-import { slopeY, solidPoint } from '../builder/buildHome';
 
 export const FIGURE_RADIUS = 0.22;
 export const FIGURE_HEIGHT = 1.7;
@@ -176,7 +176,7 @@ export function buildWalkWorld(
     });
   }
 
-  for (const wall of model.walls) {
+  for (const wall of solidWalls(model)) {
     const level = levels.get(wall.levelId);
     if (!level) continue;
     const doorways = model.openings

@@ -6,6 +6,7 @@ export * from './floor-plan';
 export * from './health';
 export * from './actors';
 export * from './home-model';
+export * from './pillar-walls';
 export * from './issues';
 export * from './generated-images';
 export * from './geometry';

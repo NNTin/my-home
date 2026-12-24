@@ -89,6 +89,18 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
     expect(home.rooms).toHaveLength(count(model.rooms));
     expect(home.walls).toHaveLength(count(model.walls));
     expect(home.ceilings).toHaveLength(count(model.ceilings));
+    expect(home.pillars).toEqual([
+      {
+        id: 'souterrain-pillar-living-room-chimney',
+        name: 'Living room · chimney breast',
+        apartmentId: 'apt-souterrain',
+        x: 5.645,
+        z: -5.565,
+        width: 0.55,
+        depth: 0.45,
+        finish: { finish: 'brick.red' },
+      },
+    ]);
     const walls = new Set(home.walls.map((w) => w.id));
     expect(home.openings.length).toBeGreaterThan(0);
     expect(home.openings).toHaveLength(model.openings.filter((o) => walls.has(o.wallId)).length);

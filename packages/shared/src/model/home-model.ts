@@ -3,9 +3,9 @@ import { catalog } from '../catalog/catalog';
 import { TypeId } from '../catalog/ids';
 import { OpeningType } from '../catalog/opening-type';
 import type { CatalogType } from '../catalog/types';
-import { GeneratedImageId, TEXTURE_PAIR_MESSAGE, TextureMetres } from '../finishes/custom-texture';
+import { TEXTURE_PAIR_MESSAGE } from '../finishes/custom-texture';
 import { finishes } from '../finishes/library';
-import { FinishId, type FinishSurface } from '../finishes/types';
+import type { FinishSurface } from '../finishes/types';
 import { HomeActor } from './actors';
 import {
   Bearing,
@@ -22,11 +22,15 @@ import {
   Polygon,
   PositiveDimension,
 } from './dimensions';
+import { FinishUse, Name } from './finish-use';
 import { formatPath } from './issues';
+import { checkPillars, Pillar } from './pillars';
 
 export const HOME_SCHEMA_VERSION = 1;
 
 export * from './dimensions';
+export * from './finish-use';
+export * from './pillars';
 
 export const Pitch = z
   .strictObject({
@@ -36,29 +40,6 @@ export const Pitch = z
   })
   .meta({ id: 'Pitch', description: 'A roof pitch in degrees (0 to 80) with provenance.' });
 export type Pitch = z.infer<typeof Pitch>;
-
-export const Name = z.string().min(1).max(200);
-
-export const FinishUse = z
-  .strictObject({
-    finish: FinishId,
-    tint: z
-      .string()
-      .regex(/^#[0-9a-f]{6}$/, 'Colours are written as #rrggbb, lower case')
-      .optional(),
-    rotation: z.union([z.literal(0), z.literal(90)]).optional(),
-    textureImageId: GeneratedImageId.optional(),
-    textureMetres: TextureMetres.optional(),
-    source: DimensionSource,
-    photos: z.array(Id).max(50).optional(),
-    note: z.string().max(500).optional(),
-  })
-  .meta({
-    id: 'FinishUse',
-    description:
-      'A finish of the library chosen for a surface. "textureImageId" names an approved generated texture of the image store that the viewer loads over it, "textureMetres" the metres one tile covers.',
-  });
-export type FinishUse = z.infer<typeof FinishUse>;
 
 export const FlatRoof = z.strictObject({ type: z.literal('flat') }).meta({ id: 'FlatRoof' });
 
@@ -356,6 +337,7 @@ const HomeModelShape = z.strictObject({
   stairs: z.array(Stair).optional(),
   fences: z.array(Fence).optional(),
   ceilings: z.array(Ceiling).optional(),
+  pillars: z.array(Pillar).optional(),
   actors: z.array(HomeActor).max(8).optional(),
 });
 
@@ -469,6 +451,7 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
   model.actors?.forEach((actor, i) => claim(actor.id, ['actors', i, 'id']));
   model.fences?.forEach((f, i) => claim(f.id, ['fences', i, 'id']));
   model.ceilings?.forEach((c, i) => claim(c.id, ['ceilings', i, 'id']));
+  model.pillars?.forEach((p, i) => claim(p.id, ['pillars', i, 'id']));
   const roof = model.building.roof;
   if (roof?.type === 'gable') {
     roof.windows?.forEach((w, i) => claim(w.id, ['building', 'roof', 'windows', i, 'id']));
@@ -696,6 +679,7 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     }
   });
 
+  checkPillars(model.pillars, { levels, apartments }, issue);
   model.fences?.forEach((f, i) => {
     for (let j = 0; j + 1 < f.path.length; j++) {
       if (wallLength({ start: f.path[j]!, end: f.path[j + 1]! }) < LENGTH_TOLERANCE_M) {
@@ -842,6 +826,7 @@ function checkFinishes(
     check(s.risers, 'wall', ['stairs', i, 'risers']);
     check(s.railing, 'part', ['stairs', i, 'railing']);
   });
+  model.pillars?.forEach((p, i) => check(p.finish, 'wall', ['pillars', i, 'finish']));
 }
 
 const openingTypePlural: Record<OpeningType, string> = {

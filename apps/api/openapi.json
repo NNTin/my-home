@@ -133,26 +133,6 @@
         "additionalProperties": false,
         "description": "An angle in degrees with provenance."
       },
-      "PitchInput": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "exclusiveMaximum": 80
-          },
-          "source": {
-            "$ref": "#/components/schemas/DimensionSourceInput"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": ["value", "source"],
-        "additionalProperties": false,
-        "description": "A roof pitch in degrees (0 to 80) with provenance."
-      },
       "FinishUseInput": {
         "type": "object",
         "properties": {
@@ -202,6 +182,62 @@
         "required": ["finish", "source"],
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+      },
+      "PillarInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "apartmentId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "x": {
+            "$ref": "#/components/schemas/DimensionInput"
+          },
+          "z": {
+            "$ref": "#/components/schemas/DimensionInput"
+          },
+          "width": {
+            "$ref": "#/components/schemas/PositiveDimensionInput"
+          },
+          "depth": {
+            "$ref": "#/components/schemas/PositiveDimensionInput"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/FinishUseInput"
+          }
+        },
+        "required": ["id", "name", "levelId", "x", "z", "width", "depth"],
+        "additionalProperties": false
+      },
+      "PitchInput": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 80
+          },
+          "source": {
+            "$ref": "#/components/schemas/DimensionSourceInput"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": ["value", "source"],
+        "additionalProperties": false,
+        "description": "A roof pitch in degrees (0 to 80) with provenance."
       },
       "FlatRoofInput": {
         "type": "object",
@@ -959,6 +995,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CeilingInput"
+            }
+          },
+          "pillars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PillarInput"
             }
           },
           "actors": {
@@ -1853,26 +1895,6 @@
         "additionalProperties": false,
         "description": "An angle in degrees with provenance."
       },
-      "Pitch": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "number",
-            "exclusiveMinimum": 0,
-            "exclusiveMaximum": 80
-          },
-          "source": {
-            "$ref": "#/components/schemas/DimensionSource"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": ["value", "source"],
-        "additionalProperties": false,
-        "description": "A roof pitch in degrees (0 to 80) with provenance."
-      },
       "FinishUse": {
         "type": "object",
         "properties": {
@@ -1922,6 +1944,62 @@
         "required": ["finish", "source"],
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+      },
+      "Pillar": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "apartmentId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "x": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "z": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "width": {
+            "$ref": "#/components/schemas/PositiveDimension"
+          },
+          "depth": {
+            "$ref": "#/components/schemas/PositiveDimension"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/FinishUse"
+          }
+        },
+        "required": ["id", "name", "levelId", "x", "z", "width", "depth"],
+        "additionalProperties": false
+      },
+      "Pitch": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "exclusiveMaximum": 80
+          },
+          "source": {
+            "$ref": "#/components/schemas/DimensionSource"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": ["value", "source"],
+        "additionalProperties": false,
+        "description": "A roof pitch in degrees (0 to 80) with provenance."
       },
       "FlatRoof": {
         "type": "object",
@@ -2679,6 +2757,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Ceiling"
+            }
+          },
+          "pillars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pillar"
             }
           },
           "actors": {

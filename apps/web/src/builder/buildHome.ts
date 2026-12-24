@@ -37,10 +37,12 @@ import {
   type RoofTrimDescriptor,
   type SkirtingDescriptor,
 } from './shellDetail';
-import { simplify, wallFaceShapes, wallUv, type WallEnd, type WallFaceShape } from './wallFaces';
+import { simplify, wallFaceShapes, wallUv, type WallEnd } from './wallFaces';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import type { Gable, ProfileSolid, UvFrame } from './types';
 import { EPS, rotationFor, toOutline, toVec2 } from '../geom/plan';
+import { buildPillars, pointInWalls } from './pillars';
+import type { WallCuts, WallFace, WallSegment } from './wallTypes';
 import { openingContext, pieceUse, swingOf, type PieceOverrides } from './pieces';
 import { buildStair, type StairDescriptor } from './stair';
 
@@ -54,25 +56,8 @@ export type {
 } from './shellDetail';
 export { SHELL_DETAIL } from './shellDetail';
 export type { WallFacePart } from './wallFaces';
+export type { WallCuts, WallFace, WallSegment } from './wallTypes';
 export { buildStair, type StairDescriptor } from './stair';
-
-export interface WallSegment extends Box {
-  id: string;
-  wallId: string;
-  levelId: string;
-  apartmentId?: string;
-  kind: Wall['kind'];
-  outline?: Vec2[];
-}
-
-export interface WallFace extends WallFaceShape {
-  wallId: string;
-  levelId: string;
-  apartmentId?: string;
-  center: Vec3;
-  rotationY: number;
-  uv: UvFrame;
-}
 
 export interface RoofPlaneDescriptor extends ProfileSolid {
   id: string;
@@ -394,11 +379,6 @@ export function clipSpan(
   return simplify(points);
 }
 
-export interface WallCuts {
-  tops: ReadonlyMap<string, number>;
-  finish: ResolvedFinish;
-}
-
 export function buildHome(
   model: HomeModel,
   overrides?: PieceOverrides,
@@ -440,16 +420,7 @@ export function buildHome(
   const roomAt = (levelId: string, point: Vec2) =>
     rooms.find((r) => r.levelId === levelId && pointInPolygon(point, r.outline));
 
-  const inWall = (own: Wall, [x, z]: Vec2) =>
-    model.walls.some((w) => {
-      if (w === own || w.levelId !== own.levelId) return false;
-      const [ax, az] = toVec2(w.start);
-      const [bx, bz] = toVec2(w.end);
-      const l = Math.hypot(bx - ax, bz - az);
-      const along = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l;
-      const across = ((x - ax) * (bz - az) - (z - az) * (bx - ax)) / l;
-      return along > -EPS && along < l + EPS && Math.abs(across) < w.thickness.value / 2 + EPS;
-    });
+  const inWall = (own: Wall, point: Vec2) => pointInWalls(model.walls, point, own.levelId, own);
 
   const plan = toOutline(model.building.footprint);
   for (const wall of model.walls) {
@@ -757,6 +728,7 @@ export function buildHome(
     };
   });
 
+  const pillars = buildPillars(model, wallCuts, SURFACE_OFFSET);
   const fences = (model.fences ?? []).map((f) => buildFence(f, overrides));
   const outbuildings = (model.outbuildings ?? []).map((b) => buildOutbuilding(b, overrides));
   const roof = roofOf(model.building);
@@ -766,9 +738,9 @@ export function buildHome(
   return {
     levels,
     apartments: model.apartments.map((a) => ({ id: a.id, name: a.name, levelIds: a.levelIds })),
-    walls,
-    wallFaces,
-    skirting,
+    walls: [...walls, ...pillars.walls],
+    wallFaces: [...wallFaces, ...pillars.wallFaces],
+    skirting: [...skirting, ...pillars.skirting],
     doorReveals,
     openings,
     slabs,

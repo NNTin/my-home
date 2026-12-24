@@ -364,6 +364,12 @@
             "$ref": "#/$defs/Ceiling"
           }
         },
+        "pillars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pillar"
+          }
+        },
         "actors": {
           "maxItems": 8,
           "type": "array",
@@ -1011,6 +1017,42 @@
         }
       },
       "required": ["id", "name", "levelId", "outline", "height"],
+      "additionalProperties": false
+    },
+    "Pillar": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "levelId": {
+          "$ref": "#/$defs/Id"
+        },
+        "apartmentId": {
+          "$ref": "#/$defs/Id"
+        },
+        "x": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "z": {
+          "$ref": "#/$defs/Dimension"
+        },
+        "width": {
+          "$ref": "#/$defs/PositiveDimension"
+        },
+        "depth": {
+          "$ref": "#/$defs/PositiveDimension"
+        },
+        "finish": {
+          "$ref": "#/$defs/FinishUse"
+        }
+      },
+      "required": ["id", "name", "levelId", "x", "z", "width", "depth"],
       "additionalProperties": false
     }
   }

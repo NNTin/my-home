@@ -6,6 +6,7 @@ import {
   type RoomId,
   type WallId,
 } from './home-model';
+import { solidWalls } from './pillar-walls';
 import { add, scale, segmentRectangle, sub, type Vec2 } from './plan-maths';
 
 const EPS = 1e-6;
@@ -89,7 +90,7 @@ export function floorPlan(model: HomeModel, levelId: string): FloorPlan | undefi
   for (const o of model.openings)
     openingsByWall.set(o.wallId, [...(openingsByWall.get(o.wallId) ?? []), o]);
 
-  const walls: PlanWall[] = model.walls
+  const walls: PlanWall[] = solidWalls(model)
     .filter((w) => w.levelId === levelId)
     .map((w) => {
       const start = toVec2(w.start);

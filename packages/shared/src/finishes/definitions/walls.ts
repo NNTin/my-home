@@ -22,6 +22,17 @@ export const walls: Finish[] = [
     metalness: 0,
   },
   {
+    id: 'brick.red',
+    name: 'Red brick',
+    surfaces: ['wall'],
+    texture: { id: 'brick-red', maps: ['color', 'normal'] },
+    tileSize: 1.05,
+    tint: '#ffffff',
+    tintable: false,
+    roughness: 0.9,
+    metalness: 0,
+  },
+  {
     id: 'shell.neutral',
     name: 'Neutral shell',
     surfaces: ['floor', 'wall', 'ceiling'],

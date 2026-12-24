@@ -95,7 +95,9 @@ describe('the souterrain rooms', () => {
   });
 
   it('are divided by interior walls of the clear height, split around their doors', () => {
-    const interior = scene.walls.filter((w) => w.kind === 'interior' && w.levelId === 'souterrain');
+    const interior = scene.walls.filter(
+      (w) => w.kind === 'interior' && w.wallId.includes('-wall-'),
+    );
     expect(new Set(interior.map((w) => w.wallId)).size).toBe(12);
     for (const w of interior) {
       expect(w.center[1] + w.size[1] / 2).toBeLessThanOrEqual(-0.25 + 1e-9);

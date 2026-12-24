@@ -127,6 +127,20 @@ export function planDrawing(
       if (polygon.length >= 3) shapes.push({ kind: 'furniture', id, polygon: rounded(polygon) });
     });
   }
+  for (const pillar of home.pillars) {
+    const [halfWidth, halfDepth] = [pillar.width / 2, pillar.depth / 2];
+    shapes.push({
+      kind: 'wall',
+      id: pillar.id,
+      exterior: false,
+      polygon: rounded([
+        [pillar.x - halfWidth, pillar.z - halfDepth],
+        [pillar.x + halfWidth, pillar.z - halfDepth],
+        [pillar.x + halfWidth, pillar.z + halfDepth],
+        [pillar.x - halfWidth, pillar.z + halfDepth],
+      ]),
+    });
+  }
   for (const wall of home.walls) {
     const [start, end]: [Vec2, Vec2] = [
       [wall.start.x, wall.start.z],

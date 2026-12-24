@@ -9,10 +9,10 @@ from one of the owner's photos.
 
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
 | ------- | ---------------------------------- | ----- | -------- | ----------------- |
-| phone   | 512 px: colour, normal             | 25    | 1.11 MB  | 34.87 MB          |
-| desktop | 1024 px: colour, normal, roughness | 32    | 4.55 MB  | 178.51 MB         |
+| phone   | 512 px: colour, normal             | 27    | 1.20 MB  | 37.65 MB          |
+| desktop | 1024 px: colour, normal, roughness | 34    | 4.81 MB  | 189.67 MB         |
 
-In the repository: 57 files, 5.66 MB.
+In the repository: 61 files, 6.01 MB.
 
 ## wood.oak-laminate
 
@@ -58,6 +58,17 @@ Fine plaster. Source: [Poly Haven · white_plaster_02](https://polyhaven.com/a/w
 | ------------------------------- | -------- | ------------------------------------------------------------------ |
 | `plaster-fine/normal-512.webp`  | 16.4 kB  | `b60d3b2b3083a7748f3f708e44a4bb74463003d59e14daaf06a391c92e9ce7f0` |
 | `plaster-fine/normal-1024.webp` | 144.9 kB | `d228c16c6ab07fec7bc10e08fe025ce0fe28ef0e2afa3d83b8e9cc64ffea7795` |
+
+## brick.red
+
+Red brick. Source: [ambientCG · Bricks059](https://ambientcg.com/a/Bricks059), licence CC0-1.0, fetched 2026-12-24. One repeat covers 1.05 m.
+
+| File                         | Size     | SHA-256                                                            |
+| ---------------------------- | -------- | ------------------------------------------------------------------ |
+| `brick-red/color-512.webp`   | 42.4 kB  | `bcddb883fd49143b7c278bbfb09489459ce31e11da37931d45dad05e26c15919` |
+| `brick-red/normal-512.webp`  | 51.8 kB  | `d0902ae00c3442efd892269d02979212cda2ace96c0a12cb07337d78b4ee1d45` |
+| `brick-red/color-1024.webp`  | 116.3 kB | `9834e9acf0f78ce656013c8e3bca133f1f88f090db0c49b4ac6df859acac877b` |
+| `brick-red/normal-1024.webp` | 147.5 kB | `daed48452f905dbf2ca4456434c5daa36c6898efe5981a5e0667ed1ae8b41aad` |
 
 ## render.facade
 

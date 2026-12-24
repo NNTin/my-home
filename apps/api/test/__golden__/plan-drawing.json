@@ -1418,6 +1418,29 @@
   },
   {
    "kind": "wall",
+   "id": "souterrain-pillar-living-room-chimney",
+   "exterior": false,
+   "polygon": [
+    [
+     5.37,
+     -5.79
+    ],
+    [
+     5.92,
+     -5.79
+    ],
+    [
+     5.92,
+     -5.34
+    ],
+    [
+     5.37,
+     -5.34
+    ]
+   ]
+  },
+  {
+   "kind": "wall",
    "id": "souterrain-wall-south-west:0",
    "exterior": true,
    "polygon": [

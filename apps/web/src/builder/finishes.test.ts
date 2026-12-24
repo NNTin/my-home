@@ -172,7 +172,8 @@ describe('wall faces', () => {
   it('textures run along the wall from its start and up from its floor', () => {
     const model = realModel();
     for (const wall of home.wallFaces) {
-      const source = model.walls.find((w) => w.id === wall.wallId)!;
+      const source = model.walls.find((w) => w.id === wall.wallId);
+      if (!source) continue;
       const level = model.levels.find((l) => l.id === wall.levelId)!;
       expect(wall.uv.origin).toEqual([
         source.start.x.value,

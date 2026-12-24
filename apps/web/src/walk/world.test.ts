@@ -57,6 +57,15 @@ describe('walking through the souterrain apartment', () => {
     expect(roomOf(stand(11.15, -6.6))).toBe('souterrain-corridor');
   });
 
+  it('stops at the chimney breast in the corner of the Living room', () => {
+    const start = stand(4.6, -5.55);
+    const stopped = go(start, [[5.9, -5.55]]);
+    expect(stopped.x).toBeGreaterThan(5.0);
+    expect(stopped.x).toBeLessThanOrEqual(5.37 - FIGURE_RADIUS + 0.02);
+    const beside = go(stand(4.6, -5.0), [[5.6, -5.0]]);
+    expect(beside.x).toBeGreaterThan(5.5);
+  });
+
   it('walks from the corridor through the door into the bed room', () => {
     const end = go(stand(10.635, -6.6), [[10.635, -3.5]]);
     expect(end.z).toBeCloseTo(-3.5, 1);

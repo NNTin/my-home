@@ -8287,6 +8287,40 @@
       }
     }
   ],
+  "pillars": [
+    {
+      "id": "souterrain-pillar-living-room-chimney",
+      "name": "Living room · chimney breast",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "x": {
+        "value": 5.645,
+        "source": "estimated-from-photo",
+        "note": "Its centre: the breast runs from the east wall's face (5.92) 0.55 west to 5.37. Under roof-chimney, whose west side was fitted at plan x 5.4 from outside"
+      },
+      "z": {
+        "value": -5.565,
+        "source": "estimated-from-photo",
+        "note": "Its centre: the breast runs from the north wall's face (-5.79) 0.45 south to -5.34"
+      },
+      "width": {
+        "value": 0.55,
+        "source": "estimated-from-photo",
+        "note": "The south face, ±0.07: two bricks and a short piece with their joints at a 0.24 to 0.26 brick, 0.55 to 0.58 (685c4d87); 0.37 to 0.52 from its angle in the same photo, 0.52 from roof-chimney. To correct it, set the width and move x by half the change: the east side stays at 5.92"
+      },
+      "depth": {
+        "value": 0.45,
+        "source": "estimated-from-photo",
+        "note": "The west face, ±0.07: 0.45 against the floor-to-ceiling height and 0.42 to 0.44 by its bricks (5423ff89), 0.34 to 0.44 against the door leaf (685c4d87). To correct it, set the depth and move z by half the change: the north side stays at -5.79"
+      },
+      "finish": {
+        "finish": "brick.red",
+        "source": "estimated-from-photo",
+        "photos": ["685c4d87-7cf7-4f06-9864-6cf4beb7e7e8", "5423ff89-56ac-4988-9054-1b0b95836e2c"],
+        "note": "Red brick slips in a running bond with wide light joints on the west and south faces, floor to ceiling, with no skirting. About 33 courses in the room's height, a brick about 0.24 long; the finish draws a 0.26 brick with its joint and 0.066 courses"
+      }
+    }
+  ],
   "actors": [
     {
       "id": "chili",

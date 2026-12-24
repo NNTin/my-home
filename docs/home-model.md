@@ -114,6 +114,7 @@ it came from). Nothing else in the model or renderer changes. The only bare numb
 | `stairs`       | optional: a walking line from one level up to another                                                                       |
 | `fences`       | optional: fence lines and gates on the ground                                                                               |
 | `ceilings`     | optional: lowered ceilings, an `outline` on a `levelId` with the underside `height` above its floor                         |
+| `pillars`      | optional: a solid box from the floor to the ceiling inside a room: a chimney breast, a column, a boxed-in duct              |
 
 Terrain patches are drawn as solid blocks from `bottomElevation` up to their elevation (or their
 slope, below). Leaving the
@@ -358,6 +359,39 @@ in the walking view's **Calibrate** sheet (stored as a home setting on top of th
 file's value) or in the home file, with the usual provenance. It is never derived
 from the home's location, which the model does not contain.
 
+### Pillars
+
+```json
+{
+  "id": "souterrain-pillar-living-room-chimney",
+  "name": "Living room · chimney breast",
+  "levelId": "souterrain",
+  "apartmentId": "apt-souterrain",
+  "x": { "value": 5.645, "source": "estimated-from-photo" },
+  "z": { "value": -5.565, "source": "estimated-from-photo" },
+  "width": { "value": 0.55, "source": "estimated-from-photo" },
+  "depth": { "value": 0.45, "source": "estimated-from-photo" },
+  "finish": { "finish": "brick.red", "source": "estimated-from-photo", "photos": ["<photo id>"] }
+}
+```
+
+A pillar is a solid that stands in a room and is no wall of the floor plan: a chimney breast, a column, a
+boxed-in duct. It is a box in plan, square to the axes like a roof chimney: its centre `x`, `z`, its `width`
+along x and its `depth` along z, from the level's floor to its clear `height`. A pillar in a corner touches the
+faces of its walls (a wall's centre line plus half its thickness); to resize it, change the size and move the
+centre by half the change, so the side at the wall stays.
+
+- **It is refined like a ceiling, not fixed like a wall:** adding or changing one leaves the walls, the room
+  outlines and the fixed geometry as they are. A room's outline and its area still include the pillar.
+- **`finish`** is a finish use for a wall, on every face that shows. Without one the pillar takes the `walls`
+  finish and the skirting of the room it stands in; a clad pillar has no skirting.
+- **The builder draws it by itself** (`apps/web/src/builder/pillars.ts`): each side that does not lie inside a
+  wall, from the floor to the ceiling, with the texture running on round the corners, and a cut top. The cutaway
+  cuts it at the height of the inner walls and keeps its finish below the cut.
+- **Everywhere else it is a wall stub** (`pillarWalls` and `solidWalls` in `packages/shared`): walking, the minimap,
+  the plan drawing, furniture snapping and the placement check (`collision`) treat it as a wall. A piece mounted
+  on a wall does not hang on a pillar yet.
+
 ### Finishes
 
 A **finish** is a named surface material: oak laminate, plain paint, clay roof tiles. Finishes are a library in
@@ -400,6 +434,7 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
 | An outdoor area | `finish`                                               | `ground`                   | By kind: garden `grass.lawn`; patio, path and driveway `paving.concrete-slab`; road `asphalt.plain`; gravel `gravel.fine`; embankment `concrete.screed` |
 | An outbuilding  | `finish` (its walls)                                   | `facade`                   | By kind, with the colours they have always had: garage, carport and porch `render.facade`; shed and compost `paint.plain`                               |
 | A stair         | `finish` (treads and landings), `risers`, `railing`    | `floor`, `wall`, `part`    | `wood.oak-laminate`, `paint.plain`, `wood.veneer`                                                                                                       |
+| A pillar        | `finish` (every face that shows)                       | `wall`                     | The `walls` finish of the room it stands in                                                                                                             |
 
 - **Finishes are appearance.** They may be refined from photos like windows and furniture. They never move,
   resize or re-angle anything: the geometry rules are unchanged.
@@ -475,6 +510,7 @@ and the seed script, not in the editor:
 - a stair leads up to a higher level, turns at right angles and its flights leave room for the
   landings; fence points are distinct
 - a ceiling is on a known level (and apartment) and below that level's clear height
+- a pillar is on a known level (and apartment)
 - every `typeId` is a known piece type that sits where the use is (`wall`, `roof`, `fence`), and a
   wall opening's `type` is one its type carries; a gate has a `typeId`, other fences none
 - names are unique across all uses, ignoring case
@@ -578,6 +614,8 @@ the west wall, a landing across the north end under the window, and six back sou
 with the railing between the two flights and a storage space under the upper one. The ground floor and the attic are not laid out yet: each has
 one placeholder room covering its floor. The corridor and the kitchen have a suspended ceiling at 2.15
 with a box down to 2.00 at the east end of the corridor's north wall; the level's clear height stays 2.35.
+The Living room has the chimney breast in its north-east corner, a pillar clad in red brick under the roof's
+`roof-chimney`.
 Never add the house's address or location (coordinates, map
 links, tile IDs, place names) to the repo.
 

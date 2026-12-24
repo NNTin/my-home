@@ -60,9 +60,10 @@ describe('the wall heights of the apartment focus', () => {
       'souterrain-wall-north': 2.6,
       'souterrain-wall-west': 2.6,
       'souterrain-wall-corridor-living-room': FOCUS_HEIGHT.inner,
+      'souterrain-pillar-living-room-chimney': FOCUS_HEIGHT.inner,
     });
     const walls = model.walls.filter((w) => w.levelId === LEVEL);
-    expect(tops.size).toBe(walls.length);
+    expect(tops.size).toBe(walls.length + 1);
     for (const w of walls.filter((x) => x.kind === 'interior'))
       expect(tops.get(w.id), w.id).toBe(FOCUS_HEIGHT.inner);
     expect(focusWallTops(model, 'ground-floor').has('souterrain-wall-east')).toBe(false);
@@ -86,7 +87,7 @@ describe('the wall heights of the apartment focus', () => {
         expect(f.outline[0]![1], f.id).toBeCloseTo(limit);
       }
     }
-    for (const wallId of tops.keys()) {
+    for (const wallId of m.walls.map((w) => String(w.id)).filter((id) => tops.has(id))) {
       const own = faces.filter((f) => f.wallId === wallId);
       expect(
         own.some((f) => f.part === 'top'),
