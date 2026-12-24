@@ -301,7 +301,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   one by one on a settled view, each with a line that says when the pose reached a reader without a page, the
   page's stream and its roster, and the page's longest task: a late roster behind an early reader is the page. A changed budget is changed in that file, in the
   same pull request, with its reason. The job's summary tables both. Last, each device drags the first floor item
-  by id along a fixed diagonal 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
+  by id that the path can move (a counter hemmed in by a wall and a fridge cannot) along a fixed diagonal 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
   a control of as many frames without a drag (the phone with its CPU 4x slower): `drag` lines and a summary table
   give drag events, committed updates, world rebuilds, the static and dynamic rebuild, the collision checks, frame
   intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame). A drag must link

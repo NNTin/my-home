@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { setEditMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
 import { mountingOfItem } from '../editor/item';
-import { typeOf, type EditorContext } from '../editor/operations';
+import { moveItem, typeOf, type EditorContext } from '../editor/operations';
 import type { Vec2 } from '../geom/types';
 import { usePerfShown } from '../quality/perfSwitch';
 import { createDragProfile, noDragProfile, type DragProfile, type DragReport } from './dragProfile';
@@ -43,10 +43,24 @@ export function useDragMotion(governor: { setMoving(source: string, moving: bool
   }, [governor]);
 }
 
+export const DRAG_REACH = 0.3;
+const DRAG_LEAST = 0.05;
+
+function reachOf(ctx: EditorContext, items: EditorItem[], item: EditorItem): number {
+  const { x, z } = item.position;
+  return Math.max(
+    ...[DRAG_REACH, -DRAG_REACH].map((along) => {
+      const moved = moveItem(ctx, items, item, [x + along, z + along]);
+      return moved.ok ? Math.hypot(moved.item.position.x - x, moved.item.position.z - z) : 0;
+    }),
+  );
+}
+
 export function dragItemOf(ctx: EditorContext, items: EditorItem[]): EditorItem | undefined {
-  return items
+  const floor = items
     .filter((item) => mountingOfItem(item) === 'floor' && !typeOf(ctx, item)?.open)
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return floor.find((item) => reachOf(ctx, items, item) > DRAG_LEAST) ?? floor[0];
 }
 
 export function useDragProfile(): DragProfile {
