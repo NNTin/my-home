@@ -444,8 +444,8 @@ describe('the souterrain apartment of the real home', () => {
     expect(at(5, -6.6)).toBe(2.15);
     expect(at(11, -8.5)).toBe(2.15);
     expect(at(8.9, -6.6)).toBe(2.0);
-    expect(at(8, -8.5)).toBe(2.35);
-    expect(at(11, -4)).toBe(2.35);
+    expect(at(1.6, -8)).toBe(2.35);
+    expect(at(7.5, -4)).toBe(2.35);
     expect(ceilingHeightAt(model, 'nowhere', 5, -6.6)).toBeUndefined();
     const box = model.ceilings!.find((c) => c.id === 'souterrain-ceiling-corridor-box')!;
     expect(box.outline.map((p) => p.x.value)).toEqual([8.2, 9.56, 9.56, 8.2]);
@@ -676,10 +676,10 @@ describe('optional structures', () => {
     const twin = { ...structuredClone(ceiling), id: 'souterrain-corridor' };
     home.ceilings!.push(high, lost, stray, twin);
     expect(issuesOf(home).map((i) => i.path)).toEqual([
-      'ceilings[5].id',
-      'ceilings[2].height',
-      'ceilings[3].levelId',
-      'ceilings[4].apartmentId',
+      'ceilings[16].id',
+      'ceilings[13].height',
+      'ceilings[14].levelId',
+      'ceilings[15].apartmentId',
     ]);
   });
 

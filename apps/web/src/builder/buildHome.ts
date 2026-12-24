@@ -1,5 +1,6 @@
 import {
   buildingFinishes,
+  ceilingHeightAt,
   CUT_FINISH,
   DEFAULT_FINISHES,
   interiorLevelId,
@@ -577,17 +578,16 @@ export function buildHome(
       const reach = thickness / 2 + 0.1;
       return pointInPolygon([cx - dz * reach, cz + dx * reach], plan) ? -1 : 1;
     };
-    const clearHeight = levelById.get(wall.levelId)?.height.value;
+    const clearInside = (at: number, out: number, r = out * (thickness / 2 + 0.1)) =>
+      ceilingHeightAt(model, wall.levelId, sx + dx * at + dz * r, sz + dz * at - dx * r);
     for (const o of wallOpenings) {
       const width = o.width.value;
       const height = o.height.value;
       const { piece, values } = pieceUse(o.typeId, o.id, overrides);
-      const context = openingContext(
-        o,
-        thickness,
-        outsideOf(o.offset.value + width / 2),
-        clearHeight,
-      );
+      const mid = o.offset.value + width / 2;
+      const out = outsideOf(mid);
+      const clear = clearInside(mid, out);
+      const context = openingContext(o, thickness, out, clear);
       openings.push({
         ...common,
         id: o.id,

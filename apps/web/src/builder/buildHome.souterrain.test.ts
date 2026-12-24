@@ -182,10 +182,21 @@ describe('lowered ceilings', () => {
   const scene = buildHome(home());
   const byId = (id: string) => scene.ceilings.find((c) => c.id === id)!;
 
-  it('hang from the slab above down to their height: the corridor and kitchen, and the box', () => {
+  it('hang from the slab above down to their height: the suspended ceilings and the boxes', () => {
     expect(scene.ceilings.map((c) => c.id)).toEqual([
       'souterrain-ceiling-corridor-kitchen',
       'souterrain-ceiling-corridor-box',
+      'souterrain-ceiling-bath-room',
+      'souterrain-ceiling-work-room',
+      'souterrain-ceiling-living-room',
+      'souterrain-ceiling-bed-room',
+      'souterrain-ceiling-bath-room-north-box',
+      'souterrain-ceiling-bath-room-shower-box',
+      'souterrain-ceiling-work-room-north-box',
+      'souterrain-ceiling-kitchen-corridor-outer-box',
+      'souterrain-ceiling-bed-room-step',
+      'souterrain-ceiling-bed-room-box',
+      'souterrain-ceiling-living-room-box',
     ]);
     const suspended = byId('souterrain-ceiling-corridor-kitchen');
     expect(suspended.bottom).toBeCloseTo(-2.6 + 2.15);
@@ -200,12 +211,40 @@ describe('lowered ceilings', () => {
       expect(o.center[1] + o.size[1] / 2).toBeLessThanOrEqual(suspended.bottom + 1e-9);
   });
 
+  it('hang the boxes along the outer walls 0.12 under the suspended ceilings, 0.30 out from the wall', () => {
+    const boxes = scene.ceilings.filter(
+      (c) => /-box$/.test(c.id) && c.id !== 'souterrain-ceiling-corridor-box',
+    );
+    expect(boxes).toHaveLength(6);
+    for (const box of boxes) expect(box.bottom, box.id).toBeCloseTo(-2.6 + 2.03);
+    for (const id of ['bath-room', 'work-room', 'living-room', 'bed-room'])
+      expect(byId(`souterrain-ceiling-${id}`).bottom, id).toBeCloseTo(-2.6 + 2.15);
+    const north = byId('souterrain-ceiling-work-room-north-box');
+    expect(Math.min(...north.outline.map((p) => p[1]))).toBeCloseTo(-10.47);
+    expect(Math.max(...north.outline.map((p) => p[1]))).toBeCloseTo(-10.17);
+    const step = byId('souterrain-ceiling-bed-room-step');
+    expect(step.bottom).toBeCloseTo(-2.6 + 2.11);
+    expect(Math.min(...step.outline.map((p) => p[0]))).toBeCloseTo(8.93);
+    const shower = realSeedJson.placements.find((p) => p.id === 'souterrain-shower-1');
+    if (shower === undefined) throw new Error('the seed has no shower');
+    const { width, depth } = shower.params as { width: number; depth: number };
+    const showerBox = byId('souterrain-ceiling-bath-room-shower-box');
+    expect(Math.min(...showerBox.outline.map((p) => p[0]))).toBeLessThan(
+      shower.position.x - width / 2,
+    );
+    expect(Math.min(...showerBox.outline.map((p) => p[1]))).toBeLessThan(
+      shower.position.z - depth / 2,
+    );
+  });
+
   it('show with the level above, so the cutaway still looks into the rooms', () => {
     expect(visibleScene(scene, defaultVisibility(scene)).ceilings).toEqual([]);
     const ground = scene.levels.find((l) => l.id === 'ground-floor')!;
     const upToGround = showUpTo(scene, defaultVisibility(scene), ground.index);
-    expect(visibleScene(scene, upToGround).ceilings).toHaveLength(2);
-    expect(visibleScene(scene, wholeVisibility(scene)).ceilings).toHaveLength(2);
+    expect(visibleScene(scene, upToGround).ceilings).toHaveLength(scene.ceilings.length);
+    expect(visibleScene(scene, wholeVisibility(scene)).ceilings).toHaveLength(
+      scene.ceilings.length,
+    );
     expect(
       visibleScene(scene, { ...wholeVisibility(scene), hiddenLevels: ['souterrain'] }).ceilings,
     ).toEqual([]);

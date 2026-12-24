@@ -131,8 +131,8 @@ export default definePiece({
 - **Local frame.** Openings: centred on the hole, width along x, height along y, the wall's depth
   along z; `ctx` is the hole (`width`, `height`, `wallDepth`), the `sill` height and `outside` (which
   way local z points to the outdoors: the builder derives it from the footprint; the catalogue and
-  piece pages show the room side, `-1`) and, in the house, `headroom` (from the hole's top to its level's
-  ceiling). Doors use [`openings/frame.ts`](../apps/web/src/catalog/openings/frame.ts),
+  piece pages show the room side, `-1`) and, in the house, `headroom` (from the hole's top to the lowest
+  ceiling in front of it, inside the room). Doors use [`openings/frame.ts`](../apps/web/src/catalog/openings/frame.ts),
   the wall windows [`openings/window.ts`](../apps/web/src/catalog/openings/window.ts). Furniture: origin on the floor at
   the centre of the footprint, the front faces **+z** (a headboard or backrest sits at `-depth / 2`).
   A wall piece uses the same frame: its back (-z) against the wall, the origin at its bottom (the mounting

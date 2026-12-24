@@ -4228,8 +4228,9 @@
         "note": "Each window ≈0.88 at the wall face, about square (7a0b7fa8)"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.78,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the curtain hides the window, daylight leaves above it right under the box (31ca7d51). Sill kept, so ±0.1 and low confidence; was 1.0 (head 2.25, above the 2.15 ceiling)"
       },
       "sill": {
         "value": 1.25,
@@ -4253,8 +4254,9 @@
         "note": "Each window ≈0.88 at the wall face, about square (7a0b7fa8)"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.78,
+        "source": "estimated-from-photo",
+        "note": "See window-souterrain-living-room-south"
       },
       "sill": {
         "value": 1.25,
@@ -4277,8 +4279,9 @@
         "source": "estimated-from-photo"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.98,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs into it (307bf122). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.05,
@@ -4302,8 +4305,9 @@
         "note": "Wall opening 1.00 (the owner's measurement); the frame fills it (≈1.03 seen outside, eea54171, 0ab48d98)"
       },
       "height": {
-        "value": 2.05,
-        "source": "estimated-from-photo"
+        "value": 1.95,
+        "source": "estimated-from-photo",
+        "note": "Head 1.95, 0.08 under the box: a strip of wall between the reveal's head and the box (5e391f1d: reveal 1.93, frame top 1.91 with the underside at 2.00). ±0.05; was 2.05"
       },
       "sill": {
         "value": 0,
@@ -4327,8 +4331,9 @@
         "note": "About square like the other north windows; 0.96 calibrated (ba8127e3, #60 survey), sill 1.10 / head 2.06 there; was 0.6"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs straight into it, the frame's top is 0.07 lower (f4f88317, calibrated on the worktop: board 1.07, frame top 1.93, underside 2.00). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.1,
@@ -4352,8 +4357,9 @@
         "note": "Wider than tall: frame 400×340 px next to the kitchen window in cbe9bda7, 760×650 inside (0e7191b4); was 1.0"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal runs straight into it, the frame sits a few cm lower (fec8c08f). ±0.05; was 1.0"
       },
       "sill": {
         "value": 1.1,
@@ -4376,8 +4382,9 @@
         "source": "estimated-from-photo"
       },
       "height": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.93,
+        "source": "estimated-from-photo",
+        "note": "Head 2.03, the box's underside: the reveal ends at it (7e112a2d, soft). ±0.07; was 1.0"
       },
       "sill": {
         "value": 1.1,
@@ -8284,6 +8291,676 @@
         "value": 2.0,
         "source": "estimated-from-photo",
         "note": "Box (bulkhead) across the full corridor width, underside ≈2.00 ±0.07, 0.10–0.20 below the suspended ceiling (#60 survey: b25c9288, 3d121b8f, 326d2127); no downlights under it"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bath-room",
+      "name": "Bath room · suspended ceiling",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured",
+            "note": "The Bath room's outline"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.15,
+        "source": "estimated-from-photo",
+        "note": "Suspended ceiling 2.15 ±0.05: 2.16 on the west wall, 1.06 above the 1.10 ledge by the 0.20 tile courses (76e91e03, #744); the east wall's tiling ends at 2.15 ±0.07 by its 0.20 courses down to the washbasin, the toilet and the flush plate (91f9d3f0). The structural clear height 2.35 stays"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-work-room",
+      "name": "Work room · suspended ceiling",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 2.715,
+            "source": "measured",
+            "note": "The Work room's outline"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 2.715,
+            "source": "measured"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.15,
+        "source": "estimated-from-photo",
+        "note": "Suspended ceiling with a recessed downlight, 2.15 ±0.06: 2.18 on the south wall in 46d299e6 (floor, door casing's top taken as 2.05 and ceiling on the casing's edge, the pitch from the casings; 2.15 with a casing of 2.02). Set to the 2.15 of the kitchen (2.12, f4f88317) and the Bath room (2.16): one suspended ceiling. The structural clear height 2.35 stays"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-living-room",
+      "name": "Living room · suspended ceiling",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 0.48,
+            "source": "measured",
+            "note": "The Living room's outline"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 5.92,
+            "source": "measured"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 5.92,
+            "source": "measured"
+          },
+          "z": {
+            "value": -0.48,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 0.48,
+            "source": "measured"
+          },
+          "z": {
+            "value": -0.48,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.15,
+        "source": "estimated-from-photo",
+        "note": "Suspended ceiling with recessed downlights, 2.15 ±0.06: 2.18 on the north wall in 685c4d87 (floor, door casing's top taken as 2.05 and ceiling on the casing's edge; the pitch from the casing and the chimney breast). Set to the 2.15 of the kitchen and the Bath room: one suspended ceiling. The structural clear height 2.35 stays"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bed-room",
+      "name": "Bed room · suspended ceiling",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured",
+            "note": "The Bed room's outline"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.15,
+        "source": "estimated-from-photo",
+        "note": "Suspended ceiling with recessed downlights, 2.15 ±0.08, medium confidence: 2.19 on the north wall in 882384cd (door casing as in the Work room, from a low camera); the 2.02 bookcase beside the door ends just under it. Set to the 2.15 of the kitchen and the Bath room: one suspended ceiling. The structural clear height 2.35 stays"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bath-room-north-box",
+      "name": "Bath room · box along the north wall",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Box along the outer wall over the window, from the west wall to the east wall (fec8c08f, 572a0e4e): underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box. Here its underside meets the wall ≈0.94 above the 1.10 ledge (fec8c08f, tile scale): 2.04"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bath-room-shower-box",
+      "name": "Bath room · box over the shower",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 8.32,
+            "source": "estimated-from-photo",
+            "note": "West face 0.05 west of the shower's glass (x 8.37), above the east casing of the door; north face 0.05 north of the shower (z -8.785): ±0.1 (7d7bdfb2, 4e9b9dc6)"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -7.265,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -8.84,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 8.32,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -8.84,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Box over the shower in the south-east corner, a free outer corner over the shower's north-west corner; the glass ends just under it (7d7bdfb2, 4e9b9dc6). Its underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-work-room-north-box",
+      "name": "Work room · box along the north wall",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 2.715,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 6.45,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.715,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Box along the outer wall over the window, its end in profile on the east wall (f48afd42, 7e112a2d): underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box; not measured in this room"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-kitchen-corridor-outer-box",
+      "name": "Kitchen and corridor · box along the outer walls",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.47,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.64,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.64,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "One box along the kitchen's north wall, round the corner, along the east wall and over the patio door. Underside 2.03 ±0.05, 0.12 under the ceiling, 0.30 ±0.06 out. f4f88317 (0.90 worktop as scale): ceiling on the plain west wall 2.12, underside 2.00, face 0.12, depth 0.32–0.36. 5e391f1d (scaled to that ceiling): face 0.13, depth 0.25–0.27; the patio door's frame ends ≈0.08 under it. Also 29c96017, af851328"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bed-room-step",
+      "name": "Bed room · upper step along the east and south walls",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured",
+            "note": "0.60 out from the wall, ±0.2, low confidence: its soffit is wider than the box's underside in 307bf122, more so along the east wall"
+          },
+          "z": {
+            "value": -2.28,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 12.34,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -2.28,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 12.34,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.11,
+        "source": "estimated-from-photo",
+        "note": "Shallow upper step of the Bed room's two-step box: a soffit ≈0.04 under the ceiling (±0.03) that reaches further into the room than the box under it; four edges instead of three on both walls (307bf122, c5c644d8, 8d2b716f). Low confidence on both sizes"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bed-room-box",
+      "name": "Bed room · box along the east and south walls",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.98,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 12.64,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -1.98,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 12.64,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -5.91,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 12.94,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 8.93,
+            "source": "measured"
+          },
+          "z": {
+            "value": -1.68,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Lower step: the box along the east wall over the window and along the south wall to the wardrobe (307bf122, c5c644d8, 8d2b716f): underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box; not measured in this room"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-living-room-box",
+      "name": "Living room · box along the south and east walls",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 0.48,
+            "source": "measured"
+          },
+          "z": {
+            "value": -0.78,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 5.62,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -0.78,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 5.62,
+            "source": "estimated-from-photo",
+            "note": "Square north end above the oak wall cabinet, ±0.2 (90d68fcd, e653ea97)"
+          },
+          "z": {
+            "value": -2.6,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 5.92,
+            "source": "measured"
+          },
+          "z": {
+            "value": -2.6,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 5.92,
+            "source": "measured"
+          },
+          "z": {
+            "value": -0.48,
+            "source": "measured"
+          }
+        },
+        {
+          "x": {
+            "value": 0.48,
+            "source": "measured"
+          },
+          "z": {
+            "value": -0.48,
+            "source": "measured"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Box along the south wall over the two windows, the curtain rod under it, and along the east wall from the south-east corner north to z ≈-2.6 (31ca7d51, 90d68fcd, e653ea97): underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box; not measured in this room. The west wall is in no photo"
       }
     }
   ],
