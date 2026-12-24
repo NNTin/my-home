@@ -243,6 +243,9 @@ the real home:
   Pieces on a wall or under the ceiling (wall cabinets, shelves, the radiator, lights) never block it: it walks
   under them. **Doorways are open** (`door` and `french-door` openings; windows and garage doors
   are not), a boundary without a wall (kitchen to corridor) needs nothing, and a fence of kind `gate` is open.
+- A piece blocks with its **footprint's shape** ([adding-piece-type.md](adding-piece-type.md)), not its box: a round
+  table is round, and the corner bathtub leaves the floor in front of its rounded apron free. The shower blocks
+  with its glass, whatever its step.
 - It slides along what it touches instead of sticking.
 
 The figure is 0.44 m wide and 1.7 m tall with its eyes at 1.6 m. It starts just inside the first entrance that

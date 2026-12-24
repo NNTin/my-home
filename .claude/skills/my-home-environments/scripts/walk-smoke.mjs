@@ -9,10 +9,10 @@ import {
   holding,
   settled,
   stateIs,
-  until,
   WALK_HUD,
 } from './waits.mjs';
 import { explainLoads, launch } from './browser.mjs';
+import { walkSteering } from './walk-steering.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -23,7 +23,6 @@ const redact = (text) => {
 
 const failures = [];
 const QUIET_MS = 1500;
-const STEER_STEPS = 400;
 
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok   ' : 'FAIL '} ${name}${detail ? `: ${detail}` : ''}`);
@@ -194,6 +193,14 @@ async function smoke(out) {
     );
     await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
 
+    const { screenOf, closed, steer, walkToToilet } = walkSteering(page, figure);
+    const toilet = await walkToToilet();
+    check(
+      'the pad walks the figure from the Bath room door to the toilet',
+      toilet.reached,
+      toilet.detail,
+    );
+
     await page.locator('.walk-map').click();
     const stair = await page.locator('.walk-map-large .walk-map-svg').evaluate((svg, level) => {
       const element = [...svg.querySelectorAll('.map-stair')].find((e) => e.dataset.from === level);
@@ -218,22 +225,6 @@ async function smoke(out) {
       const [first, second = first] = stair.centres;
       const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
       await page.getByRole('button', { name: /Move/ }).click();
-      const screenOf = ([x, z]) =>
-        page.evaluate(
-          ([x, z]) => {
-            const m = document.querySelector('.walk-map-large .walk-map-svg > g')?.getScreenCTM();
-            return m ? [m.a * x + m.c * z + m.e, m.b * x + m.d * z + m.f] : null;
-          },
-          [x, z],
-        );
-      const closed = () =>
-        page
-          .locator('.walk-map-large')
-          .waitFor({ state: 'detached', timeout: TIMEOUT.REACTS })
-          .then(
-            () => true,
-            () => false,
-          );
       const atStair = (at) =>
         moved(at, { x: foot[0], z: foot[1] }) < 0.5 ||
         moved(at, { x: first[0], z: first[1] }) < 0.5;
@@ -261,39 +252,6 @@ async function smoke(out) {
         atStair(placed),
         `${placed.x.toFixed(2)}, ${placed.z.toFixed(2)}`,
       );
-      const steer = async ([tx, tz], reach = 0.2) => {
-        const box = await page.locator('.joystick').boundingBox();
-        const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-        await page.mouse.move(cx, cy);
-        await page.mouse.down();
-        for (let step = 0; step < STEER_STEPS; step++) {
-          const f = await figure();
-          const [dx, dz] = [tx - f.x, tz - f.z];
-          const distance = Math.hypot(dx, dz);
-          if (distance < reach) break;
-          let diff = Math.atan2(-dx, -dz) - f.yaw;
-          diff = ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-          const kx = Math.max(-44, Math.min(44, -diff * 50));
-          const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
-          await page.mouse.move(cx + kx, cy + ky);
-          const shown = await until(
-            page,
-            'the walk HUD to show the figure after a step of the pad',
-            figureCondition(
-              (now, was) => now.x !== was.x || now.z !== was.z || now.yaw !== was.yaw,
-              f,
-            ),
-            undefined,
-            { timeout: TIMEOUT.REACTS },
-          ).then(
-            () => true,
-            () => false,
-          );
-          if (!shown) break;
-        }
-        await page.mouse.move(cx, cy);
-        await page.mouse.up();
-      };
       const last = stair.centres.at(-1);
       const before = stair.centres.at(-2) ?? first;
       const beyond = [last[0] + (last[0] - before[0]) * 3, last[1] + (last[1] - before[1]) * 3];

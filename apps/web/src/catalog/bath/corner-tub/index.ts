@@ -1,9 +1,10 @@
+import { cornerSide } from '@my-home/shared';
 import type { Vec2 } from '../../../geom/types';
 import { clamp, LACQUER } from '../../cabinet';
 import { arc, colorParam, numberParam, strip, upright } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
-import { CERAMIC, WHITE, wallSide } from '../sanitary';
+import { CERAMIC, WHITE } from '../sanitary';
 
 const APRON = 0.02;
 const LIP = 0.03;
@@ -12,7 +13,7 @@ export default definePiece({
   id: 'bath.corner-tub',
   parts: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
-    const wall = wallSide(values);
+    const wall = cornerSide(values);
     const rim = numberParam(values, 'rim');
     const floor = Math.max(0.05, h - numberParam(values, 'bowl'));
     const corner: Vec2 = [(wall * w) / 2, -d / 2];

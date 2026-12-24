@@ -143,6 +143,15 @@ export const ellipse = (width: number, depth: number, segments = 16): Vec2[] =>
     return [(Math.cos(a) * width) / 2, (Math.sin(a) * depth) / 2] as Vec2;
   });
 
+export function quarterRound(width: number, depth: number, side: 1 | -1, segments = 12): Vec2[] {
+  const front = Array.from({ length: segments + 1 }, (_, i): Vec2 => {
+    const a = ((i / segments) * Math.PI) / 2;
+    return [side * (width / 2 - width * Math.cos(a)), depth * Math.sin(a) - depth / 2];
+  });
+  const polygon: Vec2[] = [[(side * width) / 2, -depth / 2], ...front];
+  return side < 0 ? polygon : polygon.reverse();
+}
+
 export function convexHull(points: Vec2[]): Vec2[] {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (sorted.length < 3) return sorted;

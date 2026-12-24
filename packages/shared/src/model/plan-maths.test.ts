@@ -6,6 +6,7 @@ import {
   ellipse,
   normalizeAngle,
   pointInPolygon,
+  quarterRound,
   rectangle,
   rotate,
   transform,
@@ -52,5 +53,20 @@ describe('geometry', () => {
     );
     expect(convexOverlap(ellipse(1, 1), transform(rectangle(1, 1), [0.9, 0.9], 0))).toBe(false);
     expect(convexOverlap(ellipse(1, 1), transform(rectangle(1, 1), [0.8, 0.8], 0))).toBe(true);
+  });
+
+  it('rounds a quarter about the corner at the back, on the side it names', () => {
+    for (const side of [1, -1] as const) {
+      const quarter = quarterRound(1.6, 1.2, side);
+      const at = (x: number, z: number) => pointInPolygon([side * x, z], quarter, 1e-9);
+      expect([at(0.8, -0.6), at(-0.8, -0.6), at(0.8, 0.6)]).toEqual([true, true, true]);
+      expect([at(-0.79, 0.59), at(-0.5, 0.4)]).toEqual([false, false]);
+      expect(at(0, 0.4)).toBe(true);
+      const area = quarter.reduce((sum, [x, z], i) => {
+        const [nx, nz] = quarter[(i + 1) % quarter.length] ?? [0, 0];
+        return sum + (x * nz - nx * z) / 2;
+      }, 0);
+      expect(area).toBeCloseTo((Math.PI * 1.6 * 1.2) / 4, 1);
+    }
   });
 });

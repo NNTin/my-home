@@ -2,7 +2,7 @@ import { distanceToOutline, insideOutline, type Polygon } from './home-model';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import type { CatalogType } from '../catalog/types';
-import { convexHull, ellipse, rectangle, transform, type Vec2 } from './plan-maths';
+import { convexHull, ellipse, quarterRound, rectangle, transform, type Vec2 } from './plan-maths';
 
 const EPS = 1e-6;
 const FIT_TOLERANCE_M = 1e-3;
@@ -34,6 +34,8 @@ export function openingFitIssues(
 
 export const seatOf = (values: ParamValues): number | undefined => numberOf(values, 'seat');
 
+export const cornerSide = (values: ParamValues): 1 | -1 => (values.corner === 'right' ? 1 : -1);
+
 export function furnitureSize(values: ParamValues): {
   width: number;
   depth: number;
@@ -59,7 +61,9 @@ export function footprintsOf(
       );
   }
   const { width, depth } = furnitureSize(values);
-  return [type.footprint === 'ellipse' ? ellipse(width, depth) : rectangle(width, depth)];
+  if (type.footprint === 'ellipse') return [ellipse(width, depth)];
+  if (type.footprint === 'corner') return [quarterRound(width, depth, cornerSide(values))];
+  return [rectangle(width, depth)];
 }
 
 export function footprintOf(
