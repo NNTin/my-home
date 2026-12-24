@@ -8897,8 +8897,9 @@
       "outline": [
         {
           "x": {
-            "value": 0.48,
-            "source": "measured"
+            "value": 1.45,
+            "source": "estimated-from-photo",
+            "note": "The box's square west end, about 1 m before the west wall, ±0.15 (31ca7d51, camera fitted on the floor joints and the south-west corner): its front corner comes out at 1.42 to 1.46. The last metre of the south wall goes straight up to the suspended ceiling"
           },
           "z": {
             "value": -0.78,
@@ -8948,8 +8949,8 @@
         },
         {
           "x": {
-            "value": 0.48,
-            "source": "measured"
+            "value": 1.45,
+            "source": "estimated-from-photo"
           },
           "z": {
             "value": -0.48,
@@ -8960,7 +8961,7 @@
       "height": {
         "value": 2.03,
         "source": "estimated-from-photo",
-        "note": "Box along the south wall over the two windows, the curtain rod under it, and along the east wall from the south-east corner north to z ≈-2.6 (31ca7d51, 90d68fcd, e653ea97): underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box; not measured in this room. The west wall is in no photo"
+        "note": "Box along the south wall over the two windows, the curtain rod on its face, and along the east wall from the south-east corner north to z ≈-2.6 (31ca7d51, 90d68fcd, e653ea97): underside 2.03 ±0.05 (2.00 to 2.03 at its west end in 31ca7d51), 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box and 0.25 to 0.3 at its west end in 31ca7d51"
       }
     }
   ],

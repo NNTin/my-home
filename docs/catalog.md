@@ -243,8 +243,13 @@ Basic parameters a use may set (all off by default, so a window looks the same e
 says otherwise): `handleSide` (`right`/`left`, as seen from the room), `boardColor`, a **roller shutter**
 (`shutter`: `none`, `outside` = a box on the facade, `inside` = a lid over the window in the room with the
 slats in the outer reveal; `shutterClosed` 0–100 %; `shutterColor`) and a **curtain** (`curtain`:
-`none`, `both`, `left`, `right`; `curtainClosed` 0–100 %; `curtainColor`) on a black rod 15 cm above the
-opening (but at least 3 cm under the ceiling: `headroom`), reaching 25 cm past it, the panels down to the floor. Fabric roller blinds, pleated blinds and
+`none`, `both`, `left`, `right`; `curtainClosed` 0–100 %; `curtainColor`; `curtainHem`, the lower edge above
+the floor, 0 = down to the floor) on a black rod 15 cm above the
+opening (but at least 3 cm under the ceiling: `headroom`), reaching 25 cm past it, the panels down to the floor.
+Where a lowered box over the window leaves the rod no room (`ceilingStep`), the rod hangs on the box's face, 6 cm
+in front of it at half its height, and the panels in front of the box. Beside another opening the rod ends in
+the middle of the pier (`pier`), so two windows side by side read as one rod. The shutter and the curtain are
+drawn in [`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Fabric roller blinds, pleated blinds and
 privacy film (seen on several souterrain windows) are not modelled. Per-window values are overrides in
 the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
 change from one to the other keeps a use's overrides.
@@ -267,7 +272,7 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 | `kitchen.base-cabinet`     | floor                        | run 240 cm, depth 60, worktop at 90 (4 cm thick), plinth 10, units 60 | fronts (drawer over door, doors, 3 drawers); sink (width, drainer grooved or a recessed tray with a waste knob, tap arc or angular), hob (induction, downdraft), built-in oven, each at its distance from the left end; splashback height and colour |
 | `kitchen.wall-cabinet`     | wall, bottom at 133 cm       | 68 × 68 × 35 cm, concrete-look front, white carcass                   | doors (1–4), front style (push to open, bar handles, bar handles along the bottom); an open shelf under the doors and a band over them (0: none)                                                                                                     |
 | `kitchen.wall-shelf`       | wall, bottom at 152 cm       | 300 × 25 cm, 3 cm dark wood                                           | finish (lacquer, oak veneer stained to the colour); rail 12 cm below: its length, its centre from the left end, its number of hooks                                                                                                                  |
-| `kitchen.tall-cabinet`     | floor                        | 50 × 199 × 48 cm, white carcass                                       | door (smoked glass, solid)                                                                                                                                                                                                                           |
+| `kitchen.tall-cabinet`     | floor                        | 50 × 199 × 48 cm, white carcass                                       | door (smoked glass, solid, all glass: glass sides, back, shelves and two doors with knobs between a top and a base of the carcass colour)                                                                                                            |
 | `appliance.fridge-freezer` | floor                        | 60 × 185 × 65 cm, steel, freezer door 70 cm                           | doors (fridge over freezer, side by side: two full-height doors, the freezer behind the narrower left one, bar handles at their joint, a display in the right one)                                                                                   |
 | `appliance.microwave`      | floor, on a worktop at 90 cm | 48 × 28 × 38 cm, black                                                |                                                                                                                                                                                                                                                      |
 | `furniture.shoe-cabinet`   | floor                        | 60 × 90 × 35 cm, white, open shelf at 15 cm                           | doors (1–3)                                                                                                                                                                                                                                          |
