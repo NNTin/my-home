@@ -1,21 +1,21 @@
 {
   "browser": "chromium 159.0.8154.6",
   "views": {
-    "default": "8281bfadda99ae649a32d30ca9152055fba4a9ecf71df343f021cf1496293f1b",
-    "souterrain": "8281bfadda99ae649a32d30ca9152055fba4a9ecf71df343f021cf1496293f1b",
+    "default": "698edbfb9ffec048068bbe1a0ab7484f1bbf80341aa58ff5a0d842159c6c08b1",
+    "souterrain": "698edbfb9ffec048068bbe1a0ab7484f1bbf80341aa58ff5a0d842159c6c08b1",
     "ground-floor": "2c2e453eba5f5bb8c3e738a5be92054f9895bb68426d8714216f95846791dfb8",
     "first-floor": "8a7244d3c46fa1a3e9d3aa236e4b6e10705fc09a4e15f7de19f646c98f83fad6",
-    "orbit-180": "767f9eb953ea27e1898ea640d817033aeefb11e7ad8f11e0391a453b6824da03",
-    "steep": "9662c7f4b1e37e9b0114c48f82dad808746b5dc3a9eeb102e51f91218f392aab",
-    "phone": "8f8b8b7288049f32686b040a9f0916d7b6918b309f8861ac1c873c0aa1a7b32b",
-    "default-beautiful": "cd3e7c6e15d1ebd0b1fb0933255b7a07e85189b39c9667eda5a35bdcd86fb382",
+    "orbit-180": "b6a30aebfec54a57d44a2fce9083752ee6c2d6503e2d6a9fc3f7a64f613f06bb",
+    "steep": "4a602353c5e7224ebd7e64663735e90828d458280beeb13c5b4f4e970b0e8f62",
+    "phone": "c22163072b5ca398b260a2052dddbc7818610d31a61f66317fba183387bfc17b",
+    "default-beautiful": "0441a2ffd8fb17633d3746f205ee49d9bdb08531517a7abd1075448c82995d62",
     "walk-fast": "817a21ba281a6d8d0ba4a26f2e8a8cac8ba5494449061487f3c6f49fb03b86f0",
-    "phone-auto": "c42e03fba819bf1a88589a5dbba83d4e088eb15eabb98ee6b88f1cad4ac677b1",
-    "cutaway-fast": "e6b3f91e6c36f6b4034d8f2838b925205d3253bca5c212ac1a38bb21075f054d",
-    "cutaway-beautiful": "a4847695e2f5618627d664bf52ff7b0c388207ec2a67b778d6a17fc3ac9deeaa",
+    "phone-auto": "3f01056f0b02d36788da7f6a22d6bac8094c1be0dd13b7070949cda6a2d8a57f",
+    "cutaway-fast": "b65be2b45e3b2ecad7fd843fa307601549ad4d190915a145c9d6e9c95c21abaa",
+    "cutaway-beautiful": "99f5ca69bfee97d91ed7dd019dcf89b4d24050116ac5bb6821d450fffda661e6",
     "section-fast": "e97e137d60c35cf4e45a746379a6d8aba988dbfbff359551423cd01d35f6756b",
     "section-beautiful": "187102cedb5997814a8873c56fdcafe5c3f3c2a31c052b4c0420f1a628dd42e6",
-    "eye-fast": "95d7c82095a8799a0753977dda0321e90b896194b7c90ceedf2fca1a4b5ccef5",
-    "eye-beautiful": "b4e250c6e77c3bdce6aa1c004cd925c4c8d08a5fc8c82a42b52194ec6fef1e97"
+    "eye-fast": "e774eef6b784c715ce6fc87ff17369fe1110957841766805dd482de575cbb6a6",
+    "eye-beautiful": "0111db4987bb0d5d29a727d16af1fec293b174b137fe4ccd8c4fb6b690d0ddc4"
   }
 }
