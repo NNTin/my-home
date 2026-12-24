@@ -184,9 +184,15 @@ export function tuftGeometry(): BufferGeometry {
   return geometry;
 }
 
-function shown(object: Object3D): boolean {
-  for (let o: Object3D | null = object; o; o = o.parent) if (!o.visible) return false;
+function shown(object: Object3D | null): boolean {
+  for (let o = object; o; o = o.parent) if (!o.visible) return false;
   return true;
+}
+
+export function stands(object: Object3D): boolean {
+  const { cover } = object.userData as { cover?: boolean };
+  if (cover === false) return false;
+  return shown(cover === true && !object.visible ? object.parent : object);
 }
 
 const textured = (mesh: Mesh) =>
@@ -271,7 +277,7 @@ export function createTufts(scene: Scene): Tufts {
     const covers: Box3[] = [];
     frameScene.traverse((object) => {
       const lawn = object as Mesh;
-      if (!lawn.isMesh || lawn === mesh || !shown(lawn)) return;
+      if (!lawn.isMesh || lawn === mesh || !stands(lawn)) return;
       if ((lawn.material as { name?: string }).name !== LAWN) {
         const cover = coverOf(lawn);
         if (cover) covers.push(cover);

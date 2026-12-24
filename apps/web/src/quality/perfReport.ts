@@ -3,7 +3,7 @@ import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData } from './governor';
 
 export const BUDGETS = {
-  drawCalls: { default: { phone: 250, desktop: 350 }, whole: { phone: 350, desktop: 500 } },
+  drawCalls: { default: { phone: 150, desktop: 250 }, whole: { phone: 250, desktop: 400 } },
   trianglesWhole: 150_000,
   trianglesPerPiece: 5_000,
   shadowLights: { phone: 1 + SHADOW_LAMPS.phone, desktop: 1 + SHADOW_LAMPS.desktop },

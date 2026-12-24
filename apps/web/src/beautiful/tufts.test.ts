@@ -294,6 +294,22 @@ describe('the tufts of a scene', () => {
     stone.updateMatrixWorld();
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBe(open);
+    stone.position.set(5, 0.015, 4);
+    stone.updateMatrixWorld();
+    stone.visible = false;
+    frame(scene, camera, beautiful());
+    expect(tufts.mesh.count).toBe(open);
+    stone.userData = { cover: true };
+    frame(scene, camera, beautiful());
+    expect(places().filter(under)).toHaveLength(0);
+    const merged = new Mesh(new BoxGeometry(1, 0.03, 1), new MeshStandardMaterial());
+    merged.position.set(2, 0.015, 2);
+    merged.updateMatrixWorld();
+    merged.userData = { cover: false };
+    scene.add(merged);
+    const hidden = tufts.mesh.count;
+    frame(scene, camera, beautiful());
+    expect(tufts.mesh.count).toBe(hidden);
     for (const size of [
       [1, 0.9, 1],
       [1, 0, 1],
