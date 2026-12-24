@@ -369,17 +369,23 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
 `f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
 
-| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                          |
-| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour     |
-| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors    |
-| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                            |
-| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour     |
-| `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides                                                                | worktop height, sit/stand T-base and privacy panel width |
+| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                                                     |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour                                |
+| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors                               |
+| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                                                       |
+| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour                                |
+| `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides, a drawer pedestal on the right                                | worktop height, sit/stand T-base, privacy panel width, pedestal (right, left, none) |
 
 - The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
   the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill
   the rows from the top: glass doors (with a glass shelf), then drawers, then doors; the rest are open.
+- The **desk**'s pedestal stands at the right or the left end (seen from the front), or nowhere. Between panel
+  sides it is built in, three drawers under the top, where the desk leaves 75 cm of knee room. Under a sit/stand
+  top it is a container of its own: 40 cm wide, 60 high, two drawers, on the floor inside the leg, from a desk
+  width of 1 m.
+- A **swivel office chair** is `furniture.chair` with `style: office` (category "Dining"): a five-star base on
+  castors, a column, a cushion at the seat height and a round back, in the dining chair's 45 × 50 × 90 cm.
 - The **hutch**: glass-front bays with a drawer beneath each at both ends, an open bay with a shelf over two
   drawers in the middle; above the worktop, open shelves either side of a door. Its LED strip runs under the
   upper cabinet's front edge and lights the back and the worktop.
