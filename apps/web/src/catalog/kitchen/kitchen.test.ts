@@ -68,6 +68,7 @@ const EXTREMES: [string, Record<string, unknown>][] = [
     { height: 0.3, depth: 0.15, shelf: 0.4, band: 0.1, frontStyle: 'handle' },
   ],
   ['kitchen.tall-cabinet', { door: 'solid' }],
+  ['kitchen.tall-cabinet', { door: 'all-glass', width: 0.75, depth: 0.4, height: 1.6 }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', finish: 'wood.veneer' }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', railLength: 4.2, hooks: 28 }],
   [
@@ -339,6 +340,30 @@ describe('the kitchen pieces', () => {
     const solid = draw('kitchen.tall-cabinet', { door: 'solid' }).parts;
     expect(solid.filter((p) => p.role === 'leaf')).toHaveLength(1);
     expect(solid.at(-1)!.role).toBe('handle');
+  });
+
+  it('a tall cabinet all of glass has a top and a base, glass round them and two doors with knobs', () => {
+    const { parts, size } = draw('kitchen.tall-cabinet', { door: 'all-glass', width: 0.75 });
+    const of = (role: Part['role']) => parts.filter((p) => p.role === role);
+    const [glass, knobs] = [of('glass'), of('handle')];
+    expect(of('body').map((p) => p.size)).toEqual([
+      [0.75, 0.03, size.depth],
+      [0.75, 0.03, size.depth],
+    ]);
+    expect([...of('leaf'), ...of('board')]).toHaveLength(0);
+    expect(glass).toHaveLength(1 + 4 + 2 + 2);
+    for (const pane of glass) expect(pane.material?.opacity).toBeLessThan(0.3);
+    expect(parts.slice(-glass.length)).toEqual(glass);
+    const doors = glass.slice(-2);
+    for (const door of doors) expect(door.center[2] + door.size[2] / 2).toBeCloseTo(size.depth / 2);
+    const width = doors.map((d) => d.size[0]).reduce((sum, w) => sum + w, 0);
+    expect(width).toBeCloseTo(0.75 - 2 * 0.006 - 0.003);
+    expect(doors.map((d) => Math.sign(d.center[0]))).toEqual([-1, 1]);
+    expect(knobs).toHaveLength(2);
+    for (const knob of knobs) {
+      expect(Math.abs(knob.center[0])).toBeLessThan(0.05);
+      expect(knob.center[2] + knob.size[2] / 2).toBeLessThanOrEqual(size.depth / 2 + 0.03);
+    }
   });
 
   it('a wall shelf of oak veneer is stained to its colour, a lacquered one keeps it', () => {

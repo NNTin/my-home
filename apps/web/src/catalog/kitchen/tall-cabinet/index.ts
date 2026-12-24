@@ -1,15 +1,52 @@
-import { BOARD, carcass, GLASS, LACQUER, handle } from '../../cabinet';
-import { box, colorParam, numberParam, shade } from '../../parts';
+import { BOARD, carcass, GLASS, LACQUER, METAL, handle } from '../../cabinet';
+import { box, colorParam, cylinder, numberParam, shade } from '../../parts';
+import type { ParamValues } from '@my-home/shared';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const DOOR_FRAME = 0.02;
+const ALL_GLASS = { slab: 0.03, pane: 0.006, gap: 0.003, clear: 0.4, knob: 0.016, fromEdge: 0.025 };
+
+function allGlass(values: ParamValues, w: number, d: number, h: number): Part[] {
+  const { slab, pane, gap, knob } = ALL_GLASS;
+  const body = colorParam(values, 'carcassColor');
+  const glass = (center: Part['center'], size: Part['size']) =>
+    box(center, size, colorParam(values, 'glassColor'), 'glass', {
+      ...GLASS,
+      transparent: true,
+      opacity: numberParam(values, 'glassOpacity') * ALL_GLASS.clear,
+      depthWrite: false,
+      castShadow: false,
+    });
+  const [inner, mid, clear] = [h - 2 * slab, h / 2, w - 2 * pane];
+  const shelves = Math.max(0, Math.round(numberParam(values, 'shelves')));
+  const door = (clear - gap) / 2;
+  const knobX = gap / 2 + ALL_GLASS.fromEdge;
+  return [
+    box([0, slab / 2, 0], [w, slab, d], body, 'body', LACQUER),
+    box([0, h - slab / 2, 0], [w, slab, d], body, 'body', LACQUER),
+    ...[-1, 1].map((side) => ({
+      ...cylinder([side * knobX, mid, d / 2 + knob / 2], knob, knob, shade(body, 0.5), 'handle'),
+      material: METAL,
+    })),
+    glass([0, mid, -d / 2 + pane / 2], [clear, inner, pane]),
+    ...Array.from({ length: shelves }, (_, i) =>
+      glass([0, slab + (inner * (i + 1)) / (shelves + 1), 0], [clear, pane, d - 2 * pane]),
+    ),
+    glass([-w / 2 + pane / 2, mid, 0], [pane, inner, d]),
+    glass([w / 2 - pane / 2, mid, 0], [pane, inner, d]),
+    ...[-1, 1].map((side) =>
+      glass([(side * (gap + door)) / 2, mid, d / 2 - pane / 2], [door, inner, pane]),
+    ),
+  ];
+}
 
 export default definePiece({
   id: 'kitchen.tall-cabinet',
   parts: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
+    if (String(values.door) === 'all-glass') return allGlass(values, w, d, h);
     const body = colorParam(values, 'carcassColor');
     const face = d / 2 - BOARD;
     const parts: Part[] = carcass(w, 0, h, -d / 2, face, body, LACQUER);
