@@ -63,7 +63,7 @@ class SakugaToggle extends fx.Base {
     return `<button class="tog" type="button" role="switch" part="switch" aria-checked="${this.checked}" aria-label="${fx.esc(this.getAttribute('label') || 'Toggle')}"${this.disabled ? ' disabled' : ''}><canvas class="art" width="${FW}" height="${FH}" aria-hidden="true"></canvas></button>`;
   }
   setup() {
-    this.b = this.$('.tog'); this.cv = this.$('canvas'); this.c = this.cv.getContext('2d');
+    this.b = this.$('.tog'); this.cv = this.$('canvas'); this.c = this.cv.getContext('2d', fx.CPU);   // on the CPU, as the effects layers (core, § layers)
     this.seq = [this.checked ? N - 1 : 0]; this.pos = 0; this.acc = 0; this.shown = -1;
     this.b.addEventListener('click', () => this.flip());
     this.form(); this.rest_();
@@ -150,8 +150,9 @@ let quiet = false, calm = reduce.matches; reduce.addEventListener?.('change', (e
 // The front layer is one fixed canvas over the whole page. A component can also have a back layer: a canvas inside it, behind the control.
 // Effects are placed in page coordinates, so they scroll with their control.
 let g = null, dpr = 1;
-// The effects are drawn on the CPU. A GPU 2D canvas is rate-limited: each frame waits for the GPU to finish an
-// earlier one, so while a page's 3D view keeps the GPU busy, the effects held the main thread for seconds.
+// Every 2D canvas of the HUD is drawn on the CPU: the effects layers here, and a component's own canvas with
+// getContext('2d', fx.CPU). A GPU 2D canvas is rate-limited: each frame waits for the GPU to finish an earlier
+// one, so while a page's 3D view keeps the GPU busy, one drawing held the main thread for seconds.
 const CPU = { willReadFrequently: true };
 const front = { c: null, g: null, live: [], dirty: false }, layers = [front];
 function ensureFront() {
@@ -403,7 +404,7 @@ const api = window.SakugaFX = {
   get P() { return P; }, get calm() { return calm; }, set calm(v) { quiet = !!v; calm = reduce.matches || quiet; }, get now() { return now; },
   get stats() { return { ...stats, awake: frames.size, running }; },
   TAU, clamp, lerp, rnd, Spring,
-  advance, later, persist, blob, shape, get g() { return g; },
+  advance, later, persist, blob, shape, get g() { return g; }, CPU,
   ...Object.fromEntries(Object.entries({ puff, burst, shards, ring, splash, slash, lines, ticks, donut, wob, kira }).map(([n, f]) => [n, scaled(f)])), sfx: scaledWord(sfx), hollow, dotted,
   at: (el, fx, fy) => { const h = hostOf(el); if (h) within(h); return at(el, fx, fy); }, esc, squashy, Base, define,
 };
