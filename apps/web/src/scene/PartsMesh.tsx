@@ -4,6 +4,7 @@ import { IDENTITY, PART_FINISH, partItems, type DrawGroup } from '../builder/dra
 import { finishMaterials } from '../finishes/materials';
 import { batches, batchMaterial, type Batch } from './batches';
 import type { Glow } from '../finishes/glow';
+import { MERGED_MESH, MERGED_PIECE, mergeable } from './furnitureBatches';
 import { useFrameControl } from './frameControl';
 import type { Part, PartState } from '../catalog/types';
 
@@ -24,10 +25,51 @@ export const partBatches = (parts: readonly Part[]): Batch[] =>
 export function PartsMesh({ parts, state }: { parts: readonly Part[]; state?: PartState }) {
   const meshes = useMemo(() => partBatches(parts), [parts]);
   useEffect(() => () => meshes.forEach((m) => m.geometry.dispose()), [meshes]);
+  return <BatchMeshes meshes={meshes} {...(state && { state })} />;
+}
+
+function useBatchMaterial() {
+  const frame = useFrameControl();
+  const materials = frame?.finishes ?? finishMaterials('phone');
+  return (m: Batch, glow?: Glow) =>
+    m.finish === PART_FINISH && !m.texture
+      ? batchMaterial(m.material, glow)
+      : materials.material(m.finish, m.material, glow, m.texture);
+}
+
+export function MergedMeshes({ meshes }: { meshes: readonly Batch[] }) {
+  const material = useBatchMaterial();
+  return (
+    <>
+      {meshes.map((m) => (
+        <mesh
+          key={m.key}
+          geometry={m.geometry}
+          material={material(m)}
+          userData={MERGED_MESH}
+          castShadow={m.castShadow}
+          receiveShadow={m.receiveShadow}
+          dispose={null}
+        />
+      ))}
+    </>
+  );
+}
+
+export function BatchMeshes({
+  meshes,
+  state,
+  merged = false,
+}: {
+  meshes: readonly Batch[];
+  state?: PartState;
+  merged?: boolean;
+}) {
   const glow = glowOf(state);
   const frame = useFrameControl();
   const invalidate = useThree((s) => s.invalidate);
   const materials = frame?.finishes ?? finishMaterials('phone');
+  const material = useBatchMaterial();
   useEffect(() => {
     const used = meshes.filter((m) => m.finish !== PART_FINISH || m.texture);
     if (used.length === 0) return;
@@ -48,11 +90,9 @@ export function PartsMesh({ parts, state }: { parts: readonly Part[]; state?: Pa
         <mesh
           key={m.key}
           geometry={m.geometry}
-          material={
-            m.finish === PART_FINISH && !m.texture
-              ? batchMaterial(m.material, glow)
-              : materials.material(m.finish, m.material, glow, m.texture)
-          }
+          material={material(m, glow)}
+          visible={!merged || !mergeable(m)}
+          {...(merged && mergeable(m) && { userData: MERGED_PIECE })}
           castShadow={m.castShadow}
           receiveShadow={m.receiveShadow}
           dispose={null}

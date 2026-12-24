@@ -78,9 +78,10 @@ describe('the furniture layer while an item is dragged', () => {
   it("keeps a loose item's batches while it or a neighbour moves, so it compiles nothing", async () => {
     const { frame, layer } = control();
     const renderer = await ReactThreeTestRenderer.create(layer([view('bed-1'), loose(3)]));
+    const layerRoot = renderer.scene.children[0]?.instance;
     const geometries = () =>
       renderer.scene
-        .findAll((n) => n.type === 'Mesh')
+        .findAll((n) => n.type === 'Mesh' && (n.instance as Mesh).parent !== layerRoot)
         .map((n) => (n.instance as Mesh).geometry.uuid);
     const first = geometries();
     expect(first).toHaveLength(3);

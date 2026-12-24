@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useRuns } from '../scope/useRuns';
 import {
   DoubleSide,
@@ -13,7 +13,10 @@ import {
 } from 'three';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { ItemSize } from '../catalog/furniture';
-import { PartsMesh, SELECTION_COLOR } from './PartsMesh';
+import { transform } from '../builder/drawList';
+import type { Batch } from './batches';
+import { furnitureMerger, mergeable, type FurnitureMerger } from './furnitureBatches';
+import { BatchMeshes, MergedMeshes, partBatches, SELECTION_COLOR } from './PartsMesh';
 import type { Part, PieceEmitter } from '../catalog/types';
 import { FurnitureToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import { onCanvas, swallowNextClick } from './canvasEvent';
@@ -73,6 +76,46 @@ function splitLoose(parts: Part[]): readonly [Part[], Part[]] {
     splits.set(parts, split);
   }
   return split;
+}
+
+const NO_PARTS: Part[] = [];
+const pieces = new WeakMap<readonly Part[], Batch[]>();
+
+function pieceBatches(parts: readonly Part[]): Batch[] {
+  let batches = pieces.get(parts);
+  if (!batches) {
+    batches = partBatches(parts);
+    pieces.set(parts, batches);
+  }
+  return batches;
+}
+
+export interface FurnitureDraw {
+  item: FurnitureView;
+  fixed: Batch[];
+  moving: Batch[];
+  merged: boolean;
+}
+
+export function furnitureDraws(
+  items: readonly FurnitureView[],
+  merger: FurnitureMerger,
+): { draws: FurnitureDraw[]; merged: readonly Batch[] } {
+  const draws = items.map((item): FurnitureDraw => {
+    const [fixed, moving] = item.loose ? splitLoose(item.parts) : [item.parts, NO_PARTS];
+    return {
+      item,
+      fixed: pieceBatches(fixed),
+      moving: pieceBatches(moving),
+      merged: !item.selected && !item.colliding,
+    };
+  });
+  const placed = draws.flatMap((d) => {
+    if (!d.merged) return [];
+    const matrix = transform(d.item.position, d.item.rotationY);
+    return [...d.fixed, ...d.moving].filter(mergeable).map((batch) => ({ batch, matrix }));
+  });
+  return { draws, merged: merger.of(placed) };
 }
 
 const TOOLBAR_HALF_WIDTH = 160;
@@ -212,24 +255,26 @@ function useDrag(item: FurnitureView, handlers: FurnitureHandlers) {
 }
 
 function FurnitureItem({
-  item,
+  draw,
   handlers,
   touch,
   toolbar,
   editable,
 }: {
-  item: FurnitureView;
+  draw: FurnitureDraw;
   handlers: FurnitureHandlers;
   touch: boolean;
   toolbar: FurnitureToolbarProps | undefined;
   editable: boolean;
 }) {
+  const { item, fixed, moving, merged } = draw;
   const { start, move, end } = useDrag(item, handlers);
+  useEffect(() => () => fixed.forEach((m) => m.geometry.dispose()), [fixed]);
+  useEffect(() => () => moving.forEach((m) => m.geometry.dispose()), [moving]);
   const { size, loose } = item;
   const state = { selected: item.selected, colliding: item.colliding };
   const ring = Math.max(size.width, size.depth) / 2 + 0.2;
   const ringWidth = touch ? TOUCH_RING_WIDTH : RING_WIDTH;
-  const [fixed, moving] = loose ? splitLoose(item.parts) : [item.parts, []];
   const pointer = (kind: Drag['kind']) =>
     editable
       ? {
@@ -262,11 +307,11 @@ function FurnitureItem({
   return (
     <group position={item.position} rotation={[0, item.rotationY, 0]}>
       <group {...pointer('move')}>
-        <PartsMesh parts={fixed} state={state} />
+        <BatchMeshes meshes={fixed} state={state} merged={merged} />
       </group>
       {moving.length > 0 && (
         <group {...pointer('piece')}>
-          <PartsMesh parts={moving} state={state} />
+          <BatchMeshes meshes={moving} state={state} merged={merged} />
         </group>
       )}
       {editable && item.selected && loose && (
@@ -307,12 +352,17 @@ export function FurnitureLayer({
   const kinds = items.map((i) => i.id).join('|');
   useEffect(() => frame?.castersChanged(), [frame, casters]);
   useEffect(() => frame?.materialsChanged(), [frame, kinds]);
+  const merger = useMemo(() => furnitureMerger(), []);
+  const { draws, merged } = furnitureDraws(items, merger);
+  useEffect(() => merger.sweep(), [merger, merged]);
+  useEffect(() => () => merger.dispose(), [merger]);
   return (
     <group>
-      {items.map((item) => (
+      <MergedMeshes meshes={merged} />
+      {draws.map((draw) => (
         <FurnitureItem
-          key={item.id}
-          item={item}
+          key={draw.item.id}
+          draw={draw}
           handlers={handlers}
           touch={touch}
           toolbar={toolbar}
