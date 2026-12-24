@@ -23,6 +23,11 @@ function draw(id: string, overrides: Record<string, unknown> = {}) {
   return { parts: pieces.get(id)!.parts(values, ctx), size, values, ctx };
 }
 
+function the<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error('the value is missing');
+  return value;
+}
+
 const rect = (p: Part) => ({
   x: [p.center[0] - p.size[0] / 2, p.center[0] + p.size[0] / 2] as const,
   y: [p.center[1] - p.size[1] / 2, p.center[1] + p.size[1] / 2] as const,
@@ -50,6 +55,27 @@ const EXTREMES: [string, Record<string, unknown>][] = [
     },
   ],
   ['kitchen.base-cabinet', { width: 0.3, oven: 'built-in', sink: 'single', hob: 'induction' }],
+  [
+    'kitchen.base-cabinet',
+    {
+      width: 4.2,
+      open: 1.1,
+      leg: 'steel',
+      legAt: 4.2,
+      legInset: 0.66,
+      hob: 'downdraft',
+      hobAt: 1.2,
+      hobUnit: 1.2,
+      oven: 'built-in',
+      ovenAt: 2.2,
+      dishwasher: 'integrated',
+      dishwasherAt: 0.3,
+      sink: 'single',
+      sinkAt: 2.9,
+      sinkUnit: 0.3,
+    },
+  ],
+  ['kitchen.base-cabinet', { width: 0.2, depth: 0.45, open: 4.2, leg: 'steel', legAt: 0.04 }],
   ['kitchen.wall-cabinet', { width: 1.8, doors: 4, frontStyle: 'handle' }],
   [
     'kitchen.wall-cabinet',
@@ -189,6 +215,147 @@ describe('the kitchen pieces', () => {
       const unit = lines.find((l) => l.name === 'Unit width')!;
       expect(unit.value).toBeCloseTo(2.002 / 4);
       expect(lines[0]!.value).toBe(3.38);
+    });
+
+    it('an open stretch ends the units before the worktop: no carcass, plinth or front under it', () => {
+      const { parts } = base({ width: 2.78, open: 0.54, splash: 0.28, fronts: 'doors' });
+      const end = 2.78 / 2 - 0.54;
+      const bodies = parts.filter((p) => p.role === 'body' && p.center[1] < 0.9);
+      expect(bodies).toHaveLength(2);
+      for (const p of [...bodies, ...fronts(parts)]) {
+        expect(rect(p).x[0]).toBeGreaterThanOrEqual(-1.39 - 1e-9);
+        expect(rect(p).x[1]).toBeLessThanOrEqual(end + 1e-9);
+      }
+      expect(Math.max(...bodies.map((p) => rect(p).x[1]))).toBeCloseTo(end);
+      const board = boundsOf([the(parts.find((p) => p.role === 'board'))]);
+      expect(board.max[0] - board.min[0]).toBeCloseTo(2.78);
+      expect(the(parts.find((p) => p.role === 'body' && p.center[1] > 0.9)).size[0]).toBe(2.78);
+      expect(parts.filter((p) => p.role === 'post')).toEqual([]);
+    });
+
+    it('a run that is all open is a worktop leaf: a board, and a leg where it is asked', () => {
+      const bare = base({ width: 0.2, depth: 0.54, open: 0.2 }).parts;
+      expect(bare.map((p) => p.role)).toEqual(['board']);
+      const { parts } = base({
+        width: 0.2,
+        depth: 0.54,
+        open: 4.2,
+        leg: 'steel',
+        legAt: 0.1,
+        legInset: 0.27,
+      });
+      expect(parts.map((p) => p.role)).toEqual(['board', 'post']);
+      const leg = the(parts[1]);
+      expect(leg.shape).toBe('cylinder');
+      expect(leg.material).toEqual({ finish: 'plastic.matt' });
+      expect(leg.color).toBe('#b7b9bb');
+      expect(leg.center[0]).toBeCloseTo(0);
+      expect(leg.center[2]).toBeCloseTo(0);
+      expect(leg.size).toEqual([0.06, 0.86, 0.06]);
+      expect(rect(leg).y[0]).toBeCloseTo(0);
+      expect(rect(leg).y[1]).toBeCloseTo(0.9 - 0.04);
+    });
+
+    it('a leg stands under the open stretch only: it stays clear of the units and of the worktop’s edges', () => {
+      const legOf = (overrides: Record<string, unknown>) =>
+        base({ width: 2, leg: 'steel', ...overrides }).parts.filter((p) => p.role === 'post');
+      expect(legOf({})).toEqual([]);
+      expect(legOf({ open: 0.05 })).toEqual([]);
+      const [inUnits] = legOf({ open: 0.5, legAt: 0.2 });
+      expect(the(inUnits).center[0]).toBeCloseTo(0.5 + 0.03);
+      const [pastEnd] = legOf({ open: 0.5, legAt: 4, legInset: 0.66 });
+      expect(the(pastEnd).center[0]).toBeCloseTo(1 - 0.03);
+      expect(the(pastEnd).center[2]).toBeCloseTo(-0.3 + 0.03);
+      const [front] = legOf({ open: 0.5, legAt: 1.75 });
+      expect(the(front).center[0]).toBeCloseTo(0.75);
+      expect(the(front).center[2]).toBeCloseTo(0.3 - 0.08);
+    });
+
+    it('a drawer unit under the hob is one unit: a shallow drawer over two deep ones, ordinary units beside it', () => {
+      const { parts } = base({
+        width: 2.78,
+        open: 0.54,
+        unitWidth: 0.64,
+        hob: 'downdraft',
+        hobAt: 1.14,
+        hobUnit: 1,
+        oven: 'built-in',
+        ovenAt: 1.94,
+      });
+      const x = (from: number) => from - 2.78 / 2;
+      const under = fronts(parts).filter((f) => Math.abs(f.center[0] - x(1.14)) < 1e-9);
+      expect(under).toHaveLength(3);
+      for (const f of under) expect(f.size[0]).toBeCloseTo(1 - 0.003);
+      const heights = under.map((f) => f.size[1]).sort((a, b) => a - b);
+      expect(heights[0]).toBeCloseTo(0.15 - 0.003);
+      expect(heights[1]).toBeCloseTo((0.76 - 0.15) / 2 - 0.003);
+      expect(heights[2]).toBeCloseTo(the(heights[1]));
+      const top = the(under.find((f) => f.size[1] === heights[0]));
+      expect(rect(top).y[1]).toBeCloseTo(0.86 - 0.0015);
+      const first = fronts(parts).filter((f) => f.center[0] < x(0.64));
+      expect(first).toHaveLength(2);
+      for (const f of first) expect(f.size[0]).toBeCloseTo(0.64 - 0.003);
+      expect(fronts(parts)).toHaveLength(6);
+      expect(parts.filter((p) => p.role === 'handle')).toHaveLength(6);
+      expect(base({ width: 2.78, hobAt: 1.14, hobUnit: 1 }).parts).toEqual(
+        base({ width: 2.78 }).parts,
+      );
+    });
+
+    it('a dishwasher and the unit under the sink have one full-height front each, and one that overlaps another is left out', () => {
+      const run = {
+        width: 2.695,
+        unitWidth: 0.45,
+        sink: 'single',
+        sinkAt: 1.78,
+        sinkUnit: 0.6,
+        dishwasher: 'integrated',
+      };
+      const { parts } = base({ ...run, dishwasherAt: 1.18 });
+      const full = fronts(parts).filter((f) => f.size[1] > 0.7);
+      expect(full.map((f) => f.size[0])).toEqual([0.598 - 0.003, 0.6 - 0.003]);
+      expect(the(full[0]).center[0]).toBeCloseTo(1.18 - 2.695 / 2);
+      expect(the(full[1]).center[0]).toBeCloseTo(1.78 - 2.695 / 2);
+      const south = fronts(parts).filter((f) => rect(f).x[1] < the(full[0]).center[0] - 0.29);
+      expect(south).toHaveLength(4);
+      for (const f of south) expect(f.size[0]).toBeCloseTo(0.881 / 2 - 0.003);
+      expect(parts.filter((p) => p.role === 'handle')).toHaveLength(4 + 2 + 2);
+      const clash = base({ ...run, dishwasherAt: 1.4 }).parts;
+      expect(fronts(clash).filter((f) => f.size[1] > 0.7)).toHaveLength(1);
+      expect(base({ width: 2.695, sinkUnit: 0.6 }).parts).toEqual(base({ width: 2.695 }).parts);
+    });
+
+    it('the open stretch is measured, and a leaf has no unit or plinth to measure', () => {
+      const piece = the(pieces.get('kitchen.base-cabinet'));
+      const run = base({ width: 2.78, open: 0.54 });
+      const open = the(
+        piece.dimensions(run.values, run.ctx).find((l) => l.name === 'Open stretch'),
+      );
+      expect(open.value).toBeCloseTo(0.54);
+      const closed = base({ width: 2.78 });
+      expect(piece.dimensions(closed.values, closed.ctx).map((l) => l.name)).toEqual([
+        'Run length',
+        'Depth',
+        'Worktop height',
+        'Unit width',
+        'Plinth',
+      ]);
+      const leaf = base({ width: 0.2, open: 0.2 });
+      expect(piece.dimensions(leaf.values, leaf.ctx).map((l) => l.name)).toEqual([
+        'Run length',
+        'Depth',
+        'Open stretch',
+      ]);
+      const legged = base({ width: 0.2, open: 0.2, leg: 'steel' });
+      expect(piece.dimensions(legged.values, legged.ctx).map((l) => l.name)).toEqual([
+        'Run length',
+        'Depth',
+        'Worktop height',
+        'Open stretch',
+      ]);
+      expect(base({ width: 0.2, sink: 'single', hob: 'induction' }).parts).toEqual(
+        base({ width: 0.2 }).parts,
+      );
     });
 
     it('the worktop is oak veneer stained to its colour, its grain along the run; a light one is lacquer', () => {
