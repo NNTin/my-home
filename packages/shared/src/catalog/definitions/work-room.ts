@@ -59,7 +59,8 @@ export const desk = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Desk',
-  description: 'Work desk with panel sides or an adjustable T-base and an optional privacy panel.',
+  description:
+    'Work desk with panel sides or an adjustable T-base, a drawer pedestal at either end and an optional privacy panel.',
   icon: '🖥️',
   category: 'Work room',
   placement: 'floor',
@@ -72,6 +73,11 @@ export const desk = defineType({
     base: choice('Base', { panels: 'Panel sides', 'sit-stand': 'Sit/stand T-base' }),
     baseColor: color('T-base colour', '#858889'),
     screenWidth: length('Privacy panel width', 0, 0, 1.8),
+    pedestal: choice('Drawer pedestal (seen from the front)', {
+      right: 'On the right',
+      left: 'On the left',
+      none: 'None',
+    }),
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',

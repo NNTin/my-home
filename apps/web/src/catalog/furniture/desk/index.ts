@@ -7,6 +7,46 @@ import { furnitureDimensions, sizeOf } from '../size';
 
 const TOP = 0.03;
 const PEDESTAL = 0.4;
+const LEG = { inset: 0.13, foot: 0.075 };
+const CONTAINER = { height: 0.6, depth: 0.5, drawers: 2, plinth: 0.04, gap: 0.02, room: 1.0 };
+
+const pedestalSide = (values: ParamValues) =>
+  values.pedestal === 'none' ? 0 : values.pedestal === 'left' ? -1 : 1;
+
+function container(values: ParamValues, side: number): Part[] {
+  const { width, depth, height } = sizeOf(values);
+  if (!side || width < CONTAINER.room) return [];
+  const color = shade(colorParam(values, 'baseColor'), 0.25);
+  const tall = Math.min(CONTAINER.height, height - TOP - 0.08);
+  const deep = Math.min(CONTAINER.depth, depth - 0.2);
+  const x = side * (width / 2 - LEG.inset - LEG.foot / 2 - CONTAINER.gap - PEDESTAL / 2);
+  const z = -depth / 2 + 0.02 + deep / 2;
+  const face = z + deep / 2;
+  const drawer = (tall - CONTAINER.plinth) / CONTAINER.drawers;
+  const parts: Part[] = [
+    box([x, tall / 2, z - BOARD / 2], [PEDESTAL, tall, deep - BOARD], color, 'body', LACQUER),
+  ];
+  for (let i = 0; i < CONTAINER.drawers; i++) {
+    const y = CONTAINER.plinth + drawer * (i + 0.5);
+    parts.push(
+      box(
+        [x, y, face - BOARD / 2],
+        [PEDESTAL - 0.004, drawer - 0.004, BOARD],
+        color,
+        'leaf',
+        LACQUER,
+      ),
+      box(
+        [x, y + drawer / 2 - 0.035, face + 0.001],
+        [PEDESTAL * 0.4, 0.03, 0.002],
+        shade(color, -0.6),
+        'handle',
+        LACQUER,
+      ),
+    );
+  }
+  return parts;
+}
 
 function sitStand(values: ParamValues, worktop: Part): Part[] {
   const { width, depth, height } = sizeOf(values);
@@ -15,14 +55,15 @@ function sitStand(values: ParamValues, worktop: Part): Part[] {
   const foot = 0.035;
   const parts: Part[] = [worktop];
   for (const side of [-1, 1]) {
-    const x = side * (width / 2 - 0.13);
+    const x = side * (width / 2 - LEG.inset);
     parts.push(
-      box([x, foot / 2, 0], [0.075, foot, depth - 0.08], color, 'body', METAL),
-      box([x, foot + 0.15, 0], [0.075, 0.3, 0.075], color, 'body', METAL),
+      box([x, foot / 2, 0], [LEG.foot, foot, depth - 0.08], color, 'body', METAL),
+      box([x, foot + 0.15, 0], [LEG.foot, 0.3, 0.075], color, 'body', METAL),
       box([x, (under + foot) / 2, 0], [0.06, under - foot, 0.06], color, 'body', METAL),
       box([x, under - 0.018, 0], [0.1, 0.036, depth - 0.17], color, 'body', METAL),
     );
   }
+  parts.push(...container(values, pedestalSide(values)));
   const screen = Math.min(numberParam(values, 'screenWidth'), width - 0.11);
   if (screen < 0.1) return parts;
   const x = width / 2 - 0.055 - screen / 2;
@@ -70,8 +111,9 @@ export default definePiece({
         material,
       ),
     ];
-    if (w - PEDESTAL >= 0.75) {
-      const x = w / 2 - 0.01 - BOARD - PEDESTAL / 2;
+    const side = pedestalSide(values);
+    if (side && w - PEDESTAL >= 0.75) {
+      const x = side * (w / 2 - 0.01 - BOARD - PEDESTAL / 2);
       const [bottom, face] = [0.08, d / 2 - 0.03];
       const drawer = (under - bottom) / 3;
       parts.push(

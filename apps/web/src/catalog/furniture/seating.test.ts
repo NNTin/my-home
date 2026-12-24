@@ -14,16 +14,24 @@ function draw(id: string, overrides: Record<string, unknown> = {}) {
   return { parts: pieces.get(id)!.parts(values, ctx), size };
 }
 
+function the<T>(part: T | undefined): T {
+  if (part === undefined) throw new Error('the part is missing');
+  return part;
+}
+
 const CASES: [string, Record<string, unknown>, number][] = [
   ['furniture.sofa', {}, 2],
   ['furniture.sofa', { width: 3.2 }, 2],
   ['furniture.sofa', { width: 1.2 }, 2],
   ['furniture.chair', {}, 1],
+  ['furniture.chair', { style: 'office', color: '#26272b' }, 2],
   ['furniture.table', {}, 1],
   ['furniture.table', { diameter: 1.6, color: '#6b4a2b' }, 2],
   ['furniture.desk', {}, 2],
   ['furniture.desk', { width: 0.8 }, 1],
   ['furniture.desk', { width: 2.2, depth: 0.9, color: '#6b4a2b' }, 2],
+  ['furniture.desk', { base: 'sit-stand', pedestal: 'left', width: 1.2, depth: 0.76 }, 2],
+  ['furniture.desk', { base: 'sit-stand', height: 0.62, depth: 0.5, width: 1 }, 2],
   ['furniture.bed', {}, 2],
   ['furniture.bed', { width: 2.2, length: 2.2 }, 2],
 ];
@@ -152,9 +160,88 @@ describe('seating and tables', () => {
     expect(wide[0]!.rotationY).toBe(Math.PI / 2);
   });
 
+  it('a desk’s pedestal stands at the end asked for, or nowhere', () => {
+    const leaves = (pedestal: string) =>
+      draw('furniture.desk', { pedestal }).parts.filter((p) => p.role === 'leaf');
+    expect(leaves('none')).toHaveLength(0);
+    expect(leaves('left')).toHaveLength(3);
+    expect(leaves('left').map((p) => p.center[0])).toEqual(
+      leaves('right').map((p) => -p.center[0]),
+    );
+    expect(the(leaves('right')[0]).center[0]).toBeGreaterThan(0);
+  });
+
+  it('a sit/stand desk’s pedestal is a container of two drawers on the floor, inside the leg and under the top', () => {
+    const desk = (overrides: Record<string, unknown>) =>
+      draw('furniture.desk', { base: 'sit-stand', width: 1.2, depth: 0.76, ...overrides });
+    const drawn = (overrides: Record<string, unknown>) => {
+      const { parts, size } = desk(overrides);
+      const fronts = parts.filter((p) => p.role === 'leaf');
+      const body = () => the(parts[parts.indexOf(the(fronts[0])) - 1]);
+      return { parts, size, fronts, body, grips: parts.filter((p) => p.role === 'handle') };
+    };
+    const left = drawn({ pedestal: 'left' });
+    expect(left.fronts).toHaveLength(2);
+    expect(left.grips).toHaveLength(2);
+    const { min, max } = boundsOf([left.body(), ...left.fronts]);
+    expect(min[1]).toBeCloseTo(0);
+    expect(max[1]).toBeCloseTo(0.6);
+    expect(max[0] - min[0]).toBeCloseTo(0.4);
+    const foot = boundsOf([the(left.parts[1])]);
+    expect(foot.max[0]).toBeLessThan(0);
+    expect(min[0] - foot.max[0]).toBeCloseTo(0.02);
+    expect(max[2]).toBeLessThan(left.size.depth / 2 - 0.15);
+    for (const grip of left.grips) expect(grip.center[2]).toBeGreaterThan(max[2]);
+    const right = drawn({ pedestal: 'right' });
+    expect(right.body().center[0]).toBeCloseTo(-left.body().center[0]);
+    expect(drawn({ pedestal: 'none' }).fronts).toHaveLength(0);
+    expect(drawn({ pedestal: 'left', width: 0.9 }).fronts).toHaveLength(0);
+    const low = drawn({ pedestal: 'left', height: 0.62 });
+    expect(boundsOf([low.body()]).max[1]).toBeCloseTo(0.62 - 0.03 - 0.08);
+    const shallow = drawn({ pedestal: 'left', depth: 0.5 });
+    const box = boundsOf([shallow.body(), ...shallow.fronts]);
+    expect(box.max[2] - box.min[2]).toBeCloseTo(0.3);
+    expect(box.min[2]).toBeCloseTo(-0.25 + 0.02);
+  });
+
+  it('a swivel office chair stands on five castors, its cushion at the seat height, its round back at its height', () => {
+    const { parts, size } = draw('furniture.chair', { style: 'office', color: '#26272b' });
+    const castors = parts.filter((p) => p.role === 'detail');
+    expect(castors).toHaveLength(5);
+    for (const castor of castors) expect(boundsOf([castor]).min[1]).toBeCloseTo(0);
+    const spokes = parts.filter((p) => p.shape === 'box' && p.size[1] === 0.025);
+    expect(spokes).toHaveLength(5);
+    spokes.forEach((spoke, i) => {
+      const castor = the(castors[i]);
+      const reach = Math.hypot(castor.center[0], castor.center[2]);
+      expect(spoke.center[0]).toBeCloseTo(castor.center[0] / 2);
+      expect(spoke.center[2]).toBeCloseTo(castor.center[2] / 2);
+      expect(spoke.size[2]).toBeCloseTo(reach);
+      expect(Math.sin(spoke.rotationY)).toBeCloseTo(castor.center[0] / reach);
+      expect(Math.cos(spoke.rotationY)).toBeCloseTo(castor.center[2] / reach);
+    });
+    const cushion = the(parts.find((p) => p.shape === 'roundedBox'));
+    expect(cushion.center[1] + cushion.size[1] / 2).toBeCloseTo(0.46);
+    expect(cushion.color).toBe('#26272b');
+    const column = the(
+      parts.find((p) => p.shape === 'cylinder' && p.role === 'body' && !p.rotationX),
+    );
+    expect(column.center[1] + column.size[1] / 2).toBeCloseTo(
+      cushion.center[1] - cushion.size[1] / 2,
+    );
+    const back = the(parts.find((p) => p.shape === 'cylinder' && p.rotationX !== undefined));
+    expect(back.center[1] + back.size[0] / 2).toBeCloseTo(size.height);
+    expect(back.center[2] - back.size[1] / 2).toBeCloseTo(-size.depth / 2);
+    expect(back.center[2]).toBeLessThan(cushion.center[2]);
+    expect(draw('furniture.chair', { style: 'dining' }).parts).toEqual(
+      draw('furniture.chair').parts,
+    );
+  });
+
   it('raises the sit/stand worktop and its privacy panel together', () => {
-    const low = draw('furniture.desk', { base: 'sit-stand', height: 0.62, screenWidth: 0.52 });
-    const high = draw('furniture.desk', { base: 'sit-stand', height: 1.2, screenWidth: 0.52 });
+    const sitStand = { base: 'sit-stand', pedestal: 'none', screenWidth: 0.52 };
+    const low = draw('furniture.desk', { ...sitStand, height: 0.62 });
+    const high = draw('furniture.desk', { ...sitStand, height: 1.2 });
     expect(boundsOf(low.parts).min[1]).toBeCloseTo(0);
     expect(boundsOf(high.parts).min[1]).toBeCloseTo(0);
     expect(boundsOf(high.parts).max[1] - boundsOf(low.parts).max[1]).toBeCloseTo(1.2 - 0.62);

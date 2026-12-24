@@ -240,6 +240,21 @@
       }
     },
     {
+      "id": "souterrain-chair-9",
+      "typeId": "furniture.chair",
+      "name": "Work room · office chair",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.8,
+        "z": -8.3
+      },
+      "rotationY": 3.141592653589793,
+      "params": {
+        "color": "#26272b",
+        "style": "office"
+      }
+    },
+    {
       "id": "souterrain-coffee-table-pair-1",
       "typeId": "furniture.coffee-table-pair",
       "name": "Living room · coffee tables",
@@ -287,10 +302,29 @@
       "levelId": "souterrain",
       "position": {
         "x": 3.04,
-        "z": -8.555
+        "z": -7.79
       },
       "rotationY": 1.5707963267948966,
       "params": {}
+    },
+    {
+      "id": "souterrain-cube-tower-doors-2",
+      "typeId": "furniture.cube-tower-doors",
+      "name": "Work room · glass cube unit on the towers",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.04,
+        "z": -8.15
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 1.47,
+      "params": {
+        "doorRows": 0,
+        "drawerRows": 0,
+        "glassRows": 1,
+        "height": 0.42,
+        "rows": 1
+      }
     },
     {
       "id": "souterrain-cube-tower-open-1",
@@ -299,7 +333,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 3.04,
-        "z": -9.785
+        "z": -8.56
       },
       "rotationY": 1.5707963267948966,
       "params": {}
@@ -310,7 +344,7 @@
       "name": "Work room · sit/stand desk",
       "levelId": "souterrain",
       "position": {
-        "x": 5.735,
+        "x": 5.73,
         "z": -9.01
       },
       "rotationY": 0,
@@ -320,8 +354,9 @@
         "color": "#f0e2c6",
         "depth": 0.76,
         "height": 0.76,
+        "pedestal": "left",
         "screenWidth": 0.52,
-        "width": 1.15
+        "width": 1.2
       }
     },
     {
@@ -389,6 +424,22 @@
         "layout": "glazed-left",
         "lightColor": "#fff0cc",
         "width": 0.62
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-4",
+      "typeId": "furniture.display-cabinet",
+      "name": "Work room · tall cabinet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.045,
+        "z": -9.545
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.4,
+        "height": 2,
+        "width": 1.2
       }
     },
     {
