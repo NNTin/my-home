@@ -64,7 +64,10 @@ describe('furniture merged per material', () => {
     const shown = meshes(renderer).filter(drawn);
     expect(shown.map(triangles).sort((a, b) => a - b)).toEqual([12, 36]);
     expect(meshes(renderer)).toHaveLength(5);
-    const covers = meshes(renderer).map((m) => [drawn(m), triangles(m), m.userData.cover]);
+    const covers = meshes(renderer).map((m) => {
+      const { cover } = m.userData as { cover?: boolean };
+      return [drawn(m), triangles(m), cover] as const;
+    });
     expect(covers).toContainEqual([true, 36, false]);
     expect(covers.filter(([shown, , cover]) => !shown && cover === true)).toHaveLength(3);
     expect(covers).toContainEqual([true, 12, undefined]);
