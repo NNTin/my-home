@@ -1,4 +1,12 @@
-import { HomeModel, HomeSeed, planRoomAt, seedIssues } from '@my-home/shared';
+import {
+  catalog,
+  effectiveParams,
+  furnitureSize,
+  HomeModel,
+  HomeSeed,
+  planRoomAt,
+  seedIssues,
+} from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
@@ -235,6 +243,11 @@ describe('lowered ceilings', () => {
     expect(Math.min(...showerBox.outline.map((p) => p[1]))).toBeLessThan(
       shower.position.z - depth / 2,
     );
+    const type = catalog.get(shower.typeId);
+    if (type === undefined) throw new Error('the catalogue has no shower');
+    const glassTop = furnitureSize(effectiveParams(type, shower.params).values).height;
+    expect(showerBox.bottom - glassTop + 2.6).toBeGreaterThan(0.02);
+    expect(showerBox.bottom - glassTop + 2.6).toBeLessThan(0.06);
   });
 
   it('show with the level above, so the cutaway still looks into the rooms', () => {

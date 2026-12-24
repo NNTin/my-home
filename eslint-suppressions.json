@@ -785,7 +785,7 @@
   },
   "apps/web/src/catalog/bath/bath.test.ts": {
     "escapes/no-non-null": {
-      "count": 41
+      "count": 32
     }
   },
   "apps/web/src/catalog/dimensions.test.ts": {

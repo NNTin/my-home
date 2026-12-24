@@ -298,7 +298,7 @@ describe('catalog', () => {
       'appliance.washing-machine': ['color', 'width', 'height', 'depth'],
       'appliance.satellite-dish': ['color', 'diameter'],
       'bath.corner-tub': ['apronColor', 'width', 'depth', 'height', 'corner'],
-      'bath.shower': ['width', 'depth', 'height', 'corner'],
+      'bath.shower': ['width', 'depth', 'height', 'corner', 'step', 'entry', 'stepColor'],
       'bath.toilet': ['depth'],
       'bath.vanity': ['color', 'width', 'depth', 'height', 'drawers'],
       'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height', 'ends'],

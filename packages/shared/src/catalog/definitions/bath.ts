@@ -33,7 +33,7 @@ export const shower = defineType({
   family: 'bath',
   name: 'Walk-in shower',
   description:
-    'A level shower in a corner: glass in front and on one side, a rail with a head and a hand shower at the back wall.',
+    'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail with a head and a hand shower at the back wall.',
   icon: '🚿',
   category: 'Bath room',
   placement: 'floor',
@@ -41,8 +41,14 @@ export const shower = defineType({
   params: {
     width: length('Width', 0.9, 0.7, 1.8),
     depth: length('Depth', 0.9, 0.7, 1.8),
-    height: length('Glass height', 2.0, 1.8, 2.2),
+    height: length('Top of the glass above the floor', 2.0, 1.8, 2.2),
     corner,
+    step: length('Step height', 0, 0, 0.3),
+    entry: choice('Entry', {
+      side: 'A door in the side',
+      corner: 'Two doors that meet at the free corner',
+    }),
+    stepColor: color('Step tile colour', '#c2b7a8'),
     glassColor: color('Glass colour', '#dfeaf0', 'design'),
     metalColor: color('Fittings colour', '#c3c7cb', 'design'),
   },
@@ -50,8 +56,8 @@ export const shower = defineType({
   footprint: 'rectangle',
   allowance: {
     sides: 0.037,
-    above: 0.3,
-    why: 'The door handle; the riser rail and the head are on the wall, above a low screen.',
+    front: 0.037,
+    why: 'The door handles: on the side, and on the front door of a corner entry.',
   },
 });
 

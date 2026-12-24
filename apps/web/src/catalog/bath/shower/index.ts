@@ -1,21 +1,56 @@
 import { GLASS, LACQUER } from '../../cabinet';
-import { box, colorParam, cylinder, rod, slab } from '../../parts';
+import { box, colorParam, cylinder, dimension, numberParam, rod, slab } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
-import { furnitureDimensions, sizeOf } from '../../furniture/size';
+import { sizeOf } from '../../furniture/size';
 import { wallSide } from '../sanitary';
 
 const PROFILE = 0.03;
 const PANE = 0.008;
-const RAIL = { bottom: 1.0, top: 2.1, off: 0.05 };
+const RAIL = { bottom: 1.0, under: 0.05, off: 0.05 };
+const HANDLE = { height: 1.05, off: 0.045, fromEdge: 0.08 };
+const BORDER = 0.08;
+const TRIM = 0.012;
+const DOOR = 0.5;
+const BRACE = { reach: 0.3, gauge: 0.014, under: 0.02 };
+
+interface Run {
+  length: number;
+  at: (along: number, out: number) => [number, number];
+  size: (along: number, across: number, height: number) => Part['size'];
+  overlap: number;
+}
+
+function layout(values: Parameters<typeof sizeOf>[0]) {
+  const { width: w, depth: d, height: h } = sizeOf(values);
+  const open = -wallSide(values);
+  const step = numberParam(values, 'step');
+  const border = step > 0 ? BORDER : 0;
+  const gx = open * (w / 2 - border - PROFILE / 2);
+  const gz = d / 2 - border - PROFILE / 2;
+  const front: Run = {
+    length: w - border,
+    at: (along, out) => [open * (along - w / 2), gz + out],
+    size: (along, across, height) => [along, height, across],
+    overlap: PANE / 2,
+  };
+  const side: Run = {
+    length: d - border,
+    at: (along, out) => [gx + open * out, along - d / 2],
+    size: (along, across, height) => [across, height, along],
+    overlap: -PANE / 2,
+  };
+  return { w, d, h, open, step, border, front, side };
+}
 
 export default definePiece({
   id: 'bath.shower',
   parts: (values) => {
-    const { width: w, depth: d, height: h } = sizeOf(values);
-    const open = -wallSide(values);
+    const { w, d, h, open, step, front, side } = layout(values);
     const metal = colorParam(values, 'metalColor');
     const glass = colorParam(values, 'glassColor');
+    const tile = colorParam(values, 'stepColor');
+    const corner = String(values.entry) === 'corner';
     const pane: Part['material'] = {
       ...GLASS,
       transparent: true,
@@ -25,35 +60,133 @@ export default definePiece({
     };
     const chrome = (center: Part['center'], size: Part['size']) =>
       box(center, size, metal, 'frame', LACQUER);
-    const gx = open * (w / 2 - PROFILE / 2);
-    const gz = d / 2 - PROFILE / 2;
+    const tall = h - step;
+    const middle = step + tall / 2;
     const wall = -d / 2 + RAIL.off;
+    const rail = { bottom: step + RAIL.bottom, top: h - RAIL.under };
+
+    const post = (run: Run, along: number) => {
+      const [x, z] = run.at(along, 0);
+      return chrome([x, middle, z], [PROFILE, tall, PROFILE]);
+    };
+    const sheet = (run: Run, from: number, to: number) => {
+      const [x, z] = run.at((from + to) / 2, 0);
+      return box([x, middle, z], run.size(to - from, PANE, tall), glass, 'glass', pane);
+    };
+    const handle = (run: Run, along: number) => {
+      const y = step + HANDLE.height;
+      const [x, z] = run.at(along, HANDLE.off);
+      const [sx, sz] = run.at(along, HANDLE.off / 2 + 0.0005);
+      return [
+        chrome([x, y, z], [0.014, 0.26, 0.014]),
+        ...[-0.1, 0.1].map((dy) => chrome([sx, y + dy, sz], run.size(0.014, 0.038, 0.014))),
+      ];
+    };
+    const brace = (run: Run, hinge: number) => {
+      const reach = Math.min(BRACE.reach, hinge - PROFILE);
+      const [x1, z1] = run.at(reach, 0);
+      const [x2, z2] = run.at(BRACE.gauge, -reach + BRACE.gauge);
+      return {
+        ...chrome(
+          [(x1 + x2) / 2, h - BRACE.under, (z1 + z2) / 2],
+          [Math.hypot(x2 - x1, z2 - z1), BRACE.gauge, BRACE.gauge],
+        ),
+        rotationY: Math.atan2(z1 - z2, x2 - x1),
+      };
+    };
+    const half = PROFILE / 2;
+    const hingeOf = (run: Run) => run.length - half - Math.min(DOOR, 0.6 * run.length);
+
+    const trim = Math.min(TRIM, step / 2);
+    const raised: Part[] =
+      step > 0
+        ? [
+            box([0, (step - trim) / 2, 0], [w, step - trim, d], tile, 'body', LACQUER),
+            box(
+              [(-open * trim) / 2, step - trim / 2, -trim / 2],
+              [w - trim, trim, d - trim],
+              tile,
+              'body',
+              LACQUER,
+            ),
+            box([0, step - trim / 2, d / 2 - trim / 2], [w, trim, trim], metal, 'detail', LACQUER),
+            box(
+              [open * (w / 2 - trim / 2), step - trim / 2, -trim / 2],
+              [trim, trim, d - trim],
+              metal,
+              'detail',
+              LACQUER,
+            ),
+          ]
+        : [];
+
+    const frame: Part[] = corner
+      ? [
+          post(front, half),
+          post(front, hingeOf(front)),
+          post(side, hingeOf(side)),
+          post(side, half),
+          ...[front, side].flatMap((run) => [
+            ...handle(run, run.length - half - HANDLE.fromEdge),
+            brace(run, hingeOf(run)),
+          ]),
+        ]
+      : [
+          post(front, half),
+          post(front, front.length - half),
+          post(side, half),
+          ...handle(side, side.length / 2),
+        ];
+    const panes: Part[] = corner
+      ? [front, side].flatMap((run) => [
+          sheet(run, PROFILE, hingeOf(run) - half),
+          sheet(run, hingeOf(run) + half, run.length - half + run.overlap),
+        ])
+      : [
+          sheet(front, PROFILE, front.length - PROFILE),
+          sheet(side, PROFILE, side.length - PROFILE),
+        ];
+
     return [
-      chrome([0, 0.003, -d / 2 + 0.07], [w * 0.7, 0.006, 0.07]),
+      chrome([0, step + 0.003, -d / 2 + 0.07], [w * 0.7, 0.006, 0.07]),
       {
         ...cylinder(
-          [0, (RAIL.bottom + RAIL.top) / 2, wall],
+          [0, (rail.bottom + rail.top) / 2, wall],
           0.022,
-          RAIL.top - RAIL.bottom,
+          rail.top - rail.bottom,
           metal,
           'detail',
         ),
         material: LACQUER,
       },
-      rod([0, RAIL.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER),
-      rod([0, RAIL.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
-      slab([0, RAIL.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', LACQUER),
-      ...[RAIL.bottom + 0.03, RAIL.top - 0.08].map((y) =>
+      rod([0, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER),
+      rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
+      slab([0, rail.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', LACQUER),
+      ...[rail.bottom + 0.03, rail.top - 0.08].map((y) =>
         rod([0, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
       ),
-      chrome([-gx, h / 2, gz], [PROFILE, h, PROFILE]),
-      chrome([gx, h / 2, gz], [PROFILE, h, PROFILE]),
-      chrome([gx, h / 2, -gz], [PROFILE, h, PROFILE]),
-      chrome([gx + open * 0.045, 1.05, 0], [0.014, 0.26, 0.014]),
-      ...[-0.1, 0.1].map((y) => chrome([gx + open * 0.023, 1.05 + y, 0], [0.038, 0.014, 0.014])),
-      box([0, h / 2, gz], [w - 2 * PROFILE, h, PANE], glass, 'glass', pane),
-      box([gx, h / 2, 0], [PANE, h, d - 2 * PROFILE], glass, 'glass', pane),
+      ...raised,
+      ...frame,
+      ...panes,
     ];
   },
-  dimensions: furnitureDimensions,
+  dimensions: (values) => {
+    const { w, d, h, open, step, border } = layout(values);
+    const glass = open * (w / 2 - border);
+    return [
+      dimension([-w / 2, 0, d / 2], [w / 2, 0, d / 2], w, 'Width'),
+      dimension([w / 2, 0, d / 2], [w / 2, 0, -d / 2], d, 'Depth'),
+      dimension([glass, 0, -d / 2], [glass, h, -d / 2], h, 'Top of the glass'),
+      ...(step > 0
+        ? [
+            dimension(
+              [open * (w / 2), 0, d / 2],
+              [open * (w / 2), step, d / 2],
+              step,
+              'Step height',
+            ),
+          ]
+        : []),
+    ];
+  },
 });
