@@ -31,12 +31,24 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.corner-tub', {}, 2],
   ['bath.corner-tub', { width: 1.2, depth: 1.7, height: 0.45, corner: 'right' }, 2],
   ['bath.corner-tub', { width: 1.7, depth: 1.2, height: 0.7 }, 2],
+  ['bath.corner-tub', { mixer: 'back', height: 0.62 }, 2],
+  ['bath.corner-tub', { mixer: 'side', corner: 'right', mixerFrom: 0.3, depth: 1.2 }, 2],
   ['bath.shower', {}, 2],
   ['bath.shower', { width: 0.7, depth: 1.8, height: 1.8, corner: 'right' }, 2],
   ['bath.shower', { width: 1.8, depth: 0.7, height: 2.2 }, 2],
   ['bath.shower', { step: 0.18, entry: 'corner', width: 0.98, depth: 1.25 }, 2],
   ['bath.shower', { step: 0.3, entry: 'corner', width: 0.7, depth: 0.7, height: 1.8 }, 2],
   ['bath.shower', { step: 0.004, corner: 'right' }, 2],
+  [
+    'bath.shower',
+    { step: 0.18, entry: 'corner', drain: 'side', mixer: 'side', mixerHeight: 1.25 },
+    2,
+  ],
+  [
+    'bath.shower',
+    { drain: 'side', mixer: 'side', corner: 'right', mixerHeight: 1.5, height: 1.8 },
+    2,
+  ],
   ['bath.toilet', {}, 2],
   ['bath.toilet', { depth: 0.48 }, 2],
   ['bath.toilet', { depth: 0.6 }, 2],
@@ -202,6 +214,110 @@ describe('the bath room pieces', () => {
         expect(Math.min(...rim.map(([a, b]) => Math.hypot(a - x, b - z)))).toBeLessThan(0.02);
     },
   );
+
+  it('the tub’s mixer hangs on the wall it is told to, over the rim, its hand shower on it and the holder towards the corner', () => {
+    expect(draw('bath.corner-tub').parts).toHaveLength(4);
+    for (const corner of ['left', 'right'] as const)
+      for (const on of ['back', 'side'] as const) {
+        const { parts, size } = draw('bath.corner-tub', { corner, mixer: on, mixerFrom: 0.9 });
+        const wall = corner === 'left' ? -1 : 1;
+        const fittings = each(parts.slice(4));
+        expect(fittings).toHaveLength(6);
+        const [neck, body, spout] = [the(fittings[0]), the(fittings[1]), the(fittings[2])];
+        const [hand, head, holder] = [the(fittings[3]), the(fittings[4]), the(fittings[5])];
+        const fromCorner = (b: ReturnType<typeof boundsOf>): [number, number] =>
+          on === 'back'
+            ? wall > 0
+              ? [size.width / 2 - b.max[0], size.width / 2 - b.min[0]]
+              : [b.min[0] + size.width / 2, b.max[0] + size.width / 2]
+            : [b.min[2] + size.depth / 2, b.max[2] + size.depth / 2];
+        const fromWall = (b: ReturnType<typeof boundsOf>): [number, number] =>
+          on === 'back'
+            ? [b.min[2] + size.depth / 2, b.max[2] + size.depth / 2]
+            : wall > 0
+              ? [size.width / 2 - b.max[0], size.width / 2 - b.min[0]]
+              : [b.min[0] + size.width / 2, b.max[0] + size.width / 2];
+        expect(fromWall(neck)[0]).toBeCloseTo(0);
+        expect(fromWall(holder)[0]).toBeCloseTo(0);
+        expect((fromCorner(body)[0] + fromCorner(body)[1]) / 2).toBeCloseTo(0.9);
+        expect((body.min[1] + body.max[1]) / 2).toBeCloseTo(size.height + 0.17);
+        expect(fromWall(body)[0]).toBeLessThan(fromWall(neck)[1]);
+        expect(fromWall(spout)[0]).toBeCloseTo(fromWall(body)[1]);
+        expect(hand.min[1]).toBeCloseTo(body.max[1]);
+        expect(fromCorner(head)[1]).toBeGreaterThan(fromCorner(hand)[0]);
+        expect((fromCorner(holder)[0] + fromCorner(holder)[1]) / 2).toBeCloseTo(0.4);
+        const all = boundsOf(parts);
+        expect(all.max[1]).toBeLessThanOrEqual(size.height + 0.22);
+        expect(all.max[1]).toBeGreaterThan(size.height + 0.2);
+      }
+    const near = draw('bath.corner-tub', { mixer: 'back', mixerFrom: 0.3 });
+    expect(near.parts).toHaveLength(9);
+    const far = draw('bath.corner-tub', { mixer: 'back', mixerFrom: 1.5, width: 1.2 });
+    const body = boundsOf([the(far.parts[5])]);
+    expect(body.min[0]).toBeGreaterThanOrEqual(-far.size.width / 2);
+    expect(body.max[0]).toBeLessThanOrEqual(far.size.width / 2);
+  });
+
+  it('the shower’s drain is a channel along the back wall, or along the side wall from the back to the glass', () => {
+    for (const corner of ['left', 'right'] as const)
+      for (const step of [0, 0.18]) {
+        const open = corner === 'left' ? 1 : -1;
+        const back = draw('bath.shower', { corner, step });
+        const along = boundsOf([the(back.parts[0])]);
+        expect(along.max[0] - along.min[0]).toBeCloseTo(back.size.width * 0.7);
+        expect(along.min[2]).toBeCloseTo(-back.size.depth / 2 + 0.035);
+        const { parts, size } = draw('bath.shower', { corner, step, drain: 'side', depth: 1.27 });
+        const channel = boundsOf([the(parts[0])]);
+        expect(channel.min[1]).toBeCloseTo(step);
+        expect(channel.max[0] - channel.min[0]).toBeCloseTo(0.07);
+        expect(
+          open > 0 ? channel.min[0] + size.width / 2 : size.width / 2 - channel.max[0],
+        ).toBeCloseTo(0.035);
+        expect(channel.min[2]).toBeCloseTo(-size.depth / 2 + 0.02);
+        const glass = boundsOf(parts.filter((p) => p.role === 'glass'));
+        expect(channel.max[2]).toBeLessThan(glass.max[2] - 0.1);
+        expect(channel.max[2] - channel.min[2]).toBeGreaterThan(
+          0.8 * (glass.max[2] + size.depth / 2),
+        );
+      }
+  });
+
+  it('the shower’s thermostat hangs on the side wall with the hand shower and its hose, and the rail loses its hand shower', () => {
+    for (const corner of ['left', 'right'] as const)
+      for (const [step, mixerHeight, height] of [
+        [0.18, 1.25, 2],
+        [0, 1.1, 2],
+        [0.3, 1.5, 1.8],
+      ] as const) {
+        const overrides = { corner, step, height };
+        const plain = draw('bath.shower', overrides);
+        const { parts, size } = draw('bath.shower', { ...overrides, mixer: 'side', mixerHeight });
+        expect(parts).toHaveLength(plain.parts.length + 3);
+        const open = corner === 'left' ? 1 : -1;
+        const fromWall = (b: ReturnType<typeof boundsOf>) =>
+          open > 0 ? b.min[0] + size.width / 2 : size.width / 2 - b.max[0];
+        const hung = each(parts.slice(6, 10));
+        const [plate, valve] = [the(hung[0]), the(hung[1])];
+        const [hand, hose] = [the(hung[2]), the(hung[3])];
+        expect(fromWall(plate)).toBeCloseTo(0);
+        expect((plate.min[1] + plate.max[1]) / 2).toBeCloseTo(
+          Math.min(step + mixerHeight, height - 0.1),
+        );
+        expect((plate.min[2] + plate.max[2]) / 2).toBeCloseTo(0);
+        expect(valve.max[1]).toBeCloseTo(plate.min[1]);
+        for (const under of [hand, hose]) {
+          expect(under.max[1]).toBeCloseTo(valve.min[1]);
+          expect(under.min[1]).toBeGreaterThan(step);
+          expect(under.min[2]).toBeGreaterThanOrEqual(plate.min[2]);
+          expect(under.max[2]).toBeLessThanOrEqual(plate.max[2]);
+        }
+        expect(boundsOf(parts).max[1]).toBeCloseTo(size.height);
+        const onRail = (list: typeof parts) =>
+          list.filter((p) => p.size[0] === 0.045 && p.size[1] === 0.28);
+        expect(onRail(plain.parts)).toHaveLength(1);
+        expect(onRail(parts)).toEqual([]);
+      }
+  });
 
   it('the shower’s glass is on the front and on the side away from the wall, between profiles', () => {
     for (const corner of ['left', 'right'] as const) {

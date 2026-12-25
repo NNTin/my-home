@@ -1,4 +1,10 @@
-import { isPlacedKind, mountingOf, type CatalogType } from '@my-home/shared';
+import {
+  cornerSide,
+  isPlacedKind,
+  mountingOf,
+  type CatalogType,
+  type ParamValues,
+} from '@my-home/shared';
 import type { Part, PieceContext } from '../../catalog/types';
 import type { Vec3 } from '../../geom/types';
 import { AXES, boundsOf, reach, type Bounds, type Span } from './extent';
@@ -46,13 +52,26 @@ export function touching(p: Measured, q: Measured, within: number): boolean {
   return gap <= within && alongOwnAxes(p, q, gap) <= within;
 }
 
-export function gapToMount(type: CatalogType, ctx: PieceContext, { bounds }: Measured): number {
+export function gapToMount(
+  type: CatalogType,
+  ctx: PieceContext,
+  { bounds }: Measured,
+  values: ParamValues = {},
+): number {
   const [x, y, z] = bounds;
   const plane = ([low, high]: Span, at: number) => Math.max(low - at, at - high);
   if (isPlacedKind(type)) {
     switch (mountingOf(type)) {
-      case 'floor':
-        return type.snapping?.wall === 'back' ? Math.min(y[0], z[0] + ctx.wallDepth / 2) : y[0];
+      case 'floor': {
+        if (type.snapping?.wall !== 'back') return y[0];
+        const sideWall =
+          'corner' in type.params
+            ? cornerSide(values) > 0
+              ? ctx.width / 2 - x[1]
+              : x[0] + ctx.width / 2
+            : Infinity;
+        return Math.min(y[0], z[0] + ctx.wallDepth / 2, sideWall);
+      }
       case 'ceiling':
         return plane(y, 0);
       case 'wall':

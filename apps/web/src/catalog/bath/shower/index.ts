@@ -13,6 +13,9 @@ const BORDER = 0.08;
 const TRIM = 0.012;
 const DOOR = 0.5;
 const BRACE = { reach: 0.3, gauge: 0.014, under: 0.02 };
+const DRAIN = { gauge: 0.07, off: 0.07, share: 0.7, fromBack: 0.02, fromGlass: 0.13 };
+const MIXER = { out: 0.14, plate: 0.03, length: 0.32, valve: 0.045, under: 0.1 };
+const HAND = { gauge: 0.03, length: 0.2, at: 0.09, hose: 0.012, drop: 0.5, hoseAt: -0.13 };
 
 interface Run {
   length: number;
@@ -46,7 +49,7 @@ function layout(values: Parameters<typeof sizeOf>[0]) {
 export default definePiece({
   id: 'bath.shower',
   parts: (values) => {
-    const { w, d, h, open, step, front, side } = layout(values);
+    const { w, d, h, open, step, border, front, side } = layout(values);
     const metal = colorParam(values, 'metalColor');
     const glass = colorParam(values, 'glassColor');
     const tile = colorParam(values, 'stepColor');
@@ -94,6 +97,51 @@ export default definePiece({
         rotationY: Math.atan2(z1 - z2, x2 - x1),
       };
     };
+    const sideWall = -open * (w / 2);
+    const channel = d - border - DRAIN.fromBack - DRAIN.fromGlass;
+    const drain =
+      String(values.drain) === 'side'
+        ? chrome(
+            [sideWall + open * DRAIN.off, step + 0.003, -d / 2 + DRAIN.fromBack + channel / 2],
+            [DRAIN.gauge, 0.006, channel],
+          )
+        : chrome([0, step + 0.003, -d / 2 + DRAIN.off], [w * DRAIN.share, 0.006, DRAIN.gauge]);
+    const onSide = String(values.mixer) === 'side';
+    const mixerAt = Math.min(step + numberParam(values, 'mixerHeight'), h - MIXER.under);
+    const valve = mixerAt - MIXER.plate / 2 - MIXER.valve / 2;
+    const hung = valve - MIXER.valve / 2;
+    const out = sideWall + open * (MIXER.out - MIXER.valve / 2 - 0.02);
+    const fitting = (part: Part): Part => ({ ...part, material: LACQUER });
+    const mixer: Part[] = onSide
+      ? [
+          box(
+            [sideWall + (open * MIXER.out) / 2, mixerAt, 0],
+            [MIXER.out, MIXER.plate, MIXER.length],
+            metal,
+            'detail',
+            LACQUER,
+          ),
+          rod([out, valve, 0], MIXER.valve, MIXER.length - 0.02, metal, 'detail', 'z', LACQUER),
+          fitting(
+            cylinder(
+              [out, hung - HAND.length / 2, HAND.at],
+              HAND.gauge,
+              HAND.length,
+              metal,
+              'detail',
+            ),
+          ),
+          fitting(
+            cylinder(
+              [out, hung - HAND.drop / 2, HAND.hoseAt],
+              HAND.hose,
+              HAND.drop,
+              metal,
+              'detail',
+            ),
+          ),
+        ]
+      : [];
     const half = PROFILE / 2;
     const hingeOf = (run: Run) => run.length - half - Math.min(DOOR, 0.6 * run.length);
 
@@ -148,7 +196,7 @@ export default definePiece({
         ];
 
     return [
-      chrome([0, step + 0.003, -d / 2 + 0.07], [w * 0.7, 0.006, 0.07]),
+      drain,
       {
         ...cylinder(
           [0, (rail.bottom + rail.top) / 2, wall],
@@ -159,12 +207,15 @@ export default definePiece({
         ),
         material: LACQUER,
       },
-      rod([0, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER),
+      ...(onSide
+        ? []
+        : [rod([0, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER)]),
       rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
       slab([0, rail.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', LACQUER),
       ...[rail.bottom + 0.03, rail.top - 0.08].map((y) =>
         rod([0, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
       ),
+      ...mixer,
       ...raised,
       ...frame,
       ...panes,

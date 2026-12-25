@@ -9,7 +9,7 @@ export const cornerTub = defineType({
   family: 'bath',
   name: 'Corner bathtub',
   description:
-    'A bathtub for a corner, its back and one side at the walls, with a rounded apron in front.',
+    'A bathtub for a corner, its back and one side at the walls, with a rounded apron in front. A mixer with a hand shower and its holder may hang on one of the two walls, over the rim.',
   icon: '🛁',
   category: 'Bath room',
   placement: 'floor',
@@ -20,11 +20,20 @@ export const cornerTub = defineType({
     depth: length('Depth', 1.4, 1.2, 1.7),
     height: length('Rim height', 0.58, 0.45, 0.7),
     corner,
+    mixer: choice('Mixer with a hand shower', {
+      none: 'None',
+      back: 'On the back wall',
+      side: 'On the side wall',
+    }),
+    mixerFrom: length('Mixer from the corner', 0.7, 0.3, 1.5),
     rim: fixedLength('Rim width', 0.07),
     bowl: fixedLength('Bowl depth', 0.42),
+    mixerAbove: fixedLength('Mixer above the rim', 0.17),
+    metalColor: color('Fittings colour', '#c3c7cb', 'design'),
   },
   snapping: { wall: 'back' },
   footprint: 'corner',
+  allowance: { above: 0.22, why: 'The mixer and its hand shower hang on the wall over the rim.' },
 });
 
 export const shower = defineType({
@@ -33,7 +42,7 @@ export const shower = defineType({
   family: 'bath',
   name: 'Walk-in shower',
   description:
-    'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail with a head and a hand shower at the back wall.',
+    'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail with a head and a hand shower at the back wall. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
   icon: '🚿',
   category: 'Bath room',
   placement: 'floor',
@@ -49,6 +58,15 @@ export const shower = defineType({
       corner: 'Two doors that meet at the free corner',
     }),
     stepColor: color('Step tile colour', '#c2b7a8'),
+    drain: choice('Drain', {
+      back: 'A channel along the back wall',
+      side: 'A channel along the side wall',
+    }),
+    mixer: choice('Mixer', {
+      none: 'None',
+      side: 'A thermostat on the side wall, with the hand shower',
+    }),
+    mixerHeight: length('Mixer above the shower floor', 1.1, 0.8, 1.5),
     glassColor: color('Glass colour', '#dfeaf0', 'design'),
     metalColor: color('Fittings colour', '#c3c7cb', 'design'),
   },

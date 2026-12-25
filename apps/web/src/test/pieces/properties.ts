@@ -208,11 +208,16 @@ function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Findin
 const overlap = ([aLow, aHigh]: Span, [bLow, bHigh]: Span) =>
   Math.min(aHigh, bHigh) - Math.max(aLow, bLow);
 
-function contact(type: CatalogType, { ctx }: PieceCase, parts: Part[], findings: Finding[]) {
+function contact(
+  type: CatalogType,
+  { ctx, values }: PieceCase,
+  parts: Part[],
+  findings: Finding[],
+) {
   const all = measured(parts);
   const count = all.length;
   const name = (i: number) => `part ${i} (${parts[i]!.role}, ${parts[i]!.shape})`;
-  const toMount = all.map((part) => gapToMount(type, ctx, part));
+  const toMount = all.map((part) => gapToMount(type, ctx, part, values));
   const attached = toMount.map((gap) => gap <= TOUCH);
   const queue = attached.flatMap((is, i) => (is ? [i] : []));
   for (let next = queue.pop(); next !== undefined; next = queue.pop())

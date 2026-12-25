@@ -200,6 +200,7 @@ describe('lowered ceilings', () => {
       'souterrain-ceiling-bed-room',
       'souterrain-ceiling-bath-room-north-box',
       'souterrain-ceiling-bath-room-shower-box',
+      'souterrain-ceiling-bath-room-east-box',
       'souterrain-ceiling-work-room-north-box',
       'souterrain-ceiling-kitchen-corridor-outer-box',
       'souterrain-ceiling-bed-room-step',
@@ -223,7 +224,7 @@ describe('lowered ceilings', () => {
     const boxes = scene.ceilings.filter(
       (c) => /-box$/.test(c.id) && c.id !== 'souterrain-ceiling-corridor-box',
     );
-    expect(boxes).toHaveLength(6);
+    expect(boxes).toHaveLength(7);
     for (const box of boxes) expect(box.bottom, box.id).toBeCloseTo(-2.6 + 2.03);
     for (const id of ['bath-room', 'work-room', 'living-room', 'bed-room'])
       expect(byId(`souterrain-ceiling-${id}`).bottom, id).toBeCloseTo(-2.6 + 2.15);
@@ -243,6 +244,23 @@ describe('lowered ceilings', () => {
     expect(Math.min(...showerBox.outline.map((p) => p[1]))).toBeCloseTo(
       shower.position.z - depth / 2,
     );
+    const eastBox = byId('souterrain-ceiling-bath-room-east-box');
+    const across = (box: typeof eastBox, axis: 0 | 1) => {
+      const along = box.outline.map((p) => p[axis]);
+      return [Math.min(...along), Math.max(...along)] as const;
+    };
+    expect(across(eastBox, 0)[0]).toBeCloseTo(9.32 - 0.42);
+    expect(across(eastBox, 0)[1]).toBeCloseTo(across(showerBox, 0)[1]);
+    expect(across(eastBox, 1)[0]).toBeCloseTo(
+      across(byId('souterrain-ceiling-bath-room-north-box'), 1)[1],
+    );
+    expect(across(eastBox, 1)[1]).toBeCloseTo(across(showerBox, 1)[0]);
+    const cabinet = realSeedJson.placements.find((p) => p.id === 'souterrain-mirror-cabinet-1');
+    if (cabinet?.elevation === undefined) throw new Error('the seed has no mirror cabinet');
+    const cabinetTop = cabinet.elevation + (cabinet.params as { height: number }).height;
+    expect(eastBox.bottom + 2.6 - cabinetTop).toBeGreaterThan(0.05);
+    expect(eastBox.bottom + 2.6 - cabinetTop).toBeLessThan(0.15);
+    expect(cabinet.position.x).toBeGreaterThan(across(eastBox, 0)[0]);
     const type = catalog.get(shower.typeId);
     if (type === undefined) throw new Error('the catalogue has no shower');
     const glassTop = furnitureSize(effectiveParams(type, shower.params).values).height;

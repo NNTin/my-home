@@ -675,12 +675,12 @@ describe('optional structures', () => {
     const lost = { ...structuredClone(ceiling), id: 'lost', levelId: 'nowhere' };
     const stray = { ...structuredClone(ceiling), id: 'stray', apartmentId: 'nobody' };
     const twin = { ...structuredClone(ceiling), id: 'souterrain-corridor' };
-    home.ceilings!.push(high, lost, stray, twin);
+    const first = home.ceilings!.push(high, lost, stray, twin) - 4;
     expect(issuesOf(home).map((i) => i.path)).toEqual([
-      'ceilings[16].id',
-      'ceilings[13].height',
-      'ceilings[14].levelId',
-      'ceilings[15].apartmentId',
+      `ceilings[${first + 3}].id`,
+      `ceilings[${first}].height`,
+      `ceilings[${first + 1}].levelId`,
+      `ceilings[${first + 2}].apartmentId`,
     ]);
   });
 
