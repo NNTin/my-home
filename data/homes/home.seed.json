@@ -124,6 +124,8 @@
         "color": "#eeece6",
         "headboard": "none",
         "length": 2,
+        "mattressColor": "#22252d",
+        "pillowColor": "#a9b8b0",
         "width": 1.45
       }
     },
@@ -565,7 +567,9 @@
       "rotationY": 0,
       "params": {
         "depth": 0.3,
+        "frames": "body",
         "height": 2.02,
+        "layout": "glazed-doors",
         "width": 0.8
       }
     },
@@ -2034,6 +2038,7 @@
       "useId": "window-souterrain-bed-room-east",
       "typeId": "window.tilt-turn",
       "params": {
+        "boardColor": "#d8d8d6",
         "sashes": 2
       }
     },
