@@ -1,6 +1,6 @@
 # HUD layout concepts
 
-The current direction is a minimal game HUD. Both new mockups show the same fictional cutaway in Orbit with an armchair selected. The map is collapsed and the scene time is a placeholder. These are desktop studies. See the [visual design](../visual-design.md) for the interaction states and touch layout.
+The current direction is a minimal game HUD. Both mockups show the same fictional cutaway in Orbit with an armchair selected. The map is collapsed and the scene time is a placeholder. These are desktop studies. See the [visual design](../visual-design.md) for the interaction states and touch layout.
 
 The [Walk, minimap, and Edit concepts](mode-study.md) extend this layout to the other viewer modes.
 
@@ -19,7 +19,7 @@ Views, Edit and Tools move to the lower center, with canvas visible between the 
 <details>
 <summary>Image generation prompts</summary>
 
-Both use built-in ImageGen. The first edits the earlier edge-bar mock. The second edits the first revision.
+Both use built-in ImageGen.
 
 ### Corner clusters
 
@@ -42,34 +42,5 @@ Use case: ui-mockup. Edit the supplied screenshot to demonstrate an alternative 
 
 Two main overlay changes. First, relocate the Views, Edit and Tools glyphs from lower right into a single small centered bottom action row. Show only three white line icons (view layers, pencil, wrench), spaced on three distinct small 44 px targets with clear space in between, and thin dark keylines to keep their edges distinct. This row together takes no more than 180 image pixels in width. A tiny pink underline shows the currently focused control. There is no surrounding panel or grouping shape, let the canvas show around each icon. Second, keep the small “Armchair” selection label at lower left, the upper-left “Orbit” and “Ground” controls, and the upper-right compass (“N” and a pink tip), map glyph and “14:32” clock. Render these icons and labels in paper white with a precise dark violet keyline on this darker view. Add a small flat translucent ink-colored backing only behind the longest label if absolutely needed. Do not add a full map overlay or extra text. Main goal is to show how the HUD stays legible without blocking the view. Compact size, balanced safe margins, no opaque cards, continuous slabs, blur, gradients in UI, glass, glows, or decorative elements. No animation is visible at rest. No logo, real home photo, people, external map, addresses, places, watermark, or location data.
 ```
-
-</details>
-
-## Earlier layout studies
-
-<details>
-<summary>Edge bar, bottom dock and side rail</summary>
-
-All three show the same invented cutaway in Orbit, with an armchair selected and the optional minimap open. The clock shows a placeholder time. These are desktop layout studies. Phone layouts, exact control density and the final theme values are open.
-
-### A. Edge bar
-
-![Top navigation, right armchair inspector and bottom-left orientation card](edge-bar.webp)
-
-The controls stay in one predictable row. The fixed inspector gives details a stable place and works well for edits across several selections. A full-width bar frames the scene and uses vertical space.
-
-### B. Bottom dock
-
-![Floating bottom dock with the inspector just above it and the orientation card at upper right](bottom-dock.webp)
-
-The top edge stays clear, and the inspector opens near the controls. This makes the bar easy to reach. The dock and inspector compete with the lower part of the scene, especially when an expanded panel or phone safe area is present.
-
-### C. Side rail
-
-![Left navigation rail with a callout attached to the selected chair and the orientation card at upper right](side-rail.webp)
-
-The rail gives the controls consistent positions and leaves both horizontal edges clear. The callout ties the action to its object. It can cover nearby details in a dense room, and the rail uses space on narrow screens.
-
-[Earlier generation prompts](https://github.com/NNTin/my-home/blob/404af38dd23fb4fbb8eef7730aeec8858819f7a7/docs/design/hud-v2/mocks/README.md)
 
 </details>

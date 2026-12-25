@@ -1,19 +1,16 @@
 # HUD: design
 
-The design of the whole HUD of the app in the Sakuga VFX style, with `packages/sakuga-vfx` as its source. It is
-built one pull request per family.
+The design of the whole HUD of the app in the Sakuga VFX style, with `packages/sakuga-vfx` as its source. All of
+it is built: [../hud.md](../hud.md) says what exists and how the app uses it, and this document holds the whole
+with its reasons ([§12](#12-decisions)). The layout the elements sit in is [`hud-v2/`](hud-v2/README.md).
 
-This document is a plan, not a description of the code: nothing in it exists yet unless it says "today". Read
-`packages/sakuga-vfx/AGENTS.md` first (the package's role, the art style, the core build, a new element frame by
+Read `packages/sakuga-vfx/AGENTS.md` first (the package's role, the art style, the core build, a new element frame by
 frame); this document does not repeat it.
-
-**Status: ready.** The owner answered the design's questions (2026-11-26, §13); none are open
-([§14](#14-open-questions)).
 
 ## Contents
 
 1. [Goals and non-goals](#1-goals-and-non-goals)
-2. [Where we start](#2-where-we-start)
+2. [The package](#2-the-package)
 3. [The look](#3-the-look)
 4. [Inventory and mapping](#4-inventory-and-mapping)
 5. [New elements](#5-new-elements)
@@ -23,9 +20,7 @@ frame); this document does not repeat it.
 9. [Loading and size](#9-loading-and-size)
 10. [Phones and accessibility](#10-phones-and-accessibility)
 11. [Testing and verification](#11-testing-and-verification)
-12. [Rollout](#12-rollout)
-13. [Decisions log](#13-decisions-log)
-14. [Open questions](#14-open-questions)
+12. [Decisions](#12-decisions)
 
 ## 1. Goals and non-goals
 
@@ -45,27 +40,14 @@ frame); this document does not repeat it.
 | Not in this design                                  | Where it goes                                                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | The 3D scene, its render, the compass letters in it | The realistic-render epic                                                                              |
-| The layout of the viewer (what is in which panel)   | Stays as it is today (`docs/mobile.md`); only the elements change. One exception: Edit's place (§5.13) |
+| The layout of the viewer (what is in which panel)   | `docs/mobile.md` and `hud-v2/`; this design is about the elements. One exception: Edit's place (§5.13) |
 | Following upstream automatically                    | Never; by hand, as a reviewed PR (`packages/sakuga-vfx/AGENTS.md`)                                     |
 | Effects on scene gestures (dragging a sofa, orbit)  | Never: effects come from HUD controls only (§8.3)                                                      |
 | A night look of the scene                           | A later design; the HUD is checked against the dark backdrop instead (§3.4)                            |
-| HUD code in this PR                                 | The rollout's pull requests. The mock-ups in `docs/design/hud/` were throwaway prototypes              |
 
-## 2. Where we start
+## 2. The package
 
-Measured on `main` at `91b4dca` (2026-11-26), on production and on the package.
-
-### 2.1 The HUD today
-
-Native controls (`<button>`, `<input type=checkbox|radio|range|number|date|color|file>`, `<select>`, `<textarea>`,
-`<details>`) on translucent dark panels (`rgb(0 0 0 / 0.6)`, light text) over the 3D view; emoji as icons. The
-only Sakuga element is the loading bar, on its own white paper card.
-
-| Today, desktop                                     | Today, phone (390 px)                          |
-| -------------------------------------------------- | ---------------------------------------------- |
-| ![The desktop viewer today](hud/today-desktop.jpg) | ![The phone viewer today](hud/today-phone.jpg) |
-
-### 2.2 Facts about the package that shape the design
+Facts about the package that shape the design:
 
 | Fact                                       | Value                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,7 +80,7 @@ sketched in CSS: they show the theme, not the final elements.
 Why paper and not a dark Sakuga palette (the alternative from the loading bar's handoff): the drawn effects are always light
 (the palette `P` is not a CSS variable), so a dark HUD would have light effects and light words on dark cards and
 dark controls next to them; the art style is "white paper, two tones and a line"; and a paper card with an ink
-line reads on every backdrop (§3.4). The owner chose it (answer 1).
+line reads on every backdrop (§3.4). The owner chose it.
 
 ### 3.2 The values
 
@@ -124,7 +106,7 @@ Warnings and errors are ink text with a pink shadow and a pink ✕ or ! mark, ne
 **Type** is upstream's: the system stack, labels of buttons 800 italic, body text 500. **Icons** are ink-line
 icons in the art style (one line, one flat light tone, one flat shadow tone), inline SVG in the package
 (`packages/sakuga-vfx/icons/`, about a dozen: walk, photos, catalogue, edit, view, furniture, requests, reset,
-rotate left and right, duplicate, delete, info, more, close, camera, gallery, map). The emoji go. The owner chose it (answer 2).
+rotate left and right, duplicate, delete, info, more, close, camera, gallery, map). The emoji go. The owner chose it.
 
 ### 3.3 Two sizes
 
@@ -145,8 +127,8 @@ never a larger host box (§8.2).
 - **Opaque paper, never translucent:** no blur and no transparency (the art style forbids gradients and blur,
   and translucent cards over a busy render read worse than opaque ones).
 - **The ink line separates the card from any backdrop:** the sky (light blue), "Studio, light" (near white:
-  the lavender shadow and the ink line carry it) and "Studio, dark" (white on dark, the strongest). The rollout checks
-  every family on all three backdrops (`?backdrop=sky|studio-light|studio-dark`) in its before/after shots.
+  the lavender shadow and the ink line carry it) and "Studio, dark" (white on dark, the strongest). A change of a family is checked
+  on all three backdrops (`?backdrop=sky|studio-light|studio-dark`).
 - **The scene's night changes nothing here:** paper on a dark scene is the "Studio, dark" case.
 - **Effects over the scene:** white, lavender and violet over a light sky still read by their violet line; the
   words have an ink edge (`hollow()`) or dotted letters. Nothing to read depends on an effect anyway.
@@ -160,7 +142,7 @@ with ink text, like the gallery. Their 3D previews keep their own backdrop insid
 
 ## 4. Inventory and mapping
 
-Every element the HUD has today, the Sakuga element it becomes, and its reaction as beats: **press**
+Every control of the HUD, its Sakuga element, and its reaction as beats: **press**
 (anticipation), **hit** (the frame where it happens), **follow-through** (what drifts off), **settle**. "—" means
 no beat. The word, if any, lands on the hit. Elements in _italics_ are new (§5) or extended (§6).
 
@@ -172,7 +154,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.1 The top bar (phone, `overlay/TopBar.tsx`)
 
-| Today                       | Becomes                                                           | Press                | Hit                                        | Follow-through                                | Settle               | Word   | States                             |
+| Control                     | Element                                                           | Press                | Hit                                        | Follow-through                                | Settle               | Word   | States                             |
 | --------------------------- | ----------------------------------------------------------------- | -------------------- | ------------------------------------------ | --------------------------------------------- | -------------------- | ------ | ---------------------------------- |
 | The bar itself              | A paper strip (CSS on the app's `div`), compact                   | —                    | —                                          | —                                             | —                    | —      | —                                  |
 | Home name / home `<select>` | Text; _`sakuga-field`_ around the select when there are two homes | as field             | as field                                   |                                               |                      | カチッ | rest, focus, open                  |
@@ -184,7 +166,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.2 Panels and the sheet
 
-| Today                                                     | Becomes                                                                           | Reaction (beats)                                                                                                    | Word                  | States                          |
+| Control                                                   | Element                                                                           | Reaction (beats)                                                                                                    | Word                  | States                          |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------- |
 | Desktop control panel (`ControlPanel.tsx`)                | _`sakuga-panel`_ (regular), scrolls inside                                        | On first show only: it lands (§5.4). No idle, no effect on scroll                                                   | —                     | rest                            |
 | Its groups (`fieldset` + legend)                          | Group headings in 800 italic, a dashed `--sk-soft` rule                           | —                                                                                                                   | —                     | —                               |
@@ -204,7 +186,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.3 The furniture toolbar and the stage tools
 
-| Today                                                                        | Becomes                                                            | Reaction (beats)                                                                                                 | Word             | States                          |
+| Control                                                                      | Element                                                            | Reaction (beats)                                                                                                 | Word             | States                          |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------- |
 | Item toolbar strip (`FurnitureToolbar.tsx`), name                            | Paper strip, compact                                               | —                                                                                                                | —                | —                               |
 | Rotate ⟲ ⟳, raise ▲, lower ▼, duplicate, piece page, more                    | _`sakuga-icon-button` compact_ (piece page with `href`)            | squash, three wedges toward the direction (rotate: a crescent `slash` around the icon)                           | —                | rest, disabled                  |
@@ -212,13 +194,13 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 | Piece toolbar (`PieceToolbar`): "Open piece page", ✕                         | _`sakuga-button` compact secondary `href`_, _`sakuga-icon-button`_ | as secondary; ✕ as icon button                                                                                   | —                | rest                            |
 | Edit mode (from the top bar on the phone; the panel's header on the desktop) | _`sakuga-toggle` compact_ labelled "Edit" (§5.13)                  | the drawn flip: the knob smears across, slams into the end, the splash and the painted カチッ rise over the view | カチッ (painted) | off (view mode), on (edit mode) |
 | Reset view (`StageTools.tsx`)                                                | _`sakuga-button` compact secondary_                                | squash, a `slash` crescent around it (the view turns back)                                                       | —                | rest                            |
-| Status chip ("Saving…", "Saved", "Offline…", warnings)                       | _`sakuga-badge`_ (`kind="warn"` for problems)                      | arrives: pops in; "Saved": the check draws, a glint (`kira`); leaves by shrinking (today it fades: it must not)  | —                | info, warn, hidden              |
+| Status chip ("Saving…", "Saved", "Offline…", warnings)                       | _`sakuga-badge`_ (`kind="warn"` for problems)                      | arrives: pops in; "Saved": the check draws, a glint (`kira`); leaves by shrinking, never by fading               | —                | info, warn, hidden              |
 | Edit badge ("✏️ Edit mode")                                                  | _`sakuga-badge`_                                                   | pops in, leaves by shrinking                                                                                     | —                | shown while editing             |
 | Toast (`p.toast`, `role=alert`)                                              | `sakuga-toast`, _`kind`_ (§6.3)                                    | upstream: streaks in as a smear, lands in dust; leaves by shrinking                                              | ズザッ           | info, warn                      |
 
 ### 4.4 The views and quality controls
 
-| Today                                       | Becomes                                                         | Reaction (beats)                                                                    | Word                      | States                 |
+| Control                                     | Element                                                         | Reaction (beats)                                                                    | Word                      | States                 |
 | ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------- | ---------------------- |
 | Views: Free, Cutaway, Section, Eye level    | _`sakuga-segmented`_                                            | as the level switch                                                                 | カチッ                    | one selected           |
 | Level, Looking, Room, Backdrop (`<select>`) | _`sakuga-field`_                                                | §5.3                                                                                | カチッ on a change        | focus                  |
@@ -232,7 +214,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.5 Walking (`walk/`)
 
-| Today                                             | Becomes                                                     | Reaction (beats)                                                      | Word                                            | States                           |
+| Control                                           | Element                                                     | Reaction (beats)                                                      | Word                                            | States                           |
 | ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------- |
 | Exit                                              | _`sakuga-button` compact secondary_                         | upstream secondary                                                    | —                                               | rest                             |
 | Where ("Corridor · Souterrain")                   | _`sakuga-badge`_ (plain)                                    | changes room: the badge squashes once and pops back (no effect drawn) | —                                               | —                                |
@@ -257,12 +239,12 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 | Capture: tags                                     | `sakuga-checkbox` compact                                   | upstream                                                              | ズザッ                                          | checked                          |
 | Capture: nudges (left, right, turn, look)         | _`sakuga-icon-button` compact_                              | squash, wedges in the direction                                       | —                                               | rest                             |
 | Capture: Save                                     | `sakuga-button` primary                                     | upstream primary                                                      | ドン                                            | busy                             |
-| Capture: upload                                   | `sakuga-progress` (today)                                   | upstream                                                              | ゴゴゴゴ, ドン                                  | running, done                    |
+| Capture: upload                                   | `sakuga-progress`                                           | upstream                                                              | ゴゴゴゴ, ドン                                  | running, done                    |
 | Capture: New photo, Cancel                        | `sakuga-button` secondary                                   | upstream secondary                                                    | —                                               | rest                             |
 
 ### 4.6 The compass, the hints, the photos panel, the `?perf` readout
 
-| Today                                          | Becomes                                                                  | Reaction (beats)                                                             | Word          | States                                |
+| Control                                        | Element                                                                  | Reaction (beats)                                                             | Word          | States                                |
 | ---------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------- | ------------------------------------- |
 | Compass rose, north-up (`compass/Compass.tsx`) | _`sakuga-compass`_ (§5.7)                                                | §5.7                                                                         | カチッ        | rest; turning is state, not an effect |
 | Hints (`overlay/Hints.tsx`) and "Got it"       | _`sakuga-panel` compact_ (`role=complementary`), `sakuga-button` primary | lands on first show; "Got it": upstream primary, then the panel shrinks away | ドン (Got it) | shown once                            |
@@ -281,7 +263,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.7 The catalogue page and the piece pages
 
-| Today                                        | Becomes                                                       | Reaction (beats)                 | Word               | States       |
+| Control                                      | Element                                                       | Reaction (beats)                 | Word               | States       |
 | -------------------------------------------- | ------------------------------------------------------------- | -------------------------------- | ------------------ | ------------ |
 | Back link ("← my-home")                      | _`sakuga-button` compact secondary `href`_                    | upstream secondary               | —                  | rest         |
 | Piece page: Edit (header)                    | _`sakuga-toggle` compact_ on the header's second line (§5.13) | the drawn flip                   | カチッ (painted)   | off, on      |
@@ -307,7 +289,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 - **`sakuga-radio`** has no use: every single choice of a few short values is `sakuga-segmented`, a longer list
   is a select in `sakuga-field`. It stays in `sakuga-hud` only if a family needs it.
 - **`sakuga-tooltip`** is upstream's help button ("?") with a hint, not a hover tooltip for other controls, and
-  the HUD has no help button today. Icon-only buttons keep `title` and their accessible name; they get no tooltip
+  the HUD has no help button. Icon-only buttons keep `title` and their accessible name; they get no tooltip
   element. It stays in the package for a later help spot.
 
 ## 5. New elements
@@ -315,7 +297,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 Each is a folder in `packages/sakuga-vfx/` made with the package's workflow (`AGENTS.md` § A new element: the four
 decisions, the core markers, `NAMES`, frame sheets at desktop width, 390 px and with reduced motion, `tools/test.mjs`
 checks), and gets an entry in the package README's list. The sketches here are the beats and the look; the frame
-sheets in the rollout decide the details.
+sheets decide the details.
 
 ```mermaid
 graph LR
@@ -403,12 +385,12 @@ One element for every native control that has no Sakuga element: `<select>`, `<i
 
 ### 5.5 `sakuga-sheet`
 
-The phone's panel (`overlay/Sheet.tsx` today): a tab bar that is always there, one panel that opens above it (or
+The phone's panel (`overlay/Sheet.tsx`): a tab bar that is always there, one panel that opens above it (or
 beside it, held across), dragged between three snaps.
 
-- **Control:** as today: `role=tablist` with `role=tab` buttons, `aria-controls`, a `tabpanel`, the size and
-  close buttons, arrow keys on the tabs; a drag on the bar that re-renders nothing while it moves (today's rule:
-  the size lives in the DOM during a drag). The tab bar is `sakuga-segmented`'s sliding piece with tab semantics.
+- **Control:** `role=tablist` with `role=tab` buttons, `aria-controls`, a `tabpanel`, the size and
+  close buttons, arrow keys on the tabs; a drag on the bar that re-renders nothing while it moves (the
+  size lives in the DOM during a drag). The tab bar is `sakuga-segmented`'s sliding piece with tab semantics.
 - **Look:** a paper card with rounded top corners, the compact tab bar with ink-line icons, a grab line in ink.
 - **Beats:** tab: as segmented (no word); open, close and snap: the sheet's size is a spring (`k` 420, `d` 26:
   one overshoot), the release speed of a drag carries into it (a fling overshoots more); hit on landing: a puff at
@@ -441,7 +423,7 @@ stateDiagram-v2
 ### 5.7 `sakuga-compass`
 
 - **Control:** a `<button>` ("Compass: turn the view north-up"). **Its turn is set from outside without React**
-  (today `CompassTracker` writes `--rose` on every camera move; it keeps doing that on the element's host): the
+  (`CompassTracker` writes `--rose` on every camera move, on the element's host): the
   element reads the variable in CSS, never in `frame()`, so turning the camera costs no Sakuga frame.
 - **Look:** a paper disc with the ink line and hard shadow, N in pink, E S W in ink, the needle in two flat tones
   (pink north half, white south half) with an ink line. Walk's `poor` accuracy: a dashed ink ring.
@@ -455,7 +437,7 @@ The minimap's frame. The map itself stays the app's SVG (`walk/Minimap.tsx`), sl
 the line by CSS (rooms paper, walls ink, the figure pink with a lavender cone).
 
 - **Control:** small: a `role=button` "Map: tap to enlarge"; large: a `role=dialog` with its head (orientation,
-  photos, place, close). As today, a tap on the large map places the figure while "Place" is on.
+  photos, place, close). A tap on the large map places the figure while "Place" is on.
 - **Beats:** enlarge: the frame stretches from its corner toward the middle (stretched thinner while it moves),
   speed lines behind it, lands with a squash and two puffs; shrink: back to the corner, shrinking; place the
   figure: a `ring` and a puff at the spot on the map.
@@ -473,7 +455,7 @@ the line by CSS (rooms paper, walls ink, the figure pink with a lavender cone).
 
 The movement pad (`walk/Joystick.tsx`).
 
-- **Control:** `role="application"` "Movement pad" as today, pointer capture on the pad, the same output (a
+- **Control:** `role="application"` "Movement pad", pointer capture on the pad, the same output (a
   direction and a strength each frame, read by the walk rig). Keyboard walking stays on the page (W A S D).
 - **Look:** a paper ring with the ink line, the knob a paper disc with two tones and a line.
 - **Beats:** press: the knob squashes under the finger; drag: the knob follows on a stiff spring and stretches
@@ -484,7 +466,7 @@ The movement pad (`walk/Joystick.tsx`).
 
 ### 5.11 `sakuga-shutter`
 
-The camera button (a `<label>` around a file input with `capture` today).
+The camera button (a `<label>` around a file input with `capture`).
 
 - **Control:** the file input stays real (it opens the phone's camera app or the gallery); the element is its
   label, `role` from the input, `busy` while a photo is processed. `variant="label"` is the Gallery button.
@@ -498,7 +480,7 @@ The camera button (a `<label>` around a file input with `capture` today).
 The status chip, the counts, the edit badge, "where", the notices.
 
 - **Control:** `role="status"` (or `alert` with `kind="warn"`), text only; `count` for a number badge (an
-  accessible name like today's "3 open").
+  accessible name like "3 open").
 - **Look:** a small paper chip with the ink line; `warn`: a pink shadow and a pink !; a count: a pink disc with
   card text.
 - **Beats:** arrive or a count goes up: pops in from 0.4 on a spring with one overshoot, a puff; text change: one
@@ -535,7 +517,7 @@ draws, its size and how its frames arrive (§6.1).
   - _Phone:_ Edit leaves the top bar and becomes the first of the stage tools at the foot of the 3D view
     (`StageTools.tsx`, left of "Reset view"), where the splash rises over the view. The top bar keeps the home,
     Walk, Photos and Catalogue, which also gives it the room it lacks at 390 px (§3.3). With the sheet full (the
-    stage tools hidden), the edit badge says that edit mode is on, as today.
+    stage tools hidden), the edit badge says that edit mode is on.
   - _Desktop:_ a compact switch on the second line of the control panel's header (the home's name, then "Edit"
     and the switch on the right), at least 58 px below the top of the window.
   - _The piece pages:_ the same, in their sticky header (`PiecePage.tsx`, the third place `EditToggle` is used):
@@ -558,7 +540,7 @@ so a later upstream update carries them over by hand.
 - **`sakuga-button`:** `size="compact"` (§3.3) and `href` (renders an `<a>`, the app's router takes the click,
   §7.4); `pressed` for a toggle button (`aria-pressed`, ink fill). The secondary variant gets no word, as upstream.
 - **`sakuga-toast`:** `kind="warn"` (the ! icon, a pink shadow, `role="alert"`), a width that follows its text up
-  to 320 px, and as many lines as the message needs. The app's toasts are warnings today.
+  to 320 px, and as many lines as the message needs. The app's toasts are warnings.
 - **`sakuga-input`:** `type="search"` passes through (it does already), `size="compact"`.
 - **`sakuga-checkbox`, `-slider`, `-tabs`:** `size="compact"`.
 - **`sakuga-toggle`** (§5.13): `size="compact"` (the drawing at 0.6); the flip drawn on the effects canvas, the
@@ -572,13 +554,13 @@ so a later upstream update carries them over by hand.
 
 - **C1. The clock sleeps at rest.** An element is _awake_ from a press, a key, a focus change or a state change
   until its springs have settled (`|x − to|` and `|v|` below a threshold) and its effects are gone; only awake
-  elements are in the frame loop. With nothing awake the loop stops, as it does today with no element. Today the
-  loop never stops while any element is on the page (§2.2): on a phone that is a `requestAnimationFrame` running
+  elements are in the frame loop. With nothing awake the loop stops. Upstream's
+  loop never stops while any element is on the page (§2): on a phone that is a `requestAnimationFrame` running
   for as long as the app is open. Upstream behaviour at rest does not change (nothing moves at rest).
 - **C2. Effects scale with their element:** an element's `--sk-fx-scale` (1 regular, 0.7 compact) multiplies the
   size and travel of the effects it fires, and the size of its word.
 - **C3. An app switch for effects:** `SakugaFX.calm` can be set by the page as well as by `prefers-reduced-motion`
-  (either turns effects off). The app sets it from the "Effects" setting (§10.4). The owner chose it (answer 6).
+  (either turns effects off). The app sets it from the "Effects" setting (§10.4). The owner chose it.
 - **C4. The core is loaded once by the app's build** (§9.2): a build step, not a change to `core.js`.
 
 A core change changes every element: each of C1 to C3 is checked on every element the app uses, frame by frame
@@ -605,11 +587,11 @@ sequenceDiagram
   M-->>H: React renders the HUD with the elements already defined
 ```
 
-The web build's plugin (`sakugaProgress()` in `apps/web/vite.config.ts` today) grows a second output,
+The web build's plugin (`apps/web/sakuga-plugin.ts`) has a second output,
 `sakuga-hud-<hash>.js`: every element the app uses, each **with its core block removed** (between the
 `// >>> sakuga core` markers; what remains ends in `component(window.SakugaFX)`, which the progress bar's core
 has set), concatenated in `NAMES` order, unchanged otherwise. The package's files stay as upstream shapes them;
-only the app's build output leaves the core out. The owner chose it (answer 5).
+only the app's build output leaves the core out. The owner chose it.
 
 ### 7.2 Wrappers
 
@@ -631,15 +613,15 @@ following `loading/SakugaProgress.tsx`:
 
 - Every element has a real focusable control inside (`delegatesFocus` on the shadow root, as upstream), so
   `Tab`, `focus()` and `autoFocus` work on the host. The pink focus ring (`--sk-focus`) is the only focus style.
-- Groups keep one tab stop and arrow keys (segmented, tabs, the sheet's tabs), as `TopBar.tsx` does today.
-- Escape closes what it closes today (the large map, the photo viewer).
+- Groups keep one tab stop and arrow keys (segmented, tabs, the sheet's tabs), as in `TopBar.tsx`.
+- Escape closes the large map and the photo viewer.
 - The walk keys (W A S D, Q E) stay on the page and ignore events whose target is inside a HUD element.
 
 ### 7.4 Links
 
 `sakuga-button href`, `sakuga-icon-button href` and `sakuga-card href` render a real `<a>` (open in a new tab,
 copy the link). The wrapper `SkLink` listens for a plain left click on the host and calls the app's router
-(`routing/navigation.tsx`), as the app's `Link` does today.
+(`routing/navigation.tsx`), as the app's `Link` does.
 
 ### 7.5 jsdom, and a script that does not load
 
@@ -666,7 +648,7 @@ graph BT
   render --> fx["canvas.sakuga-fx: every front effect<br/>z 2147483000, pointer-events: none"]
 ```
 
-The z-indices of the app stay as they are today. The effects canvas stays on top of everything, as upstream has
+The effects canvas stays on top of everything, as upstream has
 it: an effect fired by a control in the sheet may fly over the sheet's edge and over the view, which is the style.
 Back layers (a burst behind a button) are inside their element and sit under its control.
 
@@ -677,7 +659,7 @@ Back layers (a burst behind a button) are inside their element and sit under its
   margins above) is margin, never padding or a larger box: margins take no pointer. A compact control's 44 px hit
   area is inside its own shadow root, around its face.
 - **Floating elements over the stage** (stage tools, toolbars, the pad, the shutter, the map, the compass) are the
-  only HUD boxes over the view, as today. The mobile smoke checks that a point next to each (8 px outside its
+  only HUD boxes over the view. The mobile smoke checks that a point next to each (8 px outside its
   box) hits `SCENE`, and that an orbit drag across the view still turns the camera with a toolbar showing.
 - The pad and the walk's drag-to-look keep their pointer capture; effects never call `preventDefault` or capture.
 
@@ -687,7 +669,7 @@ Back layers (a burst behind a button) are inside their element and sit under its
   the scene never listens to it: the view draws a frame only when something in it changed (frames on demand,
   realistic-render D2).
 - **No React state per frame** (§7.2): a reaction cannot re-render the `<Canvas>`'s parent.
-- **The compass needle** turns through a CSS variable written by `CompassTracker`, as today; the element reads it
+- **The compass needle** turns through a CSS variable written by `CompassTracker`; the element reads it
   in CSS (§5.7).
 - **Effects fire only from HUD controls,** never from scene gestures (orbiting, dragging furniture, walking). The
   pad's dust is on its own back layer, not on the view.
@@ -732,7 +714,7 @@ first anyway, and every other element is its own code only.
 
 ### 9.3 The toggle
 
-The owner's answer 4: the painted toggle is used, with its frames loaded lazily, neither in the first load nor
+The owner's decision: the painted toggle is used, with its frames loaded lazily, neither in the first load nor
 in the main chunk. Its code (about 2 kB without the core and the frames) is in `sakuga-hud`; its pictures are two
 WebP files the build emits as hashed assets (`assets/sakuga-toggle-rest-<hash>.webp`,
 `assets/sakuga-toggle-frames-<hash>.webp`), whose URLs only are in the main chunk (`hud/toggle.ts` imports them
@@ -761,7 +743,7 @@ sequenceDiagram
 
 ### 9.4 The budget, and `bundle-budget.json`
 
-The rollout adds, in the pull request that ships `sakuga-hud` (§12):
+`apps/web/bundle-budget.json` holds, for the HUD:
 
 ```json
 "first": {
@@ -777,17 +759,13 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 }
 ```
 
-- **`sakuga-hud`: 50 kB** gzipped (the estimate of 40 kB and a quarter of room for the elements' frame-by-frame
-  rounds). `check:bundle` already measures every classic script in `index.html` against `first`.
-- **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
-  for HUD v2, `docs/design/hud-v2/visual-design.md` V55; 70 kB since 2026-12-02, when `main` stood at +59.9 kB
-  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed; 75 kB since 2026-12-05, when `main` stood at 490.6 kB, +70.0 kB, after the size ratchets, the viewer's first owner modules added 0.7 kB and the remaining owners are expected to add 1 to 2 kB, decided by the orchestrator with the owner informed; 90 kB since 2026-12-11; 100 kB and then 110 kB since 2026-12-24; 85 kB since 2026-12-25, when the piece modules left the chunk, §9.5). On `91b4dca` it is 459.0 kB, +38.4 kB:
-  11.6 kB are left, and the wrappers and the fallback are about 4 kB. Since 2026-12-09 an agent may raise a
-  budget when there is good reason, without asking: first it removes what the chunk need not carry (dead code,
-  duplicates, a heavier library where a lighter one does the same), then it records the reason and the numbers
-  before and after in its pull request and in the history (§9.5). `check:bundle` prints what the main chunk is
-  made of, by package and folder, to find both.
-- **The piece modules (`lazy.catalog-pieces`): 40 kB** gzipped since 2026-12-25, 26.2 kB measured. Every
+- **`sakuga-hud`: 50 kB** gzipped. `check:bundle` measures every classic script in `index.html` against `first`.
+- **The main chunk** has a `maxGrowthGzipBytes` of 85 kB over `d4df5df`.
+- **Raising a budget.** An agent may raise a budget when there is good reason, without asking: first it removes
+  what the chunk need not carry (dead code, duplicates, a heavier library where a lighter one does the same),
+  then it gives the reason and the numbers before and after in its pull request. `check:bundle` prints what the
+  main chunk is made of, by package and folder, to find both.
+- **The piece modules (`lazy.catalog-pieces`): 40 kB** gzipped. Every
   `catalog/<family>/<variant>/index.ts` and the helpers only they use (the frames of windows and doors, the
   plants) are one chunk, `catalog-pieces/catalog-pieces`, so a room's new piece types grow this chunk and not
   the main one. `App.tsx` asks for it with the list of homes and draws the viewer, the catalogue page, a
@@ -798,66 +776,34 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   (`catalog/parts.ts`, `cabinet.ts`, `fence.ts`, `gate.ts`) and the list of furniture types. The entry's
   `modules` is a pattern of module paths: `check:bundle` fails when the main chunk holds one of them (a
   static import of a piece module from outside the chunk), by the build's `bundle-report.json`; its offline
-  test covers it. The chunk is fetched on the first load beside the main chunk, so the bytes of the first
-  view are the same as before, in two files.
-- **The first load in all** (index.html, the first scripts, the main chunk and its CSS) was 487.3 kB after
-  the loading bar; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
-- **The layout workbench (`lazy.LayoutWorkbench`): 22 kB** gzipped since 2026-12-07 (15 kB before). It went from 8.4 to
-  15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
-  the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
-  operations. Decided by the orchestrator: a lazy chunk only the editor loads.
-- **The measurement page (`lazy.android-measure`): 23 kB** gzipped since 2026-12-16 (21 kB since 2026-12-15, 20.25 kB
-  before, with 20.0 kB measured on `main`). The list of the cats a phone has learned, with its Forget buttons and the
-  schema of what is stored, is on this page: about 1 kB over 20.6 kB. The button of Locate's check without AR and its result are in this chunk: they took it to
-  20.2 kB, so 0.2 kB, which the old budget would have held with less than 0.1 kB to spare. The check itself is in
-  Locate's chunk.
-- **The object detector (`lazy.objects-worker`): 20 MB** as sent since 2026-12-15 (that day: 105 MB for the first
-  measurement, 27.5 MB for the comparison of detectors), and `lazy.xr-objects` 13 kB since 2026-12-16 (11 kB for the crops, 9 kB for the tracker, 16 kB for the comparison,
-  which measured 3.3 kB; 6 kB for the detector alone, which measured 2.1 kB). With the tracker it measures
-  6.6 kB: the place of an animal, its track, the markers' feed and the report's wording of the option are all in
-  this chunk, which only the option loads. The crops for the masks service took it to 9.2 kB: where a crop is cut and
-  what keeps people out of it, its pace, the request's and the answer's schemas (`@my-home/shared/masks`) and four
-  lines of the report. Learning a cat and recognising it (the match rule, the store, the buttons and two report lines)
-  adds about 2 kB. The rest is room for people. The comparison chose one detector, and what it ruled out left with its budget: the
-  float16 model (7.3 MB), the JPEG worker for the app's detector (`lazy.jpeg-worker`), and before them EdgeTAM,
-  ONNX Runtime, MagicTouch and the embedder. What stays is 19.65 MB that only the option "Detect objects" of
-  the measurement page fetches: MediaPipe's runtime for a worker 15.0 MB and the 8-bit detector 4.6 MB.
-- **Locate (`lazy.android-locate`): 35 kB** gzipped since 2026-12-16 (34 kB since 2026-12-15, 32 kB since 2026-12-09,
-  30 kB before). On 2026-12-16 the cats the home sees, drawn in AR, brought it from under 34 kB to 34.1 kB: the
-  live feed's stream, the seen cats and the loader of the model chunk. On
-  2026-12-15 it stood at 31.7 kB, and the loader of the objects measurement brought it to 32.0 kB; the
-  measurement itself is in a chunk of its own, so the 2 kB are room for Locate. Earlier it stood at 27.2 kB, went to
-  29.7 kB with the home as walk mode draws it and the hand in AR, and the live pose from the phone's tracking adds
-  about 1 kB. The view stays in this chunk and is not a chunk of its own: it has to be there when a position
+  test covers it. The chunk is fetched on the first load beside the main chunk, so the first
+  view loads them in two files.
+- **The first load in all** (index.html, the first scripts, the main chunk and its CSS): `check:bundle` prints
+  it; no budget is set on the sum.
+- **The layout workbench (`lazy.LayoutWorkbench`): 22 kB** gzipped. It holds the shared layout resolver,
+  invariants and operation schemas (`@my-home/shared/layout`) and the layout API client, which are not in the
+  main chunk: a lazy chunk only the editor loads.
+- **The measurement page (`lazy.android-measure`): 23 kB** gzipped. The list of the cats a phone has learned,
+  with its Forget buttons and the schema of what is stored, is on this page, and the button of Locate's check
+  without AR with its result; the check itself is in Locate's chunk.
+- **The object detector (`lazy.objects-worker`): 20 MB** as sent, and `lazy.xr-objects` 13 kB. The place of an
+  animal, its track, the markers' feed, the crops for the masks service (where a crop is cut and
+  what keeps people out of it, its pace, the request's and the answer's schemas, `@my-home/shared/masks`),
+  learning a cat and recognising it, and the report's lines are all in `xr-objects`, which only the option loads.
+  The 19.65 MB are fetched only by the option "Detect objects" of
+  the measurement page: MediaPipe's runtime for a worker 15.0 MB and the 8-bit detector 4.6 MB.
+- **Locate (`lazy.android-locate`): 35 kB** gzipped: the home as walk mode draws it, the hand in AR, the live
+  pose from the phone's tracking, the live feed's stream, the seen cats and the loader of the model chunk.
+  The view stays in this chunk and is not a chunk of its own: it has to be there when a position
   exists, so that the camera picture is not shown in its place. A lazy chunk only the measurement page's Locate
-  loads; raised by its pull request under the owner's rule that a budget may rise for a written reason.
-- **The toggle's frames: 12 kB and 360 kB** (8.3 kB and 346 kB today, with room for a re-encode). `check:bundle`
-  measures lazy chunks among the `.js` files only today; the rollout gives a lazy entry an optional `ext` (default `.js`)
-  and checks that no file of an `ext` entry is named in `index.html` (it is not part of the first load) and that
+  loads.
+- **The toggle's frames: 12 kB and 360 kB** (8.3 kB and 346 kB measured, with room for a re-encode). A lazy
+  entry of `check:bundle` has an optional `ext` (default `.js`): it
+  checks that no file of an `ext` entry is named in `index.html` (it is not part of the first load) and that
   the main chunk does not contain its bytes (only its URL). Its offline test covers both.
 - **A test of the build:** an offline unit test of the plugin checks that each element in `sakuga-hud` has no core
   block (and the toggle no inline frames), that it ends in `component(window.SakugaFX)`, and that `index.html` has the progress script before
   `sakuga-hud` and `sakuga-hud` before the module entry.
-
-### 9.5 Budget history
-
-| Date       | Budget                           | From → to                | Why, with the numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------- | -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| HUD v2     | main `maxGrowthGzipBytes`        | 50 → 60 kB               | HUD v2's key settings, decided in advance (`docs/design/hud-v2/visual-design.md` V55)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| 2026-12-02 | main `maxGrowthGzipBytes`        | 60 → 70 kB               | `main` at +59.9 kB, textures from the image store brought it to +61.1 kB; decided by the orchestrator, the owner informed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 2026-12-05 | main `maxGrowthGzipBytes`        | 70 → 75 kB               | `main` at 490.6 kB, +70.0 kB, after the size ratchets; the viewer's owner modules add 1 to 2 kB; decided by the orchestrator, the owner informed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 2026-12-07 | `lazy.LayoutWorkbench`           | 15 → 22 kB               | the shared layout resolver and operations left the main chunk for it (+74.9 to +74.1 kB in main)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 2026-12-11 | main `maxGrowthGzipBytes`        | 75 → 90 kB               | `main` at 495.6 kB, +75.0 kB, the limit. Its make-up, as estimated gzipped shares in proportion to each module's length before the chunk is minified: three ≈195, react-dom ≈85, fiber ≈42, zod ≈28.5 kB; no package in two versions. The one library to drop, three-stdlib (≈4.5 kB, only drei's orbit controls), weighs about what three's own controls weigh (28.3 and 27.6 kB before minification): swapped, `main` measured +75.6 kB, so the swap was taken back. Headroom of 15 kB, decided by an agent under the rule above                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 2026-12-11 | `viewer.html` `maxGzipBytes`     | 493 → 508 kB             | the MCP App's viewer at 490.2 kB, 2.8 kB left; it carries the main chunk's code, so the same 15 kB of headroom                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 2026-12-12 | `lazy.model-layer`, `lazy.chili` | none → 28 kB, 280 kB     | new: the chunk that loads GLB models (three's `GLTFLoader`, the meshopt decoder and `SkeletonUtils` are 21.4 kB gzipped, measured for `docs/design/glb-models.md`, with the layer on top) and Chili's model, a `.glb` of 255 kB fetched lazily (three poses of 3,000 triangles, a skin, two clips, one 1024² atlas)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 2026-12-13 | `lazy.model-layer`, `lazy.chili` | 28 → 34 kB, 280 → 285 kB | the cats' navigation, paths, behaviour and orders are in the chunk that draws them (24.1 → 29.2 kB, measured by `check:bundle`); the model has a jump clip (255.2 → 258.9 kB)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| 2026-12-14 | `lazy.chili`                     | 285 kB → 1 MB            | Chili's detailed coat, finer whiskers and a 2048² atlas, which the owner approved for this one model: 20,000 triangles a pose and a larger texture keep the ears, the muzzle and the tabby markings legible up close (`docs/models.md` § The files). The file is fetched lazily and only by a home with the cat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| 2026-12-16 | `lazy.android-locate`            | 34 → 35 kB               | Locate draws the cats the home sees in AR: it follows the live feed, picks the seen cats and loads the model chunk when the first is seen; the chunk went to 34.1 kB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| 2026-12-24 | main `maxGrowthGzipBytes`        | 90 → 100 kB              | `main` at 509.7 kB, +89.1 kB; pillars (the schema, the builder that draws their sides, the walls they block) and the `brick.red` finish add 1.2 kB: 510.9 kB, +90.3 kB. Nothing of it can leave the chunk, since the viewer draws the pillar with the walls; the libraries are as weighed on 2026-12-11 (three ≈196, react-dom ≈86, fiber ≈42, zod ≈29 kB), and the 14 kB since then are the app's own folders. Headroom of 10 kB, decided by an agent under the rule above                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| 2026-12-24 | main `maxGrowthGzipBytes`        | 100 → 110 kB             | `main` at 519.6 kB, +99.0 kB; the Bed room set (the chest of drawers, the armchair and the floor lamp as new catalogue types, the wardrobe's doors and mirror, the bed without a headboard) adds 1.6 kB: 521.1 kB, +100.5 kB. The catalogue's piece builders are in the main chunk today; moving them out of it is the next step and wins the headroom back. Headroom of 10 kB, decided by the orchestrator; only the Bed room's pull request raises it, the other rooms' rebase on it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| 2026-12-25 | main `maxGrowthGzipBytes`        | 110 → 85 kB              | the piece modules left the main chunk for a chunk of their own, so that a room's new piece types stop reaching the cap. Before, on `3f82b16`: `main` 521.6 kB, +101.0 kB, of which the web's `catalog` folder was 180.0 kB before minification (≈28.8 kB). After: `main` 495.8 kB, +75.2 kB (`catalog` 18.9 kB before minification, ≈3.0 kB: the registry, the parts, the fence and the gate), and the first load in all 586.4 → 560.6 kB without the new chunk. Headroom of 10 kB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 2026-12-25 | `lazy.catalog-pieces`            | none → 40 kB             | new: every piece module and the helpers only they use, 26.2 kB measured (162 kB before minification); the room for the rooms still to come, each of which added 1 to 2 kB so far. The MCP App's viewer carries the same code in its one file: 506.7 → 506.9 kB of its 508 kB                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 2026-12-25 | `viewer.html` `maxGzipBytes`     | 508 → 465 kB             | the MCP App's viewer stood 1.1 kB under its cap, and every room's new piece types grow it, so what it never shows was cut instead of the cap raised. Before, on `7eaaecb`: 506.9 kB (1,680.5 kB as text). After: 448.6 kB (1,466.0 kB), 58.3 kB less, measured step by step: the modules of `@my-home/shared` it does not read (the schemas of photos, generated images, history, the seed and others; its build declares the package free of side effects) 4.9 kB; zod's builders declared pure 0.7 kB; three's classes it does not use 43.9 kB (fiber's `Canvas` registers all of three, the viewer's build takes that line out and the viewer registers the six elements it draws: three 1,227 → 924 kB before minification); the stored home model's schema and its checks, marked pure, 5.5 kB; the edit toolbar with drei's `Html`, now a slot that `Scene.tsx` fills, 3.2 kB. The picture is the same: no class the viewer uses left. Not cut: react-dom (≈94 kB, the canvas component and the room chip are React's), zod's JSON-schema code (≈35 kB before minification, reachable only by an alias into zod's own files) and the garden's piece types (a scene may hold one that stands inside). Headroom of 16.4 kB |
 
 ## 10. Phones and accessibility
 
@@ -876,8 +822,7 @@ the family's controls once, say what looked wrong), and the last one lists the w
 ### 10.2 A measuring page
 
 What only the owner's phone can tell is whether effects over the view cost frames while walking or orbiting. The
-page, following `AGENTS.md` (§ This machine) and `/?render=measure`: **`/?hud=measure`**, a lazy chunk,
-built with the rollout's first part (agreed, 2026-11-26):
+page, following `AGENTS.md` (§ This machine) and `/?render=measure`: **`/?hud=measure`**, a lazy chunk:
 
 1. Opens the viewer, waits for the scene, then measures four runs of 5 s each: the camera turning by script
    (orbit) and walking a fixed path, each with no effects and with a burst, a puff and a word fired four times a
@@ -890,7 +835,7 @@ built with the rollout's first part (agreed, 2026-11-26):
 **What it settles:** whether effects stay on over the view while walking (the default), or the walk HUD's effects
 are limited to its own back layers. Without the page that question waits for the owner's real-phone pass.
 
-**Measured (the owner's phone, 2026-11-27): a pass.** Samsung Internet 31 on Android 10, 360 × 609 css px at
+**Measured (the owner's phone): a pass.** Samsung Internet 31 on Android 10, 360 × 609 css px at
 ×3, effects on, on commit `4cf84ac`:
 
 | Run                        | Effects over the view | 3D frame time p50 | p95     | Sakuga time per frame |
@@ -910,9 +855,9 @@ the view while walking** (the default above); the walk HUD's effects are not lim
 - **Every element has a real control** with a role and a name: a `label` attribute, or its text. Icon-only
   elements require `label` (the wrapper's type makes it required).
 - **The effects and the words are not read:** the canvases are `aria-hidden`, and nothing to read depends on them.
-- **Status stays status:** badges are `role="status"`, warnings `role="alert"`, as today; the toast's message is
+- **Status stays status:** badges are `role="status"`, warnings `role="alert"`; the toast's message is
   in a status region (upstream).
-- **Names stay as today** (the smokes find controls by role and name: `getByRole('button', { name: 'Render' })`);
+- **Names are stable** (the smokes find controls by role and name: `getByRole('button', { name: 'Render' })`);
   a wrapper passes the same name, so the smokes are also the screen-reader regression check.
 - A real screen reader is part of the owner's real-phone pass (§10.1).
 
@@ -922,7 +867,7 @@ the view while walking** (the default above); the walk HUD's effects are not lim
   sheet, the panel and the fold jump to their size, the map enlarges at once. States still change at once.
 - **An "Effects" switch** (a painted toggle, §5.13) in the View panel on the phone and in the Quality group on
   the desktop (on by default, remembered on the device, like Quality): off is the same as reduced motion (C3).
-  For a slow phone, a screen recording or a quiet evening. The owner chose it (answer 6).
+  For a slow phone, a screen recording or a quiet evening. The owner chose it.
 
 ### 10.5 Touch
 
@@ -954,85 +899,23 @@ a time bound to the graphics card never fails a pull request.
 The smokes find the scene by `SCENE` and wait for `loadingScreenGone`. A smoke that counts roles counts the
 roles inside the elements' shadow roots too (Playwright reaches into open shadow roots).
 
-## 12. Rollout
+## 12. Decisions
 
-One PR per family, in this order, one worker at a time (Opus implements, Sonnet reviews). Each PR: before/after
-shots of its controls at desktop and 390 px on the three backdrops, frame sheets of every reaction it adds, the
-owner's two-minute phone check listed, green staging checks.
+### The owner's
 
-```mermaid
-graph TD
-  p1["1. Foundation: core C1–C3, the sakuga-hud build and budget,<br/>wrappers and fallback, icons, the measuring page"] --> p2
-  p2["2. Paper: the theme on every panel, bar and page by CSS,<br/>native controls drawn in paper, room-name tags"] --> p3
-  p3["3. Buttons: button size/href/pressed, icon-button, badge, toast kind;<br/>top bar, stage tools, toolbars, hints, status"] --> p4
-  p4["4. Choices: segmented, checkbox, slider, input, field, the painted toggle;<br/>views, quality, levels, show/hide, furniture panel fields,<br/>Edit, Room names, Plan colours, Effects"] --> p5
-  p5["5. Containers: panel, fold, sheet, card;<br/>desktop panels, the phone's sheet, perf readout"] --> p6
-  p6["6. Walking: pad, shutter, map, compass;<br/>walk HUD, capture sheet, the orbit compass"] --> p7
-  p7["7. Photos and pages: the photos panel, the catalogue and piece pages;<br/>old HUD styles removed; the real-phone pass listed"]
-```
-
-| Part | Family                       | New or changed elements                                                                                                                                                                                          | Size |
-| ---- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 1    | Foundation                   | core C1–C3; `sakuga-hud` build, its test and budget; `hud/` wrappers and fallback; `icons/`; `/?hud=measure`                                                                                                     | M    |
-| 2    | Paper                        | none (CSS: `--sk-*` and the paper look on today's native controls)                                                                                                                                               | S    |
-| 3    | Buttons                      | `sakuga-button` (compact, href, pressed), `sakuga-icon-button`, `sakuga-badge`, `sakuga-toast` (kind)                                                                                                            | M    |
-| 4    | Choices                      | `sakuga-segmented`, `sakuga-field`, compact checkbox, slider, input; `sakuga-toggle` (compact, lazy frames, the flip on the effects canvas), its two WebP assets and their budget; Edit moves to the stage tools | L    |
-| 5    | Containers (built in HUD v2) | `sakuga-panel`, `sakuga-fold`, `sakuga-sheet`, `sakuga-card`                                                                                                                                                     | L    |
-| 6    | Walking (built in HUD v2)    | `sakuga-pad`, `sakuga-shutter`, `sakuga-map`, `sakuga-compass`                                                                                                                                                   | L    |
-| 7    | Photos, pages (after HUD v2) | none new; remove the old HUD CSS                                                                                                                                                                                 | M    |
-
-Edit stays the paper button of part 2 until part 4 turns it into the toggle and moves it on the phone (§5.13).
-
-**Status (2026-11-27, re-planned by the owner: HUD v2 is high priority).** Parts 1–4 are merged.
-Parts 5 (containers) and 6 (walking) are not done separately: HUD v2 ([`hud-v2/`](hud-v2/README.md)) builds
-their elements in its new layout: the shared HUD surface, the inspectors in the sheet, and the
-orientation area with the compass, the minimap and the walking controls. Part 7 (the photos panel, the catalogue
-and piece pages, removing the old HUD CSS, the real-phone pass) runs after HUD v2, so the old styles
-are removed once. Part 7 is split in four (2026-11-28): 7/1 the photos panel, 7/2 the catalogue and piece pages, 7/3 the walk family (walk HUD, capture sheet, camera view, minimap; a changed walk or mobile smoke gets its old→new table and keeps every check), 7/4 the rest of the viewer's native buttons (furniture panel, sheet tabs, perf readout, render-still bar, shortcut slots), the old HUD styles removed and the real-phone pass listed. HUD v2 built the containers' and the walking elements, not every button around them: about 60 stayed native in paper. The real-phone pass is the owner's (below).
-
-**The owner's real-phone pass.** On the phone, at rest and with Effects on and off, about ten minutes:
-
-1. The top bar, the stage tools and the sheet: every tap lands on what it should (Edit, Tools, Reset view, the tabs, ⤢ and the arrow).
-2. Walk: the pad, Look up/down, the shutter, Overview, the camera mode switch (Sensors, Manual: a tap on the shown one keeps it), Calibrate and Requests open and close their sections.
-3. Take a photo: the capture sheet's tags, the nudges, Discard and Save; the upload bar.
-4. The large map: Heading/North, Photos on the map, Move, ✕.
-5. Photos (sheet): a thumbnail, View from here, the overlay switch and its opacity, the pose sliders and ±.
-6. The catalogue and a piece page: the search, a card, 3D/Section, the playground's colour, sliders and cm fields, Show in model.
-7. Tools: Keyboard shortcuts open (an external keyboard if there is one), Measure a distance with two taps.
-8. Reduced motion on: nothing jumps or flashes, choices still read at a glance.
-
-Anything that misses a tap, reads wrong or moves too much goes into a comment on the last PR or a new issue.
-
-Why this order: the foundation makes every later element cheap (the core once) and sleeping at rest before there
-are many elements on the page; paper second, so production never shows a mix of dark panels and paper controls
-between PRs (production deploys every merge); then from the most used controls (the top bar's buttons) to the
-least used (the piece pages). Walking comes after the containers because the capture sheet and the calibrate
-section are panels.
-
-## 13. Decisions log
-
-### The owner's decisions (2026-11-25 and 2026-11-26)
-
-- The whole HUD goes Sakuga, not only the controls.
+- The whole HUD is Sakuga, not only the controls.
 - The Japanese sound-effect words stay.
 - The progress bar loads first.
 - Larger sizes are accepted; keep it optimised.
-- Opus implements, Sonnet reviews, one worker at a time.
+- **Theme:** paper on the scene (§3.1).
+- **Icons:** ink-line icons instead of the emoji (§3.2).
+- **Words:** as designed (§4, H6).
+- **The painted toggle is used,** with its frames loaded lazily, neither in the first load nor in the main
+  chunk (§5.13, §9.3, §9.4).
+- **The core once** in the app's build (§7.1, §9.2).
+- **An "Effects" switch** (§10.4).
 
-### The owner's answers to this design's questions (2026-11-26)
-
-1. **Theme:** paper on the scene (§3.1).
-2. **Icons:** ink-line icons instead of the emoji (§3.2).
-3. **Words:** as designed (§4, H6).
-4. **The painted toggle is used,** with its frames loaded lazily, neither in the first load nor in the main
-   chunk; the design decides which switches get it, its compact size and its lazy budget (§5.13, §9.3, §9.4).
-5. **The core once** in the app's build (§7.1, §9.2).
-6. **An "Effects" switch** (§10.4).
-7. **Paper first,** then family by family (§12).
-
-Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is built in the rollout's first part (§10.2).
-
-### Design decisions
+### The design's
 
 | #   | Decision                                                                                              | Why                                                                                              |
 | --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -1042,8 +925,8 @@ Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is
 | H4  | Ink-line SVG icons instead of emoji (§3.2)                                                            | Emoji are full colour with gradients; the style is two tones and a line                          |
 | H5  | Twelve new elements (§5); `sakuga-field` wraps every native control without one                       | One element for selects, numbers, dates, colours, files and textareas keeps the platform pickers |
 | H6  | Words: on confirms and changes of a choice; none on icon buttons, cards, badges, panels, the pad (§4) | Repeated small actions with a word each are noise; the rule is at most one per reaction          |
-| H7  | The painted toggle for Edit mode, Room names, Plan colours and Effects; checkboxes for lists (§4.8)   | The owner's answer 4; a column of painted switches would be too much and too tall                |
-| H8  | The clock sleeps at rest (C1)                                                                         | Today a connected element keeps a frame loop running for as long as the app is open              |
+| H7  | The painted toggle for Edit mode, Room names, Plan colours and Effects; checkboxes for lists (§4.8)   | The owner's decision; a column of painted switches would be too much and too tall                |
+| H8  | The clock sleeps at rest (C1)                                                                         | Upstream, a connected element keeps a frame loop running for as long as the app is open          |
 | H9  | The core loaded once: the app's build strips it from every element but the progress bar (§7.1)        | About 400 kB becomes about 40 kB                                                                 |
 | H10 | One deferred `sakuga-hud` script, no lazy element groups (§9.1)                                       | The elements are small once the core is shared, and most pages use most of them                  |
 | H11 | Wrappers set values by property and listen by `addEventListener` through a ref (§7.2)                 | A value from code plays no reaction; no reliance on React's custom-element event mapping         |
@@ -1052,16 +935,14 @@ Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is
 | H14 | Effects only from HUD controls, never from scene gestures (§8.3)                                      | Keeps frames on demand and the scene out of this epic                                            |
 | H15 | A host's box is its visible control; room for effects is margin (§8.2)                                | Margins take no pointer, so the view keeps every drag                                            |
 | H16 | An "Effects" switch (C3, §10.4)                                                                       | A calm HUD without changing the phone's setting                                                  |
-| H17 | Paper first, by CSS, before the families (§12)                                                        | Production deploys each merge; no mix of dark panels and paper controls                          |
+| H17 | One theme everywhere, never a mix                                                                     | Production deploys each merge; no mix of dark panels and paper controls                          |
 | H18 | Budget: `first.sakuga-hud` 50 kB gzipped (§9.4)                                                       | 40 kB estimated, a quarter of room                                                               |
 | H19 | A measuring page `/?hud=measure` for the owner's phone (§10.2), agreed                                | Frame cost with effects over the view can only be measured on the phone                          |
 | H20 | The toggle's flip drawn on the effects canvas, its rest frame on its own (§5.13)                      | Upstream's in-element canvas reaching 89 px up is clipped by a scrolling panel or the sheet      |
 | H21 | Edit moves to the stage tools on the phone, the panel's header on the desktop (§5.13)                 | The splash would be cut off by the top of the screen; the phone's top bar gains room             |
 | H22 | Two lazy WebP assets: the rest frames, then all frames only when effects are on (§9.3)                | A phone with effects off never fetches 346 kB; the CSS switch is seen only while loading         |
 
-### Decisions made while building
-
-The owner asked (2026-11-27) that open points be decided with the most reasonable default and recorded here.
+### Decided while building
 
 | #   | Decision (PR)                                                                                                                                                                                                                                                             | Why                                                                                                                                       |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1070,17 +951,15 @@ The owner asked (2026-11-27) that open points be decided with the most reasonabl
 | B3  | `/?hud=measure` reloads itself with `&walk=first` for the walk runs; results carry over in `sessionStorage`                                                                                                                                                               | Walking is the viewer's own state; a reload reaches it without a hook into the viewer                                                     |
 | B4  | The measuring page's walk is W and Q held (forward while turning) for 5 s; its 3D frame times are taken in the canvas, not from the governor                                                                                                                              | A fixed key sequence repeats on every device; the governor keeps no per-run window                                                        |
 | B5  | `<sakuga-progress>` gets no plain fallback in `hud/fallback.ts`: its wrapper keeps its own native one                                                                                                                                                                     | One fallback per element, and the existing one is tested                                                                                  |
-| B6  | Today's native controls in paper take the compact line, radius and shadow (2.5 px, 11 px, `3px 4px`); panels, the map and the compass the regular                                                                                                                         | The native controls are about 30 px tall: the regular 3.2 px line and 15 px radius swamp them                                             |
-| B7  | A native primary button looks like a secondary one at rest; the old blue fill goes                                                                                                                                                                                        | Upstream's primary and secondary are the same paper at rest; the primary differs in its reaction                                          |
+| B6  | Native controls in paper take the compact line, radius and shadow (2.5 px, 11 px, `3px 4px`); panels, the map and the compass the regular                                                                                                                                 | The native controls are about 30 px tall: the regular 3.2 px line and 15 px radius swamp them                                             |
+| B7  | A native primary button looks like a secondary one at rest                                                                                                                                                                                                                | Upstream's primary and secondary are the same paper at rest; the primary differs in its reaction                                          |
 | B8  | Pressed buttons and chips (`aria-pressed`, a selected tab, Edit on) are an ink fill with card text; a segmented row's choice is filled `--sk-pri`                                                                                                                         | Upstream's impact frame is the ink fill; §3.2 gives the selected segment the primary tone                                                 |
 | B9  | A warning is ink text after a pink "!" (CSS, `content: '!' / ''`, not read out); a warning's box gets a pink shadow                                                                                                                                                       | §3.2: never pink text; the text already says what is wrong                                                                                |
 | B10 | Edit mode's frame around the 3D view is pink, the edit badge a paper chip with a pink shadow                                                                                                                                                                              | Amber is not in the palette; edit mode is the accent's case (a badge, §3.2)                                                               |
-| B11 | The minimap's SVG is redrawn in paper with its frame in part 2 (rooms paper, walls ink, the figure pink, its cone lavender), not in part 6                                                                                                                                | Its light-on-dark fills vanish on a paper frame; §5.8's colours are CSS only                                                              |
+| B11 | The minimap's SVG is drawn in paper with its frame (rooms paper, walls ink, the figure pink, its cone lavender)                                                                                                                                                           | Its light-on-dark fills vanish on a paper frame; §5.8's colours are CSS only                                                              |
 | B12 | The phone's sheet has the ink line on its top edge (the left edge held across) and no hard shadow                                                                                                                                                                         | A shadow offset down and right falls off the screen under a sheet at the foot                                                             |
-| B13 | The status chip still fades in part 2; it shrinks instead as `sakuga-badge` in part 3                                                                                                                                                                                     | Part 2 changes the look only; the chip's leaving is the badge's reaction                                                                  |
 | B14 | The piece page's photo viewer is opaque page paper, not a dark veil                                                                                                                                                                                                       | §3.4: no translucency                                                                                                                     |
 | B15 | A desktop panel is at most 34rem wide; a long row of paper buttons wraps                                                                                                                                                                                                  | Staging's "Photos (104) · 6 open" in 800 italic widened the panel over the view's middle, where the mobile smoke's wheel turns the camera |
-| B16 | Part 3 makes the phone's top bar, the stage tools, the furniture and piece toolbars, the hints, the status chip, the edit badge and the viewer's warnings Sakuga; the desktop control panel's own buttons follow with their panel and the views and quality controls      | §12 names these for part 3; the panel's buttons live in the panel's family                                                                |
 | B17 | `sakuga-button` gets `label`: a name other than its visible text                                                                                                                                                                                                          | "Walk" is named "Walk and take photos", as the tests and smokes find it; upstream's button has no way to say so                           |
 | B18 | `pressed` as a property writes `pressed="true"` or `"false"`: a toggle that is off keeps `aria-pressed="false"`; no attribute, no toggle                                                                                                                                  | A boolean attribute cannot say "a toggle that is off", and Photos has always said `aria-pressed="false"`                                  |
 | B19 | "Got it" closes the hints at once; its front effects (ドン, the clouds) play on over the view, and the panel's shrink-away comes with `sakuga-panel`                                                                                                                      | Timed on Sakuga's clock (34 ms a step) the hints stayed about 9 s on a slow device, and the smoke waits for them to go                    |
@@ -1099,7 +978,7 @@ The owner asked (2026-11-27) that open points be decided with the most reasonabl
 | B32 | The slider says its value with its unit (`aria-valuetext` "2 m")                                                                                                                                                                                                          | A range input alone says "2"; the old "Cut at" said "2.00 m"                                                                              |
 | B33 | The smokes find the named views as radios (`aria-checked`), Edit as the switch named "Edit" (`aria-checked`; "Done" is the same switch off), the quality's names by `aria-label`, and hit-test the Edit switch's 44 px                                                    | The controls changed role; the checks keep what they check                                                                                |
 | B34 | The page's paper rules for native controls skip a control inside a `sakuga-field` (`:not(sakuga-field > *)`)                                                                                                                                                              | Page CSS wins over `::slotted`: a wrapped select got a second frame                                                                       |
-| B35 | On the desktop, Edit has its own line under the home's name, at the right; the panel's action buttons stay as they are until part 5                                                                                                                                       | §5.13: the header's second line, 58 px below the window's top                                                                             |
+| B35 | On the desktop, Edit has its own line under the home's name, at the right                                                                                                                                                                                                 | §5.13: the header's second line, 58 px below the window's top                                                                             |
 | B36 | The photos panel: tabs `sakuga-tabs`, a thumbnail a `sakuga-card` with the image (selected: its pink shadow), each button `sakuga-button` compact (View from here pressed while viewing), the tags and "Lay the photo over" `sakuga-checkbox` compact                     | §4.6; the tags stay checkboxes (§4.8)                                                                                                     |
 | B37 | Selects, dates, the note, the new tag and the pose's numbers stay native in `sakuga-field` (the new tag keeps its form: Enter adds it); opacity and the pose's angles are `sakuga-slider` with a caption beside, as "Cut at"; opacity in %                                | Upstream's input cannot submit a form                                                                                                     |
 | B38 | A script clicks a `sakuga-checkbox` on its host: `getByRole('checkbox')` finds its hidden native input (1×1 px), never visible                                                                                                                                            | Found taking the shots; no smoke opens the photos                                                                                         |
@@ -1112,10 +991,5 @@ The owner asked (2026-11-27) that open points be decided with the most reasonabl
 | B45 | `SkSegmented` puts back the app's value after a pick the app does not take (a refused permission)                                                                                                                                                                         | The element moved alone; React had nothing new to set                                                                                     |
 | B46 | Compact controls stand 12 px apart and are not stretched (centred rows): their 44 px hit areas around 34 px faces do not overlap; the walk's two switches have a width (equal shares cut "Sensors")                                                                       | Hit-tested at 390 px with `missedTouches`                                                                                                 |
 | B47 | A button that opens a section is a disclosure: `sakuga-button expanded` says `aria-expanded` and has no look of its own (Link a photo…, Calibrate, Requests); `pressed` stays for true toggles                                                                            | A disclosure is not a toggle                                                                                                              |
-| B48 | The camera view's "Camera app" and "Gallery" labels around a file input keep a paper look in their own rule: `sakuga-shutter` has no label variant yet (§4.5 asks for one; a follow-up, not built here)                                                                   | The old paper block went                                                                                                                  |
+| B48 | The camera view's "Camera app" and "Gallery" labels around a file input keep a paper look in their own rule: `sakuga-shutter` has no label variant (§4.5 asks for one)                                                                                                    | A label is not a Sakuga element                                                                                                           |
 | B49 | The phone sheet's bar (tabs, size, close) stays the sheet's own buttons and CSS, as V9 decided; the furniture panel's catalogue items are `sakuga-card`s, its buttons, the perf readout's, render mode's bar and the shortcut slots `sakuga-button`/`-icon-button`        | §4.6, §5.5, hud-v2 V9                                                                                                                     |
-| B50 | The old HUD styles are gone: the paper rules for native buttons and fields, the panel, top bar, perf readout and render-still button rules, the sheet panel's native-control rules. No native button is left outside a Sakuga element or the sheet's bar                  | §12: removed once, after HUD v2                                                                                                           |
-
-## 14. Open questions
-
-None. The owner's answers are in §13.

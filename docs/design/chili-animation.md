@@ -1,6 +1,6 @@
 # Chili’s animation and interaction
 
-**Proposed design.** Chili already [walks, jumps and settles on one rig](../models.md#chili-in-motion).
+**Proposed design, not built.** Chili [walks, jumps and settles on one rig](../models.md#chili-in-motion).
 This design adds a wider range of movement and lets the viewer interrupt an action naturally.
 
 Chili is washing a paw when someone strokes the cheek. The nearer ear turns first. Chili finishes the lick,
