@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import '../catalog-pieces/builders';
 import { chunkLoaded } from '../published/states';
 import { createBridge, windowPort } from './bridge';
 import { createViewer } from './controller';

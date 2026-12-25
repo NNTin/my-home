@@ -3,7 +3,7 @@
     "sakuga-progress": { "maxGzipBytes": 25000, "required": true },
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
-  "main": { "baseline": "d4df5df", "baselineGzipBytes": 420582, "maxGrowthGzipBytes": 110000 },
+  "main": { "baseline": "d4df5df", "baselineGzipBytes": 420582, "maxGrowthGzipBytes": 85000 },
   "lazy": {
     "render-beautiful": { "maxGzipBytes": 150000, "required": true },
     "render-views": { "maxGzipBytes": 20000, "required": true },
@@ -18,6 +18,11 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "catalog-pieces": {
+      "maxGzipBytes": 40000,
+      "required": true,
+      "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
+    },
     "model-layer": { "maxGzipBytes": 34000, "required": true },
     "chili": { "maxGzipBytes": 1000000, "required": true, "ext": ".glb" },
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },

@@ -37,6 +37,7 @@ export const LAZY_CHUNKS = [
   'live-layer',
   'live-share',
   'model-layer',
+  'catalog-pieces',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

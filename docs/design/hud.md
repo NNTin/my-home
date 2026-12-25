@@ -780,12 +780,25 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   rounds). `check:bundle` already measures every classic script in `index.html` against `first`.
 - **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
   for HUD v2, `docs/design/hud-v2/visual-design.md` V55; 70 kB since 2026-12-02, when `main` stood at +59.9 kB
-  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed; 75 kB since 2026-12-05, when `main` stood at 490.6 kB, +70.0 kB, after the size ratchets, the viewer's first owner modules added 0.7 kB and the remaining owners are expected to add 1 to 2 kB, decided by the orchestrator with the owner informed; 90 kB since 2026-12-11; 100 kB and then 110 kB since 2026-12-24, §9.5). On `91b4dca` it is 459.0 kB, +38.4 kB:
+  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed; 75 kB since 2026-12-05, when `main` stood at 490.6 kB, +70.0 kB, after the size ratchets, the viewer's first owner modules added 0.7 kB and the remaining owners are expected to add 1 to 2 kB, decided by the orchestrator with the owner informed; 90 kB since 2026-12-11; 100 kB and then 110 kB since 2026-12-24; 85 kB since 2026-12-25, when the piece modules left the chunk, §9.5). On `91b4dca` it is 459.0 kB, +38.4 kB:
   11.6 kB are left, and the wrappers and the fallback are about 4 kB. Since 2026-12-09 an agent may raise a
   budget when there is good reason, without asking: first it removes what the chunk need not carry (dead code,
   duplicates, a heavier library where a lighter one does the same), then it records the reason and the numbers
   before and after in its pull request and in the history (§9.5). `check:bundle` prints what the main chunk is
   made of, by package and folder, to find both.
+- **The piece modules (`lazy.catalog-pieces`): 40 kB** gzipped since 2026-12-25, 26.2 kB measured. Every
+  `catalog/<family>/<variant>/index.ts` and the helpers only they use (the frames of windows and doors, the
+  plants) are one chunk, `catalog-pieces/catalog-pieces`, so a room's new piece types grow this chunk and not
+  the main one. `App.tsx` asks for it with the list of homes and draws the viewer, the catalogue page, a
+  piece page or the measurement page only once it is in (`catalog/load.ts`): no frame shows a piece
+  without its builder, and no placeholder is drawn. The registry (`catalog/registry.ts`) refuses to answer
+  before that, so a page that forgot to wait fails loudly. The MCP App's viewer is one file and imports
+  `catalog-pieces/builders` statically. The main chunk keeps what the house itself is built with
+  (`catalog/parts.ts`, `cabinet.ts`, `fence.ts`, `gate.ts`) and the list of furniture types. The entry's
+  `modules` is a pattern of module paths: `check:bundle` fails when the main chunk holds one of them (a
+  static import of a piece module from outside the chunk), by the build's `bundle-report.json`; its offline
+  test covers it. The chunk is fetched on the first load beside the main chunk, so the bytes of the first
+  view are the same as before, in two files.
 - **The first load in all** (index.html, the first scripts, the main chunk and its CSS) was 487.3 kB after
   the loading bar; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
 - **The layout workbench (`lazy.LayoutWorkbench`): 22 kB** gzipped since 2026-12-07 (15 kB before). It went from 8.4 to
@@ -841,6 +854,8 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 | 2026-12-16 | `lazy.android-locate`            | 34 → 35 kB               | Locate draws the cats the home sees in AR: it follows the live feed, picks the seen cats and loads the model chunk when the first is seen; the chunk went to 34.1 kB                                                                                                                                                                                                                                                                                                                                                               |
 | 2026-12-24 | main `maxGrowthGzipBytes`        | 90 → 100 kB              | `main` at 509.7 kB, +89.1 kB; pillars (the schema, the builder that draws their sides, the walls they block) and the `brick.red` finish add 1.2 kB: 510.9 kB, +90.3 kB. Nothing of it can leave the chunk, since the viewer draws the pillar with the walls; the libraries are as weighed on 2026-12-11 (three ≈196, react-dom ≈86, fiber ≈42, zod ≈29 kB), and the 14 kB since then are the app's own folders. Headroom of 10 kB, decided by an agent under the rule above                                                        |
 | 2026-12-24 | main `maxGrowthGzipBytes`        | 100 → 110 kB             | `main` at 519.6 kB, +99.0 kB; the Bed room set (the chest of drawers, the armchair and the floor lamp as new catalogue types, the wardrobe's doors and mirror, the bed without a headboard) adds 1.6 kB: 521.1 kB, +100.5 kB. The catalogue's piece builders are in the main chunk today; moving them out of it is the next step and wins the headroom back. Headroom of 10 kB, decided by the orchestrator; only the Bed room's pull request raises it, the other rooms' rebase on it                                             |
+| 2026-12-25 | main `maxGrowthGzipBytes`        | 110 → 85 kB              | the piece modules left the main chunk for a chunk of their own, so that a room's new piece types stop reaching the cap. Before, on `3f82b16`: `main` 521.6 kB, +101.0 kB, of which the web's `catalog` folder was 180.0 kB before minification (≈28.8 kB). After: `main` 495.8 kB, +75.2 kB (`catalog` 18.9 kB before minification, ≈3.0 kB: the registry, the parts, the fence and the gate), and the first load in all 586.4 → 560.6 kB without the new chunk. Headroom of 10 kB                                                 |
+| 2026-12-25 | `lazy.catalog-pieces`            | none → 40 kB             | new: every piece module and the helpers only they use, 26.2 kB measured (162 kB before minification); the room for the rooms still to come, each of which added 1 to 2 kB so far. The MCP App's viewer carries the same code in its one file: 506.7 → 506.9 kB of its 508 kB                                                                                                                                                                                                                                                       |
 
 ## 10. Phones and accessibility
 

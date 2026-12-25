@@ -830,11 +830,6 @@
       "count": 1
     }
   },
-  "apps/web/src/catalog/gate/swing/index.ts": {
-    "escapes/no-non-null": {
-      "count": 3
-    }
-  },
   "apps/web/src/catalog/golden.test.ts": {
     "escapes/no-non-null": {
       "count": 2

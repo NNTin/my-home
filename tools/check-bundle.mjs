@@ -9,6 +9,9 @@ const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/de
 - the main chunk (the entry and everything it imports statically) has not grown beyond its budget;
 - each lazy chunk is within its budget and is not imported statically by the main chunk; a lazy entry's
   \`files\` are assets it fetches (the denoiser's weights), counted as they are: the server does not gzip them;
+- a lazy entry with \`modules\` (a pattern of module paths under apps/web: the catalogue's piece builders,
+  docs/design/hud.md §9.4) holds every module the pattern names: none of them is in the main chunk, by the
+  build's bundle-report.json;
 - a lazy entry with an \`ext\` other than \`.js\` is a file fetched lazily (the painted toggle's WebP frames,
   docs/design/hud.md §9.4), counted as sent; it must not be named in index.html (it is no part of the first load)
   and its bytes must not be in the main chunk (only its URL: not inlined as a data URL);
@@ -205,6 +208,20 @@ function composition(report, files) {
   return { total, top, twice };
 }
 
+function modulesInMain(name, pattern, files) {
+  if (!pattern) return [];
+  if (!existsSync(reportFile))
+    return [
+      `the lazy chunk ${name} names its modules, and there is no bundle-report.json to check them`,
+    ];
+  const wanted = new RegExp(pattern);
+  return JSON.parse(readFileSync(reportFile, 'utf8'))
+    .filter((chunk) => files.includes(chunk.file))
+    .flatMap((chunk) => Object.keys(chunk.modules))
+    .filter((id) => wanted.test(id))
+    .map((id) => `the main chunk holds ${id}, a module of the lazy chunk ${name}`);
+}
+
 function printComposition(files, gzipSize) {
   if (!existsSync(reportFile))
     return console.log('main chunk    no bundle-report.json: no breakdown');
@@ -290,6 +307,7 @@ function main() {
     for (const file of files)
       if (chunks.includes(file))
         failures.push(`the main chunk imports the lazy chunk ${file} statically`);
+    failures.push(...modulesInMain(name, lazy.modules, chunks));
   }
 
   const first = firstScripts();

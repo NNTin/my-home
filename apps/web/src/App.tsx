@@ -1,7 +1,8 @@
-import { inScope } from './scope/scope';
+import { inScope, type Scope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { fetchHome, fetchHomes } from './api';
+import { loadPieces } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
@@ -28,11 +29,18 @@ async function shownOnTheLoadingScreen(chunk: Promise<unknown>) {
   loadingProgress('page');
 }
 
-const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
+async function withPieces<T>(page: Promise<T>): Promise<T> {
+  const [loaded] = await Promise.all([page, loadPieces()]);
+  return loaded;
+}
+
+const CatalogPage = lazy(loadPage(() => withPieces(import('./catalog-page/CatalogPage'))));
 const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
-const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
+const PiecePage = lazy(loadPage(() => withPieces(import('./piece-page/PiecePage'))));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
-const AndroidMeasurePage = lazy(loadPage(() => import('./android-measure/android-measure')));
+const AndroidMeasurePage = lazy(
+  loadPage(() => withPieces(import('./android-measure/android-measure'))),
+);
 
 type State =
   | { status: 'loading' }
@@ -44,6 +52,15 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : Str
 
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
+async function homeOf(homeId: string | null, scope: Scope) {
+  const { items } = await fetchHomes(scope.signal);
+  if (scope.ended) return undefined;
+  loadingProgress('homes');
+  const id = homeId ?? items[0]?.id;
+  if (!id) return { items };
+  return { items, model: await fetchHome(id, scope.signal) };
+}
+
 function HomeViewer() {
   useDocumentTitle();
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -51,22 +68,17 @@ function HomeViewer() {
 
   useEffect(() => {
     return inScope(async (scope) => {
-      const { signal } = scope;
       beginLoading('viewer');
       scope.onEnd(() => stopLoading('viewer'));
       try {
-        const { items } = await fetchHomes(signal);
-        if (scope.ended) return;
-        loadingProgress('homes');
-        const id = homeId ?? items[0]?.id;
-        if (!id) {
+        const [found] = await Promise.all([homeOf(homeId, scope), loadPieces()]);
+        if (scope.ended || !found) return;
+        if (!found.model) {
           stopLoading();
           return setState({ status: 'empty' });
         }
-        const model = await fetchHome(id, signal);
-        if (scope.ended) return;
         loadingProgress('home');
-        setState({ status: 'ready', homes: items, model });
+        setState({ status: 'ready', homes: found.items, model: found.model });
       } catch (err) {
         if (scope.ended) return;
         stopLoading();

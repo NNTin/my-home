@@ -23,7 +23,7 @@ import {
   type Wall,
   type WallPart,
 } from '@my-home/shared';
-import { gateParts, gateSpec } from '../catalog/gate/swing';
+import { gateParts, gateSpec } from '../catalog/gate';
 import { numberParam } from '../catalog/parts';
 import type { Part, PieceContext } from '../catalog/types';
 import { fenceLine, fenceSlats, fenceSpec, type FenceSlat } from '../catalog/fence';

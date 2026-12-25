@@ -9,9 +9,12 @@ Every window, door, roof window, gate, furniture and fixture type is a **piece t
    how the type is drawn, as plain data (boxes, cylinders, rounded boxes, extruded outlines and lathed
    profiles), from its parameter values.
 
-The registry ([`catalog/registry.ts`](../apps/web/src/catalog/registry.ts)) finds every module with
-`import.meta.glob` and checks it against the shared catalogue: exactly one module per type, the
-folder `window/casement` for the id `window.casement`. There is no other list to update: the viewer,
+The registry ([`catalog/registry.ts`](../apps/web/src/catalog/registry.ts)) checks every module against the
+shared catalogue: exactly one module per type, the folder `window/casement` for the id `window.casement`.
+[`catalog-pieces/builders.ts`](../apps/web/src/catalog-pieces/builders.ts) finds the modules with
+`import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk
+(`docs/design/hud.md` §9.4): import a piece module from nowhere else, and put what the house itself needs of
+a type beside `catalog/fence.ts` and `catalog/gate.ts`. There is no other list to update: the viewer,
 the editor and the furniture catalogue panel pick the new type up. Openings refer to their type by
 `typeId` in the home model ([home-model.md](home-model.md)); furniture and fixtures are placements, versioned in
 the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).

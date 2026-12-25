@@ -7,7 +7,7 @@ export const packages = [
       ['save'],
       ['hud', 'live-feed', 'actors'],
       ['catalog', 'vision', 'live', 'models'],
-      ['builder'],
+      ['builder', 'catalog-pieces'],
       ['editor'],
       ['finishes', 'lighting'],
       ['placements', 'editMode', 'quality', 'compass', 'measure'],
@@ -30,6 +30,7 @@ export const packages = [
     ],
     lazy: [
       'beautiful/render-beautiful',
+      'catalog-pieces/catalog-pieces',
       'views/render-views',
       'photos-panel/PhotosPanel',
       'capture/capture',
