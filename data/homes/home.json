@@ -8420,7 +8420,7 @@
       "height": {
         "value": 2.15,
         "source": "estimated-from-photo",
-        "note": "Suspended ceiling 2.15 ±0.05: 2.16 on the west wall, 1.06 above the 1.10 ledge by the 0.20 tile courses (76e91e03, #744); the east wall's tiling ends at 2.15 ±0.07 by its 0.20 courses down to the washbasin, the toilet and the flush plate (91f9d3f0). The structural clear height 2.35 stays"
+        "note": "Suspended ceiling 2.15 ±0.05: 2.16 on the west wall, 1.06 above the 1.10 ledge by the 0.20 tile courses (76e91e03, #744); the east wall's tiling ends lower, under the box along it (souterrain-ceiling-bath-room-east-box). The structural clear height 2.35 stays"
       }
     },
     {
@@ -8690,6 +8690,60 @@
         "value": 2.03,
         "source": "estimated-from-photo",
         "note": "Box over the shower in the south-east corner, a free outer corner over the shower's north-west corner; the glass ends just under it (7d7bdfb2, 4e9b9dc6). Its underside 2.03 ±0.05, 0.12 under the suspended ceiling, 0.30 ±0.06 out from the wall, as measured on souterrain-ceiling-kitchen-corridor-outer-box"
+      }
+    },
+    {
+      "id": "souterrain-ceiling-bath-room-east-box",
+      "name": "Bath room · box along the east wall",
+      "levelId": "souterrain",
+      "apartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 8.9,
+            "source": "estimated-from-photo",
+            "note": "West face 0.42 ±0.06 out from the east wall's face (x 9.32): 0.39 in 7d7bdfb2 (the north face of the shower's box shows for 0.47 of its west face's 1.27, two vanishing points) and 0.46 in f28aae8e (the foot of the lit west face cast on 2.03 from the calibrated pose). It runs from the north box (z -10.17) to the shower's box (z -8.655), with an inner corner at each end (f28aae8e, 7d7bdfb2)"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -10.17,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 9.44,
+            "source": "measured"
+          },
+          "z": {
+            "value": -8.655,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 8.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -8.655,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "height": {
+        "value": 2.03,
+        "source": "estimated-from-photo",
+        "note": "Box along the east wall over the toilet and the washbasin, between the north box and the shower's box. Underside 2.03 ±0.05: one soffit with the shower's box (7d7bdfb2); the east wall's tiling ends under it at 2.05 to 2.08 ±0.04, by its 0.20 courses up from the middle of the flush plate at 1.01 (91f9d3f0). The mirror cabinet ends 0.09 under it"
       }
     },
     {

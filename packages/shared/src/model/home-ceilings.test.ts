@@ -24,10 +24,11 @@ describe('the ceilings of the real home', () => {
     expect(at(7.5, -4), 'Boiler room').toBe(2.35);
   });
 
-  it('drop to 2.03 under the boxes along the outer walls and over the shower', () => {
+  it('drop to 2.03 under the boxes along the outer walls, over the shower and along the Bath room’s east wall', () => {
     for (const [box, x, z] of [
       ['Bath room, north wall', 8, -10.3],
       ['Bath room, shower', 8.9, -8],
+      ['Bath room, east wall', 9.2, -9.5],
       ['Work room, north wall', 4.5, -10.3],
       ['Kitchen, north wall', 11, -10.3],
       ['Kitchen, east wall', 12.8, -9],
@@ -44,7 +45,7 @@ describe('the ceilings of the real home', () => {
     expect(at(5.8, -3), 'north of the Living room box on the east wall').toBe(2.15);
     expect(at(1.5, -0.6), "the Living room box's west end (31ca7d51)").toBe(2.03);
     expect(at(1.4, -0.6), 'the last metre of the south wall, up to the west wall').toBe(2.15);
-    expect(at(9.2, -9.5), "the Bath room's east wall, where two photos disagree").toBe(2.15);
+    expect(at(8.85, -9.5), "0.42 out from the face of the Bath room's east wall").toBe(2.15);
     expect(at(8, -9.9), "0.30 out from the Bath room's north wall").toBe(2.15);
   });
 
@@ -58,7 +59,7 @@ describe('the ceilings of the real home', () => {
     const boxes = (model.ceilings ?? []).filter(
       (c) => c.id.endsWith('-box') && c.id !== 'souterrain-ceiling-corridor-box',
     );
-    expect(boxes.map((c) => c.height.value)).toEqual([2.03, 2.03, 2.03, 2.03, 2.03, 2.03]);
+    expect(boxes.map((c) => c.height.value)).toEqual([2.03, 2.03, 2.03, 2.03, 2.03, 2.03, 2.03]);
   });
 
   it('leave every outer opening its head: the windows end at the box, the patio door 0.08 under it', () => {
