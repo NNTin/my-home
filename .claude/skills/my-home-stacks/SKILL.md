@@ -10,6 +10,12 @@ description: >-
 
 # Stacked pull requests
 
+## When to stack
+
+Open each pull request from `main`: it merges as soon as it is approved and green. Stack it on another open pull
+request only when it would wait on that one's CI: it touches the same files, seed entries or views (the visual
+baseline), or would need a rebase and a new run once that one merges. The two then merge together.
+
 ## How a stack works
 
 A stack is a chain of pull requests, each based on the branch of the one below it; the bottom one targets
@@ -136,7 +142,7 @@ branch from the change up is yours.
 
 ## Merge a stack
 
-The owner merges; an agent never does. A stack merges from the bottom up, as one squash commit per pull request:
+The orchestrator merges; a worker never does. A stack merges from the bottom up, as one squash commit per pull request:
 
 ```sh
 gh stack merge <stack> --squash
