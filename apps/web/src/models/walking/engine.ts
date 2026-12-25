@@ -167,6 +167,20 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     return false;
   }
 
+  function stroll(walker: Walker): boolean {
+    const field = nav;
+    if (!field) return false;
+    const near = field.nodes
+      .map((node, index) => ({ index, node, spot: spotOf(field, index) }))
+      .flatMap(({ index, node, spot }) => {
+        const far = spot ? apart(spot, walker.at) : 0;
+        const level = node.kind === 'floor' && spot !== undefined && spot.y === walker.at.y;
+        return far >= MIN_TRIP && far <= MAX_TRIP ? [{ index, far, level }] : [];
+      })
+      .sort((a, b) => Number(b.level) - Number(a.level) || a.far - b.far || a.index - b.index);
+    return near.slice(0, TRIES).some(({ index }) => plan(walker, index));
+  }
+
   function arrive(walker: Walker, now: number) {
     Object.assign(walker, {
       pending: undefined,
@@ -305,7 +319,8 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     }
     if (walker.legs.length) place(walker);
     walker.replans = 0;
-    return command.kind === 'trip' ? trip(walker) : plan(walker, command.node);
+    if (command.kind === 'goto') return plan(walker, command.node);
+    return command.short ? stroll(walker) : trip(walker);
   }
 
   const busy = (walker: Walker) => walker.behaviour.moving || walker.legs.length > 0;

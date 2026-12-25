@@ -242,6 +242,13 @@ not built.
   the layer's states, the list, the click, the paw on the map.
 - The `perf` check pets the cat and sends her for a walk on a phone and a desktop. Each action must link
   zero new programs and make zero requests ([deployment.md](deployment.md#checks-on-staging)).
+- **The check's walk is short and always the same.** In perf mode (`?perf=1`) the list of pets offers a probe,
+  `window.__myHomeWalk.short()` (`models/walking/useWalkProbe.ts`): the first pet at rest walks to the nearest
+  place on its floor that is at least 1 m away, with no dice (`stroll` in `walking/engine.ts`), and is at rest
+  within 12 s of the engine's time. **go for a walk** stays a trip of up to 8 m to a place the dice pick, which
+  took a phone in CI between 25 and 120 s. `perf-walk.mjs` waits 90 s for the rest, asks the page every 250 ms
+  and never on its frames, which stall on a slow renderer, and prints one line `walk` with the walk's time by
+  the page's clock and by the check's.
 - **Every check holds the pets at rest:** the checks' browser (`browser.mjs`) sets `my-home.pets` to the stored form of `rest` in
   each context before a page loads. A cat that set off by itself would move the view under a check that waits
   for it to settle.

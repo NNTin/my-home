@@ -8,6 +8,7 @@ import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
 import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
+import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { fixedDatePage, frozenPage } from './smoke-page.mjs';
@@ -175,8 +176,6 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   timed(`on a ${device}: a fast frame, the app's own median`, [frame]);
 }
 
-const ACTOR_WALK_MS = 90_000;
-
 async function actorBudgets(device, { page, requests }) {
   const walk = page.locator('[data-testid=actor-roster] button').first();
   const there = (await walk.count()) > 0;
@@ -196,10 +195,12 @@ async function actorBudgets(device, { page, requests }) {
   await stateIs(page, 'actors', 'moving', {
     what: 'the actor to react to petting',
     timeout: TIMEOUT.REACTS,
+    polling: WALK_POLL_MS,
   });
   await stateIs(page, 'actors', 'still', {
     what: 'the actor to settle after petting',
     timeout: TIMEOUT.SETTLE,
+    polling: WALK_POLL_MS,
   });
   await settled(page, { tier: 'fast' });
   const petted = await page.evaluate(readTally);
@@ -207,14 +208,7 @@ async function actorBudgets(device, { page, requests }) {
   counted(device, 'requests made by petting', requests.count - asked);
   const beforeWalk = requests.count;
   await page.evaluate(clearSamples);
-  await walk.focus();
-  await page.keyboard.press('Enter');
-  await stateIs(page, 'actors', 'moving', { what: 'the actor to walk', timeout: TIMEOUT.REACTS });
-  await stateIs(page, 'actors', 'still', {
-    what: 'the actor to be back at rest',
-    timeout: ACTOR_WALK_MS,
-  });
-  await page.evaluate(() => document.activeElement?.blur());
+  if (!(await shortWalk(device, page, check))) return;
   await settled(page, { tier: 'fast' });
   const after = await page.evaluate(readTally);
   check(
