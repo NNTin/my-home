@@ -411,23 +411,13 @@
               "source": "geodata"
             },
             "z": {
-              "value": 0,
+              "value": 1.0,
               "source": "geodata"
             }
           },
           {
             "x": {
-              "value": 2.1,
-              "source": "geodata"
-            },
-            "z": {
-              "value": 0,
-              "source": "geodata"
-            }
-          },
-          {
-            "x": {
-              "value": 2.1,
+              "value": 4.06,
               "source": "geodata"
             },
             "z": {
@@ -437,17 +427,7 @@
           },
           {
             "x": {
-              "value": 4.4,
-              "source": "geodata"
-            },
-            "z": {
-              "value": 1.0,
-              "source": "geodata"
-            }
-          },
-          {
-            "x": {
-              "value": 4.4,
+              "value": 4.06,
               "source": "geodata"
             },
             "z": {
@@ -5073,33 +5053,13 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": 0.8,
+            "value": 1.0,
             "source": "estimated-from-photo"
           }
         },
         {
           "x": {
-            "value": 1.9,
-            "source": "estimated-from-photo"
-          },
-          "z": {
-            "value": 0,
-            "source": "estimated-from-photo"
-          }
-        },
-        {
-          "x": {
-            "value": 2.1,
-            "source": "estimated-from-photo"
-          },
-          "z": {
-            "value": 0,
-            "source": "estimated-from-photo"
-          }
-        },
-        {
-          "x": {
-            "value": 2.1,
+            "value": 4.06,
             "source": "estimated-from-photo"
           },
           "z": {
@@ -5109,17 +5069,7 @@
         },
         {
           "x": {
-            "value": 4.4,
-            "source": "estimated-from-photo"
-          },
-          "z": {
-            "value": 1.0,
-            "source": "estimated-from-photo"
-          }
-        },
-        {
-          "x": {
-            "value": 4.4,
+            "value": 4.06,
             "source": "estimated-from-photo"
           },
           "z": {
