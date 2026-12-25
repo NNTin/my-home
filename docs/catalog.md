@@ -199,7 +199,9 @@ first load does not grow with them (about 3 kB gzip for the router and entry poi
 ## Serving deep links
 
 nginx (`apps/web/nginx/default.conf.template`) proxies `/api/` first, serves `/assets/` as immutable files, and
-answers every other path with `index.html` (`try_files $uri $uri/ /index.html`, `Cache-Control: no-cache`).
+answers every other path with `index.html` (`try_files $uri $uri/ /index.html`, `Cache-Control: private, no-cache`).
+Every answer a cache may keep is `private`: all of it is behind the sign-in, and a shared cache that kept an
+answer would give it to a visitor who is not signed in (`tools/ci/web-cache.test.mjs`).
 Assets use absolute `/assets/` URLs (Vite `base: '/'`), so a deep link loads the same app. CI's docker smoke test
 curls `/catalog`, `/catalog/` and `/catalog/furniture/furniture.bed` (each must be `index.html`, not cached) and
 checks that an unknown `/api/…` path is still the api's 404.
