@@ -58,10 +58,10 @@ el.disabled = true;
 ## Limits
 
 - **The burst behind it can be clipped.** It is drawn on a canvas inside the element that reaches 160 pixels past each edge; a parent with `overflow: hidden` cuts it off. Everything else is on the page-wide canvas and is not clipped.
-- **One label size.** The padding and the type are fixed; it does not have small or large sizes.
+- **Two label sizes.** The padding and the type are fixed, regular or `size="compact"` (below).
 - **Checked in headless Chromium** with real touch and key events. Not tried in Safari or Firefox, or with a screen reader.
 
-## Made here (my-home, #168)
+## Made here (my-home)
 
 | attribute | what it sets |
 |---|---|
@@ -70,7 +70,7 @@ el.disabled = true;
 | `label` | the accessible name, when the visible text is shorter ("Walk" named "Walk and take photos") |
 | `pressed` | a toggle button: `aria-pressed` and an ink fill with card text. Set from code it changes at once and plays nothing |
 
-## The clear appearance (my-home HUD v2, #199)
+## The clear appearance (my-home)
 
 | attribute | what it sets |
 |---|---|

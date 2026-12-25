@@ -1,6 +1,6 @@
 # Segmented
 
-Made for my-home (#168, `docs/design/hud.md` §5.2), from upstream's tabs; not from upstream. One choice of a few short
+Made for my-home (`docs/design/hud.md` §5.2), from upstream's tabs; not from upstream. One choice of a few short
 values, as a row: the quality, the level, the named views.
 
 The chosen one is a raised piece filled with the primary tone. Pick another and the piece slides there, stretching

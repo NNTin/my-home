@@ -261,7 +261,7 @@ same content is the page `/connect`, for a direct link:
   The page is never shown inside another site's frame: nginx answers `/connect` with
   `frame-ancestors 'none'`. A scope that writes starts unticked, whatever the program asked for.
 
-The labels of the providers' own screens are the design's, read from another guide on 2026-12-01; the clients
+The labels of the providers' own screens are the design's, read from another guide; the clients
 change them, so a step that no longer matches is a fix to `apps/web/src/connect-page/providers.ts`.
 
 ## For agents

@@ -37,7 +37,7 @@ el.open;    // true while it is showing
 - **A long message makes a tall toast** (made here; upstream had one line): it wraps to as many lines as it needs and
   grows upward from the host's foot. Keep messages to a sentence.
 
-## Made here (my-home, #168)
+## Made here (my-home)
 
 | attribute | what it sets |
 |---|---|

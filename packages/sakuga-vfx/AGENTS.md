@@ -3,12 +3,12 @@
 Sakuga VFX: ordinary UI controls that are plain at rest and react like an anime cut when used (springs, drawn
 smoke, impact bursts, slashes, manga sound-effect lettering). Copied from
 [finktheartist/sakuga-vfx](https://github.com/finktheartist/sakuga-vfx) (MIT, `LICENSE`, by Justin Finkelman) at
-the commit recorded in `README.md`, and owned by this repository from then on. Epic #165.
+the commit recorded in `README.md`, and owned by this repository.
 
 ## The role: this package is the app's HUD
 
-- **Every HUD element of the app comes from here.** The loading bar is the first (`progress/`, #166); the rest of
-  the HUD follows its design (`docs/design/hud.md`, #167; #168).
+- **Every HUD element of the app comes from here.** The loading bar is `progress/`; the
+  HUD's design is `docs/design/hud.md`.
 - **An element that exists is used as it is:** button, toggle, slider, checkbox, radio, input, tabs, progress,
   rating, toast, tooltip. Its folder's README lists its attributes, properties and events.
 - **An element the HUD needs and upstream does not have is made here, in the same style** (§ A new element), as a
@@ -18,14 +18,14 @@ the commit recorded in `README.md`, and owned by this repository from then on. E
 - **How the app loads an element:** a plain script, by a classic `<script>` tag, never as a module, never bundled
   into the main chunk. Each file carries its own copy of the core; the first one loaded sets `window.SakugaFX` and
   the others reuse it (one effects canvas, one clock). The one change the app's build makes: its copies in
-  `sakuga-hud` leave the core block out (the core loaded once, owner's answer 5 on #167); the files here stay whole. The loading bar is put in `<head>` by the web build,
+  `sakuga-hud` leave the core block out (the core loaded once); the files here stay whole. The loading bar is put in `<head>` by the web build,
   ahead of the main chunk; every other element the app uses comes in one deferred `sakuga-hud` script, each
   without its copy of the core, except a lazy element that only an on-demand UI uses (`docs/hud.md` § Loading) (`apps/web/sakuga-plugin.ts`, `docs/loading.md`). React drives an
   element through its attributes and methods (`apps/web/src/loading/SakugaProgress.tsx`).
 - **Upstream's files are kept as upstream wrote them:** prettier and eslint skip this package (except `test/` and
   this file), so a diff of an element against upstream stays readable.
 
-## The art style (binding for every element, old and new)
+## The art style (binding for every element)
 
 - **White paper, two tones and a line.** Effects are white, lavender and a violet line; pink only for accents
   (wedges, needles, the check). Every drawn shape is one flat light tone, one flat shadow tone and an outline. No
@@ -37,7 +37,7 @@ the commit recorded in `README.md`, and owned by this repository from then on. E
 - **Effects follow speed.** A slow drag is quiet; the big things fire on the release, the landing, the change.
 - **Plain at rest:** no idle animation, nothing drawn around a control until it is used.
 - **At most one sound-effect word per reaction, on the hit.** The six: ドン (impact), カチッ (click), シュッ
-  (swish), ポン (pop), ズザッ (skid), ゴゴゴゴ (rumble). The Japanese words stay (owner, #165).
+  (swish), ポン (pop), ズザッ (skid), ゴゴゴゴ (rumble). The Japanese words stay (the owner's decision).
 - **The control works with every effect off.** A real `<button>`, `<input>` or `role` inside, with keys and focus;
   state changes at once and effects only decorate it. Nothing to read depends on an effect.
 - **Reduced motion turns the effects off, and the state still changes.** The core drops every effect when
@@ -107,7 +107,7 @@ On the agents' machine:
 What this repository changed in upstream's files, so a later upstream update carries it over by hand (§ Upstream
 changes come in by hand). The design is `docs/design/hud.md` §6; the README's note at the top lists them in short.
 
-### The core (#168, PR 1)
+### The core
 
 - **C1. The clock sleeps at rest.** Only awake components are in the frame loop. A component wakes on a press,
   a key, a focus change or a click inside its shadow root, on a change of an observed attribute (`define()` wraps
@@ -129,21 +129,18 @@ changes come in by hand). The design is `docs/design/hud.md` §6; the README's n
   by `at()`, the one whose `frame()` runs, or the one that scheduled a `later()`.
 - **C3. `SakugaFX.calm` is settable:** the page sets it (the app's "Effects" switch); either it or
   `prefers-reduced-motion` turns effects off.
-- **C5. `slash()` sweeps either way** (#168, PR 3): `turn: -1` sweeps the crescent counter-clockwise (the icon button's
-  `dir="ccw"`). The default `turn: 1` computes exactly what upstream did, so no existing reaction changes.
-- **C6. A press never shrinks a hit area** (HUD v2 #200): `squashy()` writes the inverse of its transform into
+- **C5. `slash()` sweeps either way:** `turn: -1` sweeps the crescent counter-clockwise (the icon button's
+  `dir="ccw"`). The default `turn: 1` computes exactly what upstream does.
+- **C6. A press never shrinks a hit area:** `squashy()` writes the inverse of its transform into
   `--sk-unsquash` on the squashed element; a hit area inside it (`::before`) applies `transform: var(--sk-unsquash,
 none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another component. Chrome hit-tests a tap
-  again when it ends: without it, a 60 ms touch 4 px above a compact icon button clicked the page behind (its squash is
+  again when it ends: without it, a 60 ms touch 4 px above a compact icon button clicks the page behind (its squash is
   0.74; a primary button's 0.5).
-- **C7. Every 2D canvas is drawn on the CPU** (#698, #777): `getContext('2d', CPU)` in the core (the effects layers,
+- **C7. Every 2D canvas is drawn on the CPU:** `getContext('2d', CPU)` in the core (the effects layers,
   the baked words) and `getContext('2d', fx.CPU)` for a component's own canvas (the toggle's frame at rest, the input's
   text measure). Chrome rate-limits a GPU 2D canvas: its frame waits for the GPU to finish an earlier one, so while
-  the 3D view kept the GPU busy, one HUD drawing held the main thread for 16 s. `test/cpu-canvas.test.mjs` fails on
+  the 3D view keeps the GPU busy, one HUD drawing can hold the main thread for seconds. `test/cpu-canvas.test.mjs` fails on
   a 2D context without it.
-- Checked frame by frame on every upstream element the app uses (button primary and secondary, tabs, checkbox,
-  slider, input, toast, toggle, progress), with `Math.random` seeded: at scale 1 the sheets before and after are
-  the same pixel for pixel, but for CSS transitions (the wall's clock, not Sakuga's) and sub-pixel noise.
 
 ### Components
 
@@ -151,51 +148,51 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
 - `toast`: `busy()` while shown; its scale spring is left still when hidden.
 - `toggle`: `busy()` while the drawing plays.
 - `slider`: its シュッ throttle reads `fx.now`.
-- `button` (PR 3): `size="compact"` (13 px, the compact line, radius and shadow, `--sk-fx-scale: .7`, a 44 px hit area
+- `button`: `size="compact"` (13 px, the compact line, radius and shadow, `--sk-fx-scale: .7`, a 44 px hit area
   as `.btn::before` inside the shadow root), `href` (renders an `<a>`, no `href` while disabled), `pressed`
-  (`aria-pressed`, `.on`: an ink fill), `expanded` (#168 PR 7/3: a disclosure, `aria-expanded` only; the section it
+  (`aria-pressed`, `.on`: an ink fill), `expanded` (a disclosure, `aria-expanded` only; the section it
   opens shows the state). `sync()` applies the attributes without effects; a disabled link carries
   `disabled` as a plain property so `squashy()` and the effects skip it.
-- `toggle` (PR 4): `size="compact"` (the drawing at 0.6, a 44 px hit area), frames from URLs
+- `toggle`: `size="compact"` (the drawing at 0.6, a 44 px hit area), frames from URLs
   (`SakugaToggle.frames = { rest, all }`, `warm()`; never all of them while calm), the flip drawn on the page's
   effects canvas (`fx.persist`, handed back to its own canvas at the end and over on the first frame), a CSS switch
   until frames are there, 15 px of room above instead of 89. `toggle/rest.webp` holds frames 0 and 42 (made with
   ImageMagick: `convert frames.webp \( -clone 0 -crop 300x325+0+0 +repage \) \( -clone 0 -crop 300x325+600+1625
 +repage \) -delete 0 +append -quality 82 rest.webp`). The app's build strips the inline sheet.
-- `checkbox`, `slider`, `input` (PR 4): `size="compact"`. The slider: a value set from code jumps (`jump()`), and
+- `checkbox`, `slider`, `input`: `size="compact"`. The slider: a value set from code jumps (`jump()`), and
   `aria-valuetext` carries the unit.
-- `toast` (PR 3): `kind="warn"` (a pink !, a pink shadow, `role="alert"`), a width from 236 to 320 px, as many lines as the
+- `toast`: `kind="warn"` (a pink !, a pink shadow, `role="alert"`), a width from 236 to 320 px, as many lines as the
   message needs (the toast grows upward from the host's foot; nothing is cut off).
 
-### Traps met while making them (PR 3)
+- `button` and `icon-button`: `appearance="clear"`: no box at rest, a crisp edge (`-webkit-text-stroke`
+  under the fill), `tone="dark|light"`, `backing`; focus with an edge ring, pressed as an ink fill with a paper edge;
+  in `tone="light"` an icon is a paper line on an ink shape. CSS only. Hover's backing leaves a pressed control alone (a
+  pressed Views under the mouse keeps its ink fill). Demo: `gallery/clear.html` (light, dark, busy).
 
-- **React 19 sets a prop as a property when the element has a member of that name.** The badge's method `count()`
-  was overwritten by `count={3}`: never name a method or field like an attribute a wrapper passes.
+### Traps
+
+- **React 19 sets a prop as a property when the element has a member of that name.** A method `count()`
+  is overwritten by `count={3}`: never name a method or field like an attribute a wrapper passes.
 - **A `::before` hit area is placed from the padding box:** `inset: -5px` reaches only 2.5 px past a 2.5 px line. Add
   the line to the inset.
 - **`aria-hidden=""` hides nothing;** write `"true"`.
 - **`tools/test.mjs` leaves its Chrome behind when it throws** (a profile `skv-*` in the temp folder): kill those
   before the next run, they keep animating the gallery and slow every check.
 
-- `button` and `icon-button` (HUD v2 #199): `appearance="clear"`: no box at rest, a crisp edge (`-webkit-text-stroke`
-  under the fill), `tone="dark|light"`, `backing`; focus with an edge ring, pressed as an ink fill with a paper edge;
-  in `tone="light"` an icon is a paper line on an ink shape. CSS only. Hover's backing leaves a pressed control alone (#200: a
-  pressed Views under the mouse lost its ink fill). Demo: `gallery/clear.html` (light, dark, busy).
-
 ### Elements of our own
 
 Made here with the workflow above, in `NAMES`, each with a README and an `index.html`; not from upstream.
 
-- `icon-button` (PR 3, `docs/design/hud.md` §5.1): a square paper button with a named icon (`icons/icons.js`), `dir`
+- `icon-button` (`docs/design/hud.md` §5.1): a square paper button with a named icon (`icons/icons.js`), `dir`
   (wedges, or a crescent for `cw`/`ccw`), `hit="puff"`, `size="compact"`, `href`, `pressed`. No word.
-- `segmented` (PR 4, §5.2): a radiogroup from `<option>`s (re-read when they change; an option's `label` names it),
+- `segmented` (§5.2): a radiogroup from `<option>`s (re-read when they change; an option's `label` names it),
   the raised piece in the primary tone slides and lands with a small カチッ; set from code it moves without effects.
-- `field` (PR 4, §5.3): a paper frame around a slotted native control; wedges on focus, a give and カチッ on a
+- `field` (§5.3): a paper frame around a slotted native control; wedges on focus, a give and カチッ on a
   change of a select, colour or date, a pink shadow when `invalid`. A compact one is as high as `--sk-field-min`
   (34 px; 44 px on a phone).
-- `badge` (PR 3, §5.12): `shown` (pops in or shrinks away; as built, no effect), `kind="warn"`, `count`, `done`,
+- `badge` (§5.12): `shown` (pops in or shrinks away, with no effect), `kind="warn"`, `count`, `done`,
   `duration` (leaves by itself; busy while it waits). No word.
-- `panel`, `fold`, `card`, `sheet` (HUD v2 #200 1/2, §5.4–§5.6, §5.9): `panel` is the card itself (`shown`: lands with
+- `panel`, `fold`, `card`, `sheet` (§5.4–§5.6, §5.9): `panel` is the card itself (`shown`: lands with
   a squash and two puffs, hidden it shrinks to its top; `kind="note|dialog"`, `label`); `fold` (`open`; a person's
   press springs the body's height and flips the chevron, `open` from code jumps; `toggle` event); `card` (a link with
   `href`, else a button; `selected`, `description` read after its name; three ticks at its corner); `sheet` (the
@@ -204,16 +201,16 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   `dt`, and is done within 0.55 s, so a page under a heavy 3D view never measures it half-way; a turn to `side`
   clears both axes). A spring that ends a layout change stops within half a
   pixel (`Spring.still` would take a second longer on 60 px).
-- `compass` (HUD v2 #202 1/3, §5.7): the page turns it with `--rose` on the host (read in CSS only); a press: the disc
+- `compass` (§5.7): the page turns it with `--rose` on the host (read in CSS only); a press: the disc
   squashes, the needle swings in from the old turn (`--wob`, set at the press so no frame shows north early) and lands
   with a ring, two wedges at N and カチッ the first time it crosses north; `poor`: a dashed ring; `size="compact"`
   (60 px); `appearance="clear"` shows the needle and north mark in a 44 px target for Orbit. Its method is
   `named()`, not `label()`: React 19 sets `label={…}` as a property and would overwrite it.
-- `map` (HUD v2 #202 2/3, §5.8): the frame of a map; the page's CSS gives its box small and with `large`; a change of
+- `map` (§5.8): the frame of a map; the page's CSS gives its box small and with `large`; a change of
   `large` springs the frame from its box on screen to the new one (scale anchored at the lower right), シュッ and speed
   lines when it enlarges, a squash and two puffs when it lands; `placed(x, y)` (page coordinates): a ring, a puff,
   ポン. Its content (the map, its controls) is the page's, slotted.
-- `pad` and `shutter` (HUD v2 #202 3/3, §5.10, §5.11): the look and beats only; the page keeps the controls. `pad`:
+- `pad` and `shutter` (§5.10, §5.11): the look and beats only; the page keeps the controls. `pad`:
   `move(dx, dy, pressed)` (the knob on a stiff spring, stretched by its speed; rim dust at most every 0.4 s, on the
   front layer: `puff` takes no layer; released, back with one overshoot), `travel` (a setter too: React 19 sets it as
   a property). `shutter`: inside the page's `<label>` around a file input or its `<button>`; press: a deep squash;
@@ -224,11 +221,14 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   squashes the grabbed knob and stretches it with the drag's speed; `picked(node, word)` lands a committed pick:
   a ring, three ticks and カチッ (no word for a pick by keys). The app loads it lazily, not in `sakuga-hud`
   (`docs/hud.md` § Loading).
-- `stepper` (`docs/design/mcp.md` § 11.1): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
+- `stepper` (`docs/mcp.md` § Connect AI, in the app): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
   it shows a state and takes no input. A `step` set after the page is built slides the raised piece to its dot,
   stretched by its speed; forward it lands with a squash, three wedges above and a puff below its tail, and with a
   ring on the last step; back it only lands. No word: the pressed button has said one. Its direction is `way`, not
   `dir`: `dir` is every element's own property and keeps only `ltr`, `rtl` and `auto`.
+- `scene-clock`: the frame of the viewer's time control (a button in the `trigger` slot, the dial in the default
+  slot); `open` springs the dial out or shrinks it back, and the hidden dial is inert. The page keeps the time, the
+  keys and the pointer capture; `grip(node, held, speed, angle)` and `release(face, angle, speed)` animate the grip.
 
 ## Upstream changes come in by hand
 

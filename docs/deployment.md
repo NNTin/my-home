@@ -126,7 +126,7 @@ a Git-managed home permanently, open a pull request to `data/homes`. Edits throu
 or `POST /api/homes/import` are replaced on the next deploy (the api says so in a `Warning` header).
 An owner can opt a home into app-managed layouts when accepting its first geometry proposal. The
 deployed app then uses the accepted model in `userdata.layout_heads`, including when the release job
-rebuilds the public homes table. The legacy whole-home write endpoints return a conflict for these homes.
+rebuilds the public homes table. The whole-home write endpoints (`PUT /api/homes/:id`, `POST /api/homes/import`) return a conflict for these homes.
 **Return to the git layout** in Edit layout ends this: the home follows `data/homes` and its seed again from the
 next deploy on, and at once in the app.
 See [Layout revisions](userdata.md#layout-revisions) for the review flow.
@@ -435,7 +435,7 @@ result, pass, fail or not counted, from every job and the lane each job on stagi
   ([`testing.md`](testing.md)).
 - **`mutation`**, which needs no staging either: StrykerJS on the audited targets, one matrix entry per target, two
   at a time, two workers each and at most 30 minutes, the api targets against a Postgres service. Each target's
-  score and surviving mutants go into the summary, and its floor is held from 2026-12-27
+  score and surviving mutants go into the summary, and a score below its floor fails
   ([`testing.md`](testing.md#mutation-testing)).
 
 `visual-diff` still runs on pull requests until the nightly has been green for a week; then it leaves them.
@@ -601,43 +601,7 @@ for each enum that a row stores, the values the releases so far have written, an
 hold is migrated to a new one by a migration, never dropped from the enum alone. A release may write a value
 the release before cannot read.
 
-A rollback deploys the older commit's `data/homes` too: its release job syncs those files. A rollback to a release
-from **before the release job** (when production ran only `dist/migrate.js`) keeps the newer home
-document, which that release may not parse (its `GET /api/homes/:id` then fails). Re-deploy forward instead.
-
-A rollback to a release from **before the seed** (before `data/homes/home.seed.json`) has no seed sync: its release
-job leaves placements, overrides and notes exactly as the last seeded deploy left them, and they stay that way
-(edits there persist again) until a release with the seed deploys and makes them match its seed. The seed's
-history rows use the existing actor `system` (named `seed`), so that older api still lists and undoes them. A
-rollback to a release **with** the seed applies that older commit's seed.
-
-`public.layouts` is dropped (migration `0003_drop_layouts`) one release after the release that removed the layouts api and the
-one-time layout import. A rollback to that release works unchanged: nothing in it reads the table. A
-rollback to a release from **before the layouts api was removed** finds no layouts table: that release's job migrates, syncs the homes
-and applies its seed, then fails in the one-time layout import (`relation "layouts" does not exist`). Helm aborts the upgrade and the newer pods keep serving, with
-the older commit's homes and seed already applied. Re-deploy forward, or first recreate the empty table (it held
-nothing anyone uses: the import has run for every home and is recorded in `userdata.imports`), then roll back:
-
-```sql
-CREATE TABLE IF NOT EXISTS public.layouts (
-  id text PRIMARY KEY,
-  home_id text NOT NULL REFERENCES public.homes (id) ON DELETE CASCADE,
-  name text NOT NULL,
-  schema_version integer NOT NULL,
-  version integer DEFAULT 1 NOT NULL,
-  items jsonb NOT NULL,
-  created_at timestamptz DEFAULT now() NOT NULL,
-  updated_at timestamptz DEFAULT now() NOT NULL
-);
-CREATE INDEX IF NOT EXISTS layouts_home_id_idx ON public.layouts (home_id);
-```
-
-(psql on the production database, [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my-home/deployment.md)).
-With it, the older release runs fully, its import finds nothing to do and its deprecated layouts routes answer
-with an empty list. Without it, only those routes and that release job break: placements, opening overrides,
-notes, the seed, photos and history are unaffected (`userdata` and `media` never depended on `public.layouts`).
-Rolling forward again does not drop a recreated table (the database's migration journal already lists
-`0003_drop_layouts`, so it never runs twice); it is unused and harmless, drop it by hand (`DROP TABLE public.layouts`).
+A rollback deploys the older commit's `data/homes` and its seed too: its release job syncs those files.
 
 ## Databases and backups
 
@@ -647,7 +611,7 @@ in [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my
 
 ### Photos: what the databases must provide
 
-Since photos ([photos.md](photos.md)) the **staging database is no longer throwaway**: its `media` schema holds the
+The **staging database is not throwaway**: its `media` schema holds the
 owner's photos, which exist nowhere else until they are copied to production. The databases are provisioned in
 NNTin/lair.nntin.xyz; this repository only states what it needs from both of them:
 
@@ -664,8 +628,8 @@ NNTin/lair.nntin.xyz; this repository only states what it needs from both of the
 | Request size   | the ingress in front of the web container accepts request bodies of at least 32 MB (photo uploads)                                                                                         |
 
 `userdata` is small (one row per placement, per overridden opening and per change; a few MB at most). Production's
-full dump already includes it; adding it to the staging dump is an infrastructure follow-up in
-the infrastructure repository, and until then staging's `userdata` is test data that a database loss would take with it.
+full dump includes it. Staging's dump does not: staging's `userdata` is test data that a database loss would take
+with it.
 
 `access` is small too (one row per connection or key, and per token of one). It holds only hashes of tokens, never
 a token. Each environment has its own: nothing is copied between them, and a deploy never resets it. A staging

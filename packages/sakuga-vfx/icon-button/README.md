@@ -1,6 +1,6 @@
 # Icon Button
 
-Made for my-home (#168, `docs/design/hud.md` §5.1), not from upstream. A square paper button with an ink-line icon, for
+Made for my-home (`docs/design/hud.md` §5.1), not from upstream. A square paper button with an ink-line icon, for
 rows of tools: the furniture toolbar, the look buttons, the sheet's size and close.
 
 Press and it squashes, keeping its volume. Let go and three pink wedges fly off its corner, or the way it points
@@ -43,7 +43,7 @@ python3 -m http.server 8000     # from packages/sakuga-vfx
   later waits for the document to finish loading before it draws its icon.
 - The crescent of `dir="cw|ccw"` is drawn over the button's top corner only.
 
-## The clear appearance (my-home HUD v2, #199)
+## The clear appearance (my-home)
 
 | attribute | what it sets |
 |---|---|

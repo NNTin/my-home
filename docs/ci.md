@@ -119,31 +119,20 @@ against the active preview. Collect commits before pushing to avoid rebuilding i
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
   `staging-checks-result` names the failed shard and repeats its FAIL lines. The hold must account for the gap
-  between `perf`'s shards finishing and GitHub listing the matrix jobs. Tearing down during that gap once
-  left every shard waiting for a DNS record that had already been deleted. A hold that runs out of time
+  between `perf`'s shards finishing and GitHub listing the matrix jobs. Tearing down during that gap
+  leaves every shard waiting for a DNS record that is already deleted. A hold that runs out of time
   says that it timed out and names the checks still open. Those checks then fail against a preview that
   is gone, so read the hold's message before theirs.
 
 ## Why broad checks still earn their time
 
-An Android Locate change exposed a failure in a different journey. The live viewer missed a stair
-transition, then another viewer failed to catch up on a rerun. The investigation uncovered repeated
-shader compilation and races in the check. A rule selecting only checks near the edited files would
-have lost both signals.
-
-On 15 December 2026 we replayed the last 100 merged PRs.
-We used the first attempt at each final head for timing and all 305 attempts for failure detection.
-Of the 100 PRs, 95 had real previews. Four changed only documentation and one lacked credentials.
-
-| Simulated selection                                                                              | Total elapsed time saved across 100 PRs | Runner-minutes saved | Failed shards omitted |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------: | -------------------: | --------------------: |
-| Narrow checks for isolated changes, always keeping walk and MCP                                  |                                  96 min |                1,264 |                    11 |
-| Also protect perf, live, visual diffs, lighting and catalogue, with full checks for live changes |                                  14 min |                  409 |                     0 |
-
-These are estimates with the retained jobs' observed timings. Removing parallel jobs saves compute
-but shortens a PR only when the last required job finishes earlier. The narrower policy hid every
-failed shard on five attempts. The safer rules were tuned on this sample and still need independent
-validation. Cache dependencies and browser binaries, and run the checks against the actual deployment.
+The browser checks are not selected by the files a pull request changes. A change in one area breaks a journey in
+another: a change of the Android Locate page can expose a missed stair transition in the live viewer, a repeated
+shader compilation, or a race in a check. A rule that selects only the checks near the edited files loses those
+signals, and it saves little: removing parallel jobs saves compute, but shortens a pull request only when the last
+required job finishes earlier. The browser checks are skipped as a whole, never by area: for a pull request that
+changes documentation alone ([deployment.md](deployment.md)), for one below the top of a stack, from a fork, and
+in the merge queue ([What a pull request runs](#what-a-pull-request-runs)).
 
 ## After merge and overnight
 

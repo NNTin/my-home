@@ -1,6 +1,6 @@
 # Field
 
-Made for my-home (#168, `docs/design/hud.md` §5.3); not from upstream. A paper frame around a native control that has no
+Made for my-home (`docs/design/hud.md` §5.3); not from upstream. A paper frame around a native control that has no
 Sakuga element of its own: a `<select>`, an `<input>` of type number, date, color or file, or a `<textarea>`.
 
 The control stays real and in the page, slotted: its value, its form, the phone's own pickers and a screen reader's

@@ -1,6 +1,6 @@
 # Walk, minimap, and Edit concepts
 
-Use the same HUD language when the viewer changes mode. Keep the canvas visible, use light corner controls for everyday actions, and open Sakuga paper when a task needs more room. These concepts use the same fictional house as the [corner study](README.md#corner-clusters). They build on the [inventory of current HUDs](../inventory.md).
+Use the same HUD language when the viewer changes mode. Keep the canvas visible, use light corner controls for everyday actions, and open Sakuga paper when a task needs more room. These concepts use the same fictional house as the [corner study](README.md#corner-clusters).
 
 ## Walk on desktop with compact map
 
