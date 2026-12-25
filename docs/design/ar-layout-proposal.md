@@ -149,7 +149,7 @@ A wall line or an opening is proposed only when all of these hold:
 
 ## How to record for F3
 
-The owner records new walks once this lands, on the measure page, step 8 "Locate", with **Record this session** on.
+The owner records walks on the measure page, step 8 "Locate", with **Record this session** on.
 
 - **Start where Locate finds you.** Walk the figure in the viewer to where you stand, then start. Wait for
   the room name before walking; a pass only counts from the live fix on.

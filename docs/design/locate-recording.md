@@ -12,7 +12,7 @@ or in a pull request; tests use small synthetic recordings, never the owner's.
 
 ## 1. Recording on the phone
 
-Step 8 "Locate" of the measure page gains a switch **Record this session**, off by default. When it is on:
+Step 8 "Locate" of the measure page has a switch **Record this session**, off by default. When it is on:
 
 - **The camera picture.** The Locate session does not ask for the camera image today. With **Record this
   session** on, it also requests `camera-access`, as an optional feature (the browser may ask for the
@@ -149,4 +149,4 @@ With the owner's recording a worker can answer, offline:
 - which parameters (scoring, window, map filter, collection) separate the right pose from its neighbours,
   and whether checks would hold it.
 
-The findings and the parameters chosen are in § 8 of the Android design, as numbers.
+The findings and the parameters chosen are in [../android.md](../android.md#locate-the-measurement), as numbers.

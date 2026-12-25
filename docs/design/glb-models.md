@@ -94,7 +94,7 @@ beside `texture`:
   while the model loads and when it failed, what the thumbnail of the catalogue shows before the model arrived,
   and what the MCP App's viewer and the path-traced render show (they do not load models, §5).
 - Its footprint, its plan piece and its height come from the asset's `size`, scaled by one parameter, `scale`.
-- No decorative model exists yet, so this is not built until the first one arrives (§11, phase 4).
+- No decorative model exists yet, so this is not built until the first one arrives (§11).
 
 ### An actor (pets and people)
 
@@ -147,7 +147,7 @@ steps; three steps are our own because no tool has them.
 - **WebP now, KTX2 when it pays.** A KTX2 texture stays compressed on the GPU, but its transcoder is 285 kB
   gzipped (245 kB WebAssembly, 15 kB of glue, 25 kB of loader) for an atlas of 99 kB. As WebP the atlas takes
   5.6 MB on the GPU with its mip levels. KTX2 is adopted when the models of a scene need more than four 1024²
-  textures (22 MB) or one of 2048²; the pipeline's step 9 is the only place that changes. The KTX2 encoder could
+  textures (22 MB) or one of 2048²; the pipeline's texture step is the only place that changes. The KTX2 encoder could
   not be run for this document, so no KTX2 file size is given.
 - **Limits per asset,** checked by the pipeline and again by a test on the committed file (§9): 400 kB, 5,000
   triangles in a pose, one texture of at most 1024², at most 24 joints, and no extension the loader does not
@@ -232,8 +232,8 @@ sequenceDiagram
 ## 6. Animation
 
 Built: [models.md](../models.md#chili-in-motion) has the rig and the motion (one mesh, a joint per paw, separate
-clips for getting onto furniture and coming down), and [Chili's animation and interaction](chili-animation.md) the
-state machine. The skeleton is made by the pipeline, since the source has none, and is written as an ordinary glTF
+clips for getting onto furniture and coming down). The state machine of
+[Chili's animation and interaction](chili-animation.md) is a plan. The skeleton is made by the pipeline, since the source has none, and is written as an ordinary glTF
 skin with named clips: a rigged file from any tool replaces it without a change in the viewer.
 
 ## 7. Budgets

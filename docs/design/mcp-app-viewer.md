@@ -43,13 +43,13 @@ Out of scope:
 
 ## 2. What exists
 
-**The MCP server** ([../mcp.md](../mcp.md), [mcp.md](mcp.md)):
+**The MCP server** ([../mcp.md](../mcp.md)):
 
 - `POST /api/mcp`, Streamable HTTP, stateless: a server is built per request from the registry
   (`apps/api/src/mcp/registry.ts`), for the token's scopes. It declares the capability `tools` only.
 - Nine tools, each a `defineTool` declaration with a strict zod output schema. An answer is `structuredContent`
   and the same JSON as text. The tool list is a golden file.
-- my-home is its own OAuth authorization server. Only the paths of [mcp.md](mcp.md) § 6 skip the edge's
+- my-home is its own OAuth authorization server. Only the paths of [../mcp.md](../mcp.md#access) skip the edge's
   forward authentication. Everything else on both hosts, the built assets included, is behind the login.
 - The library is `@modelcontextprotocol/sdk` 1.x, its low-level `Server`.
 
@@ -513,7 +513,7 @@ with every picture.
 
 ## 12. Never exposed
 
-The MCP server's rules ([mcp.md](mcp.md) § 12) hold for the app unchanged. What the app adds:
+The MCP server's rules ([../mcp.md](../mcp.md#never-exposed)) hold for the app unchanged. What the app adds:
 
 - **No location.** The scene is in the plan's metres. `northBearing` is removed on the server. The site (the
   terrain, the outdoor areas, the outbuildings, the fences) is not in the scene. No address, coordinate, map
