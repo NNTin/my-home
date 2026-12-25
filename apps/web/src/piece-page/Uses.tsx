@@ -20,6 +20,8 @@ import {
 import type { WhereUsedState } from './useWhereUsed';
 import { SkButton } from '../hud/SkButton';
 import { SkFold } from '../hud/SkFold';
+import { failed, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 export interface OpenUse {
   homeId: string;
@@ -42,7 +44,7 @@ interface RowProps {
 function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, reload }: RowProps) {
   const { use, homeId, orphan } = row;
   const [editing] = useEditMode();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const isOpen = open?.homeId === homeId && open.useId === use.id;
   const panel = isOpen ? (open.panel === 'edit' && !editing ? 'history' : open.panel) : undefined;
   const toggle = (next: OpenUse['panel']) =>
@@ -58,7 +60,7 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
       await placementsApi.remove(homeId, use.id, use.version);
       await reload(homeId);
     });
-    if (failure) setError(failure.message);
+    if (failure) setError(failed('It could not be removed.', failure));
   };
 
   return (
@@ -136,11 +138,7 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
           </SkButton>
         )}
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
       {isOpen && (
         <div className="use-body">
           {panel === 'edit' ? (
@@ -193,13 +191,13 @@ function Trash({
   reload(homeId: string): Promise<boolean>;
 }) {
   const [editing] = useEditMode();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const restore = async (p: Placement) => {
     const { failure } = await attempt(async () => {
       await placementsApi.restore(homeId, p.id);
       await reload(homeId);
     });
-    if (failure) setError(failure.message);
+    if (failure) setError(failed('It could not be restored.', failure));
   };
   return (
     <SkFold className="use-trash" size="compact" title={`In the trash (${trash.length})`}>
@@ -220,11 +218,7 @@ function Trash({
           </li>
         ))}
       </ul>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
     </SkFold>
   );
 }
@@ -266,11 +260,7 @@ export function Uses({
     <section className="piece-section uses" aria-labelledby="uses-title">
       <h2 id="uses-title">Uses</h2>
       {state.status === 'loading' && <p>Loading the uses…</p>}
-      {state.status === 'error' && (
-        <p className="error" role="alert">
-          The uses could not be loaded: {state.message}
-        </p>
-      )}
+      {state.status === 'error' && <ProblemNote problem={state.problem} className="error" />}
       {used && (
         <>
           <p className="uses-count">
@@ -284,16 +274,13 @@ export function Uses({
           )}
           {used.homes.map(({ data, levels, trash }) => (
             <SkFold key={data.home.id} className="uses-home" title={data.home.name} defaultOpen>
-              {data.error && (
-                <p className="error" role="alert">
-                  {data.error}
-                </p>
-              )}
+              {data.error && <ProblemNote problem={data.error} className="error" />}
               {data.notice && (
-                <p className="piece-note uses-notice" role="status">
-                  Saved, but the list could not be refreshed ({data.notice}): it may be out of date.
-                  Reload the page to see the latest.
-                </p>
+                <ProblemNote
+                  problem={data.notice}
+                  className="piece-note uses-notice"
+                  role="status"
+                />
               )}
               {!data.error && levels.length === 0 && trash.length === 0 && (
                 <p className="piece-note">Not used in this home.</p>

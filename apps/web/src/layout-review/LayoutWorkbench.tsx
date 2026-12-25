@@ -10,6 +10,7 @@ import { LayoutWorkspace } from './LayoutWorkspace';
 import { sharedLayoutCamera } from './layoutCamera';
 import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
 import './layout-review.css';
+import { ProblemNote } from '../problem/ProblemNote';
 
 chunkLoaded('LayoutWorkbench');
 
@@ -189,11 +190,7 @@ function Consequences({ draft }: { draft: Draft }) {
 function LayoutFeedback({ error, busy, uncertain }: Pick<Draft, 'error' | 'busy' | 'uncertain'>) {
   return (
     <div className="layout-messages">
-      {error && (
-        <p className="layout-feedback" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="layout-feedback" />}
       {busy && (
         <p className="layout-feedback" role="status">
           Checking changes…

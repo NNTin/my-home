@@ -13,6 +13,7 @@ import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
 import type { OverrideMap } from '../placements/useOpeningOverrides';
+import { failed, problem, type Problem } from '../problem/problem';
 
 export interface WorkbenchProps {
   homeId: string;
@@ -35,21 +36,23 @@ export interface WorkbenchProps {
   storedProposal?: string | undefined;
 }
 
-function layoutMessage(error: unknown) {
-  if (error instanceof SaveFailed && error.failure.kind === 'refused')
-    return [error.message, ...error.failure.issues].join('\n');
-  return error instanceof Error ? error.message : String(error);
-}
+const NOT_DONE = 'The layout change did not go through.';
+const NOT_LOADED = 'The saved layout could not be loaded.';
+
+const layoutProblem = (what: string, error: unknown): Problem =>
+  failed(what, error instanceof SaveFailed ? error.failure : error);
+
+const said = (words: string | undefined) => (words === undefined ? undefined : problem(words));
 
 const misfit = (issue: string | undefined) =>
-  issue && `The draft no longer fits the saved layout: ${issue}`;
+  said(issue && `The draft no longer fits the saved layout: ${issue}`);
 const newProposal = () => `proposal-${crypto.randomUUID()}`;
 const MANUAL = { kind: 'manual' as const };
 
 function useOperation() {
   const active = useRef<Scope | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   useEffect(() => () => active.current?.end(), []);
   async function run(task: (scope: Scope) => Promise<void>) {
     if (active.current) return;
@@ -60,7 +63,7 @@ function useOperation() {
     try {
       await task(scope);
     } catch (error) {
-      if (!scope.ended) setError(layoutMessage(error));
+      if (!scope.ended) setError(layoutProblem(NOT_DONE, error));
     } finally {
       if (!scope.ended) setBusy(false);
       active.current = undefined;
@@ -115,7 +118,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
       const saved = await layoutApi.get(homeId, scope.signal);
       if (!scope.ended) setBaseline(saved);
     } catch (error) {
-      if (!scope.ended) setError(layoutMessage(error));
+      if (!scope.ended) setError(layoutProblem(NOT_LOADED, error));
     }
   });
   useEffect(() => inScope((scope) => loadBaseline(scope)), [homeId]);
@@ -198,7 +201,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     setFloor,
     dirty,
     busy,
-    error: error ?? items.blocked ?? misfit(issues[0]),
+    error: error ?? said(items.blocked) ?? misfit(issues[0]),
     review,
     reviewed,
     uncertain: source.kind === 'ar' && source.alignment === 'uncertain',

@@ -18,6 +18,7 @@ import { animationsFor, type AnimationChoice } from './petAnimations';
 import { useWhereUsed } from './useWhereUsed';
 import './piece.css';
 import './pet.css';
+import { ProblemNote } from '../problem/ProblemNote';
 
 chunkLoaded('pet-page');
 
@@ -34,13 +35,13 @@ function PetPhotosNotes({ model }: { model: ModelId }) {
     <section className="piece-section photos-notes" aria-labelledby="photos-notes-title">
       <h2 id="photos-notes-title">Photos &amp; notes</h2>
       {state.status === 'loading' && <p>Loading the photos…</p>}
-      {state.status === 'error' && <p role="alert">{state.message}</p>}
+      {state.status === 'error' && <ProblemNote problem={state.problem} />}
       {state.status === 'ready' && state.homes.length === 0 && <p>No photos yet.</p>}
       {state.status === 'ready' &&
         state.homes.map(({ home, photos, requests, error, notice }) => (
           <div key={home.id}>
             {state.homes.length > 1 && <h3>{home.name}</h3>}
-            {(error || notice) && <p role="alert">{error ?? notice}</p>}
+            {error ? <ProblemNote problem={error} /> : notice && <ProblemNote problem={notice} />}
             {error ? (
               <SkButton variant="secondary" size="compact" onClick={() => void reload(home.id)}>
                 Retry photos

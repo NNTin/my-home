@@ -8,11 +8,12 @@ import {
 } from '../api';
 import { attempt, type Outcome } from '../save';
 import { useRuns } from '../scope/useRuns';
+import { failed, type Problem } from '../problem/problem';
 
 interface State {
   images: GeneratedImage[];
   limit: ImageGenerationLimit | undefined;
-  error?: string | undefined;
+  error?: Problem | undefined;
 }
 
 export interface GeneratedImages extends State {
@@ -50,7 +51,11 @@ export function useGeneratedImages(
       const [images, limit] = await Promise.all([api.list(homeId), generation.get()]);
       if (!turn.ended) setState({ images, limit });
     } catch (err) {
-      if (!turn.ended) setState((s) => ({ ...s, error: (err as Error).message }));
+      if (!turn.ended)
+        setState((s) => ({
+          ...s,
+          error: failed('The generated images could not be loaded.', err),
+        }));
     }
   }, [api, generation, homeId, reloads]);
   useEffect(() => {
@@ -61,7 +66,11 @@ export function useGeneratedImages(
     const settle = async (saving: Promise<Outcome<unknown>>) => {
       const { failure } = await saving;
       await Promise.all([reload(), onChanged()]);
-      if (failure) setState((s) => ({ ...s, error: failure.message }));
+      if (failure)
+        setState((s) => ({
+          ...s,
+          error: failed('The change to the generated images was not saved.', failure),
+        }));
     };
     return {
       ...state,

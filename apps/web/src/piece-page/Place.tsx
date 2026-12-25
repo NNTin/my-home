@@ -12,6 +12,8 @@ import { href, navigate } from '../routing';
 import type { HomeData } from './uses';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
+import { failed, problem, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 const levelsWithRooms = (model: HomeModel) =>
   model.levels.filter((l) => model.rooms.some((r) => r.levelId === l.id));
@@ -45,7 +47,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
   const [levelId, setLevelId] = useState(() => firstLevel(start?.model));
   const [roomId, setRoomId] = useState(() => firstRoom(start?.model, levelId));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
 
   const chooseHome = (next: string) => {
     const m = usable.find((h) => h.home.id === next)?.model;
@@ -73,7 +75,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
       params,
     });
     if (!placed.ok) {
-      setError(placed.reason);
+      setError(problem(placed.reason));
       setBusy(false);
       return;
     }
@@ -90,7 +92,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
       navigate(href({ page: 'viewer' }, { home: homeId, focus: created.id, panel: 'furniture' }));
     });
     if (failure) {
-      setError(failure.message);
+      setError(failed('It could not be placed.', failure));
       setBusy(false);
     }
   };
@@ -158,11 +160,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
               </select>
             </SkField>
           </label>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <ProblemNote problem={error} className="error" />}
           <div className="buttons">
             <SkButton size="compact" type="submit" disabled={busy || levelId === ''}>
               {busy ? 'Placing…' : 'Place and open in the viewer'}

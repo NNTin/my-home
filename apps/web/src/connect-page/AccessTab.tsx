@@ -1,6 +1,5 @@
 import { KEY_LIFETIMES, type Grant, type ScopeName } from '@my-home/shared/access';
 import { useCallback, useEffect, useState } from 'react';
-import { failureOf } from '../api';
 import { SkButton } from '../hud/SkButton';
 import { SkInput } from '../hud/SkInput';
 import { inScope } from '../scope/scope';
@@ -9,6 +8,13 @@ import { attempt } from '../save';
 import { CopyLine } from './Copy';
 import { expiryOf, LifetimeField, type Lifetime } from './lifetime';
 import { readScopes, ScopeChoice, scopeTitles } from './Scopes';
+import { failed, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
+
+const NOT_DONE = {
+  revoke: 'The access was not revoked.',
+  remove: 'The entry was not deleted.',
+} as const;
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -110,7 +116,7 @@ function CreateKey({ api, onCreated }: { api: AccessApi; onCreated(): void }) {
     date: '',
   });
   const [made, setMade] = useState<{ key: string; name: string }>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const [busy, setBusy] = useState(false);
   const expiry = expiryOf(lifetime);
   const ready = name.trim() !== '' && scopes.length > 0 && expiry !== undefined && !busy;
@@ -121,7 +127,7 @@ function CreateKey({ api, onCreated }: { api: AccessApi; onCreated(): void }) {
     setError(undefined);
     const outcome = await attempt(() => api.createKey({ name: name.trim(), scopes, ...expiry }));
     setBusy(false);
-    if (outcome.failure) return setError(outcome.failure.message);
+    if (outcome.failure) return setError(failed('The key was not created.', outcome.failure));
     setMade({ key: outcome.saved.key, name: outcome.saved.grant.name });
     setName('');
     onCreated();
@@ -146,11 +152,7 @@ function CreateKey({ api, onCreated }: { api: AccessApi; onCreated(): void }) {
           Create key
         </SkButton>
       </p>
-      {error && (
-        <p className="connect-warning" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="connect-warning" />}
       {made && (
         <div className="connect-made" role="status">
           <p>
@@ -166,12 +168,12 @@ function CreateKey({ api, onCreated }: { api: AccessApi; onCreated(): void }) {
 type Listed =
   | { status: 'loading' }
   | { status: 'ready'; grants: Grant[]; at: number }
-  | { status: 'error'; message: string };
+  | { status: 'error'; problem: Problem };
 
 export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
   const [listed, setListed] = useState<Listed>({ status: 'loading' });
   const [busy, setBusy] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const [round, setRound] = useState(0);
   const reload = useCallback(() => setRound((n) => n + 1), []);
 
@@ -182,7 +184,8 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
           const { items } = await api.list(scope.signal);
           if (!scope.ended) setListed({ status: 'ready', grants: items, at: Date.now() });
         } catch (err) {
-          if (!scope.ended) setListed({ status: 'error', message: failureOf(err).message });
+          if (!scope.ended)
+            setListed({ status: 'error', problem: failed('The list is not available.', err) });
         }
       }),
     [api, round],
@@ -194,7 +197,7 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
     const { failure } = await attempt(async () => {
       await api[action](id);
     });
-    if (failure) setError(failure.message);
+    if (failure) setError(failed(NOT_DONE[action], failure));
     setBusy(undefined);
     reload();
   };
@@ -207,16 +210,10 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
           Every connection and key of this environment. Anyone who can sign in here may revoke or
           delete any of them.
         </p>
-        {error && (
-          <p className="connect-warning" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <ProblemNote problem={error} className="connect-warning" />}
         {listed.status === 'loading' && <p role="status">Loading…</p>}
         {listed.status === 'error' && (
-          <p className="connect-warning" role="alert">
-            The list is not available: {listed.message}
-          </p>
+          <ProblemNote problem={listed.problem} className="connect-warning" />
         )}
         {listed.status === 'ready' && listed.grants.length === 0 && (
           <p role="status">Nothing is connected, and there is no key.</p>

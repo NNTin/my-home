@@ -35,6 +35,11 @@ body,
   margin: 0;
 }
 
+#root {
+  box-sizing: border-box;
+  padding-top: var(--signed-out-height, 0px);
+}
+
 body {
   background: var(--hud-backdrop);
   color: var(--sk-ink);
@@ -47,7 +52,7 @@ body {
 .app {
   position: relative;
   overflow: clip;
-  height: var(--app-height, 100dvh);
+  height: calc(var(--app-height, 100dvh) - var(--signed-out-height, 0px));
 }
 
 .viewer,
@@ -2273,7 +2278,7 @@ body:has(.page) {
 
 .page-header {
   position: sticky;
-  top: 0;
+  top: var(--signed-out-height, 0px);
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -2597,25 +2602,80 @@ sakuga-card[data-fallback] {
 
 .signed-out {
   position: fixed;
-  top: calc(0.75rem + env(safe-area-inset-top, 0px));
-  left: 50%;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 50;
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   align-items: center;
-  width: max-content;
-  max-width: calc(100% - 1.5rem);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--sk-r, 15px);
+  justify-content: center;
+  box-sizing: border-box;
+  padding: calc(0.5rem + env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-right))
+    0.5rem max(0.75rem, env(safe-area-inset-left));
+  border-bottom: var(--hud-line-compact);
   background: var(--sk-card);
   color: var(--sk-ink);
-  box-shadow: var(--sk-sh);
-  transform: translateX(-50%);
 }
 
 .signed-out p {
+  min-width: 0;
   margin: 0;
   font-size: 0.875rem;
+}
+
+.signed-out:has(+ .app-plain:empty) {
+  top: 30%;
+  right: auto;
+  left: 50%;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 1rem 1.25rem;
+  border: var(--hud-line);
+  border-radius: var(--sk-r);
+  box-shadow: var(--sk-sh);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.app-plain {
+  background: var(--hud-page);
+}
+
+body:has(.app-plain) {
+  background: var(--hud-page);
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+:where(.problem) {
+  margin: 0.75em 0;
+}
+
+.problem > p {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.problem-more {
+  flex: none;
+}
+
+.problem-details {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .scene-clock {

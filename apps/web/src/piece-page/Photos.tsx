@@ -10,6 +10,8 @@ import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkPanel } from '../hud/SkPanel';
+import { failed, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -117,7 +119,7 @@ export function SubjectPhotos({
 }) {
   const [picking, setPicking] = useState(false);
   const [onlyRoom, setOnlyRoom] = useState(roomIds.length > 0);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const matches = (s: Subject) => s.kind === subject.kind && s.id === subject.id;
   const linked = photos.filter((p) => p.subjects.some(matches));
   const open = openRequests(requests).filter((r) => r.subject && matches(r.subject));
@@ -134,7 +136,7 @@ export function SubjectPhotos({
       setError(undefined);
       await onChanged();
     });
-    if (failure) setError(failure.message);
+    if (failure) setError(failed('The photo link could not be changed.', failure));
   };
   const link = (photo: Photo) => patch(photo, [...asSubjects(photo), subject]);
   const unlink = (photo: Photo) =>
@@ -174,11 +176,7 @@ export function SubjectPhotos({
         </ul>
       )}
       {viewing && <PhotoViewer photo={viewing} onClose={() => setViewing(undefined)} />}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
       <SkButton
         size="compact"
         variant="secondary"

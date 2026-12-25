@@ -4,10 +4,12 @@ import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 import { useLayoutMode } from '../hud/useLayoutMode';
+import { ProblemNote } from '../problem/ProblemNote';
+import type { Problem } from '../problem/problem';
 
 export interface AddProps {
   loading: boolean;
-  error: string | undefined;
+  error: Problem | undefined;
   levelName: string;
   rooms: { id: string; name: string }[];
   roomId: string | undefined;
@@ -35,11 +37,7 @@ export function AddFurniturePanel(props: AddProps) {
         />
       </div>
       {props.loading && <p role="status">Loading furniture…</p>}
-      {props.error && (
-        <p className="error" role="alert">
-          {props.error}
-        </p>
-      )}
+      {props.error && <ProblemNote problem={props.error} className="error" />}
       <fieldset>
         <legend>Add to {props.levelName}</legend>
         {props.rooms.length > 0 && (

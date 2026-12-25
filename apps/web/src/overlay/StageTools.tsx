@@ -5,12 +5,13 @@ import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import type { SyncStatus as SaveStatus } from '../placements/sync';
+import type { Problem } from '../problem/problem';
 
 export interface StageStatus {
   loading: boolean;
   save: SaveStatus;
   edited: boolean;
-  photosError: string | undefined;
+  photosError: Problem | undefined;
 }
 
 const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {

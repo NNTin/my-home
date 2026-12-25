@@ -293,7 +293,9 @@ describe('stageStatusText', () => {
     expect(stageStatusText({ ...quiet, save: 'offline' })).toMatchObject({ warn: true });
     expect(stageStatusText({ ...quiet, save: 'conflict' })?.text).toMatch(/Changed elsewhere/);
     expect(stageStatusText({ ...quiet, save: 'rejected' })?.text).toMatch(/Not saved/);
-    expect(stageStatusText({ ...quiet, loading: true, photosError: 'boom' })).toMatchObject({
+    expect(
+      stageStatusText({ ...quiet, loading: true, photosError: { sentence: 'boom' } }),
+    ).toMatchObject({
       text: expect.stringMatching(/^Photos/) as string,
       warn: true,
     });

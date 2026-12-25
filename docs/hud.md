@@ -63,6 +63,30 @@ during a scroll.
 - **Touch size:** a compact control draws a 34 px face and takes touches 44 px across inside its shadow root. The
   smokes hit-test it (`elementFromPoint` at the edges of the 44 px square), never its box.
 
+## Errors
+
+One pattern, everywhere an error is shown (`apps/web/src/problem/`):
+
+- **A sentence in plain words, the technical line behind "Details".** A place that shows a failure holds a
+  `Problem` (`sentence`, `details`) and draws it with `ProblemNote`: the sentence (`role="alert"`, or `status`), and
+  a compact **Details** button that opens the technical line. Nothing technical is on screen until it is pressed.
+- **Each place chooses its sentence:** `failed('The photos could not be loaded.', error)` says what did not happen,
+  and adds why when the failure has a meaning (`reasonOf`: the server could not be reached, the sign-in has
+  expired, it was changed somewhere else, it is no longer there, the server's own words for a refusal, or its
+  reason: too large, not allowed, format not supported, too many at once). `problem(sentence)` is a sentence of the
+  page's own with no cause.
+- **A sentence thrown by the page is shown as it is:** code that stops with words for the person throws
+  `new Said('Accept or reject your unsaved changes before opening a stored layout proposal.')`; `failed` shows that
+  sentence, with nothing behind "Details". Any other `Error`'s message is technical and goes behind "Details".
+- **"Details" is safe to show and to copy:** `technicalLine` keeps the method, the path, the status and the
+  server's words, on one line of at most 240 characters. It drops a host, a query and a fragment, and masks a
+  bearer or basic credential, a named secret (`token=`, `authorization:`, `cookie:`, `api_key=`, `password=`) and
+  any run of 40 or more letters and digits.
+- **Words wrap.** An error, the signed-out notice (`docs/userdata.md`) and the viewer's warnings (`SkNotice`, a
+  `sakuga-toast`) take as many lines as they need; none is cut off.
+- Not in the pattern: the measuring pages (`/?render=measure`, `/?hud=measure`, `/?android=measure`), whose
+  reports are technical on purpose, the MCP App's viewer, and Automatic's notices in walk mode.
+
 ## Scene clock
 
 The orientation chip opens the scene clock. On narrow phones the chip is in Tools, and in Walk it sits beside the map. The clock starts in live mode and uses the home's civil time. Drag either hand or edit the 24-hour field to simulate a time on that day. The return icon restores live time. The existing light rig uses the selected time for daylight, twilight, and mirrored moonlight.

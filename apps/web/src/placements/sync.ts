@@ -19,9 +19,14 @@ import {
   type PendingOp,
 } from './placementEdits';
 export { changedFields, pendingOps, toEditorItem, type PendingOp } from './placementEdits';
+import type { Failure } from '../api/request';
 import { saveLoop, work, type SaveLoop } from '../save';
 import { publisher } from '../published/states';
 import { opStore, type KeptOp, type OpStore } from './outbox';
+import { problem, reasonOf, type Problem } from '../problem/problem';
+
+const whyNot = (failure: Failure): Problem =>
+  problem(reasonOf(failure) || 'The server gave no reason.', failure);
 export { opStore, type KeptOp, type OpStore, type Outbox } from './outbox';
 
 export type SyncStatus =
@@ -29,7 +34,7 @@ export type SyncStatus =
 
 export interface SyncState {
   status: SyncStatus;
-  error?: string;
+  error?: Problem;
   changedElsewhere?: string[];
   kept?: KeptOp[];
   restored: boolean;
@@ -86,7 +91,7 @@ export class PlacementSync {
       step: () => this.update(),
       settled: () => this.persist(),
       offline: (failure) => {
-        this.state = { ...this.state, error: failure.message };
+        this.state = { ...this.state, error: whyNot(failure) };
       },
       rested: () => this.update(),
     });
@@ -305,7 +310,7 @@ export class PlacementSync {
       refused: (failure) => {
         if (this.pending().some((p) => sameChange(p) === sameChange(op))) this.revert(op.id);
         this.refused = true;
-        this.state = { ...this.state, error: failure.message };
+        this.state = { ...this.state, error: whyNot(failure) };
       },
     });
   }

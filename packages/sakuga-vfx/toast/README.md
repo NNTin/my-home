@@ -34,7 +34,8 @@ el.open;    // true while it is showing
 ## Limits
 
 - **No stack** of several toasts. Two kinds: the tick, and `kind="warn"` (made here).
-- **Two lines** (made here; upstream had one). A longer message is cut off with an ellipsis.
+- **A long message makes a tall toast** (made here; upstream had one line): it wraps to as many lines as it needs and
+  grows upward from the host's foot. Keep messages to a sentence.
 
 ## Made here (my-home, #168)
 
@@ -42,4 +43,4 @@ el.open;    // true while it is showing
 |---|---|
 | `kind="warn"` | a pink ! instead of the tick, a pink shadow, and the message in a `role="alert"` region |
 
-The toast's width follows its text from 236 up to 320 pixels, and the message wraps to two lines before the ellipsis.
+The toast's width follows its text from 236 up to 320 pixels, and the message wraps to as many lines as it needs: nothing is cut off.

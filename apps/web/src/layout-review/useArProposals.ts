@@ -11,6 +11,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome } from '../api';
 import { inScope, type Scope } from '../scope/scope';
 import { furnitureLevel, levelOf, loadStored, waitingProposals } from './storedProposal';
+import { Said } from '../problem/problem';
 
 export interface ArLoad {
   operations: LayoutOperation[];
@@ -43,7 +44,7 @@ export async function requireArBaseline(
   signal: AbortSignal,
 ) {
   if (expected && (await hashOf(await fetchHome(homeId, signal))) !== expected)
-    throw new Error(
+    throw new Said(
       'This AR proposal uses a different layout. Re-evaluate the scan against the saved layout.',
     );
 }
@@ -67,7 +68,7 @@ export function useArProposals({
     void run(async (scope) => {
       if (!baseline) return;
       if (unsaved())
-        throw new Error(
+        throw new Said(
           'Accept or reject your unsaved changes before opening a stored layout proposal.',
         );
       const proposal = await loadStored(homeId, wanted, baseline, scope.signal);
@@ -99,7 +100,7 @@ export function useArProposals({
     void run(async (scope) => {
       if (!baseline) return;
       const parsed = ArLayoutImport.parse(JSON.parse(await file.text()));
-      if (parsed.homeId !== homeId) throw new Error('This AR proposal belongs to another home');
+      if (parsed.homeId !== homeId) throw new Said('This AR proposal belongs to another home');
       await requireArBaseline(homeId, parsed.modelSha256, scope.signal);
       if (scope.ended) return;
       if (dirty && !window.confirm('Replace the current geometry draft with this AR proposal?'))

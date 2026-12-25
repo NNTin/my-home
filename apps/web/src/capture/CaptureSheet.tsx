@@ -17,11 +17,16 @@ import { PHOTO_TAGS } from '../photos/tags';
 import { ModelPictureStatus } from './ModelPictureStatus';
 import { Nudges } from './Nudges';
 import type { ModelPictures } from '../walk/useModelPicture';
+import { failed, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
+
+const NOT_UPLOADED =
+  'The photo was not uploaded. The photo stays here: try again, or save a copy on the phone first.';
 
 type Phase =
   | { step: 'compose' }
   | { step: 'uploading'; progress: number }
-  | { step: 'failed'; message: string }
+  | { step: 'failed'; problem: Problem }
   | { step: 'saved'; photo: Photo; adjusted?: 'saving' | 'saved' | 'failed' };
 
 interface Props {
@@ -107,7 +112,7 @@ export function CaptureSheet({
       onSaved?.();
       model?.keep(photo);
     });
-    if (failure) setPhase({ step: 'failed', message: failure.message });
+    if (failure) setPhase({ step: 'failed', problem: failed(NOT_UPLOADED, failure) });
   };
 
   const updatePose = async (photo: Photo) => {
@@ -221,12 +226,7 @@ export function CaptureSheet({
           )}
           <p className="hint">The photo is saved at the figure's position and view. Adjust:</p>
           <Nudges onNudge={onNudge} onLook={onLook} />
-          {phase.step === 'failed' && (
-            <p role="alert" className="error">
-              Upload failed: {phase.message}. The photo stays here: try again, or save a copy on the
-              phone first.
-            </p>
-          )}
+          {phase.step === 'failed' && <ProblemNote problem={phase.problem} className="error" />}
           <a
             ref={copy}
             className="capture-copy"
