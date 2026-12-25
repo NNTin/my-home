@@ -360,6 +360,28 @@ defaults, each placement sets its own.
 - The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
   cabinet is shallower than a bedroom wardrobe.
 
+## Bed room set
+
+From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `307bf122`, `8d2b716f`). Kind
+`furniture`; sizes are defaults, each placement sets its own.
+
+| Type                         | Mounting | Defaults                                                                            | Basic besides colours and sizes                                                 |
+| ---------------------------- | -------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `furniture.wardrobe`         | floor    | 120 × 200 × 60 cm, two doors with bar handles, on a plinth set back                 | doors (1–8), a mirror door (which one from the left, its width), handles or not |
+| `furniture.bed`              | floor    | 160 × 200 cm, 50 high, a headboard panel                                            | headboard (panel, none)                                                         |
+| `furniture.chest-of-drawers` | floor    | 78 × 41 × 95 cm, white, three drawers with frosted glass in a frame, a pull on each | drawers (1–6), fronts (frosted glass in a frame, solid)                         |
+| `furniture.armchair`         | floor    | 82 × 96 × 101 cm wing chair, seat at 44 cm, dark grey, on short legs                | style (wing chair, footstool)                                                   |
+| `furniture.floor-lamp`       | floor    | 28 cm round foot, 175 cm high, black, a dome uplighter                              | head (dome uplighter, ring)                                                     |
+
+- The **wardrobe**'s doors share its width; a **mirror door** (`mirrorDoor`: the first, second, … from the left
+  seen from the front, 0 for none) has a width of its own (`mirrorWidth`) and the others share the rest: a wall of
+  50 cm doors with one mirror door of 25 cm. A mirror is `glass.clear`, opaque and pale, as on the bath room's
+  cabinet. `handles: none` is a push-to-open front.
+- The **footstool** is the armchair's type in its `stool` style with its own size (60 × 40 × 44 cm): a placement
+  of its own, moved on its own.
+- The **floor lamp** is drawn switched off and casts no light, as in the photos it was made from.
+- A **bookcase with glazed doors** is `furniture.display-cabinet` (80 × 30 × 202 cm in the Bed room).
+
 ## Living room set
 
 Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6ba55550`, `66f083f7`, `4a2f0645`,

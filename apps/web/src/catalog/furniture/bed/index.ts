@@ -22,7 +22,9 @@ export default definePiece({
     const lying = d - HEADBOARD;
     const z = HEADBOARD / 2;
     return [
-      timber([0, h * 0.9, -d / 2 + HEADBOARD / 2], [w, h * 1.8, HEADBOARD], dark),
+      values.headboard === 'none'
+        ? timber([0, frame / 2, -d / 2 + HEADBOARD / 2], [w, frame, HEADBOARD])
+        : timber([0, h * 0.9, -d / 2 + HEADBOARD / 2], [w, h * 1.8, HEADBOARD], dark),
       ...[-1, 1].map((side) =>
         timber([side * (w / 2 - RAIL / 2), frame - 0.09, z], [RAIL, 0.18, lying]),
       ),

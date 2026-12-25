@@ -4345,13 +4345,14 @@
       "wallId": "souterrain-wall-east",
       "type": "window",
       "offset": {
-        "value": 3.4,
+        "value": 3.84,
         "source": "estimated-from-photo",
-        "note": "Bed room window on the east patio. Checked: north edge ≈1.06 m from the room's north wall (7bdeed3a). The exterior 0ab48d98, scaled on the patio door frame, puts its north edge ≈2.75 m south of the door's centre (z ≈ -4.64): about 0.25 m further north than modelled"
+        "note": "North edge z -4.725, south jamb -3.84. Three readings: north edge ≈1.06 m from the room's north wall (7bdeed3a); ≈2.75 m south of the patio door's centre from outside, z ≈ -4.64 (0ab48d98); south jamb at z -3.85 ±0.1 (307bf122: calibrated on the box edge, the radiator's top and the window board, f 1665, anchored on the east and south walls' inner faces). Was 3.4: the north edge 0.325 further south"
       },
       "width": {
-        "value": 1.0,
-        "source": "estimated-from-photo"
+        "value": 0.885,
+        "source": "estimated-from-photo",
+        "note": "Two sashes (882384cd, 307bf122). 0.885 ±0.1, the standard opening nearest to 0.87 to 0.89: the south jamb at z -3.85 (307bf122) and the north edge at -4.64 to -4.73 (7bdeed3a, 0ab48d98); the radiator under it, about 1.1 long, passes both ends of the window board (882384cd). Was 1.0"
       },
       "height": {
         "value": 0.98,
