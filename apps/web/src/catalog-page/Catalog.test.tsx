@@ -91,6 +91,7 @@ describe('catalogSections', () => {
           'Desk',
           'Hutch with LED strip',
           'Low cabinet with LED strip',
+          'Monitor riser',
           'Open cube tower',
           'PC tower',
         ],

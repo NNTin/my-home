@@ -1374,6 +1374,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-monitor-riser-1",
+   "polygon": [
+    [
+     5.29,
+     -9.35
+    ],
+    [
+     5.99,
+     -9.35
+    ],
+    [
+     5.99,
+     -9.11
+    ],
+    [
+     5.29,
+     -9.11
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-pc-tower-1",
    "polygon": [
     [

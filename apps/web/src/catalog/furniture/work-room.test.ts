@@ -177,3 +177,37 @@ describe('the PC tower and the 3D printer', () => {
     expect(spools('none')).toEqual([]);
   });
 });
+
+describe('the monitor riser', () => {
+  it('is a board at its height on two frames that stand on what carries it', () => {
+    const { parts } = build('furniture.monitor-riser', { width: 0.7, depth: 0.24, height: 0.09 });
+    const board = box(one(parts, 'board'));
+    expect(board).toMatchObject({ left: -0.35, right: 0.35 });
+    expect(board.top).toBeCloseTo(0.09);
+    const frames = parts.filter((p) => p.role === 'detail').map(box);
+    expect(frames).toHaveLength(6);
+    expect(Math.min(...frames.map((f) => f.bottom))).toBeCloseTo(0);
+    expect(Math.max(...frames.map((f) => f.top))).toBeCloseTo(board.bottom);
+    expect(Math.min(...frames.map((f) => f.left))).toBeGreaterThan(board.left);
+    expect(Math.max(...frames.map((f) => f.right))).toBeLessThan(board.right);
+  });
+});
+
+describe('the desk’s privacy panel', () => {
+  const panel = (overrides: Record<string, unknown>) =>
+    build('furniture.desk', { base: 'sit-stand', width: 1.2, ...overrides }).parts.filter(
+      (p) => p.role === 'board' && p.center[1] > 0.8,
+    );
+
+  it('is a white frame around a grey face, at the right end of the back edge', () => {
+    const [frame, face] = panel({ screenWidth: 0.7 });
+    if (!frame || !face) throw new Error('no panel');
+    expect(box(frame).left).toBeCloseTo(-0.155);
+    expect(box(frame).right).toBeCloseTo(0.545);
+    expect(face.color).not.toBe(frame.color);
+    expect(box(face).left).toBeGreaterThan(box(frame).left);
+    expect(box(face).top).toBeLessThan(box(frame).top);
+    expect(face.size[2]).toBeGreaterThan(frame.size[2]);
+    expect(panel({})).toHaveLength(0);
+  });
+});

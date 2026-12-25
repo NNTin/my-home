@@ -8,6 +8,7 @@ import { furnitureDimensions, sizeOf } from '../size';
 const TOP = 0.03;
 const PEDESTAL = 0.4;
 const LEG = { inset: 0.13, foot: 0.075 };
+const PANEL = { height: 0.32, frame: 0.025, face: '#5f5a55' };
 const CONTAINER = { height: 0.6, depth: 0.5, drawers: 2, plinth: 0.04, gap: 0.02, room: 1.0 };
 
 const pedestalSide = (values: ParamValues) =>
@@ -68,7 +69,16 @@ function sitStand(values: ParamValues, worktop: Part): Part[] {
   if (screen < 0.1) return parts;
   const x = width / 2 - 0.055 - screen / 2;
   const z = -depth / 2 + 0.014;
-  parts.push(box([x, height + 0.17, z], [screen, 0.32, 0.02], '#f0efea', 'board', LACQUER));
+  parts.push(
+    box([x, height + 0.17, z], [screen, PANEL.height, 0.02], '#f0efea', 'board', LACQUER),
+    box(
+      [x, height + 0.17, z],
+      [screen - 2 * PANEL.frame, PANEL.height - 2 * PANEL.frame, 0.022],
+      PANEL.face,
+      'board',
+      LACQUER,
+    ),
+  );
   for (const side of [-1, 1]) {
     parts.push(
       box(
