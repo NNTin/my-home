@@ -87,7 +87,8 @@ during a scroll.
   the surface it lies in. A layer counts only while its ✕ is shown (not in the phone's collapsed sheet), and a
   dialog opened over it (a question, Connect AI, the layout editor) keeps Escape for itself. Escape typed in a text field stays there. A word ends a task instead: **Done**,
   **Discard**, **Save**, **Cancel** in a question. A notice and the first-run hints have the ✕ and are no layer.
-  A picker that belongs to one control (the level, the clock) closes with its control, a choice or Escape.
+  A picker that belongs to one control (the level, the clock) has no ✕: it closes with its control, a choice or
+  Escape, and is a layer too, so the one opened last closes first.
   `hud/SkClose.test.tsx` fails a button whose word is "Close", and `keys/closeRule.test.tsx` opens every surface
   of the viewer, finds its ✕ and closes it with one Escape.
 - **A word or an icon means one thing.** The eye is Views; Walk's switch to the overview has its own icon and

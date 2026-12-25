@@ -164,4 +164,19 @@ describe('every surface that opens', () => {
     expect(lastScene?.walk !== undefined).toBe(walking);
     if (surface.close === 'Close photo details') expect(region('Photos')).not.toBeNull();
   });
+
+  it('closes a picker opened after a layer first, then the layer', async () => {
+    await start();
+    await SURFACES.find(({ close }) => close === 'Close photo details')?.open();
+    const trigger = document.querySelector<HTMLElement>('.hud-level-trigger');
+    if (!trigger) throw new Error('no level picker');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(escape()).toBe(true);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(group('Photo details')).not.toBeNull();
+    expect(escape()).toBe(true);
+    expect(group('Photo details')).toBeNull();
+    expect(region('Photos')).not.toBeNull();
+  });
 });

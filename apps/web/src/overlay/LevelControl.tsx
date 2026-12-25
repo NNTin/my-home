@@ -1,3 +1,4 @@
+import { useCloseLayer } from '../keys/closeLayers';
 import { inScope } from '../scope/scope';
 import { useEffect, useRef } from 'react';
 import type { HomeScene } from '../builder/buildHome';
@@ -30,6 +31,11 @@ export function LevelControl({
   tone: 'dark' | 'light';
 }) {
   const control = useRef<HTMLDivElement>(null);
+  const close = () => {
+    onDismiss();
+    control.current?.querySelector<HTMLElement>('.hud-level-trigger')?.focus();
+  };
+  useCloseLayer(close, control, open);
   useEffect(() => {
     if (!open) return;
     const group = control.current?.querySelector('sakuga-segmented');
