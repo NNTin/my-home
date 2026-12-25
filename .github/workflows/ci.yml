@@ -347,9 +347,14 @@ jobs:
                 and .building.roof.type == "gable" and (.outdoorAreas | length) == 33'
           curl -fsS http://localhost:8080/api/homes/home/export | jq -e '.id == "home"'
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          asset=$(curl -fsS http://localhost:8080/ | grep -o '/assets/[A-Za-z0-9._-]*\.js' | head -n 1)
+          curl -fsS -D asset.headers -o /dev/null "http://localhost:8080$asset"
+          grep -qi '^cache-control: private, max-age=31536000, immutable' asset.headers
+          curl -fsS -D manifest-cache.headers -o /dev/null http://localhost:8080/manifest.webmanifest
+          grep -qi '^cache-control: private, no-cache' manifest-cache.headers
           for path in /catalog /catalog/ /catalog/furniture/furniture.bed; do
             curl -fsS -D page.headers "http://localhost:8080$path" | grep -q '<div id="root">'
-            grep -qi '^cache-control: no-cache' page.headers
+            grep -qi '^cache-control: private, no-cache' page.headers
           done
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/api/nope)" = 404
           curl -fsS -D downloads.headers http://localhost:8080/downloads/android/release.json | jq -e '. == {status: "unavailable"}'
@@ -361,7 +366,7 @@ jobs:
             curl -fsS -D page.headers "http://localhost:8080$path" | grep -q '<div id="root">'
             grep -qi "^content-security-policy: frame-ancestors 'none'" page.headers
             grep -qi '^x-frame-options: DENY' page.headers
-            grep -qi '^cache-control: no-cache' page.headers
+            grep -qi '^cache-control: private, no-cache' page.headers
           done
           curl -fsS -D manifest.headers -o manifest.json http://localhost:8080/manifest.webmanifest
           grep -qi '^content-type: application/manifest+json' manifest.headers
