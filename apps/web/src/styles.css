@@ -395,12 +395,23 @@ body {
   display: grid;
   justify-items: start;
   gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
   width: min(18rem, calc(100vw - 2rem));
   pointer-events: auto;
 }
 
+.walk-options > * {
+  grid-column: 1 / -1;
+}
+
 .walk-options > .sk-close {
-  justify-self: end;
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.walk-options > .sk-close + * {
+  grid-row: 1;
+  grid-column: 1;
 }
 
 .walk-mode-pick sakuga-segmented {

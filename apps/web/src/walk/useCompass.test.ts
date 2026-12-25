@@ -159,7 +159,7 @@ describe('useCompass', () => {
     expect(compassStatusText(result.current)).toBe('Waiting for the sensors…');
     act(() => void vi.advanceTimersByTime(NO_EVENTS_MS + 10));
     expect(result.current).toMatchObject({ mode: 'manual', refusal: 'no-events', heading: 'off' });
-    expect(compassStatusText(result.current)).toMatch(/No motion sensor data.*by hand again/);
+    expect(compassStatusText(result.current)).toMatch(/No motion sensor data.*Drag the view/);
     expect(setFollow).toHaveBeenLastCalledWith(undefined);
     expect(storedCameraMode()).toBe('manual');
     sensors(result);
@@ -177,7 +177,7 @@ describe('useCompass', () => {
     expect(requestPermission).not.toHaveBeenCalled();
     await act(async () => result.current.setMode('sensors'));
     expect(result.current).toMatchObject({ mode: 'manual', heading: 'off', refusal: 'denied' });
-    expect(compassStatusText(result.current)).toMatch(/did not allow.*by hand/);
+    expect(compassStatusText(result.current)).toMatch(/did not allow.*Drag the view/);
 
     requestPermission.mockRejectedValueOnce(new Error('no sensors'));
     await act(async () => result.current.setMode('sensors'));

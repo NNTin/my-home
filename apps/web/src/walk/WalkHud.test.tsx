@@ -586,7 +586,7 @@ describe('WalkHud', () => {
       vi.stubGlobal('DeviceOrientationEvent', Object.assign(class {}, { requestPermission }));
       render(<Harness />);
       chooseSensors();
-      expect(await screen.findByRole('alert')).toHaveTextContent(/did not allow.*by hand/);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/did not allow.*Drag the view/);
       expect(modeButton(/By hand/)).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
 
