@@ -10,10 +10,12 @@ import {
   useSyncExternalStore,
   type ComponentProps,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { actorStore } from '../actors/store';
 import { actorOf, type Actor } from '../actors/actor';
 import { publisher } from '../published/states';
 import { usePerfShown } from '../quality/perfSwitch';
+import { setActorOutlet, useActorOutlet } from './actorOutlet';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './frameControl';
 
@@ -110,13 +112,17 @@ export function ActorsHeld({
   );
 }
 
+export const ActorOutlet = () => <div className="actor-outlet" ref={setActorOutlet} />;
+
 export function ActorOverlay() {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
   const probe = usePerfShown();
+  const outlet = useActorOutlet();
   if (!shown.length) return null;
-  return (
+  const roster = (
     <Suspense fallback={null}>
       <ActorRoster probe={probe} />
     </Suspense>
   );
+  return outlet ? createPortal(roster, outlet) : roster;
 }

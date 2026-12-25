@@ -1,10 +1,11 @@
 :root {
   --sk-card: #fff;
   --sk-ink: #1d1a4a;
-  --sk-dim: #8580b0;
+  --sk-dim: #6a6599;
   --sk-soft: #b8b3ff;
   --sk-pri: #8f8df7;
   --sk-acc: #ff5fa8;
+  --sk-focus: #e0257f;
   --sk-r: 15px;
   --sk-bw: 3.2px;
   --sk-sh: 6px 7px 0 var(--sk-soft);
@@ -14,7 +15,7 @@
   --hud-line: var(--sk-bw) solid var(--sk-ink);
   --hud-line-compact: var(--hud-bw-compact) solid var(--sk-ink);
   --hud-rule: 1.5px solid var(--sk-soft);
-  --hud-focus: 2.5px solid var(--sk-acc);
+  --hud-focus: 2.5px solid var(--sk-focus);
   --hud-page: #fff;
   --hud-tint: #ecebff;
   --hud-backdrop: #1d2129;

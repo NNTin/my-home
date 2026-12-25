@@ -32,7 +32,7 @@ during a scroll.
   `apps/web/src/styles.css` imports it first; the MCP App's viewer, a page of its own, imports it alone.
   Restyle through these variables, never with a colour of its own.
 - **Today's native controls are drawn in paper** by the shared rules after it (compact line, 800 italic labels,
-  pressed is an ink fill, the pink focus ring), until their family makes them Sakuga elements. Warnings are ink
+  pressed is an ink fill, the pink focus ring in `--sk-focus`), until their family makes them Sakuga elements. Warnings are ink
   text after a pink "!" and boxes with a pink shadow, never pink text. Room names are paper tags.
 - The catalogue and piece pages are white (`--hud-page`); the 3D previews keep their backdrop in a paper frame.
 

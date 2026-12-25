@@ -386,7 +386,7 @@ describe('the list of pets', () => {
 
   it('switches the wandering on and off, and the device remembers', () => {
     render(<ActorRoster />);
-    const box = screen.getByRole('checkbox', { name: 'Pets wander by themselves' });
+    const box = screen.getByRole('switch', { name: 'Pets wander by themselves' });
     expect(box).toHaveProperty('checked', false);
     act(() => box.click());
     expect(actorStore.wander()).toBe(true);

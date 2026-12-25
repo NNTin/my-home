@@ -10,6 +10,7 @@ import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import type { SceneTime } from '../lighting/sceneTime';
 import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
 import type { FrameRequest } from '../placements/focus';
+import { setViewCentre } from '../placements/viewCentre';
 import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
@@ -226,7 +227,10 @@ export function SceneOrbit({
         governor.setMoving('orbit', true);
         held.current = true;
       }}
-      onChange={() => held.current && onOrbit?.()}
+      onChange={(event) => {
+        setViewCentre(event?.target.target.toArray());
+        if (held.current) onOrbit?.();
+      }}
       onEnd={() => {
         governor.setMoving('orbit', false);
         held.current = false;

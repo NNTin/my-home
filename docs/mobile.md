@@ -249,9 +249,10 @@ inside the middle 80 %).
   carry `aria-label`s, the level switcher's short labels keep the level's full name.
 - The level switcher is a radio group and the sheet's tabs a tab list: one stop in the tab order each, moved
   through with the arrow keys (Home and End for the tabs); Enter or Space opens a tab.
-- Focus is visible on every control (a light blue outline, 9:1 against the panels). Measured contrast: text on
-  the panels 11.8:1, notes and inactive tabs above 7:1, the weakest label (the selected level in the top bar)
-  6.8:1; switches and their borders above 3:1.
+- Focus is visible on every control: a pink outline (`--sk-focus`), 3:1 or more against the paper, the tinted
+  page and the dimmed backdrops. Secondary text (`--sk-dim`) has 4.5:1 or more on every paper it is written on.
+  `hud/tokens.test.ts` computes both from `hud/tokens.css`.
+- The pets' keyboard list is the last stop of the Tab order, after every control of the viewer.
 - Status changes are announced (`role="status"` on the status chip and the save state, `role="alert"` on
   errors), and `prefers-reduced-motion` switches the sheet's and the switches' transitions off.
 
