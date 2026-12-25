@@ -112,9 +112,14 @@ apps/api/            Fastify server
   drizzle/           generated SQL migrations (committed)
   media-migrations/  hand-written, expand-only migrations of the media schema (photos)
   test/              Vitest + fastify.inject tests
+apps/render/         the service that draws the MCP App's 3D pictures (docs/mcp.md)
+apps/masks/          the service that makes a mask and an appearance vector of a crop (docs/masks.md)
+apps/android/        the Android apps (docs/android.md)
 packages/shared/     zod schemas and types used by web and api
   schema/            generated JSON Schema for home files
-data/homes/          home model documents (`home.json`, the house)
+packages/sakuga-vfx/ the HUD's elements (its AGENTS.md)
+data/homes/          home model documents (`home.json`, the house; `home.seed.json`, its furniture)
+charts/my-home/      the Helm chart (docs/deployment.md)
 docs/                project docs
 docker-compose.yml   postgres + api + web
 ```

@@ -59,10 +59,10 @@ Ask for an image only when you have looked at the photos and can say what it wil
 shows the thing clearly needs no image. One image per question: no variants, no second try "to see if it gets
 better", no batch over a room's photos.
 
-**A cluttered room in three images** (the kitchen, 2026-12-03; [codex.md](references/codex.md#a-room-in-three-images)):
+**A cluttered room in three images** (as for the kitchen; [codex.md](references/codex.md#a-room-in-three-images)):
 
 1. `cleanup` of the photo that shows the most of the room: what is fixed there (runs, shelves, rails, wall
-   cabinets, a splashback) and where the pieces meet. It was the most useful of the three: it is the photo, readable.
+   cabinets, a splashback) and where the pieces meet. It is the most useful of the three: it is the photo, readable.
 2. `geometry` of the **same photo**: the surfaces and edges, and one outline per piece and fixture, with the
    loose items left as they are. It invents nothing, so it is the checklist against the model's render: each
    outline is a piece the model has, lacks or has elsewhere. `geometry <the cleanup's ai-id>` draws the same over
@@ -72,7 +72,7 @@ better", no batch over a room's photos.
    their arrangement (a sink's bowl, drainer, knob and tap).
 
 Then go back to the photos for every value. `status` first: when Codex is blocked or capped, skip the images and
-work from the photos alone, as before this skill existed.
+work from the photos alone.
 
 ## What a generated image is good for
 

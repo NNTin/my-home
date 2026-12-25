@@ -443,7 +443,7 @@ a **draft** until it is exported into a pull request, and the next deploy (a mer
 it. So agents edit them on **staging** and export; production follows on the merge's deploy (edit production only
 when asked, and export that too).
 
-The viewer's furniture **is** the home's placement set (one per home, no named layouts; `docs/furniture.md`), and
+The viewer's furniture **is** the home's placement set (one per home; `docs/furniture.md`), and
 opening overrides render in the house: a change made here shows up in the viewer (when its tab becomes visible
 again). `/?home=<id>&focus=<useId>` frames and selects a use, e.g. to screenshot an override:
 `screenshot.sh staging --path '/?focus=<useId>&hints=off'`.
@@ -452,8 +452,7 @@ The **piece page** of a type (`/catalog/<kind>/<typeId>`, `docs/catalog.md`) lis
 with its overrides, history (with one-click Undo), photos, notes and photo requests, and edits each use's basic
 parameters. To point the owner at one use in an issue or PR, link its row:
 `https://home-staging.nntin.xyz/catalog/openings/window.casement#use=souterrain-kitchen-window`
-(`#use=<useId>` opens and scrolls to it; `?home=` picks the home when ids repeat). The old layouts API is gone
-(`/api/homes/<id>/layouts` is a 404): furniture is placements (`docs/furniture.md`).
+(`#use=<useId>` opens and scrolls to it; `?home=` picks the home when ids repeat).
 
 - `uses.sh <env> whoami`: the actor the api records for this token (`agent`, source `identity` on deployed hosts).
 - `uses.sh <env> types`: the catalogue types with their parameters (tier `basic` = changeable per use, limits).

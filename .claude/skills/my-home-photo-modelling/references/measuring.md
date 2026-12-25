@@ -191,7 +191,7 @@ When the owner lays a folding rule (Zollstock) or tape in the picture, it is the
 ## A worktop seen from above
 
 A photo taken standing at a worktop, looking down at 30–45°, measures what lies **on the worktop** well and
-heights on the wall behind it badly (the kitchen sink, 550ff4ea, 2026-12-03):
+heights on the wall behind it badly (the kitchen sink, 550ff4ea):
 
 - **Calibrate** with one direction and the format's known f (`"vp"` + `"f": 1665` for a landscape photo): the
   lines that run from the wall towards you (a sink's side edges, the divider between bowl and drainer, the front
