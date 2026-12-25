@@ -97,10 +97,10 @@ describe('the curtains of the living room in the real home', () => {
   });
 
   it('read as one rod, and the closed panels meet between the windows without overlapping', () => {
-    const pier = 0.48 + 1.79 + 0.88 + 0.1;
+    const pier = 0.48 + 1.45 + 0.88 + 0.1;
     const ends = [
-      [0.48 + 1.79 - 0.25, pier],
-      [pier, 0.48 + 2.87 + 0.88 + 0.25],
+      [0.48 + 1.45 - 0.25, pier],
+      [pier, 0.48 + 2.53 + 0.88 + 0.25],
     ].map(near);
     expect(windows.map((w) => w.inPlan(w.rod).x)).toEqual(ends);
     expect(windows.map((w) => w.inPlan(w.panel).x)).toEqual(ends);

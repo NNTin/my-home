@@ -578,7 +578,7 @@
         "outline": [
           {
             "x": {
-              "value": 2.1,
+              "value": 1.9,
               "source": "estimated-from-photo"
             },
             "z": {
@@ -588,7 +588,7 @@
           },
           {
             "x": {
-              "value": 4.4,
+              "value": 4.06,
               "source": "estimated-from-photo"
             },
             "z": {
@@ -598,7 +598,7 @@
           },
           {
             "x": {
-              "value": 4.4,
+              "value": 4.06,
               "source": "estimated-from-photo"
             },
             "z": {
@@ -608,7 +608,7 @@
           },
           {
             "x": {
-              "value": 2.1,
+              "value": 1.9,
               "source": "estimated-from-photo"
             },
             "z": {
@@ -620,7 +620,7 @@
         "elevation": {
           "value": -1.5,
           "source": "estimated-from-photo",
-          "note": "Lowered area in front of the south souterrain window"
+          "note": "Lowered area in front of the two south souterrain windows. Moved west with them (x 1.93 to 3.89 from inside, 31ca7d51): was x 2.1 to 4.4, now 1.9, where the gravel strip ends, to 4.06. No outside photo is left, so ±0.2 and low confidence"
         }
       },
       {
@@ -2897,14 +2897,41 @@
             "bcc9f58e-0e4e-4de2-bf2f-4cd06fd8193c",
             "a11924e7-50e6-4d1a-b667-47bdd06fda5a"
           ],
-          "note": "White painted walls. Part of the west wall is dark green: a finish is per room, not per wall"
+          "note": "White painted walls. The west wall is dark green, in faces"
         },
         "ceiling": {
           "finish": "paint.plain",
           "source": "estimated-from-photo",
           "photos": ["bcc9f58e-0e4e-4de2-bf2f-4cd06fd8193c"],
           "note": "Smooth and white"
-        }
+        },
+        "faces": [
+          {
+            "wallId": "souterrain-wall-west",
+            "from": {
+              "value": 0.53,
+              "source": "estimated-from-photo",
+              "note": "A white border of 0.05 ±0.03 at the south-west corner: 8 px wide in 31ca7d51, 0.04 on the wall's plane"
+            },
+            "to": {
+              "value": 5.74,
+              "source": "mock",
+              "note": "Assumed: the whole wall to the north wall's face (5.79), with the same white border. No photo shows the wall north of z -1.1"
+            },
+            "finish": {
+              "finish": "paint.plain",
+              "tint": "#646a6c",
+              "source": "estimated-from-photo",
+              "photos": ["31ca7d51-d5b7-4aaa-9349-e812f2e4e30b"],
+              "note": "Dark grey-green paint, from the bare wall above the glass cabinet in 31ca7d51, the only photo of it: 0.40, 0.43, 0.41 of the white border beside it on the same wall, 0.35, 0.39, 0.41 of the white south wall by the corner. The tint is the one that renders at that ratio under the room's lamps (0.38, 0.41, 0.41 of the border), not the ratio times the white. Lightness ±15 %, hue low confidence: one photo, in lamp light"
+            },
+            "upTo": {
+              "value": 2.11,
+              "source": "estimated-from-photo",
+              "note": "The white border under the 2.15 ceiling is 0.04 ±0.03 (31ca7d51)"
+            }
+          }
+        ]
       }
     },
     {
@@ -4293,9 +4320,9 @@
       "wallId": "souterrain-wall-south-west",
       "type": "window",
       "offset": {
-        "value": 1.79,
+        "value": 1.45,
         "source": "estimated-from-photo",
-        "note": "Two windows with a 0.20 pier, centred on the light well (x 2.1–4.4); 7a0b7fa8, bcc9f58e (radiator as scale)"
+        "note": "x 1.93 to 2.81, ±0.08, medium confidence (31ca7d51, curtains closed; camera checked on the south-west corner and the box's end, 5 px). The pair's east jamb is behind the east curtain's edge, x 3.90 at most: from there to 4.42 the wall is painted and unbroken, with daylight leaking onto it. Daylight shows through the gap between the curtains at x 2.75, so the pier is east of it. Was 1.79 (7a0b7fa8, bcc9f58e): the pair, still two windows with a 0.20 pier, is 0.34 further west"
       },
       "width": {
         "value": 0.88,
@@ -4319,9 +4346,9 @@
       "wallId": "souterrain-wall-south-west",
       "type": "window",
       "offset": {
-        "value": 2.87,
+        "value": 2.53,
         "source": "estimated-from-photo",
-        "note": "East of the 0.20 pier; see window-souterrain-living-room-south"
+        "note": "x 3.01 to 3.89, east of the 0.20 pier; see window-souterrain-living-room-south"
       },
       "width": {
         "value": 0.88,
@@ -7353,7 +7380,7 @@
       "outline": [
         {
           "x": {
-            "value": 4.4,
+            "value": 4.06,
             "source": "estimated-from-photo"
           },
           "z": {
@@ -7383,7 +7410,7 @@
         },
         {
           "x": {
-            "value": 4.4,
+            "value": 4.06,
             "source": "estimated-from-photo"
           },
           "z": {
@@ -7395,7 +7422,7 @@
       "elevation": {
         "value": -0.05,
         "source": "estimated-from-photo",
-        "note": "Gravel along the wall, east of the light well"
+        "note": "Gravel along the wall, east of the light well (its west edge moved with it, 4.4 to 4.06)"
       }
     },
     {

@@ -1339,7 +1339,7 @@
       "name": "Living room · radiator",
       "levelId": "souterrain",
       "position": {
-        "x": 3.2,
+        "x": 2.88,
         "z": -0.55
       },
       "rotationY": 3.141592653589793,
@@ -2039,7 +2039,7 @@
       "params": {
         "curtain": "right",
         "curtainClosed": 1,
-        "curtainColor": "#a8a991",
+        "curtainColor": "#d5d5c6",
         "curtainHem": 0.4,
         "handleSide": "left"
       }
@@ -2050,7 +2050,7 @@
       "params": {
         "curtain": "left",
         "curtainClosed": 1,
-        "curtainColor": "#a8a991",
+        "curtainColor": "#d5d5c6",
         "curtainHem": 0.4
       }
     },

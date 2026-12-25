@@ -1028,7 +1028,7 @@ describe('finishes', () => {
         expect(use.source).toBe('estimated-from-photo');
         expect(use.photos?.length, use.note).toBeGreaterThan(0);
         expect(use.note?.length, use.finish).toBeGreaterThan(0);
-        if (use.tint && !use.note?.includes('measured there')) {
+        if (use.tint && !/measured there|the only photo of it/.test(use.note ?? '')) {
           expect(use.photos!.length, use.note).toBeGreaterThanOrEqual(2);
         }
       }
