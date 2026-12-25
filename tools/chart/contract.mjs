@@ -247,32 +247,47 @@ export function chartVersion(chartYaml) {
   return (line?.trim().split(/\s+/)[1] ?? '').replace(/"/g, '');
 }
 
+/** @param {string} version */
+const statedAs = (version) => new RegExp(`value: "${version.replace(/[.+]/g, '\\$&')}"`);
+
+/** @param {string} document @param {RegExp} stated */
+const releasesOf = (document, stated) => count(windows(document, /name: APP_RELEASE/, 1), stated);
+
 /**
  * @param {string} rendered
  * @param {string} version
  * @returns {Check[]}
  */
 export function releaseChecks(rendered, version) {
-  const stated = new RegExp(`value: "${version.replace(/[.+]/g, '\\$&')}"`);
-  /** @param {string} document */
-  const releases = (document) => count(windows(document, /name: APP_RELEASE/, 1), stated);
-  const render = documents(rendered).filter(
-    (document) =>
-      document.includes('name: my-home-render\n') && document.includes('kind: Deployment'),
-  );
+  const stated = statedAs(version);
   return [
     [
       'every pod that states the commit must state the chart version as APP_RELEASE',
       () =>
         documents(rendered).every(
           (document) =>
-            releases(document) === count(lines(document), /name: APP_RELEASE/) &&
-            releases(document) >= count(lines(document), /name: APP_COMMIT/),
+            releasesOf(document, stated) === count(lines(document), /name: APP_RELEASE/) &&
+            releasesOf(document, stated) >= count(lines(document), /name: APP_COMMIT/),
         ),
     ],
+  ];
+}
+
+/**
+ * @param {string} environment
+ * @param {string} stamped
+ * @param {string} version
+ * @returns {Check[]}
+ */
+export function renderReleaseChecks(environment, stamped, version) {
+  const render = documents(stamped).filter(
+    (document) =>
+      document.includes('name: my-home-render\n') && document.includes('kind: Deployment'),
+  );
+  return [
     [
-      'the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release',
-      () => render.every((document) => releases(document) === 1),
+      `${environment}: the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release`,
+      () => render.length === 1 && render.every((d) => releasesOf(d, statedAs(version)) === 1),
     ],
   ];
 }

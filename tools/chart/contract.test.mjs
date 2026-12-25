@@ -12,6 +12,7 @@ import {
   internalChecks,
   masksOffChecks,
   releaseChecks,
+  renderReleaseChecks,
   windows,
 } from './contract.mjs';
 
@@ -209,11 +210,14 @@ test('every pod that states the commit states the chart version', () => {
 test('the render pod states the chart version, which the deploy waits for', () => {
   const stating = `${render}\n        - name: APP_RELEASE\n          value: "1.2.3"`;
   const failure =
-    'the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release';
-  assert.equal(firstFailure(releaseChecks(stating, '1.2.3')), null);
-  assert.equal(firstFailure(releaseChecks('kind: Deployment\n  name: my-home-api', '1.2.3')), null);
-  assert.equal(firstFailure(releaseChecks(render, '1.2.3')), failure);
-  assert.notEqual(firstFailure(releaseChecks(stating.replace('1.2.3', '1.2.2'), '1.2.3')), null);
+    'staging: the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release';
+  /** @param {string} text */
+  const check = (text) => firstFailure(renderReleaseChecks('staging', text, '1.2.3'));
+  assert.equal(check(`kind: Service\n---\n${stating}`), null);
+  assert.equal(check(render), failure);
+  assert.equal(check(stating.replace('1.2.3', '1.2.2')), failure);
+  assert.equal(check('kind: Deployment\n  name: my-home-api'), failure, 'no render pod at all');
+  assert.equal(check(`${stating}\n---\n${stating}`), failure);
 });
 
 /** @param {(masks: string) => string} [change] */

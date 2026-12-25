@@ -17,6 +17,7 @@ import {
   internalChecks,
   masksOffChecks,
   releaseChecks,
+  renderReleaseChecks,
   stagingChecks,
 } from './chart/contract.mjs';
 
@@ -135,9 +136,11 @@ export function checkMain(deps) {
 
   if (renders(deps, ['my-home', CHART])) fail('a chart without image digests rendered');
   expect(defaultChecks(output));
+  const version = chartVersion(deps.read(`${CHART}/Chart.yaml`));
   for (const environment of ['staging', 'production']) {
     const stamped = rendered(deps, ['--set', `environment=${environment}`]);
     expect(environmentChecks(environment, stamped));
+    expect(renderReleaseChecks(environment, stamped, version));
     expect(
       MASKS_ON[environment]
         ? internalChecks(environment, stamped, INTERNAL.masks)
@@ -157,7 +160,7 @@ export function checkMain(deps) {
   }
   if (renders(deps, renderArgs(['--set', 'environment=development']).slice(1)))
     fail('an unknown environment rendered');
-  expect(releaseChecks(output, chartVersion(deps.read(`${CHART}/Chart.yaml`))));
+  expect(releaseChecks(output, version));
   expect(stagingChecks(rendered(deps, ['--set', 'database.resetOnDeploy=true']), output));
   expect(customChecks(rendered(deps, ['--set', 'homes.files={other-home.json}']), output));
   deps.out('PASS chart contract');
