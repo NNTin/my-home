@@ -1,16 +1,14 @@
 # Realistic render: design
 
-The design of a realistic 3D render of the house and the souterrain apartment, in the existing web app, on
-desktop and phone. It follows the investigation and the owner's answers there.
-
-This document is a plan, not a description of the code: nothing in it exists yet unless it says "today". Its
-[open questions](#14-open-questions) are all answered, so the implementation sub-issues can be created from
-[Rollout](#12-rollout).
+The design of the realistic 3D render of the house and the souterrain apartment, in the web app, on
+desktop and phone. All of it is built. The area documents say how each part is used
+([Where it is described](#2-where-it-is-described)); this document holds the whole, with the reason for each
+decision ([Decisions](#12-decisions)). Not in it: time of day, which is a design of its own (§6.5).
 
 ## Contents
 
 1. [Goals and non-goals](#1-goals-and-non-goals)
-2. [Where we start](#2-where-we-start)
+2. [Where it is described](#2-where-it-is-described)
 3. [Quality tiers](#3-quality-tiers)
 4. [Architecture](#4-architecture)
 5. [Materials and finishes](#5-materials-and-finishes)
@@ -20,9 +18,7 @@ This document is a plan, not a description of the code: nothing in it exists yet
 9. [Render mode](#9-render-mode)
 10. [Performance budgets](#10-performance-budgets)
 11. [Testing and verification](#11-testing-and-verification)
-12. [Rollout](#12-rollout)
-13. [Decisions log](#13-decisions-log)
-14. [Open questions](#14-open-questions)
+12. [Decisions](#12-decisions)
 
 ## 1. Goals and non-goals
 
@@ -40,11 +36,11 @@ This document is a plan, not a description of the code: nothing in it exists yet
 
 ### Non-goals
 
-| Not in this epic                                            | Where it goes                                                         |
+| Not in this design                                          | Where it goes                                                         |
 | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| Furnishing the living room, bedroom, work room and bathroom | A later follow-up (owner's answer 9)                                  |
+| Furnishing the living room, bedroom, work room and bathroom | The rooms' own pull requests to the seed                              |
 | An evening or night look, time of day                       | A later design; this one leaves a seam (§6.5)                         |
-| An offline Blender pipeline                                 | Dropped (owner's answer 11)                                           |
+| An offline Blender pipeline                                 | No                                                                    |
 | A geographic sun (latitude, date)                           | Never: it is location data. The sun here is a studio light (§6.2)     |
 | Real photos on GitHub or in git                             | Never. Photos stay in the photo store, referenced by id               |
 | Textures made from the owner's photos                       | Never in git: a texture cut from a photo is photo data (§5.6)         |
@@ -52,38 +48,24 @@ This document is a plan, not a description of the code: nothing in it exists yet
 | WebGPU for the main viewer                                  | Not now. Only render mode uses WebGPU, in its own canvas (§9)         |
 | Gaussian splats, AI restyling of renders                    | No                                                                    |
 | Moving, resizing or re-angling anything                     | Never: the exterior, floor plan and room plan are fixed (`AGENTS.md`) |
-| Editing finishes in the app                                 | Not in this epic: finishes change by a PR to `home.json` (§5.5)       |
+| Editing finishes in the app                                 | No: finishes change by a PR to `home.json` (§5.5)                     |
 | Interiors of the ground floor and attic                     | Out of scope: they appear as neutral shells (§7.5)                    |
 
-## 2. Where we start
+## 2. Where it is described
 
-Measured in the investigation on `main` at `d4df5df`, for the default view of "Our home":
+| Part                                              | Document                                           |
+| ------------------------------------------------- | -------------------------------------------------- |
+| The tiers, the Quality setting and the light rig  | [../mobile.md](../mobile.md)                       |
+| Finishes in the home model                        | [../home-model.md](../home-model.md)               |
+| The named views, the cut, the backdrop, the image | [../views.md](../views.md)                         |
+| Part shapes and finishes of a catalogue piece     | [../adding-piece-type.md](../adding-piece-type.md) |
+| Render mode                                       | [../render-mode.md](../render-mode.md)             |
 
-| Fact                     | Today                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| Meshes                   | 746 (souterrain cutaway) to 981 (whole house): one per wall segment, part, step |
-| Draw calls per frame     | 1,264 to 1,857, shadow pass included. Nothing is merged or instanced            |
-| Triangles per frame      | 24k to 34k                                                                      |
-| Materials                | One colour per surface; no textures; floors coloured by room index              |
-| Light                    | One hemisphere light, one sun. Lamps are geometry only                          |
-| Shadow                   | One 2048² map (1024² on a phone) over 60 × 60 m: about 3 cm per texel           |
-| Frame loop               | Desktop: every frame. Phone: on demand                                          |
-| Post-processing          | None. ACES tone mapping (the R3F default)                                       |
-| Catalogue                | 35 types, built from boxes and cylinders                                        |
-| JavaScript of the viewer | 1.51 MB, 431 kB gzipped                                                         |
+The viewer is **bound by draw calls, not triangles**, so merging comes before anything that adds a pass. CI and
+the agents' machine have **no GPU**: frame rates are measured on real devices (§10.3).
 
-Two conclusions shape the design. The viewer is **bound by draw calls, not triangles**, so merging comes before
-anything that adds a pass. And the investigation had **no GPU**: frame rates on real devices are unknown, so every step that
-changes cost ends with a measurement on real hardware (§10.3).
-
-The three fixed views, as the investigation's spike left them: today's renderer, the real-time prototype, and a path-traced
-reference made offline during the investigation. The acceptance criteria in §12 refer to these.
-
-| View               | Today · real-time prototype · path-traced reference                                          |
-| ------------------ | -------------------------------------------------------------------------------------------- |
-| Isometric cutaway  | ![Isometric cutaway: today, prototype, path traced](realistic-render/iso.jpg)                |
-| Cross-section      | ![Cross-section: today (closed house), prototype, path traced](realistic-render/section.jpg) |
-| Eye level, kitchen | ![Kitchen at eye level: today, prototype, path traced](realistic-render/eye.jpg)             |
+The three fixed views that the budgets and the checks refer to are the isometric cutaway, the cross-section and
+the kitchen at eye level (§7.1).
 
 ## 3. Quality tiers
 
@@ -105,8 +87,7 @@ A **tier** is what one frame contains.
 | Pixel ratio       | Up to 1.5 (phone), 2 (desktop)                                                  | Same caps                                                                                        | 1, at export size         |
 | Code              | Main chunk                                                                      | Main chunk, plus the lazy chunk `render-beautiful` for the AO pass and the beautiful-only extras | Lazy chunk `render-path`  |
 
-Fast is not "today": it has finishes, merged geometry, the environment and lit lamps. Step 1 of the rollout
-makes fast cheaper than today before anything is added to it.
+Fast has finishes, merged geometry, the environment and lit lamps.
 
 **Fast and beautiful share one scene.** Materials, textures, lights, shadows and the environment depend on the
 device and the view, never on the tier. A beautiful frame is a fast frame plus ambient occlusion, more
@@ -123,7 +104,7 @@ The **quality setting** decides which tier is drawn when. It has three values.
 | `auto`      | Fast                 | One beautiful frame | Phones     |
 | `beautiful` | Beautiful            | Beautiful           | Desktops   |
 
-- **Phone** means the same condition as the phone layout today (`docs/mobile.md`).
+- **Phone** means the same condition as the phone layout (`docs/mobile.md`).
 - **Render** is not a setting. It is a button that starts a still of the current view (§9) and returns to the
   setting when closed.
 - The setting is resolved in this order: the URL (`?quality=fast|auto|beautiful`), then the value remembered on
@@ -208,8 +189,8 @@ Paths are under `apps/web/src/` unless they start with `packages/`.
 | Part                | Path                                       | Chunk              | Does                                                                     |
 | ------------------- | ------------------------------------------ | ------------------ | ------------------------------------------------------------------------ |
 | Finish definitions  | `packages/shared/src/finishes/`            | (shared)           | Ids, names, tile sizes, licences; used by api, web and CI                |
-| Home model          | `packages/shared/src/model/home-model.ts`  | (shared)           | Gains `finishes` on rooms and exterior surfaces                          |
-| Builder             | `builder/buildHome.ts`                     | main               | Unchanged role: descriptors. Gains finish ids, wall faces, UV frames     |
+| Home model          | `packages/shared/src/model/home-model.ts`  | (shared)           | `finishes` on rooms and exterior surfaces                                |
+| Builder             | `builder/buildHome.ts`                     | main               | Descriptors, with finish ids, wall faces and UV frames                   |
 | Draw list           | `builder/drawList.ts`                      | main               | Turns descriptors and piece parts into `DrawItem`s (§4.2)                |
 | Batching            | `scene/batches.ts`                         | main               | Merges draw items into few geometries, with UVs in metres                |
 | Scene               | `scene/Scene.tsx`, `scene/ShellMeshes.tsx` | main               | Canvas, batches, pieces, furniture layer                                 |
@@ -221,7 +202,7 @@ Paths are under `apps/web/src/` unless they start with `packages/`.
 | Frame output        | `scene/output.ts`                          | main               | The offscreen target and the output pass every frame goes through (§4.5) |
 | Views               | `views/`                                   | `render-views`     | Named views, section plane, caps, backdrop, image export (D51)           |
 | Render mode         | `render-mode/`                             | `render-path`      | Its canvas, WebGPU renderer and path tracer                              |
-| Catalogue           | `catalog/`                                 | main               | Unchanged role. `Part` gains shapes and a finish (§8.2)                  |
+| Catalogue           | `catalog/`                                 | `catalog-pieces`   | The piece modules: parts with shapes and a finish (§8.2)                 |
 
 ```mermaid
 flowchart TB
@@ -235,7 +216,6 @@ flowchart TB
 
     subgraph main["Main chunk"]
         BUILD["builder/buildHome<br/>descriptors"]
-        PIECES["catalog piece modules<br/>parts"]
         DRAW["builder/drawList<br/>DrawItem[]"]
         BATCH["scene/batches<br/>merged geometry, UVs"]
         MAT["finishes<br/>material cache"]
@@ -243,6 +223,13 @@ flowchart TB
         GOV["quality<br/>setting + frame governor"]
         RIG["lighting<br/>rig, environment, lamp pool"]
         OUT["scene/output<br/>target + output pass"]
+    end
+
+    subgraph lazyC["Lazy chunk: catalog-pieces"]
+        PIECES["catalog piece modules<br/>parts"]
+    end
+
+    subgraph lazyV["Lazy chunk: render-views"]
         VIEWS["views<br/>section, caps, export"]
     end
 
@@ -278,8 +265,7 @@ flowchart TB
 
 ### 4.2 The draw list and batching
 
-Today `HomeMeshes` and `PartsMesh` create one mesh per descriptor and per part. The design puts one layer
-between the builder and three.js.
+One layer lies between the builder and three.js.
 
 - A **draw item** is one solid with everything needed to draw it: a shape (box, extruded outline, flat
   polygon, cylinder, and later the shapes of §8.2), a world transform, a finish id and tint, shadow flags, the
@@ -302,11 +288,11 @@ between the builder and three.js.
   merge the same way: the part colours become vertex colours.
 - **UVs are written at merge time,** in metres, by the conventions of §5.4.
 - **A part with its own roughness, metalness or shadow flags stays a mesh of its own** until parts name
-  finishes (§5.7): one material cannot hold them per vertex. Most pieces are one or two meshes; none of today's is
+  finishes (§5.7): one material cannot hold them per vertex. Most pieces are one or two meshes; none is
   more than four (D24). A piece's transparent parts are drawn in the order of its parts, whatever the camera:
   one mesh has one order, where three.js sorted separate meshes by distance.
-- **Picking stays per piece.** Nothing in the shell can be picked today and nothing will be. A piece keeps its
-  own group and meshes, so the click handler, the "is it frontmost" ray test and the highlight work as now.
+- **Picking stays per piece.** Nothing in the shell can be picked. A piece keeps its
+  own group and meshes, for the click handler, the "is it frontmost" ray test and the highlight.
   The highlight clones the piece's material while it glows.
 - **Walking is unaffected:** collision is computed from descriptors, not meshes.
 - **Placed furniture is merged once more, across pieces (D119).** The opaque meshes of every resting piece
@@ -316,7 +302,7 @@ between the builder and three.js.
   so the pointer still finds the piece by its own shape, and the drag, the click and the measuring point work
   as before. A translucent mesh stays with its piece, drawn, so glass is still sorted by distance per piece.
   The merged mesh copies the pieces' vertices, turned and moved; nothing is built again from the parts.
-  Its bounding box is the union of the pieces' turned boxes, which the sun's shadow was fitted to before.
+  Its bounding box is the union of the pieces' turned boxes, which the sun's shadow is fitted to.
   What reads the scene mesh by mesh takes the piece's hidden mesh for the piece: the lawn's tufts stay out
   from under a mat because its hidden mesh says `userData.cover`, and the merged mesh says it is no cover.
 - **Furniture being dragged** is out of the merged mesh: a selected or colliding piece draws its own meshes,
@@ -328,9 +314,9 @@ meshes each, so **150 to 250 per frame** instead of about 1,400. §10 turns that
 
 ### 4.3 The render loop
 
-**Frames on demand everywhere.** Today a desktop draws every frame. With merged batches, a static shadow map
-and a refine step, drawing only on change is simpler and cooler on every device. The phone's code path already
-does this, including walk mode's watcher (`WalkRig`), so the desktop adopts it.
+**Frames on demand everywhere.** With merged batches, a static shadow map
+and a refine step, drawing only on change is simpler and cooler on every device, a phone and a desktop alike,
+including walk mode's watcher (`WalkRig`).
 
 The **frame governor** owns the decision of what a frame contains.
 
@@ -423,7 +409,7 @@ moving between rooms, compiles nothing.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Number of lights of each type      | A fixed **lamp pool** per device, created once (§6.4). Lamps are moved, never added or removed                                                                                                                                                                                            |
 | Number of lights that cast shadows | Fixed per device: the sun everywhere, plus 4 pool lamps on a desktop, in both tiers                                                                                                                                                                                                       |
-| Shadow map type                    | One type per device, chosen in step 2 (§6.2); the tiers differ only in the filter radius                                                                                                                                                                                                  |
+| Shadow map type                    | One type per device (§6.2); the tiers differ only in the filter radius                                                                                                                                                                                                                    |
 | Environment                        | Present in both tiers; its intensity is a uniform                                                                                                                                                                                                                                         |
 | Texture maps of a material         | One size per device (§5.3). Every map slot of a finish holds a 1 × 1 placeholder until its file arrives, so arrival swaps a texture and not a program. Every textured finish of a device has the same slots (colour, normal, and roughness on a desktop), whatever maps its set has (D45) |
 | Tone mapping, output colour space  | **Every** frame is drawn into an offscreen target and brought to the canvas by the output pass. Material shaders never tone-map                                                                                                                                                           |
@@ -525,7 +511,7 @@ the manifest entry, and a note of which photo ids called for it.
   the provider's checksum, and is then converted. Poly Haven publishes an MD5 per file. ambientCG publishes
   only sizes: the script compares the archive's size and pins its SHA-256 in `tools/finishes/checksums.json`
   on the first download (D37).
-- **Format:** WebP. No GPU-compressed format in this epic: it would add a transcoder to the bundle and a
+- **Format:** WebP. No GPU-compressed format: it would add a transcoder to the bundle and a
   toolchain to CI, and the memory budget (§10) holds without it at these sizes.
 - **Maps and sizes:** every set has `color` and `normal` at **512** and **1024** px. A set may have `roughness`
   at 1024 px. Relief-only sets (plaster, facade render) have no `color` map.
@@ -560,8 +546,7 @@ every surface.
 
 ### 5.5 Finishes in the home model
 
-`home.json` gains optional fields. A missing field means "the default for this kind of surface", so today's
-file stays valid and nothing changes until a room is refined.
+`home.json` has optional fields for finishes. A missing field means "the default for this kind of surface".
 
 A **finish use** is:
 
@@ -587,7 +572,7 @@ A **finish use** is:
 | A room                              | `finishes.floor`, `finishes.walls`, `finishes.ceiling` | `floor.neutral`, `paint.plain`, `paint.plain`                                                                                                                                              |
 | The building                        | `building.finishes.facade`, `.roof`                    | `render.facade`, `roof.clay-tile`                                                                                                                                                          |
 | An outdoor area                     | `finish`                                               | By kind: garden → `grass.lawn`, patio and path → `paving.concrete-slab`, driveway → `paving.concrete-slab`, road → `asphalt.plain`, gravel → `gravel.fine`, embankment → `concrete.screed` |
-| An outbuilding                      | `finish` (its walls)                                   | By kind, as today's colours: garage, carport and porch `render.facade`, shed and compost `paint.plain`, each tinted with today's colour                                                    |
+| An outbuilding                      | `finish` (its walls)                                   | By kind: garage, carport and porch `render.facade`, shed and compost `paint.plain`, each tinted with its colour                                                                            |
 | A stair                             | `finish`, `risers`, `railing`                          | `wood.oak-laminate`, `paint.plain`, `wood.veneer`                                                                                                                                          |
 | Terrain in section, cut faces       | (not in the model)                                     | `soil.plain`, `cut.dark`                                                                                                                                                                   |
 | Rooms of the ground floor and attic | (not allowed)                                          | `shell.neutral` everywhere (§7.5)                                                                                                                                                          |
@@ -599,15 +584,15 @@ A **finish use** is:
   borders; the builder finds that room with a point just in front of the face, and splits a face where that
   room changes along the wall. A face that borders no room is an exterior face and takes the facade finish
   when that point lies outside the footprint; inside it (a shaft, a gap between room outlines) it takes the
-  level's default wall finish (D41). There is no finish per wall in this epic.
+  level's default wall finish (D41). There is no finish per wall.
 - **A room's ceiling is a surface of its own,** just under the slab above, shown and hidden like a lowered
   ceiling: the slab is one solid per level and cannot take a finish per room (D42).
 - **Defaults are plain on purpose** indoors: a room nobody has refined looks neutral, not falsely specific.
 - **Validation:** the zod schema and the generated JSON Schema gain these fields (`pnpm schema:generate`). The
   api and CI reject an unknown finish id, a finish used on a surface it does not list, and a tint on a finish
   that is not tintable.
-- **The pastel room colours** of today become a view option, "Plan colours", for telling rooms apart. It is off
-  by default and remembered per device: from step 3a everyone sees finishes.
+- **Pastel room colours** are a view option, "Plan colours", for telling rooms apart. It is off
+  by default and remembered per device: everyone sees finishes.
 - **Finishes are edited in git,** by a PR to `home.json`. There is no editing of finishes in the app in this
   epic; it can follow later with the same data model, stored like opening overrides.
 
@@ -682,7 +667,7 @@ erDiagram
 
 ### 5.6 How agents choose finishes from photos
 
-This becomes a section of the `my-home-photo-modelling` skill when step 3 of the rollout lands.
+The `my-home-photo-modelling` skill has these steps in full.
 
 1. **Collect** the photos of the room or surface, as for any refinement. Outside, only photos taken from the
    owner's garden, patio or the street.
@@ -695,16 +680,16 @@ This becomes a section of the `my-home-photo-modelling` skill when step 3 of the
    by leaving the field out or as the default finish with `source: mock` and a note that names the request (D50).
 
 Two rules hold throughout. **Photos are referenced by id and never uploaded or committed.** And **no texture
-made from a photo is ever committed:** a texture cut from the owner's photo would put the photo into git. Since
-2026-12-02 an approved generated texture may be loaded from the image store at runtime
+made from a photo is ever committed:** a texture cut from the owner's photo would put the photo into git. An
+approved generated texture may be loaded from the image store at runtime
 ([ai-images.md](ai-images.md) § 6).
 
 ### 5.7 Finishes on catalogue pieces
 
 - A part may name a finish: `material.finish`. Its `color` stays and acts as the tint.
 - A type offers a choice of finishes with the existing `choice` parameter, whose option values are finish ids.
-  A `basic` choice is stored per use in the seed like a colour today; no change to the seed's format.
-- A part without a finish draws as today: its colour, roughness and metalness.
+  A `basic` choice is stored per use in the seed like a colour.
+- A part without a finish draws its colour, roughness and metalness.
 - The finish gives the roughness and metalness; a finish that is not tintable keeps its own colour (D72). The
   texture is projected in the part's own frame (D73). Outside the viewer (piece page, thumbnails) the phone's
   texture files are used (D74).
@@ -730,29 +715,27 @@ drawn.
 ### 6.2 Sun
 
 - **A studio sun, per view.** Each named view sets the sun where it lights the faces turned to the camera. For
-  the free orbit view the sun keeps a fixed direction, as today.
-- **No geographic sun.** Nothing in this epic derives a sun position from a place, a date or a time.
+  the free orbit view the sun keeps a fixed direction.
+- **No geographic sun.** Nothing derives a sun position from a place, a date or a time.
 - **Shadow:** one map, fitted to what is visible, 2048² on a desktop and 1024² on a phone, drawn only on change
-  (§4.3). three r187 removed `PCFSoftShadowMap`; the renderer asks for `PCFShadowMap` explicitly. The beautiful
-  tier widens the filter with the light's radius, which is a uniform. If step 2 finds that this cannot give a
-  visible penumbra at the three fixed views, the device uses `VSMShadowMap` in **both** tiers: the shadow type
-  is fixed per device (§4.5). The choice is recorded in that step's PR.
-- **Chosen in step 2: `PCFShadowMap` on a phone and on a desktop** (D26). three r187 filters a PCF map with five
+  (§4.3). The renderer asks for `PCFShadowMap` explicitly, on a phone and on a desktop (D26): the shadow type
+  is fixed per device (§4.5). The beautiful
+  tier widens the filter with the light's radius, which is a uniform. three r187 filters a PCF map with five
   samples on a disc whose size is the light's radius, turned per pixel by a fixed pattern of the pixel's position
   (no time in it, §6.7), so the radius alone gives the penumbra. `VSMShadowMap` is not used.
 
 ### 6.3 Environment and backdrop
 
 - **Environment:** a neutral studio environment generated in the browser at start (a few lit panels,
-  prefiltered once). It costs no download and has no colour cast. The investigation used a sky photograph and found that it
-  tints shaded walls blue. It lights both real-time tiers and replaces today's hemisphere light.
+  prefiltered once). It costs no download and has no colour cast: a sky photograph
+  tints shaded walls blue. It lights both real-time tiers.
 - **Indoors:** an environment lights a closed room as if it had no ceiling. Views under a ceiling (eye level,
   first-person walking) multiply it by the rig's `interior` factor and rely on lamps. This is the known limit
   of the real-time tiers; render mode has no such limit.
-- **Backdrop:** `sky` is today's flat blue and stays the default of the free view. Named views default to
+- **Backdrop:** `sky` is a flat blue and the default of the free view. Named views default to
   `studio-light` (white). `studio-dark` (charcoal) is offered as a backdrop; it is daylight on a dark ground,
-  not an evening. From step 2 `?backdrop=` chooses one for a visit; the View panel's control comes with the
-  named views (§7.3).
+  not an evening. `?backdrop=` chooses one for a visit; the View panel has the control
+  (§7.3).
 - **Through windows** at eye level the backdrop is a simple vertical gradient.
 
 ### 6.4 Fixtures that emit light
@@ -808,7 +791,7 @@ drawn.
 
 Time of day belongs to a design of its own. This design gives it one place to plug in: the light rig is data, chosen by a
 function `rigFor(view)`. That design can supply rigs from a clock (sun direction and colour, lamps on at night, a dark
-backdrop) without touching tiers, finishes or the frame loop. Until then every rig is daylight.
+backdrop) without touching tiers, finishes or the frame loop. Every rig is daylight.
 
 ### 6.6 Post-processing
 
@@ -817,7 +800,7 @@ own output pass brings it to the canvas with tone mapping and the colour-space c
 in the main chunk. The beautiful tier inserts ambient occlusion between the two, from the `render-beautiful`
 chunk.
 
-The passes are three.js' own (`three/addons`), not the `postprocessing` package the investigation's spike used. That
+The passes are three.js' own (`three/addons`), not the `postprocessing` package. That
 package requires three below 0.188 and would block upgrades of three; the addons ship with three itself.
 
 | Pass              | Fast                                              | Beautiful                                                                         |
@@ -847,8 +830,8 @@ package requires three below 0.188 and would block upgrades of three; the addons
 - The sample counts are fixed as written. Nothing about anti-aliasing is decided at runtime: if a phone's
   refined frame is too slow, the governor steps down (§3.4); it does not change what a frame contains.
 - **Tone mapping is Neutral in every tier** (three's `NeutralToneMapping`), so a finish has the same colour in
-  fast and beautiful. Today's ACES goes; that changes every existing frame slightly and is listed in step 2.
-- No bloom, depth of field or vignette in this epic.
+  fast and beautiful.
+- No bloom, depth of field or vignette.
 
 ### 6.7 Determinism
 
@@ -911,7 +894,7 @@ URL and from the View panel.
   fifteen meshes at two draw calls each, built when a section is first cut. What is hidden is not capped.
 - Glass and wire mesh are cut and stay open (D58). The cut lies 3 mm behind the position asked for, so it is
   never exactly in a wall face (D59). The frame's targets get their stencil buffer with the first section.
-- Stencil caps do not depend on how solids overlap, which is what broke the back-face trick in the investigation's spike at
+- Stencil caps do not depend on how solids overlap, which is what breaks the back-face trick at
   wall openings.
 - Every draw item says whether it is a closed solid. Flat polygons (floors, lawns) are cut and need no cap.
 
@@ -939,7 +922,7 @@ finishes in `home.json`, no furniture, no lamps and no photos. The schema reject
 
 ## 8. Shell detail, part shapes, outdoors
 
-These come after the tiers, finishes and views, in this order (§12, steps 5 to 7). Each is geometry derived by
+Each is geometry derived by
 the builder or a piece module; none moves a wall, room or roof.
 
 ### 8.1 Shell detail
@@ -970,7 +953,7 @@ a photo shows otherwise.
 
 ### 8.2 Catalogue part shapes
 
-`Part.shape` gains three values. Existing modules are untouched.
+`Part.shape` has these values beside the box and the cylinder.
 
 | Shape        | Parameters                                  | For                                |
 | ------------ | ------------------------------------------- | ---------------------------------- |
@@ -984,10 +967,8 @@ a photo shows otherwise.
   (D70); a lathe whose profile is not closed is an open skin, drawn from both sides (D71).
 - Dimensions, collisions, footprints and snapping keep using the type's size, not the shape.
 - **Budget:** at most 5,000 triangles per piece (§10).
-- **Upgrades** start with the types that are placed today (kitchen units, fridge, microwave, shelf, shoe
-  cabinet, radiator, downlight, the garden pieces) and continue with the rest of the catalogue.
-- **CC0 meshes** (owner's answer 5) are allowed for plants, sanitary ware and decor only, at most 300 kB each
-  and 10 MB in total, with a licence manifest. No type in this epic needs one, so the mesh part itself is
+- **CC0 meshes** are allowed for plants, sanitary ware and decor only, at most 300 kB each
+  and 10 MB in total, with a licence manifest. No type needs one, so the mesh part itself is
   specified and built with the furnishing follow-up, not here.
 
 ### 8.3 Outdoors
@@ -1005,30 +986,29 @@ a photo shows otherwise.
 Render mode makes one still of the current view by progressive path tracing. It is the only tier with bounce
 light, and the only part of the app that uses WebGPU.
 
-- **Tracer:** `three-gpu-pathtracer`'s WebGPU tracer. Its WebGL tracer, tried in the investigation, is deprecated by the
+- **Tracer:** `three-gpu-pathtracer`'s WebGPU tracer. Its WebGL tracer is deprecated by the
   library.
 - **Denoiser:** the library's Open Image Denoise (`OIDNDenoiser`, with `oidn-webgpu`) and its small weights.
   The still on screen and the saved one are denoised (D114).
 - **Own canvas, own renderer.** Render mode opens over the viewer with its own canvas and a WebGPU renderer.
-  The WebGL viewer underneath is paused, not replaced.
+  The WebGL viewer underneath rests (D102).
 - **Same inputs.** It builds its scene from the same draw list, finishes, light rig, camera and cut as the
   frame it replaces, through the same construction functions. It does not share GPU objects with the viewer.
 - **Flow:** check for WebGPU; load the chunk; show the rasterised frame; add samples; show a counter and
   elapsed time; stop at the sample target (default 256) or when "Stop" is pressed; "Save image". Changing the
   view restarts it.
 - **Unsupported devices** see one sentence ("This browser cannot make path-traced renders") and keep their
-  tier. Phones are not offered the button in this epic.
+  tier. Phones are not offered the button.
 - **The cut** in render mode is a real geometric cut of the draw list, not a clipping plane, so light enters
   the cut rooms.
 
-**Decision gate.** No real GPU was available in the investigation, so step 8 starts by measuring, on a desktop with a
-discrete GPU, the seconds to a clean still for the three fixed views and the chunk's size. The step continues
-when every view is clean within 60 s. Clean is D96, applied to the denoised still (D114).
+**The gate.** On a desktop with a discrete GPU, every one of the three fixed views is to be a clean still
+within 60 s. Clean is D96, applied to the denoised still (D114).
 
-The owner's two runs on a GTX 1080 failed it: the section was clean at 512
-samples in 135 s, at the rate honest noise falls; the eye view, a stair hall without a lamp of its own, was not
-clean after 300 s. The WebGL tracer runs the same estimator, so it would fail the same way: it is dropped. The
-denoiser takes its place (D114). If a later run shows the denoised eye view still not clean within 60 s, the
+Raw, a still fails it on a GTX 1080: the section is clean at 512
+samples in 135 s, at the rate honest noise falls; the eye view, a stair hall without a lamp of its own, is not
+clean after 300 s. The WebGL tracer runs the same estimator, so it fails the same way: it is not used, and
+the denoiser is (D114). If the denoised eye view is not clean within 60 s, the
 gate's eye view moves to a room with a lamp of its own, and the stair hall is documented as slower (D115).
 
 **The measuring page.** `/?render=measure` on a desktop traces the three fixed views one after the
@@ -1060,9 +1040,7 @@ changed (D102). "Close", Escape or "Render" again ends the mode: the view, the s
 were. While render mode is on, "Save image" in the panel saves the still, as `my-home-<view>-render-<date>.png`,
 over its backdrop.
 
-**Built before the gate's numbers.** The owner's measurement had not come in when the still was built;
-it uses the WebGPU tracer, the design's first choice. `render-mode/tracer.ts` is the one file that knows the
-tracer and its denoiser.
+`render-mode/tracer.ts` is the one file that knows the tracer and its denoiser.
 
 **The denoiser.** The tracer stops at each checkpoint (16, 32, 64, 128 and 256 samples): the library
 runs the network over the image, guided by the albedo and the normals the tracer gathers beside it, and the
@@ -1090,7 +1068,7 @@ textures load (D116). If they do not load, or the network fails, the still is th
 | Point lights in the lamp pool, every tier                        | 6                           | 12                                             |
 | Lights with shadows, every tier                                  | 1 (sun): no lamp shadows    | 5 (sun and 4 pool lamps)                       |
 | Shader programs compiled by a tier switch or a lamp reassignment | 0                           | 0                                              |
-| Main chunk growth over `d4df5df`                                 | ≤ 75 kB gzipped, see hud.md | same                                           |
+| Main chunk growth over `d4df5df`                                 | ≤ 85 kB gzipped, see hud.md | same                                           |
 | `render-beautiful` chunk                                         | ≤ 150 kB gzipped            | same                                           |
 | `render-path` chunk                                              | not offered                 | ≤ 340 kB gzipped; never loaded before "Render" |
 | `render-denoise` chunk and its small weights                     | not offered                 | ≤ 781 kB (D116); never loaded before "Render"  |
@@ -1102,16 +1080,15 @@ summed. A device holds **one** size of each set in every tier (§5.3), so this i
 holds fourteen sets at 512 px with two maps (one for a relief-only set), about 35 MB; a desktop holds them at
 1024 px, seven of them with a roughness map, about 179 MB. The shadow maps and the frame's targets are outside this budget.
 
-The draw-call budgets were 250 and 350 for the default view and 350 and 500 for the whole house until the
-furniture was merged across pieces (D119). Counted by the unit test of §10.2 on "Our home" with 106 placements
-in the default view, the same on a phone and on a desktop, where only the budget differs:
+Resting placed furniture is merged across pieces (D119). Counted by the unit test of §10.2 on "Our home" with
+106 placements in the default view, the same on a phone and on a desktop, where only the budget differs:
 
-| Moving frame                   | Before | After | Of that, placed furniture |
-| ------------------------------ | ------ | ----- | ------------------------- |
-| Default view                   | 250    | 118   | 157 → 25 meshes           |
-| Default view, a piece selected | –      | ≤ 122 |                           |
-| Whole house                    | 297    | 163   | 160 → 26 meshes           |
-| Whole house with a section     | 322    | 188   |                           |
+| Moving frame                   | Draw calls | Of that, placed furniture |
+| ------------------------------ | ---------- | ------------------------- |
+| Default view                   | 118        | 25 meshes                 |
+| Default view, a piece selected | ≤ 122      |                           |
+| Whole house                    | 163        | 26 meshes                 |
+| Whole house with a section     | 188        |                           |
 
 The 25 are 11 merged meshes, one per material, and 14 translucent ones. The triangles are the same, 72,849
 in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 doors and windows, and 8 others.
@@ -1121,7 +1098,7 @@ in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 do
 | Budget                           | Check                                                                                                                                                                                                                                              | Runs in                |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Draw calls                       | A unit test counts batches and piece meshes of `home.json` with its seed, per visibility                                                                                                                                                           | `pnpm test` (CI)       |
-| Draw calls, real                 | `mobile-smoke.sh` already counts WebGL draw calls; it gains the thresholds and the idle check per tier                                                                                                                                             | Smokes on staging      |
+| Draw calls, real                 | `mobile-smoke.sh` counts WebGL draw calls, with the thresholds and the idle check per tier                                                                                                                                                         | Smokes on staging      |
 | Triangles                        | A unit test sums triangles of the merged geometry and of every piece type at its default size                                                                                                                                                      | `pnpm test` (CI)       |
 | Texture download, memory         | The manifest test of §5.3 sums, per device, exactly the files that device fetches (one size per set) and computes their memory. A second test of the texture loader asserts that a device never requests the other size                            | `pnpm test` (CI)       |
 | Chunk sizes                      | `tools/check-bundle.mjs` reads the build output and compares with `apps/web/bundle-budget.json`                                                                                                                                                    | CI, after `pnpm build` |
@@ -1134,10 +1111,8 @@ in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 do
 
 CI and the agents' machine render in software, so frame times mean nothing there. `?perf=1` shows a small
 readout over the viewer: tier, draw calls, triangles, textures loaded, lit lamps, lights with shadows, shader programs and compiles, median and 95th-percentile frame time
-while moving, and the refined frame's time. Steps 1, 2 and 8 end with the owner opening one link on a phone
-and one on a desktop and reporting the numbers. The owner has agreed to these
-checks and has a desktop with a discrete GPU for step 8. Each of those sub-issues carries an owner-only
-checklist of two links. The readout stays in the app as a diagnostic.
+while moving, and the refined frame's time. A change of what a frame costs ends with the owner opening one link
+on a phone and one on a desktop and reporting the numbers.
 
 **Reporting the numbers.** The readout has a "Copy" button: one tap puts every row on the clipboard as
 one markdown table, ready to paste into an issue comment. The table starts with the context that tells two runs
@@ -1152,7 +1127,7 @@ and while walking it stands clear of the walk controls.
 
 ### 11.1 Unit tests (jsdom, no WebGL)
 
-- Schema: finish uses are accepted and rejected as §5.5 says; today's `home.json` still validates.
+- Schema: finish uses are accepted and rejected as §5.5 says; `data/homes/home.json` validates.
 - Finishes: every definition is valid; the manifest matches the files; defaults resolve for every surface.
 - Builder: wall faces find their room; UV frames follow §5.4; cut faces are marked.
 - Batching: items with the same key merge; vertex counts and bounds are conserved; visibility hides whole
@@ -1165,14 +1140,13 @@ and while walking it stands clear of the walk controls.
   slope, and a light changes hands only while dark, with more emitters than lights on either pool.
 - Textures: the loader requests one size per device and never the other; a failed file leaves the tint.
 - The governor ignores a frame that compiled when it judges frame times.
-- Web tests never load a texture and never need WebGL, as today.
+- Web tests never load a texture and never need WebGL.
 
 ### 11.2 Goldens
 
-Today's golden records are the rendered meshes. Merging changes every one of them without changing a pixel, so
-the goldens **move one layer up, to the draw list**: the ordered draw items of the home, of each catalogue type
-at its default size, and of the mock home. A PR that changes a design on purpose updates them and says so, as
-today. Step 1 converts the goldens and shows, with `visual-diff.sh`, that the pixels did not change.
+The goldens are **the draw list**, one layer above the rendered meshes, so merging changes none of them: the
+ordered draw items of the home, of each catalogue type
+at its default size, and of the mock home. A PR that changes a design on purpose updates them and says so.
 
 ### 11.3 Smokes and visual diff
 
@@ -1183,12 +1157,10 @@ today. Step 1 converts the goldens and shows, with `visual-diff.sh`, that the pi
   most 6 lit lamps and one light with a shadow. The program count and the compile counter are the same
   before and after fast → beautiful → fast, and after walking into the next room (§4.5).
 - `walk-smoke.sh`: walking draws fast frames and refines on stop.
-- `visual-diff.sh`: the existing views pin `quality=fast`. New views: the three named views in `fast` and in
-  `beautiful`, and the phone in `auto` after settling. It waits for the settled frame (§6.7). Step 2 adds
-  `default-beautiful`, `eye-fast` and `eye-beautiful` (the first room of walk mode, until the named views of
-  step 4 exist) and `phone-auto`, with `?stepdown=off`. Step 4 makes `eye-*` the named view and adds
-  `cutaway-*` and `section-*`; `walk-fast` keeps the first room of walk mode.
-- `catalog-smoke.sh`: thumbnails and piece pages draw the new shapes and finishes.
+- `visual-diff.sh`: the orbit views pin `quality=fast`. The tiers: `default-beautiful` and `phone-auto` after
+  settling. The three named views in `fast` and in `beautiful`: `cutaway-*`, `section-*` and `eye-*`; `walk-fast`
+  is the first room of walk mode. It waits for the settled frame (§6.7), with `?stepdown=off`.
+- `catalog-smoke.sh`: thumbnails and piece pages draw the shapes and finishes.
 
 ### 11.4 Showing renders in PRs
 
@@ -1202,229 +1174,29 @@ Renders of the house model may be shown on GitHub; real photos never.
 - Photos are named by id only. A screenshot that includes a photo (the gallery, "view from here" with an
   overlay) is never posted.
 
-## 12. Rollout
+## 12. Decisions
 
-Eight steps, in order. Each becomes one implementation sub-issue (step 3 and step 6 become two each).
-Sizes: **S** about one PR, **M** two or three, **L** a phased series.
+### The owner's
 
-```mermaid
-flowchart LR
-    S1["1 Foundations<br/>draw list, batches,<br/>governor, static shadow"]
-    S2["2 Lighting and post<br/>beautiful tier"]
-    S3A["3a Finishes<br/>library, UVs, schema"]
-    S3B["3b Finishes from photos<br/>souterrain, exterior"]
-    S4["4 Presentation<br/>views, caps, export"]
-    S5["5 Shell detail"]
-    S6A["6a Part shapes<br/>and part finishes"]
-    S6B["6b Upgrade pieces"]
-    S7["7 Outdoors"]
-    S8["8 Render mode"]
+| Question                                                     | Answer                                                                                        |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Realism in the app, or excellent stills?                     | Both, by tiers                                                                                |
+| May agents choose finishes from photos?                      | Yes, recorded in `home.json` as estimated from photo; appearance only, geometry fixed         |
+| Upper floors in the cross-section?                           | Neutral, unfurnished shells                                                                   |
+| Studio sun instead of a geographic sun?                      | Yes. No geographic sun                                                                        |
+| Third-party CC0 models?                                      | Parametric first; CC0 meshes only for plants, sanitary ware and decor, ≤ 300 kB each, ≤ 10 MB |
+| Beautiful by default on a phone?                             | No: fast while moving, refined at rest, with a switch                                         |
+| Texture budget?                                              | About 6 MB, 1.5 MB on a phone, lazy and cached                                                |
+| Renders of the model on GitHub?                              | **Yes**, in issues and PRs. Real photos never                                                 |
+| An evening look?                                             | In the time-of-day design, not here (§6.5)                                                    |
+| An offline Blender pipeline?                                 | No                                                                                            |
+| May finishes be edited in the app?                           | No: only in `home.json` by PR (§5.5)                                                          |
+| Do finishes replace the pastel room colours for everyone?    | Yes, in every tier. "Plan colours" is an option, off by default, remembered per device (§5.5) |
+| Is beautiful the desktop default, with Neutral tone mapping? | Yes. `fast` stays one click away and the viewer steps down by itself (§3.2, §6.6)             |
+| Texture files in plain git or Git LFS?                       | Plain git, capped at 16 MB by the manifest test (§5.3)                                        |
+| May render mode require WebGPU?                              | Yes: desktop browsers with WebGPU; others get one sentence and keep their tier (§9)           |
 
-    S1 --> S2
-    S1 --> S3A
-    S2 --> S4
-    S3A --> S3B
-    S3A --> S4
-    S3A --> S6A
-    S4 --> S5
-    S6A --> S6B
-    S6A --> S7
-    S5 --> S8
-    S3B --> S8
-    S4 --> S8
-```
-
-### Step 1. Render foundations (M)
-
-**Scope:** the draw list and batching (§4.2); frames on demand on every device and the frame governor with the
-quality setting, `?quality=` and the View panel control (§3, §4.3); the static, fitted sun shadow and an
-explicit shadow type (§6.2); the frame's offscreen target and output pass, and compiling ahead (§4.5); the
-`?perf` readout (§10.3); goldens moved to the draw list (§11.2); `tools/check-bundle.mjs` in CI. The `auto` and `beautiful` settings exist and draw the fast tier until step 2.
-No intended change of look.
-
-**Acceptance:**
-
-- Draw calls of the default view are within §10.1, counted by the unit test and by `mobile-smoke.sh`.
-- Nothing is drawn while idle, on a phone and on a desktop.
-- Picking, `?focus=`, the editor, walking and the catalogue pages behave as before; their smokes pass.
-- `visual-diff.sh` against `main` is identical, or differs only at shadow edges, with the diff images in the PR.
-- The owner's phone and desktop numbers from `?perf=1` are recorded in the sub-issue.
-
-### Step 2. Lighting and post: the beautiful tier (M)
-
-**Scope:** the light rig and view presets (§6.1, §6.2); the neutral environment in both tiers and the
-backdrops (§6.3); emitting fixtures through the fixed lamp pool, lamp shadows on desktops and room-bounded
-range (§6.4); the AO pass in the `render-beautiful` chunk (§6.6); Neutral tone mapping in every tier; stable
-shader programs across tiers, with the warm-up (§4.5); refine when still and stepping down (§3.3, §3.4); the
-determinism checks (§6.7).
-
-**Acceptance:**
-
-- The kitchen at eye level is lit by its downlights and shows contact shading, at least as in the prototype
-  image of §2.
-- `render-beautiful` is within its budget and absent from the main chunk; the main chunk is within its budget.
-- On a phone in `auto`: fast frames while moving, exactly one refined frame after input ends, nothing while
-  idle.
-- Lamps follow §6.4 and §10.1, by the unit test and on staging: a phone lights at most 6 lamps and draws one
-  shadow map, the sun's, in every tier; a desktop lights at most 12, of which 4 cast shadows; the kitchen
-  does not change brightness when a moving view settles.
-- No shader is compiled by a tier switch or a lamp reassignment: the program count and the compile counter are
-  unchanged across fast → beautiful → fast and across a walk into the next room, checked by the smoke.
-- Two shots of the same view are byte-identical in each tier.
-- The change of every existing frame from ACES to Neutral is shown before and after in the PR.
-- The owner's phone and desktop numbers from `?perf=1` are within §10.1, or the governor's thresholds are
-  adjusted in this step and the design is updated.
-
-### Step 3a. Finishes: library, UVs and schema (M)
-
-**Scope:** finish definitions and validation (§5.2); the twelve texture sets, the fetch tool and the manifest
-(§5.3); UVs in metres from batching (§5.4); the `finishes` fields in the home model with defaults, the JSON
-Schema and the api's validation (§5.5); wall faces by room; "Plan colours" as a view option; finishes on the
-catalogue page; `docs/home-model.md` and `AGENTS.md` updated (finishes are appearance and may be refined; the
-geometry rules are unchanged).
-
-**Acceptance:**
-
-- With no finishes in `home.json`, every surface draws its default; a tile of 60 cm measures 60 cm in the
-  model.
-- Texture budgets of §10.1 hold, checked by the manifest test; every file has a source, a licence and a
-  checksum.
-- An unknown finish id, a finish on the wrong kind of surface and a tint on an untintable finish are rejected
-  by the schema and in CI.
-- Web tests load no texture.
-
-### Step 3b. Finishes from photos (M)
-
-**Scope:** the finish-from-photos section of the `my-home-photo-modelling` skill (§5.6); finishes for the
-souterrain rooms, the facade, the roof and the outdoor areas in `home.json`, each with provenance; new finishes
-where the library lacks one; photo requests where photos do not show a surface.
-
-**Acceptance:**
-
-- Every souterrain room has floor, walls and ceiling finishes that cite photo ids, or an open photo request
-  that says what is missing.
-- The exterior finishes cite photos taken from the garden, patio or street.
-- No photo is uploaded or committed, and no committed texture comes from a photo.
-
-### Step 4. Presentation (M)
-
-**Scope:** named views with their URLs and the View panel entries (§7.1); cutaway caps and stencil caps for the
-section (§7.2); backdrops (§7.3); "Save image" (§7.4); upper floors as neutral shells (§7.5); the new
-`visual-diff.sh` views (§11.3).
-
-**Acceptance:**
-
-- Each named view opens from a link on a desktop and on a phone, and matches or beats the prototype images of
-  §2.
-- The section shows no artefacts at wall openings, at any cut position the slider allows.
-- "Save image" downloads a PNG of the stated size without labels or handles.
-- The default view, the level cutaway and walk mode behave as before.
-
-### Step 5. Shell detail (M)
-
-**Scope:** §8.1.
-
-**Acceptance:**
-
-- No wall seams in the three fixed views.
-- Skirting, door reveals, stair stringers and a handrail, eaves and gutters are present and tested as builder
-  descriptors. (The stair's part came with the stair's rebuild, D67: D106 to D110.)
-- Walking and collisions are unchanged; the triangle budget holds.
-
-### Step 6a. Part shapes and part finishes (M)
-
-**Scope:** `roundedBox`, `extrude` and `lathe` (§8.2); `material.finish` and finish choices as parameters
-(§5.7); the piece page, sections, thumbnails, goldens and `docs/adding-piece-type.md`.
-
-**Acceptance:**
-
-- Each shape draws, sections and is measured on the piece page; one existing type uses each as proof.
-- A finish choice set on staging round-trips through the seed export.
-- The triangle budget per piece is checked for every type.
-
-### Step 6b. Upgrade the catalogue pieces (L, phased)
-
-**Scope:** rebuild the types with the new shapes and finishes: first the types placed today, then the rest of
-the catalogue, a family per PR.
-
-**Acceptance:**
-
-- Each upgraded type reads as its object at eye level, shown before and after on its piece page.
-- Parameters, dimensions, footprints and existing placements are unchanged, so no seed changes are needed.
-
-**How:** the helpers every family shares are in `catalog/parts.ts` (`rod`, `plank`, `slab`, `strip`, `arc`,
-`roundedRect`, `veneerTint`) and `catalog/cabinet.ts` (the finishes `LACQUER`, `METAL`, `GLASS`, `wood`, and
-`handle`); `docs/adding-piece-type.md` § 2 describes them. A wooden board is stained veneer (D77) with its grain
-along it (D78), every part of a rebuilt piece names a finish (D80), and bright steel is lacquer (D81). Doors stay open
-frames (D82). Piece modules are in the main chunk: the seven families together are 3.8 kB of it, which used up
-the epic's first cap of +35 kB (D22: +50 kB since). The roof window's frame, 41 bytes
-over that cap, came with the new one (100 bytes).
-
-### Step 7. Outdoors (M)
-
-**Scope:** §8.3.
-
-**Acceptance:**
-
-- The cross-section and the isometric view show a lawn with texture and tufts, hedges or trees where the
-  owner's photos show them, and fences with slats.
-- Nothing outside the plot is modelled after reality.
-- The phone's draw-call budget holds with the fast tier.
-
-### Step 8. Render mode (M)
-
-**Scope:** §9, starting with its decision gate.
-
-**Acceptance:**
-
-- The gate's measurements are recorded in the sub-issue before the feature is built.
-- On the owner's desktop the three fixed views converge to a clean still within 60 s, denoised (D114), and can
-  be saved.
-- A browser without WebGPU gets the message and keeps its tier.
-- The `render-path` and `render-denoise` chunks are never requested before "Render" is pressed; the other
-  chunks are unchanged.
-
-### Dropped from the investigation's proposal
-
-| Proposed                                 | Now                                                              |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| 7. Furnish the souterrain from photos    | Out of this epic; a later follow-up (owner's answer 9)           |
-| 10. Offline stills with Blender          | Dropped (owner's answer 11)                                      |
-| An "evening" preset in the lighting step | The time-of-day design (owner's answer 10); §6.5 leaves the seam |
-
-## 13. Decisions log
-
-### The owner's answers to the investigation (2026-11-20)
-
-| #   | Question                                 | Answer                                                                                        |
-| --- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 1   | Realism in the app, or excellent stills? | Both, by tiers; real time first, stills last                                                  |
-| 2   | May agents choose finishes from photos?  | Yes, recorded in `home.json` as estimated from photo; appearance only, geometry fixed         |
-| 3   | Upper floors in the cross-section?       | Neutral, unfurnished shells                                                                   |
-| 4   | Studio sun instead of a geographic sun?  | Yes. No geographic sun                                                                        |
-| 5   | Third-party CC0 models?                  | Parametric first; CC0 meshes only for plants, sanitary ware and decor, ≤ 300 kB each, ≤ 10 MB |
-| 6   | Beautiful by default on a phone?         | No: fast while moving, refined at rest, with a switch                                         |
-| 7   | Texture budget?                          | About 6 MB, 1.5 MB on a phone, lazy and cached                                                |
-| 8   | Renders of the model on GitHub?          | **Yes**, in issues and PRs. Real photos never                                                 |
-| 9   | Furnish the remaining rooms?             | **Out of scope** for this epic; later                                                         |
-| 10  | An evening look?                         | **In the time-of-day design**, not here                                                       |
-| 11  | The offline Blender pipeline?            | **No**                                                                                        |
-
-### The owner's answers to this design's questions (2026-11-20)
-
-All seven proposed defaults were accepted.
-
-| #   | Question                                                                                  | Decision                                                                                                | In         |
-| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------- |
-| Q1  | May finishes be edited in the app?                                                        | No: only in `home.json` by PR in this epic. In-app editing can follow later with the same data model    | §5.5       |
-| Q2  | Do finishes replace the pastel room colours for everyone?                                 | Yes, in every tier. "Plan colours" is an option, off by default, remembered per device                  | §5.5       |
-| Q3  | Is beautiful the desktop default on production, with Neutral tone mapping replacing ACES? | Yes. `fast` stays one click away and the viewer steps down by itself                                    | §3.2, §6.6 |
-| Q4  | Texture files in plain git or Git LFS?                                                    | Plain git, capped at 16 MB by the manifest test                                                         | §5.3       |
-| Q5  | May render mode require WebGPU?                                                           | Yes: desktop browsers with WebGPU; others get one sentence and keep their tier                          | §9         |
-| Q6  | Will the owner measure on real devices, and is a desktop with a discrete GPU available?   | Yes to both: an owner-only checklist of two `?perf=1` links at the end of steps 1, 2 and 8              | §10.3      |
-| Q7  | Should the design reserve more than a seam for time of day?                               | No. The time-of-day design decides how a clock drives the light rig and how that fits the location rule | §6.5       |
-
-### Design decisions
+### The design's
 
 | #    | Decision                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1440,19 +1212,19 @@ All seven proposed defaults were accepted.
 | D10  | three's own passes and `n8ao`, not the `postprocessing` package                                                                                                                            | That package pins three below 0.188                                                                                                                                                                                                                                                                                                                                    |
 | D11  | Neutral tone mapping in every tier                                                                                                                                                         | One colour per finish across tiers                                                                                                                                                                                                                                                                                                                                     |
 | D12  | The camera stays perspective; a narrow field of view for the isometric look                                                                                                                | Orbit controls, picking and depth effects stay unchanged                                                                                                                                                                                                                                                                                                               |
-| D13  | Stencil caps for sections                                                                                                                                                                  | Independent of overlapping solids, which broke the cheaper trick in the investigation                                                                                                                                                                                                                                                                                  |
-| D14  | Render mode is WebGPU in its own canvas, behind a measured gate                                                                                                                            | The library's WebGL tracer is deprecated; no GPU was available to measure in the investigation                                                                                                                                                                                                                                                                         |
-| D15  | The mesh part for CC0 models is built with the furnishing follow-up                                                                                                                        | No type in this epic needs it                                                                                                                                                                                                                                                                                                                                          |
+| D13  | Stencil caps for sections                                                                                                                                                                  | Independent of overlapping solids, which break the cheaper back-face trick                                                                                                                                                                                                                                                                                             |
+| D14  | Render mode is WebGPU in its own canvas, behind a measured gate                                                                                                                            | The library's WebGL tracer is deprecated; CI has no GPU to measure with                                                                                                                                                                                                                                                                                                |
+| D15  | The mesh part for CC0 models is built with the furnishing follow-up                                                                                                                        | No type needs it                                                                                                                                                                                                                                                                                                                                                       |
 | D16  | No texture from an owner's photo goes to git                                                                                                                                               | It would put photo data into git                                                                                                                                                                                                                                                                                                                                       |
 | D17  | Renders for PRs go to an `assets/render-shots` branch and are linked by commit                                                                                                             | The CLI cannot attach images; the repo already uses this pattern for the references                                                                                                                                                                                                                                                                                    |
 | D18  | Fast and beautiful share one scene: nothing that is part of a shader program differs between tiers                                                                                         | A tier switch or a refined frame must never compile shaders                                                                                                                                                                                                                                                                                                            |
 | D19  | A fixed lamp pool per device (6 on a phone, 12 on a desktop); lamp shadows on desktops only, in both tiers                                                                                 | Stable light counts; a phone's budget of one shadow map                                                                                                                                                                                                                                                                                                                |
 | D20  | Every frame goes through an offscreen target and the output pass                                                                                                                           | Keeps tone mapping and colour space out of material programs                                                                                                                                                                                                                                                                                                           |
 | D21  | Fast frames use FXAA in the output pass                                                                                                                                                    | Their target has no MSAA; one cheap step keeps moving edges smooth                                                                                                                                                                                                                                                                                                     |
-| D22  | Main chunk growth ≤ 50 kB gzipped                                                                                                                                                          | 25 in the first draft, 35 next: the environment and the output pass live in the main chunk. 50 by the owner's decision of 2026-11-26, when the catalogue's pieces had used up the 35: the cap is room, not a target. It is one file since D95, at +30.8 kB                                                                                                             |
+| D22  | Main chunk growth is capped in `apps/web/bundle-budget.json` (`main`)                                                                                                                      | The environment and the output pass live in the main chunk. The cap is room, not a target                                                                                                                                                                                                                                                                              |
 | D23  | The backdrop is laid in by the output pass, over a target cleared transparent                                                                                                              | The backdrop keeps its colour under any tone mapping; glass and edges in front of it blend as shown                                                                                                                                                                                                                                                                    |
 | D24  | A part with its own roughness, metalness or shadow flags stays its own mesh until parts name finishes                                                                                      | A merged mesh has one material; merging them would change how the piece looks. Merging also fixes the draw order of a piece's transparent parts to the parts' order, where three.js sorted them by distance before                                                                                                                                                     |
-| D25  | Surfaces that overlap in one pixel (glass over a wall, an anti-aliased edge) blend before tone mapping                                                                                     | A consequence of D20: the old renderer blended tone-mapped colours. Translucent parts read denser                                                                                                                                                                                                                                                                      |
+| D25  | Surfaces that overlap in one pixel (glass over a wall, an anti-aliased edge) blend before tone mapping                                                                                     | A consequence of D20: blending tone-mapped colours would read lighter. Translucent parts read denser                                                                                                                                                                                                                                                                   |
 | D26  | `PCFShadowMap` on every device; the tiers differ in the light's radius only                                                                                                                | three r187 filters PCF on a disc of the light's radius with a fixed per-pixel pattern: a penumbra without a second shadow type, and deterministic                                                                                                                                                                                                                      |
 | D27  | A type declares the light it emits in its piece module (`emits(values)`), not in the shared definition                                                                                     | The colour follows a parameter of the use, as the parts do; nothing but the viewer and render mode needs it                                                                                                                                                                                                                                                            |
 | D28  | While a caster moves, only the sun's shadow follows it; the lamps' shadow maps are drawn when it rests                                                                                     | A desktop's four lamp maps are 24 more views of the scene: per frame they would be most of a moving frame's draw calls                                                                                                                                                                                                                                                 |
@@ -1474,11 +1246,11 @@ All seven proposed defaults were accepted.
 | D44  | The view has not settled while a texture file is on its way; a file counts as failed after 30 s                                                                                            | A capture waits for `data-frame="settled"`: without this it would shoot the tints. In `auto` it also means one refined frame after the textures, not one per file                                                                                                                                                                                                      |
 | D45  | Every textured finish of a device has the same map slots; a relief-only finish keeps a white 1 × 1 colour map                                                                              | One program for all textured finishes instead of one per combination of maps: 9 programs in the first view, 2 more than before finishes                                                                                                                                                                                                                                |
 | D46  | Texture files are decoded with `createImageBitmap`, off the main thread, and read bottom up (a negative `repeat.y`)                                                                        | A 1024 px image decoded on the main thread is a visible hitch on a phone. The renderer does not turn a bitmap upright, and not every browser does when asked to: reading the wrapped texture backwards is the same picture everywhere                                                                                                                                  |
-| D47  | "Plan colours" draws room floors as `floor.neutral` tinted with the old room colours; walls and the rest keep finishes                                                                     | The option exists to tell rooms apart (Q2); the renderer never invents a material (§5.1)                                                                                                                                                                                                                                                                               |
+| D47  | "Plan colours" draws room floors as `floor.neutral` tinted with the pastel room colours; walls and the rest keep finishes                                                                  | The option exists to tell rooms apart; the renderer never invents a material (§5.1)                                                                                                                                                                                                                                                                                    |
 | D48  | A face at right angles to its UV frame is projected along the frame's third axis                                                                                                           | A wall's frame is right for its two long faces, a roof plane's for its top. On the wall's top, ends and reveals, and on the roof's verges and eave edge, one coordinate would be constant and the texture a streak.                                                                                                                                                    |
 | D49  | `stone.rubble` (Poly Haven `broken_wall`, colour and relief) joins the library, for rubble walls                                                                                           | The photos show the patio entrance's side walls as dry-stacked grey boulders; the library had only `concrete.screed` for an embankment. Budgets: 1.11 and 4.55 MB to download, 35 and 179 MB of memory                                                                                                                                                                 |
 | D50  | A surface no photo shows may be written as its default finish with `source: mock` and a note naming the photo request                                                                      | §5.5 says a missing field means the default. The explicit entry also says that the surface was looked for and which request will settle it; the builder draws the same either way                                                                                                                                                                                      |
-| D51  | The named views are a lazy chunk, `render-views`, asked for when the viewer opens; §4.1 had them in the main chunk                                                                         | The main chunk had 9.6 kB of its budget left for six more steps. The chunk is 3 to 4 kB and the viewer is whole without it; only a `?view=` link waits for it                                                                                                                                                                                                          |
+| D51  | The named views are a lazy chunk, `render-views`, asked for when the viewer opens                                                                                                          | The main chunk had 9.6 kB of its budget left for six more steps. The chunk is 3 to 4 kB and the viewer is whole without it; only a `?view=` link waits for it                                                                                                                                                                                                          |
 | D52  | The top of a wall is always drawn `cut.dark`, as an item of its own; a window sill is not a cut                                                                                            | "When the level above is hidden" would need a second finish per wall and a re-merge. A wall's top is covered whenever the level above or the roof is shown, so always dark draws the same                                                                                                                                                                              |
 | D53  | The neutral ground lies at the foot of the ground block, in named views only                                                                                                               | The plot's edges are at different heights (the street, the lower garden): a plane at one ground level would hover over the one or bury the other. The free view must stay as it was                                                                                                                                                                                    |
 | D54  | While a named view's look is on, the camera's near plane moves out with the camera                                                                                                         | At 20 and 25 degrees the camera stands 40 to 120 m away; with a near plane of 10 cm the depth buffer's steps there are millimetres to a centimetre, and floors a centimetre over their slab would flicker                                                                                                                                                              |
@@ -1494,7 +1266,7 @@ All seven proposed defaults were accepted.
 | D64  | A threshold lies in every doorway, 1 cm over the floor; only a door through an inner wall of the level modelled inside is lined, in its frame's colour                                     | §8.1 names "reveals and a threshold from the wall's depth". An outer door stands in a rendered reveal, which D63 gives it; a lining through 48 cm of outer wall would be a wooden tunnel. The threshold also covers the half of an outer doorway no room floor reaches                                                                                                 |
 | D65  | Skirting is plain white paint, on the inner face of outer walls too, and goes around a wall's free end                                                                                     | §8.1 gives the size and "every interior wall face"; no photo was read for its colour, which is a builder default like the sizes                                                                                                                                                                                                                                        |
 | D66  | Eaves board 2.5 cm, white; gutter a half ring of 7 cm radius in `metal.brushed`; ridge cap 4 cm thick, 16 cm to each side, in the roof's finish                                            | Builder defaults. No downpipes, verge boards or brackets: §8.1 names three parts. The gutter uses a finish of the `part` surface, which the builder may draw and a home cannot name                                                                                                                                                                                    |
-| D67  | The stair of §8.1 (nosing, stringers, handrail) is not built in step 5: it moves to the stair's rebuild                                                                                    | The owner's photos show the souterrain stair modelled in the wrong direction. The rebuild includes the railing; detailing the wrong stair first would be thrown away                                                                                                                                                                                                   |
+| D67  | The stair of §8.1 (nosing, railing) is part of the stair itself, not of the shell detail (D106 to D110)                                                                                    | The stair's direction, flights and railing come from the owner's photos together                                                                                                                                                                                                                                                                                       |
 | D68  | A part's `center` and `size` are the box around it for every shape; an extruded outline and a lathed profile are given about an origin and stored about that box's middle                  | The piece page's framing, the section and the thumbnail's camera read `size` and need no case per shape. An author thinks from an origin (a hook hangs from a point), so the helpers convert, and `extrude` takes its turn as an argument: the outline turns about the origin                                                                                          |
 | D69  | A section cuts a lathed part by the cylinder around it, not by its box                                                                                                                     | A lathe is round: the chord of its circle is what a cylinder already gets, and the box would draw a part beside the cut                                                                                                                                                                                                                                                |
 | D70  | A rounded box is a cube's grid of 5 × 5 steps a face moved onto its corner spheres: 300 triangles, four steps a quarter round. A lathe has the cylinder's 24 sides                         | Sixteen rounded boxes fit a piece's 5,000 triangles. One count for every radius keeps the geometry a function of the shape alone; the families' step may add a coarser one if a type needs more boxes                                                                                                                                                                  |
@@ -1503,7 +1275,7 @@ All seven proposed defaults were accepted.
 | D73  | A part's texture is a box projection in the part's own frame, about its middle, not about the piece's origin as §5.4 said                                                                  | It was what the batching did for every box without a frame. It turns and tilts with the part, so the grain of a leaning backrest leans with it. The price: parts of the same size show the same piece of the texture, and the direction of a grain is the part's axes, not a choice. The families' step may add one                                                    |
 | D74  | Outside the viewer (the piece page, thumbnails) a finish draws with the phone's files, whatever the device                                                                                 | Those views have no frame loop and no device class of their own; a piece fills a few hundred pixels. A thumbnail waits up to 10 s for the files and then draws the tint                                                                                                                                                                                                |
 | D75  | A choice of finish is a `choice` parameter marked `finish`; the catalogue checks its options against the library at import                                                                 | §5.7 wanted the existing `choice` with finish ids as values. The mark is what lets the check tell a finish id from any other value; the seed and the api see an ordinary choice                                                                                                                                                                                        |
-| D76  | `kitchen.wall-shelf` offers `plastic.matt` (the default) and `wood.veneer` for its board                                                                                                   | The proof of step 6a. Lacquer first, so that the placed shelf looks as it did: oak veneer tinted with the shelf's dark brown is nearly black, and choosing real finishes and tints from photos is step 6b                                                                                                                                                              |
+| D76  | `kitchen.wall-shelf` offers `plastic.matt` (the default) and `wood.veneer` for its board                                                                                                   | Lacquer first: oak veneer tinted with the shelf's dark brown is nearly black                                                                                                                                                                                                                                                                                           |
 | D77  | A wooden board of a piece is `wood.veneer` tinted with its colour divided by the oak's mean colour (a stain); a colour lighter than oak in any channel is drawn as lacquer                 | A tint multiplies the texture: the worktop's dark brown as a tint was nearly black (D76). Divided, the board shows the colour its parameter names, with the grain. No stain is lighter than its wood, and a tint is cut off at white, so a white worktop stays `plastic.matt` in its colour. No parameter is added: step 6b leaves a type's parameters alone           |
 | D78  | A board whose grain must run along it is a box turned a quarter (`plank`); no grain direction on `PartMaterial`                                                                            | D73: the veneer's grain runs along the part's own z on a face that looks up. Turning the part turns its frame, which costs no code in the batching; an earlier step had left a `grain` setting open                                                                                                                                                                    |
 | D79  | A built-in oven is a unit of its own in a base cabinet run: the other units share what is left on its two sides                                                                            | The units shared the whole run and the oven was laid over their fronts wherever `ovenAt` put it: handles showed beside it and fronts were cut by it. Same parameters, same placements; the unit width that is measured is the first stretch's                                                                                                                          |
@@ -1529,17 +1301,17 @@ All seven proposed defaults were accepted.
 | D99  | A fallback (software) WebGPU adapter counts as no WebGPU; `&adapter=any` lets it through                                                                                                   | Headless Chromium, on CI and on the agents' machine, has `navigator.gpu` with SwiftShader behind it. The tracer's kernels do not compile there in minutes, or take the browser's GPU process with them. Such a browser gets the sentence and downloads nothing                                                                                                         |
 | D100 | A traced still has no grass tufts                                                                                                                                                          | The tufts are an instanced mesh of the `render-beautiful` chunk, not draw items (D89). Tracing them means sharing that module between two lazy chunks; left until the stills are judged                                                                                                                                                                                |
 | D101 | `three-gpu-pathtracer` 0.0.28 and `three-mesh-bvh` 0.9.18, both pinned; `xatlas-web`, a peer of the first, is not installed                                                                | The tracer is at 0.0.x and its WebGPU entry is new: an update is a decision. Its peer is for a UV unwrapper the WebGPU tracer does not use. `three-mesh-bvh` 0.10.0 was a day old                                                                                                                                                                                      |
-| D102 | The viewer under a still is not stopped: it rests, and draws the new view once when the view is changed                                                                                    | §9 says "paused". Frames are on demand (D2): with nothing changing the viewer draws nothing, which is paused. Stopped outright, it would show the old view through the empty canvas after a change of view; resting, its one frame is the rasterised frame §9's flow shows first                                                                                       |
+| D102 | The viewer under a still is not stopped: it rests, and draws the new view once when the view is changed                                                                                    | Frames are on demand (D2): with nothing changing the viewer draws nothing, which is paused. Stopped outright, it would show the old view through the empty canvas after a change of view; resting, its one frame is the rasterised frame §9's flow shows first                                                                                                         |
 | D103 | A still has one pixel a CSS pixel of the view, at most 1920 wide; 8 bounces                                                                                                                | The time to a clean still grows with the pixels, and 1920 x 1080 is what the gate measures. "Save image" of the viewer draws twice the canvas (§7.4) in one frame; a still of that size would take four times as long. Light in a room is its second to fourth bounce                                                                                                  |
-| D104 | `render-path` may be 340 kB gzipped (the owner, 2026-11-26); it is 294 kB at the gate                                                                                                      | The WebGPU build of three.js is most of it and shares only the core with the viewer. The cap is room for the tracer's next versions, not a target                                                                                                                                                                                                                      |
+| D104 | `render-path` may be 340 kB gzipped (the owner's decision)                                                                                                                                 | The WebGPU build of three.js is most of it and shares only the core with the viewer. The cap is room for the tracer's next versions, not a target                                                                                                                                                                                                                      |
 | D105 | The smoke on staging checks render mode as far as a runner can: the button, no chunk before the press, the sentence                                                                        | A runner's browser has no graphics card for WebGPU (D99). What a still looks like, and how long it takes, is the owner's check                                                                                                                                                                                                                                         |
-| D106 | A stair's flights are solids seen from their side (a profile): the first stands on the floor, the others and the landings are slabs 0.2 m thick, open below                                | The owner's photos show a storage space under the upper flight and a closed lower one. A profile is one closed solid per flight, which a section caps; the old boxes two risers high left a sawtooth underside                                                                                                                                                         |
+| D106 | A stair's flights are solids seen from their side (a profile): the first stands on the floor, the others and the landings are slabs 0.2 m thick, open below                                | The owner's photos show a storage space under the upper flight and a closed lower one. A profile is one closed solid per flight, which a section caps; boxes two risers high would leave a sawtooth underside                                                                                                                                                          |
 | D107 | Two turning points of a stair's path with no room for a tread between them (under 0.15 m) share one landing; no new field in the model                                                     | The real stair turns back beside itself over one landing. The path already says so: its two flights' lines are a width and a railing's gap apart                                                                                                                                                                                                                       |
 | D108 | The railing is a rule of the builder, on the inside of a turning stair: posts, a handrail, a board under round bars. The model names its finish and the risers'                            | §8.1 asks for a handrail on the open side, and the inside of the turn is the open side of a stair in a stairwell. A straight stair gets none: the model does not say which side is open. The sizes are `STAIR_DETAIL`                                                                                                                                                  |
 | D109 | The floor above is open only over the steps less than 2.2 m below it, not over the whole stair                                                                                             | The ground floor goes on over the first two steps of the real stair. The well's edge is then where the upper flight arrives                                                                                                                                                                                                                                            |
 | D110 | The stair's parts draw in the level's batches with part finishes (`wood.veneer`, `metal.brushed`): two more meshes in the first view                                                       | A catalogue piece for the railing would need a placement that follows the stair. As shell items they are hidden with the level and capped by a section without more work                                                                                                                                                                                               |
 | D111 | A chimney is part of the home model's gable roof (`roof.chimneys`): a box from inside the roof and a cylinder a pipe, shown with the roof; its sides take a facade finish                  | The street-side images show one; the roof planes are fixed, so it is added on them, not cut into them. A box sunk into the roof where the roof is lowest under it leaves no gap on either slope                                                                                                                                                                        |
-| D112 | A trellis fence stands on wooden posts in its lattice's stain; a brick pillar is the piece `garden.pillar`, placed where one stands                                                        | 8808ee82: one clinker pillar at the street end, wooden posts along the lattice. The old rule drew a pillar every 2.5 m                                                                                                                                                                                                                                                 |
+| D112 | A trellis fence stands on wooden posts in its lattice's stain; a brick pillar is the piece `garden.pillar`, placed where one stands                                                        | Photo 8808ee82: one clinker pillar at the street end, wooden posts along the lattice                                                                                                                                                                                                                                                                                   |
 | D113 | A satellite dish is a wall piece of kind `furniture` on the ground floor's facade, outside the rooms; it shows and hides with that level                                                   | An outdoor piece stands on the ground at the terrain. A dish is fixed to the facade, like the radiator to a wall; outdoor pieces show in every cutaway, so it would hang in the air over the souterrain                                                                                                                                                                |
 | D114 | The still is denoised: Open Image Denoise with the small weights at every checkpoint and at "Stop"; D96 and the 60 s gate are applied to the denoised still; no WebGL fallback             | The owner's runs failed the raw gate (section clean at 512 samples in 135 s, the lampless stair hall not after 300 s). The WebGL tracer is the same estimator and would fail the same way. A denoiser turns the noise left at a few dozen samples into a clean image: the owner's decision of 2026-11-27                                                               |
 | D115 | If the denoised eye view is not clean within 60 s on the owner's desktop, the gate's eye view moves to a room with a lamp of its own (corridor or kitchen)                                 | Decided with D114, before the next run: the stair hall has no lamp, and its light comes through a doorway after two bounces, a path tracer's worst case. The stair hall is then documented as slower; nothing is prepared for it                                                                                                                                       |
@@ -1547,7 +1319,3 @@ All seven proposed defaults were accepted.
 | D117 | Denoising at a checkpoint moves the library's sample target from one checkpoint to the next; the tracer waits while a pass runs                                                            | The library denoises only once every pixel has its target, and keeps the samples when the target is raised. Each checkpoint then has exactly its samples, and the gate's times include the passes, as the still's do. The raw image for the measuring page is the tracer's with its denoiser set aside for one presentation                                            |
 | D118 | No light at the viewer; a pool lamp's intensity is a smooth function of the focus's position, 0 where it loses its light                                                                   | The head lamp lit every room without an emitter and the outdoors, and switched at each boundary. Swapping the nearest lamps at full intensity pops likewise with more emitters than lights. A fade over time keeps drawing after the view rests and differs by frame rate; a function of position has no state and is tested exactly                                   |
 | D119 | Resting placed furniture merges its opaque meshes across pieces, one per material; a piece keeps its meshes hidden for the pointer and draws them when selected, colliding or translucent  | Every placement cost one to four draw calls, so each new piece met the phone's budget: the default view goes from 250 to 118. A ray still hits a hidden mesh, so picking and dragging need no second path. Merged glass would have one order whatever the camera, where pieces are sorted by distance                                                                  |
-
-## 14. Open questions
-
-None.
