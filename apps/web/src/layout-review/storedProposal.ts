@@ -4,6 +4,7 @@ import { proposedItems } from '../placements/placementEdits';
 import type { LayoutBaseline, LayoutProposal, LayoutProposalSummary } from '@my-home/shared/layout';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow } from '../save';
+import { Said } from '../problem/problem';
 
 export async function loadStored(
   homeId: string,
@@ -13,9 +14,9 @@ export async function loadStored(
 ): Promise<LayoutProposal> {
   const proposal = savedOrThrow(await attempt(() => layoutApi.read(homeId, id, signal)));
   if (proposal.status !== 'pending')
-    throw new Error('This layout proposal has already been reviewed');
+    throw new Said('This layout proposal has already been reviewed');
   if (proposal.baseRevision !== baseline.revision)
-    throw new Error(
+    throw new Said(
       'This layout proposal was made for an earlier saved layout. Walk again to measure the current one.',
     );
   return proposal;

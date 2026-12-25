@@ -497,7 +497,7 @@ describe('the consent page', () => {
     await screen.findByText('Fixture client');
     fireEvent.click(button('Allow'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The answer was not taken. Nothing was granted.',
+      'The answer was not taken. It is not allowed here. Nothing was granted.',
     );
     expect(screen.getByText('POST /api/oauth/consent failed: Forbidden (403)')).not.toBeVisible();
     expect(leave).not.toHaveBeenCalled();

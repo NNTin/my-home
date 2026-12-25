@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError, failureOf } from '../api/request';
-import { problem, technicalLine } from './problem';
+import { failed, problem, Said, technicalLine } from './problem';
 import { ProblemNote } from './ProblemNote';
 
 const SECRET = 'eyJhbGciOiJIUzI1NiJ9abcdefghijklmnopqrstuvwxyz0123456789';
@@ -49,6 +49,44 @@ describe('the technical line behind "Details"', () => {
     expect(problem('Not saved.')).toEqual({ sentence: 'Not saved.' });
     expect(problem('Not saved.', new Error('Not saved.'))).toEqual({ sentence: 'Not saved.' });
     expect(problem('Not saved.', 'the disk is full').details).toBe('the disk is full');
+  });
+});
+
+describe('the sentence of a failure', () => {
+  it('says what did not happen, and why when the failure has a meaning', () => {
+    const gone = new ApiRequestError('GET /api/x failed: Not here', 404, {});
+    expect(failed('It could not be loaded.', gone).sentence).toBe(
+      'It could not be loaded. It is no longer there.',
+    );
+    expect(failed('It could not be loaded.', new TypeError('Failed to fetch')).sentence).toBe(
+      'It could not be loaded. The server could not be reached.',
+    );
+    expect(failed('It could not be loaded.', new Error('boom'))).toEqual({
+      sentence: 'It could not be loaded.',
+      details: 'boom',
+    });
+  });
+
+  it('names what the server refused, by its words or by its reason', () => {
+    const large = new ApiRequestError('POST /api/x failed: 413', 413, undefined);
+    expect(failed('The photo was not uploaded.', large).sentence).toBe(
+      'The photo was not uploaded. It is too large.',
+    );
+    const unfit = new ApiRequestError('PUT /api/x failed: Too wide', 422, {
+      statusCode: 422,
+      error: 'Unprocessable Entity',
+      message: 'Too wide',
+    });
+    expect(failed('Not saved.', unfit).sentence).toBe(
+      'Not saved. The server refused it: Too wide.',
+    );
+  });
+
+  it('is the page’s own sentence when the page said one, with nothing behind "Details"', () => {
+    const own = new Said('Accept or reject your unsaved changes first.');
+    expect(failed('The layout change did not go through.', own)).toEqual({
+      sentence: 'Accept or reject your unsaved changes first.',
+    });
   });
 });
 

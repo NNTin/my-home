@@ -24,6 +24,11 @@ type Asked =
   | { status: 'refused'; reason: Problem }
   | { status: 'ready'; request: PendingRequest };
 
+const nothingGranted = (said: Problem): Problem => ({
+  ...said,
+  sentence: `${said.sentence} ${NOTHING_GRANTED}`,
+});
+
 function Refused({ reason }: { reason: Problem }) {
   return (
     <div className="connect-refused" role="alert">
@@ -128,7 +133,7 @@ export function Consent({
               'The answer did not arrive. Look under AI access whether the connection exists before you try again.',
               outcome.failure,
             )
-          : failed(`The answer was not taken. ${NOTHING_GRANTED}`, outcome.failure),
+          : nothingGranted(failed('The answer was not taken.', outcome.failure)),
       );
     }
     leave(outcome.saved.redirectTo);

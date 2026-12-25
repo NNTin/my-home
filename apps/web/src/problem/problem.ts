@@ -53,16 +53,32 @@ const REASONS: Record<Exclude<Failure['kind'], 'refused'>, string> = {
   gone: 'It is no longer there.',
 };
 
+const REFUSALS: Partial<Record<Extract<Failure, { kind: 'refused' }>['reason'], string>> = {
+  forbidden: 'It is not allowed here.',
+  'too-large': 'It is too large.',
+  unsupported: 'Its format is not supported.',
+  'too-many': 'Too many at once: try again in a moment.',
+};
+
 export function reasonOf(cause: unknown): string {
   if (cause instanceof TypeError) return REASONS.offline;
   const failure = failureIn(cause) ?? cause;
   if (typeof failure !== 'object' || failure === null || !isFailure(failure)) return '';
   if (failure.kind !== 'refused') return REASONS[failure.kind];
   const said = failure.issues.map((issue) => technicalLine(issue)).filter(Boolean);
-  return said.length > 0 ? sentenceEnd(`The server refused it: ${said.join('; ')}`) : '';
+  if (said.length > 0) return sentenceEnd(`The server refused it: ${said.join('; ')}`);
+  return REFUSALS[failure.reason] ?? '';
+}
+
+export class Said extends Error {
+  constructor(sentence: string) {
+    super(sentence);
+    this.name = 'Said';
+  }
 }
 
 export function failed(what: string, cause: unknown): Problem {
+  if (cause instanceof Said) return problem(cause.message);
   const reason = reasonOf(cause);
   return problem(reason === '' ? what : `${what} ${reason}`, cause);
 }

@@ -72,8 +72,12 @@ One pattern, everywhere an error is shown (`apps/web/src/problem/`):
   a compact **Details** button that opens the technical line. Nothing technical is on screen until it is pressed.
 - **Each place chooses its sentence:** `failed('The photos could not be loaded.', error)` says what did not happen,
   and adds why when the failure has a meaning (`reasonOf`: the server could not be reached, the sign-in has
-  expired, it was changed somewhere else, it is no longer there, or what the server refused). `problem(sentence)`
-  is a sentence of the page's own with no cause.
+  expired, it was changed somewhere else, it is no longer there, the server's own words for a refusal, or its
+  reason: too large, not allowed, format not supported, too many at once). `problem(sentence)` is a sentence of the
+  page's own with no cause.
+- **A sentence thrown by the page is shown as it is:** code that stops with words for the person throws
+  `new Said('Accept or reject your unsaved changes before opening a stored layout proposal.')`; `failed` shows that
+  sentence, with nothing behind "Details". Any other `Error`'s message is technical and goes behind "Details".
 - **"Details" is safe to show and to copy:** `technicalLine` keeps the method, the path, the status and the
   server's words, on one line of at most 240 characters. It drops a host, a query and a fragment, and masks a
   bearer or basic credential, a named secret (`token=`, `authorization:`, `cookie:`, `api_key=`, `password=`) and
