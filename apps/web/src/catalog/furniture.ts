@@ -123,7 +123,10 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     resolve(id, props) {
       if (props === null || typeof props !== 'object') return byValue(id, props);
       let known = sameProps.get(props);
-      if (!known) sameProps.set(props, (known = new Map()));
+      if (!known) {
+        known = new Map<string, ResolvedFurniture | undefined>();
+        sameProps.set(props, known);
+      }
       if (known.has(id)) return known.get(id);
       const resolved = byValue(id, props);
       known.set(id, resolved);
