@@ -2,14 +2,20 @@
 
 ## Architectural Approach
 
-This is a design for work that has not been implemented. The owner's decisions below are settled;
-the device checks are release gates, not evidence that the proposed integration already works.
-Research date: 2026-11-30. Initial reference device: Samsung Galaxy S23, Android 15.
+Partly built. [../android.md](../android.md) says what exists, and wins where the two differ: this document
+is the specification the apps are built from, and for a built part it holds the reasons. The owner's decisions
+below are settled. The reference device is a Samsung Galaxy S23 with Android 15.
 
-Extended on 2026-12-02 by two owner decisions: the apps also run Google ML Kit on the phone
-(§ 9a), and the implementation creates the release signing keys and stores them as secrets of the
-existing `staging` and `production` GitHub environments (§ 12). The feasibility flavour and the
-owner-held keys of the first version of this document are gone with the second decision.
+| Part                                                                                              | State                                                                                                     |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| The two apps, their release, signing keys, download and update in Tools (§ 3, § 12)               | built                                                                                                     |
+| The channel, the signed context, binding, file transfer, drafts and receipts (§ 2, § 4, § 10)     | built                                                                                                     |
+| The camera activity and its control surface (§ 5, § 6)                                            | built, except tap to focus and exposure                                                                   |
+| ML Kit on the phone: objects, names, suggestions from a photo (§ 9a)                              | built, except the review sheet with Suggestions                                                           |
+| Locating in the home (§ 8)                                                                        | built in the measurement page's Locate step and in Walk's Automatic                                       |
+| Hands in AR (§ 9b)                                                                                | built in the measurement page                                                                             |
+| The AR view of the app: placing furniture and AR Save (§ 8), AR photography with its review (§ 9) | a plan; Walk's Automatic takes a photo from the session's camera picture ([../walking.md](../walking.md)) |
+| Export, Android sharing and haptics (§ 11)                                                        | a plan                                                                                                    |
 
 ### Product contract
 
@@ -86,7 +92,7 @@ devices and older browser releases remain unverified, with capability-based fall
 | Release tag      | `android-production-v*`         | `android-staging-v*`             |
 | Download entry   | `/downloads/android/latest.apk` | `/downloads/android/latest.apk`  |
 
-There is no third flavour. The feasibility slice (§ 15) is the first release of the staging app,
+There is no third flavour. The feasibility slice ([../android.md](../android.md#the-feasibility-slice)) is the first release of the staging app,
 signed with the staging release key from its first build, so every later staging APK updates it in
 place. A build signed with any other key under the same application ID could never be updated, so
 no such build is ever handed out: pull request CI builds are not installable releases (§ 12).
@@ -109,9 +115,8 @@ AR or an unsaved edit. A web rollback must remain usable with supported installe
 
 ### Evidence and limits
 
-A read-only, unauthenticated GET to staging on the research date returned **302** to
-`https://auth.nntin.xyz/application/o/authorize/`, with OAuth authorization query keys. No login was
-performed and no state values were saved. The owner confirms that Authentik sign-in normally uses GitHub.
+A read-only, unauthenticated GET to staging returns **302** to
+`https://auth.nntin.xyz/application/o/authorize/`, with OAuth authorization query keys. The owner confirms that Authentik sign-in normally uses GitHub.
 The infrastructure's `infrastructure/kubernetes/my-home/edge/routes.yaml` in the parent infrastructure
 repository confirms forward authentication and identity headers on both hosts.
 
@@ -818,7 +823,7 @@ AR finds where the user is in the model by itself: a rough start from walk mode,
 by matching the walls the phone sees against the model's walls, and occasional checks that catch
 the drift of tracking while the user walks through the home, inside and out. There is no manual
 alignment and no fallback such as printed markers: if locating does not work on the S23, the owner
-decides again (the owner, 2026-12-04).
+decides again.
 
 **What it covers.** The whole house from outside, with its terrain, outdoor areas, fences and
 outbuildings, and the souterrain apartment inside. The ground-floor and attic interiors are out of
@@ -841,56 +846,30 @@ pH_furniture = inverse(T_XH) * pX_furniture
 Use rigid-matrix routines and test the forward and inverse identities. All values stay in the
 local home and XR frames: no geographic position, no compass.
 
+**How it locates** is built, and [../android.md](../android.md#locate-the-measurement) has its rules and
+numbers:
+
 1. **The start, from walk mode.** The user walks the figure to where they really stand and turns it
-   the way the phone looks, as for a photo ([walking.md](../walking.md)), then starts AR. The
-   figure's pose (position on its level, eye height, yaw) and the camera's first pose in `X` give
-   the first `T_XH`: yaw from the two headings, translation from the two positions, height from the
-   level's floor (inside) or the terrain under the figure (outside) against the floor that hit tests
-   find. Its uncertainty is a design default of 0.5 m and 15°, which the measurement sets.
-2. **The map.** The model's vertical surfaces as plan segments, with a distance field on a 5 cm grid
-   for fast scoring: the walls of the figure's level (both faces of each wall), the building's
-   exterior faces, fences (not the see-through chain-link and trellis kinds, which depth passes
-   through), outbuildings, and later the retaining edges of terrain patches (the first measurement's
-   map has none). Openings are cut
-   out, and window spans are left out (glass returns no reliable depth). Each segment carries the
-   provenance of its geometry, which weighs its matches: measured walls (within about 5 cm) more
-   than geodata, and geodata more than estimated-from-photo. Furniture is approximate and is not in
+   the way the phone looks, as for a photo ([walking.md](../walking.md)), then starts AR.
+2. **The map.** The model's vertical surfaces as plan segments. Furniture is approximate and is not in
    the map; it is only drawn.
 3. **Wall points from ARCore depth.** Chrome's WebXR depth sensing on Android is ARCore's Depth
-   API, handed to the page as a CPU-optimised depth image (160 × 90 on the S23). Locating asks for
-   ARCore's **raw** depth (`depthTypeRequest: ['raw', 'smooth']`): raw depth is not smoothed over
-   time, so wall edges stay sharp and a point is where the wall was in that frame, which makes the
-   match more accurate than the smoothed depth the hands measured (§ 9b). Where the browser offers
-   only smoothed depth, locating uses that and the report says so. ARCore runs only inside Chrome's
-   WebXR session: the app's own ARCore cannot run beside it, because the session owns the camera
-   (§ 9). During a check, the depth image becomes points in `X` through the view's projection and
-   the depth image's own transform. Points between
-   0.3 m and 2.0 m above the floor and 0.5 m to 5 m away are kept, projected onto the plan through
-   the current `T_XH`, and thinned to one per 5 cm cell. Floor, ceiling, low clutter and far points
-   drop out.
-4. **The first fix.** The user looks around for a few seconds. A correlative search over position
-   (±1 m in 5 cm steps) and yaw (±20° in 1° steps) around the start scores each pose by the weighted
-   share of wall points within 5 cm of the map, and point-to-line refinement on the best poses
-   follows. The fix is accepted when the share of matching points is at least 60 % and the best pose
-   beats the next distinct one clearly (a square room matches itself turned by 90°: the start's yaw
-   breaks that tie). Otherwise the page asks to look at more walls. The fix runs off the frame loop,
-   spread over frames, so AR keeps its frame rate.
-5. **Walking.** The model is drawn from the tracked camera through `T_XH`: rooms, openings,
-   furniture and the outside move past as the user walks. Between checks, the phone's own tracking
-   carries the pose.
-6. **Checks.** Depth runs only for checks, because the hand skeleton is shakier while it runs
-   (§ 9b). A check resumes depth sensing for about a second (`resumeDepthSensing`, then
-   `pauseDepthSensing`; where they are missing, depth stays on and its reads are taken only during
-   checks), gathers wall points and refines `T_XH` in a small window (±0.3 m, ±5°) around the
-   current one. Checks run every 10 s, after 2 m walked, on entering another room or area, and after
-   a tracking reset. A correction is accepted only with enough matching points and inside the
-   window; it is applied over about a second, so the model never jumps. Corrections that keep failing pause edits and say so; they never warp the model.
-7. **Levels and steps.** The height offset follows the floor of the room or the terrain under the
-   user, matched against floor hit tests, so stairs, the sunken entry and slopes keep the model on
-   the real ground.
-8. **Resets and interruptions.** A reference-space `reset` applies its transform when it carries one
-   and then runs a check with a wider window; a hidden page or a null pose pauses edits until a
-   check succeeds again. A new session starts from walk mode again.
+   API, handed to the page as a CPU-optimised depth image (160 × 90 on the S23). ARCore runs only inside
+   Chrome's WebXR session: the app's own ARCore cannot run beside it, because the session owns the camera
+   (§ 9).
+4. **The first fix** is a tolerant match of the wall points against the map: the model is a close sketch of
+   the home, not exact, and the rooms hold furniture and clutter in front of the walls. A strict match (60 % of
+   the points within 5 cm) finds no fix on the S23.
+5. **Walking.** The model is drawn from the tracked camera through `T_XH`. Between checks, the phone's own
+   tracking carries the pose.
+6. **Checks** catch the drift and correct `T_XH`; a correction never warps the model.
+7. **Resets and interruptions.** A hidden page or a null pose pauses edits until a check succeeds again.
+   A new session starts from walk mode again.
+
+The risks of a tolerant match stay: in a symmetric or sparse room a wrong pose can win, and
+the match places the model where it fits best, not where a wrong wall is. A session is recorded on the phone
+and replayed offline to tell the depth points, the start and the model apart
+([locate-recording.md](locate-recording.md)).
 
 **The look.** The model replaces the camera picture and is drawn as walk mode draws it: the same
 scene, at the phone's fast tier, with the phone's pose as the camera. The camera picture shows only
@@ -902,7 +881,7 @@ they can be switched off in the AR options (§ 9b, Options). A grab moves a plac
 as a draft; Save writes it (below). Locating keeps correcting while an item is held: a correction
 is blended in, and the item follows the hand.
 
-**The published state.** `data-app-xr` reads `checking`, `scanning` (looking for the floor),
+**The published state** of the app's AR view. `data-app-xr` reads `checking`, `scanning` (looking for the floor),
 `aligning` (the first fix is running), `aligned` (located), or `paused`.
 
 ```mermaid
@@ -928,87 +907,6 @@ Use `visibilitychange`, session `end`, reference-space `reset`, null viewer pose
 `emulatedPosition` to stop pose-dependent actions. WebXR does not expose ARCore's own confidence
 states: the only confidence shown is the check's own share of matching points, as a number, never
 as a percentage of certainty. An absent or emulated pose disables photo and Save.
-
-**Measurement first.** As with the hands, the measure page measures locating on the S23 before
-the AR view is built: a "Locate" step that takes the start from the walk mode of the same tab,
-draws the map's segments over the camera, and records the time to the first fix, the share of
-matching points and the margin to the next pose, each check's correction, and the error at known
-points (room corners, doorways, building corners outside) where the user taps "I am here",
-before and after corrections, on a walk through at least two rooms and outside. It probes whether
-`pauseDepthSensing`/`resumeDepthSensing` and plane detection exist, and which ARCore depth type
-(raw or smooth) the session was granted. The gates and the results go
-into this section after the owner's run.
-
-**The first run (2026-12-04).** AR ran well on the S23 (58 s, 32 ms a frame median, depth granted
-as CPU-optimised **smooth** depth, not raw), but no first fix came, from starts in the kitchen, the
-corridor and the living room: 400 wall points each time, without a pose matching 60 % of them.
-The run recorded neither the attempts nor their matching share; the page now records every attempt.
-The owner judged the rooms too cluttered and the model not yet accurate enough. That is a
-circle: automatic locating trusts the model's walls, and AR is wanted precisely to find where the
-model is wrong.
-
-#### Re-evaluating locating
-
-The owner chose option 2 (Decision, below). The model is a close sketch of the home, not yet exact, and the
-rooms hold furniture and clutter in front of the walls. Ways forward:
-
-1. **Align by hand, then compare.** The user taps a known floor corner and a second point along one
-   of its walls, which gives `T_XH` directly (the rigid transform above, from two points and
-   gravity). It needs no accurate model and no wall points: the user chooses features they know.
-   AR then shows the model over the real room, and every gap between a model wall and the real
-   one is a thing to fix in the model, measured in place. Drift is corrected by aligning again on
-   another corner. This brings back § 8's manual alignment, which the owner had ruled out as a
-   fallback; here it is the way in, while the model is a sketch.
-2. **A tolerant match.** Keep the automatic fix, loosened for clutter and an inexact model: points
-   count as matching within 15 cm instead of 5 cm; only the half of the points nearest to a wall
-   is scored (a trimmed match), so clutter in front of the walls drops out; only walls at least
-   1 m long are in the map; a full turn is collected before searching; the window grows to ±2 m;
-   and the acceptance falls to about 35 % with a clear margin. Each loosening makes a wrong fix
-   more likely in a symmetric or sparse room, and none of them repairs a wall the model has in
-   the wrong place: they hide it.
-3. **Both.** Align by hand to start (option 1). Once the model has been corrected near where the
-   user walks, tolerant checks (option 2) catch the drift, and later automatic starts become
-   possible again.
-4. **Wait for a better model.** Improve the model from photos first and run the present matching
-   again. AR does not help with that improvement.
-
-**Decision (owner, 2026-12-04): option 2, a tolerant match; no alignment by hand.** Locating
-stays automatic. The measure page builds the tolerant match next and measures it on the S23 before
-the AR view uses it:
-
-- **Scoring that forgives:** a point counts fully within 15 cm of a model wall and partly up to
-  30 cm, instead of all or nothing at 5 cm, so a wall the model has a little off still pulls the
-  pose to it.
-- **Clutter left out:** points farther than 30 cm from every model wall at a pose add nothing and
-  take nothing; the score is still divided by all the points, so a pose cannot win by explaining
-  fewer of them.
-- **Only long walls:** wall faces shorter than 1 m leave the map; door reveals and short returns
-  are where a sketch is least exact.
-- **A full turn:** the first fix collects points until the user has turned through about 300° (or
-  for 12 s), so walls on every side constrain the pose.
-- **A wider window, searched coarse to fine:** ±2 m and ±30° in 10 cm and 2° steps, then 5 cm and
-  1° around the best few poses, spread over frames as before.
-- **Acceptance:** 35 % with a margin of 0.08 over the best pose that is at least 0.6 m or 15° away
-  (twice the scoring's reach, so a neighbour of the best pose does not count as a rival); checks
-  use the same scoring in their small window and accept at 35 %.
-- **Both scores in the report:** each attempt records the strict share (5 cm) beside the tolerant
-  one, so the run shows what the loosening bought.
-
-The risks stay as written in option 2: in a symmetric or sparse room a wrong pose can win, and
-the tolerant match places the model where it fits best, not where a wrong wall is. The margin
-and the "I am here" taps are what tell.
-
-**The second run (2026-12-04), with the tolerant match.** Four sessions on the S23, AR again
-smooth (about 32 ms a frame), depth granted smooth even where raw was asked. The tolerant match
-reached 50 to 59 % (strict 13 to 23 %), but its margin over the next distinct pose was 1 to 8 %,
-and the best poses scattered from 18 cm to 2.3 m and from 10° to 33° away from the start. One
-session fixed (56 %, margin 8 %, moving the start by 91 cm and 17°) and then rejected all three
-checks as outside their window. The report cannot say whether the depth points, the start or the
-model are at fault. **Next: record a session and replay it offline**
-([locate-recording.md](locate-recording.md)): the measure page records the camera picture and
-every frame's data as a download on the phone, the owner copies the file to the agents' machine,
-and a replay harness runs the matcher on it with other parameters until it separates the right
-pose.
 
 #### The AR view: walking and placing
 
@@ -1406,7 +1304,7 @@ can still compare them; a phone keeps the Names it was last set to.
 
 #### Performance and battery on the S23
 
-Nothing here is measured yet. These are the rules of the implementation; the measure page's
+These are the rules of the implementation; the measure page's
 numbers (§ 14) set the final values.
 
 - The analysis use case is bound only while **Objects** is on. With it off, the camera costs what
@@ -1463,7 +1361,7 @@ the stream on, the cap goes down and the default stays off, and the record says 
   channel; the browser viewer has neither, and asks for no camera for them. The one exception is
   the measure page (`/?android=measure`), a diagnostic: its hands steps run wherever WebXR grants
   camera access, bound or not, because a device run must not depend on a key or a sign-in (as its
-  feasibility methods answer an unbound page, § 15 step 2). It is held to every other rule here:
+  feasibility methods answer an unbound page). It is held to every other rule here:
   frames and landmarks stay in memory, nothing is stored or sent, and its report carries counts and
   timings only.
 - **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text,
@@ -1505,11 +1403,11 @@ the camera picture is hidden, and the hand is shown as a **skeleton drawn from i
 
 Phones have no hand input in WebXR: Chrome offers the WebXR Hand Input module on Android XR
 headsets, not on phones. So the hand comes from the camera image that WebXR's raw camera access
-gives the page. The owner's S23 run of the measure page with the staging app 0.4.2 (2026-12-03,
+gives the page. The owner's S23 run of the measure page (staging app 0.4.2,
 Chrome 156) measured it: 868 of 888 frames in 30 s had a pose and a camera image of 886 × 1920 px,
 the median frame took 31.8 ms (about 30 frames a second), and every readback held a real picture.
-Nothing of this is built into the AR view yet. The measure page measures each step on the S23
-first, and the result decides what is built (§ Requirements and gates).
+The measure page measures each step on the S23
+(§ Requirements and gates); hands in the app's AR view are a plan.
 
 #### The pipeline
 
@@ -1601,7 +1499,7 @@ request it by default, and it stays an option for the user (§ Options).
 
 #### Requirements and gates
 
-| Requirement              | Measured on the S23, 2026-12-04 (two runs)                                                                                                       | Verdict                                                   |
+| Requirement              | Measured on the S23 (two runs)                                                                                                                   | Verdict                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | Landmarks from AR images | a hand in 54 to 90 % of the frames; jitter while still 75.7 px (141.0 px with depth); the owner: the skeleton sits on the hand                   | feasible                                                  |
 | Speed                    | GPU, every frame: 28.9 to 30.2 fps, inference 17.8 to 20.1 ms median; hands off 31.0 fps; CPU and every second frame: the owner's words only     | feasible; GPU, every second frame chosen as the default   |
@@ -1621,15 +1519,14 @@ The gates are design defaults, which the owner may change:
 - **8 of 10** grabs pick the intended cube and drop it within **10 cm** of its mark;
 - the thermal status stays below `severe` for **5 minutes**.
 
-Hands were to be built into the AR view only if the combination of delegate and cadence the run
-picks passes all four. Two passed (frame rate and pinch), one failed (grab and drop: 4 of 10 within
-10 cm) and one was not measured (heat). The owner then judged the result from both runs: the hands
+Two pass (frame rate and pinch), one fails (grab and drop: 4 of 10 within
+10 cm) and one is not measured (heat). The owner's verdict on both runs: the hands
 work on the S23, no further measurement is needed, and the open gates are accepted (§ The runs on
-the S23). Hands may be built, with the options below and steadier drops.
+the S23). Hands are built with the options below and steadier drops.
 
 #### The runs on the S23
 
-**The first run.** The owner ran both steps on the S23 on 2026-12-04: staging app 0.7.0, page
+**The first run.** The owner ran both steps on the S23: staging app 0.7.0, page
 commit `cc1eef6`, Chrome 158, full screen, channel bound. Only the GPU delegate at every frame was
 run.
 
@@ -1691,7 +1588,7 @@ The owner's words:
   not their values: a session with depth sensing does more work per frame, and the first run's
   jitter was 141.0 px with depth against 75.7 px without.
 
-**The owner's verdict (2026-12-04).** Hands in AR work on the S23; no further measurement is
+**The owner's verdict.** Hands in AR work on the S23; no further measurement is
 needed. The numbers lost from the second run, the scripted runs of CPU and every second frame,
 and the heat gate are accepted as not measured. The app offers both delegates and both cadences
 for the user to choose, with defaults tuned to the S23, and depth sensing is off.
@@ -1713,8 +1610,8 @@ Depth here is the skeleton's: locating takes depth only for its checks, whatever
 second frame grabs less precisely; the user can still change it. The measure page starts with the
 same defaults.
 
-**Next step: hands in the AR view.** The measurement is done. Hands join the AR view once it locates
-the user (§ 8, Locating in the home; § 15, steps 7 and 8), with the options above. The causes of the
+**Hands in the AR view.** Hands join the AR view once it locates
+the user (§ 8, Locating in the home), with the options above. The causes of the
 failed drop gate are fixed in that build, not in another measurement run:
 
 1. **Steadier drops.** Smooth the pinch point over time (a One Euro filter, which follows a fast
@@ -1926,7 +1823,7 @@ release secrets, never in git, and preserve them for [in-place Android updates](
 
 #### Signing, secrets and CI
 
-The owner decided on 2026-12-02 that the implementation creates the release keys and that the
+The owner's decision: the implementation creates the release keys, and the
 release CI reads them from the two existing GitHub environments. So:
 
 - Each app has its own key: RSA 4096, a self-signed certificate valid for 30 years whose name
@@ -2050,12 +1947,7 @@ no camera frame, photo or screen recording of the home goes into git or GitHub.
 | Return paths           | Camera, permissions, picker, share, login, rotation, Back/Home/task switch and process death restore the correct logical task                                                                                                                                                                                                                     |
 | Power/accessibility    | Idle viewer remains idle; camera released on hide; wake lock released; haptics preference, reduced motion, focus and 44 px touch targets work                                                                                                                                                                                                     |
 
-The first implementation slice must prove **TWA channel + user-activated native CameraX + return/recovery**
-and **WebXR camera-frame readback + Sakuga DOM overlay** on the S23 before building the rest of the flow.
-If either fails, report the exact failing capability/version and revise this architecture explicitly;
-do not silently replace it with embedded GitHub login, untracked native-photo poses or a second renderer.
-
-Add a lazy `/?android=measure` page producing paste-ready Markdown. It must report actual app/Android/
+The lazy `/?android=measure` page produces paste-ready Markdown. It reports actual app/Android/
 Chrome/AR service versions, environment, web commit, protocol/capabilities, permission results, real
 camera-frame and saved-image dimensions, capture/transfer/persist timings, channel reconnect outcomes,
 thermal status and measured moving-frame times. For vision it reports the analyser versions, the
@@ -2069,87 +1961,4 @@ report measured residuals with their method; empty observations stay “not meas
 Record S23 results for portrait and both landscapes, a capture while rotating, a short tracking loss,
 a full session restart, and movement between two rooms with check points before/after. Include a
 current-stable Chrome version in the acceptance record; API presence alone is insufficient. Use those
-results to set the final supported capture-resolution and performance expectations. No accuracy/FPS
-numbers have been measured as part of this document.
-
-### 15. Implementation order and completion definition
-
-The work lands as the pull requests below, one at a time: each is opened from a fresh `main`, has
-its checks green and is merged before the next starts. Steps marked **owner** need the owner's
-phone, the infrastructure repository or a decision. They are never faked, simulated or worked
-around. They are also never waited for: each goes to the owner as a checklist item, and the work
-continues with everything that does not depend on it.
-
-1. **Android packages and the release pipeline.** `apps/android` with its two flavours, each a TWA
-   launcher fixed to its origin; the Gradle wrapper, version catalogue and dependency
-   verification; the Android CI job (build, lint, unit tests, unsigned); the comment, reference and
-   format checks for Kotlin and Android XML; the check for keystores in the tree and for network
-   permissions in the merged manifest; the release workflow with its separate build and signing
-   jobs; the distribution service's image and chart, serving the statement files with both
-   fingerprints. After the merge, the first staging tag publishes the first signed staging APK as a
-   workflow artifact and the first attested distribution image. **Owner:** deploys the staging
-   distribution service from the infrastructure repository and routes
-   `/.well-known/assetlinks.json` (and `/downloads/android/`) to it; copies the keys offline.
-2. **Feasibility slice.** The MessagePort channel and the `native` bridge client, the
-   nonce-launched CameraX activity with a minimal ledger, a minimal ML Kit stream on its analysis
-   frames, and the `android-measure` page with WebXR camera-frame readback under a Sakuga DOM
-   overlay. A staging tag follows the merge. **Owner:** installs the staging APK on the S23 and
-   pastes the measure page's results: the channel and its app origin, the camera launch and return,
-   the reconnect after a companion process kill, the edge's answer to an expired API request, the
-   XR readback, the app working without a network permission, and ML Kit's timings. A failing
-   capability revises this specification before the pull requests that depend on it.
-3. **Server and web contracts,** in three pull requests, all testable in CI without a device:
-   - **The context.** `@my-home/shared/android`'s context shapes and canonical form, the principal
-     in the actor resolver, the signed context endpoint, the chart's optional key secret, and the
-     document/download link mode.
-   - **The receipts.** Photo ingest and placement command receipts in the write module, with their
-     lookups and capabilities.
-   - **Roll, projection and provenance.** The photo's `poseRoll`, `poseProjectionMode` and
-     `capture`, their migrations, history and readers.
-
-   Reconcile-before-retry in the save path and the `xr` and `capture` published states land with
-   their first callers, the outbox and the AR view. (`signed-out` in `failureOf` and the neutral
-   sign-in probe exist already.)
-
-   **Owner:** creates the staging context-signing key secret in the infrastructure repository; its
-   public key goes into the staging accepted-keys file. Until then the endpoint answers unsigned
-   and native features stay off.
-
-4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
-   download, version and update entries. The uninstall warning comes with the drafts it is about. From here a staging tag also updates what Tools offers.
-5. **Native capture,** in parts that each stand on their own tests:
-   - the binding to a signed context and the chunked file transfer;
-   - the durable, principal-owned drafts and the rules of their upload;
-   - the camera-control surface as a bundle the web builds and the app verifies and installs;
-   - the camera activity that shows that surface over CameraX, with its controls, orientation,
-     the camera's own drafts and every recovery row of § 6, and the factory surface the APK
-     carries for a phone that has not been handed one;
-   - review, export and share, haptics and thermal state in the page.
-6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
-   selection in the control surface, the analysis of stills and imported photos, the allow-list and
-   the suggestions in the review sheet, and the tests of § 9a.
-7. **AR.** First locating, measured on the measure page and recorded in § 8 (Locating in the home);
-   then the lazy `ar` view, locating, tracking/reset handling, walking and placing, AR photography
-   with the overlay that draws a photo by its captured projection, the analysis and placement
-   suggestion of an AR photo, and AR Save through receipts, with web/API/APK rollback tests.
-8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then the
-   numbers and a verdict per requirement in § 9b. Two runs on 2026-12-04 passed frame rate and
-   pinch, failed the drop's precision and did not measure heat; the owner accepted the result (§ 9b,
-   The runs on the S23). Hands are built with the options of § 9b (GPU, every second frame, depth
-   off by default) and steadier drops. Hands join the AR view of step 7 once it has located the
-   user, in either look (§ 9b, Where hands work).
-
-Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
-build on what it proves.
-
-Then **owner** runs the S23 acceptance matrix on staging and records it. A production release
-follows only on the owner's authorization: the production context-signing key secret and its
-public key in the production accepted-keys file, the production routes and the pinned production
-distribution image, and the `android-production-v*` tag. No pull request changes production on its
-own, and no store release is part of this work.
-
-The implementation is complete when both APKs are independently installable, Tools serves the matching
-signed artifact, GitHub login works through Authentik, web-only changes—including the native camera's
-web controls—work without a new APK, native photos survive the documented interruptions, AR photographs
-preserve their session and matched pose, and aligned furniture Save uses existing placement/history
-semantics, and labels, objects and tracking work on the phone without a network permission. All release gates need evidence; the specification itself is not that evidence.
+results to set the final supported capture-resolution and performance expectations.
