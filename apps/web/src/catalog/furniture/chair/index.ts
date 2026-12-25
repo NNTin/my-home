@@ -23,7 +23,18 @@ import { furnitureDimensions, sizeOf } from '../size';
 const LEG = 0.036;
 const RAKE = 0.045;
 const FRAME = '#1d1d1f';
-const SHELL = { cushion: 0.09, wall: 0.035, wing: 0.07, leg: 0.022, seam: 0.004 };
+const SHELL = {
+  cushion: 0.09,
+  wall: 0.035,
+  wing: 0.07,
+  leg: 0.022,
+  seam: 0.004,
+  lean: (10 * Math.PI) / 180,
+  shoulders: 0.4,
+  waist: 0.35,
+  wrap: 0.16,
+  legsForward: 0.03,
+};
 const ROUND = { base: 0.04, cushion: 0.05, back: 0.4, pad: 0.05, tube: 0.022, hub: 0.035 };
 const BAR = 0.012;
 
@@ -50,43 +61,73 @@ function legs(
 function shell(values: ParamValues): Part[] {
   const { width: w, depth: d, height: h } = sizeOf(values);
   const color = colorParam(values, 'color');
-  const { wall, leg, seam } = SHELL;
+  const { wall, leg, seam, wrap } = SHELL;
   const under = SEAT - SHELL.cushion;
-  const [rear, turn] = [-d / 2 + seam, -d / 2 + seam + w / 2];
-  const bend = (inset: number, from = 0, to = Math.PI): Vec2[] =>
+  const [sin, cos] = [Math.sin(SHELL.lean), Math.cos(SHELL.lean)];
+  const bend = (across: number, inset: number, from = 0, to = Math.PI): Vec2[] =>
     arc([0, 0], 1, from, to, 12).map(([c, s]): Vec2 => [
-      (w / 2 - inset) * c,
-      turn - (turn - rear - inset) * s,
+      (across / 2 - inset) * c,
+      inset + (wrap - inset) * (1 - s),
     ]);
   const open = 0.1 * Math.PI;
+  const back = strip(bend(SHELL.shoulders / Math.cos(open), wall / 2, open, Math.PI - open), wall);
+  const length = (h - under - Math.max(...back.map((p) => p[1])) * sin) / cos;
+  const foot = -d / 2 + seam * cos + length * sin;
+  const band = (outline: Vec2[], from: number, to: number): Part => {
+    const out = (Math.min(...outline.map((p) => p[1])) + Math.max(...outline.map((p) => p[1]))) / 2;
+    const along = (from + to) / 2;
+    return tilted(
+      extrude(
+        [0, under + along * cos + out * sin, foot + out * cos - along * sin],
+        outline.map(([x, z]): Vec2 => [x, z - out]),
+        to - from,
+        color,
+        'body',
+        0,
+        FABRIC,
+      ),
+      Math.PI / 2 - SHELL.lean,
+    );
+  };
+  const waist = (SEAT + SHELL.wing - under) / cos;
+  const feet: Vec2 = [w / 2, d / 2 - SHELL.legsForward];
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = [feet[0], feet[1]];
+    const past = ((leg / 2) * (x + z)) / Math.hypot(x, z);
+    [feet[0], feet[1]] = [w / 2 - past, d / 2 - SHELL.legsForward - past];
+  }
   return [
     upright(
-      [[w / 2 - wall, d / 2], ...bend(wall), [-w / 2 + wall, d / 2]],
+      [
+        [w / 2 - wall, d / 2],
+        ...bend(SHELL.waist, wall / 2).map(([x, z]): Vec2 => [x, foot + z]),
+        [-w / 2 + wall, d / 2],
+      ],
       under,
       SEAT,
       color,
       'body',
       FABRIC,
     ),
-    upright(strip(bend(wall / 2), wall), under, SEAT + SHELL.wing, color, 'body', FABRIC),
-    upright(
-      strip(bend(wall / 2, open, Math.PI - open), wall),
-      SEAT + SHELL.wing,
-      h,
-      color,
-      'body',
-      FABRIC,
+    band(strip(bend(SHELL.waist, wall / 2), wall), 0, waist),
+    band(back, waist, length),
+    tilted(
+      box(
+        [
+          0,
+          under + (length / 2) * cos - (seam / 2) * sin,
+          foot - (seam / 2) * cos - (length / 2) * sin,
+        ],
+        [0.008, length, seam],
+        shade(color, -0.35),
+        'detail',
+        FABRIC,
+      ),
+      -SHELL.lean,
     ),
-    box(
-      [0, (under + h) / 2, -d / 2 + seam / 2],
-      [0.008, h - under, seam],
-      shade(color, -0.35),
-      'detail',
-      FABRIC,
-    ),
-    ...legs([0, 0, 0], [w / 2 - leg, d / 2 - leg], leg, METAL, (reach) => [
-      [reach * 0.6 - leg / 2, under],
-      [reach * 0.6 + leg / 2, under],
+    ...legs([0, 0, SHELL.legsForward], feet, leg, METAL, (reach) => [
+      [reach * 0.5 - leg / 2, under],
+      [reach * 0.5 + leg / 2, under],
       [reach + leg / 2, 0],
       [reach - leg / 2, 0],
     ]),
