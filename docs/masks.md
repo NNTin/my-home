@@ -76,8 +76,7 @@ either. In the cluster the pod's network policy has no egress at all, and lets i
 
 ## What it needs
 
-Measured on 2026-12-16 on the agents' machine (through the shared queue, two threads, 30 crops one after the
-other):
+Measured on the agents' machine (through the shared queue, two threads, 30 crops one after the other):
 
 |                                              |               |
 | -------------------------------------------- | ------------- |
@@ -89,7 +88,7 @@ other):
 | The image, to pull / unpacked                | 167 / 392 MB  |
 | Loading the models                           | 0.7 s         |
 
-ONNX Runtime's memory arena is off: with it a crop took as long in the median (1.33 s), and the process kept
+ONNX Runtime's memory arena is off: with it a crop takes as long in the median (1.33 s), and the process keeps
 793 MB instead of 543 MB. A crop's size changes none of this, since the models' inputs have a fixed size.
 
 ## In the chart

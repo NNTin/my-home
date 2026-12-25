@@ -142,10 +142,7 @@ the signed fixture):
   stops the app from starting.
 - **The app verifies Ed25519 itself** (`bridge/Ed25519.kt`, with the standard's test vectors and
   what the JDK signs as its tests), and reads a key from its SPKI bytes without the platform's key
-  factory. The first device run refused every context as "not accepted": the key list was built
-  with the platform's factory, a failure there was taken for an empty list, and the tests ran on a
-  JDK that has the algorithm. Whether the phone lacks it was not established; the app no longer
-  depends on the answer.
+  factory. It does not depend on the phone having the algorithm.
 - A refused key is named with the keys the app accepts ("…key "staging-2": it accepts staging-1"),
   and the channel log lists the accepted key ids at each start.
 - The measurement page has a **Bind** step that runs the three steps above and prints the outcome.
@@ -346,8 +343,7 @@ CameraX preview with the control surface above it in a WebView:
   live in the app's cache, under `measurements`, and are deleted once the measurements are taken,
   or once the shot, the normalizing or the analysis fails or the camera closes first. A new process
   deletes what an interrupted one left there, and only capture files of that directory: never
-  drafts, transfers or anything else. Unbound JPEGs an older version kept under the app's files
-  (`captures`) are not migrated or deleted; clearing the app's storage removes them.
+  drafts, transfers or anything else.
 - Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
 - Not built yet, and listed in the design: tap to focus and exposure (and with it selecting an
   outline), the orientation preference, the page's review, export and share, haptics, and the
@@ -632,7 +628,7 @@ asks for one (`photos`, [walking.md](walking.md#the-hud-in-automatic)).
 - **The report** keeps every session of the page, also across a reload of the page, not only the
   last one: per session the capabilities, the map's size, how the position was found, the taps'
   errors, the distance walked and the rooms or areas visited, resets and frame times. It holds no
-  position, image or point. A session an earlier build kept in another shape is dropped on the
+  position, image or point. A kept session in another shape is dropped on the
   reload, never shown half (`locate-kept.ts`, a version in `@my-home/shared/locate-kept`). How
   the position was found depends on the path the session took:
   - **a walking session** (the start in a modelled room): the state at the end, the time to the
@@ -931,7 +927,7 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     that cat; another tap, with five newer looks, adds them. At most 20 vectors are kept per cat, the most different
     ones, so looks from several sides are worth more than many of one.
   - **Another cat.** "This is another cat" keeps looks of a cat the home model does not have, only to compare with: it
-    never gets a name. It matters. On the owner's recordings of 2026-12-15, cut as the page cuts them and answered by the
+    never gets a name. It matters. On the owner's recordings, cut as the page cuts them and answered by the
     service's own models, a cat learned in one recording is 0.46 to 0.59 alike (medians) to what another shows. Two
     different cats in one public photo are 0.63 alike. So likeness alone does not tell two cats of one room apart;
     which of two it is nearer to does.
@@ -945,7 +941,7 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     it. Otherwise, as with a single known cat, it is the nearest cat over its last five looks when it has three or
     more and the second cat is at least 0.08 less alike. The likeness must be 0.5 or more; otherwise it stays "a
     cat". A name that was given is kept down to 0.42, so it does not flicker, and goes or changes with every look
-    that says so. On the owner's two-cat clips of 2026-12-16, a single look 0.08 nearer one cat named 86 of 128
+    that says so. On the owner's two-cat clips, a single look 0.08 nearer one cat named 86 of 128
     looks and none wrong; the two cats are often close together, so looks come slowly and waiting for three left
     them unnamed most of the time.
   - Of two animals on the map that both look like one cat, only the more alike has the name.

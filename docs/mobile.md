@@ -21,10 +21,12 @@ screen while the page is open (turning the phone, resizing a window), and what w
 ## Top bar
 
 - The mode, read ("Orbit"), and **Walk**, which starts [walking](walking.md) (its name is "Walk and take photos").
-- The **level switcher**, a segmented control for the cutaway: Roof and then the levels from the top down. The
-  buttons show short names ("First floor (attic)" becomes "Attic", "Ground floor" becomes "Ground";
-  `shortLevelName()`), and keep the full name as their accessible name. The arrow keys move through it like a
-  radio group. The desktop's upper left corner has the same control (`LevelControl.tsx`).
+- The **level button** shows the level the cutaway is at by its short name ("First floor (attic)" is "Attic",
+  "Ground floor" is "Ground"; `shortLevelName()`), and its accessible name is "Level: " and the full name. It
+  opens the level switcher under it, a segmented control: Roof and then the levels from the top down, by their
+  short names, each with the full name as its accessible name. The arrow keys move through it like a radio
+  group, and a press outside closes it. The desktop's upper left corner has the same control
+  (`LevelControl.tsx`).
 
 ## Stage tools and Tools
 
