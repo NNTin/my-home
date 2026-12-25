@@ -1,10 +1,11 @@
 # AI-generated images: design
 
-This is a design for work that was implemented in phases (§ 11), all of which exist: Phase 0, the worker skill,
-the store with its api (Phase 1), the script that uploads to it (Phase 2), the library in the app (Phase 3),
-textures at runtime (Phase 4, after the owner approved the rule change of § 6 on 2026-12-02) and the copy tool
-(Phase 5). The owner's decisions in § 1 are settled; everything marked **default** was a proposal, and § 11 says
-where the implementation differs. Date: 2026-12-01.
+All of this design is built: the worker skill, the store with its api
+([photos.md](../photos.md#generated-images)), the script that uploads to it, the library in the app
+([photos.md](../photos.md#in-the-app)), textures at runtime
+([home-model.md](../home-model.md#a-texture-from-the-image-store)) and the copy tool
+([photos.md](../photos.md#stores-per-environment-and-the-copy-tool)). This document says how it is built and
+why; § 1 holds the owner's decisions.
 
 ## 1. Goal and decisions
 
@@ -168,7 +169,7 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | `GET /homes/:homeId/generated-images`             | list; filters `kind`, `status`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
-| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404 (Phase 4)            | all          |
+| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404                      | all          |
 | `PATCH /generated-images/:id`                     | note, tags, subjects; `status` only for the owner                                             | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |
@@ -226,12 +227,12 @@ sequenceDiagram
   each view and stops at the first block, keeping the images it uploaded already.
 - **Reset time:** taken from Codex's usage-limit message ("try again at …"), else from the account's limits
   (`account/rateLimits/read` of `codex app-server`, which the script also reads before a call). When Codex gives
-  none, the script stores **now + 1 hour** with `estimated: true` (default). Phase 0 hit no limit, so the wording
-  of a limit in `codex exec --json` is still unconfirmed (§ 13).
+  none, the script stores **now + 1 hour** with `estimated: true`. No limit has been seen, so the wording
+  of a limit in `codex exec --json` is unconfirmed (§ 12).
 - **Exit codes:** `0` with the id on stdout; `75` blocked or capped (the worker carries on without the image and
   says so in its report, never waits or retries in a loop); `3` refused by Codex or by the template's rules; `1`
   any other error.
-- **Caps (default):** 4 images per invocation, 20 Codex calls per 24 hours, counted from the attempts table.
+- **Caps:** 4 images per invocation, 20 Codex calls per 24 hours, counted from the attempts table.
 - **Codex call:** `codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read-only
 -C <temp dir> -i <source>… --json -o <last message>` with the skill's template; Codex's default model and its
   image tool. The model name and the Codex version are stored on the row.
@@ -240,7 +241,10 @@ sequenceDiagram
 - **Not in CI:** CI has no Codex credentials. It runs the script's tests offline with a fake `codex` (blocked,
   capped, rate limit with and without a reset time, success, refusal), plus the api tests of the new endpoints.
 - **Load:** a Codex call is network-bound, so it runs outside `ao-heavy`; its own lock keeps it to one at a time.
-  The structure check and the render for the geometry skill go through `ao-heavy` like other image work.
+  The structure check and the render for the geometry skill are small enough to run outside it too, except for
+  the render's browser.
+- **A failed upload:** the generation is kept on the NUC and sent later with `upload`.
+- **A model render names no source:** its photo is in `params.photoId`.
 
 ## 5. The skills
 
@@ -280,8 +284,8 @@ flowchart TD
   (`type:<id>` or `use:<id>`).
 - **Output:** one sheet with a panel per requested view (`front`, `right`, `left`, `back`, `top`;
   `params.views`), the object alone on a neutral background, orthographic-looking, without inventing parts the
-  photos do not suggest. Phase 0 changed this from one image per view: a sheet is one Codex call instead of
-  four, and its views agree with each other.
+  photos do not suggest. A sheet is one Codex call instead of one per view, and its views agree with each
+  other.
 - **Use:** identify the object's parts, proportions and construction for a catalogue type. Sizes may be read from
   the sheet, but its unseen sides are guesses (§ 7). A real photo with a scale reference is preferred and checks
   every size the photos show ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
@@ -307,8 +311,8 @@ flowchart TD
 ## 6. Textures at runtime
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
-loads it at runtime. That changed the rule that no texture is made from a photo and that every texture is
-a CC0 file in `apps/web/src/finishes/textures/`: the owner approved it on 2026-12-02.
+loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo; an approved generated
+texture lives in the image store. Every committed texture is a CC0 file in `apps/web/src/finishes/textures/`.
 
 ```mermaid
 flowchart LR
@@ -326,15 +330,14 @@ flowchart LR
 ```
 
 - A finish use in `home.json` and a placement override in the seed may name an **approved** texture by id
-  (`textureImageId`, default name), with `metres` per tile. The reference is soft: the id may not exist in an
-  environment.
+  (`textureImageId`), with `textureMetres` per tile. A placement takes them only for a type that says which
+  surface the texture covers. The reference is soft: the id may not exist in an environment.
+- The viewer does not read the status itself: it asks `GET /generated-images/:id/texture`, which serves only an
+  approved texture that is not in the trash, so the rule is the server's. The texture is drawn untinted over the
+  finish, which stays the fallback.
 - The viewer loads it lazily and falls back to the use's normal finish or colour while it loads, when it is
   missing or not approved, offline and in goldens and CI, so renders stay deterministic.
 - Production shows a custom texture only after it was copied there (§ 8).
-- **Rule changes**, approved by the owner and made with Phase 4: in `AGENTS.md`, "Never make a texture from a
-  photo" became "Never commit a texture made from a photo: an approved generated texture lives in the image
-  store and is loaded at runtime"; the same correction in `docs/home-model.md` § Finishes and in
-  `my-home-photo-modelling`.
 
 ## 7. Privacy and fidelity
 
@@ -353,18 +356,21 @@ flowchart LR
 
 - Generation, the limit and the attempts: **staging** only.
 - `photos-copy.sh <from> <to>` also copies generated images (with their `model-render` sources) whose sources
-  exist on the destination or are copied in the same run, keeping ids, status, sources and metadata. Only when the
+  exist on the destination or are copied in the same run, keeping ids, sources and metadata. Only when the
   owner asks; `--dry-run` first. Limits and attempts are never copied.
+- A copy does not keep its status: it arrives as pending, because approving is the owner's on every environment
+  and the copy runs as an agent. A rejected image is not copied.
 
 ## 9. Library in the app
 
-- The photo library gets a filter **AI generated** (all, only, none) and a kind filter; generated images carry an
-  **AI generated** badge with their kind and status everywhere.
+- Generated images have a list of their own under the photos ([photos.md](../photos.md#in-the-app)), and carry
+  an **AI generated** badge with their kind and status everywhere.
 - A photo's detail view lists the images generated from it; a generated image's detail shows its sources (links to
   the photos), template, model, prompt and status, with **Approve** and **Reject** for the owner, and a tiled
   preview for a texture.
 - Generated images are never camera markers, never answers to photo requests and never offered in "lay the photo
-  over the 3D view". A geometry image can be laid over its photo's view, marked as generated.
+  over the 3D view". A geometry image is not laid over its photo's view either: its lines sit near the photo's
+  edges, not on them (§ 12), so the photo itself stays the overlay.
 - The tools panel shows the Codex limit ("blocked until …", "estimated") with **Clear** for the owner.
 
 ## 10. Claude worker skill
@@ -385,59 +391,19 @@ $A/ai-image.sh staging download [--dir DIR] <ai-id>...
 $A/ai-image.sh staging upload <file.png>
 ```
 
-## 11. Phases
+## 11. The values
 
-```mermaid
-flowchart LR
-  P0[Phase 0<br/>spike on the NUC:<br/>Codex output location,<br/>rate-limit event,<br/>template drafts] --> P1[Phase 1<br/>media tables,<br/>api, shared schemas,<br/>api tests]
-  P1 --> P2[Phase 2<br/>ai-image.sh, templates,<br/>checks, skill,<br/>offline tests]
-  P2 --> P3[Phase 3<br/>library UI:<br/>filter, badge,<br/>approve, limit]
-  P3 --> P4[Phase 4<br/>textures at runtime,<br/>rule changes]
-  P2 --> P5[Phase 5<br/>copy tool]
-```
-
-- **Phase 0** generates a handful of test images on the NUC, records the findings (§ 13) and deletes the images.
-  Done, together with the worker skill, the prompt templates and a first `ai-image.sh` that generates into a temp
-  directory and keeps the block and the call count on the NUC until Phase 1 and 2 move them to staging.
-- Each later phase is one pull request. Phase 1 must be merged before any image is uploaded. Done: the tables,
-  the shared schemas and the api are described in [photos.md](../photos.md#generated-images).
-- **Phase 2** is done: `ai-image.sh` keeps the block and the calls on staging, uploads and prints the id, lists
-  and downloads, checks a cleanup's structure and sends a geometry request with a stored model render. It
-  differs from § 4 in three points: the render and the structure check are small enough to run outside
-  `ao-heavy` except for the render's browser; a generation whose upload fails is kept on the NUC and sent
-  later with `upload`; a model render names no source, its photo is in `params.photoId`.
-- **Phase 3** is done: the library is described in [photos.md](../photos.md#in-the-app). Against § 9, generated
-  images have a list of their own under the photos instead of being mixed into them, and laying a geometry image
-  over its photo's view is left out: its lines sit near the photo's edges, not on them (§ 13), so the photo itself
-  stays the overlay.
-- **Phase 4** is done: a texture in the viewer is described in
-  [home-model.md](../home-model.md#a-texture-from-the-image-store). It settles § 6 in these points: the names are
-  `textureImageId` and `textureMetres`, on a finish use and in a placement's parameters; a placement takes them
-  only for a type that says which surface the texture covers (the sofa and the rug so far); the viewer does not
-  read the status itself but asks `GET /generated-images/:id/texture`, which serves only an approved texture
-  that is not in the trash, so the rule is the server's; the texture is drawn untinted over the finish, which
-  stays the fallback.
-- **Phase 5** is done: the copy is described in [photos.md](../photos.md#stores-per-environment-and-the-copy-tool).
-  Against § 8, a copy does not keep its status: it arrives as pending, because approving is the owner's on every
-  environment and the copy runs as an agent. A rejected image is not copied.
-- **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
-  `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
-  that code checks against a fixed list cannot get new values later without breaking older branches' reads on the
-  shared staging database (`docs/photos.md` § Migrations).
-
-## 12. Open points with defaults
-
-| Point                              | Default                                |
+| Point                              | Value                                  |
 | ---------------------------------- | -------------------------------------- |
 | Reset time when Codex gives none   | now + 1 hour, `estimated`              |
 | Caps                               | 4 per invocation, 20 per 24 hours      |
 | Texture tile size                  | 1024 px, WebP at high quality          |
-| Cleanup structure threshold        | 0.6, from one real pair (Phase 2)      |
+| Cleanup structure threshold        | 0.6, from one real pair                |
 | Field name for a texture reference | `textureImageId`, with `textureMetres` |
 
-## 13. Phase 0 findings
+## 12. What Codex does
 
-Five images, one per skill and a second cleanup, on 2026-12-01 with Codex CLI 0.172.0; the full record is the skill's
+From five images, one per skill and a second cleanup, with Codex CLI 0.172.0; the full record is the skill's
 [codex.md](../../.claude/skills/my-home-ai-images/references/codex.md).
 
 - Every first attempt was usable. A call takes about a minute.
