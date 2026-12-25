@@ -11,6 +11,7 @@ import type { Group } from 'three';
 import { inScope } from '../scope/scope';
 import { useRuns } from '../scope/useRuns';
 import { SkButton } from '../hud/SkButton';
+import { SkToggle } from '../hud/SkToggle';
 import { beginStroke, DRAG_PIXELS, strokeSampler } from './stroke';
 import type { Actor } from '../actors/actor';
 import { actorLevel, type LevelView } from '../actors/levels';
@@ -271,23 +272,26 @@ export function ActorRoster({ probe = false }: { probe?: boolean }): ReactNode {
               data-seen={seenAt ? (seenAt.resting ? 'last-known' : 'live') : ''}
             >
               {seenAt && <span>{seenText(name, seenAt, now)}</span>}
-              <button
-                type="button"
+              <SkButton
+                size="compact"
+                variant="secondary"
                 disabled={moving || seenAt !== undefined}
                 onClick={() => actorStore.ask(id, { kind: 'trip' })}
               >
                 {name}: go for a walk
-              </button>
-              <button
-                type="button"
+              </SkButton>
+              <SkButton
+                size="compact"
+                variant="secondary"
                 disabled={seenAt !== undefined}
-                aria-pressed={selected === id}
+                pressed={selected === id}
                 onClick={() => actorStore.select(selected === id ? undefined : id)}
               >
                 {name}: send somewhere
-              </button>
+              </SkButton>
               <SkButton
                 size="compact"
+                variant="secondary"
                 disabled={state !== 'sit' && state !== 'lie'}
                 onClick={() => {
                   actorStore.select(undefined);
@@ -300,14 +304,14 @@ export function ActorRoster({ probe = false }: { probe?: boolean }): ReactNode {
           );
         })}
       </ul>
-      <label>
-        <input
-          type="checkbox"
-          checked={wander}
-          onChange={(event) => actorStore.setWander(event.currentTarget.checked)}
-        />
+      <SkToggle
+        label="Pets wander by themselves"
+        size="compact"
+        checked={wander}
+        onChange={(on) => actorStore.setWander(on)}
+      >
         Pets wander by themselves
-      </label>
+      </SkToggle>
     </div>
   );
 }
