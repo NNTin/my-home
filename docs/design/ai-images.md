@@ -50,9 +50,8 @@ flowchart LR
 
 ## 2. Data model
 
-New tables in the schema `media`, following its migration rules (`docs/photos.md` § Migrations): new tables and
-nullable columns only, idempotent statements, soft references, no foreign key into `public`. Nothing in
-`media.photos` changes, so older branches on the shared staging database keep working.
+Tables of their own in the schema `media`, following its migration rules (`docs/photos.md` § Migrations):
+idempotent statements, soft references, no foreign key into `public`. `media.photos` holds nothing of them.
 
 ```mermaid
 erDiagram
