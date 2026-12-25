@@ -223,7 +223,8 @@ cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the
 one paper bar at the top, "Your sign-in has expired. Sign in again to continue." and **Sign in again**, nothing
 technical. It never lies over a page: it writes its height to `--signed-out-height`, and the page starts below it
 (`#root`'s padding, the viewer's height, a page header's sticky top). A viewer whose sign-in had expired before the
-first load has nothing else to show: the page is empty paper and the notice is a card in its middle. What the
+first load has nothing else to show: the page is empty paper and the notice is a card in its middle. Once the
+sign-in is back it loads the home by itself. What the
 panels say about kept changes is theirs ("Signed out: changes kept in this browser until you sign in again").
 
 The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads

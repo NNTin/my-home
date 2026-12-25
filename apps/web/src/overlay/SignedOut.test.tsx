@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { sessionAnswered } from '../api/session';
@@ -75,6 +75,40 @@ describe('signed out', () => {
     expect(main).toHaveClass('app-plain');
     expect(main).toBeEmptyDOMElement();
     expect(alert.nextElementSibling).toBe(main);
+  });
+
+  it('loads the home by itself once the sign-in is back, instead of staying an empty page', async () => {
+    redirectedToTheSignOn();
+    render(<App />);
+    await notice();
+    await waitFor(() => expect(document.querySelector('main.app')).toHaveClass('app-plain'));
+    expect(screen.queryByTestId('scene')).toBeNull();
+
+    const api = fakeApi({ homes: [homeSummary('mock-home', 'Mock home')] });
+    act(() => sessionAnswered(true));
+    expect(await screen.findByTestId('scene')).toBeInTheDocument();
+    expect(screen.queryByRole('alert', { name: 'Signed out' })).toBeNull();
+    expect(api.fetch).toHaveBeenCalledWith('/api/homes', expect.anything());
+    expect(document.querySelector('main.app')).not.toHaveClass('app-plain');
+  });
+
+  it('loads the home too when the sign-in came back before the viewer knew it was signed out', async () => {
+    redirectedToTheSignOn();
+    render(<App />);
+    await notice();
+    fakeApi({ homes: [homeSummary('mock-home', 'Mock home')] });
+    act(() => sessionAnswered(true));
+    expect(await screen.findByTestId('scene')).toBeInTheDocument();
+  });
+
+  it('is the only thing on the viewer too when the pieces fail before the api answers', async () => {
+    redirectedToTheSignOn();
+    act(() => sessionAnswered(false));
+    render(<App />);
+    const alert = await notice();
+    await waitFor(() => expect(document.querySelector('main.app')).toHaveClass('app-plain'));
+    expect(screen.getAllByRole('alert')).toEqual([alert]);
+    expect(screen.queryByRole('region', { name: 'Status' })).toBeNull();
   });
 
   it('stands before a page’s header, with nothing technical on the page', async () => {

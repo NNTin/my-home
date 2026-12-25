@@ -2,6 +2,7 @@ import { inScope, type Scope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { failureOf, fetchHome, fetchHomes } from './api';
+import { session } from './api/session';
 import { loadPieces } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { problem, type Problem } from './problem/problem';
@@ -68,6 +69,21 @@ function HomeViewer() {
   useDocumentTitle();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [homeId, setHomeId] = useState<string | null>(homeFromUrl);
+  const [turn, setTurn] = useState(0);
+  const waiting = state.status === 'signed-out';
+
+  useEffect(() => {
+    if (!waiting) return;
+    const loadAgain = () => {
+      setState({ status: 'loading' });
+      setTurn((n) => n + 1);
+    };
+    if (session.signedOut) return session.whenSignedIn(loadAgain);
+    return inScope(async (scope) => {
+      await Promise.resolve();
+      if (!scope.ended) loadAgain();
+    });
+  }, [waiting]);
 
   useEffect(() => {
     return inScope(async (scope) => {
@@ -86,12 +102,12 @@ function HomeViewer() {
         if (scope.ended) return;
         stopLoading();
         const { kind } = failureOf(err);
-        if (kind === 'signed-out') return setState({ status: 'signed-out' });
+        if (kind === 'signed-out' || session.signedOut) return setState({ status: 'signed-out' });
         const sentence = kind === 'gone' ? 'This home was not found.' : NOT_LOADED;
         setState({ status: 'error', problem: problem(sentence, err) });
       }
     });
-  }, [homeId]);
+  }, [homeId, turn]);
 
   const selectHome = (id: string) => {
     if (!canLeaveEdits()) return;
