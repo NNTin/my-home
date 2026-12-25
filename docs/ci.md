@@ -130,8 +130,9 @@ The browser checks are not selected by the files a pull request changes. A chang
 another: a change of the Android Locate page can expose a missed stair transition in the live viewer, a repeated
 shader compilation, or a race in a check. A rule that selects only the checks near the edited files loses those
 signals, and it saves little: removing parallel jobs saves compute, but shortens a pull request only when the last
-required job finishes earlier. Only a pull request that changes documentation alone skips them
-([deployment.md](deployment.md)).
+required job finishes earlier. The browser checks are skipped as a whole, never by area: for a pull request that
+changes documentation alone ([deployment.md](deployment.md)), for one below the top of a stack, from a fork, and
+in the merge queue ([What a pull request runs](#what-a-pull-request-runs)).
 
 ## After merge and overnight
 
