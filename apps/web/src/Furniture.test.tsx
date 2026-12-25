@@ -1,13 +1,15 @@
-import { brandTypeId, LevelId, RoomId, typeId } from '@my-home/shared';
+import { brandTypeId, LevelId, pointInPolygon, RoomId, typeId } from '@my-home/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { buildHome } from './builder/buildHome';
+import { setViewCentre } from './placements/viewCentre';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { fakeTime } from './test/time';
 import { enterEditMode } from './test/editMode';
-import { testPlacement } from './test/fixtures';
+import { mockHome, testPlacement } from './test/fixtures';
 import { nth } from './test/nth';
 
 fakeTime();
@@ -118,6 +120,32 @@ describe('furniture editor', () => {
     scene((h) => h.onSelect(id));
     key('Delete');
     expect(furniture()).toHaveLength(0);
+  });
+
+  it('shows where an added piece went: selected, framed, in the room in view', async () => {
+    fakeApi();
+    await renderApp();
+    showSouterrain();
+    const room = buildHome(mockHome).roomFloors.find((r) => r.roomId === 'souterrain-bedroom');
+    if (!room) throw new Error('no bedroom');
+    setViewCentre([room.labelAt[0], room.y, room.labelAt[2]]);
+    expect((await picker()).getByLabelText<HTMLSelectElement>('Room').value).toBe(room.roomId);
+    const before = lastScene?.frame?.key ?? 0;
+    await place(/Chair/);
+    setViewCentre(undefined);
+
+    const [chair] = furniture();
+    expect(chair).toMatchObject({ selected: true });
+    const frame = lastScene?.frame;
+    if (!chair || !frame) throw new Error('nothing placed or framed');
+    expect(frame.key).toBeGreaterThan(before);
+    expect([frame.center[0], frame.center[2]]).toEqual([chair.position[0], chair.position[2]]);
+    expect(pointInPolygon([frame.center[0], frame.center[2]], room.outline)).toBe(true);
+    expect(frame.radius).toBeGreaterThan(0);
+    expect(frame.from[1]).toBeGreaterThan(0.8);
+    expect(document.querySelector('.viewer-main')?.lastElementChild?.className).toBe(
+      'actor-outlet',
+    );
   });
 
   it('places furniture in the chosen room, saves it as a placement and links its piece page', async () => {

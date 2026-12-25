@@ -1,10 +1,34 @@
+.actor-outlet {
+  display: contents;
+}
+
 .actor-roster {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: calc(0.75rem + env(safe-area-inset-left, 0px));
   z-index: 5;
+  box-sizing: border-box;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100% - 1.5rem);
   margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  box-shadow: var(--hud-sh-compact);
+  color: var(--sk-ink);
+}
+
+.actor-roster:focus-within {
+  z-index: 22;
+}
+
+.actor-roster.listening:not(:focus-within) {
   padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .actor-roster ul {
@@ -17,18 +41,20 @@
   width: 1px;
   height: 1px;
   margin: -1px;
+  padding: 0;
   overflow: hidden;
+  border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
 .actor-roster.listening:not(:focus-within) ul,
-.actor-roster.listening:not(:focus-within) label {
+.actor-roster.listening:not(:focus-within) .sk-toggle-row {
   display: none;
 }
 
 .actor-roster p {
-  margin: 8px;
+  margin: 0;
   padding: 0 12px;
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
@@ -41,12 +67,12 @@
   display: none;
 }
 
-.actor-roster button,
-.actor-roster label {
-  display: inline-block;
-  margin: 8px;
-  padding: 8px 12px;
-  font: inherit;
+.actor-roster li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.5rem 0;
 }
 
 .pet-seen {

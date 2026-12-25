@@ -104,18 +104,19 @@ line reads on every backdrop (§3.4). The owner chose it (answer 1).
 
 The app sets these in its own `:root` (they win over the core's):
 
-| Variable     | Value                                              | Used for                                                         |
-| ------------ | -------------------------------------------------- | ---------------------------------------------------------------- |
-| `--sk-card`  | `#fff`                                             | Paper: every card, panel and control face                        |
-| `--sk-ink`   | `#1d1a4a`                                          | The line and the text                                            |
-| `--sk-dim`   | `#8580b0`                                          | Secondary text, notes, disabled                                  |
-| `--sk-soft`  | `#b8b3ff`                                          | The hard shadow, dashed rules between groups                     |
-| `--sk-pri`   | `#8f8df7`                                          | A filled track, the selected segment's fill                      |
-| `--sk-acc`   | `#ff5fa8`                                          | Accents only: focus ring, the check, a badge, a warning's shadow |
-| `--sk-r`     | `15px` (compact `11px`)                            | Corner radius                                                    |
-| `--sk-bw`    | `3.2px` (compact `2.5px`)                          | Line width                                                       |
-| `--sk-sh`    | `6px 7px 0 var(--sk-soft)` (compact `3px 4px 0 …`) | The hard shadow                                                  |
-| `--hud-page` | `#fff`                                             | The catalogue and piece pages' background (§3.5)                 |
+| Variable     | Value                                              | Used for                                                      |
+| ------------ | -------------------------------------------------- | ------------------------------------------------------------- |
+| `--sk-card`  | `#fff`                                             | Paper: every card, panel and control face                     |
+| `--sk-ink`   | `#1d1a4a`                                          | The line and the text                                         |
+| `--sk-dim`   | `#6a6599`                                          | Secondary text, notes, disabled: 4.5:1 or more on every paper |
+| `--sk-soft`  | `#b8b3ff`                                          | The hard shadow, dashed rules between groups                  |
+| `--sk-pri`   | `#8f8df7`                                          | A filled track, the selected segment's fill                   |
+| `--sk-acc`   | `#ff5fa8`                                          | Accents only: the check, a badge, a warning's shadow          |
+| `--sk-focus` | `#e0257f`                                          | The focus ring: 3:1 or more on every surface it is drawn on   |
+| `--sk-r`     | `15px` (compact `11px`)                            | Corner radius                                                 |
+| `--sk-bw`    | `3.2px` (compact `2.5px`)                          | Line width                                                    |
+| `--sk-sh`    | `6px 7px 0 var(--sk-soft)` (compact `3px 4px 0 …`) | The hard shadow                                               |
+| `--hud-page` | `#fff`                                             | The catalogue and piece pages' background (§3.5)              |
 
 These are upstream's defaults: the app changes nothing of the palette, it only adds the compact size (§6.1).
 Warnings and errors are ink text with a pink shadow and a pink ✕ or ! mark, never pink text (pink is an accent).
@@ -164,7 +165,7 @@ Every element the HUD has today, the Sakuga element it becomes, and its reaction
 no beat. The word, if any, lands on the hit. Elements in _italics_ are new (§5) or extended (§6).
 
 States used below: **rest** (plain, nothing drawn), **hover** (desktop only: the shadow grows 1 px, no effect),
-**focus** (the pink focus ring of `BASE_CSS`), **pressed/selected/checked**, **disabled** (`--sk-dim` line and
+**focus** (the pink focus ring of `BASE_CSS`, in `--sk-focus`), **pressed/selected/checked**, **disabled** (`--sk-dim` line and
 text, no shadow, no effects), **busy** (the label says so, e.g. "Saving…"; no effect while busy).
 
 The beats of upstream's elements are as upstream made them (their READMEs); the tables name them in short.
@@ -629,7 +630,7 @@ following `loading/SakugaProgress.tsx`:
 ### 7.3 Focus and the keyboard
 
 - Every element has a real focusable control inside (`delegatesFocus` on the shadow root, as upstream), so
-  `Tab`, `focus()` and `autoFocus` work on the host. The pink focus ring is the only focus style.
+  `Tab`, `focus()` and `autoFocus` work on the host. The pink focus ring (`--sk-focus`) is the only focus style.
 - Groups keep one tab stop and arrow keys (segmented, tabs, the sheet's tabs), as `TopBar.tsx` does today.
 - Escape closes what it closes today (the large map, the photo viewer).
 - The walk keys (W A S D, Q E) stay on the page and ignore events whose target is inside a HUD element.

@@ -1,5 +1,8 @@
 import { brandTypeId, catalog } from '@my-home/shared';
 import type { HomeScene } from '../builder/buildHome';
+import type { WallSegment } from '../builder/wallTypes';
+import { UNKNOWN_SIZE } from '../catalog/furniture';
+import { clearSight, type Sight } from './clearSide';
 import type { Box, Vec3 } from '../geom/types';
 import { roofIndex, showUpTo, type Visibility } from '../builder/visibility';
 import { href } from '../routing';
@@ -101,26 +104,65 @@ export interface FrameRequest {
 
 const DEG = Math.PI / 180;
 
-export function frameFor(
-  scene: Pick<HomeScene, 'bounds'>,
-  target: { center: Vec3; radius: number; exterior: boolean; kind?: ScenePiece['kind'] },
-): FrameRequest {
+export interface FocusTarget {
+  center: Vec3;
+  radius: number;
+  exterior: boolean;
+  kind?: ScenePiece['kind'];
+  levelId?: string;
+}
+
+const INSIDE_FROM: [number, number] = [0.55, 0.75];
+
+function sightOf(scene: Pick<HomeScene, 'bounds'>, target: FocusTarget): Sight {
   const { min, max } = scene.bounds;
   const [cx, cz] = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
-  let [dx, dz] = [target.center[0] - cx, target.center[2] - cz];
+  const [dx, dz] = [target.center[0] - cx, target.center[2] - cz];
   const length = Math.hypot(dx, dz);
-  if (!target.exterior || length < 0.5) [dx, dz] = [0.55, 0.75];
-  const norm = Math.hypot(dx, dz);
+  const outward = target.exterior && length >= 0.5;
+  const [x, z] = outward ? [dx / length, dz / length] : INSIDE_FROM;
+  const norm = Math.hypot(x, z);
   const elevation =
     (target.kind === 'roof-window' ? 55 : target.exterior && target.kind ? 25 : 60) * DEG;
+  return { direction: [x / norm, z / norm], elevation };
+}
+
+export function frameFor(
+  scene: Pick<HomeScene, 'bounds'> & { walls?: readonly WallSegment[] },
+  target: FocusTarget,
+): FrameRequest {
+  const open = sightOf(scene, target);
+  const around = scene.walls?.filter((wall) => wall.levelId === target.levelId) ?? [];
+  const { direction, elevation } =
+    target.exterior || around.length === 0 ? open : clearSight(around, target, open.direction);
   return {
     center: target.center,
     radius: target.radius,
     from: [
-      (dx / norm) * Math.cos(elevation),
+      direction[0] * Math.cos(elevation),
       Math.sin(elevation),
-      (dz / norm) * Math.cos(elevation),
+      direction[1] * Math.cos(elevation),
     ],
+  };
+}
+
+export const framed =
+  (scene: Parameters<typeof frameFor>[0], target: FocusTarget) =>
+  (before: { key: number } | undefined): FrameRequest & { key: number } => ({
+    ...frameFor(scene, target),
+    key: (before?.key ?? 0) + 1,
+  });
+
+export function itemTarget(
+  item: { position: { x: number; z: number }; levelId: string },
+  floor: number,
+  size: { width: number; depth: number; height: number } = UNKNOWN_SIZE,
+): FocusTarget {
+  return {
+    center: [item.position.x, floor + size.height / 2, item.position.z],
+    radius: Math.hypot(size.width, size.depth, size.height) / 2,
+    exterior: false,
+    levelId: item.levelId,
   };
 }
 

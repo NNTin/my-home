@@ -13,7 +13,7 @@ the commit recorded in `README.md`, and owned by this repository from then on. E
   rating, toast, tooltip. Its folder's README lists its attributes, properties and events.
 - **An element the HUD needs and upstream does not have is made here, in the same style** (§ A new element), as a
   folder of its own like the others, with its file stamped from the core.
-- **Restyle only through the `--sk-*` CSS variables** (`--sk-ink`, `--sk-card`, `--sk-pri`, `--sk-acc`, `--sk-sh`,
+- **Restyle only through the `--sk-*` CSS variables** (`--sk-ink`, `--sk-card`, `--sk-pri`, `--sk-acc`, `--sk-focus`, `--sk-sh`,
   …; a page's own `:root` values win). Never edit an element's effects to change its look.
 - **How the app loads an element:** a plain script, by a classic `<script>` tag, never as a module, never bundled
   into the main chunk. Each file carries its own copy of the core; the first one loaded sets `window.SakugaFX` and

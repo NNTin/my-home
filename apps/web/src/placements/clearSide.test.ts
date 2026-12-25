@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { buildHome } from '../builder/buildHome';
+import type { Box, Vec3 } from '../geom/types';
+import { mockHome } from '../test/fixtures';
+import { clearSight, hiddenBy, type Sight } from './clearSide';
+import { frameFor, itemTarget, scenePieces } from './focus';
+
+const DEG = Math.PI / 180;
+const target = { center: [0, 1, 0] as Vec3, radius: 0.5 };
+const east: [number, number] = [1, 0];
+const wall = (x: number, z: number, turned = false, height = 2.5): Box => ({
+  center: [x, height / 2, z],
+  size: [0.2, height, 6],
+  rotationY: turned ? Math.PI / 2 : 0,
+});
+const sightOfFrame = (from: Vec3): Sight => ({
+  direction: [from[0] / Math.hypot(from[0], from[2]), from[2] / Math.hypot(from[0], from[2])],
+  elevation: Math.asin(from[1]),
+});
+
+describe('the side an object is seen from', () => {
+  it('keeps the preferred side at 60° when no wall stands in it', () => {
+    const sight = clearSight([], target, east);
+    expect(sight.direction[0]).toBeCloseTo(1);
+    expect(sight.direction[1]).toBeCloseTo(0);
+    expect(sight.elevation).toBeCloseTo(60 * DEG);
+    expect(clearSight([wall(-0.6, 0)], target, east).direction[0]).toBeCloseTo(1);
+  });
+
+  it('turns to the nearest side a wall does not hide', () => {
+    const walls = [wall(0.6, 0)];
+    expect(hiddenBy(walls, target.center, { direction: east, elevation: 60 * DEG })).toBe(true);
+    const sight = clearSight(walls, target, east);
+    expect(sight.direction[0]).toBeCloseTo(0);
+    expect(sight.direction[1]).toBeCloseTo(1);
+    expect(sight.elevation).toBeCloseTo(60 * DEG);
+    expect(hiddenBy(walls, target.center, sight)).toBe(false);
+  });
+
+  it('looks from steeper above when walls stand on every side', () => {
+    const walls = [wall(0.8, 0), wall(-0.8, 0), wall(0, 0.8, true), wall(0, -0.8, true)];
+    const sight = clearSight(walls, target, east);
+    expect(sight.elevation).toBeCloseTo(75 * DEG);
+    expect(hiddenBy(walls, target.center, sight)).toBe(false);
+  });
+
+  it('takes the least hidden side when none is clear', () => {
+    const walls = [wall(0.3, 0, false, 9), wall(-0.3, 0, false, 9), wall(0, 0.3, true, 9)];
+    const sight = clearSight(walls, target, east);
+    expect(sight.direction[1]).toBeLessThan(0);
+  });
+
+  it('is not hidden by a far wall, a low wall, or the wall the object is in', () => {
+    const sight: Sight = { direction: east, elevation: 60 * DEG };
+    expect(hiddenBy([wall(3, 0)], target.center, sight)).toBe(false);
+    expect(hiddenBy([wall(0.6, 0, false, 0.8)], target.center, sight)).toBe(false);
+    expect(hiddenBy([wall(0, 0)], target.center, sight)).toBe(false);
+    expect(hiddenBy([wall(0.6, 9)], target.center, sight)).toBe(false);
+    expect(hiddenBy([wall(0, 0.6, true)], [9, 1, 0], sight)).toBe(false);
+  });
+});
+
+describe('framing an object of the home', () => {
+  const scene = buildHome(mockHome);
+  const inside = [...scenePieces(scene).values()].filter((piece) => !piece.exterior);
+
+  it('shows every interior piece from a side its level’s walls leave open', () => {
+    expect(inside.length).toBeGreaterThan(0);
+    for (const piece of inside) {
+      const walls = scene.walls.filter((w) => w.levelId === piece.levelId);
+      const sight = sightOfFrame(frameFor(scene, piece).from);
+      expect(hiddenBy(walls, piece.center, sight), piece.id).toBe(false);
+    }
+  });
+
+  it('shows a piece of furniture against a wall from the room’s side', () => {
+    const level = scene.levels.find((l) => l.id === 'souterrain');
+    if (!level) throw new Error('no souterrain');
+    const walls = scene.walls.filter((w) => w.levelId === level.id);
+    const size = { width: 0.6, depth: 0.6, height: 0.9 };
+    for (const w of walls) {
+      const [cos, sin] = [Math.cos(w.rotationY), Math.sin(w.rotationY)];
+      for (const side of [-1, 1]) {
+        const off = side * (w.size[2] / 2 + 0.35);
+        const position = { x: w.center[0] + sin * off, z: w.center[2] + cos * off };
+        const item = itemTarget({ position, levelId: level.id }, level.elevation, size);
+        const sight = sightOfFrame(frameFor(scene, item).from);
+        expect(hiddenBy(walls, item.center, sight), `${w.id} ${side}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the outside view of exterior pieces and of a target without a level', () => {
+    const outside = [...scenePieces(scene).values()].find(
+      (p) => p.exterior && p.kind === 'opening',
+    );
+    if (!outside) throw new Error('no exterior opening');
+    expect(frameFor(scene, outside).from[1]).toBeCloseTo(Math.sin(25 * DEG));
+    const room = frameFor(scene, { center: [0, 1, 0], radius: 2, exterior: false });
+    expect(room.from[1]).toBeCloseTo(Math.sin(60 * DEG));
+    expect(room.from[0] / room.from[2]).toBeCloseTo(0.55 / 0.75);
+  });
+
+  it('centres a placed item on its box, with a default size when its type is unknown', () => {
+    const item = { position: { x: 2, z: 3 }, levelId: 'souterrain' };
+    expect(itemTarget(item, 1, { width: 2, depth: 2, height: 1 })).toEqual({
+      center: [2, 1.5, 3],
+      radius: 1.5,
+      exterior: false,
+      levelId: 'souterrain',
+    });
+    expect(itemTarget(item, 0).radius).toBeGreaterThan(0);
+  });
+});

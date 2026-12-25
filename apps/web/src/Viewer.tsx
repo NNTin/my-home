@@ -32,7 +32,7 @@ import {
   type RoomFloorDescriptor,
 } from './builder/buildHome';
 import type { Vec2, Vec3 } from './geom/types';
-import { furniture as furnitureTypes, UNKNOWN_SIZE } from './catalog/furniture';
+import { furniture as furnitureTypes } from './catalog/furniture';
 import { compassMarkers } from './compass/compass';
 import { defaultVisibility, roomLabels, visibleScene, type Visibility } from './builder/visibility';
 import { groupShown, scenePieceDraws } from './builder/drawList';
@@ -69,7 +69,7 @@ import { SelectionLabel } from './overlay/SelectionLabel';
 import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
 import { walkLayers } from './walk/walkLayers';
-import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
+import { focusOnRoom, openingSides, roomFloorAt, roomToAddTo } from './placements/rooms';
 import { useSelection } from './placements/selection';
 import { FurniturePanel, type PieceInfo, type RoomInfo } from './overlay/FurniturePanel';
 import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
@@ -91,7 +91,8 @@ import { usePlanColours } from './quality/planColours';
 import { useQuality } from './quality/setting';
 import {
   focusVisibility,
-  frameFor,
+  framed,
+  itemTarget,
   piecePageHref,
   scenePieces,
   type FrameRequest,
@@ -110,6 +111,7 @@ import { usePhotos } from './photos/usePhotos';
 import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
 import type { PhotoMarkerView } from './scene/PhotoMarkers';
+import { ActorOutlet } from './scene/ActorSlots';
 import { Scene } from './scene/Scene';
 import type { NamedView } from './views/named';
 import { shownName, useNamedViews } from './named-views/namedViews';
@@ -403,7 +405,6 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const level = currentLevel(scene, visibility);
   const plan = level && ctx.plans.get(level.id);
   const [roomChoice, setRoomChoice] = useState<string>();
-  const roomId = plan?.rooms.some((r) => r.id === roomChoice) ? roomChoice : plan?.rooms[0]?.id;
 
   const found = useMemo(() => collisions(ctx, items), [ctx, items]);
   const selectedItem = items.find((i) => i.id === editor.selectedId);
@@ -429,6 +430,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const pieces = useMemo(() => scenePieces(scene), [scene]);
   const pieceDraws = useMemo(() => new Map(scenePieceDraws(scene).map((p) => [p.id, p])), [scene]);
   const selection = useSelection();
+  const roomId = roomToAddTo(scene, level?.id, plan?.rooms ?? [], [roomChoice, selection.roomId]);
   const pet = useSelectedPet(model, walking, () => {
     selection.clear();
     dispatch({ type: 'select' });
@@ -489,15 +491,13 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     const item = piece ? undefined : editor.items.find((i) => i.id === focusId);
     if (piece || item || !placements.loading) {
       setFocusId(undefined);
-      const key = (frame?.key ?? 0) + 1;
       const level = item && scene.levels.find((l) => l.id === item.levelId);
       if (piece) {
         setVisibility((v) => focusVisibility(scene, v, piece));
         selectPiece(piece.id);
         setSurface('furniture');
-        setFrame({ ...frameFor(scene, piece), key });
+        setFrame(framed(scene, piece));
       } else if (item && level) {
-        const size = typeOf(ctx, item)?.size ?? UNKNOWN_SIZE;
         const apartmentId = ctx.plans
           .get(item.levelId)
           ?.rooms.find((r) => r.id === item.roomId)?.apartmentId;
@@ -507,9 +507,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         selection.clearPiece();
         dispatch({ type: 'select', id: item.id });
         setSurface('furniture');
-        const center: Vec3 = [item.position.x, level.elevation + size.height / 2, item.position.z];
-        const radius = Math.hypot(size.width, size.depth, size.height) / 2;
-        setFrame({ ...frameFor(scene, { center, radius, exterior: false }), key });
+        setFrame(framed(scene, itemTarget(item, level.elevation, typeOf(ctx, item)?.size)));
       } else {
         showNotice('Not found in this home');
       }
@@ -569,6 +567,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       );
       if (!item) return false;
       edit('Place', [...items, item], item.id);
+      setFrame(framed(scene, itemTarget(item, level.elevation, typeOf(ctx, item)?.size)));
       return true;
     },
     rotate(steps: number) {
@@ -1537,6 +1536,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               )}
             </>
           ))}
+        <ActorOutlet />
       </div>
     </div>
   );

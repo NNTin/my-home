@@ -3,7 +3,8 @@ import { buildHome } from '../builder/buildHome';
 import { defaultVisibility } from '../builder/visibility';
 import { mockHome } from '../test/fixtures';
 import { focusVisibility, frameFor } from './focus';
-import { focusOnRoom, openingSides, roomFloorAt, roomFocus } from './rooms';
+import { focusOnRoom, openingSides, roomFloorAt, roomFocus, roomToAddTo } from './rooms';
+import { setViewCentre } from './viewCentre';
 
 const scene = buildHome(mockHome);
 
@@ -51,5 +52,29 @@ describe('rooms in the viewer', () => {
     const sides = openingSides(scene, door);
     expect(sides).toHaveLength(2);
     expect(sides).toContain('Living room');
+  });
+
+  it('adds furniture to the room asked for, else the selected one, else the one in view', () => {
+    const floors = scene.roomFloors.filter((r) => r.levelId === 'souterrain');
+    const [first, second, third] = floors;
+    if (!first || !second || !third) throw new Error('the level needs three rooms');
+    const rooms = floors.map(({ roomId }) => ({ id: roomId }));
+    const over = (room: typeof first): [number, number, number] => [
+      room.labelAt[0],
+      room.y,
+      room.labelAt[2],
+    ];
+    const pick = (asked: (string | undefined)[], centre?: [number, number, number]) =>
+      roomToAddTo(scene, 'souterrain', rooms, asked, centre);
+    expect(pick([second.roomId, third.id], over(first))).toBe(second.roomId);
+    expect(pick([undefined, third.id], over(second))).toBe(third.roomId);
+    expect(pick(['elsewhere', undefined], over(second))).toBe(second.roomId);
+    expect(pick([], [500, 0, 500])).toBe(first.roomId);
+    expect(roomToAddTo(scene, 'upper', rooms, [], over(second))).toBe(first.roomId);
+    expect(roomToAddTo(scene, 'souterrain', [], [second.roomId], over(second))).toBeUndefined();
+    setViewCentre(over(third));
+    expect(roomToAddTo(scene, 'souterrain', rooms, [])).toBe(third.roomId);
+    setViewCentre(undefined);
+    expect(roomToAddTo(scene, 'souterrain', rooms, [])).toBe(first.roomId);
   });
 });

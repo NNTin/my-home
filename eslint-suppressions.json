@@ -457,10 +457,10 @@
   },
   "apps/web/src/Viewer.tsx": {
     "size/complexity": {
-      "count": 181
+      "count": 179
     },
     "size/max-component-lines": {
-      "count": 1180
+      "count": 1178
     },
     "size/max-lines": {
       "count": 1101
