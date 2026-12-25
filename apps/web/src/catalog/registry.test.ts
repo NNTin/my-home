@@ -186,6 +186,7 @@ describe('furniture types', () => {
       'furniture.desk',
       'furniture.hutch',
       'furniture.printer-cabinet',
+      'furniture.monitor-riser',
       'furniture.cube-tower-open',
       'furniture.pc-tower',
     ]);

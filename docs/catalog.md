@@ -419,6 +419,7 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 | `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides, a drawer pedestal on the right                                | worktop height, sit/stand T-base, privacy panel width, pedestal (right, left, none) |
 | `furniture.pc-tower`         | floor    | 22 × 45 × 47 cm, black, three fans behind the front, standing at 75 cm                                   | glass side (left, right, none)                                                      |
 | `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                          |
+| `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                              |
 
 - The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
   the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
@@ -429,6 +430,12 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
   panel then fills the height). It stands on another piece by its `elevation`, as the microwave does, and so do
   the **PC tower** and the **3D printer** (`bad29b49`, `f98a456f`, `f48afd42`). The printer's spools reach 7 cm
   past its width, outside its footprint.
+- The **monitor riser** is a board on two frames with room under it (`f98a456f`, `bad29b49`, `f48afd42`): it
+  stands on a desk by its `elevation`, and the screen stands on it by its own (the desk's top plus the riser's
+  height).
+- The **desk**'s privacy panel is a white frame around a grey face, 32 cm high, at the right end of the back edge
+  seen from the front. The Work room's reaches from the middle of the desk to its east end, behind the monitor
+  and the PC tower (`f98a456f`, `bad29b49`).
 - The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
   the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill
   the rows from the top: glass doors (with a glass shelf), then drawers, then doors; the rest are open.

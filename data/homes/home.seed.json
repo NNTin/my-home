@@ -459,7 +459,7 @@
         "depth": 0.76,
         "height": 0.76,
         "pedestal": "left",
-        "screenWidth": 0.52,
+        "screenWidth": 0.7,
         "width": 1.2
       }
     },
@@ -1222,6 +1222,19 @@
       "params": {}
     },
     {
+      "id": "souterrain-monitor-riser-1",
+      "typeId": "furniture.monitor-riser",
+      "name": "Work room · monitor riser",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.64,
+        "z": -9.23
+      },
+      "rotationY": 0,
+      "elevation": 0.76,
+      "params": {}
+    },
+    {
       "id": "souterrain-pc-tower-1",
       "typeId": "furniture.pc-tower",
       "name": "Work room · PC tower",
@@ -1490,8 +1503,10 @@
         "z": -9.24
       },
       "rotationY": 0,
-      "elevation": 0.76,
-      "params": {}
+      "elevation": 0.85,
+      "params": {
+        "height": 0.41
+      }
     },
     {
       "id": "souterrain-screen-2",

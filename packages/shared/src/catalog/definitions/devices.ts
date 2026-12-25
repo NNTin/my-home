@@ -88,4 +88,27 @@ export const printer3d = defineType({
   allowance: { sides: 0.07, why: 'The spools hang on a holder on the side.' },
 });
 
-export const devices = [screen, pcTower, printer3d];
+export const monitorRiser = defineType({
+  id: 'furniture.monitor-riser',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Monitor riser',
+  description:
+    'Low shelf for a desk: a board on two thin metal frames, with room under it. A monitor stands on it.',
+  icon: '🪵',
+  category: 'Work room',
+  placement: 'floor',
+  mounting: 'floor',
+  elevation: 0.75,
+  params: {
+    color: color('Board colour', '#54443a'),
+    width: length('Width', 0.7, 0.3, 1.4),
+    height: length('Height', 0.09, 0.05, 0.2),
+    depth: length('Depth', 0.24, 0.15, 0.4),
+    legColor: color('Frame colour', '#1b1c1e', 'design'),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+});
+
+export const devices = [screen, pcTower, printer3d, monitorRiser];
