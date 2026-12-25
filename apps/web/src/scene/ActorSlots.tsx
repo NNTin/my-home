@@ -13,6 +13,7 @@ import {
 import { actorStore } from '../actors/store';
 import { actorOf, type Actor } from '../actors/actor';
 import { publisher } from '../published/states';
+import { usePerfShown } from '../quality/perfSwitch';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './frameControl';
 
@@ -33,7 +34,9 @@ async function layer(): Promise<Layer | undefined> {
 }
 
 const ActorModels = lazy(async () => ({ default: (await layer())?.ActorModels ?? ModelsMissing }));
-const ActorRoster = lazy(async () => ({ default: (await layer())?.ActorRoster ?? (() => null) }));
+const ActorRoster = lazy(async () => ({
+  default: (await layer())?.ActorRoster ?? ((_props: { probe?: boolean }) => null),
+}));
 
 const NO_ACTORS: readonly Actor[] = [];
 
@@ -109,10 +112,11 @@ export function ActorsHeld({
 
 export function ActorOverlay() {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
+  const probe = usePerfShown();
   if (!shown.length) return null;
   return (
     <Suspense fallback={null}>
-      <ActorRoster />
+      <ActorRoster probe={probe} />
     </Suspense>
   );
 }

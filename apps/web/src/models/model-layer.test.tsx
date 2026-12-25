@@ -343,6 +343,26 @@ describe('the list of pets', () => {
     expect(item?.getAttribute('data-x')).toBe('3.00');
   });
 
+  it('offers its walk probe in perf mode only: a short trip for the first pet at rest', () => {
+    const plain = render(<ActorRoster />);
+    expect(window.__myHomeWalk).toBeUndefined();
+    plain.unmount();
+    const probed = render(<ActorRoster probe />);
+    expect(window.__myHomeWalk?.short()).toBe('chili');
+    expect(actorStore.takeCommands()).toEqual([
+      { id: 'chili', command: { kind: 'trip', short: true } },
+    ]);
+    act(() =>
+      actorStore.show(
+        actorStore.shown().map((pet) => ({ ...pet, state: 'walk' as const, moving: true })),
+      ),
+    );
+    expect(window.__myHomeWalk?.short()).toBeUndefined();
+    expect(actorStore.takeCommands()).toEqual([]);
+    probed.unmount();
+    expect(window.__myHomeWalk).toBeUndefined();
+  });
+
   it('pets the selected cat from the roster and stops listening for a destination', () => {
     render(<ActorRoster />);
     act(() => actorStore.select('chili'));

@@ -40,6 +40,7 @@ const PAGE_GLOBALS = {
   'page-profile.mjs': ['window', 'PerformanceObserver'],
   'perf-drag.mjs': ['window', 'requestAnimationFrame'],
   'perf-smoke.mjs': ['document', 'window'],
+  'perf-walk.mjs': ['document', 'window', 'performance', 'MutationObserver'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
   'live-exit-trace.mjs': ['window'],
   'live-move-trace.mjs': ['document', 'window', 'MutationObserver'],

@@ -291,6 +291,24 @@ describe('a slow renderer', () => {
     expect(Math.abs(arrival(400) - arrival(50))).toBeLessThanOrEqual(400);
   });
 
+  it('takes a short trip to the same near place whatever the dice say, and is at rest soon', () => {
+    const ends = [1, 2, 3, 4, 5].map((seed) => {
+      const engine = start([cat('chili', 1, 0.5)], seeded(seed));
+      expect(engine.order('chili', { kind: 'trip', short: true })).toBe(true);
+      let rested = Infinity;
+      const [pose] = run(engine, 50, 15_000, ([now], at) => {
+        if (now && !now.moving) rested = Math.min(rested, at);
+      });
+      expect(pose?.moving).toBe(false);
+      expect(rested).toBeLessThanOrEqual(12_000);
+      const far = Math.hypot((pose?.x ?? 0) - 1, (pose?.z ?? 0) - 0.5);
+      expect(far).toBeGreaterThanOrEqual(1);
+      expect(far).toBeLessThan(1.5);
+      return `${pose?.x} ${pose?.z} ${rested}`;
+    });
+    expect(new Set(ends).size).toBe(1);
+  });
+
   it('keeps a trip within reach, so that it ends in good time', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const engine = start([cat('chili', 1, 0.5)], seeded(seed));
