@@ -1153,7 +1153,7 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 60
+      "count": 56
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
@@ -1200,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 312
+      "count": 309
     },
     "size/max-lines": {
-      "count": 330
+      "count": 329
     }
   },
   "apps/web/src/photos/generated.ts": {
