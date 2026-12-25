@@ -10,9 +10,9 @@ from one of the owner's photos.
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
 | ------- | ---------------------------------- | ----- | -------- | ----------------- |
 | phone   | 512 px: colour, normal             | 27    | 1.20 MB  | 37.65 MB          |
-| desktop | 1024 px: colour, normal, roughness | 34    | 4.81 MB  | 189.67 MB         |
+| desktop | 1024 px: colour, normal, roughness | 34    | 4.82 MB  | 189.67 MB         |
 
-In the repository: 61 files, 6.01 MB.
+In the repository: 61 files, 6.02 MB.
 
 ## wood.oak-laminate
 
@@ -65,13 +65,13 @@ Light wall tile, 20 x 50 cm. Draws the files of `tile.light-60` ([ambientCG · T
 
 ## brick.red
 
-Red brick. Source: [ambientCG · Bricks059](https://ambientcg.com/a/Bricks059), licence CC0-1.0, fetched 2026-12-24. One repeat covers 1.05 m.
+Red brick. Source: [ambientCG · Bricks059](https://ambientcg.com/a/Bricks059), licence CC0-1.0, fetched 2026-12-25. One repeat covers 1.05 m. Its colour map is toned: brightness × 1.12, saturation × 0.72.
 
 | File                         | Size     | SHA-256                                                            |
 | ---------------------------- | -------- | ------------------------------------------------------------------ |
-| `brick-red/color-512.webp`   | 42.4 kB  | `bcddb883fd49143b7c278bbfb09489459ce31e11da37931d45dad05e26c15919` |
+| `brick-red/color-512.webp`   | 44.1 kB  | `401f5587e0746d5fe08a5d554632cda7492ed48828e5a7e2aeba938c70d7a187` |
 | `brick-red/normal-512.webp`  | 51.8 kB  | `d0902ae00c3442efd892269d02979212cda2ace96c0a12cb07337d78b4ee1d45` |
-| `brick-red/color-1024.webp`  | 116.3 kB | `9834e9acf0f78ce656013c8e3bca133f1f88f090db0c49b4ac6df859acac877b` |
+| `brick-red/color-1024.webp`  | 124.2 kB | `17a9ede9423feac8a2af417075b1a83ffc4d458517778b1bb73423a684d6ffcd` |
 | `brick-red/normal-1024.webp` | 147.5 kB | `daed48452f905dbf2ca4456434c5daa36c6898efe5981a5e0667ed1ae8b41aad` |
 
 ## render.facade

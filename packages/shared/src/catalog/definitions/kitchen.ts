@@ -93,12 +93,15 @@ export const wallCabinet = defineType({
   allowance: { front: 0.03, why: 'The door handles.' },
 });
 
+const BACK_MAX = 0.3;
+
 export const wallShelf = defineType({
   id: 'kitchen.wall-shelf',
   kind: 'furniture',
   family: 'kitchen',
   name: 'Wall shelf',
-  description: 'An open shelf board on a wall, with an optional rail and hooks below it.',
+  description:
+    'An open shelf board on a wall, with an optional rail and hooks below it and an optional low back panel on it.',
   icon: '🪵',
   category: 'Kitchen',
   placement: 'floor',
@@ -110,6 +113,7 @@ export const wallShelf = defineType({
     width: length('Length', 3.0, 0.3, MAX_RUN),
     depth: length('Depth', 0.25, 0.12, 0.4),
     height: length('Thickness', 0.03, 0.018, 0.06),
+    back: length('Back panel height', 0, 0, BACK_MAX),
     rail: choice('Rail', { none: 'None', hooks: 'Rail with hooks' }),
     railLength: length('Rail length', 0.6, 0.2, MAX_RUN),
     railAt: length('Rail centre from the left end', 1.5, 0.1, MAX_RUN),
@@ -119,7 +123,11 @@ export const wallShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
-  allowance: { below: 0.175, why: 'The rail and its hooks hang under the board.' },
+  allowance: {
+    below: 0.175,
+    above: BACK_MAX,
+    why: 'The rail and its hooks hang under the board; the back panel stands on it.',
+  },
 });
 
 export const tallCabinet = defineType({

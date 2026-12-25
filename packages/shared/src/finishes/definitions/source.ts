@@ -12,7 +12,7 @@ export const polyHaven = (assetId: string, fetched = STARTING_LIBRARY_FETCHED): 
 
 export const ambientCg = (
   assetId: string,
-  rest: Pick<FinishSource, 'crop'> = {},
+  rest: Pick<FinishSource, 'crop' | 'tone'> = {},
   fetched = STARTING_LIBRARY_FETCHED,
 ): FinishSource => ({
   provider: 'ambientCG',

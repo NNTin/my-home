@@ -71,6 +71,7 @@ const EXTREMES: [string, Record<string, unknown>][] = [
   ['kitchen.tall-cabinet', { door: 'all-glass', width: 0.75, depth: 0.4, height: 1.6 }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', finish: 'wood.veneer' }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', railLength: 4.2, hooks: 28 }],
+  ['kitchen.wall-shelf', { width: 1.36, depth: 0.18, back: 0.3, finish: 'wood.veneer' }],
   [
     'kitchen.base-cabinet',
     {
@@ -375,6 +376,21 @@ describe('the kitchen pieces', () => {
     const pale = draw('kitchen.wall-shelf', { finish: 'wood.veneer', color: '#f0e6d2' }).parts[0]!;
     expect(pale.color).toBe('#ffffff');
     expect(veneer.rotationY).toBe(Math.PI / 2);
+  });
+
+  it('a back panel stands on the board’s back edge, in the board’s finish, and only when asked for', () => {
+    expect(draw('kitchen.wall-shelf').parts).toHaveLength(1);
+    const shelf = { width: 1.36, depth: 0.18, back: 0.16, finish: 'wood.veneer' };
+    const { parts } = draw('kitchen.wall-shelf', shelf);
+    const [board, back, ...rest] = parts;
+    if (!board || !back) throw new Error('the shelf draws a board and a back panel');
+    expect(rest).toEqual([]);
+    expect(back.material).toEqual(board.material);
+    expect(back.color).toBe(board.color);
+    expect(back.center[1] - back.size[1] / 2).toBeCloseTo(0.03);
+    expect(back.center[1] + back.size[1] / 2).toBeCloseTo(0.19);
+    expect(back.center[2] - back.size[0] / 2).toBeCloseTo(-0.09);
+    expect(back.size[2]).toBeLessThan(1.36);
   });
 
   it('the shelf’s rail is a round bar on two stand-offs', () => {

@@ -66,7 +66,10 @@ export function assetManifest(finishes: readonly ListedFinish[], files: FileFact
       `## ${finish.id}`,
       '',
       `${finish.name}. Source: [${source.provider} · ${source.assetId}](${source.url}), licence ${source.licence}, fetched ${source.fetched}.` +
-        ` One repeat covers ${repeatText(finish)}${source.crop === undefined ? '' : `, cut from ${source.crop * 100} % of the source's width`}.`,
+        ` One repeat covers ${repeatText(finish)}${source.crop === undefined ? '' : `, cut from ${source.crop * 100} % of the source's width`}.` +
+        (source.tone === undefined
+          ? ''
+          : ` Its colour map is toned: brightness × ${source.tone.brightness}, saturation × ${source.tone.saturation}.`),
       '',
       '| File | Size | SHA-256 |',
       '| --- | --- | --- |',

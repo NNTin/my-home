@@ -16,14 +16,17 @@ interface Bay {
   shelves: number;
 }
 
+const SIDE: Record<string, number | undefined> = { 'glazed-left': -1, 'glazed-right': 1 };
+
 function layout(values: ParamValues): Bay[] {
   const { width, height } = sizeOf(values);
   const lower = 0.34 * height;
-  if (values.layout === 'glazed-left') {
+  const side = SIDE[String(values.layout)];
+  if (side) {
     const narrow = 0.28 * width;
     return [
-      { x: (narrow - width) / 2, bottom: 0, width: narrow, height, shelves: 2 },
-      { x: narrow / 2, bottom: 0, width: width - narrow, height, shelves: 0 },
+      { x: (side * (width - narrow)) / 2, bottom: 0, width: narrow, height, shelves: 2 },
+      { x: (-side * narrow) / 2, bottom: 0, width: width - narrow, height, shelves: 0 },
     ];
   }
   if (values.layout === 'glazed-lower') {
@@ -100,6 +103,7 @@ function glazedBesideOpen(values: ParamValues): Part[] {
   lit.forEach((y, i) => {
     const shelf = i < OPEN.shelves.length;
     if (shelf) parts.push(board(glazed, y, BOARD), board(open, y));
+    if (values.light === 'off') return;
     const strip = ledStrip(
       [middle(glazed), y, face - 0.045 - BOARD],
       glazed.to - glazed.from - 2 * BOARD,
@@ -156,6 +160,8 @@ export default definePiece({
         body.push(plank([x, y, face - BOARD / 2], [...door, BOARD], color, 'leaf', material));
         if (values.layout === 'glazed-left') {
           body.push(handle(x, bottom + 0.075, face, width * 0.65, DARK));
+        } else if (values.layout === 'glazed-right') {
+          body.push(handle(x, top - 0.075, face, width * 0.65, DARK));
         } else if (values.layout === 'glazed-lower') {
           body.push(handle(x - width / 2 + 0.04, y, face, 0.1, DARK, true));
         }
@@ -170,10 +176,9 @@ export default definePiece({
           'board',
           material,
         );
-        body.push(
-          board,
-          under(board, ledStrip([x, shelfY, face - 0.045], width - 4 * BOARD, light)),
-        );
+        body.push(board);
+        if (values.light !== 'off')
+          body.push(under(board, ledStrip([x, shelfY, face - 0.045], width - 4 * BOARD, light)));
       }
       body.push(
         ...glassDoor(
@@ -188,6 +193,7 @@ export default definePiece({
     });
   },
   emits: (values) => {
+    if (values.light === 'off') return [];
     const { width, depth } = sizeOf(values);
     const color = colorParam(values, 'lightColor');
     if (values.layout === 'glazed-open') {
@@ -206,7 +212,7 @@ export default definePiece({
     }
     const glazed = layout(values).find(({ shelves }) => shelves > 0);
     if (!glazed) return [];
-    const x = values.layout === 'glazed-left' ? glazed.x : 0;
+    const x = SIDE[String(values.layout)] ? glazed.x : 0;
     return [
       {
         ...stripLight([x, glazed.bottom + glazed.height * 0.65, depth / 2 - 0.045], color),

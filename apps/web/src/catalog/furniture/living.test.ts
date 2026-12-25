@@ -50,6 +50,7 @@ describe('the display cabinet', () => {
     ['glazed-upper', 2, 1],
     ['glazed-lower', 1, -1],
     ['glazed-left', 1, 0],
+    ['glazed-right', 1, 0],
   ] as const)('lights the %s display layout', (layout, panes, relativeHeight) => {
     const type = catalog.get('furniture.display-cabinet');
     const piece = pieces.get('furniture.display-cabinet');
@@ -70,6 +71,42 @@ describe('the display cabinet', () => {
       expect.objectContaining({ color: '#f0e2b9' }),
     ]);
   });
+});
+
+describe('the display cabinet with its glazed column on the right', () => {
+  it('mirrors the glazed-left one, with the handle at the top of its door', () => {
+    const oak = { height: 1.15, color: '#a78660' };
+    const left = draw('furniture.display-cabinet', { ...oak, layout: 'glazed-left' });
+    const right = draw('furniture.display-cabinet', { ...oak, layout: 'glazed-right' });
+    const [pane] = right.filter((p) => p.role === 'glass');
+    const leaf = right.find((p) => p.role === 'leaf' && p.color === oak.color);
+    const handle = right.find((p) => p.role === 'handle');
+    const low = left.find((p) => p.role === 'handle');
+    assert(pane && leaf && handle && low);
+    expect(pane.center[0]).toBeGreaterThan(0);
+    expect(leaf.center[0]).toBeLessThan(0);
+    expect(handle.center[0]).toBeCloseTo(leaf.center[0]);
+    expect(handle.center[1]).toBeCloseTo(1.15 - low.center[1]);
+    expect(right).toHaveLength(left.length);
+  });
+
+  it.each(['glazed-upper', 'glazed-lower', 'glazed-right', 'glazed-open'])(
+    'draws no light strip and emits nothing when the %s one has no shelf lights',
+    (layout) => {
+      const type = catalog.get('furniture.display-cabinet');
+      const piece = pieces.get('furniture.display-cabinet');
+      assert(type && piece);
+      const { values } = effectiveParams(type, { layout, light: 'off' });
+      const lit = draw('furniture.display-cabinet', { layout });
+      const dark = draw('furniture.display-cabinet', values);
+      expect(lit.some((part) => part.material?.glow)).toBe(true);
+      expect(dark.some((part) => part.material?.glow)).toBe(false);
+      expect(dark.filter((p) => p.role === 'glass')).toHaveLength(
+        lit.filter((p) => p.role === 'glass').length,
+      );
+      expect(piece.emits?.(values, { width: 1, height: 2, wallDepth: 0.3 })).toEqual([]);
+    },
+  );
 });
 
 describe('the nesting coffee tables', () => {

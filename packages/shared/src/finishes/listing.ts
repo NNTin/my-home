@@ -6,6 +6,8 @@ import { wallsAbout } from './definitions/walls.about';
 import { finishes, type FinishLibrary } from './library';
 import { TEXTURE_LICENCE, TEXTURE_PROVIDERS, type FinishAbout, type ListedFinish } from './types';
 
+const isTone = (factor: number): boolean => factor >= 0.5 && factor <= 1.5;
+
 export function createFinishListing(
   library: FinishLibrary,
   about: Readonly<Record<string, FinishAbout>>,
@@ -30,6 +32,8 @@ export function createFinishListing(
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from.fetched)) fail('the fetch date is yyyy-mm-dd');
       if (from.crop !== undefined && !(from.crop > 0 && from.crop <= 1))
         fail('the crop is a share from 0 to 1');
+      if (from.tone !== undefined && ![from.tone.brightness, from.tone.saturation].every(isTone))
+        fail('the tone’s brightness and saturation are factors from 0.5 to 1.5');
     }
     return { ...finish, ...said };
   });

@@ -88,13 +88,16 @@ async function ambientCgSources(assetId, maps) {
   );
 }
 
-function convert(source, target, map, size, crop) {
+function convert(source, target, map, size, { crop, tone }) {
   mkdirSync(dirname(target), { recursive: true });
   const percent = crop === undefined ? [] : [`${crop * 100}%x${crop * 100}%+0+0`];
   execFileSync('convert', [
     source,
     ...(percent.length ? ['-gravity', 'NorthWest', '-crop', percent[0], '+repage'] : []),
     ...(map === 'roughness' ? ['-colorspace', 'Gray'] : []),
+    ...(map === 'color' && tone
+      ? ['-modulate', `${tone.brightness * 100},${tone.saturation * 100}`]
+      : []),
     '-filter',
     'Lanczos',
     '-resize',
@@ -115,7 +118,7 @@ async function fetchFinish(finish) {
       ? await polyHavenSources(source.assetId, texture.maps)
       : await ambientCgSources(source.assetId, texture.maps);
   for (const file of textureFiles(finish)) {
-    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, source.crop);
+    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, source);
   }
   console.log(`fetched ${finish.id} (${source.provider} ${source.assetId})`);
 }

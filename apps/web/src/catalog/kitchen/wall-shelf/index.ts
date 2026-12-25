@@ -16,6 +16,8 @@ import { sizeOf } from '../../furniture/size';
 const HOOK_WIDTH = 0.005;
 const HOOK_GAUGE = 0.004;
 
+const BACK = { thickness: 0.016, inset: 0.02 };
+
 const HOOK = strip(
   [
     [HOOK_GAUGE / 2, 0],
@@ -32,15 +34,19 @@ export default definePiece({
     const { width: w, depth: d, height: t } = sizeOf(values);
     const finish = String(values.finish);
     const color = colorParam(values, 'color');
-    const parts: Part[] = [
-      plank(
-        [0, t / 2, 0],
-        [w, t, d],
-        finish === 'wood.veneer' ? (veneerTint(color) ?? '#ffffff') : color,
-        'board',
-        { finish },
-      ),
-    ];
+    const tint = finish === 'wood.veneer' ? (veneerTint(color) ?? '#ffffff') : color;
+    const parts: Part[] = [plank([0, t / 2, 0], [w, t, d], tint, 'board', { finish })];
+    const back = numberParam(values, 'back');
+    if (back > 0)
+      parts.push(
+        plank(
+          [0, t + back / 2, (BACK.thickness - d) / 2],
+          [w - 2 * BACK.inset, back, BACK.thickness],
+          tint,
+          'board',
+          { finish },
+        ),
+      );
     if (String(values.rail) === 'hooks') {
       const rail = colorParam(values, 'railColor');
       const y = -numberParam(values, 'railDrop');

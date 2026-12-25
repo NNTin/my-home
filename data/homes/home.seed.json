@@ -541,6 +541,25 @@
       }
     },
     {
+      "id": "souterrain-display-cabinet-6",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · oak highboard",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.74,
+        "z": -4.875
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "color": "#a78660",
+        "depth": 0.35,
+        "height": 1.15,
+        "layout": "glazed-right",
+        "light": "off",
+        "width": 0.65
+      }
+    },
+    {
       "id": "souterrain-downlight-10",
       "typeId": "fixture.downlight",
       "name": "Kitchen · downlight 4",
@@ -1370,6 +1389,23 @@
       }
     },
     {
+      "id": "souterrain-rug-2",
+      "typeId": "furniture.rug",
+      "name": "Living room · rug under the dining table",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.555,
+        "z": -1.83
+      },
+      "rotationY": 0,
+      "params": {
+        "borderColor": "#7c7070",
+        "color": "#7c7070",
+        "depth": 1.35,
+        "width": 2.3
+      }
+    },
+    {
       "id": "souterrain-rug-3",
       "typeId": "furniture.rug",
       "name": "Bed room · rug",
@@ -1387,6 +1423,23 @@
       }
     },
     {
+      "id": "souterrain-rug-4",
+      "typeId": "furniture.rug",
+      "name": "Living room · long-pile rug at the sofa",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.6,
+        "z": -3.9
+      },
+      "rotationY": 0,
+      "params": {
+        "borderColor": "#826e60",
+        "color": "#826e60",
+        "depth": 2,
+        "width": 3
+      }
+    },
+    {
       "id": "souterrain-screen-1",
       "typeId": "furniture.screen",
       "name": "Work room · monitor",
@@ -1398,6 +1451,24 @@
       "rotationY": 0,
       "elevation": 0.76,
       "params": {}
+    },
+    {
+      "id": "souterrain-screen-2",
+      "typeId": "furniture.screen",
+      "name": "Living room · television",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.72,
+        "z": -3.65
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.25,
+        "height": 0.76,
+        "support": "feet",
+        "width": 1.23
+      }
     },
     {
       "id": "souterrain-shoe-cabinet-1",
@@ -1727,6 +1798,26 @@
         "railAt": 1.62,
         "railLength": 0.68,
         "width": 2.62
+      }
+    },
+    {
+      "id": "souterrain-wall-shelf-2",
+      "typeId": "kitchen.wall-shelf",
+      "name": "Living room · oak wall shelf",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.83,
+        "z": -3.64
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.55,
+      "params": {
+        "back": 0.16,
+        "color": "#a78660",
+        "depth": 0.18,
+        "finish": "wood.veneer",
+        "width": 1.36
       }
     },
     {
