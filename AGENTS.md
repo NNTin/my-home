@@ -38,7 +38,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Find a failure's cause in its log before changing anything; read every log you need before a re-run.
 - Fix shared CI failures, including flakes, immediately in a separate PR (`docs/ci.md`). A rerun never fixes a flake.
 - A cause at GitHub or Cloudflare (outage, incident, region): name it, wait or re-run, build no workaround, work elsewhere meanwhile.
-- One pull request at a time, each from `main`.
+- Open pull requests from `main`; stack one awaiting another's CI.
 - Collect your commits and push once: every push to a pull request builds its own preview.
 - Treat a job that finished in seconds as skipped: read its warning.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
