@@ -1762,6 +1762,30 @@
     "note": "counted: requests"
   },
   {
+    "file": "signed-out-look.mjs",
+    "name": "${where}: signed out, the notice covers no header of ${name}",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "signed-out-look.mjs",
+    "name": "${where}: signed out, ${name} shows no raw request line (it is behind \"Details\")",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "signed-out-look.mjs",
+    "name": "${where}: signed out, ${name} is on paper, not on the dark backdrop",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "signed-out-look.mjs",
+    "name": "${where}: the catalogue says it is signed out too",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
     "file": "mobile-smoke.mjs",
     "name": "${where}: signed in, there is no sign-in notice",
     "home": ["browser"],
