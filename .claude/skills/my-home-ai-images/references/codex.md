@@ -1,6 +1,6 @@
 # How Codex is called, and what the experiments showed
 
-Measured on 2026-12-01 with Codex CLI 0.172.0, logged in with the owner's ChatGPT plan, from five generations
+Measured with Codex CLI 0.172.0, logged in with the owner's ChatGPT plan, from five generations
 (one per kind and a second cleanup) on three of the owner's photos. The images were deleted afterwards.
 
 ## The call
@@ -49,7 +49,7 @@ codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read
 share of the result's edges lies within 5 px of an edge of the photo, above the share chance alone would give
 (the area the photo's widened edges cover). Removing things lowers nothing; edges where the photo has none do.
 
-Measured on 2026-12-02 on one real cleanup (`ai-2ce4c31d-cb7b-401c-bb0f-26c136abfdff`) and its photo:
+Measured on one real cleanup (`ai-2ce4c31d-cb7b-401c-bb0f-26c136abfdff`) and its photo:
 
 | Compared with                            | Score          |
 | ---------------------------------------- | -------------- |
@@ -74,7 +74,7 @@ minimum can be set again from the stored images once there are more.
 | perspectives | a piece of furniture, things on it  | 1448x1086, a 2 x 2 sheet (front, right, back, top) of the piece alone: doors, knobs, open compartment and shelf as in the photo. The back, the top and the legs' shape are plain guesses.                     |
 | texture      | a 580x460 crop of a floor           | 1254x1254, flat and evenly lit; tiled 2 x 2 it shows no seam. More saturated than the floor, and the pattern's scale is a guess. Small stray objects in the crop were left out.                               |
 | geometry     | the same room photo, items included | 1086x1448: floor green, two walls blue and violet, ceiling yellow, white edge lines with corner dots, also along the ceiling's step, the window outlined red, furniture and loose items orange.               |
-| geometry     | the same photo and a model render   | 1086x1448 (`geometry@2`, 2026-12-02): the same drawing, on the photo's edges. The render showed the room's corner elsewhere and no furniture; the result followed the photo in both.                          |
+| geometry     | the same photo and a model render   | 1086x1448 (`geometry@2`): the same drawing, on the photo's edges. The render showed the room's corner elsewhere and no furniture; the result followed the photo in both.                                      |
 
 - Every first attempt was usable: nothing was generated twice.
 - A fifth image, made with the finished script, checked `--keep`: a cleanup that named two things to keep kept
@@ -88,7 +88,7 @@ minimum can be set again from the stored images once there are more.
 
 ## A room in three images
 
-Measured on 2026-12-03 on the kitchen, from three of the owner's photos of that day: eleven generations, every
+Measured on the kitchen, from three of the owner's photos of one day: eleven generations, every
 one usable at the first try. The first three were made to model from; the other eight compared prompts, one
 generation each, so a difference between two of them is one sample, not a rate.
 
