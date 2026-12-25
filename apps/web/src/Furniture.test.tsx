@@ -186,6 +186,7 @@ describe('furniture editor', () => {
       target: { value: 'souterrain-kitchen' },
     });
     await place(/Wall cabinet/);
+    expect(lastScene?.frame?.center[1]).toBeGreaterThan(furniture()[0]?.position[1] ?? Infinity);
     await save();
     const [cabinet] = [...api.placements.values()];
     expect(cabinet).toMatchObject({

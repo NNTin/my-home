@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildHome } from '../builder/buildHome';
 import type { Box, Vec3 } from '../geom/types';
-import { mockHome } from '../test/fixtures';
+import { furniture } from '../catalog/furniture';
+import { createContext, typeOf } from '../editor/operations';
+import { editorItem, mockHome } from '../test/fixtures';
 import { clearSight, hiddenBy, type Sight } from './clearSide';
 import { frameFor, itemTarget, scenePieces } from './focus';
 
@@ -63,6 +65,7 @@ describe('the side an object is seen from', () => {
 describe('framing an object of the home', () => {
   const scene = buildHome(mockHome);
   const inside = [...scenePieces(scene).values()].filter((piece) => !piece.exterior);
+  const ctx = createContext(mockHome, furniture);
 
   it('shows every interior piece from a side its level’s walls leave open', () => {
     expect(inside.length).toBeGreaterThan(0);
@@ -77,13 +80,12 @@ describe('framing an object of the home', () => {
     const level = scene.levels.find((l) => l.id === 'souterrain');
     if (!level) throw new Error('no souterrain');
     const walls = scene.walls.filter((w) => w.levelId === level.id);
-    const size = { width: 0.6, depth: 0.6, height: 0.9 };
     for (const w of walls) {
       const [cos, sin] = [Math.cos(w.rotationY), Math.sin(w.rotationY)];
       for (const side of [-1, 1]) {
         const off = side * (w.size[2] / 2 + 0.35);
         const position = { x: w.center[0] + sin * off, z: w.center[2] + cos * off };
-        const item = itemTarget({ position, levelId: level.id }, level.elevation, size);
+        const item = itemTarget(ctx, editorItem({ position }), level.elevation);
         const sight = sightOfFrame(frameFor(scene, item).from);
         expect(hiddenBy(walls, item.center, sight), `${w.id} ${side}`).toBe(false);
       }
@@ -101,14 +103,19 @@ describe('framing an object of the home', () => {
     expect(room.from[0] / room.from[2]).toBeCloseTo(0.55 / 0.75);
   });
 
-  it('centres a placed item on its box, with a default size when its type is unknown', () => {
-    const item = { position: { x: 2, z: 3 }, levelId: 'souterrain' };
-    expect(itemTarget(item, 1, { width: 2, depth: 2, height: 1 })).toEqual({
-      center: [2, 1.5, 3],
-      radius: 1.5,
+  it('centres a placed item on its box, at the height it hangs at', () => {
+    const stands = editorItem({ position: { x: 2, z: 3 } });
+    const size = typeOf(ctx, stands)?.size;
+    if (!size) throw new Error('the item has no type');
+    expect(itemTarget(ctx, stands, 1)).toEqual({
+      center: [2, 1 + size.height / 2, 3],
+      radius: Math.hypot(size.width, size.depth, size.height) / 2,
       exterior: false,
-      levelId: 'souterrain',
+      levelId: stands.levelId,
     });
-    expect(itemTarget(item, 0).radius).toBeGreaterThan(0);
+    const hangs = { ...stands, mounting: 'wall' as const, elevation: 1.33 };
+    expect(itemTarget(ctx, hangs, 1).center[1]).toBeCloseTo(2.33 + size.height / 2);
+    const unknown = itemTarget(ctx, { ...stands, typeId: 'no-such-type' }, 0);
+    expect(unknown.radius).toBeGreaterThan(0);
   });
 });

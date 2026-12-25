@@ -54,7 +54,6 @@ import {
   setMounting,
   setRotation,
   turnPiece,
-  typeOf,
   type EditorSettings,
   type Operation,
 } from './editor/operations';
@@ -507,7 +506,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         selection.clearPiece();
         dispatch({ type: 'select', id: item.id });
         setSurface('furniture');
-        setFrame(framed(scene, itemTarget(item, level.elevation, typeOf(ctx, item)?.size)));
+        setFrame(framed(scene, itemTarget(ctx, item, level.elevation)));
       } else {
         showNotice('Not found in this home');
       }
@@ -567,7 +566,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       );
       if (!item) return false;
       edit('Place', [...items, item], item.id);
-      setFrame(framed(scene, itemTarget(item, level.elevation, typeOf(ctx, item)?.size)));
+      setFrame(framed(scene, itemTarget(ctx, item, level.elevation)));
       return true;
     },
     rotate(steps: number) {

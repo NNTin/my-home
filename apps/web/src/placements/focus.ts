@@ -3,6 +3,8 @@ import type { HomeScene } from '../builder/buildHome';
 import type { WallSegment } from '../builder/wallTypes';
 import { UNKNOWN_SIZE } from '../catalog/furniture';
 import { clearSight, type Sight } from './clearSide';
+import type { EditorItem } from '../editor/item';
+import { mountHeightOf, typeOf, type EditorContext } from '../editor/operations';
 import type { Box, Vec3 } from '../geom/types';
 import { roofIndex, showUpTo, type Visibility } from '../builder/visibility';
 import { href } from '../routing';
@@ -153,13 +155,10 @@ export const framed =
     key: (before?.key ?? 0) + 1,
   });
 
-export function itemTarget(
-  item: { position: { x: number; z: number }; levelId: string },
-  floor: number,
-  size: { width: number; depth: number; height: number } = UNKNOWN_SIZE,
-): FocusTarget {
+export function itemTarget(ctx: EditorContext, item: EditorItem, floor: number): FocusTarget {
+  const size = typeOf(ctx, item)?.size ?? UNKNOWN_SIZE;
   return {
-    center: [item.position.x, floor + size.height / 2, item.position.z],
+    center: [item.position.x, floor + mountHeightOf(ctx, item) + size.height / 2, item.position.z],
     radius: Math.hypot(size.width, size.depth, size.height) / 2,
     exterior: false,
     levelId: item.levelId,
