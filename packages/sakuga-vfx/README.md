@@ -125,7 +125,7 @@ An agent with the skill gets a reasonable first pass. These took many rounds of 
 
 ## Limits
 
-- **Checked in headless Chromium,** with real touch and key events and frame-by-frame sheets. Not yet tried in Safari or Firefox, on a real phone, or with a screen reader.
+- **Checked in headless Chromium,** with real touch and key events and frame-by-frame sheets. The app's HUD is checked on the owner's phone (`docs/design/hud.md` §10). Not tried in Safari or Firefox, or with a screen reader.
 - **The effects canvas sits on top of everything,** at the highest z-index, and ignores the pointer. Effects can fly over a modal or a sticky header.
 - **Effects behind a control are drawn inside it** (the button's and the progress bar's bursts, the five-star burst) and are cut off by a parent with `overflow: hidden`.
 - **Reduced motion** turns every effect off; the springs and the state changes stay.

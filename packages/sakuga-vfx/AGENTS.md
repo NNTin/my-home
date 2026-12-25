@@ -221,14 +221,14 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   squashes the grabbed knob and stretches it with the drag's speed; `picked(node, word)` lands a committed pick:
   a ring, three ticks and カチッ (no word for a pick by keys). The app loads it lazily, not in `sakuga-hud`
   (`docs/hud.md` § Loading).
-- `scene-clock`: the frame of the viewer's time control (a button in the `trigger` slot, the dial in the default
-  slot); `open` springs the dial out or shrinks it back, and the hidden dial is inert. The page keeps the time, the
-  keys and the pointer capture; `grip(node, held, speed, angle)` and `release(face, angle, speed)` animate the grip.
 - `stepper` (`docs/design/mcp.md` § 11.1): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
   it shows a state and takes no input. A `step` set after the page is built slides the raised piece to its dot,
   stretched by its speed; forward it lands with a squash, three wedges above and a puff below its tail, and with a
   ring on the last step; back it only lands. No word: the pressed button has said one. Its direction is `way`, not
   `dir`: `dir` is every element's own property and keeps only `ltr`, `rtl` and `auto`.
+- `scene-clock`: the frame of the viewer's time control (a button in the `trigger` slot, the dial in the default
+  slot); `open` springs the dial out or shrinks it back, and the hidden dial is inert. The page keeps the time, the
+  keys and the pointer capture; `grip(node, held, speed, angle)` and `release(face, angle, speed)` animate the grip.
 
 ## Upstream changes come in by hand
 
