@@ -1,6 +1,6 @@
 # Badge
 
-Made for my-home (#168, `docs/design/hud.md` §5.12), not from upstream. A small paper chip for a status ("Saving…",
+Made for my-home (`docs/design/hud.md` §5.12), not from upstream. A small paper chip for a status ("Saving…",
 "Saved"), a count (the open photo requests) or a notice.
 
 It **pops in** from 0.4 on a spring with one overshoot and a puff; **squashes once** when its text changes; with `done`

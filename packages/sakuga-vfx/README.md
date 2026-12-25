@@ -3,14 +3,14 @@
 > **In my-home.** This package is a copy of [finktheartist/sakuga-vfx](https://github.com/finktheartist/sakuga-vfx)
 > (MIT, [LICENSE](LICENSE), by Justin Finkelman), taken at upstream commit
 > **`c3dabb173928a3ad2372183103caf2e6f50953d0`** ("One look: remove the Slash and Manga themes"). It is not a
-> submodule and not an npm dependency: the files live here and are owned by this repository from that commit on.
+> submodule and not an npm dependency: the files live here and are owned by this repository.
 > It is the app's HUD, and its rules are in [AGENTS.md](AGENTS.md): read that before changing anything here.
-> Changed here since (details in [AGENTS.md](AGENTS.md) § Changes made here): the clock sleeps at rest, effects scale
+> Changed here (details in [AGENTS.md](AGENTS.md) § Changes made here): the clock sleeps at rest, effects scale
 > with `--sk-fx-scale`, `SakugaFX.calm` can be set by the page, `slash()` can sweep either way (`turn`), a press never
 > shrinks a hit area (`--sk-unsquash`), every 2D canvas is drawn on the CPU (`SakugaFX.CPU`); the button has
 > `size="compact"`, `href` and `pressed`, the toast `kind="warn"`; the toggle compact with lazy frames drawn over the page; compact checkbox, slider
-> and input; and elements of our own: the icon button, the badge, segmented, field, panel, fold, card, sheet, compass, map, pad, shutter and stepper (below the twelve).
-> Everything below this note is upstream's README as it was at that commit.
+> and input; and elements of our own: the icon button, the badge, segmented, field, panel, fold, card, sheet, compass, map, pad, shutter, stepper, scene clock and colour wheel (below the twelve).
+> Everything below this note is upstream's README, with the elements made here added.
 
 Ordinary UI controls that react like anime. At rest they are plain. Use one and it squashes and overshoots on springs, and throws drawn effects around itself: smoke puffs, impact bursts, crystal chips, slashes, splashes and smoke rings, with manga sound-effect lettering (ドン!, カチッ, ズザッ). No characters, just the way a key animator would sell a hit.
 
@@ -49,6 +49,8 @@ Made here for my-home (not from upstream):
 | [Pad](pad/) | `<sakuga-pad>` | The look of a movement pad: the knob follows on a stiff spring, stretches with its speed, throws dust at the rim and springs back with one overshoot. |
 | [Shutter](shutter/) | `<sakuga-shutter>` | A camera's round shutter inside your label or button: a deep squash, the ink impact, a burst and カチッ. |
 | [Stepper](stepper/) | `<sakuga-stepper>` | "Step 2 of 4" and a row of dots: the piece slides to the next dot, lands with wedges and a puff, and with a ring on the last step. |
+| [Scene Clock](scene-clock/) | `<sakuga-scene-clock>` | The frame of the viewer's time control: the dial springs out of its button and shrinks back; the grabbed grip squashes and stretches with the drag. |
+| [Colour Wheel](colour-wheel/) | `<sakuga-colour-wheel>` | The frame of a colour picker: the grabbed knob squashes and stretches with the drag; a committed pick lands with a ring, three ticks and カチッ. |
 
 ## The look
 
@@ -123,7 +125,7 @@ An agent with the skill gets a reasonable first pass. These took many rounds of 
 
 ## Limits
 
-- **Checked in headless Chromium,** with real touch and key events and frame-by-frame sheets. Not yet tried in Safari or Firefox, on a real phone, or with a screen reader.
+- **Checked in headless Chromium,** with real touch and key events and frame-by-frame sheets. The app's HUD is checked on the owner's phone (`docs/design/hud.md` §10). Not tried in Safari or Firefox, or with a screen reader.
 - **The effects canvas sits on top of everything,** at the highest z-index, and ignores the pointer. Effects can fly over a modal or a sticky header.
 - **Effects behind a control are drawn inside it** (the button's and the progress bar's bursts, the five-star burst) and are cut off by a parent with `overflow: hidden`.
 - **Reduced motion** turns every effect off; the springs and the state changes stay.
