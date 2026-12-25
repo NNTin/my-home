@@ -10,7 +10,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - `packages/shared`: zod schemas and types for web and api
 - `packages/sakuga-vfx`: the HUD; read its `AGENTS.md` before touching a HUD element
 - `data/homes/`: `home.json` (the house) and `home.seed.json` (placements, overrides, notes)
-- `docs/`: one document per area, the layers in `docs/architecture.md`, designs not built yet in `docs/design/`
+- `docs/`: one document per area, the layers in `docs/architecture.md`, designs built and planned in `docs/design/`
 - `.claude/skills/`: `my-home-environments` (staging, production, staging checks), `my-home-stacks`,
   `my-home-photo-modelling` (photos, measuring, the catalogue from photos) and `my-home-ai-images` (Codex images)
 - `charts/my-home`: the Helm chart (`docs/deployment.md`)
