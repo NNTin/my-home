@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { EditToggle } from '../editMode/EditToggle';
+import { useGeometryDraft } from '../editMode/geometryDraft';
+import { DRAFT_HELD } from '../hud/SavingTag';
 import { HudIcon } from '../hud/HudIcon';
 import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
@@ -11,11 +13,12 @@ export interface StageStatus {
   loading: boolean;
   save: SaveStatus;
   edited: boolean;
+  geometryDraft?: boolean;
   photosError: Problem | undefined;
 }
 
 const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
-  draft: 'Unsaved changes',
+  draft: DRAFT_HELD,
   pending: 'Saving…',
   saving: 'Saving…',
   offline: 'Offline: changes kept on this phone',
@@ -27,6 +30,7 @@ const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
 export function stageStatusText(status: StageStatus): { text: string; warn: boolean } | undefined {
   if (status.photosError) return { text: 'Photos: open the gallery for details', warn: true };
   if (status.loading) return { text: 'Loading furniture…', warn: false };
+  if (status.save === 'saved' && status.geometryDraft) return { text: DRAFT_HELD, warn: false };
   if (status.save === 'saved') return status.edited ? { text: 'Saved', warn: false } : undefined;
   return {
     text: saveText[status.save],
@@ -94,8 +98,13 @@ export function StageTools({
   );
 }
 
+export function useStageStatusText(status: StageStatus) {
+  const geometryDraft = useGeometryDraft();
+  return stageStatusText({ ...status, geometryDraft });
+}
+
 export function StatusBadge({ status }: { status: StageStatus }) {
-  const chip = stageStatusText(status);
+  const chip = useStageStatusText(status);
   const [last, setLast] = useState(chip);
   if (chip && (chip.text !== last?.text || chip.warn !== last?.warn)) setLast(chip);
   const shown = chip ?? last;

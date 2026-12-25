@@ -331,6 +331,7 @@ describe('catalog', () => {
         'width',
         'height',
         'depth',
+        'shelves',
       ],
       'appliance.fridge-freezer': ['color', 'width', 'height', 'depth', 'doors'],
       'appliance.microwave': ['color', 'width', 'height', 'depth'],

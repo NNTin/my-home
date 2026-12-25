@@ -1,3 +1,4 @@
+import { answer, asked } from './test/ask';
 import { RoomId } from '@my-home/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -240,7 +241,6 @@ describe('generated images in the photo library', () => {
   });
 
   it('deletes into the trash, restores, and deletes for good after asking', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { api, panel } = await openGallery();
     fireEvent.click(generatedTiles(panel)[2]!);
     fireEvent.click(details(panel).getByRole('button', { name: 'Delete' }));
@@ -258,19 +258,20 @@ describe('generated images in the photo library', () => {
     fireEvent.click(details(panel).getByRole('button', { name: 'Delete' }));
     fireEvent.click(await panel.findByRole('tab', { name: 'Trash (1)' }));
     fireEvent.click(panel.getByRole('button', { name: 'Delete for good' }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/this generated image for good/));
+    expect(asked()).toHaveAccessibleName('Delete this generated image for good?');
+    answer('Delete for good');
     expect(await panel.findByRole('tab', { name: 'Trash (0)' })).toBeInTheDocument();
     expect(api.generated.has(CLEANUP)).toBe(false);
   });
 
   it('emptying the trash takes the generated images with it', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const inTrash = { deletedAt: '2026-03-05T00:00:00.000Z', purgeAt: '2026-04-04T00:00:00.000Z' };
     const { api, panel } = await openGallery({
       generated: [geometry, { ...cleanup, ...inTrash }],
     });
     fireEvent.click(panel.getByRole('tab', { name: 'Trash (1)' }));
     fireEvent.click(panel.getByRole('button', { name: 'Empty trash' }));
+    answer('Delete for good');
     expect(await panel.findByRole('tab', { name: 'Trash (0)' })).toBeInTheDocument();
     expect(api.generated.has(CLEANUP)).toBe(false);
   });

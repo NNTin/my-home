@@ -150,7 +150,7 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
       )}
       <div className="camera-actions">
         <SkButton size="compact" variant="secondary" onClick={onClose}>
-          ✕ Close
+          Close
         </SkButton>
         <button
           type="button"

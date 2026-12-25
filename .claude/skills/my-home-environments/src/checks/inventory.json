@@ -816,6 +816,12 @@
     "note": "layout at 390 px and across, and touch"
   },
   {
+    "file": "full-sheet.mjs",
+    "name": "${held}: every field in the full ${name} sheet is 44 px high",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
     "file": "light-smoke.mjs",
     "name": "${where}: the figure starts in front of the door",
     "home": ["browser"],

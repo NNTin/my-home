@@ -1,3 +1,4 @@
+import { answer, asked } from './test/ask';
 import { LevelId, PhotoRequestId, RoomId } from '@my-home/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
@@ -256,7 +257,7 @@ describe('photo gallery', () => {
 
     fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
     expect(source()).toHaveTextContent(
-      '🧭 Heading measured by the phone: true bearing 84° · ±12° · declination +3° · calibration -7° · screen turned 90°.',
+      'Heading measured by the phone: true bearing 84° · ±12° · declination +3° · calibration -7° · screen turned 90°.',
     );
     fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
     expect(source()).toHaveTextContent('Heading set by hand (compass off).');
@@ -469,7 +470,6 @@ describe('photo gallery', () => {
     const inTrash = { deletedAt: '2026-03-05T00:00:00.000Z', purgeAt: '2026-04-04T00:00:00.000Z' };
 
     it('deletes for good only after asking', async () => {
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
       const { api, panel } = await openGallery({
         photos: [
           hallway,
@@ -481,20 +481,19 @@ describe('photo gallery', () => {
       });
       fireEvent.click(panel.getByRole('tab', { name: 'Trash (1)' }));
       fireEvent.click(panel.getByRole('button', { name: 'Delete for good' }));
-      expect(confirm).toHaveBeenCalledWith(
-        expect.stringMatching(/for good\? This cannot be undone/),
-      );
+      expect(asked()).toHaveAccessibleName('Delete this photo for good?');
+      expect(asked()).toHaveAccessibleDescription('This cannot be undone.');
+      answer('Cancel');
       expect(api.photos.has('blurry')).toBe(true);
 
-      confirm.mockReturnValue(true);
       fireEvent.click(panel.getByRole('button', { name: 'Delete for good' }));
+      answer('Delete for good');
       expect(await panel.findByRole('tab', { name: 'Trash (0)' })).toBeInTheDocument();
       expect(api.photos.has('blurry')).toBe(false);
       expect(api.photos.size).toBe(4);
     });
 
     it('empties the trash of photos and requests', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       const { api, panel } = await openGallery({
         photos: [
           hallway,
@@ -508,6 +507,7 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getByRole('tab', { name: 'Trash (2)' }));
       expect(panel.getByText('Request: Where is the radiator?')).toBeInTheDocument();
       fireEvent.click(panel.getByRole('button', { name: 'Empty trash' }));
+      answer('Delete for good');
       expect(await panel.findByText('The trash is empty.')).toBeInTheDocument();
       expect([...api.photos.keys()]).toEqual(['hallway', 'kitchen', 'garden', 'upstairs']);
       expect([...api.requests.keys()]).toEqual(['request-1']);

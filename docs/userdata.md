@@ -290,6 +290,20 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
   ceiling piece is outside every room;
 - the effective values do not fit (sashes for the hole, a footprint for its room, a piece under its ceiling).
 
+## How a change is saved
+
+There are three ways, and every editor names its own with one line under its heading (`SavingTag`):
+
+| Way                                  | Where                                                               | The line                                     |
+| ------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------- |
+| a draft, saved by the review         | furniture and geometry in the viewer's Edit mode, the layout review | "A change here stays a draft until reviewed" |
+| saved at once, with history and undo | a use's editor and **Place…** on the piece page                     | "Saved at once, and History can undo it"     |
+| saved at once, with no undo          | notes and photo links on the piece page, a photo's note and tags    | "Saved at once, with no undo"                |
+
+The viewer's status (the furniture panel, the badge in the stage tools and the line in Tools) reads "Draft: review
+to save" while it holds a draft of either kind, furniture or geometry, and "All changes saved" only when it holds
+none.
+
 ## Layout revisions
 
 In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** sits in

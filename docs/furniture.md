@@ -62,6 +62,8 @@ rooms:
   there is no ceiling over it.
 - It shows whatever the cutaway, as the terrain does, blocks the walking figure like furniture (an open piece, a
   pergola or a stepping stone, does not), and moves within the outdoor areas (not on the roads) in edit mode.
+- The **Add** panel starts in the room it was asked for, else the selected room, else the room the view is
+  centred on, else the level's first; the new piece is selected and the camera frames it, as `?focus=` does.
 - The **Add** panel and **Place** on the piece page put a new piece in a room, so they do not offer outdoor types
   yet: agents place them (`uses.sh staging --allow-write place --type garden.pergola --level souterrain --at X,Z
 --rotation-deg D`) and export the seed, as for any placement.
@@ -124,7 +126,8 @@ Invalid or stale overrides are ignored by `effectiveParams`.
 - A selected piece of furniture has the same link (desktop: in the panel; phone: ⓘ in its floating toolbar).
 - `/?focus=<useId>` frames a use: the cutaway goes to its level (with the roof for a roof window), the camera looks
   at it (from outside for exterior pieces, from above into the cutaway for interior doors and furniture), and it is
-  selected. An unknown id shows "Not found in this home". `?walk=` wins when both are given.
+  selected. An interior use is looked at from a side where no wall of its level stands in front of it
+  (`placements/clearSide.ts`): the nearest such side to the usual one at 60°, else from 75°. An unknown id shows "Not found in this home". `?walk=` wins when both are given.
 
 ```sh
 S=.claude/skills/my-home-environments/scripts

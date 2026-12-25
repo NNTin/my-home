@@ -23,6 +23,8 @@ import { PoseEditor } from './PoseEditor';
 import { openRequests } from '../photos/requests';
 import { NO_GENERATED_IMAGES, type GeneratedImages } from '../photos/useGeneratedImages';
 import type { Photos } from '../photos/usePhotos';
+import { forGood } from '../hud/ask';
+import { SavingTag } from '../hud/SavingTag';
 import { SkButton } from '../hud/SkButton';
 import { RequestMoves } from './RequestMoves';
 import { SkCard } from '../hud/SkCard';
@@ -115,7 +117,7 @@ export function sensorSummary(photo: Pick<Photo, 'sensors'>): string {
     `calibration ${signed(s.calibrationOffset ?? 0)}`,
     s.screenAngle ? `screen turned ${s.screenAngle}°` : undefined,
   ];
-  return `🧭 Heading measured by the phone: ${parts.filter(Boolean).join(' · ')}.`;
+  return `Heading measured by the phone: ${parts.filter(Boolean).join(' · ')}.`;
 }
 
 const requestPlace = (
@@ -186,6 +188,7 @@ function Detail({
           Answers the request: <em>{request.reason}</em>
         </p>
       )}
+      <SavingTag way="once" />
       <label className="field">
         Note
         <SkField size="compact">
@@ -338,8 +341,6 @@ export function PhotosPanel({
     await photos.emptyTrash();
     await generated.reload();
   };
-  const forGood = (what: string) =>
-    window.confirm(`Delete ${what} for good? This cannot be undone.`);
 
   const trashSwitch = (
     <div className="buttons">
@@ -349,7 +350,7 @@ export function PhotosPanel({
         pressed={tab === 'trash'}
         onClick={() => setTab(tab === 'trash' ? 'photos' : 'trash')}
       >
-        {tab === 'trash' ? '‹ Back to the photos' : `🗑 Trash (${trashCount})`}
+        {tab === 'trash' ? '‹ Back to the photos' : `Trash (${trashCount})`}
       </SkButton>
     </div>
   );
@@ -662,7 +663,7 @@ export function PhotosPanel({
                     <SkButton
                       size="compact"
                       variant="secondary"
-                      onClick={() => forGood('this photo') && void photos.purge(photo.id)}
+                      onClick={() => forGood('this photo', () => photos.purge(photo.id))}
                     >
                       Delete for good
                     </SkButton>
@@ -690,7 +691,7 @@ export function PhotosPanel({
                       size="compact"
                       variant="secondary"
                       onClick={() =>
-                        forGood('this generated image') && void generated.purge(image.id)
+                        forGood('this generated image', () => generated.purge(image.id))
                       }
                     >
                       Delete for good
@@ -715,9 +716,7 @@ export function PhotosPanel({
                     <SkButton
                       size="compact"
                       variant="secondary"
-                      onClick={() =>
-                        forGood('this request') && void photos.purgeRequest(request.id)
-                      }
+                      onClick={() => forGood('this request', () => photos.purgeRequest(request.id))}
                     >
                       Delete for good
                     </SkButton>
@@ -731,7 +730,7 @@ export function PhotosPanel({
               <SkButton
                 size="compact"
                 variant="secondary"
-                onClick={() => forGood('everything in the trash') && void emptyTrash()}
+                onClick={() => forGood('everything in the trash', emptyTrash)}
               >
                 Empty trash
               </SkButton>

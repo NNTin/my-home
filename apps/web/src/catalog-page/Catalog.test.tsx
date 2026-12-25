@@ -208,14 +208,12 @@ describe('CatalogPage', () => {
     expect(screen.getByRole('link', { name: 'Casement window' })).toBeInTheDocument();
   });
 
-  it('shows the icon until the thumbnail is rendered, one renderer for every card', async () => {
+  it('shows no emoji while the thumbnail is rendered, one renderer for every card', async () => {
     fakeApi();
     render(<CatalogPage />);
     const bed = screen.getByRole('link', { name: /^Bed/ });
     expect(bed.querySelector('img')).toBeNull();
-    expect(bed.querySelector('.catalog-thumb')).toHaveTextContent(
-      catalog.get('furniture.bed')!.icon,
-    );
+    expect(bed.querySelector('.catalog-thumb')).toBeEmptyDOMElement();
     await vi.waitFor(() => expect(bed.querySelector('img')).toHaveAttribute('src', 'blob:3'));
     expect(screen.getByRole('link', { name: /^Bed/ })).toHaveAccessibleName(/^Bed/);
     expect(document.querySelectorAll('canvas')).toHaveLength(0);

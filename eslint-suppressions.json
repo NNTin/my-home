@@ -52,7 +52,7 @@
       "count": 46
     },
     "size/max-lines": {
-      "count": 1402
+      "count": 1399
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
@@ -457,13 +457,13 @@
   },
   "apps/web/src/Viewer.tsx": {
     "size/complexity": {
-      "count": 181
+      "count": 179
     },
     "size/max-component-lines": {
-      "count": 1180
+      "count": 1178
     },
     "size/max-lines": {
-      "count": 1101
+      "count": 1100
     },
     "size/max-state": {
       "count": 14
@@ -751,7 +751,7 @@
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
     "escapes/no-non-null": {
-      "count": 18
+      "count": 17
     }
   },
   "apps/web/src/catalog-page/Finishes.tsx": {
@@ -1150,10 +1150,10 @@
       "count": 2
     },
     "size/complexity": {
-      "count": 15
+      "count": 14
     },
     "size/max-component-lines": {
-      "count": 58
+      "count": 56
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
@@ -1200,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 312
+      "count": 309
     },
     "size/max-lines": {
-      "count": 330
+      "count": 329
     }
   },
   "apps/web/src/photos/generated.ts": {

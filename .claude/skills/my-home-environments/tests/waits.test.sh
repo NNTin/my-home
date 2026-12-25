@@ -32,7 +32,7 @@ globalThis.document = {
     return frame.images ?? [];
   },
   querySelectorAll: (selector) =>
-    selector === '.catalog-thumb:not(.finish-swatch)' ? (frame.thumbs ?? []) : [],
+    selector === '.catalog-thumb:not(.finish-swatch), .type-thumb' ? (frame.thumbs ?? []) : [],
   get documentElement() {
     return {
       get attributes() {

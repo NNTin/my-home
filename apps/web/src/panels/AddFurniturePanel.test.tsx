@@ -53,3 +53,16 @@ describe('the Add furniture picker', () => {
     expect(arrivals.every((arrive) => arrive === true)).toBe(true);
   });
 });
+
+describe('a type in the Add list', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is shown by its catalogue thumbnail, never by an emoji', async () => {
+    open('desktop');
+    const card = screen.getByRole('button', { name: /Wall cabinet/ });
+    await vi.waitFor(() => expect(card.querySelector('.type-thumb')).not.toBeNull());
+    expect(card).not.toHaveTextContent(/\p{Extended_Pictographic}/u);
+    for (const each of screen.getAllByRole('button'))
+      expect(each).not.toHaveTextContent(/\p{Extended_Pictographic}/u);
+  });
+});

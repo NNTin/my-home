@@ -3,6 +3,7 @@ import type { Vec3 } from '../geom/types';
 import { visibleScene, type Visibility } from '../builder/visibility';
 import { pointInPolygon } from '@my-home/shared';
 import { focusVisibility, frameFor, type FrameRequest } from './focus';
+import { viewCentre } from './viewCentre';
 
 const FLOOR_SLACK = 0.25;
 const SIDE_PROBE = 0.35;
@@ -16,6 +17,25 @@ export function roomFloorAt(
   return visibleScene(scene, v)
     .roomFloors.filter((r) => Math.abs(r.y - y) <= FLOOR_SLACK && pointInPolygon([x, z], r.outline))
     .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
+}
+
+export function roomToAddTo(
+  scene: Pick<HomeScene, 'roomFloors'>,
+  levelId: string | undefined,
+  rooms: readonly { id: string }[],
+  asked: readonly (string | undefined)[],
+  centre = viewCentre(),
+): string | undefined {
+  const here = (id: string | undefined) => {
+    const roomId = scene.roomFloors.find((floor) => floor.id === id)?.roomId ?? id;
+    return rooms.find((room) => room.id === roomId)?.id;
+  };
+  const inView =
+    centre &&
+    scene.roomFloors.find(
+      (r) => r.levelId === levelId && pointInPolygon([centre[0], centre[2]], r.outline),
+    );
+  return asked.map(here).find(Boolean) ?? here(inView?.id) ?? rooms[0]?.id;
 }
 
 export function roomFocus(room: RoomFloorDescriptor): { center: Vec3; radius: number } {

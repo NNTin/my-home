@@ -18,7 +18,7 @@ export function WalkNotices({ lost, inPage, onLost, model }: Props) {
           <p>
             The browser reloaded the page while the camera app was open, so that photo did not
             arrive. You are back where you took it: please take it again.
-            {inPage && ' The 📷 button now uses the camera inside this page, which avoids this.'}
+            {inPage && ' The shutter now uses the camera inside this page, which avoids this.'}
           </p>
           <SkButton size="compact" variant="secondary" onClick={onLost}>
             OK

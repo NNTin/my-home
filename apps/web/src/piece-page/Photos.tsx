@@ -1,3 +1,4 @@
+import { SavingTag } from '../hud/SavingTag';
 import { subjectOf, type Photo, type PhotoRequest, type Subject } from '@my-home/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
@@ -149,6 +150,7 @@ export function SubjectPhotos({
   return (
     <div className="use-photos" role="group" aria-label="Photos">
       <h4>Photos</h4>
+      <SavingTag way="once" />
       {linked.length === 0 ? (
         <p className="piece-note">No photos linked yet.</p>
       ) : (

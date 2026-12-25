@@ -47,7 +47,9 @@ The home file gives each actor a starting position and pose.
 - **It can be sent.** A click on the cat picks it (a ring shows it, and the list says that it listens); the next
   click says where: a spot on the floor, or a piece of furniture, whose top it jumps onto. Escape lets it go.
   From the keyboard: **Chili: send somewhere** in the list picks it, and **Chili: go for a walk** sends it on
-  one trip at once.
+  one trip at once. The list is the last stop of the Tab order, after the viewer's controls (it is drawn into
+  the outlet at the end of the viewer, `scene/actorOutlet.ts`), and shows as a paper card at the top left while
+  the keyboard is in it.
 - **Pet Chili.** Hold on the resting cat for 350 ms with a mouse, pen or finger. Move across her to guide
   the lean. Lift, move off her or press Escape to end the stroke. A tap still selects Chili, and dragging
   more than six pixels before the hold gives the gesture to the camera. The **Pet Chili** button in the

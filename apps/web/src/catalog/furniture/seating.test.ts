@@ -205,28 +205,41 @@ describe('seating and tables', () => {
     expect(box.min[2]).toBeCloseTo(-0.25 + 0.02);
   });
 
-  it('an upholstered shell chair stands on four splayed legs, its seat at the seat height, its back rounded behind it', () => {
+  it('an upholstered shell chair stands on four splayed legs, its seat at the seat height, its back leaning back and wider at the shoulders than at the seat', () => {
     const { parts, size } = draw('furniture.chair', { style: 'shell', color: '#3b3d40' });
     const legs = parts.filter((p) => p.role === 'post');
     expect(legs).toHaveLength(4);
-    const [seat, wings, back] = parts.filter((p) => p.role === 'body').map((p) => boundsOf([p]));
+    const [seat, waist, back] = parts.filter((p) => p.role === 'body').map((p) => boundsOf([p]));
     for (const leg of legs) {
       const { min, max } = boundsOf([leg]);
       expect(min[1]).toBeCloseTo(0);
       expect(max[1]).toBeCloseTo(the(seat).min[1]);
       expect(Math.abs(leg.center[0])).toBeGreaterThan(0.1);
       expect(Math.abs(leg.center[2])).toBeGreaterThan(0.1);
+      expect(leg.center[2]).toBeGreaterThan(the(seat).min[2]);
     }
     expect(the(seat).max[1]).toBeCloseTo(0.46);
-    expect(the(wings).min[1]).toBeCloseTo(the(seat).min[1]);
-    expect(the(wings).max[1]).toBeCloseTo(the(back).min[1]);
-    expect(the(wings).max[0] - the(wings).min[0]).toBeCloseTo(size.width);
+    expect(the(waist).min[1]).toBeCloseTo(the(seat).min[1]);
+    expect(the(waist).min[2]).toBeLessThan(the(seat).min[2]);
+    expect(the(waist).max[0] - the(waist).min[0]).toBeCloseTo(0.35);
+    expect(the(back).max[0] - the(back).min[0]).toBeCloseTo(0.4);
     expect(the(back).max[1]).toBeCloseTo(size.height);
+    expect(the(back).min[1]).toBeLessThan(the(waist).max[1]);
     expect(the(back).max[2]).toBeLessThan(0);
-    expect(the(back).max[0] - the(back).min[0]).toBeLessThan(size.width);
-    const seam = boundsOf([the(parts.find((p) => p.role === 'detail'))]);
+    const shell = parts.filter((p) => p.role === 'body').slice(1);
+    for (const part of shell)
+      expect(part.rotationX).toBeCloseTo(Math.PI / 2 - (10 * Math.PI) / 180);
+    const rear = (y: number) =>
+      Math.min(
+        ...shell.filter((p) => Math.abs(p.center[1] - y) < 0.2).map((p) => boundsOf([p]).min[2]),
+      );
+    expect(rear(0.4) - rear(0.8)).toBeGreaterThan(0.05);
+    const line = the(parts.find((p) => p.role === 'detail'));
+    const seam = boundsOf([line]);
+    expect(line.rotationX).toBeCloseTo((-10 * Math.PI) / 180);
     expect(seam.min[2]).toBeCloseTo(-size.depth / 2);
-    expect(seam.max[2]).toBeCloseTo(the(back).min[2]);
+    expect(seam.min[2]).toBeLessThan(the(back).min[2]);
+    expect(seam.max[1]).toBeGreaterThan(the(back).max[1] - 0.05);
     expect((seam.min[0] + seam.max[0]) / 2).toBeCloseTo(0);
   });
 

@@ -1,3 +1,4 @@
+import { answer, asked } from '../test/ask';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { brandTypeId, ListPlacementsResponse } from '@my-home/shared';
 import { LayoutProposal } from '@my-home/shared/layout';
@@ -445,21 +446,18 @@ describe('edit mode on a desktop', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
     const back = await screen.findByRole('button', { name: 'Return to the git layout' });
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
     fireEvent.click(back);
+    expect(asked()).toHaveAccessibleName('Return this home to its layout in git?');
+    answer('Cancel');
     expect(api.calls('DELETE', /\/layout$/)).toHaveLength(0);
     fireEvent.click(back);
+    answer('Return to the git layout');
     await vi.waitFor(() => expect(api.calls('DELETE', /\/layout$/)).toHaveLength(1));
-    expect(confirm).toHaveBeenCalledTimes(2);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit layout' }));
     expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent(
       String(first.offset.value),
     );
     expect(screen.queryByRole('button', { name: 'Return to the git layout' })).toBeNull();
-    confirm.mockRestore();
   });
 
   it('drags a shared room boundary, a door and a window directly in the draft plan', async () => {
