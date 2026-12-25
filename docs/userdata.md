@@ -213,11 +213,19 @@ its login page, on another host. A browser that follows it from a `fetch` blocks
 the page never follows one: every request of `api` is sent with `redirect: 'manual'`, and the opaque redirect it
 gets back is the failure `signed-out`. From then on `api/session.ts` knows the page is signed out: a request fails
 at once without going out (no polling, no refetch reaches the network), the save path keeps its drafts and waits,
-the page shows "Your sign-in has expired" with **Sign in again** (which opens the site in a new tab, so nothing of
-this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
+the page shows the signed-out notice (below) with **Sign in again** (which opens the site in a new tab, so nothing
+of this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
 once. A successful answer lets the page refresh the furniture and opening overrides and resume saving drafts.
 A photo upload (an `XMLHttpRequest`, which
 cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the same way.
+
+**The signed-out notice** (`overlay/SignedOut.tsx`) is the same on every page, `App` draws it before the page:
+one paper bar at the top, "Your sign-in has expired. Sign in again to continue." and **Sign in again**, nothing
+technical. It never lies over a page: it writes its height to `--signed-out-height`, and the page starts below it
+(`#root`'s padding, the viewer's height, a page header's sticky top). A viewer whose sign-in had expired before the
+first load has nothing else to show: the page is empty paper and the notice is a card in its middle. Once the
+sign-in is back it loads the home by itself. What the
+panels say about kept changes is theirs ("Signed out: changes kept in this browser until you sign in again").
 
 The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads
 `kind` from the body, and falls back to the status for a body without one: an api of the version before, a

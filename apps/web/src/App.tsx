@@ -1,9 +1,12 @@
 import { inScope, type Scope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { fetchHome, fetchHomes } from './api';
+import { failureOf, fetchHome, fetchHomes } from './api';
+import { session } from './api/session';
 import { loadPieces } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
+import { problem, type Problem } from './problem/problem';
+import { ProblemNote } from './problem/ProblemNote';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
 import { androidMeasureRequested } from './routing/androidMeasureRequested';
@@ -45,10 +48,11 @@ const AndroidMeasurePage = lazy(
 type State =
   | { status: 'loading' }
   | { status: 'empty' }
-  | { status: 'error'; message: string }
+  | { status: 'signed-out' }
+  | { status: 'error'; problem: Problem }
   | { status: 'ready'; homes: HomeSummary[]; model: HomeModel };
 
-const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const NOT_LOADED = 'The home could not be loaded. Check the connection and reload the page.';
 
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
@@ -65,6 +69,21 @@ function HomeViewer() {
   useDocumentTitle();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [homeId, setHomeId] = useState<string | null>(homeFromUrl);
+  const [turn, setTurn] = useState(0);
+  const waiting = state.status === 'signed-out';
+
+  useEffect(() => {
+    if (!waiting) return;
+    const loadAgain = () => {
+      setState({ status: 'loading' });
+      setTurn((n) => n + 1);
+    };
+    if (session.signedOut) return session.whenSignedIn(loadAgain);
+    return inScope(async (scope) => {
+      await Promise.resolve();
+      if (!scope.ended) loadAgain();
+    });
+  }, [waiting]);
 
   useEffect(() => {
     return inScope(async (scope) => {
@@ -82,10 +101,13 @@ function HomeViewer() {
       } catch (err) {
         if (scope.ended) return;
         stopLoading();
-        setState({ status: 'error', message: errorMessage(err) });
+        const { kind } = failureOf(err);
+        if (kind === 'signed-out' || session.signedOut) return setState({ status: 'signed-out' });
+        const sentence = kind === 'gone' ? 'This home was not found.' : NOT_LOADED;
+        setState({ status: 'error', problem: problem(sentence, err) });
       }
     });
-  }, [homeId]);
+  }, [homeId, turn]);
 
   const selectHome = (id: string) => {
     if (!canLeaveEdits()) return;
@@ -95,9 +117,9 @@ function HomeViewer() {
     setHomeId(id);
   };
 
-  return (
-    <main className="app">
-      {state.status === 'ready' ? (
+  if (state.status === 'ready')
+    return (
+      <main className="app">
         <Viewer
           key={state.model.id}
           model={state.model}
@@ -107,15 +129,20 @@ function HomeViewer() {
             setState((current) => (current.status === 'ready' ? { ...current, model } : current))
           }
         />
-      ) : state.status === 'loading' ? null : (
-        <section className="overlay" aria-label="Status">
-          <h1>my-home</h1>
-          {state.status === 'empty' && (
-            <p>No homes yet. Run `pnpm db:seed` or import a home file.</p>
-          )}
-          {state.status === 'error' && <p className="error">API error: {state.message}</p>}
-        </section>
-      )}
+      </main>
+    );
+  if (state.status === 'loading') return <main className="app" />;
+  if (state.status === 'signed-out') return <main className="app app-plain" />;
+  return (
+    <main className="app app-plain">
+      <section className="overlay" aria-label="Status">
+        <h1>my-home</h1>
+        {state.status === 'empty' ? (
+          <p>No homes yet. Run `pnpm db:seed` or import a home file.</p>
+        ) : (
+          <ProblemNote problem={state.problem} className="error" />
+        )}
+      </section>
     </main>
   );
 }
@@ -143,8 +170,8 @@ function PageLoading() {
 export function App() {
   return (
     <>
-      <Page />
       <SignedOutNotice />
+      <Page />
     </>
   );
 }

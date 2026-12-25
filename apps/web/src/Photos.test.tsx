@@ -573,7 +573,12 @@ describe('photo gallery', () => {
       );
       fireEvent.click(panel.getByRole('button', { name: 'Cancel' }));
       expect(await panel.findByRole('alert')).toHaveTextContent(
-        'a fulfilled request cannot become cancelled',
+        'The change to the photos was not saved. It was changed somewhere else in the meantime.',
+      );
+      fireEvent.click(panel.getByRole('button', { name: 'Details' }));
+      expect(panel.getByText(/a fulfilled request cannot become cancelled/)).toBeVisible();
+      expect(panel.getByText(/a fulfilled request cannot become cancelled/)).toHaveTextContent(
+        /^POST \/api\/photo-requests\/request-1\/cancel failed: /,
       );
       expect(api.requests.get('request-1')?.status).toBe('fulfilled');
     });

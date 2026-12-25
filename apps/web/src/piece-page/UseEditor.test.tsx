@@ -217,7 +217,8 @@ describe('the per-use editor', () => {
     api.fetch.mockRejectedValueOnce(new Error('write failed'));
     fireEvent.click(editor.getByRole('button', { name: 'More sashes' }));
     fireEvent.click(editor.getByRole('button', { name: 'Save' }));
-    expect(await editor.findByRole('alert')).toHaveTextContent('write failed');
+    expect(await editor.findByRole('alert')).toHaveTextContent('The change could not be saved.');
+    expect(editor.getByText('write failed')).not.toBeVisible();
     expect(editor.getByRole('status', { name: 'Sashes' })).toHaveTextContent('2');
     expect(editor.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(document.querySelector('.piece-showing')).toHaveTextContent('with unsaved changes');

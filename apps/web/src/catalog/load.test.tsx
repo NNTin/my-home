@@ -78,7 +78,8 @@ describe('the viewer and the piece builders', () => {
     const { fail } = withPieces();
     await open();
     await act(async () => fail(new Error('Failed to fetch dynamically imported module')));
-    expect(await screen.findByText(/Failed to fetch dynamically imported module/)).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^The home could not be loaded\./);
+    expect(screen.getByText(/Failed to fetch dynamically imported module/)).not.toBeVisible();
     expect(screen.queryByTestId('scene')).toBeNull();
   });
 });

@@ -196,7 +196,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   it a browser without a graphics card for WebGPU (a runner, the agents' machine) shows "This browser cannot
   make path-traced renders", downloads nothing and keeps its tier and view. Then **signed out**, on a phone and on
   a desktop, against the real sign-on: a page whose api requests go without the site token (the session expired
-  before the api answered) says "Signed out" with **Sign in again** and links no manifest; signed in, "Views" and
+  before the api answered) says "Signed out" with **Sign in again** and links no manifest, and on the viewer and
+  the catalogue the notice covers no header (`.page-header`, the title, the search field, the top bar), no raw
+  request line is on screen (`signed-out-look.mjs`: "API error", "GET /api/…", "failed: …" are behind "Details")
+  and the page is on paper; signed in, "Views" and
   "Reset view" are both visible and Chrome finds the manifest (`Page.getAppManifest`); hidden, the page links no
   manifest; shown again without the token, it says it is signed out, the browser finds no manifest, and it asks
   nothing but `/api/whoami` (no polling, no refetch); shown again with the token, the notice goes and the

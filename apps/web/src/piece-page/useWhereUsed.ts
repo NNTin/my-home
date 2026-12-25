@@ -3,13 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { fetchHome, fetchHomes, photosApi, placementsApi, usesApi } from '../api';
 import type { HomeData } from './uses';
+import { failed, type Problem } from '../problem/problem';
 
 export type WhereUsedState =
   | { status: 'loading' }
-  | { status: 'error'; message: string }
+  | { status: 'error'; problem: Problem }
   | { status: 'ready'; homes: HomeData[] };
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const STALE =
+  'Saved, but the list could not be refreshed: it may be out of date. Reload the page to see the latest.';
 
 async function loadHome(type: CatalogType | ModelId, home: HomeSummary, signal?: AbortSignal) {
   try {
@@ -51,7 +53,7 @@ async function loadHome(type: CatalogType | ModelId, home: HomeSummary, signal?:
       placements: [],
       photos: [],
       requests: [],
-      error: message(err),
+      error: failed(`The uses in ${home.name} could not be loaded.`, err),
     } satisfies HomeData;
   }
 }
@@ -68,7 +70,8 @@ export function useWhereUsed(type: CatalogType | ModelId) {
           const homes = await Promise.all(items.map((home) => loadHome(type, home, signal)));
           if (!scope.ended) setState({ status: 'ready', homes });
         } catch (err) {
-          if (!scope.ended) setState({ status: 'error', message: message(err) });
+          if (!scope.ended)
+            setState({ status: 'error', problem: failed('The uses could not be loaded.', err) });
         }
       }),
     [type],
@@ -91,7 +94,7 @@ export function useWhereUsed(type: CatalogType | ModelId) {
               homes: s.homes.map((h) => {
                 if (h.home.id !== homeId) return h;
                 if (fresh.error !== undefined && h.error === undefined) {
-                  return { ...h, notice: fresh.error };
+                  return { ...h, notice: { ...fresh.error, sentence: STALE } };
                 }
                 return fresh;
               }),

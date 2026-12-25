@@ -17,6 +17,7 @@ import {
 import { previewContext, ROOM_SIDE_TO_CAMERA } from '../catalog-page/preview';
 import type { PieceContext } from '../catalog/types';
 import { openRequests } from '../photos/requests';
+import type { Problem } from '../problem/problem';
 
 export interface HomeData {
   home: HomeSummary;
@@ -25,8 +26,8 @@ export interface HomeData {
   placements: Placement[];
   photos: Photo[];
   requests: PhotoRequest[];
-  error?: string;
-  notice?: string;
+  error?: Problem;
+  notice?: Problem;
 }
 
 export interface UseRow {

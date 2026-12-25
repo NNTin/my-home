@@ -177,7 +177,10 @@ describe('PlacementSync', () => {
     sync.edit([{ ...b!, rotationY: 1 }, c!]);
     await sync.flush();
     expect(sync.current).toMatchObject({ status: 'offline' });
-    expect(sync.current.error).toMatch(/down/);
+    expect(sync.current.error).toMatchObject({
+      sentence: 'The server could not be reached.',
+      details: expect.stringMatching(/down \(503\)$/) as string,
+    });
     server.fetch.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')));
     await vi.waitFor(() => expect(server.fetch.mock.calls.length).toBeGreaterThan(1));
     server.fetch.mockImplementation(realFetch);
@@ -293,7 +296,10 @@ describe('PlacementSync', () => {
     server.fetch.mockImplementation(realFetch);
     expect(sync.current).toMatchObject({
       status: 'rejected',
-      error: expect.stringMatching(/too wide/),
+      error: {
+        sentence: 'The server refused it: too wide.',
+        details: expect.stringMatching(/failed: too wide \(422\)$/) as string,
+      },
     });
     expect(synced).toEqual([[bed.id, toEditorItem(bed)]]);
     expect(sync.idle).toBe(true);

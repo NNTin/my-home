@@ -44,6 +44,10 @@ function failureOfResponse(message: string, status: number, body: unknown): Fail
   return { kind: meaning.kind, message };
 }
 
+const statuses = new WeakMap<Failure, number>();
+
+export const statusOf = (failure: Failure): number | undefined => statuses.get(failure);
+
 export class ApiRequestError extends Error {
   readonly failure: Failure;
 
@@ -56,6 +60,7 @@ export class ApiRequestError extends Error {
     super(message);
     this.name = 'ApiRequestError';
     this.failure = failure ?? failureOfResponse(message, status, body);
+    if (status > 0) statuses.set(this.failure, status);
   }
 }
 
@@ -65,6 +70,9 @@ const signedOutError = (method: string, url: string) => {
   const message = `${method} ${url} failed: ${SIGNED_OUT_MESSAGE}`;
   return new ApiRequestError(message, 0, undefined, { kind: 'signed-out', message });
 };
+
+export const failureIn = (err: unknown): Failure | undefined =>
+  err instanceof ApiRequestError ? err.failure : undefined;
 
 export const failureOf = (err: unknown): Failure =>
   err instanceof ApiRequestError

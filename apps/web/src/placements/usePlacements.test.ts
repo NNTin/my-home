@@ -152,7 +152,10 @@ describe('usePlacements', () => {
     api.fetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
     const { result } = renderHook(() => usePlacements('mock-home', 0, undefined, ops));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toMatch(/Loading the furniture failed/);
+    expect(result.current.error).toEqual({
+      sentence: 'The furniture could not be loaded. The server could not be reached.',
+      details: 'Failed to fetch',
+    });
   });
 });
 

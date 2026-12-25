@@ -15,6 +15,8 @@ import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SyncNotes } from './SyncNotes';
 import { RoomChip, type RoomInfo } from './RoomChip';
+import { ProblemNote } from '../problem/ProblemNote';
+import type { Problem } from '../problem/problem';
 
 export type { RoomInfo };
 
@@ -80,7 +82,7 @@ interface Props {
   onCloseInspector?: (() => void) | undefined;
   onOpenFurniture?: (() => void) | undefined;
   loading: boolean;
-  error: string | undefined;
+  error: Problem | undefined;
   sync: SyncView;
   levelName: string;
   selected: SelectedInfo | undefined;
@@ -314,14 +316,10 @@ export function FurniturePanel(props: Props) {
         {props.loading ? 'Loading furniture…' : statusText[sync.status]}
       </p>
       {(sync.status === 'rejected' || sync.status === 'offline') && sync.error && (
-        <p className="error">{sync.error}</p>
+        <ProblemNote problem={sync.error} className="error" role="status" />
       )}
       <SyncNotes sync={sync} />
-      {props.error && (
-        <p className="error" role="alert">
-          {props.error}
-        </p>
-      )}
+      {props.error && <ProblemNote problem={props.error} className="error" />}
 
       {!props.editing && (
         <p className="note">

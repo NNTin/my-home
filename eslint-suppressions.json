@@ -52,7 +52,7 @@
       "count": 46
     },
     "size/max-lines": {
-      "count": 1403
+      "count": 1399
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
@@ -741,17 +741,12 @@
       "count": 2
     }
   },
-  "apps/web/src/capture/CameraView.tsx": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
   "apps/web/src/capture/CaptureSheet.tsx": {
     "escapes/no-non-null": {
       "count": 1
     },
     "size/max-component-lines": {
-      "count": 52
+      "count": 47
     }
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
@@ -1158,7 +1153,7 @@
       "count": 15
     },
     "size/max-component-lines": {
-      "count": 62
+      "count": 58
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
@@ -1205,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 320
+      "count": 312
     },
     "size/max-lines": {
-      "count": 337
+      "count": 330
     }
   },
   "apps/web/src/photos/generated.ts": {
@@ -1221,19 +1216,9 @@
       "count": 2
     }
   },
-  "apps/web/src/photos/useGeneratedImages.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
   "apps/web/src/photos/usePhotos.test.ts": {
     "escapes/no-non-null": {
       "count": 5
-    }
-  },
-  "apps/web/src/photos/usePhotos.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
     }
   },
   "apps/web/src/piece-page/History.test.tsx": {
@@ -1241,19 +1226,9 @@
       "count": 3
     }
   },
-  "apps/web/src/piece-page/History.tsx": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
   "apps/web/src/piece-page/Inspector.tsx": {
     "escapes/no-non-null": {
       "count": 7
-    }
-  },
-  "apps/web/src/piece-page/Notes.tsx": {
-    "escapes/no-caught-cast": {
-      "count": 1
     }
   },
   "apps/web/src/piece-page/PieceNotesPhotos.test.tsx": {
@@ -1304,7 +1279,7 @@
       "count": 1
     },
     "size/max-component-lines": {
-      "count": 37
+      "count": 33
     }
   },
   "apps/web/src/piece-page/Uses.test.tsx": {

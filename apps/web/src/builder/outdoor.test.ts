@@ -26,6 +26,32 @@ describe('the ground outdoor pieces stand on', () => {
   it('falls back where no terrain is (inside the house)', () => {
     expect(at(10, -6.5)).toBe(SOUTERRAIN);
   });
+
+  it('is the light well in front of both south windows, and the garden right beside it', () => {
+    const model = home();
+    const found = <T>(item: T | undefined): T => {
+      if (item === undefined) throw new Error('not in the home');
+      return item;
+    };
+    const well = found(model.terrain.patches.find((p) => p.id === 'terrain-light-well'));
+    const xs = well.outline.map((p) => p.x.value);
+    const [west, east] = [Math.min(...xs), Math.max(...xs)];
+    const floor = well.elevation.value;
+    for (const z of [0.1, 0.9]) {
+      expect(at(west + 0.02, z)).toBe(floor);
+      expect(at(east - 0.02, z)).toBe(floor);
+      expect(at(west - 0.02, z)).toBeGreaterThan(floor + 1);
+      expect(at(east + 0.02, z)).toBeGreaterThan(floor + 1);
+    }
+    const wall = found(model.walls.find((w) => w.id === 'souterrain-wall-south-west'));
+    for (const side of ['south', 'south-east']) {
+      const id = `window-souterrain-living-room-${side}`;
+      const o = found(model.openings.find((x) => x.id === id));
+      const start = wall.start.x.value + o.offset.value;
+      expect(start).toBeGreaterThanOrEqual(west);
+      expect(start + o.width.value).toBeLessThanOrEqual(east);
+    }
+  });
 });
 
 describe('outdoor pieces in the editor', () => {

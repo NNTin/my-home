@@ -110,7 +110,10 @@ describe('usePhotos', () => {
       failRefresh();
       await save;
     });
-    expect(result.current.error).toBe('Refresh failed');
+    expect(result.current.error).toEqual({
+      sentence: 'The photos could not be loaded.',
+      details: 'Refresh failed',
+    });
     expect(result.current.photos[0]!.tags).toEqual(['wall', 'window']);
     expect(result.current.savingTags.size).toBe(0);
   });
@@ -127,7 +130,10 @@ describe('usePhotos', () => {
       new Error('GET /api/homes/mock-home/photos failed: 500'),
     );
     await act(() => result.current.reload());
-    expect(result.current.error).toMatch(/failed: 500/);
+    expect(result.current.error).toEqual({
+      sentence: 'The photos could not be loaded.',
+      details: 'GET /api/homes/mock-home/photos failed: 500',
+    });
     expect(result.current.photos).toHaveLength(1);
   });
 });

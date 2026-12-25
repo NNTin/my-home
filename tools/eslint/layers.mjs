@@ -6,7 +6,7 @@ export const packages = [
       ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'native', 'controls'],
       ['save'],
       ['hud', 'live-feed', 'actors'],
-      ['catalog', 'vision', 'live', 'models'],
+      ['catalog', 'vision', 'live', 'models', 'problem'],
       ['builder', 'catalog-pieces'],
       ['editor'],
       ['finishes', 'lighting'],

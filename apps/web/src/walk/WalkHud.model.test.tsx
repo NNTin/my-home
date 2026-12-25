@@ -155,8 +155,9 @@ describe("the model's picture of a walk photo", () => {
     await takePhoto();
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "The model's picture from here was not kept: context lost. The photo is saved.",
+      "The model's picture of the photo was not kept. The photo is saved.",
     );
+    expect(screen.getByText('context lost')).not.toBeVisible();
     expect(screen.getByText('Photo saved')).toBeInTheDocument();
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(model.api.upload).toHaveBeenCalledTimes(1);
@@ -176,7 +177,10 @@ describe("the model's picture of a walk photo", () => {
     render(<Harness {...model} />);
     await takePhoto();
     save();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not kept: 413, too large/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /was not kept\. The photo is saved\./,
+    );
+    expect(screen.getByText('413, too large')).not.toBeVisible();
     expect(screen.getByText('Photo saved')).toBeInTheDocument();
     expect(model.onKept).not.toHaveBeenCalled();
   });
@@ -200,8 +204,9 @@ describe("the model's picture of a walk photo", () => {
     await act(async () => pending.fail?.(new Error('context lost')));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      "The model's picture for the last photo was not kept: context lost. The photo is saved.",
+      "The model's picture of the photo was not kept. The photo is saved.",
     );
+    expect(within(alert).getByText('context lost')).not.toBeVisible();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(model.upload).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());

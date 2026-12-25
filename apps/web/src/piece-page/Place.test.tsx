@@ -108,7 +108,10 @@ describe('Place', () => {
       ),
     );
     fireEvent.click(place().getByRole('button', { name: 'Place and open in the viewer' }));
-    expect(await place().findByRole('alert')).toHaveTextContent('Level not found');
+    expect(await place().findByRole('alert')).toHaveTextContent(
+      'It could not be placed. It is no longer there.',
+    );
+    expect(place().getByText(/Level not found \(404\)/)).not.toBeVisible();
     expect(window.location.pathname).toBe('/catalog/furniture/furniture.bed');
   });
 });

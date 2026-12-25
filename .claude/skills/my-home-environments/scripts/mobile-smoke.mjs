@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fullSheetChecks } from './full-sheet.mjs';
+import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import {
   acceptPlacementDraft,
@@ -936,18 +937,11 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
       (error) => (console.log(`      (${error.message})`), false),
     );
   const notice = page.getByRole('alert', { name: 'Signed out' });
-  const showAgain = (state) =>
-    page.evaluate((hidden) => {
-      Object.defineProperty(document, 'visibilityState', {
-        configurable: true,
-        get: () => (hidden ? 'hidden' : 'visible'),
-      });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, state === 'hidden');
+  const showAgain = (state) => shownAgain(page, state);
   const query = new URLSearchParams({ quality: 'fast', hints: 'off' });
   if (homeId) query.set('home', homeId);
-  const open = async () => {
-    await page.goto(new URL(`/?${query}`, base).href, {
+  const open = async (path = `/?${query}`) => {
+    await page.goto(new URL(path, base).href, {
       waitUntil: 'networkidle',
       timeout: TIMEOUT.PAGE,
     });
@@ -971,6 +965,8 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
       asked.filter((path) => path.startsWith('/api/')).length <= 4,
       asked.join(', '),
     );
+    await looksFinished(page, { check, where, redact, name: 'the viewer' });
+    await catalogueSignedOut(page, { check, where, redact, open, session, notice });
 
     tokenFor = 'all';
     asked = [];

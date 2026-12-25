@@ -16,16 +16,23 @@ import { attempt } from '../save';
 import { expiryOf, LifetimeField, type Lifetime } from './lifetime';
 import { redirectKind, type Environment } from './providers';
 import { readScopes, ScopeChoice } from './Scopes';
+import { failed, problem, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 type Asked =
   | { status: 'loading' }
-  | { status: 'refused'; reason: string }
+  | { status: 'refused'; reason: Problem }
   | { status: 'ready'; request: PendingRequest };
 
-function Refused({ reason }: { reason: string }) {
+const nothingGranted = (said: Problem): Problem => ({
+  ...said,
+  sentence: `${said.sentence} ${NOTHING_GRANTED}`,
+});
+
+function Refused({ reason }: { reason: Problem }) {
   return (
     <div className="connect-refused" role="alert">
-      <p>{reason}</p>
+      <ProblemNote problem={reason} role="none" />
       <p>
         <strong>{NOTHING_GRANTED}</strong>
       </p>
@@ -62,7 +69,7 @@ export function Consent({
     date: '',
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
 
   useEffect(() => {
     if (refusal !== undefined || id === null) return;
@@ -77,7 +84,10 @@ export function Consent({
         const failure = failureOf(err);
         setAsked({
           status: 'refused',
-          reason: failure.kind === 'gone' ? AUTHORIZE_ERRORS.expired : failure.message,
+          reason:
+            failure.kind === 'gone'
+              ? problem(AUTHORIZE_ERRORS.expired)
+              : failed('The request could not be read.', failure),
         });
       }
     });
@@ -88,7 +98,7 @@ export function Consent({
     return (
       <section aria-labelledby="consent-title">
         <h2 id="consent-title">{title}</h2>
-        <Refused reason={refusal ?? 'There is no request to answer.'} />
+        <Refused reason={problem(refusal ?? 'There is no request to answer.')} />
       </section>
     );
   }
@@ -119,8 +129,11 @@ export function Consent({
       setBusy(false);
       return setError(
         outcome.failure.kind === 'offline'
-          ? 'The answer did not arrive. Look under AI access whether the connection exists before you try again.'
-          : `${outcome.failure.message} ${NOTHING_GRANTED}`,
+          ? problem(
+              'The answer did not arrive. Look under AI access whether the connection exists before you try again.',
+              outcome.failure,
+            )
+          : nothingGranted(failed('The answer was not taken.', outcome.failure)),
       );
     }
     leave(outcome.saved.redirectTo);
@@ -164,11 +177,7 @@ export function Consent({
         onChange={setLifetime}
       />
       <p>Answers from the home go to the AI provider you use.</p>
-      {error && (
-        <p className="connect-warning" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="connect-warning" />}
       <div className="connect-nav">
         <SkButton variant="secondary" disabled={busy} onClick={() => void answer('deny')}>
           Deny

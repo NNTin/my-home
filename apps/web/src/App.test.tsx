@@ -164,18 +164,24 @@ describe('App', () => {
     expect(await screen.findByText(/No homes yet/)).toBeInTheDocument();
   });
 
-  it('shows the API error message', async () => {
+  it('says in plain words that a home was not found, the request behind "Details"', async () => {
     stubApi();
     window.history.replaceState(null, '', '/?home=missing');
     render(<App />);
-    expect(await screen.findByText(/API error: .*Home "missing" not found/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('This home was not found.');
+    expect(screen.queryByText(/API error/)).toBeNull();
+    expect(screen.getByText(/GET \/api\/homes\/missing failed/)).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByText(/Home "missing" not found \(404\)/)).toBeVisible();
   });
 
-  it('shows an error when the API fails', async () => {
+  it('says in plain words that the home could not be loaded when the API fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, 500)));
     render(<App />);
-    expect(await screen.findByText(/API error: GET \/api\/homes failed: 500/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^The home could not be loaded\./);
+    expect(screen.getByText('GET /api/homes failed: 500')).not.toBeVisible();
   });
+
   describe('walking', () => {
     it('starts walking in first person: the whole building, no panels, no room names', async () => {
       stubApi();

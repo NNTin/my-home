@@ -14,6 +14,8 @@ import { BasicControl } from './Playground';
 import { overrideSummary, contextOfUse } from './uses';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
+import { failed, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 export function savableOverrides(type: CatalogType, overrides: ParamValues): ParamValues {
   const { ignored } = effectiveParams(type, overrides);
@@ -29,14 +31,14 @@ type Failure =
   | { kind: 'fit'; issues: string[] }
   | { kind: 'conflict' }
   | { kind: 'reloaded' }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; problem: Problem };
 
 const saveFailure = (failure: RequestFailure): Failure => {
   if (failure.kind === 'conflict') return { kind: 'conflict' };
   if (failure.kind === 'refused' && failure.reason === 'unfit' && failure.issues.length > 0) {
     return { kind: 'fit', issues: failure.issues };
   }
-  return { kind: 'error', message: failure.message };
+  return { kind: 'error', problem: failed('The change could not be saved.', failure) };
 };
 
 interface Props {
@@ -173,11 +175,7 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
           . Your unsaved values are kept below; Save replaces the saved ones.
         </p>
       )}
-      {failure?.kind === 'error' && (
-        <p className="error" role="alert">
-          {failure.message}
-        </p>
-      )}
+      {failure?.kind === 'error' && <ProblemNote problem={failure.problem} className="error" />}
       <div className="buttons">
         <SkButton size="compact" disabled={!dirty || busy} onClick={() => void save()}>
           Save

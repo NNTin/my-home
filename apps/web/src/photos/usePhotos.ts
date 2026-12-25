@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRuns } from '../scope/useRuns';
 import { photosApi, type PhotosApi } from '../api';
 import { attempt, type Outcome } from '../save';
+import { failed, type Problem } from '../problem/problem';
 
 export interface PhotosState {
   photos: Photo[];
   requests: PhotoRequest[];
   trash: TrashResponse | undefined;
-  error?: string | undefined;
+  error?: Problem | undefined;
 }
 
 export interface Photos extends PhotosState {
@@ -43,7 +44,8 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
       ]);
       if (!turn.ended) setState({ photos: photos.items, requests: requests.items, trash });
     } catch (err) {
-      if (!turn.ended) setState((s) => ({ ...s, error: (err as Error).message }));
+      if (!turn.ended)
+        setState((s) => ({ ...s, error: failed('The photos could not be loaded.', err) }));
     }
   }, [api, homeId, reloads]);
   useEffect(() => {
@@ -54,7 +56,11 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
     const settle = async (saving: Promise<Outcome<unknown>>) => {
       const { failure } = await saving;
       await reload();
-      if (failure) setState((s) => ({ ...s, error: failure.message }));
+      if (failure)
+        setState((s) => ({
+          ...s,
+          error: failed('The change to the photos was not saved.', failure),
+        }));
     };
     return {
       ...state,
