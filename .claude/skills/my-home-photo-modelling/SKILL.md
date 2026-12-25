@@ -120,7 +120,8 @@ geometry rules are untouched. Upper floors take no finishes.
    tiles up to a height) gets its own entry in `finishes.faces` (`docs/home-model.md` § One wall face with its
    own finish), with its own photos and note.
 3. **Tint,** only where the finish is `tintable`: measure a **lit, unshadowed** patch of the surface in **two**
-   photos and use a value both agree on.
+   photos and use a value both agree on. When one photo is all there is and no other can be taken, measure it
+   against two whites in that photo, say "the only photo of it" in the note and widen the ±.
    - `convert <id>.webp -crop 300x150+X+Y +repage -scale 1x1! -format '%[fx:int(255*r)] %[fx:int(255*g)] %[fx:int(255*b)]' info:`
      gives a patch's mean colour. Look at the cropped patch first: it must show only the surface.
    - A photo gives hue and saturation well and lightness badly (exposure). Compare with something white in the
