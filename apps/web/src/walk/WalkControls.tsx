@@ -1,4 +1,5 @@
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState, type ReactNode } from 'react';
+import { SkBadge } from '../hud/SkBadge';
 import { SkIconButton } from '../hud/SkIconButton';
 import { Joystick } from './Joystick';
 import type { CameraHints } from './prepareImage';
@@ -15,6 +16,7 @@ interface Props {
   requests: number;
   listed: boolean;
   onListed(): void;
+  list: ReactNode;
   inPage: boolean;
   onViewfinder(): void;
   onLeaving(): void;
@@ -32,6 +34,7 @@ export function WalkControls({
   requests,
   listed,
   onListed,
+  list,
   inPage,
   onViewfinder,
   onLeaving,
@@ -53,8 +56,9 @@ export function WalkControls({
     setBusy(false);
   };
   return (
-    <div className="walk-controls">
+    <div className={listed ? 'walk-controls listing' : 'walk-controls'}>
       {!automatic && <Joystick onChange={onPad} />}
+      {listed && list}
       <div className="walk-actions">
         <SkIconButton
           size="compact"
@@ -66,16 +70,20 @@ export function WalkControls({
           onClick={() => void changeView()}
         />
         {requests > 0 && (
-          <SkIconButton
-            size="compact"
-            appearance="clear"
-            backing
-            tone={tone}
-            icon="requests"
-            label={`Requests (${requests})`}
-            pressed={listed}
-            onClick={onListed}
-          />
+          <span className="walk-requests-trigger">
+            <SkIconButton
+              size="compact"
+              appearance="clear"
+              backing
+              tone={tone}
+              icon="requests"
+              label={`Requests (${requests})`}
+              className="walk-requests-toggle"
+              pressed={listed}
+              onClick={onListed}
+            />
+            <SkBadge className="walk-requests-count" shown count={requests} />
+          </span>
         )}
         {automatic ? (
           <button

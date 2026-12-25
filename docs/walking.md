@@ -235,6 +235,23 @@ or hides the request cameras and their cones, the request marks on the minimap a
 requests stays in the HUD; with the switch off, the request chosen there (**Go there**, **Answer this**) is shown
 again, and the capture sheet offers only that one.
 
+The **Requests** button beside the camera button carries the number of open requests as a badge. It opens the
+list, titled **Photo requests (n)**, with an ✕ named "Close photo requests" at its upper right; the ✕, the
+button pressed again and **Go there** close it. The list lies beside the controls and never on them: above the
+movement pad and the buttons upright and on a desktop, between the pad and the buttons on a phone held across.
+A long list scrolls under its title, and the ✕ stays in reach. The list and the walk options are open one at a
+time; held across, the walk options open beside the movement pad.
+
+## Escape while walking
+
+Escape closes one layer of walk mode at a time, the top one first, and gives the focus back to the control that
+opened it: the camera inside the page, then the compass calibration, then the Requests list, then the walk
+options (and the enlarged map, which is never open with one of these). Only with none of them open does Escape
+leave walk mode. A photo just taken is a task, not a layer: while its sheet is open Escape neither discards the
+photo nor leaves walk mode; **Save photo** and **Discard** end it. The order is `topWalkLayer` in
+[`apps/web/src/walk/walkLayers.ts`](../apps/web/src/walk/walkLayers.ts); its place among the viewer's other
+layers is `escapeLayer` in [`apps/web/src/keys/escape.ts`](../apps/web/src/keys/escape.ts).
+
 ## What blocks the figure
 
 The rules live in [`apps/web/src/walk/world.ts`](../apps/web/src/walk/world.ts), pure geometry with unit tests on
@@ -338,6 +355,7 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 | Sensor maths, camera modes            | `apps/web/src/walk/orientation.ts`, `useCompass.ts`, `calibration.ts` |
 | Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                         |
 | Controls                              | `apps/web/src/walk/WalkHud.tsx`, `WalkControls.tsx`, `Joystick.tsx`   |
+| Requests list, what Escape closes     | `apps/web/src/walk/WalkRequests.tsx`, `walkLayers.ts`                 |
 | Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                               |
 | The model's picture of a photo        | `apps/web/src/capture/poseRender.ts`, `scene/useModelShot.ts`         |
 | Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                 |
@@ -370,5 +388,6 @@ With `S=.claude/skills/my-home-environments/scripts`:
   (both answered in the browser, nothing stored), and a reload
 - `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment: the picture's
   brightness between stops, no light at the eye
-- `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md)
+- `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md), and the Requests list and the walk
+  options upright and held across (`walk-requests.mjs`, with six requests answered in the browser)
 - `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,3m`

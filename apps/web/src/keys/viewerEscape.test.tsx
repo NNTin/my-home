@@ -7,7 +7,7 @@ import { whileWalkSharing } from '../live-feed/sharing-ending';
 import type { SceneProps } from '../scene/Scene';
 import { enterEditMode, leaveEditMode } from '../test/editMode';
 import { fakeApi, homeSummary } from '../test/fakeApi';
-import { mockHome } from '../test/fixtures';
+import { mockHome, testRequest } from '../test/fixtures';
 import { openLevelPicker, stubScreen } from '../test/screen';
 
 let lastScene: SceneProps | undefined;
@@ -178,6 +178,27 @@ describe('Escape in Walk', () => {
     expect(escape()).toBe(true);
     expect(region('Walk options')).toBeNull();
     expect(button('Walk options')).toHaveFocus();
+    expect(lastScene?.walk).toBeDefined();
+    expect(escape()).toBe(true);
+    expect(lastScene?.walk).toBeUndefined();
+    expect(escape()).toBe(false);
+  });
+
+  it('closes the Requests list before it leaves Walk, focusing its button', async () => {
+    stubScreen('desktop');
+    fakeApi({
+      homes: [homeSummary('mock-home', 'Mock home')],
+      models: {},
+      requests: [testRequest()],
+    });
+    render(<App />);
+    await screen.findByTestId('scene');
+    key('W', { shiftKey: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Requests (1)' }));
+    expect(region('Photo requests')).toBeInTheDocument();
+    expect(escape()).toBe(true);
+    expect(region('Photo requests')).toBeNull();
+    expect(button('Requests (1)')).toHaveFocus();
     expect(lastScene?.walk).toBeDefined();
     expect(escape()).toBe(true);
     expect(lastScene?.walk).toBeUndefined();

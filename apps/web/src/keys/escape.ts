@@ -1,7 +1,11 @@
+export type WalkLayer = 'viewfinder' | 'calibrate' | 'requests' | 'options';
+
+export type WalkTop = WalkLayer | 'task';
+
 export type EscapeLayer =
   | 'clock'
   | 'walk-map'
-  | 'walk-options'
+  | 'walk-layer'
   | 'level'
   | 'phone-menu'
   | 'add'
@@ -17,7 +21,7 @@ export interface EscapeState {
   readonly rendering: boolean;
   readonly clockOpen: boolean;
   readonly walkMapOpen: boolean;
-  readonly walkOptionsOpen: boolean;
+  readonly walkTop: WalkTop | undefined;
   readonly sheetOpen: (sheet: 'level' | 'tools' | 'map') => boolean;
   readonly addOpen: boolean;
   readonly surfaceOpen: boolean;
@@ -29,7 +33,7 @@ export interface EscapeState {
 export function escapeLayer(s: EscapeState): EscapeLayer | undefined {
   if (s.clockOpen) return 'clock';
   if (s.walkMapOpen) return 'walk-map';
-  if (s.walking && s.walkOptionsOpen) return 'walk-options';
+  if (s.walking && s.walkTop !== undefined && s.walkTop !== 'task') return 'walk-layer';
   if (s.sheetOpen('level')) return 'level';
   if (s.mobile && (s.sheetOpen('tools') || s.sheetOpen('map'))) return 'phone-menu';
   if (s.addOpen) return 'add';
@@ -38,6 +42,6 @@ export function escapeLayer(s: EscapeState): EscapeLayer | undefined {
   if (s.rendering) return undefined;
   if (s.measuring) return 'measure';
   if (s.selected) return 'selection';
-  if (s.walking) return 'walk';
+  if (s.walking && s.walkTop !== 'task') return 'walk';
   return undefined;
 }

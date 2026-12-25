@@ -68,6 +68,7 @@ import { HudCorners, type Surface } from './overlay/HudCorners';
 import { SelectionLabel } from './overlay/SelectionLabel';
 import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
+import { walkLayers } from './walk/walkLayers';
 import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
 import { useSelection } from './placements/selection';
 import { FurniturePanel, type PieceInfo, type RoomInfo } from './overlay/FurniturePanel';
@@ -905,14 +906,13 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       case 'escape': {
         const find = (selector: string) => document.querySelector<HTMLElement>(selector);
         const bigMap = find('.walk-map-large [label="Close the map"]');
-        const options = find('.walk-options-toggle[expanded="true"]');
         const layer = escapeLayer({
           mobile,
           walking,
           rendering,
           clockOpen,
           walkMapOpen: bigMap !== null,
-          walkOptionsOpen: options !== null,
+          walkTop: walkLayers()?.top,
           sheetOpen: sheet.isOpen,
           addOpen,
           surfaceOpen: shown !== undefined,
@@ -924,7 +924,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         const dismiss: Record<EscapeLayer, () => void> = {
           clock: closeSurface,
           'walk-map': () => bigMap?.click(),
-          'walk-options': () => (options?.click(), options?.focus()),
+          'walk-layer': () => walkLayers()?.close(),
           level: () => (sheet.close('level'), find('.hud-level-trigger')?.focus()),
           'phone-menu': closeSurface,
           add: closeAdd,

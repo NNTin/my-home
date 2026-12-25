@@ -424,6 +424,39 @@ body {
   visibility: hidden;
 }
 
+.walk-controls.listing {
+  top: calc(7rem + env(safe-area-inset-top, 0px));
+  display: grid;
+  grid-template:
+    'list list' minmax(0, 1fr)
+    'pad actions' auto / auto minmax(0, 1fr);
+}
+
+.walk-controls.listing > .joystick {
+  grid-area: pad;
+}
+
+.walk-controls.listing > .walk-actions {
+  grid-area: actions;
+  justify-self: end;
+}
+
+.viewer.mobile.landscape .walk-controls.listing {
+  grid-template: 'pad list actions' minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+}
+
+.walk-requests-trigger {
+  position: relative;
+  display: inline-flex;
+}
+
+.walk-requests-count {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  pointer-events: none;
+}
+
 .walk-hud .joystick > sakuga-pad {
   --sk-pad-surface: color-mix(in srgb, var(--sk-card) 35%, transparent);
   --sk-pad-shadow: none;
@@ -950,8 +983,7 @@ body {
   pointer-events: none;
 }
 
-.walk-request,
-.walk-requests {
+.walk-request {
   position: absolute;
   right: 1.25rem;
   bottom: 11rem;
@@ -962,10 +994,6 @@ body {
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
   background: var(--sk-card);
-  box-shadow: var(--hud-sh-compact);
-}
-
-.walk-request {
   box-shadow: 3px 4px 0 var(--sk-acc);
 }
 
@@ -1231,8 +1259,39 @@ body {
 }
 
 .walk-requests {
-  max-height: 45%;
+  grid-area: list;
+  align-self: end;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 100%;
+  padding: 0 0.75rem 0.5rem;
   overflow-y: auto;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  box-shadow: var(--hud-sh-compact);
+}
+
+.walk-requests-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  background: var(--sk-card);
+}
+
+.walk-requests-head strong {
+  margin-right: auto;
+}
+
+.walk-requests ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -2129,8 +2188,7 @@ body {
   margin-right: auto;
 }
 
-.viewer.mobile .walk-calibrate,
-.viewer.mobile .walk-requests {
+.viewer.mobile .walk-calibrate {
   right: 0;
   bottom: 0;
   left: 0;
@@ -2152,9 +2210,12 @@ body {
   margin-top: 0.5rem;
 }
 
-.viewer.mobile.landscape .walk-calibrate,
-.viewer.mobile.landscape .walk-requests {
+.viewer.mobile.landscape .walk-calibrate {
   max-height: 72%;
+}
+
+.viewer.mobile.landscape .walk-options {
+  margin-left: 9rem;
 }
 
 .viewer.mobile .walk-declination {
@@ -2569,7 +2630,8 @@ sakuga-card[data-fallback] {
   top: calc(11.6rem + env(safe-area-inset-top, 0px));
 }
 
-.walking:has(.walk-map-frame[large]) .scene-clock {
+.walking:has(.walk-map-frame[large]) .scene-clock,
+.mobile.walking:not(.landscape):has(.walk-controls.listing) .scene-clock {
   visibility: hidden;
 }
 
