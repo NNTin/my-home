@@ -146,6 +146,10 @@ describe('perfReport', () => {
     expect(text).not.toContain('\n\n');
   });
 
+  it('says how often the viewer rendered, after the readout rows', () => {
+    expect(lines).toContainEqual(['Viewer renders', '4', 'none for a camera move']);
+  });
+
   it('starts with the context to compare runs', () => {
     expect(lines.slice(2, 9)).toEqual([
       ['Commit', 'e49f812', ''],
@@ -160,18 +164,15 @@ describe('perfReport', () => {
 
   it('carries every row of the readout, with its budget', () => {
     const rows = perfRows(data, true);
-    expect(rows).toHaveLength(17);
-    expect(rows).toContainEqual({
-      name: 'Viewer renders',
-      value: '4',
-      budget: 'none for a camera move',
-    });
+    expect(rows).toHaveLength(16);
+    expect(rows.map((row) => row.name)).not.toContain('Viewer renders');
     expect(rows).toContainEqual({ name: 'Texture files', value: '0' });
     expect(perfRows({ ...data, textureFiles: 9, textureFailures: 2 }, true)).toContainEqual({
       name: 'Texture files',
       value: '9, 2 failed',
     });
-    expect(lines.slice(9)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
+    expect(lines.slice(9, -1)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
+    expect(lines.at(-1)).toEqual(['Viewer renders', '4', 'none for a camera move']);
     expect(lines).toContainEqual(['Setting', 'auto', '']);
     expect(lines).toContainEqual(['Tier', 'beautiful', '']);
     expect(lines).toContainEqual([

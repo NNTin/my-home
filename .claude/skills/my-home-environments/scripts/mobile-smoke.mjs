@@ -271,7 +271,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
     copied === 1 &&
       lines[0] === `| \`?perf=1\` | Measured | Budget (${device}) |` &&
       lines[1] === '| --- | --- | --- |' &&
-      lines.filter((l) => !/^\| Model /.test(l)).length === (row('Texture files') ? 25 : 24) &&
+      lines.filter((l) => !/^\| Model /.test(l)).length === (row('Texture files') ? 26 : 25) &&
       lines.every((line) => line.startsWith('| ') && line.endsWith(' |')),
     `${lines.length} lines, "${lines[0] ?? ''}"`,
   );

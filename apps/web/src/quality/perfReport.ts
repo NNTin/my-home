@@ -91,9 +91,14 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
       budget: refined === undefined ? 'n/a' : `≤ ${refined} ms`,
     },
     { name: 'Frames', value: String(data.frames) },
-    { name: 'Viewer renders', value: String(data.viewerRenders), budget: 'none for a camera move' },
   ];
 }
+
+export const viewerRow = (data: PerfData): PerfRow => ({
+  name: 'Viewer renders',
+  value: String(data.viewerRenders),
+  budget: 'none for a camera move',
+});
 
 export interface PerfContext {
   commit: string | undefined;
@@ -159,7 +164,7 @@ export function perfReport(data: PerfData, context: PerfContext): string {
   const lines = [
     `| \`?perf=1\` | Measured | Budget (${device}) |`,
     '| --- | --- | --- |',
-    ...[...about, ...perfRows(data, context.phone), ...modelRows()].map((row) =>
+    ...[...about, ...perfRows(data, context.phone), viewerRow(data), ...modelRows()].map((row) =>
       `| ${[row.name, row.value, row.budget ?? ''].map(cell).join(' | ')} |`.replace(/ {2,}/g, ' '),
     ),
   ];
