@@ -67,6 +67,9 @@ Tools opens one panel at a time.
 The sheet has three positions. **Collapsed** gives the canvas the whole stage. **Half** makes room for the sheet
 below the view in portrait or at the right in landscape. **Full** lets the sheet extend over the view. Drag its
 header to resize, use the expand button to switch between Half and Full, or use Close to return to the view.
+The sheet lies over the top bar: upright, a full sheet covers the whole screen, top bar included; held across,
+the top bar stays in the part of the view beside the sheet and wraps there. A label in a panel never breaks
+inside a word; only free text (a note, a request's reason, a tag) breaks where it must.
 Photos scroll vertically inside the panel, with a scrollbar that reacts to scrolling when effects are enabled.
 
 Walking takes the whole screen: the top bar and the sheet are gone until **Exit**, and come back as they were.
@@ -287,7 +290,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture&sheet=full'`
 - `$S/screenshot.sh staging --viewport 844x390 --touch --path '/?panel=view'`
 
-`mobile-smoke.sh` checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
+`mobile-smoke.sh` opens the View, Photos and Furniture panels to the full height, upright and across, and checks
+that nothing is drawn over the sheet, that it cuts no control of the top bar in half and that no label in it
+breaks inside a word (`full-sheet.mjs`). It checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
 placement write is answered inside the browser (route interception), so it changes nothing on the environment. Headless Chromium says nothing
 about how smooth the view is on a real phone, or about notches and browser bars: those need the phone.
 
