@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, useEffect, type RefObject } from 'react';
 import { useHost, useListeners } from './useElement';
 import { useLink } from './useLink';
 
@@ -51,6 +51,7 @@ export interface SkIconButtonProps {
   title?: string;
   className?: string;
   onClick?: (() => void) | undefined;
+  hostRef?: RefObject<HTMLElement | null>;
 }
 
 export function SkIconButton({
@@ -68,10 +69,14 @@ export function SkIconButton({
   title,
   className,
   onClick,
+  hostRef,
 }: SkIconButtonProps) {
   const [host, setHost] = useHost<HTMLElement>();
   useListeners(host, { click: onClick && (() => onClick()) });
   useLink(host, href);
+  useEffect(() => {
+    if (hostRef) hostRef.current = host ?? null;
+  }, [host, hostRef]);
   return createElement('sakuga-icon-button', {
     ref: setHost,
     label,

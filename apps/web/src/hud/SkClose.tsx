@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useCloseLayer } from '../keys/closeLayers';
 import { SkIconButton, type SkIconButtonProps } from './SkIconButton';
 
@@ -11,7 +12,8 @@ export interface SkCloseProps extends Passed {
 }
 
 export function SkClose({ thing, onClose, layer = false, className, ...look }: SkCloseProps) {
-  useCloseLayer(() => onClose?.(), layer && !look.disabled);
+  const host = useRef<HTMLElement | null>(null);
+  useCloseLayer(() => onClose?.(), host, layer && !look.disabled);
   return (
     <SkIconButton
       size="compact"
@@ -19,6 +21,7 @@ export function SkClose({ thing, onClose, layer = false, className, ...look }: S
       label={`Close ${thing}`}
       className={className ? `sk-close ${className}` : 'sk-close'}
       onClick={onClose}
+      hostRef={host}
       {...look}
     />
   );

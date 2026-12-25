@@ -72,6 +72,55 @@ describe('the close control', () => {
     expect(escape()).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('leaves Escape to a dialog opened over the layer, and takes it inside its own dialog', () => {
+    const closed: string[] = [];
+    render(
+      <>
+        <SkClose thing="the render" layer onClose={() => closed.push('render')} />
+        <dialog aria-label="Question">
+          <button>Cancel</button>
+        </dialog>
+        <dialog aria-label="Editor">
+          <button>Save</button>
+          <SkClose thing="the list" layer onClose={() => closed.push('list')} />
+        </dialog>
+      </>,
+    );
+    expect(escape(screen.getByText('Cancel'))).toBe(false);
+    expect(closed).toEqual([]);
+    expect(escape(screen.getByText('Save'))).toBe(true);
+    expect(closed).toEqual(['list']);
+  });
+
+  it('counts a layer only while its ✕ is shown', () => {
+    const closed: string[] = [];
+    const layers = (hidden: boolean) => (
+      <>
+        <SkClose thing="the panel" layer onClose={() => closed.push('panel')} />
+        <div hidden={hidden}>
+          <SkClose thing="photo details" layer onClose={() => closed.push('details')} />
+        </div>
+      </>
+    );
+    const { rerender } = render(layers(true));
+    expect(escape()).toBe(true);
+    expect(closed).toEqual(['panel']);
+    rerender(layers(false));
+    expect(escape()).toBe(true);
+    expect(closed).toEqual(['panel', 'details']);
+  });
+
+  it('gives a hidden layer no Escape when it is the only one', () => {
+    const onClose = vi.fn();
+    render(
+      <div hidden>
+        <SkClose thing="photo details" layer onClose={onClose} />
+      </div>,
+    );
+    expect(escape()).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe('one way to close, in every source file', () => {
