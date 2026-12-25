@@ -181,7 +181,7 @@ describe('catalog', () => {
       'door.french': ['frameColor', 'leaves'],
       'door.garage': ['frameColor', 'panelColor'],
       'gate.swing': ['color', 'postColor'],
-      'furniture.bed': ['color', 'width', 'length', 'headboard'],
+      'furniture.bed': ['color', 'width', 'length', 'headboard', 'mattressColor', 'pillowColor'],
       'furniture.sofa': ['color', 'width'],
       'furniture.table': ['color', 'diameter'],
       'furniture.chair': ['color', 'style'],
@@ -224,6 +224,7 @@ describe('catalog', () => {
         'height',
         'depth',
         'layout',
+        'frames',
       ],
       'furniture.coffee-table-pair': [
         'color',

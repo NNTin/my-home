@@ -90,7 +90,7 @@ describe('the display cabinet with its glazed column on the right', () => {
     expect(right).toHaveLength(left.length);
   });
 
-  it.each(['glazed-upper', 'glazed-lower', 'glazed-right', 'glazed-open'])(
+  it.each(['glazed-upper', 'glazed-lower', 'glazed-right', 'glazed-open', 'glazed-doors'])(
     'draws no light strip and emits nothing when the %s one has no shelf lights',
     (layout) => {
       const type = catalog.get('furniture.display-cabinet');
@@ -107,6 +107,49 @@ describe('the display cabinet with its glazed column on the right', () => {
       expect(piece.emits?.(values, { width: 1, height: 2, wallDepth: 0.3 })).toEqual([]);
     },
   );
+});
+
+describe('the display cabinet as a bookcase with two doors', () => {
+  const size = { width: 0.8, height: 2.02, depth: 0.3 };
+  const white = '#f1f0eb';
+
+  it('has glass over a panel in each door, the joint at 0.48 of the height, and a knob on each', () => {
+    const parts = draw('furniture.display-cabinet', { ...size, layout: 'glazed-doors' });
+    const panes = parts.filter((p) => p.role === 'glass');
+    const panels = parts.filter((p) => p.role === 'leaf' && p.rotationY !== 0 && p.size[1] > 0.5);
+    const knobs = parts.filter((p) => p.role === 'handle');
+    expect(panes.map((p) => Math.sign(p.center[0]))).toEqual([-1, 1]);
+    expect(panels.map((p) => Math.sign(p.center[0]))).toEqual([-1, 1]);
+    for (const panel of panels)
+      expect(panel.center[1] + panel.size[1] / 2).toBeCloseTo(0.48 * 2.02, 2);
+    for (const pane of panes) {
+      expect(pane.center[1] - pane.size[1] / 2).toBeGreaterThan(0.48 * 2.02);
+      expect(pane.center[1] + pane.size[1] / 2).toBeLessThan(2.02);
+    }
+    expect(knobs).toHaveLength(2);
+    for (const knob of knobs) {
+      expect(Math.abs(knob.center[0])).toBeLessThan(0.05);
+      expect(knob.center[1]).toBeLessThan(0.48 * 2.02);
+      expect(knob.center[2] + knob.size[2] / 2).toBeLessThanOrEqual(size.depth / 2 + 0.03);
+    }
+    expect(
+      parts.filter((p) => p.role === 'board' && p.size[1] < 0.03 && p.center[1] > 1),
+    ).toHaveLength(2 * 2);
+  });
+
+  it('frames its glass in the cabinet colour when asked, and dark otherwise, in every layout', () => {
+    const rails = (overrides: Record<string, unknown>) =>
+      draw('furniture.display-cabinet', { ...size, ...overrides })
+        .filter((p) => p.role === 'leaf' && p.rotationY === 0)
+        .map((p) => p.color);
+    for (const layout of ['glazed-doors', 'glazed-upper', 'glazed-left', 'glazed-open']) {
+      const dark = rails({ layout });
+      const body = rails({ layout, frames: 'body' });
+      expect(dark.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(dark)).toEqual(new Set(['#282725']));
+      expect(new Set(body)).toEqual(new Set([white]));
+    }
+  });
 });
 
 describe('the nesting coffee tables', () => {

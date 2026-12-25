@@ -71,6 +71,15 @@ describe('the bed', () => {
     expect(tall({})).toHaveLength(1);
     expect(tall({ headboard: 'none' })).toEqual([]);
   });
+
+  it('takes the colour of its sheet and of its pillows from a use, on a frame that keeps its own', () => {
+    const made = { color: '#eeece6', mattressColor: '#22252d', pillowColor: '#a9b8b0' };
+    const soft = draw('furniture.bed', made).parts.filter((p) => p.role === 'detail');
+    expect(soft.map((p) => p.color)).toEqual(['#22252d', '#a9b8b0', '#a9b8b0', expect.any(String)]);
+    expect(soft.at(-1)?.color).not.toBe('#eeece6');
+    const frame = draw('furniture.bed', made).parts.filter((p) => p.role === 'body');
+    expect(frame.every((p) => !['#22252d', '#a9b8b0'].includes(p.color))).toBe(true);
+  });
 });
 
 describe('the chest of drawers', () => {
