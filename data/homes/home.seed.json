@@ -57,11 +57,13 @@
       "rotationY": 0,
       "params": {
         "hob": "downdraft",
-        "hobAt": 0.95,
+        "hobAt": 1.14,
+        "hobUnit": 1,
+        "open": 0.54,
         "oven": "built-in",
-        "ovenAt": 1.7,
+        "ovenAt": 1.94,
         "splash": 0.28,
-        "unitWidth": 0.47,
+        "unitWidth": 0.64,
         "width": 2.78
       }
     },
@@ -76,14 +78,36 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "dishwasher": "integrated",
+        "dishwasherAt": 1.18,
         "drainer": "tray",
         "sink": "single",
         "sinkAt": 1.78,
+        "sinkUnit": 0.6,
         "sinkWidth": 0.95,
         "splash": 0.28,
         "tap": "angular",
-        "unitWidth": 0.53,
+        "unitWidth": 0.45,
         "width": 2.695
+      }
+    },
+    {
+      "id": "souterrain-base-cabinet-3",
+      "typeId": "kitchen.base-cabinet",
+      "name": "Kitchen · worktop leaf",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.67,
+        "z": -9.77
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "depth": 0.54,
+        "leg": "steel",
+        "legAt": 0.1,
+        "legInset": 0.27,
+        "open": 0.2,
+        "width": 0.2
       }
     },
     {
@@ -1437,6 +1461,23 @@
         "color": "#826e60",
         "depth": 2,
         "width": 3
+      }
+    },
+    {
+      "id": "souterrain-rug-5",
+      "typeId": "furniture.rug",
+      "name": "Kitchen · mat at the patio door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.68,
+        "z": -7.4
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "borderColor": "#202c3b",
+        "color": "#2a3a4e",
+        "depth": 0.5,
+        "width": 0.75
       }
     },
     {
