@@ -8,7 +8,8 @@ import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
 import { lazy, Suspense, useState, type ComponentType } from 'react';
 import type { EditorSettings } from '../editor/operations';
-import type { SyncStatus, SyncView } from '../placements/sync';
+import type { SyncView } from '../placements/sync';
+import { SaveStatus } from './SaveStatus';
 import { Link } from '../routing';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
@@ -100,17 +101,6 @@ interface Props {
   onSelectItem(id: string): void;
   onRelocate(id: string): void;
 }
-
-const statusText: Record<SyncStatus, string> = {
-  saved: 'All changes saved',
-  draft: 'Unsaved changes',
-  pending: 'Unsaved changes…',
-  saving: 'Saving…',
-  offline: 'Offline: changes kept in this browser, retrying',
-  'signed-out': 'Signed out: changes kept in this browser until you sign in again',
-  rejected: 'Not saved: the server refused a change; the item is back as it was',
-  conflict: 'Changed elsewhere',
-};
 
 export function PieceLink({ href, name }: { href: string; name: string }) {
   return (
@@ -312,9 +302,7 @@ export function FurniturePanel(props: Props) {
   return (
     <SkPanel className="overlay panel panel-right" label="Furniture">
       <h1>Furniture</h1>
-      <p className={`save-status ${sync.status}`} role="status">
-        {props.loading ? 'Loading furniture…' : statusText[sync.status]}
-      </p>
+      <SaveStatus status={sync.status} loading={props.loading} editing={props.editing} />
       {(sync.status === 'rejected' || sync.status === 'offline') && sync.error && (
         <ProblemNote problem={sync.error} className="error" role="status" />
       )}

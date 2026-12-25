@@ -1,3 +1,4 @@
+import { SavingTag } from '../hud/SavingTag';
 import type { CatalogType, ParamValues, Placement } from '@my-home/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { placementsApi } from '../api';
@@ -142,16 +143,19 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
       {isOpen && (
         <div className="use-body">
           {panel === 'edit' ? (
-            <UseEditor
-              key={use.id}
-              type={type}
-              homeId={homeId}
-              use={use}
-              model={data.model}
-              draft={draft}
-              onDraft={onDraft}
-              onReload={() => reload(homeId)}
-            />
+            <>
+              <SavingTag way="undo" />
+              <UseEditor
+                key={use.id}
+                type={type}
+                homeId={homeId}
+                use={use}
+                model={data.model}
+                draft={draft}
+                onDraft={onDraft}
+                onReload={() => reload(homeId)}
+              />
+            </>
           ) : (
             <History
               homeId={homeId}

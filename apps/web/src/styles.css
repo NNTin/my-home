@@ -2678,6 +2678,13 @@ body:has(.app-plain) {
   user-select: text;
 }
 
+.saving-tag {
+  margin: 0 0 0.5rem;
+  color: var(--sk-ink);
+  font-size: 0.8125rem;
+  font-style: italic;
+}
+
 .scene-clock {
   position: absolute;
   display: block;

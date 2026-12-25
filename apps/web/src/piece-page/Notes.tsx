@@ -1,3 +1,4 @@
+import { SavingTag } from '../hud/SavingTag';
 import { MAX_NOTE_LENGTH, type Note, type Subject, subjectOf } from '@my-home/shared';
 import { useEffect, useId, useState } from 'react';
 import { inScope } from '../scope/scope';
@@ -117,6 +118,7 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
   return (
     <div className="notes" role="group" aria-labelledby={id}>
       <h4 id={id}>Notes</h4>
+      <SavingTag way="once" />
       {notes?.length === 0 && <p className="piece-note">No notes yet.</p>}
       {notes && notes.length > 0 && (
         <ul className="note-list">

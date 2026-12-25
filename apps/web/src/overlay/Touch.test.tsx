@@ -271,7 +271,9 @@ describe('the foot of the 3D view on a phone', () => {
     expect(screen.queryByRole('status', { name: 'Status' })).not.toBeInTheDocument();
     act(() => lastScene!.handlers.onSelect('bed-1'));
     act(() => lastScene!.toolbar!.onRotate(1));
-    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Unsaved changes');
+    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent(
+      'Draft: review to save',
+    );
   });
 });
 
