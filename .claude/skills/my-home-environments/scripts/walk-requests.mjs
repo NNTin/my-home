@@ -80,6 +80,9 @@ export function readWalkSurface(selector) {
     [element.localName, ...element.classList].join('.') +
     (element.textContent.trim() ? ` "${element.textContent.trim().slice(0, 20)}"` : '');
 
+  const idleToast = (element) =>
+    element.localName === 'sakuga-toast' && !element.shadowRoot?.querySelector('.toast.on');
+
   const force = document.createElement('style');
   force.textContent = '.viewer, .viewer * { pointer-events: auto !important }';
   document.head.append(force);
@@ -90,8 +93,8 @@ export function readWalkSurface(selector) {
     for (let column = 0; column < columns; column++) {
       const x = box.left + ((column + 0.5) * box.width) / columns;
       const y = box.top + ((row + 0.5) * box.height) / rows;
-      const hit = document.elementFromPoint(x, y);
-      samples.push({ over: hit === null || surface.contains(hit) ? null : named(hit) });
+      const hit = document.elementsFromPoint(x, y).find((element) => !idleToast(element));
+      samples.push({ over: !hit || surface.contains(hit) ? null : named(hit) });
     }
   force.remove();
 
