@@ -83,7 +83,7 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
         </p>
         {(photos.length > 0 || requests.length > 0) && (
           <p className="use-counts">
-            {photos.length > 0 && `📷 ${photos.length} photo${photos.length === 1 ? '' : 's'}`}
+            {photos.length > 0 && `${photos.length} photo${photos.length === 1 ? '' : 's'}`}
             {photos.length > 0 && requests.length > 0 && ' · '}
             {requests.length > 0 &&
               `${requests.length} photo request${requests.length === 1 ? '' : 's'}`}

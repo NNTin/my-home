@@ -751,7 +751,7 @@
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
     "escapes/no-non-null": {
-      "count": 18
+      "count": 17
     }
   },
   "apps/web/src/catalog-page/Finishes.tsx": {

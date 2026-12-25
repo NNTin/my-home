@@ -1,4 +1,5 @@
 import { MESSAGE, colourIn } from '../hud/colour.mjs';
+import { labels } from './hud-labels.mjs';
 
 const texts = (node) => {
   if (!node) return [];
@@ -33,4 +34,4 @@ const noStyleColour = {
   }),
 };
 
-export const hud = { rules: { 'no-style-colour': noStyleColour } };
+export const hud = { rules: { 'no-style-colour': noStyleColour, ...labels } };

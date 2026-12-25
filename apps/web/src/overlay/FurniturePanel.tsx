@@ -10,7 +10,6 @@ import { lazy, Suspense, useState, type ComponentType } from 'react';
 import type { EditorSettings } from '../editor/operations';
 import type { SyncView } from '../placements/sync';
 import { SaveStatus } from './SaveStatus';
-import { Link } from '../routing';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
@@ -104,9 +103,14 @@ interface Props {
 
 export function PieceLink({ href, name }: { href: string; name: string }) {
   return (
-    <Link className="button piece-link" to={href} aria-label={`Open piece page: ${name}`}>
+    <SkButton
+      size="compact"
+      variant="secondary"
+      href={href}
+      aria-label={`Open piece page: ${name}`}
+    >
       Open piece page
-    </Link>
+    </SkButton>
   );
 }
 

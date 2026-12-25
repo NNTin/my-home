@@ -100,6 +100,18 @@ export default tseslint.config(
     rules: { 'hud/no-style-colour': 'error' },
   },
   {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    plugins: { hud },
+    rules: { 'hud/no-browser-box': 'error' },
+  },
+  {
+    files: ['apps/web/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    plugins: { hud },
+    rules: { 'hud/no-emoji-label': 'error' },
+  },
+  {
     files: ['apps/render/src/page.mjs'],
     languageOptions: { globals: { window: 'readonly', document: 'readonly' } },
   },

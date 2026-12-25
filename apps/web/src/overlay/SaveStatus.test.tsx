@@ -70,9 +70,9 @@ describe('the label of how a change is saved', () => {
         <SavingTag way="once" />
       </>,
     );
-    expect(screen.getByText(/draft: review to save$/)).toBeInTheDocument();
-    expect(screen.getByText(/saved at once, and can be undone$/)).toBeInTheDocument();
-    expect(screen.getByText(/saved at once, with no undo$/)).toBeInTheDocument();
+    expect(screen.getByText('A change here stays a draft until reviewed')).toBeInTheDocument();
+    expect(screen.getByText('Saved at once, and History can undo it')).toBeInTheDocument();
+    expect(screen.getByText('Saved at once, with no undo')).toBeInTheDocument();
     expect(new Set(Object.values(SAVING_WAY)).size).toBe(3);
   });
 });

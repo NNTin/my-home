@@ -1,0 +1,1 @@
+export { TypeThumbnail } from './TypeThumbnail';

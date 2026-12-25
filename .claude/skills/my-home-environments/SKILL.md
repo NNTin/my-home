@@ -164,7 +164,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   both in one go and re-shoot if another deploy lands in between).
 - `mobile-smoke.sh <env> [--out file.png] [--home ID]`: the phone layout at 390x844 and 844x390 with touch: the
   3D view is clear of the top bar and the sheet, the first-run hints are dismissed, a tap opens and closes each
-  panel, a full sheet has nothing drawn over it and no label broken inside a word (`full-sheet.mjs`), a fresh visit is in **view mode** (a drag moves nothing) until **Edit** is pressed, the level switcher cuts the building away, a furniture item is placed and then dragged, rotated,
+  panel, a full sheet has nothing drawn over it and no label broken inside a word and every field 44 px high (`full-sheet.mjs`), a fresh visit is in **view mode** (a drag moves nothing) until **Edit** is pressed, the level switcher cuts the building away, a furniture item is placed and then dragged, rotated,
   long-pressed, duplicated and deleted with real touch events, walk mode is entered and left, its Requests list and options cover no control and close by ✕ and Escape (`walk-requests.mjs`), and held across
   the sheet is at the side. Furniture edits stay in a draft until accepted from the side-by-side 3D review.
   It also counts WebGL draw calls (nothing is drawn while nothing moves, a finger

@@ -68,7 +68,7 @@ describe('photos and notes on the piece page', () => {
     expect(deleteControls()).toEqual([]);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(rowOf('mock-home', kitchen).getByText('📷 1 photo')).toBeInTheDocument();
+    expect(rowOf('mock-home', kitchen).getByText('1 photo')).toBeInTheDocument();
   });
 
   it('puts the focus on the viewer’s Close button itself when a photo opens', async () => {
@@ -125,7 +125,7 @@ describe('photos and notes on the piece page', () => {
       subjects: [{ kind: 'use', id: kitchen }],
     });
     await waitFor(() =>
-      expect(rowOf('mock-home', kitchen).getByText('📷 2 photos')).toBeInTheDocument(),
+      expect(rowOf('mock-home', kitchen).getByText('2 photos')).toBeInTheDocument(),
     );
     fireEvent.click(group.getAllByRole('button', { name: /^Unlink Kitchen/ })[0]!);
     await waitFor(() => expect(writes(api).filter((w) => w.startsWith('PATCH'))).toHaveLength(2));

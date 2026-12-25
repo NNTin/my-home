@@ -23,6 +23,9 @@ all work as they do. The element draws the frame and reacts:
 | `invalid` | the pink shadow and ! |
 | `size="compact"` | 34 px, the compact line, effects at 0.7 |
 
+- A compact field is as high as `--sk-field-min` (34 px by default; the app sets 44 px on a phone, where the frame
+  is what a finger hits).
+
 - The width is `--sk-field-width` (230 px by default; the app sets 100 % in its panels).
 - A select gets a chevron drawn in ink.
 

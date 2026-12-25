@@ -3,6 +3,7 @@ import type { HomeModel } from '@my-home/shared';
 import { ArEvidence } from './ArEvidence';
 import { RETURN_TO_GIT } from './gitLayout';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { onYes } from '../hud/ask';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { chunkLoaded } from '../published/states';
@@ -165,7 +166,7 @@ function EditActions({
         <SkButton
           disabled={draft.busy}
           onClick={() => {
-            if (window.confirm(RETURN_TO_GIT)) void draft.returnToGit();
+            onYes(RETURN_TO_GIT, () => draft.returnToGit());
           }}
         >
           Return to the git layout

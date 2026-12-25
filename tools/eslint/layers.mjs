@@ -41,6 +41,7 @@ export const packages = [
       'render-mode/render-path',
       'render-mode/render-denoise',
       'catalog-page/CatalogPage',
+      'catalog-page/type-thumbnail',
       'hud-measure/hud-measure',
       'piece-page/PiecePage',
       'piece-page/pet-page',

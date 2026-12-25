@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { previewContext } from '../catalog-page/preview';
+import { TypeThumbnail } from '../catalog-page/TypeThumbnail';
 import { pieces } from '../catalog/registry';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, navigate, useDocumentTitle, useRestoredScroll } from '../routing';
@@ -231,7 +232,7 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
           ← Catalogue
         </SkButton>
         <h1>
-          <span aria-hidden="true">{type.icon}</span> {type.name}
+          <TypeThumbnail type={type} /> {type.name}
         </h1>
         <div className="page-edit-line">
           <p className="piece-kind">{kindLine(type)}</p>

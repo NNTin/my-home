@@ -191,7 +191,8 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
 - `segmented` (PR 4, §5.2): a radiogroup from `<option>`s (re-read when they change; an option's `label` names it),
   the raised piece in the primary tone slides and lands with a small カチッ; set from code it moves without effects.
 - `field` (PR 4, §5.3): a paper frame around a slotted native control; wedges on focus, a give and カチッ on a
-  change of a select, colour or date, a pink shadow when `invalid`.
+  change of a select, colour or date, a pink shadow when `invalid`. A compact one is as high as `--sk-field-min`
+  (34 px; 44 px on a phone).
 - `badge` (PR 3, §5.12): `shown` (pops in or shrinks away; as built, no effect), `kind="warn"`, `count`, `done`,
   `duration` (leaves by itself; busy while it waits). No word.
 - `panel`, `fold`, `card`, `sheet` (HUD v2 #200 1/2, §5.4–§5.6, §5.9): `panel` is the card itself (`shown`: lands with

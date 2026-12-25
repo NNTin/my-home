@@ -1,6 +1,7 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SkBadge } from '../hud/SkBadge';
-import { SkIconButton } from '../hud/SkIconButton';
+import { HudIcon } from '../hud/HudIcon';
+import { SkIconButton, type IconName } from '../hud/SkIconButton';
 import { Joystick } from './Joystick';
 import type { CameraHints } from './prepareImage';
 import type { MovingControl } from './WalkMoving';
@@ -111,7 +112,6 @@ export function WalkControls({
             shutter
             camera
             label="Take photo"
-            icon="📷"
             onOpen={onLeaving}
             onPick={(photo) => onPicked(photo, CAMERA_APP)}
           />
@@ -125,7 +125,7 @@ interface FileInputProps {
   camera?: boolean;
   shutter?: boolean;
   label: string;
-  icon: string;
+  icon?: IconName;
   onOpen(): void;
   onPick(photo: File | undefined): void;
 }
@@ -156,7 +156,7 @@ export function FileInput({
         <Shutter />
       ) : (
         <>
-          <span aria-hidden="true">{icon}</span>
+          {icon && <HudIcon name={icon} />}
           <span>{label}</span>
         </>
       )}

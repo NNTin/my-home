@@ -1931,7 +1931,9 @@ body {
 }
 
 .tools-links {
-  font-size: 0.8125rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .shortcuts h2 {
@@ -2267,8 +2269,74 @@ body:has(.page) {
   background: var(--hud-page);
 }
 
-.page a {
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.viewer.mobile sakuga-field,
+.page.mobile sakuga-field,
+.layout-workbench.phone sakuga-field {
+  --sk-field-min: 44px;
+}
+
+.ask-dialog {
+  box-sizing: border-box;
+  width: min(26rem, 100vw);
+  max-width: none;
+  padding: 1rem;
+  border: 0;
+  background: transparent;
   color: var(--sk-ink);
+  overflow: visible;
+}
+
+.ask-dialog::backdrop {
+  background: color-mix(in srgb, var(--sk-ink) 30%, transparent);
+}
+
+.ask-panel {
+  display: block;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.ask-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.ask-panel p {
+  margin: 0 0 1rem;
+}
+
+.ask-panel .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.type-thumb {
+  display: inline-block;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: calc(var(--hud-r-compact) - 3px);
+  background: var(--hud-tint);
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+.type-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .page h1 {
@@ -2535,7 +2603,11 @@ sakuga-shutter[data-fallback] {
 }
 
 sakuga-shutter[data-fallback]::before {
-  content: '📷';
+  content: '';
+  width: 55%;
+  height: 55%;
+  border: var(--hud-line);
+  border-radius: 50%;
 }
 
 sakuga-pad[data-fallback] {

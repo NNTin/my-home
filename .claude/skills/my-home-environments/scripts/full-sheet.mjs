@@ -43,6 +43,13 @@ export const cutBy = (sheet, controls) =>
     })
     .map(({ name }) => name);
 
+export const FIELD_HEIGHT = 44;
+
+export const lowFields = (fields) =>
+  fields
+    .filter(({ height }) => height < FIELD_HEIGHT - 0.5)
+    .map(({ name, height }) => `${name} ${Math.round(height)} px`);
+
 export function readFullSheet() {
   const LABELS =
     'label, legend, h1, h2, h3, button, summary, [role=tab], [role=radio], .field, .toggle, ' +
@@ -103,7 +110,15 @@ export function readFullSheet() {
   };
   read(sheet, false);
 
-  return { sheet: frame(box), samples, controls, words: count, split };
+  const fields = [...sheet.querySelectorAll('sakuga-field')]
+    .map((field) => {
+      const control = field.querySelector('select, input, textarea');
+      const { height } = field.getBoundingClientRect();
+      return { name: control?.getAttribute('aria-label') ?? named(field.parentElement), height };
+    })
+    .filter(({ height }) => height > 0);
+
+  return { sheet: frame(box), samples, controls, words: count, split, fields };
 }
 
 async function openFirstPhoto(page) {
@@ -154,6 +169,12 @@ export async function fullSheetChecks(page, check, held) {
       `${held}: no label in the full ${name} sheet breaks inside a word`,
       seen.words > 0 && broken.length === 0,
       broken.length > 0 ? broken.slice(0, 6).join(' | ') : `${seen.words} words`,
+    );
+    const low = lowFields(seen.fields);
+    check(
+      `${held}: every field in the full ${name} sheet is 44 px high`,
+      low.length === 0,
+      low.length > 0 ? low.slice(0, 6).join(' | ') : `${seen.fields.length} fields`,
     );
     if (photo) await quiet(closePhoto(page));
     await page.getByRole('button', { name: 'Close the panel' }).tap();

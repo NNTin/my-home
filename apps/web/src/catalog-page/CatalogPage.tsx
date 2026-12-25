@@ -39,7 +39,7 @@ function Card({
         data-type-id={type.id}
       >
         <span className="catalog-thumb" aria-hidden="true">
-          {thumbnail ? <img src={thumbnail} alt="" width={256} height={256} /> : type.icon}
+          {thumbnail && <img src={thumbnail} alt="" width={256} height={256} />}
         </span>
         <span className="catalog-text">
           <span className="catalog-name">{type.name}</span>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { brokenWords, cutBy, drawnOver, linesOf } from './full-sheet.mjs';
+import { brokenWords, cutBy, drawnOver, linesOf, lowFields } from './full-sheet.mjs';
 
 const line = (top, left = 0, right = 40) => ({ left, right, top, bottom: top + 18 });
 
@@ -59,6 +59,31 @@ describe('a control of the top bar beside a full sheet', () => {
     assert.deepEqual(
       cutBy(below, [{ name: 'Level', left: 12, right: 120, top: 400, bottom: 444 }]),
       ['Level'],
+    );
+  });
+});
+
+describe('a field in a phone sheet', () => {
+  it('is a finger high, to half a pixel', () => {
+    assert.deepEqual(
+      lowFields([
+        { name: 'Level', height: 44 },
+        { name: 'Room', height: 43.6 },
+        { name: 'Note', height: 88 },
+      ]),
+      [],
+    );
+    assert.deepEqual(lowFields([]), []);
+  });
+
+  it('is named with its height when it is lower', () => {
+    assert.deepEqual(
+      lowFields([
+        { name: 'Level', height: 34 },
+        { name: 'From', height: 30.4 },
+        { name: 'Room', height: 44 },
+      ]),
+      ['Level 34 px', 'From 30 px'],
     );
   });
 });
