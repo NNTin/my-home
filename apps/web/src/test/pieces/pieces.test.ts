@@ -1,4 +1,10 @@
-import { brandTypeId, defineType, type Allowance, type CatalogType } from '@my-home/shared';
+import {
+  brandTypeId,
+  catalog,
+  defineType,
+  type Allowance,
+  type CatalogType,
+} from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import {
   box,
@@ -294,6 +300,25 @@ describe('the properties of a piece', () => {
     const tall = { above: 1, why: 'A rail on the wall.' };
     expect(said(cube(tall), rail).map((line) => line.slice(0, 8))).toEqual(['attached']);
     expect(said({ ...cube(tall), snapping: { wall: 'back' } }, rail)).toEqual([]);
+  });
+
+  it('attached: a piece for a corner hangs a fitting on its side wall too, the one its corner names', () => {
+    const tall = { above: 1, why: 'A fitting on the wall.' };
+    const atWall = { ...cube(tall), snapping: { wall: 'back' as const } };
+    const corner = catalog.get('bath.shower')?.params.corner;
+    if (!corner) throw new Error('the shower has a corner');
+    const inCorner = { ...atWall, params: { corner } };
+    const fitting = (side: 1 | -1) =>
+      piece({
+        parts: () => [solid, box([side * 0.45, 1.5, 0], [0.1, 0.1, 0.1], '#000000', 'detail')],
+      });
+    const on = (side: string): PieceCase => ({ ...placed, values: { ...SIZE, corner: side } });
+    const floats = (lines: string[]) => lines.map((line) => line.slice(0, 8));
+    expect(said(inCorner, fitting(-1), on('left'))).toEqual([]);
+    expect(said(inCorner, fitting(1), on('right'))).toEqual([]);
+    expect(floats(said(inCorner, fitting(1), on('left')))).toEqual(['attached']);
+    expect(floats(said(inCorner, fitting(-1), on('right')))).toEqual(['attached']);
+    expect(floats(said(atWall, fitting(-1), on('left')))).toEqual(['attached']);
   });
 
   it('slits: one part just over another, unless it is a reveal, a part is between, or it is the declared clearance', () => {

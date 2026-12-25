@@ -17,6 +17,8 @@ import {
   type CatalogType,
 } from '../index';
 
+const words = (list: string) => list.split(' ');
+
 const type = (id: string): CatalogType => {
   const t = catalog.get(id);
   if (!t) throw new Error(`no type ${id}`);
@@ -333,8 +335,10 @@ describe('catalog', () => {
       'appliance.microwave': ['color', 'width', 'height', 'depth'],
       'appliance.washing-machine': ['color', 'width', 'height', 'depth'],
       'appliance.satellite-dish': ['color', 'diameter'],
-      'bath.corner-tub': ['apronColor', 'width', 'depth', 'height', 'corner'],
-      'bath.shower': ['width', 'depth', 'height', 'corner', 'step', 'entry', 'stepColor'],
+      'bath.corner-tub': ['apronColor', 'width', 'depth', 'height', 'corner', 'mixer', 'mixerFrom'],
+      'bath.shower': words(
+        'width depth height corner step entry stepColor drain mixer mixerHeight',
+      ),
       'bath.toilet': ['depth'],
       'bath.vanity': ['color', 'width', 'depth', 'height', 'drawers'],
       'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height', 'ends'],
