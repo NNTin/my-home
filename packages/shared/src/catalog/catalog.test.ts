@@ -7,12 +7,10 @@ import {
   createCatalog,
   defaultParams,
   effectiveParams,
-  formatCm,
   formatIssues,
   furnitureFitIssues,
   isPlacedKind,
   openingFitIssues,
-  parseCm,
   mountingsFor,
   defaultElevation,
   rgbLightParam,
@@ -45,6 +43,9 @@ describe('catalog', () => {
       'furniture.dining-table',
       'furniture.chair',
       'furniture.wardrobe',
+      'furniture.chest-of-drawers',
+      'furniture.armchair',
+      'furniture.floor-lamp',
       'furniture.desk',
       'furniture.shoe-cabinet',
       'furniture.shoe-rack',
@@ -177,12 +178,17 @@ describe('catalog', () => {
       'door.french': ['frameColor', 'leaves'],
       'door.garage': ['frameColor', 'panelColor'],
       'gate.swing': ['color', 'postColor'],
-      'furniture.bed': ['color', 'width', 'length'],
+      'furniture.bed': ['color', 'width', 'length', 'headboard'],
       'furniture.sofa': ['color', 'width'],
       'furniture.table': ['color', 'diameter'],
       'furniture.chair': ['color', 'style'],
       'furniture.dining-table': ['color', 'legColor', 'legs', 'width', 'depth'],
-      'furniture.wardrobe': ['color', 'width', 'height', 'depth'],
+      'furniture.wardrobe': 'color width height depth doors mirrorDoor mirrorWidth handles'.split(
+        ' ',
+      ),
+      'furniture.chest-of-drawers': ['color', 'width', 'height', 'depth', 'drawers', 'fronts'],
+      'furniture.armchair': ['color', 'style', 'width', 'depth', 'height'],
+      'furniture.floor-lamp': ['color', 'head', 'diameter', 'height'],
       'furniture.desk': [
         'color',
         'width',
@@ -691,28 +697,6 @@ describe('effectiveParams', () => {
     expect(effectiveParams(type('gate.swing'))).toEqual({ values: defaults, ignored: [] });
     expect(effectiveParams(type('gate.swing'), 'oops')).toEqual({ values: defaults, ignored: [] });
     expect(effectiveParams(type('gate.swing'), null).values).toEqual(defaults);
-  });
-});
-
-describe('centimetres', () => {
-  it('formats with one decimal', () => {
-    expect(formatCm(0.925)).toBe('92.5 cm');
-    expect(formatCm(2)).toBe('200.0 cm');
-    expect(formatCm(0.0004)).toBe('0.0 cm');
-  });
-
-  it('parses a comma or a point, rounded to the millimetre', () => {
-    expect(parseCm('92,5')).toBe(0.925);
-    expect(parseCm('92.5')).toBe(0.925);
-    expect(parseCm(' 160 cm ')).toBe(1.6);
-    expect(parseCm('12.34')).toBe(0.123);
-    for (const bad of ['', 'abc', '1,2,3', '9 m']) expect(parseCm(bad), bad).toBeUndefined();
-  });
-
-  it('round-trips', () => {
-    for (const metres of [0.001, 0.06, 0.925, 1.6, 2.235]) {
-      expect(parseCm(formatCm(metres))).toBe(metres);
-    }
   });
 });
 

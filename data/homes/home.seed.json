@@ -17,6 +17,35 @@
       "params": {}
     },
     {
+      "id": "souterrain-armchair-1",
+      "typeId": "furniture.armchair",
+      "name": "Bed room · wing armchair",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.32,
+        "z": -5
+      },
+      "rotationY": -0.5235987755982988,
+      "params": {}
+    },
+    {
+      "id": "souterrain-armchair-2",
+      "typeId": "furniture.armchair",
+      "name": "Bed room · footstool",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.85,
+        "z": -4.2
+      },
+      "rotationY": -0.5235987755982988,
+      "params": {
+        "depth": 0.4,
+        "height": 0.44,
+        "style": "stool",
+        "width": 0.6
+      }
+    },
+    {
       "id": "souterrain-base-cabinet-1",
       "typeId": "kitchen.base-cabinet",
       "name": "Kitchen · north counter",
@@ -55,6 +84,23 @@
         "tap": "angular",
         "unitWidth": 0.53,
         "width": 2.695
+      }
+    },
+    {
+      "id": "souterrain-bed-1",
+      "typeId": "furniture.bed",
+      "name": "Bed room · bed",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.215,
+        "z": -2.68
+      },
+      "rotationY": 3.141592653589793,
+      "params": {
+        "color": "#eeece6",
+        "headboard": "none",
+        "length": 2,
+        "width": 1.45
       }
     },
     {
@@ -257,6 +303,18 @@
         "color": "#26272b",
         "style": "round"
       }
+    },
+    {
+      "id": "souterrain-chest-of-drawers-1",
+      "typeId": "furniture.chest-of-drawers",
+      "name": "Bed room · chest of drawers",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.89,
+        "z": -1.885
+      },
+      "rotationY": 3.141592653589793,
+      "params": {}
     },
     {
       "id": "souterrain-coffee-table-pair-1",
@@ -468,6 +526,22 @@
     },
     {
       "id": "souterrain-display-cabinet-5",
+      "typeId": "furniture.display-cabinet",
+      "name": "Bed room · white bookcase",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.54,
+        "z": -5.64
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.3,
+        "height": 2.02,
+        "width": 0.8
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-6",
       "typeId": "furniture.display-cabinet",
       "name": "Living room · oak highboard",
       "levelId": "souterrain",
@@ -783,6 +857,37 @@
       "rotationY": 0,
       "mounting": "ceiling",
       "params": {}
+    },
+    {
+      "id": "souterrain-floor-lamp-1",
+      "typeId": "furniture.floor-lamp",
+      "name": "Bed room · uplighter by the wardrobe",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.15,
+        "z": -1.86
+      },
+      "rotationY": 0,
+      "params": {
+        "height": 1.55
+      }
+    },
+    {
+      "id": "souterrain-floor-lamp-2",
+      "typeId": "furniture.floor-lamp",
+      "name": "Bed room · ring lamp in the corner",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.07,
+        "z": -5.66
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#e9e7e2",
+        "diameter": 0.25,
+        "head": "ring",
+        "height": 1.8
+      }
     },
     {
       "id": "souterrain-fridge-freezer-1",
@@ -1218,6 +1323,23 @@
       }
     },
     {
+      "id": "souterrain-radiator-4",
+      "typeId": "fixture.radiator",
+      "name": "Bed room · radiator",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.87,
+        "z": -4.28
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 0.1,
+      "params": {
+        "valveSide": "left",
+        "width": 1.1
+      }
+    },
+    {
       "id": "souterrain-rock-pile-1",
       "typeId": "garden.rock-pile",
       "name": "Patio · dry-stone pile",
@@ -1285,6 +1407,23 @@
     },
     {
       "id": "souterrain-rug-3",
+      "typeId": "furniture.rug",
+      "name": "Bed room · rug",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.7,
+        "z": -3.2
+      },
+      "rotationY": 0,
+      "params": {
+        "borderColor": "#e3ddd0",
+        "color": "#ece7dc",
+        "depth": 2.3,
+        "width": 1.6
+      }
+    },
+    {
+      "id": "souterrain-rug-4",
       "typeId": "furniture.rug",
       "name": "Living room · long-pile rug at the sofa",
       "levelId": "souterrain",
@@ -1701,6 +1840,25 @@
       }
     },
     {
+      "id": "souterrain-wardrobe-2",
+      "typeId": "furniture.wardrobe",
+      "name": "Bed room · wardrobe wall",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.35,
+        "z": -3.505
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "doors": 7,
+        "handles": "none",
+        "height": 2.01,
+        "mirrorDoor": 6,
+        "mirrorWidth": 0.25,
+        "width": 3.25
+      }
+    },
+    {
       "id": "souterrain-washing-machine-1",
       "typeId": "appliance.washing-machine",
       "name": "Bath room · washing machine and dryer",
@@ -1801,6 +1959,13 @@
         "boardColor": "#c3c1c2",
         "glazing": "frosted",
         "handleSide": "right"
+      }
+    },
+    {
+      "useId": "window-souterrain-bed-room-east",
+      "typeId": "window.tilt-turn",
+      "params": {
+        "sashes": 2
       }
     },
     {

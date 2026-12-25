@@ -280,9 +280,10 @@ describe('the lamps of "Our home"', () => {
       expect(e.roomId).toMatch(/^souterrain-/);
       if (displays.some((i) => i.id === e.id)) {
         expect(e.roomId).toBe(
-          e.id === 'souterrain-display-cabinet-4'
-            ? 'souterrain-work-room'
-            : 'souterrain-living-room',
+          {
+            'souterrain-display-cabinet-4': 'souterrain-work-room',
+            'souterrain-display-cabinet-5': 'souterrain-bed-room',
+          }[e.id] ?? 'souterrain-living-room',
         );
         expect(e.range).toBeLessThanOrEqual(1.4);
       } else {

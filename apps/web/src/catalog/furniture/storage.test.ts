@@ -104,19 +104,19 @@ describe('the storage pieces', () => {
     }
   });
 
-  it('the wardrobe has a pair of doors for each 1.2 m, their handles where each pair meets', () => {
-    for (const [width, pairs] of [
-      [0.5, 1],
-      [1.2, 1],
-      [2.4, 2],
-      [3, 3],
+  it('the wardrobe has as many doors as its use says, their handles where each pair meets', () => {
+    for (const [width, doors] of [
+      [0.5, 2],
+      [1.2, 2],
+      [2.4, 4],
+      [3, 6],
     ] as const) {
-      const { parts } = draw('furniture.wardrobe', { width });
+      const { parts } = draw('furniture.wardrobe', { width, doors });
       const leaves = parts.filter((p) => p.role === 'leaf');
       const handles = parts.filter((p) => p.role === 'handle');
-      expect(leaves).toHaveLength(2 * pairs);
-      expect(handles).toHaveLength(2 * pairs);
-      const door = width / (2 * pairs);
+      expect(leaves).toHaveLength(doors);
+      expect(handles).toHaveLength(doors);
+      const door = width / doors;
       handles.forEach((h, i) => {
         const meeting = -width / 2 + door * (i + (i % 2 ? 0 : 1));
         expect(Math.abs(h.center[0] - meeting)).toBeCloseTo(0.04);

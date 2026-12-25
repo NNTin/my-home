@@ -637,7 +637,7 @@ describe('the MCP endpoint', () => {
       }>('get_catalog_type', { typeId: 'furniture.wardrobe' });
       expect(wardrobe.parameters.find((p) => p.key === 'width')).toMatchObject({
         min: 0.5,
-        max: 3,
+        max: 3.5,
       });
       expect(wardrobe.parameters.find((p) => p.key === 'height')).toMatchObject({
         min: 1.6,

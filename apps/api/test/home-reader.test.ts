@@ -313,7 +313,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         kind: 'furniture',
         name: 'Wardrobe',
         defaultSize: { width: 1.2, depth: 0.6, height: 2 },
-        uses: 1,
+        uses: 2,
       },
     ]);
     const onlyOpenings = await read((r) => r.catalogTypes(undefined, { kind: 'openings' }));
@@ -330,7 +330,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       type: 'length',
       default: 1.2,
       min: 0.5,
-      max: 3,
+      max: 3.5,
       step: 0.001,
       options: null,
     });
@@ -339,6 +339,11 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         id: 'souterrain-wardrobe-1',
         name: 'Stair hall · tall cabinet',
         roomIds: ['souterrain-stair-hall'],
+      },
+      {
+        id: 'souterrain-wardrobe-2',
+        name: 'Bed room · wardrobe wall',
+        roomIds: ['souterrain-bed-room'],
       },
     ]);
     const door = await read((r) => r.catalogType(undefined, 'door.interior'));

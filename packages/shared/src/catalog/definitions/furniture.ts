@@ -1,33 +1,11 @@
 import type { ParamValues } from '../params';
 import { defineType, type PlanPiece } from '../types';
+import { armchair, bed, chestOfDrawers, floorLamp, wardrobe } from './bed-room';
 import { displayCabinet } from './display-cabinet';
 import { desk } from './work-room';
 import { angle, choice, color, count, fixedLength, fraction, length } from './specs';
 
 export const CHAIR_SEAT = 0.46;
-
-export const bed = defineType({
-  id: 'furniture.bed',
-  kind: 'furniture',
-  family: 'furniture',
-  name: 'Bed',
-  description: 'Double bed; the headboard is its back.',
-  icon: '🛏️',
-  category: 'Bed room',
-  placement: 'floor',
-  mounting: 'floor',
-  params: {
-    color: color('Colour', '#8a6a4a'),
-    width: length('Width', 1.6, 0.8, 2.2),
-    length: length('Length', 2.0, 1.9, 2.2),
-    height: fixedLength('Height', 0.5),
-    mattressColor: color('Mattress colour', '#f2efe8', 'design'),
-    pillowColor: color('Pillow colour', '#ffffff', 'design'),
-  },
-  snapping: { wall: 'back' },
-  footprint: 'rectangle',
-  allowance: { above: 0.4, why: 'The headboard and the pillows are above the mattress.' },
-});
 
 export const sofa = defineType({
   id: 'furniture.sofa',
@@ -99,27 +77,6 @@ export const chair = defineType({
     { with: 'furniture.table', why: 'A chair is pushed in under the table top.' },
     { with: 'furniture.desk', why: 'A chair is pushed in under the desk.' },
   ],
-});
-
-export const wardrobe = defineType({
-  id: 'furniture.wardrobe',
-  kind: 'furniture',
-  family: 'furniture',
-  name: 'Wardrobe',
-  description: 'Two-door wardrobe; stands with its back to a wall.',
-  icon: '🚪',
-  category: 'Bed room',
-  placement: 'floor',
-  mounting: 'floor',
-  params: {
-    color: color('Colour', '#d9cbb3'),
-    width: length('Width', 1.2, 0.5, 3.0),
-    height: length('Height', 2.0, 1.6, 2.6),
-    depth: length('Depth', 0.6, 0.35, 0.65),
-  },
-  snapping: { wall: 'back' },
-  footprint: 'rectangle',
-  allowance: { front: 0.026, why: 'The door handles.' },
 });
 
 export const shoeCabinet = defineType({
@@ -396,6 +353,9 @@ export const furniture = [
   diningTable,
   chair,
   wardrobe,
+  chestOfDrawers,
+  armchair,
+  floorLamp,
   desk,
   shoeCabinet,
   shoeRack,
