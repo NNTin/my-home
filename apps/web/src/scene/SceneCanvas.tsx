@@ -9,14 +9,18 @@ import type { Vec3 } from '../geom/types';
 import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import type { SceneTime } from '../lighting/sceneTime';
 import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
-import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { FrameRequest } from '../placements/focus';
 import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
 import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
-import { FurnitureLayer, type FurnitureHandlers, type FurnitureView } from './FurnitureLayer';
+import {
+  FurnitureLayer,
+  type FurnitureHandlers,
+  type FurnitureView,
+  type ItemToolbarSlot,
+} from './FurnitureLayer';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
 
 function PauseFrames({ paused }: { paused: boolean }) {
@@ -246,7 +250,7 @@ export interface SceneCanvasProps {
   eye?: boolean;
   touch?: boolean;
   editable?: boolean;
-  toolbar?: FurnitureToolbarProps | undefined;
+  toolbar?: ItemToolbarSlot | undefined;
   paused?: boolean;
   pieces?: PieceHandlers | undefined;
   quality?: Quality;

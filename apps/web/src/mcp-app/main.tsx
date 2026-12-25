@@ -1,13 +1,17 @@
+import { extend } from '@react-three/fiber';
 import { createRoot } from 'react-dom/client';
 import '../catalog-pieces/builders';
 import { chunkLoaded } from '../published/states';
 import { createBridge, windowPort } from './bridge';
 import { createViewer } from './controller';
+import { VIEWER_THREE } from './elements';
 import { createPictures, PICTURES_VIEW } from './pictures';
 import { PicturesApp } from './PicturesApp';
 import { ViewerApp } from './ViewerApp';
 import '../hud/tokens.css';
 import './viewer.css';
+
+extend(VIEWER_THREE);
 
 const root = createRoot(document.getElementById('root')!);
 if (document.documentElement.dataset.view === PICTURES_VIEW) {

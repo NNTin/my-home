@@ -401,8 +401,8 @@ What is reused, and how:
 | The room chip                                          | `apps/web/src/overlay/RoomChip.tsx`                       | a component of its own, used by the furniture panel and by the view                                                                                          |
 | Buttons                                                | `packages/sakuga-vfx`                                     | the elements the view uses, as a classic script inlined in the HTML, with the core once                                                                      |
 
-Not reused: `Viewer.tsx`, the HUD's panels, `editMode`, `save`, `photos`, `walk`, `measure`, `compass`, the
-api client, render mode and the beautiful tier. Of `editor` only what reads comes along: the function that
+Not reused: `Viewer.tsx`, the HUD's panels, `editMode`, the edit toolbar, `save`, `photos`, `walk`, `measure`,
+`compass`, the api client, render mode and the beautiful tier. Of `editor` only what reads comes along: the function that
 resolves a placement's piece and its mount height, which `scene/furnitureViews.ts` draws the furniture from.
 The colour tokens of the HUD moved from the web's root stylesheet into `apps/web/src/hud/tokens.css`, which
 both import: the view is a page of its own and may not import the root.
@@ -467,7 +467,19 @@ with every picture.
   nearly all of it: three.js, react-dom, react-three-fiber and zod make about nine tenths of the code before
   minification, and three.js's renderer does not shrink when less of the app uses it. The view's own code, the
   catalogue and the builder are the rest. Of the HTML, the Sakuga button with its core is 55 kB as text.
-- **The budget is 508 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`): first the measured size plus 10 % (493 kB), raised with the main chunk on 2026-12-11 when it stood at 490.2 kB (`docs/design/hud.md` §9.5).
+- **The budget is 465 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`): first the measured size plus 10 % (493 kB), raised with the main chunk to 508 kB on 2026-12-11, and lowered on 2026-12-25 when what the view never shows was cut: 506.9 → 448.6 kB (`docs/design/hud.md` §9.5).
+- **The build leaves out what the view never shows** (`vite.mcp-app.config.ts`, `mcp-app-plugin.ts`):
+  - _three's classes it does not use._ fiber's `Canvas` registers the whole of three as elements, so a bundler
+    can drop none of it. The view's build takes that one line out of fiber, and `mcp-app/main.tsx` registers
+    the elements the view draws, listed in `mcp-app/elements.ts`. The build fails when the list and the
+    elements in the file differ, either way, and when fiber no longer has the line: an element that is not
+    registered would throw when it is first drawn. What is made with `new` needs no entry.
+  - _The modules of `@my-home/shared` it does not read._ The index exports every schema; the view's build
+    declares the package free of side effects and zod's builders pure, so only what is read stays. The
+    stored home model's schema, with its checks, is marked pure where it is defined: the view parses
+    `ViewerScene`, not the stored model.
+  - _The edit toolbar._ `scene/ItemToolbar.tsx` holds it with its `Html` wrapper; `Scene.tsx` passes it to
+    the drawing component as a slot, and the view passes none.
 - **One file, no lazy chunk.** An `import()` has no address to load from. So the view draws the **fast** tier
   only: no beautiful frame at rest, no Render, no Save image. The frame loop gets the loader of the beautiful
   tier from `Scene.tsx` as a property; the view passes none, so that chunk is not in its file.

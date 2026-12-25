@@ -16,6 +16,7 @@ import { usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { PHONE_DPR } from './Frame';
 import type { FurnitureHandlers, FurnitureView } from './FurnitureLayer';
+import { itemToolbar } from './ItemToolbar';
 import type { FrameRequest } from '../placements/focus';
 import type { PieceHandlers } from './ShellMeshes';
 import {
@@ -163,7 +164,7 @@ export function Scene({
         eye={eye}
         touch={touch}
         editable={editable}
-        toolbar={toolbar}
+        toolbar={itemToolbar(toolbar)}
         paused={paused}
         pieces={pieces}
         quality={quality}

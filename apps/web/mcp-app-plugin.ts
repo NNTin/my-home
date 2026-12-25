@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
 import { minifySync, type Plugin } from 'vite';
 import { packageRoot, stripCore } from './sakuga-plugin';
+import { VIEWER_THREE } from './src/mcp-app/elements';
 
 export const VIEWER_ELEMENTS = ['button'] as const;
 export const VIEWER_FILE = 'viewer.html';
@@ -65,6 +67,76 @@ export function oneFile({ html, scripts, styles, hud }: ViewerParts): string {
     throw new Error(`The viewer is not one file: ${left.join(', ')} would be left beside it`);
   if (!out.includes('<title>')) throw new Error('mcp-app.html has no <title>');
   return out.replace('<title>', () => `<script>${inScript(hud)}</script>\n    <title>`);
+}
+
+export const FIBER_CANVAS = /@react-three\/fiber\/dist\/react-three-fiber\.esm\.js$/;
+export const FIBER_REGISTERS_ALL = 'React.useMemo(() => extend(THREE), []);';
+
+export function withoutAllOfThree(code: string): string {
+  if (code.split(FIBER_REGISTERS_ALL).length !== 2)
+    throw new Error(
+      `@react-three/fiber's Canvas no longer registers three with "${FIBER_REGISTERS_ALL}": ` +
+        'find how it does now, or the viewer carries all of three again',
+    );
+  return code.replace(FIBER_REGISTERS_ALL, '');
+}
+
+const ELEMENT = /(?:jsxs?|jsxDEV|createElement)\(\s*["']([a-z][A-Za-z0-9]*)["']/g;
+const className = (element: string) => element.charAt(0).toUpperCase() + element.slice(1);
+const fileOf = (id: string) => id.replace(/\?.*$/, '');
+
+export function threeElements(
+  code: string,
+  known: (name: string) => boolean = (name) => name in THREE,
+): string[] {
+  const names = new Set<string>();
+  for (const [, element = ''] of code.matchAll(ELEMENT)) {
+    const name = className(element);
+    if (known(name)) names.add(name);
+  }
+  return [...names].sort();
+}
+
+export function elementFindings(drawn: Iterable<string>, registered: Iterable<string>): string[] {
+  const used = new Set(drawn);
+  const listed = new Set(registered);
+  return [
+    ...[...used]
+      .filter((name) => !listed.has(name))
+      .map((name) => `the viewer draws <${name}>, which src/mcp-app/elements.ts does not list`),
+    ...[...listed]
+      .filter((name) => !used.has(name))
+      .map((name) => `src/mcp-app/elements.ts lists ${name}, which the viewer draws nowhere`),
+  ].sort();
+}
+
+export function registeredThree(registered: Iterable<string> = Object.keys(VIEWER_THREE)): Plugin {
+  const drawn = new Map<string, string[]>();
+  return {
+    name: 'my-home:mcp-app-three',
+    enforce: 'post',
+    transform(code, id) {
+      const file = fileOf(id);
+      drawn.set(file, threeElements(code));
+      return FIBER_CANVAS.test(file) ? { code: withoutAllOfThree(code), map: null } : undefined;
+    },
+    generateBundle(_options, bundle) {
+      const used = new Set<string>();
+      let canvas = false;
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'chunk') continue;
+        for (const [id, { renderedLength }] of Object.entries(file.modules)) {
+          const module = fileOf(id);
+          canvas ||= FIBER_CANVAS.test(module);
+          if (renderedLength > 0) for (const name of drawn.get(module) ?? []) used.add(name);
+        }
+      }
+      if (!canvas)
+        throw new Error("The viewer was built without @react-three/fiber's Canvas: was it moved?");
+      const findings = elementFindings(used, registered);
+      if (findings.length > 0) throw new Error(findings.join('\n'));
+    },
+  };
 }
 
 export function inlinedTextures(): Plugin {

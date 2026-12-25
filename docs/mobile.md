@@ -252,20 +252,20 @@ inside the middle 80 %).
 
 ## Code
 
-| Part                                   | Where                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------ |
-| Which layout, media queries            | `apps/web/src/hud/useLayoutMode.ts`                                                  |
-| Sheet: tabs, sizes, dragging           | `apps/web/src/overlay/Sheet.tsx`                                                     |
-| Top bar and level switcher             | `apps/web/src/overlay/TopBar.tsx`, `apps/web/src/overlay/LevelControl.tsx`           |
-| Tools menu                             | `apps/web/src/overlay/ToolsMenu.tsx`                                                 |
-| The desktop's corners                  | `apps/web/src/overlay/HudCorners.tsx`                                                |
-| View tab                               | `apps/web/src/overlay/ViewPanel.tsx`                                                 |
-| Edit, Tools, Reset view, status chip   | `apps/web/src/overlay/StageTools.tsx`                                                |
-| First-run hints                        | `apps/web/src/overlay/Hints.tsx`                                                     |
-| Furniture toolbar, long press          | `apps/web/src/overlay/FurnitureToolbar.tsx`, `apps/web/src/scene/FurnitureLayer.tsx` |
-| Keyboard                               | `apps/web/src/overlay/useKeyboardViewport.ts`                                        |
-| What is on screen, `?panel`, `?sheet`  | `apps/web/src/Viewer.tsx`                                                            |
-| Styles (`.viewer.mobile`, `.sheet`, …) | `apps/web/src/styles.css`                                                            |
+| Part                                   | Where                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Which layout, media queries            | `apps/web/src/hud/useLayoutMode.ts`                                                                                        |
+| Sheet: tabs, sizes, dragging           | `apps/web/src/overlay/Sheet.tsx`                                                                                           |
+| Top bar and level switcher             | `apps/web/src/overlay/TopBar.tsx`, `apps/web/src/overlay/LevelControl.tsx`                                                 |
+| Tools menu                             | `apps/web/src/overlay/ToolsMenu.tsx`                                                                                       |
+| The desktop's corners                  | `apps/web/src/overlay/HudCorners.tsx`                                                                                      |
+| View tab                               | `apps/web/src/overlay/ViewPanel.tsx`                                                                                       |
+| Edit, Tools, Reset view, status chip   | `apps/web/src/overlay/StageTools.tsx`                                                                                      |
+| First-run hints                        | `apps/web/src/overlay/Hints.tsx`                                                                                           |
+| Furniture toolbar, long press          | `apps/web/src/overlay/FurnitureToolbar.tsx`, `apps/web/src/scene/ItemToolbar.tsx`, `apps/web/src/scene/FurnitureLayer.tsx` |
+| Keyboard                               | `apps/web/src/overlay/useKeyboardViewport.ts`                                                                              |
+| What is on screen, `?panel`, `?sheet`  | `apps/web/src/Viewer.tsx`                                                                                                  |
+| Styles (`.viewer.mobile`, `.sheet`, …) | `apps/web/src/styles.css`                                                                                                  |
 
 The size of a sheet being dragged stays in the DOM and never reaches React state: a re-render of the viewer per
 pointer move would rebuild the whole scene description.
