@@ -8,6 +8,8 @@ import { Minimap, type MapSpot } from './Minimap';
 import { RequestsSwitch } from './RequestsSwitch';
 import type { RequestSwitch } from './requestSettings';
 import { useWalkRequests } from './walkRequests';
+import { WalkRequests } from './WalkRequests';
+import { useWalkLayers } from './walkLayers';
 import { CAMERA_APP, FileInput, WalkControls } from './WalkControls';
 import { useMoving, WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
@@ -150,6 +152,28 @@ export function WalkHud({
     place,
     draft: restored?.draft,
   });
+  const [calibrating, setCalibrating] = useState(false);
+  const layers = useWalkLayers(
+    {
+      photo: file !== undefined,
+      viewfinder,
+      sensors: sensorMode,
+      calibrating,
+      listed,
+      requests: open.length,
+      options: optionsOpen,
+    },
+    {
+      viewfinder: () => setViewfinder(false),
+      calibrate: () => setCalibrating(false),
+      requests: () => setListed(false),
+      options: () => {
+        setOptionsOpen(false);
+        setCalibrating(false);
+      },
+    },
+  );
+  const listing = layers.open.requests;
   const cameraOpen = viewfinder || away;
   useEffect(() => {
     onCamera?.(cameraOpen);
@@ -210,7 +234,6 @@ export function WalkHud({
     keepPending(undefined);
     setAway(false);
   };
-  const [calibrating, setCalibrating] = useState(false);
   const [declinationText, setDeclinationText] = useState(String(declination));
   const [declinationSaved, setDeclinationSaved] = useState<'saving' | 'saved' | 'failed'>();
   const [declinationSource, setDeclinationSource] = useState<DeclinationSource>('geodata');
@@ -379,6 +402,7 @@ export function WalkHud({
                 <SkButton
                   size="compact"
                   variant="secondary"
+                  className="walk-calibrate-toggle"
                   expanded={calibrating}
                   onClick={() => setCalibrating(!calibrating)}
                 >
@@ -395,7 +419,7 @@ export function WalkHud({
           </SkPanel>
         )}
       </div>
-      {sensorMode && calibrating && !file && (
+      {layers.open.calibrate && (
         <section className="walk-calibrate" aria-label="Calibrate the compass">
           <div className="walk-calibrate-head">
             <strong>Offset {offset}</strong>
@@ -476,42 +500,7 @@ export function WalkHud({
           </p>
         </section>
       )}
-      {listed && !file && (
-        <ul className="walk-requests" aria-label="Open photo requests">
-          {open.map((r) => (
-            <li key={r.id}>
-              <p>
-                <strong>{r.reason}</strong>
-              </p>
-              <p className="hint">{r.roomName ?? r.roomId ?? 'Anywhere'}</p>
-              <div className="capture-actions">
-                {r.position && onGoTo && (
-                  <SkButton
-                    size="compact"
-                    variant="secondary"
-                    onClick={() => {
-                      onGoTo(r);
-                      choose(r.id);
-                      setListed(false);
-                    }}
-                  >
-                    Go there
-                  </SkButton>
-                )}
-                <SkButton
-                  size="compact"
-                  variant="secondary"
-                  pressed={chosenId === r.id}
-                  onClick={() => choose(chosenId === r.id ? undefined : r.id)}
-                >
-                  {chosenId === r.id ? 'Answering this' : 'Answer this'}
-                </SkButton>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {map && !optionsOpen && !file && !listed && !calibrating && !viewfinder && (
+      {map && !optionsOpen && !file && !listing && !calibrating && !viewfinder && (
         <div className="walk-map-slot">
           <Minimap
             figure={figure}
@@ -526,7 +515,7 @@ export function WalkHud({
           />
         </div>
       )}
-      {request && !file && !listed && (
+      {request && !file && !listing && (
         <p className="walk-request" role="status" aria-label="Photo request here">
           📌 {request.reason}
         </p>
@@ -589,11 +578,21 @@ export function WalkHud({
           tone={tone}
           onPad={onPad}
           requests={open.length}
-          listed={listed}
+          listed={listing}
           onListed={() => {
-            setListed(!listed);
+            setListed(!listing);
             setOptionsOpen(false);
+            setCalibrating(false);
           }}
+          list={
+            <WalkRequests
+              open={open}
+              chosenId={chosenId}
+              onGoTo={onGoTo}
+              onChoose={choose}
+              onClose={() => layers.close('requests')}
+            />
+          }
           inPage={inPage}
           onViewfinder={() => setViewfinder(true)}
           onLeaving={leaving}

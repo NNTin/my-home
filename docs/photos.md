@@ -337,7 +337,8 @@ two tabs of the sheet, and the trash is behind **🗑 Trash** at the end of eith
 
 While [walking](walking.md), open requests with a position stand in the model as a camera on a small tripod, not
 a person, with a translucent view frustum the way the photo should look (heading and pitch; no frustum without a
-heading), yellow for the one being answered. **Requests (n)** lists them: **Go there** moves the figure onto the spot,
+heading), yellow for the one being answered. **Requests**, with their number as a badge, lists them
+([walking](walking.md#photo-requests)): **Go there** moves the figure onto the spot,
 **Answer this** picks one regardless of where the figure stands. A photo taken at a request's spot (within 1.5 m
 on the same level), or in the room a request names, is offered as its answer; saving it fulfils the request.
 

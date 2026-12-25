@@ -2256,24 +2256,6 @@
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "walking hides the top bar and the sheet",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "the movement pad is there",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "leaving walk mode brings the panel back",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
     "name": "held across, the sheet is at the side",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
@@ -2307,6 +2289,102 @@
     "name": "nothing was written",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "walking hides the top bar and the sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "the movement pad is there",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "leaving walk mode brings the panel back",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: Walk offers the Requests list with its count on the button",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the Requests button carries a badge with the count",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the Requests list has a title with the count",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the Requests list covers no control of Walk",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: nothing is drawn over the Requests list",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the Requests list and its close control are on the screen",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the close control stays in reach when the Requests list is scrolled",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the close control closes the Requests list and leaves the pad",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: Escape closes the Requests list and stays in Walk",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: the movement pad is clear of the Walk options",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: Escape closes the Walk options and stays in Walk",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "Escape leaves Walk once nothing of it is open",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "Walk with the Requests list: no page errors",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
   },
   {
     "file": "walk-smoke.mjs",

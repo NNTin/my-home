@@ -9,6 +9,7 @@ import {
   phoneLayoutEdit,
 } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
+import { walkEntryChecks, walkRequestsChecks } from './walk-requests.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -1761,19 +1762,7 @@ async function smoke(out, homeId) {
     await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
 
-    await page.getByRole('button', { name: 'Walk and take photos' }).tap();
-    await page.locator('[data-testid=walk-hud]').waitFor({ timeout: TIMEOUT.ANSWER });
-    check(
-      'walking hides the top bar and the sheet',
-      (await page.locator('.topbar').count()) === 0 && (await sheet.count()) === 0,
-    );
-    check('the movement pad is there', await page.locator('.joystick').isVisible());
-    await page.getByRole('button', { name: /Exit/ }).tap();
-    await sheet.waitFor({ timeout: TIMEOUT.ANSWER });
-    check(
-      'leaving walk mode brings the panel back',
-      (await snap()) === 'half' && (await furniture.isVisible()),
-    );
+    await walkEntryChecks(page, check, { sheet, furniture });
 
     await page.setViewportSize(LANDSCAPE);
     await until(
@@ -1836,6 +1825,7 @@ async function smoke(out, homeId) {
     await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
     await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
+    await walkRequestsChecks(context, check, { base, host, homeId, redact });
     check(
       'no console or page errors',
       errors.length === 0,

@@ -73,6 +73,8 @@ inside a word; only free text (a note, a request's reason, a tag) breaks where i
 Photos scroll vertically inside the panel, with a scrollbar that reacts to scrolling when effects are enabled.
 
 Walking takes the whole screen: the top bar and the sheet are gone until **Exit**, and come back as they were.
+Its Requests list lies beside the movement pad and the buttons, never on them
+([walking](walking.md#photo-requests)).
 
 ## Touch
 
@@ -292,7 +294,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
 
 `mobile-smoke.sh` opens the View, Photos and Furniture panels to the full height, upright and across, and checks
 that nothing is drawn over the sheet, that it cuts no control of the top bar in half and that no label in it
-breaks inside a word (`full-sheet.mjs`). It checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
+breaks inside a word (`full-sheet.mjs`). In walk mode it opens the Requests list and the walk options, upright and
+across, and checks that the list has its title and its close control on the screen, covers no control of walk mode
+and has nothing drawn over it, that the movement pad is clear of the walk options, and that Escape closes one of
+them at a time before it leaves walk mode (`walk-requests.mjs`). It checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
 placement write is answered inside the browser (route interception), so it changes nothing on the environment. Headless Chromium says nothing
 about how smooth the view is on a real phone, or about notches and browser bars: those need the phone.
 

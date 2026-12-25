@@ -10,7 +10,7 @@ const closed: Omit<EscapeState, 'sheetOpen'> = {
   rendering: false,
   clockOpen: false,
   walkMapOpen: false,
-  walkOptionsOpen: false,
+  walkTop: undefined,
   addOpen: false,
   surfaceOpen: false,
   sheetExpanded: false,
@@ -23,7 +23,7 @@ type Screen = 'desktop' | 'phone' | 'both';
 const precedence: readonly (readonly [EscapeLayer, Screen, Open])[] = [
   ['clock', 'both', { clockOpen: true }],
   ['walk-map', 'both', { walkMapOpen: true }],
-  ['walk-options', 'both', { walking: true, walkOptionsOpen: true }],
+  ['walk-layer', 'both', { walking: true, walkTop: 'requests' }],
   ['level', 'both', { sheets: ['level'] }],
   ['phone-menu', 'phone', { sheets: ['tools'] }],
   ['add', 'both', { addOpen: true }],
@@ -89,8 +89,25 @@ describe('escapeLayer', () => {
     expect(escapeLayer(on('desktop', { sheetExpanded: true }))).toBeUndefined();
   });
 
-  it('closes walk options only in Walk', () => {
-    expect(escapeLayer(on('desktop', { walkOptionsOpen: true }))).toBeUndefined();
-    expect(escapeLayer(on('desktop', { walkOptionsOpen: true, selected: true }))).toBe('selection');
+  it.each(['viewfinder', 'calibrate', 'requests', 'options'] as const)(
+    'closes %s of Walk before it leaves Walk',
+    (walkTop) => {
+      expect(escapeLayer(on('desktop', { walking: true, walkTop }))).toBe('walk-layer');
+      expect(escapeLayer(on('phone', { walking: true, walkTop }))).toBe('walk-layer');
+    },
+  );
+
+  it('closes a layer of Walk only in Walk', () => {
+    expect(escapeLayer(on('desktop', { walkTop: 'options' }))).toBeUndefined();
+    expect(escapeLayer(on('desktop', { walkTop: 'options', selected: true }))).toBe('selection');
+  });
+
+  it('stays in Walk while a task of Walk is open, and still closes what lies above it', () => {
+    const task = { walking: true, walkTop: 'task' } as const;
+    expect(escapeLayer(on('desktop', task))).toBeUndefined();
+    expect(escapeLayer(on('phone', task))).toBeUndefined();
+    expect(escapeLayer(on('desktop', task, { clockOpen: true }))).toBe('clock');
+    expect(escapeLayer(on('desktop', task, { selected: true }))).toBe('selection');
+    expect(escapeLayer(on('desktop', { walkTop: 'task' }))).toBeUndefined();
   });
 });
