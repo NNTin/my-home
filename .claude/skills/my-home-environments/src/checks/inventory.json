@@ -2639,7 +2639,7 @@
     "file": "perf-smoke.mjs",
     "name": "on a ${device}: ${name}, exactly as budgeted",
     "home": ["perf"],
-    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked and requests made by moving the view, programs linked by a returning live marker)"
+    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked, requests made and Viewer renders made by moving the view, programs linked by a returning live marker)"
   },
   {
     "file": "perf-smoke.mjs",

@@ -25,6 +25,7 @@ const data: PerfData = {
   refinedFrames: 3,
   beautifulReady: true,
   steppedDown: undefined,
+  viewerRenders: 4,
   drawCalls: 134,
   triangles: 17169,
   programs: 7,
@@ -159,7 +160,12 @@ describe('perfReport', () => {
 
   it('carries every row of the readout, with its budget', () => {
     const rows = perfRows(data, true);
-    expect(rows).toHaveLength(16);
+    expect(rows).toHaveLength(17);
+    expect(rows).toContainEqual({
+      name: 'Viewer renders',
+      value: '4',
+      budget: 'none for a camera move',
+    });
     expect(rows).toContainEqual({ name: 'Texture files', value: '0' });
     expect(perfRows({ ...data, textureFiles: 9, textureFailures: 2 }, true)).toContainEqual({
       name: 'Texture files',

@@ -7,7 +7,9 @@ import { isEditMode, setEditMode } from '../editMode/editMode';
 import { furniture } from '../catalog/furniture';
 import { createContext, moveItem } from '../editor/operations';
 import type { EditorItem } from '../editor/item';
+import { FrameGovernor } from '../quality/governor';
 import { setPerfShown } from '../quality/perfSwitch';
+import { viewerRenders } from '../quality/renderCount';
 import { editorItem, mockHome, seedItem } from '../test/fixtures';
 import { createDragProfile, noDragProfile, type DragProfile } from './dragProfile';
 import {
@@ -47,6 +49,18 @@ afterEach(() => {
 });
 
 describe('the drag probe of the perf check', () => {
+  it('counts each render of the viewer that calls it, in or out of perf mode', () => {
+    const before = viewerRenders();
+    const { rerender } = probe(noDragProfile);
+    expect(viewerRenders()).toBe(before + 1);
+    rerender({ revision: 0 });
+    rerender({ revision: 1 });
+    expect(viewerRenders()).toBe(before + 3);
+    const governor = new FrameGovernor();
+    expect(governor.perf().viewerRenders).toBe(before + 3);
+    governor.dispose();
+  });
+
   it('drags the first floor item that blocks the walk, by id', () => {
     expect(dragItemOf(ctx, [chair, bed, rug, shelf])?.id).toBe('c-bed');
     expect(dragItemOf(ctx, [rug, shelf])).toBeUndefined();

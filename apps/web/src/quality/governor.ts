@@ -1,4 +1,5 @@
 import { createScope, latestWins, realClock as scopeClock, type Runs } from '../scope/scope';
+import { viewerRenders } from './renderCount';
 import type { Quality } from './setting';
 
 export type Tier = 'fast' | 'beautiful';
@@ -50,6 +51,7 @@ export interface PerfData extends FrameReport {
   refinedFrames: number;
   beautifulReady: boolean;
   steppedDown: Quality | undefined;
+  viewerRenders: number;
 }
 
 export interface GovernorLoop {
@@ -322,6 +324,7 @@ export class FrameGovernor {
       refinedFrames: this.refinedCount,
       beautifulReady: this.ready,
       steppedDown: this.stepped,
+      viewerRenders: viewerRenders(),
     };
   }
 

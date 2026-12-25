@@ -91,6 +91,7 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
       budget: refined === undefined ? 'n/a' : `≤ ${refined} ms`,
     },
     { name: 'Frames', value: String(data.frames) },
+    { name: 'Viewer renders', value: String(data.viewerRenders), budget: 'none for a camera move' },
   ];
 }
 
