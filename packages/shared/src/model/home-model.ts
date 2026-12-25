@@ -909,7 +909,7 @@ function checkTypesAndNames(
   });
 }
 
-export const HomeModel = HomeModelShape.superRefine(checkSemantics).meta({
+export const HomeModel = /* @__PURE__ */ HomeModelShape.superRefine(checkSemantics).meta({
   id: 'HomeModel',
   title: 'my-home home model',
   description:

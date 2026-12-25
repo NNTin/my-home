@@ -1,7 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import { oneFile, VIEWER_ELEMENTS, viewerHudScript, viewerHudSource } from './mcp-app-plugin';
+import * as THREE from 'three';
+import {
+  elementFindings,
+  FIBER_CANVAS,
+  FIBER_REGISTERS_ALL,
+  oneFile,
+  threeElements,
+  VIEWER_ELEMENTS,
+  viewerHudScript,
+  viewerHudSource,
+  withoutAllOfThree,
+} from './mcp-app-plugin';
+import { VIEWER_THREE } from './src/mcp-app/elements';
 import { COMPONENT_END } from './sakuga-plugin';
 
 const html =
@@ -59,5 +73,47 @@ describe('the HUD elements of the viewer', () => {
     const define = vi.fn();
     runInNewContext(script, { window: { SakugaFX: { Base: class {}, define } } });
     expect(define).toHaveBeenCalledExactlyOnceWith('sakuga-button', expect.any(Function));
+  });
+});
+
+describe("three's classes in the viewer", () => {
+  const canvas = createRequire(import.meta.url)
+    .resolve('@react-three/fiber')
+    .replace(/[^/\\]+$/, 'react-three-fiber.esm.js');
+
+  it("takes out of fiber's Canvas the one line that registers all of three", () => {
+    expect(canvas).toMatch(FIBER_CANVAS);
+    const code = readFileSync(canvas, 'utf8');
+    const without = withoutAllOfThree(code);
+    expect(without).not.toContain('extend(THREE)');
+    expect(without).toHaveLength(code.length - FIBER_REGISTERS_ALL.length);
+  });
+
+  it('fails when the line is not there, or is there twice', () => {
+    expect(() => withoutAllOfThree('extend(objects);')).toThrow('no longer registers three');
+    expect(() => withoutAllOfThree(FIBER_REGISTERS_ALL.repeat(2))).toThrow(
+      'no longer registers three',
+    );
+  });
+
+  it('reads the elements a module draws, of three only', () => {
+    const code =
+      '_jsxs("group", { children: [/* @__PURE__ */ _jsx("mesh", {}), jsx("div", {})] });' +
+      'React.createElement("ringGeometry", null); jsxDEV(\'lineLoop\', {});' +
+      '_jsx("primitive", { object }); _jsx(Mesh, {}); call("mesh");';
+    expect(threeElements(code)).toEqual(['Group', 'LineLoop', 'Mesh', 'RingGeometry']);
+  });
+
+  it('names an element that is drawn and not listed, and one that is listed and not drawn', () => {
+    expect(elementFindings(['Group', 'Mesh'], ['Mesh', 'Group'])).toEqual([]);
+    expect(elementFindings(['Group', 'Mesh'], ['Group', 'Points'])).toEqual([
+      'src/mcp-app/elements.ts lists Points, which the viewer draws nowhere',
+      'the viewer draws <Mesh>, which src/mcp-app/elements.ts does not list',
+    ]);
+  });
+
+  it('lists each class under the name fiber looks it up by', () => {
+    for (const [name, value] of Object.entries(VIEWER_THREE))
+      expect(value).toBe(THREE[name as keyof typeof THREE]);
   });
 });

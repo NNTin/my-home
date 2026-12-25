@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { inlinedTextures, viewerFile } from './mcp-app-plugin';
+import { inlinedTextures, registeredThree, viewerFile } from './mcp-app-plugin';
 
 export default defineConfig({
-  plugins: [inlinedTextures(), react(), viewerFile()],
+  plugins: [inlinedTextures(), react(), registeredThree(), viewerFile()],
   publicDir: false,
   build: {
     outDir: 'mcp-app/dist',
@@ -14,6 +14,10 @@ export default defineConfig({
     rolldownOptions: {
       input: 'mcp-app.html',
       output: { codeSplitting: false },
+      treeshake: {
+        moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
+        manualPureFunctions: ['z'],
+      },
     },
   },
 });
