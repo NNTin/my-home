@@ -142,9 +142,28 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
   the 3D view keeps the GPU busy, one HUD drawing can hold the main thread for seconds. `test/cpu-canvas.test.mjs` fails on
   a 2D context without it.
 
+- **C8. The front layer lies over what is alive, not over the page** (#830). Upstream's front canvas covers the
+  viewport, and a CPU canvas is painted and handed over in full on every frame it changes: a puff cost as much as
+  the whole screen. Here every effect gives the layer a box, `[left, top, right, bottom]` in page coordinates or a
+  function of its age that returns one (`null`: nothing now), as the last argument of the core's `add()` and of
+  `persist(draw, layer, owner, box)`. `place()` puts the canvas over all the boxes, cut to the viewport: it grows in
+  steps of 16 px, shrinks when it is more than 112 px too large, and has no pixels at rest. A box that would take
+  more than a tenth of the viewport's pixels is drawn with fewer pixels per CSS pixel (never under 1): a tap or a
+  toggle stays at the screen's ratio, the loading bar's cloud on a phone is drawn at 1.1 to 1.9 instead of 2.
+  - **For a new effect or a component's own drawing on the front layer:** give it its box, as large as it ever
+    draws (travel, overshoot and line width included), and add it to `test/front-layer.test.mjs`. That test runs
+    the core on a page without a browser (`test/fake-page.mjs`) and fails when a drawing leaves its box: a box
+    too small cuts the effect off. An effect without a box still works, and makes the layer cover the viewport
+    while it lives (the perf check counts those paints: `SakugaFX.stats.full`, budget 0).
+  - `SakugaFX.front`: where the layer lies (`x`, `y`, `w`, `h` in the viewport, `scale`: canvas pixels per CSS
+    pixel, `canvas`). `SakugaFX.stats` also has `paints`, `pixels` and `full`: the front layer's paints, the
+    canvas pixels in them, and how many covered the viewport.
+  - Back layers are as upstream has them: 160 px around their component.
+
 ### Components
 
-- `progress`: its persistent paint has the bar as `owner`; `busy()` while it loads; `set()` and `reset()` wake it.
+- `progress`: its persistent paint has the bar as `owner`; `busy()` while it loads; `set()` and `reset()` wake it;
+  `bounds()` is the box of what `paint()` draws (C8).
 - `toast`: `busy()` while shown; its scale spring is left still when hidden.
 - `toggle`: `busy()` while the drawing plays.
 - `slider`: its シュッ throttle reads `fx.now`.
@@ -155,7 +174,7 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
   `disabled` as a plain property so `squashy()` and the effects skip it.
 - `toggle`: `size="compact"` (the drawing at 0.6, a 44 px hit area), frames from URLs
   (`SakugaToggle.frames = { rest, all }`, `warm()`; never all of them while calm), the flip drawn on the page's
-  effects canvas (`fx.persist`, handed back to its own canvas at the end and over on the first frame), a CSS switch
+  effects canvas (`fx.persist` with the switch's box, handed back to its own canvas at the end and over on the first frame), a CSS switch
   until frames are there, 15 px of room above instead of 89. `toggle/rest.webp` holds frames 0 and 42 (made with
   ImageMagick: `convert frames.webp \( -clone 0 -crop 300x325+0+0 +repage \) \( -clone 0 -crop 300x325+600+1625
 +repage \) -delete 0 +append -quality 82 rest.webp`). The app's build strips the inline sheet.

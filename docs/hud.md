@@ -115,6 +115,9 @@ The check and pencil distinguish live and simulated time. Hover or keyboard focu
 
 - **The Sakuga clock sleeps at rest** (C1): with nothing being used, no animation frame runs.
   `SakugaFX.stats` says how many frames it ran.
+- **The effects canvas lies over what is alive** (C8): it is placed and sized to the effects that live, has no
+  pixels at rest, and draws a large box with fewer pixels. `SakugaFX.stats` counts its paints and pixels; the perf
+  check holds its paints of the whole viewport during the cold start at 0 (`perf-budgets.json`).
 - **Effects scale with their element** (C2): `--sk-fx-scale` (0.7 for compact controls).
 - **`SakugaFX.calm = true`** turns every effect off (C3), as reduced motion does. The app's "Effects" switch sets
   it.

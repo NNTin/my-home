@@ -90,7 +90,7 @@ const P = { fill: '#ffffff', shade: '#b8b3ff', line: '#5a4fd8', accent: '#ff5fa8
 const VARS = '--sk-card:#fff;--sk-ink:#1d1a4a;--sk-dim:#8580b0;--sk-soft:#b8b3ff;--sk-pri:#8f8df7;--sk-pri-ink:#1d1a4a;--sk-acc:#ff5fa8;--sk-focus:var(--sk-acc);--sk-track:#c9cbe0;--sk-r:15px;--sk-bw:3.2px;--sk-sh:6px 7px 0 var(--sk-soft);--sk-btn-sh:var(--sk-sh);--sk-btn-line:var(--sk-ink);--sk-alt-sh:var(--sk-sh);--sk-alt-line:var(--sk-ink);--sk-tick:var(--sk-ink);--sk-fill:var(--sk-acc);--sk-on-pri:#fff;';
 // :where() keeps these at no specificity, so a page's own :root { --sk-acc: ... } wins.
 const pageCss = `:where(:root){${VARS}}
-canvas.sakuga-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}`;
+canvas.sakuga-fx{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2147483000}`;
 document.head.append(Object.assign(document.createElement('style'), { textContent: pageCss }));
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -98,26 +98,28 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let quiet = false, calm = reduce.matches; reduce.addEventListener?.('change', (e) => { calm = e.matches || quiet; });
 
 // ───────── layers ─────────
-// The front layer is one fixed canvas over the whole page. A component can also have a back layer: a canvas inside it, behind the control.
+// The front layer is one fixed canvas above the page. A component can also have a back layer: a canvas inside it, behind the control.
 // Effects are placed in page coordinates, so they scroll with their control.
+// The front canvas lies over what is alive, not the page (C8).
 let g = null, dpr = 1;
 // Every 2D canvas of the HUD is drawn on the CPU: the effects layers here, and a component's own canvas with
 // getContext('2d', fx.CPU). A GPU 2D canvas is rate-limited: each frame waits for the GPU to finish an earlier
 // one, so while a page's 3D view keeps the GPU busy, one drawing held the main thread for seconds.
 const CPU = { willReadFrequently: true };
-const front = { c: null, g: null, live: [], dirty: false }, layers = [front];
+const front = { c: null, g: null, live: [], dirty: false, x: 0, y: 0, w: 0, h: 0, s: 1 }, layers = [front];
 function ensureFront() {
   if (front.c || !document.body) return;
   front.c = Object.assign(document.createElement('canvas'), { className: 'sakuga-fx' }); front.c.setAttribute('aria-hidden', 'true');
-  document.body.append(front.c); front.g = front.c.getContext('2d', CPU); size();
+  front.c.width = front.c.height = 0; document.body.append(front.c); front.g = front.c.getContext('2d', CPU); size();
 }
-function size() { dpr = Math.min(2.5, devicePixelRatio || 1); if (front.c) { front.c.width = innerWidth * dpr; front.c.height = innerHeight * dpr; } redraw(); }
+function size() { dpr = Math.min(2.5, devicePixelRatio || 1); hide(); redraw(); }
 addEventListener('resize', size);
 // a resize or scroll: draw what is left once more, even asleep
 function redraw() { if (front.live.length) { front.dirty = true; start(); } }
 addEventListener('scroll', redraw, { capture: true, passive: true });
 function backLayer(canvas) { const L = { c: canvas, g: canvas.getContext('2d', CPU), live: [], dirty: false }; layers.push(L); return L; }
-const add = (life, draw, L) => { const p = { t: 0, life, draw, o: origin }; if (!calm) { L = L || front; if (L === front) ensureFront(); L.live.push(p); start(); } return p; };
+// box: where it draws, [left, top, right, bottom] in the page, or a function of its age (C8)
+const add = (life, draw, L, box) => { const p = { t: 0, life, draw, o: origin, box }; if (!calm) { L = L || front; if (L === front) ensureFront(); L.live.push(p); start(); } return p; };
 // effects scale with the element that fires them: --sk-fx-scale (C2)
 let cur = null, curBox = null, origin = null, resetting = false;
 const hostOf = (el) => (el instanceof Base ? el : el?.getRootNode?.().host instanceof Base ? el.getRootNode().host : null);
@@ -132,19 +134,36 @@ const scaled = (f) => (x, y, ...o) => {
 const scaledWord = (f) => { const s = scaled((x, y, name, o) => f(name, x, y, o)); return (name, x, y, o) => s(x, y, name, o); };   // sfx(name, x, y, options)
 // an effect with no end: it draws every frame until its handle is marked dead. layer puts it on a component's back layer.
 // owner: the loop may sleep while it does (C1)
-const persist = (draw, layer, owner) => { const p = add(Infinity, draw, layer); p.owner = owner; return p; };
+const persist = (draw, layer, owner, box) => { const p = add(Infinity, draw, layer, box); p.owner = owner; return p; };
+const around = (x, y, r, q = r) => [x - r, y - q, x + r, y + q], span = (x0, y0, x1, y1, m) => [Math.min(x0, x1) - m, Math.min(y0, y1) - m, Math.max(x0, x1) + m, Math.max(y0, y1) + m];
+function hide() { const F = front; if (!F.c || !F.w) return; F.w = F.c.width = F.c.height = 0; F.c.style.width = '0'; }
+function place() {
+  const vw = innerWidth, vh = innerHeight, F = front, { min, max, floor, ceil } = Math; let a = 1e9, b = a, c = -a, d = c;
+  for (const p of F.live) {
+    let B = p.box; if (B?.call) B = B(p.t); if (B === undefined) { a = b = 0; c = vw; d = vh; break; } if (!B) continue;
+    const o = p.o, k = o ? o.k : 1, ox = (o ? o.x * (1 - k) : 0) - scrollX, oy = (o ? o.y * (1 - k) : 0) - scrollY;
+    a = min(a, B[0] * k + ox); b = min(b, B[1] * k + oy); c = max(c, B[2] * k + ox); d = max(d, B[3] * k + oy);
+  }
+  a = max(0, floor(a)); b = max(0, floor(b)); c = min(vw, ceil(c)); d = min(vh, ceil(d));
+  if (c <= a || d <= b) return hide(); F.need = [a, b, c, d];
+  if (F.w && a >= F.x && b >= F.y && c <= F.x + F.w && d <= F.y + F.h && F.w <= c - a + 112 && F.h <= d - b + 112) return 1;
+  const x = F.x = max(0, floor(a / 8 - 2) * 8), y = F.y = max(0, floor(b / 8 - 2) * 8), w = F.w = min(vw, ceil(c / 8 + 2) * 8) - x, h = F.h = min(vh, ceil(d / 8 + 2) * 8) - y;
+  const s = F.s = clamp(floor(Math.sqrt(vw * vh * dpr * dpr / 10 / w / h) * 8) / 8, min(1, dpr), dpr);
+  F.c.width = Math.round(w * s); F.c.height = Math.round(h * s); F.c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; return 1;
+}
 function tick(dt) {
   for (const L of layers) {
     if (!L.c || (!L.live.length && !L.dirty)) continue;
-    let ox = scrollX, oy = scrollY;
-    if (L !== front) {   // a back layer: keep its pixels matched to where it sits
+    let ox = scrollX, oy = scrollY, k = dpr;
+    L.live = L.live.filter((p) => !p.dead && (p.t += dt) < p.life);
+    if (L === front) { L.dirty = false; if (!place()) continue; ox += L.x; oy += L.y; k = L.s; stats.paints++; stats.pixels += L.c.width * L.c.height; if (L.w >= innerWidth && L.h >= innerHeight) stats.full++; }
+    else {   // a back layer: keep its pixels matched to where it sits
       if (!L.c.isConnected) { L.live = []; L.dirty = false; continue; }
       const r = L.c.getBoundingClientRect(), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
       if (L.c.width !== w) L.c.width = w; if (L.c.height !== h) L.c.height = h; ox += r.left; oy += r.top;
     }
-    g = L.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, L.c.width / dpr, L.c.height / dpr);
+    g = L.g; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, L.c.width / k, L.c.height / k);
     g.translate(-ox, -oy); g.lineJoin = g.lineCap = 'round';
-    L.live = L.live.filter((p) => !p.dead && (p.t += dt) < p.life);
     for (const p of L.live) { g.save(); if (p.o) { g.translate(p.o.x, p.o.y); g.scale(p.o.k, p.o.k); g.translate(-p.o.x, -p.o.y); } p.draw(p.t / p.life, p.t, dt); g.restore(); }
     L.dirty = L.live.length > 0;
   }
@@ -154,7 +173,7 @@ function tick(dt) {
 // One loop for every component. later() runs on this clock, not on setTimeout, so a film can step it a frame at a time.
 // It sleeps at rest: only awake components are in frames (C1).
 let now = 0, last = 0, running = false, slept = 0;
-const frames = new Set(), timers = [], stats = { frames: 0, ms: 0 };
+const frames = new Set(), timers = [], stats = { frames: 0, ms: 0, paints: 0, pixels: 0, full: 0 };
 const later = (ms, f) => { const c = cur; timers.push({ at: now + ms / 1000, f: () => { const was = cur; cur = c; curBox = null; try { f(); } finally { cur = was; curBox = null; } } }); start(); };
 const idle = (L) => L.live.every((p) => p.owner && !p.owner.awake);
 function advance(dt) {
@@ -196,7 +215,7 @@ function puff(x, y, { n = 5, size = 13, vx = 0, vy = -18, life = 0.8, spread = 1
   add(life, (k, t) => {
     const grow = back(clamp(t / 0.22)), die = 1 - inn(clamp((k - 0.55) / 0.45)), px = x + vx * out(k) * life, py = y + vy * out(k) * life;
     blob(lobes.map((l) => [px + Math.cos(l.a + t * 0.9 * l.sp) * l.d * (0.5 + out(k) * 0.9), py + Math.sin(l.a + t * 0.9 * l.sp) * l.d * (0.5 + out(k) * 0.9) - out(k) * 5 * l.sp, l.r * grow * die * (1 + Math.sin(t * 9 + l.ph) * 0.05)]), 1.5, true, { lx: 0.5, arcs: size > 6.5, deep: 1.5 });
-  });
+  }, undefined, span(x, y - 7, x + vx * life, y + vy * life, size * (1.26 * Math.max(1, spread) + 1.2) + 2));
 }
 // the impact: pink needles, a star in the shadow tone, and a white star on top; it leaves by its points thinning to nothing
 function burst(x, y, { r = 44, spikes = 13, life = 0.34, layer } = {}) {
@@ -207,7 +226,7 @@ function burst(x, y, { r = 44, spikes = 13, life = 0.34, layer } = {}) {
     g.save(); g.fillStyle = P.accent; g.beginPath(); for (const n of pins) { const l = R * n.l; if (l <= r0) continue; g.moveTo(x + Math.cos(n.a - n.w) * r0, y + Math.sin(n.a - n.w) * r0); g.lineTo(x + Math.cos(n.a) * l, y + Math.sin(n.a) * l); g.lineTo(x + Math.cos(n.a + n.w) * r0, y + Math.sin(n.a + n.w) * r0); } g.fill(); g.restore();
     const big = star(R * 1.16, 0.19, hollow); g.save(); g.fillStyle = P.shade; g.fill(big); g.strokeStyle = P.line; g.lineWidth = 1.2; g.stroke(big); g.restore();
     shape(star(R * 0.84, 0, hollow), 1.4, 3);
-  }, layer);
+  }, layer, around(x, y, r * 1.75 + 2));
 }
 // chips of crystal: long facets with one edge line, tumbling and falling
 function shards(x, y, { n = 7, speed = 190, size = 5, life = 0.75, dir = -Math.PI / 2, arc = Math.PI, grav = 420 } = {}) {
@@ -217,11 +236,11 @@ function shards(x, y, { n = 7, speed = 190, size = 5, life = 0.75, dir = -Math.P
       const px = x + Math.cos(a) * v * t, py = y + Math.sin(a) * v * t + grav * t * t, sc = s * (1 - inn(clamp((k - 0.6) / 0.4)));
       g.translate(px, py); g.rotate(spin * t + a); const p = new Path2D(); pts.forEach(([u, w], q) => p[q ? 'lineTo' : 'moveTo'](u * sc, w * sc)); p.closePath(); shape(p, 1.1, sc * 0.45, P.fill);
       if (sc > 2.5) { g.strokeStyle = P.line; g.lineWidth = 0.9; g.beginPath(); g.moveTo(pts[1][0] * sc, pts[1][1] * sc); g.lineTo(pts[4][0] * sc, pts[4][1] * sc); g.stroke(); }
-    });
+    }, undefined, (t) => around(x + Math.cos(a) * v * t, y + Math.sin(a) * v * t + grav * t * t, s * 2.2 + 2));
   }
 }
 function ring(x, y, { rx = 40, ry = 12, life = 0.5, w = 5 } = {}) {
-  add(life, (k) => { const s = out(k), lw = w * (1 - k); g.beginPath(); g.ellipse(x, y, rx * (0.3 + s), ry * (0.3 + s), 0, 0, TAU); g.strokeStyle = P.line; g.lineWidth = lw + 2.4; g.stroke(); g.strokeStyle = P.fill; g.lineWidth = lw; if (lw > 0.3) g.stroke(); });
+  add(life, (k) => { const s = out(k), lw = w * (1 - k); g.beginPath(); g.ellipse(x, y, rx * (0.3 + s), ry * (0.3 + s), 0, 0, TAU); g.strokeStyle = P.line; g.lineWidth = lw + 2.4; g.stroke(); g.strokeStyle = P.fill; g.lineWidth = lw; if (lw > 0.3) g.stroke(); }, undefined, around(x, y, rx * 1.3 + w / 2 + 2, ry * 1.3 + w / 2 + 2));
 }
 // a splash crown: tongues of water rise out of a line and fall back with foam on their tips, drops fly
 function splash(x, y, { w = 34, h = 26, life = 0.7 } = {}) {
@@ -232,10 +251,10 @@ function splash(x, y, { w = 34, h = 26, life = 0.7 } = {}) {
     p.lineTo(x + w * 0.62, y); p.closePath();
     g.save(); g.lineWidth = 2.8; g.strokeStyle = P.line; g.stroke(p); g.restore(); g.fillStyle = P.shade; g.fill(p);
     g.save(); g.clip(p); g.fillStyle = P.fill; for (const [tx, ty, up] of tips) if (up > 4) { g.beginPath(); g.ellipse(tx, ty + up * 0.2, up * 0.2 + 1.4, up * 0.34, 0, 0, TAU); g.fill(); } g.restore();
-  });
+  }, undefined, span(x, y - h * 1.1, x, y, w * 0.62 + h * 0.66 + 2));
   for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + rnd(-1.1, 1.1), v = rnd(100, 210), r0 = rnd(2, 4);   // drops are teardrops, pointed the way they came from
     add(life * rnd(0.8, 1.15), (k, t) => { const px = x + Math.cos(a) * v * t, py = y - 6 + Math.sin(a) * v * t + 520 * t * t, r = r0 * (1 - inn(clamp((k - 0.6) / 0.4))), ang = Math.atan2(Math.sin(a) * v + 1040 * t, Math.cos(a) * v), d = new Path2D();
-      g.translate(px, py); g.rotate(ang); d.moveTo(-r * 2.6, 0); d.quadraticCurveTo(-r * 0.6, -r * 1.05, r * 0.5, -r * 0.9); d.arc(r * 0.4, 0, r * 0.95, -1.4, 1.4); d.quadraticCurveTo(-r * 0.6, r * 1.05, -r * 2.6, 0); if (r > 0.5) shape(d, 1, r * 0.5); }); }
+      g.translate(px, py); g.rotate(ang); d.moveTo(-r * 2.6, 0); d.quadraticCurveTo(-r * 0.6, -r * 1.05, r * 0.5, -r * 0.9); d.arc(r * 0.4, 0, r * 0.95, -1.4, 1.4); d.quadraticCurveTo(-r * 0.6, r * 1.05, -r * 2.6, 0); if (r > 0.5) shape(d, 1, r * 0.5); }, undefined, (t) => around(x + Math.cos(a) * v * t, y - 6 + Math.sin(a) * v * t + 520 * t * t, r0 * 2.7 + 2)); }
 }
 // a slash: a crescent whose head races ahead and whose tail catches up
 function slash(x, y, { len = 110, ang = -0.5, life = 0.42, thick = 15, col, turn = 1 } = {}) {   // turn: -1 sweeps the other way (C5)
@@ -245,33 +264,33 @@ function slash(x, y, { len = 110, ang = -0.5, life = 0.42, thick = 15, col, turn
     const cres = (T) => { const p = new Path2D(), N = 26; for (let i = 0; i <= N; i++) { const u = lerp(tail, head, i / N), a = a0 + sweep * u; p[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * R, cy + Math.sin(a) * R); } for (let i = N; i >= 0; i--) { const q = i / N, u = lerp(tail, head, q), a = a0 + sweep * u, rr = R - T * Math.sin(q * Math.PI) ** 0.7; p.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } p.closePath(); return p; };
     g.save(); g.fillStyle = c; g.fill(cres(thick)); g.restore(); g.fillStyle = P.fill; g.fill(cres(thick * 0.42));
     g.strokeStyle = P.line; g.lineWidth = 1.3; g.stroke(cres(thick));
-  });
+  }, undefined, around(cx, cy, Math.abs(R) + 2));
 }
 // speed lines: strokes that shoot out one way and thin away
 function lines(x, y, { n = 7, dir = Math.PI, len = 46, spread = 26, life = 0.3 } = {}) {
-  for (let i = 0; i < n; i++) { const o = rnd(-spread, spread), l = len * rnd(0.5, 1.3), d = rnd(0, 0.25), w = rnd(1, 2.6); add(life, (k) => { const kk = clamp((k - d) / (1 - d)), a = out(kk), b = inn(kk), px = x - Math.sin(dir) * o, py = y + Math.cos(dir) * o; g.strokeStyle = P.line; g.lineWidth = w * (1 - b); g.beginPath(); g.moveTo(px + Math.cos(dir) * l * b * 1.4, py + Math.sin(dir) * l * b * 1.4); g.lineTo(px + Math.cos(dir) * l * (0.2 + a * 1.2), py + Math.sin(dir) * l * (0.2 + a * 1.2)); if (kk > 0) g.stroke(); }); }
+  for (let i = 0; i < n; i++) { const o = rnd(-spread, spread), l = len * rnd(0.5, 1.3), d = rnd(0, 0.25), w = rnd(1, 2.6); add(life, (k) => { const kk = clamp((k - d) / (1 - d)), a = out(kk), b = inn(kk), px = x - Math.sin(dir) * o, py = y + Math.cos(dir) * o; g.strokeStyle = P.line; g.lineWidth = w * (1 - b); g.beginPath(); g.moveTo(px + Math.cos(dir) * l * b * 1.4, py + Math.sin(dir) * l * b * 1.4); g.lineTo(px + Math.cos(dir) * l * (0.2 + a * 1.2), py + Math.sin(dir) * l * (0.2 + a * 1.2)); if (kk > 0) g.stroke(); }, undefined, span(x - Math.sin(dir) * o, y + Math.cos(dir) * o, x - Math.sin(dir) * o + Math.cos(dir) * l * 1.4, y + Math.cos(dir) * o + Math.sin(dir) * l * 1.4, w / 2 + 1)); }
 }
 // accent ticks: little wedges that point at something and fly off it
 function ticks(x, y, { n = 3, r = 16, len = 9, dir = -0.9, life = 0.4, fan = 0.42 } = {}) {
   add(life, (k) => { const a = out(clamp(k / 0.5)), b = inn(clamp((k - 0.4) / 0.6)); g.save(); g.fillStyle = P.accent; g.beginPath();
     for (let i = 0; i < n; i++) { const an = dir + (i - (n - 1) / 2) * fan, r0 = r + len * b * 1.25, r1 = r + len * a * 1.25, hw = 0.07 + 2.2 / (r1 + 8); if (r1 - r0 < 0.6) continue; g.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); g.lineTo(x + Math.cos(an - hw) * r1, y + Math.sin(an - hw) * r1); g.lineTo(x + Math.cos(an + hw) * r1, y + Math.sin(an + hw) * r1); g.closePath(); }
-    g.fill(); g.restore(); });
+    g.fill(); g.restore(); }, undefined, around(x, y, r + len * 1.25 + 1));
 }
 // a smoke ring: a lumpy hoop that drifts off and shrinks
 function donut(x, y, { r = 20, vx = 30, vy = -50, life = 1, tilt = -0.25 } = {}) {
   const ph = rnd(TAU);
   add(life, (k, t) => { const s = back(clamp(t / 0.22)) * (1 - inn(clamp((k - 0.6) / 0.4))), px = x + vx * out(k) * life, py = y + vy * out(k) * life, hole = 0.42 + 0.22 * k, p = new Path2D(); if (s < 0.03) return;
     for (const [m, bump] of [[1, 0.09], [hole, 0.05]]) for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, rr = r * s * m * (1 + bump * Math.sin(a * 9 + ph + t * 2)), ex = Math.cos(a) * rr, ey = Math.sin(a) * rr * 0.52; p[i ? 'lineTo' : 'moveTo'](px + ex * Math.cos(tilt) - ey * Math.sin(tilt), py + ex * Math.sin(tilt) + ey * Math.cos(tilt)); }
-    g.save(); g.lineWidth = 3; g.strokeStyle = P.line; g.stroke(p); g.restore(); g.save(); g.clip(p, 'evenodd'); g.fillStyle = P.shade; g.fillRect(-1e4, -1e4, 2e4, 2e4); g.translate(r * 0.06, -r * 0.2); g.fillStyle = P.fill; g.fill(p, 'evenodd'); g.restore(); });
+    g.save(); g.lineWidth = 3; g.strokeStyle = P.line; g.stroke(p); g.restore(); g.save(); g.clip(p, 'evenodd'); g.fillStyle = P.shade; g.fillRect(-1e4, -1e4, 2e4, 2e4); g.translate(r * 0.06, -r * 0.2); g.fillStyle = P.fill; g.fill(p, 'evenodd'); g.restore(); }, undefined, span(x, y, x + vx * life, y + vy * life, r * 1.25 + 3));
 }
 // wobble marks: the two little arcs beside something that has just stopped
 function wob(x, y, { dir = 1, r = 16, life = 0.45 } = {}) {
-  add(life, (k) => { g.strokeStyle = P.line; g.lineWidth = 2.2 * (1 - k); if (g.lineWidth < 0.2) return; g.beginPath(); for (const d of [0, 7]) { const rr = r + d + out(k) * 8, c = dir > 0 ? 0 : Math.PI; g.moveTo(x - dir * r + Math.cos(c - 0.45) * rr, y + Math.sin(c - 0.45) * rr); g.arc(x - dir * r, y, rr, c - 0.45, c + 0.45); } g.stroke(); });
+  add(life, (k) => { g.strokeStyle = P.line; g.lineWidth = 2.2 * (1 - k); if (g.lineWidth < 0.2) return; g.beginPath(); for (const d of [0, 7]) { const rr = r + d + out(k) * 8, c = dir > 0 ? 0 : Math.PI; g.moveTo(x - dir * r + Math.cos(c - 0.45) * rr, y + Math.sin(c - 0.45) * rr); g.arc(x - dir * r, y, rr, c - 0.45, c + 0.45); } g.stroke(); }, undefined, around(x - dir * r, y, r + 17));
 }
 // a glint: a four-pointed sparkle that opens and closes
 function kira(x, y, { r = 9, life = 0.6, col } = {}) {
   add(life, (k, t) => { const s = r * Math.sin(k * Math.PI) ** 0.6, q = s * 0.16, p = new Path2D(); g.translate(x, y); g.rotate(Math.sin(t * 3) * 0.2); p.moveTo(0, -s); p.quadraticCurveTo(q, -q, s * 0.7, 0); p.quadraticCurveTo(q, q, 0, s); p.quadraticCurveTo(-q, q, -s * 0.7, 0); p.quadraticCurveTo(-q, -q, 0, -s);
-    g.save(); g.fillStyle = col || P.fill; g.fill(p); g.restore(); g.strokeStyle = P.accent; g.lineWidth = 2; g.stroke(p); });
+    g.save(); g.fillStyle = col || P.fill; g.fill(p); g.restore(); g.strokeStyle = P.accent; g.lineWidth = 2; g.stroke(p); }, undefined, around(x, y, r + 2));
 }
 
 // ───────── the lettering ─────────
@@ -297,12 +316,12 @@ function bake(name, fc, oc, dots) {
 // A word lands a size too big and wobbles while it stays. col: fill colour. edge: outline colour. dots: screentone letters.
 function sfx(name, x, y, { size = 64, rot = -0.14, life = 0.95, col, edge, dots } = {}) {
   if (!word(name)) return; const s = new Spring(0.2, 520, 17); s.to = 1; let lastT = 0;
-  const c = bake(name, col || P.sfx[0], edge || P.sfx[1], !!dots), k0 = size / WORDS[name][0];
+  const c = bake(name, col || P.sfx[0], edge || P.sfx[1], !!dots), k0 = size / WORDS[name][0], lean = Math.abs(Math.sin(Math.abs(rot) + 0.03));
   add(life, (k, t) => {
     const sc = s.step(t - lastT) * (1 - inn(clamp((k - 0.86) / 0.14))) * k0; lastT = t;
     g.translate(x + Math.sin(t * 31) * 0.8, y + Math.cos(t * 27) * 0.8); g.rotate(rot + Math.sin(t * 6) * 0.03);
     g.drawImage(c, -c.width / 2 * sc, -c.height / 2 * sc, c.width * sc, c.height * sc);
-  });
+  }, undefined, around(x, y, 1 + 0.65 * k0 * (c.width + c.height * lean), 1 + 0.65 * k0 * (c.width * lean + c.height)));
 }
 // two lettering styles: hollow (white with an ink edge) and dotted (screentone letters)
 const hollow = () => ({ col: '#ffffff', edge: '#1d1a4a' }), dotted = () => ({ dots: true, edge: '#1d1a4a' });
@@ -354,6 +373,7 @@ const api = window.SakugaFX = {
   version: 1, paused: false,
   get P() { return P; }, get calm() { return calm; }, set calm(v) { quiet = !!v; calm = reduce.matches || quiet; }, get now() { return now; },
   get stats() { return { ...stats, awake: frames.size, running }; },
+  get front() { const F = front; return { canvas: F.c, x: F.x, y: F.y, w: F.w, h: F.h, scale: F.s, need: F.need }; },
   TAU, clamp, lerp, rnd, Spring,
   advance, later, persist, blob, shape, get g() { return g; }, CPU,
   ...Object.fromEntries(Object.entries({ puff, burst, shards, ring, splash, slash, lines, ticks, donut, wob, kira }).map(([n, f]) => [n, scaled(f)])), sfx: scaledWord(sfx), hollow, dotted,

@@ -143,8 +143,7 @@ async function run(kind: RunKind, effects: boolean): Promise<Run> {
 
 async function words(): Promise<{ name: string; url: string }[]> {
   const fx = sakuga();
-  const front = document.querySelector<HTMLCanvasElement>('canvas.sakuga-fx');
-  if (!fx || fx.calm || !front) return [];
+  if (!fx || fx.calm) return [];
   const images: { name: string; url: string }[] = [];
   const size = 176 * COMPACT;
   const box = Math.round(size * 1.5);
@@ -154,24 +153,18 @@ async function words(): Promise<{ name: string; url: string }[]> {
     for (const name of WORDS) {
       fx.sfx(name, scrollX + x, scrollY + y, { size, rot: -0.12 });
       fx.advance(0.3);
-      const dpr = front.width / innerWidth;
+      const { canvas: front, x: left, y: top, w, h, scale } = fx.front;
       const out = document.createElement('canvas');
-      out.width = out.height = Math.round(box * dpr);
+      out.width = out.height = Math.round(box * scale);
       const g = out.getContext('2d')!;
       g.fillStyle = '#ffffff';
       g.fillRect(0, 0, out.width, out.height);
-      const from = (x - box / 2) * dpr;
-      g.drawImage(
-        front,
-        from,
-        (y - box / 2) * dpr,
-        out.width,
-        out.height,
-        0,
-        0,
-        out.width,
-        out.height,
-      );
+      if (front && w > 0 && h > 0)
+        g.drawImage(
+          front,
+          Math.round((left - (x - box / 2)) * scale),
+          Math.round((top - (y - box / 2)) * scale),
+        );
       images.push({ name, url: out.toDataURL('image/png') });
       fx.advance(2);
     }
