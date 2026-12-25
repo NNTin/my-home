@@ -262,7 +262,9 @@ describe('the lamps of "Our home"', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
     const ceiling = items.filter((i) => i.typeId === 'fixture.downlight');
     const rgb = items.filter((i) => catalog.get(i.typeId)?.light);
-    const displays = items.filter((i) => i.typeId === 'furniture.display-cabinet');
+    const displays = items.filter(
+      (i) => i.typeId === 'furniture.display-cabinet' && i.params.light !== 'off',
+    );
     const lights = [...ceiling, ...rgb, ...displays];
     expect(ceiling.length).toBeGreaterThan(0);
     expect(rgb.map((i) => i.typeId).sort()).toEqual([

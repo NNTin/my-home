@@ -89,6 +89,24 @@ describe('the display cabinet with its glazed column on the right', () => {
     expect(handle.center[1]).toBeCloseTo(1.15 - low.center[1]);
     expect(right).toHaveLength(left.length);
   });
+
+  it.each(['glazed-upper', 'glazed-lower', 'glazed-right', 'glazed-open'])(
+    'draws no light strip and emits nothing when the %s one has no shelf lights',
+    (layout) => {
+      const type = catalog.get('furniture.display-cabinet');
+      const piece = pieces.get('furniture.display-cabinet');
+      assert(type && piece);
+      const { values } = effectiveParams(type, { layout, light: 'off' });
+      const lit = draw('furniture.display-cabinet', { layout });
+      const dark = draw('furniture.display-cabinet', values);
+      expect(lit.some((part) => part.material?.glow)).toBe(true);
+      expect(dark.some((part) => part.material?.glow)).toBe(false);
+      expect(dark.filter((p) => p.role === 'glass')).toHaveLength(
+        lit.filter((p) => p.role === 'glass').length,
+      );
+      expect(piece.emits?.(values, { width: 1, height: 2, wallDepth: 0.3 })).toEqual([]);
+    },
+  );
 });
 
 describe('the nesting coffee tables', () => {

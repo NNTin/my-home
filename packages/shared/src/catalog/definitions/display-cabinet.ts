@@ -15,6 +15,7 @@ export const displayCabinet = defineType({
   params: {
     color: color('Cabinet colour', '#f1f0eb'),
     lightColor: color('Shelf light colour', '#dfedca'),
+    light: choice('Shelf lights', { on: 'On', off: 'None' }),
     width: length('Width', 1.15, 0.45, 1.8),
     height: length('Height', 2, 0.7, 2.25),
     depth: length('Depth', 0.36, 0.2, 0.55),

@@ -103,6 +103,7 @@ function glazedBesideOpen(values: ParamValues): Part[] {
   lit.forEach((y, i) => {
     const shelf = i < OPEN.shelves.length;
     if (shelf) parts.push(board(glazed, y, BOARD), board(open, y));
+    if (values.light === 'off') return;
     const strip = ledStrip(
       [middle(glazed), y, face - 0.045 - BOARD],
       glazed.to - glazed.from - 2 * BOARD,
@@ -175,10 +176,9 @@ export default definePiece({
           'board',
           material,
         );
-        body.push(
-          board,
-          under(board, ledStrip([x, shelfY, face - 0.045], width - 4 * BOARD, light)),
-        );
+        body.push(board);
+        if (values.light !== 'off')
+          body.push(under(board, ledStrip([x, shelfY, face - 0.045], width - 4 * BOARD, light)));
       }
       body.push(
         ...glassDoor(
@@ -193,6 +193,7 @@ export default definePiece({
     });
   },
   emits: (values) => {
+    if (values.light === 'off') return [];
     const { width, depth } = sizeOf(values);
     const color = colorParam(values, 'lightColor');
     if (values.layout === 'glazed-open') {

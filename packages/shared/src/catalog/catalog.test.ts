@@ -207,7 +207,15 @@ describe('catalog', () => {
       'furniture.rug': ['color', 'borderColor', 'width', 'depth'],
       'furniture.corner-sofa': ['color', 'width', 'depth', 'chaiseWidth', 'chaise', 'pullOut'],
       'furniture.tv-lowboard': ['color', 'width', 'depth', 'height', 'bay', 'baySide'],
-      'furniture.display-cabinet': ['color', 'lightColor', 'width', 'height', 'depth', 'layout'],
+      'furniture.display-cabinet': [
+        'color',
+        'lightColor',
+        'light',
+        'width',
+        'height',
+        'depth',
+        'layout',
+      ],
       'furniture.coffee-table-pair': [
         'color',
         'width',

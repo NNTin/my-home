@@ -481,7 +481,7 @@
         "depth": 0.35,
         "height": 1.15,
         "layout": "glazed-right",
-        "lightColor": "#fff0cc",
+        "light": "off",
         "width": 0.65
       }
     },
