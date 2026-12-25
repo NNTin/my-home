@@ -1,16 +1,7 @@
-import { Html } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useRuns } from '../scope/useRuns';
-import {
-  DoubleSide,
-  MeshBasicMaterial,
-  Plane,
-  Vector3,
-  type Camera,
-  type Object3D,
-  type Ray,
-} from 'three';
+import { DoubleSide, MeshBasicMaterial, Plane, Vector3, type Ray } from 'three';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { ItemSize } from '../catalog/furniture';
 import { transform } from '../builder/drawList';
@@ -18,9 +9,10 @@ import type { Batch } from './batches';
 import { furnitureMerger, mergeable, type FurnitureMerger } from './furnitureBatches';
 import { BatchMeshes, MergedMeshes, partBatches, SELECTION_COLOR } from './PartsMesh';
 import type { Part, PieceEmitter } from '../catalog/types';
-import { FurnitureToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './Frame';
+
+export type ItemToolbarSlot = (height: number) => ReactNode;
 
 export interface FurnitureView {
   id: string;
@@ -117,46 +109,6 @@ export function furnitureDraws(
   });
   return { draws, merged: merger.of(placed) };
 }
-
-const TOOLBAR_HALF_WIDTH = 160;
-const TOOLBAR_HEIGHT = 48;
-const TOOLBAR_LIFT = 44;
-export const HUD_ROW_HEIGHT = 64;
-
-export function toolbarPosition(
-  anchor: [number, number],
-  size: { width: number; height: number },
-): [number, number] {
-  const clamp = (value: number, min: number, max: number) =>
-    max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
-  return [
-    clamp(anchor[0], TOOLBAR_HALF_WIDTH + 4, size.width - TOOLBAR_HALF_WIDTH - 4),
-    clamp(
-      anchor[1] - TOOLBAR_LIFT,
-      TOOLBAR_HEIGHT / 2 + 4,
-      size.height - HUD_ROW_HEIGHT - TOOLBAR_HEIGHT / 2,
-    ),
-  ];
-}
-
-export const toolbarInView = (ndc: { x: number; y: number; z: number }) =>
-  ndc.z < 1 && Math.abs(ndc.x) <= TOOLBAR_VIEW_MARGIN && Math.abs(ndc.y) <= TOOLBAR_VIEW_MARGIN;
-const TOOLBAR_VIEW_MARGIN = 1.15;
-const OUT_OF_VIEW: [number, number] = [-10000, -10000];
-
-const projected = new Vector3();
-const placeToolbar = (
-  anchor: Object3D,
-  camera: Camera,
-  size: { width: number; height: number },
-) => {
-  projected.setFromMatrixPosition(anchor.matrixWorld).project(camera);
-  if (!toolbarInView(projected)) return OUT_OF_VIEW;
-  return toolbarPosition(
-    [(projected.x + 1) * (size.width / 2), (1 - projected.y) * (size.height / 2)],
-    size,
-  );
-};
 
 const hitFloor = (ray: Ray, elevation: number): Vec2 | undefined => {
   const hit = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -elevation), new Vector3());
@@ -264,7 +216,7 @@ function FurnitureItem({
   draw: FurnitureDraw;
   handlers: FurnitureHandlers;
   touch: boolean;
-  toolbar: FurnitureToolbarProps | undefined;
+  toolbar: ItemToolbarSlot | undefined;
   editable: boolean;
 }) {
   const { item, fixed, moving, merged } = draw;
@@ -320,16 +272,7 @@ function FurnitureItem({
         </group>
       )}
       {editable && item.selected && ringMesh(ring, 'rotate')}
-      {editable && item.selected && toolbar && (
-        <Html
-          position={[0, size.height, 0]}
-          center
-          zIndexRange={[9, 6]}
-          calculatePosition={placeToolbar}
-        >
-          <FurnitureToolbar {...toolbar} />
-        </Html>
-      )}
+      {editable && item.selected && toolbar?.(size.height)}
     </group>
   );
 }
@@ -344,7 +287,7 @@ export function FurnitureLayer({
   items: FurnitureView[];
   handlers: FurnitureHandlers;
   touch?: boolean;
-  toolbar?: FurnitureToolbarProps | undefined;
+  toolbar?: ItemToolbarSlot | undefined;
   editable?: boolean;
 }) {
   const frame = useFrameControl();
