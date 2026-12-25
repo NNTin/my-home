@@ -859,7 +859,7 @@ async function smoke(out, homeId) {
           timeout: TIMEOUT.PAGE,
         });
         await p.locator('.piece-viewport canvas').waitFor({ timeout: TIMEOUT.APPEARS });
-        const hex = p.getByRole('textbox', { name: 'Colour, hex' });
+        const hex = p.getByRole('textbox', { name: 'Colour, hex', exact: true });
         await hex.fill('#336699');
         await hex.blur();
         const width = p.getByRole('textbox', { name: 'Width', exact: true });
