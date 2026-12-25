@@ -5,7 +5,6 @@ Each home has **one set of furniture**: its placements, stored per environment i
 stages changes to that set for review ([§ What an edit saves](#what-an-edit-saves)). Every saved change of a piece
 is a history entry with its actor, so agents can read, change and undo it too (`uses.sh`, see `SKILL.md`). New furniture and fixtures are catalogue types in git ([adding a
 type](adding-piece-type.md)), reviewed by PR; their placements and basic parameters never go into `home.json`.
-The named layouts of earlier versions are gone ([§ The named layouts](#the-named-layouts-removed)).
 
 ## A placement
 
@@ -144,8 +143,8 @@ shortcuts below do nothing (except `Escape`), the phone has no floating tools, a
 [the catalogue](catalog.md)) has no editor, Place, Remove, Restore or Undo.
 
 **Edit** (the painted switch in the desktop's lower right corner, in the stage tools on a phone, and in the header
-of a piece page) turns **edit mode** on; on the desktop the furniture panel opens with it. While it is on, an amber frame and an "Edit mode" badge
-say so, and everything below works as it always did. **Done** leaves it (a drag in progress is put back).
+of a piece page) turns **edit mode** on; on the desktop the furniture panel opens with it. While it is on, a pink frame around the view and an "Edit mode" badge
+say so. **Done** leaves it (a drag in progress is put back).
 
 The mode is not stored: a reload or a new visit starts in view mode again. Moving around inside the app
 (viewer, catalogue, a piece page and back, which are no reload) keeps it. It is a UI safety, not authorization:
@@ -317,17 +316,7 @@ rug, a pergola, a kerb) overlaps nothing, as in the editor.
 - **The editor** asks the check before every operation ([§ Editing](#editing)); a property test
   (`operations.property.test.ts`) runs random operations and holds that each is refused with a reason or adds no
   finding.
-- **Warnings**: none of the 85 placements stands in a door's opening or in a leaf's swing today. They become
+- **Warnings**: no placement of the seed stands in a door's opening or in a leaf's swing. They become
   errors when that has held over the next seed changes.
 
 What it cannot tell: that a piece stands at the wrong wall. That is the photo workflow (`my-home-photo-modelling`).
-
-## The named layouts (removed)
-
-Earlier versions kept named furniture layouts per home (`public.layouts`, `/api/homes/:homeId/layouts`). The
-placements replaced them with the one placement set above: the release job imported a home's most recently updated layout
-into its placements once (`import` history rows by `system`) and recorded it in `userdata.imports` as
-`(home, 'layouts')`; the seed sync still writes that row, as skipped, for every home it syncs. The import
-and the api were removed, and one release later the table (Drizzle migration `0003_drop_layouts`):
-`/api/homes/:homeId/layouts` and `/api/layouts/:id` are the api's 404. `userdata.imports` stays as the record; a
-rollback past their removal is in [deployment.md](deployment.md#roll-back-production).

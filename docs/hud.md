@@ -129,7 +129,7 @@ while orbiting and walking, and whether the Sakuga clock sleeps at rest on the p
   second), opens itself again walking (`&walk=first`) for two more, and checks the clock at rest in between.
 - It ends with **"Copy the table"** (the commit, the device, the numbers) and the six words at compact size, each
   with "Save". Paste the table and attach the images where the issue asks.
-- **Measured on the owner's phone (2026-11-27): a pass** (design §10.2): 60 fps with and without effects,
+- **Measured on the owner's phone: a pass** (design §10.2): 60 fps with and without effects,
   Sakuga about 1 ms a frame, asleep at rest.
 - A lazy chunk (`hud-measure`, `apps/web/src/hud-measure/`), loaded only on that address. Its numbers are never
   made on the agents' machine: there the view draws about one frame a second.

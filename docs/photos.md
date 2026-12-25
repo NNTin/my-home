@@ -77,8 +77,7 @@ The home model's frame ([home-model.md](home-model.md#conventions)), metres and 
 
 ### Roll, projection and provenance
 
-Three fields beside `pose`, at the top level of a photo, so the nested `pose` keeps its strict shape
-and an older reader ignores them:
+Three fields beside `pose`, at the top level of a photo, so the nested `pose` keeps its strict shape:
 
 | Field                | Meaning                                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -103,7 +102,7 @@ and an older reader ignores them:
   then every overlay is symmetric.
 - **History.** A change of roll or projection alone is a pose change, with its own entry, and can
   be undone. Each entry holds `rollBefore`, `rollAfter`, `projectionBefore` and `projectionAfter`;
-  they are `null` in an entry an older api wrote, and undoing such an entry leaves the photo's
+  they are `null` in an entry that did not record them, and undoing such an entry leaves the photo's
   roll and projection as they are.
 
 ### Sensor snapshot
@@ -308,7 +307,7 @@ the custom format; a plain-text dump doubles it). Requirements for the databases
 
 ## Browsing photos
 
-**Photos** in the view controls opens the gallery in place of the furniture panel
+**Photos** in **Tools** opens the gallery in place of the furniture panel
 ([`apps/web/src/photos/`](../apps/web/src/photos/)). [On a phone](mobile.md) the photos and the requests are
 two tabs of the sheet, and the trash is behind **Trash** at the end of either.
 
@@ -324,8 +323,8 @@ two tabs of the sheet, and the trash is behind **Trash** at the end of either.
 - **Photo and model side by side:** a photo that has a [model render](#the-models-picture-of-a-walk-photo) shows
   it next to the photo at the top of its details, the photo on the left and the model on the right, in the same
   shape, also at phone width. Each opens at full size. The caption names the render's commit, and says "from the
-  pose before it was changed" when the photo's pose was corrected since. A photo without a render (an older
-  photo, a failed render, a rejected one) shows the photo alone.
+  pose before it was changed" when the photo's pose was corrected since. A photo without a render (none was
+  made, it failed, or it was rejected) shows the photo alone.
 - **View from here** puts the 3D camera at the photo's pose with a matching field of view. **Lay the photo over
   the 3D view** draws the photo semi-transparently on top (opacity slider) to compare model and reality: where
   walls, doors and windows do not line up, the model or the pose is off. The photo is scaled to fit the view and
@@ -381,7 +380,7 @@ The home does not have to exist in this environment: it is a soft reference like
 
 A request says where to stand (`position` on a level, a `roomId`, or both), which way to look (`yaw`, `pitch`), why
 (`reason`) and who asks (`requester`: `owner` or `agent`). `requester` may be left out: the server then records the
-request's actor (`docs/userdata.md` § Actor); a given one is kept, for older clients.
+request's actor (`docs/userdata.md` § Actor); a given one is kept.
 
 A request may name a **`subject`** (a type or a use, resolved on read like a photo's subjects). With only a use
 subject and neither `roomId` nor `position`, the server puts the request in the use's first room (openings: the

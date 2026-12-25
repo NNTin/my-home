@@ -148,6 +148,6 @@ A target is added in `targets.mjs`, with its two configs, a floor and a matrix e
 All property tests together add at most about 30 s to `pnpm test` on a pull request. A property that needs more
 belongs in the nightly: give it fewer runs on pull requests, or lighter inputs.
 
-The three older harnesses keep their own random generators and fixed seeds:
+Three harnesses keep their own random generators and fixed seeds:
 `apps/web/src/catalog/properties.test.ts` (with `apps/web/src/test/pieces/`), `apps/web/src/builder/generated.test.ts`
 and `apps/web/src/editor/operations.property.test.ts`.
