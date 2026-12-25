@@ -219,9 +219,9 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
   photo should look (the one being answered filled).
 - **Which level:** the figure's level; it changes half-way up the stair, together with the cutaway. Outdoors it
   shows the level nearest to the ground.
-- **Tap it** to enlarge it to the whole level. There: **⬆ Heading** (the map turns so the figure always looks
-  up) or **N North** (true north up, from `building.northBearing`; the arrow in the corner always points
-  north), remembered per device; **📷** shows the cameras of the level's photos; **📍 Move** then a tap on the
+- **Tap it** to enlarge it to the whole level. There: **Heading up** (the map turns so the figure always looks
+  up) or **North up** (true north up, from `building.northBearing`; the arrow in the corner always points
+  north), remembered per device; the **Photos on the map** button shows the cameras of the level's photos; **Move** then a tap on the
   map puts the figure there, only on a free spot of a floor (the same rules as walking; a wall or a void is
   refused). A tap on the map or **✕** makes it small again.
 - **Placement:** above the camera button and the **▲ ▼** column, so it never covers the pad, the camera button,

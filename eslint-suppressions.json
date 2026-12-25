@@ -751,7 +751,7 @@
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
     "escapes/no-non-null": {
-      "count": 18
+      "count": 17
     }
   },
   "apps/web/src/catalog-page/Finishes.tsx": {
@@ -1150,10 +1150,10 @@
       "count": 2
     },
     "size/complexity": {
-      "count": 15
+      "count": 14
     },
     "size/max-component-lines": {
-      "count": 58
+      "count": 56
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
@@ -1200,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 312
+      "count": 309
     },
     "size/max-lines": {
-      "count": 330
+      "count": 329
     }
   },
   "apps/web/src/photos/generated.ts": {

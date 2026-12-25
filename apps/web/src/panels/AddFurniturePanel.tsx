@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import type { FurnitureCategory } from '../catalog/furniture';
 import { SkCard } from '../hud/SkCard';
 import { SkField } from '../hud/SkField';
@@ -6,6 +7,10 @@ import { SkPanel } from '../hud/SkPanel';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { ProblemNote } from '../problem/ProblemNote';
 import type { Problem } from '../problem/problem';
+
+const TypeThumbnail = lazy(async () => ({
+  default: (await import('../catalog-page/type-thumbnail')).TypeThumbnail,
+}));
 
 export interface AddProps {
   loading: boolean;
@@ -69,7 +74,10 @@ export function AddFurniturePanel(props: AddProps) {
                 onClick={() => props.onPlace(t.id)}
                 disabled={props.loading || props.error !== undefined}
               >
-                <span aria-hidden="true">{t.icon}</span> {t.name}
+                <Suspense fallback={<span className="type-thumb" aria-hidden="true" />}>
+                  <TypeThumbnail type={t.type} />
+                </Suspense>{' '}
+                {t.name}
               </SkCard>
             ))}
           </div>

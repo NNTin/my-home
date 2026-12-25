@@ -1,7 +1,9 @@
+import { SavingTag } from '../hud/SavingTag';
 import type { HomeModel } from '@my-home/shared';
 import { ArEvidence } from './ArEvidence';
 import { RETURN_TO_GIT } from './gitLayout';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { onYes } from '../hud/ask';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { chunkLoaded } from '../published/states';
@@ -49,6 +51,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
     <LayoutDialog close={close} layoutMode={layoutMode}>
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
+        <SavingTag way="draft" />
       </header>
       <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
       {before && after && link && (
@@ -163,7 +166,7 @@ function EditActions({
         <SkButton
           disabled={draft.busy}
           onClick={() => {
-            if (window.confirm(RETURN_TO_GIT)) void draft.returnToGit();
+            onYes(RETURN_TO_GIT, () => draft.returnToGit());
           }}
         >
           Return to the git layout

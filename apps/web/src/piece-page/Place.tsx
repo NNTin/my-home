@@ -1,3 +1,4 @@
+import { SavingTag } from '../hud/SavingTag';
 import type { CatalogType, HomeModel, ParamValues } from '@my-home/shared';
 import { useId, useState } from 'react';
 import { placementsApi } from '../api';
@@ -121,6 +122,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
             void place();
           }}
         >
+          <SavingTag way="undo" />
           <label className="field">
             Home
             <SkField size="compact">

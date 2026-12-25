@@ -6,7 +6,7 @@
 //
 // One file, no dependencies. Load it with a script tag and put the control inside:
 //   <sakuga-field label="Backdrop"><select>…</select></sakuga-field>
-// label: a caption inside the frame (the control keeps its own name). invalid: the pink shadow. size="compact" for the phone.
+// label: a caption inside the frame (the control keeps its own name). invalid: the pink shadow. size="compact" for a dense panel; --sk-field-min sets its height (34 px), 44 px on a phone.
 (() => {
 function component(fx) {
 const { Spring, at, ticks, sfx, hollow } = fx;
@@ -28,9 +28,10 @@ class SakugaField extends fx.Base {
     .bang { display: none; color: var(--sk-acc); font-weight: 900; }
     :host([invalid]) .f { box-shadow: 6px 7px 0 var(--sk-acc); } :host([invalid]) .bang { display: inline; }
     :host([size=compact]) { --sk-fx-scale: .7; }
-    :host([size=compact]) .f { min-height: 34px; padding: 0 10px; border-width: 2.5px; border-radius: 11px; box-shadow: 3px 4px 0 var(--sk-soft); }
+    :host([size=compact]) .f { min-height: var(--sk-field-min, 34px); padding: 0 10px; border-width: 2.5px; border-radius: 11px; box-shadow: 3px 4px 0 var(--sk-soft); }
     :host([size=compact][invalid]) .f { box-shadow: 3px 4px 0 var(--sk-acc); }
-    :host([size=compact]) ::slotted(select), :host([size=compact]) ::slotted(input) { min-height: 30px; }`;
+    :host([size=compact]) ::slotted(select), :host([size=compact]) ::slotted(input) { min-height: calc(var(--sk-field-min, 34px) - 4px); }
+    :host([size=compact]) ::slotted(input[type=color]) { min-height: 30px; }`;
   render() { return `<span class="f" part="frame"><span class="cap" part="label" aria-hidden="true"></span><slot></slot><span class="bang" aria-hidden="true">!</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></span>`; }
   attributeChangedCallback() { if (this.f) this.$('.cap').textContent = this.getAttribute('label') || ''; }
   // what kind of control it holds: a select gets the chevron; a change of a select, colour or date gets カチッ

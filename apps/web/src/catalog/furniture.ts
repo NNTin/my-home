@@ -28,7 +28,6 @@ export interface FurnitureType {
   id: string;
   type: CatalogType;
   name: string;
-  icon: string;
   description: string;
   category: string;
   snapping: WallSnap;
@@ -75,7 +74,6 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
       id: type.id,
       type,
       name: type.name,
-      icon: type.icon,
       description: type.description,
       category: type.category ?? 'Other',
       snapping: type.snapping?.wall ?? 'none',

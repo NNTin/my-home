@@ -171,7 +171,7 @@ describe('furniture editor', () => {
 
     fireEvent.change(height, { target: { value: '150' } });
     fireEvent.keyDown(height, { key: 'Enter' });
-    expect(status()).toBe('Unsaved changes');
+    expect(status()).toBe('Draft: review to save');
     expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 });
     key('z', { ctrlKey: true });
     await waitSaved();

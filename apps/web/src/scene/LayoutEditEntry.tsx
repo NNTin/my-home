@@ -1,3 +1,4 @@
+import { holdGeometryDraft } from '../editMode/geometryDraft';
 import type { HomeModel } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
@@ -28,6 +29,10 @@ export function useLayoutEditEntry(
   const [geometryDirty, setGeometryDirty] = useState(false);
   const placementEdits = placements.changes();
   const dirty = geometryDirty || placementEdits.length > 0;
+  useEffect(() => {
+    holdGeometryDraft(geometryDirty);
+    return () => holdGeometryDraft(false);
+  }, [geometryDirty]);
   const open = (next: WorkbenchMode) => {
     setStarted(true);
     setMode(next);

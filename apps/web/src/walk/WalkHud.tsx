@@ -517,7 +517,7 @@ export function WalkHud({
       )}
       {request && !file && !listing && (
         <p className="walk-request" role="status" aria-label="Photo request here">
-          📌 {request.reason}
+          <HudIcon name="requests" /> {request.reason}
         </p>
       )}
 
@@ -535,11 +535,11 @@ export function WalkHud({
             <FileInput
               camera
               label="Camera app"
-              icon="📱"
+              icon="camera"
               onOpen={leaving}
               onPick={(photo) => picked(photo, CAMERA_APP)}
             />
-            <FileInput label="Gallery" icon="🖼" onOpen={leaving} onPick={picked} />
+            <FileInput label="Gallery" icon="gallery" onOpen={leaving} onPick={picked} />
           </CameraView>
         </Suspense>
       )}

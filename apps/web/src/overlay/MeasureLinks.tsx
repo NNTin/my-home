@@ -1,3 +1,5 @@
+import { SkButton } from '../hud/SkButton';
+
 export const MEASURE_LINKS = [
   { href: '/?hud=measure', label: 'Measure the HUD' },
   { href: '/?render=measure', label: 'Measure render mode' },
@@ -7,11 +9,10 @@ export const MEASURE_LINKS = [
 export function MeasureLinks() {
   return (
     <p className="tools-links">
-      {MEASURE_LINKS.map(({ href, label }, index) => (
-        <span key={href}>
-          {index > 0 && ' · '}
-          <a href={href}>{label}</a>
-        </span>
+      {MEASURE_LINKS.map(({ href, label }) => (
+        <SkButton key={href} size="compact" variant="secondary" href={href} navigation="document">
+          {label}
+        </SkButton>
       ))}
     </p>
   );

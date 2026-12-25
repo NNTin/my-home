@@ -61,7 +61,25 @@ during a scroll.
   `sakuga-toggle-frames-*.webp` (lazy budgets with `ext: ".webp"`, checked by `check:bundle`).
 - **Effects** (`hud/effects.ts`): on by default, stored as `my-home.effects`; off sets `SakugaFX.calm` (C3).
 - **Touch size:** a compact control draws a 34 px face and takes touches 44 px across inside its shadow root. The
-  smokes hit-test it (`elementFromPoint` at the edges of the 44 px square), never its box.
+  smokes hit-test it (`elementFromPoint` at the edges of the 44 px square), never its box. A compact `SkField` is
+  the exception: its frame is what a finger hits, so it is 44 px high on a phone (`--sk-field-min`, set in
+  `styles.css` for the phone layouts) and 34 px on a desktop.
+
+## The rules of a label, a link and a question
+
+- **No emoji as an icon.** An icon is an ink-line icon of the HUD (`HudIcon`, `SkIconButton`), a catalogue type is
+  its thumbnail (`catalog-page/TypeThumbnail`: the piece page's title; the Add list loads it lazily through
+  `catalog-page/type-thumbnail`, and shows a paper tile until it is drawn), and anything else is words. The ESLint
+  rule `hud/no-emoji-label` fails an emoji in a `.tsx` string or text; arrows and marks of ordinary text pass.
+- **A link is paper.** A link that is an action or a destination is an `SkButton` with `href` (the piece page from
+  the furniture panel, the measuring pages in Tools). A link inside a sentence takes the one style of `a` in
+  `styles.css`: the text's own colour, a thin underline that thickens under the pointer.
+- **A question is asked on paper.** `ask({ title, detail, confirm })` (`hud/ask.tsx`) opens a modal paper dialog
+  over whatever is shown and answers `true` or `false`; Escape and **Cancel** answer no, and the focus starts on
+  Cancel. `forGood(what, purge)` is the one question of a delete with no undo. The ESLint rule
+  `hud/no-browser-box` fails `confirm`, `alert` and `prompt` of the browser.
+- **An editor says how it saves** with a `SavingTag` (`hud/SavingTag.tsx`); the three ways are in
+  [userdata.md](userdata.md#how-a-change-is-saved).
 
 ## Errors
 

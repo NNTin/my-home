@@ -1,3 +1,4 @@
+import { ALL_SAVED } from '../hud/SavingTag';
 import type { HomeSummary, ImageGenerationLimit } from '@my-home/shared';
 import { lazy, Suspense } from 'react';
 import { HudIcon } from '../hud/HudIcon';
@@ -9,7 +10,7 @@ import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import { href, keptQuery } from '../routing';
 import { SkToggle } from '../hud/SkToggle';
 import { EffectsSwitch } from './QualityControl';
-import { stageStatusText, type StageStatus } from './StageTools';
+import { useStageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
 import { MeasureLinks } from './MeasureLinks';
 import { ConnectAiButton } from './ConnectAi';
@@ -73,7 +74,7 @@ export function ToolsMenu({
 }: ToolsMenuProps) {
   const perf = usePerfShown();
   useBindings();
-  const said = stageStatusText(status);
+  const said = useStageStatusText(status);
   return (
     <SkPanel className={`overlay panel tools-menu ${className ?? ''}`} label="Tools" arrive>
       <h1>Tools</h1>
@@ -133,7 +134,7 @@ export function ToolsMenu({
         )}
       </div>
       <p className={said?.warn ? 'tools-status warning' : 'tools-status'} role="status">
-        {said?.text ?? 'All changes saved'}
+        {said?.text ?? ALL_SAVED}
       </p>
       {generationLimit?.blocked && generationLimit.blockedUntil && (
         <div className="tools-generation-limit" role="group" aria-label="AI image generation">

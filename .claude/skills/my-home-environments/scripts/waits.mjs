@@ -194,7 +194,9 @@ const unshownImages = () => {
     .filter(inView)
     .filter((image) => !(image.complete && image.naturalWidth > 0))
     .map((image) => image.currentSrc || image.src);
-  const thumbnails = [...document.querySelectorAll('.catalog-thumb:not(.finish-swatch)')]
+  const thumbnails = [
+    ...document.querySelectorAll('.catalog-thumb:not(.finish-swatch), .type-thumb'),
+  ]
     .filter(inView)
     .filter((thumb) => !thumb.querySelector('img')).length;
   return { loading, thumbnails };

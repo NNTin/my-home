@@ -1,3 +1,4 @@
+import { ask } from '../hud/ask';
 import type { HomeModel } from '@my-home/shared';
 import {
   ArLayoutImport,
@@ -48,6 +49,12 @@ export async function requireArBaseline(
       'This AR proposal uses a different layout. Re-evaluate the scan against the saved layout.',
     );
 }
+
+const REPLACE_DRAFT = {
+  title: 'Replace the current geometry draft with this AR proposal?',
+  detail: 'The draft is dropped.',
+  confirm: 'Replace the draft',
+};
 
 export function useArProposals({
   homeId,
@@ -103,8 +110,8 @@ export function useArProposals({
       if (parsed.homeId !== homeId) throw new Said('This AR proposal belongs to another home');
       await requireArBaseline(homeId, parsed.modelSha256, scope.signal);
       if (scope.ended) return;
-      if (dirty && !window.confirm('Replace the current geometry draft with this AR proposal?'))
-        return;
+      if (dirty && !(await ask(REPLACE_DRAFT))) return;
+      if (scope.ended) return;
       setStored(undefined);
       setScan(parsed);
       onLoad({ operations: parsed.operations, levelId: parsed.levelId });

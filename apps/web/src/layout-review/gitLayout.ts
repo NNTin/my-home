@@ -5,8 +5,12 @@ import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow } from '../save';
 import type { Scope } from '../scope/scope';
 
-export const RETURN_TO_GIT =
-  'Return this home to its layout in git? The layout accepted in the app is dropped, the home follows home.json again, and proposals still waiting are rejected.';
+export const RETURN_TO_GIT = {
+  title: 'Return this home to its layout in git?',
+  detail:
+    'The layout accepted in the app is dropped, the home follows home.json again, and proposals still waiting are rejected.',
+  confirm: 'Return to the git layout',
+};
 
 export async function refreshed(homeId: string, scope: Scope, withModel: boolean) {
   const [model, { items }, saved] = await Promise.all([
