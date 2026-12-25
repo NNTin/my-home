@@ -1,40 +1,35 @@
 # Layout proposals from AR walks, on the phone: design
 
-The owner walks the souterrain with Locate on the phone. The app should locate them, and **on its own** propose wall
+The owner walks the souterrain with Locate on the phone. The app locates them, and **on its own** proposes wall
 and door or window corrections as an `ar` layout proposal of [layout operations](../userdata.md#layout-operations).
-The owner then reviews Before and After side by side and accepts or rejects. Today this is an offline tool
-([android.md](../android.md) § Measuring geometry from repeated walks). It needs tape-measured floor marks and a
-worker who runs `pnpm locate:replay --walk-geometry` on the agents' machine.
+The owner then reviews Before and After side by side and accepts or rejects.
 
-This design replaces the marks with the live fix and the worker with checks the phone runs itself. Owner rules
-that hold throughout: matching is tolerant and automatic, and there is never any hand alignment. Exterior walls are
-fixed. Nothing leaves the phone except numbers.
+Built: the flow below, on the phone and in the replay tool ([android.md](../android.md) § Layout evidence without
+marks). Still a plan: a measurement fine enough for the gate to pass, see "What the depth frames allow". The tool
+with tape-measured floor marks ([android.md](../android.md) § Measuring geometry from repeated walks) stays beside
+it.
 
-## What the first two recordings taught
+Owner rules that hold throughout: matching is tolerant and automatic, and there is never any hand alignment.
+Exterior walls are fixed. Nothing leaves the phone except numbers.
 
-Two recorded walks were evaluated by hand before this design (the numbers stay in the worker's private report). Three
-lessons set the defaults below:
+## What the depth frames allow
+
+Three facts set the defaults below:
 
 - **Depth is noisy at the scale of the corrections.** The points one depth frame sees on one flat wall 1–2.6 m away
   spread over 13 cm (median interquartile range). Between frames, the same wall's median moves by ±15 cm as the
   phone turns.
 - **A pass can only judge itself with something known.** The exterior walls are surveyed and locked, so their true
-  offset is 0. Measured the same way as the interior walls, they read −13 to +25 cm in those walks, and interior
-  walls fell in the same band. Without that control, the noise would have been proposed as corrections.
-- **One walk is not enough.** Some features were seen on one walk only, and one walk never got a live fix at all.
+  offset is 0. Measured the same way as the interior walls, they read −13 to +25 cm, and interior walls fall in
+  the same band. Without that control, the noise would be proposed as corrections.
+- **One walk is not enough.** Some features are seen on one walk only, and a walk may never get a live fix at all.
   A change must repeat on independently anchored walks.
 
-On those two recordings the right answer is **no proposal**, with the reasons. The implementation is tested
-against that.
-
-## What the walks of 2026-12-09 taught
-
-Five more walks, three of them by the recipe below, with Locate holding its position throughout:
-no pass was usable. The exterior walls spread 15 to 40 cm within a pass against the 10 cm asked
-for, and passes of 5 to 20 s spread as much, so it is the depth frames and not drift. Averaged
+With Locate holding its position throughout, the exterior walls spread 15 to 40 cm within a pass against the
+10 cm asked for, and passes of 5 to 20 s spread as much, so it is the depth frames and not drift. Averaged
 over a walk a wall is known to 3 to 5 cm at best, and the same wall differs by 13 to 30 cm between
-two walks in four of seven cases. The gate below is right to abstain, and loosening it would
-propose noise.
+two walks in four of seven cases. So no pass is usable, the right answer is **no proposal** with the reasons,
+and loosening the gate would propose noise.
 
 The measurement by depth frames is therefore not tuned further. The phone's own wall planes are
 measured first ([android.md](../android.md#the-phones-wall-planes)); one walk decides whether
@@ -184,8 +179,7 @@ depth frame count, the longest gap and those reasons. Nothing else about recordi
 
 - Synthetic walks in tests: a wall moved 6 cm in the model is found on two walks and becomes `moveWall`. A door
   shifted 5 cm becomes `moveOpening`. Noisy controls stop a pass. A single walk proposes nothing.
-- The replay tool runs the same code on recordings: `pnpm locate:replay --auto-proposal <a.zip> <b.zip>`. It prints, per walk, the passes, their controls and the gate's decision, with numbers only. On the
-  first two recordings it must propose nothing and give the reasons the manual evaluation gave.
+- The replay tool runs the same code on recordings: `pnpm locate:replay --auto-proposal <a.zip> <b.zip>`. It prints, per walk, the passes, their controls and the gate's decision, with numbers only.
 
 ## Not in this design
 

@@ -1,6 +1,6 @@
 # Stepper
 
-Made for my-home (the guided setup of the Connect AI page, `docs/design/mcp.md` § 11.1), not from upstream. Where a
+Made for my-home (the guided setup of the Connect AI page, `docs/mcp.md` § Connect AI, in the app), not from upstream. Where a
 person is in a few numbered steps: "Step 2 of 4" and a row of dots. The dots behind are filled with ink; the one now
 is under a raised piece in the primary tone.
 

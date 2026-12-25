@@ -1,13 +1,11 @@
 # Recording and replaying locating: design
 
-Locating in the home ([android-integration.md](android-integration.md) § 8, Locating in the home) did not find
-the owner on the S23 in two runs: the tolerant match reached 50 to 59 % but beat the next distinct pose by only
-1 to 8 %, its best poses scattered by up to 2.3 m and 33°, and the one fix it made was followed by checks that
-all fell outside their window. The numbers the measure page reports cannot tell why. This design lets the owner
-record a locating session on the phone, hand the file over, and lets a worker replay the matcher on it offline,
-as often as needed, with other parameters, until it works.
+Built: [android.md](../android.md) says how to record and replay. The numbers the measure page reports about
+locating in the home ([android-integration.md](android-integration.md) § 8, Locating in the home) cannot tell why
+a match fails. So the owner records a locating session on the phone and hands the file over, and a worker replays
+the matcher on it offline, as often as needed, with other parameters.
 
-Owner decisions (2026-12-04): the recording is **only a download on the phone**. There is no upload and no
+The owner's rules: the recording is **only a download on the phone**. There is no upload and no
 storage on our servers. The owner copies the file to `/tmp` on the agents' machine and gives its path; the
 replay harness reads that local file. A recording is never committed and never put on GitHub, in an issue
 or in a pull request; tests use small synthetic recordings, never the owner's.
@@ -60,8 +58,8 @@ stored without compression (their contents are compressed already), so standard 
 - **the start:** the walk-mode figure (home id, position, level, yaw) and its age;
 - **the map as used:** the home model's SHA-256, and the map itself (every segment with its weight, the
   scored ones and the known points), so a replay matches against the very map of the session even after
-  the model changes. New maps add a feature ID where available and a level and face for walls. Older
-  recordings can still be replayed and reported by scored segment number;
+  the model changes. A map has a feature ID where available and a level and face for walls; a recording
+  without them is replayed and reported by scored segment number;
 - **the parameters:** every threshold and window of the matcher, by name, as the session used them.
 
 **`frames.ndjson.gz`**, one object per line, each with `t` (ms since the start) and `kind`:
@@ -151,14 +149,4 @@ With the owner's recording a worker can answer, offline:
 - which parameters (scoring, window, map filter, collection) separate the right pose from its neighbours,
   and whether checks would hold it.
 
-The findings and the parameters chosen go into § 8 of the Android design, as numbers.
-
-## 7. Order
-
-1. This design (docs).
-2. Recording on the measure page, the file format with its reader, and the lint guard.
-3. The replay harness and its command, with synthetic tests.
-4. The owner records one or two sessions and copies the files to `/tmp`; a worker replays and tunes, and
-   records the result in § 8.
-
-Steps 2 and 3 may be one pull request.
+The findings and the parameters chosen are in § 8 of the Android design, as numbers.

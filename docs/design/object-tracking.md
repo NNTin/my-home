@@ -1,9 +1,13 @@
 # People, cats and furniture in the 3D home: architecture
 
-The home should know what is in it while the owner walks through with the phone: where the cats and the people
-are, and whether the furniture of the model stands where the model says. This document proposes how, answers the
-ten open questions of the epic, and cuts the work into phases. Phase 0 has been measured on the S23
-(2026-12-15); where that changed the plan, the text gives the measured numbers and the decision.
+The home knows what is in it while the owner walks through with the phone: where the cats and the people
+are, and, as a plan, whether the furniture of the model stands where the model says. This document answers the
+ten open questions of that work, with the numbers measured on the S23 and on the agents' machine.
+
+Built ([android.md](../android.md#objects-in-ar), [masks.md](../masks.md), [live.md](../live.md)): the detector in
+the Locate session, the cats as `pet` markers, people as anonymous markers, the masks service, which cat it is, and
+the doors' angles. Still a plan: the furniture check (question 5) and the offline evaluation with reference masks
+(§ Evaluation), see § State.
 
 Two kinds of object are kept apart throughout:
 
@@ -70,10 +74,10 @@ the position step.
 
 ### 1. The segmentation model
 
-**Decided after the measurement on the S23: no segmentation model on the phone, and none on every frame.** The
+**Decided: no segmentation model on the phone, and none on every frame.** The
 phone detects with EfficientDet-Lite0. A mask is made on demand, for a cat only, by a model service on the
-owner's cluster, from a crop the phone sends; EdgeTAM is that service's first candidate and the offline
-reference. The proposal's plan of a mask in the page (MediaPipe's interactive segmenter, MagicTouch) is dropped:
+owner's cluster, from a crop the phone sends; EdgeTAM makes it, and is the offline
+reference. A mask in the page (MediaPipe's interactive segmenter, MagicTouch) is ruled out:
 see "Measured on the S23" below.
 
 Why no mask on every frame: the three things a mask is for can be had more cheaply.
@@ -125,13 +129,13 @@ be compared with each other.
 
 - **EdgeTAM is the SAM 2 family's choice:** its encoder is 4.7 times as fast as SAM 2.1 tiny's and the process
   needs 0.7 GB instead of 1.9 GB. EdgeTAM's 8-bit files gain nothing on its encoder.
-- **MagicTouch takes 2.1 detector runs on this machine**, the same ratio as the guide's earlier figures for a
-  Pixel 6's CPU (130 ms to 61 ms). The guide's current figures (a Pixel 10: 208 ms on CPU, 581 ms on GPU) do not
+- **MagicTouch takes 2.1 detector runs on this machine**, the same ratio as the guide's figures for a
+  Pixel 6's CPU (130 ms to 61 ms). The guide's figures for a Pixel 10 (208 ms on CPU, 581 ms on GPU) do not
   fit that. It was never timed on the S23 (below).
 - **A second of processor time per picture rules the SAM 2 family out for anything live** (question 8). It is
   also what the model service has to bring down, or accept: a mask about once a second, late.
 
-**Measured on the S23** (the owner's two runs of 2026-12-15, inside a Locate session with the hands on):
+**Measured on the S23** (the owner's two runs, inside a Locate session with the hands on):
 
 - **Five models at once cost the session.** The first run loaded the detector twice (in a worker and on the main
   thread, both on the GPU), MagicTouch, the embedder and EdgeTAM (WebGPU) when the session started: 92 MB of
@@ -216,12 +220,11 @@ Three different ids, kept apart:
   nearer than the second (a margin), over several crops. Otherwise the track stays "a cat": the rule is to
   **abstain rather than swap**.
 - **The vector** comes from the model service, with the mask (question 8); the matching is done on the phone.
-  Which embedder the service runs is not chosen: the evaluation compares MediaPipe's image embedder
-  (MobileNet-V3), DINOv2-small (Apache-2.0) and MegaDescriptor (made for telling individual animals apart, but
-  licensed CC BY-NC 4.0), offline. If none tells this home's cats apart, identity rests on continuity alone, and
-  the proposal says so rather than guessing.
-- **First numbers, DINOv2-small as the service runs it** (2026-12-16, on the agents' machine): 78 crops of the three
-  recordings of 2026-12-15, assumed to show one cat, and 12 cuts of two cats in one public photo. Learned from one
+  The service runs DINOv2-small (Apache-2.0). The evaluation compares it offline with MediaPipe's image embedder
+  (MobileNet-V3) and MegaDescriptor (made for telling individual animals apart, but
+  licensed CC BY-NC 4.0). Where none tells this home's cats apart, identity rests on continuity alone.
+- **First numbers, DINOv2-small as the service runs it** (on the agents' machine): 78 crops of three
+  recordings, assumed to show one cat, and 12 cuts of two cats in one public photo. Learned from one
   recording, the cat is 0.46 to 0.59 alike (medians over five looks) in another, the public cats 0.32 to 0.37. With a
   likeness of 0.5 the cat gets its name in 36 % and 71 % of the windows of the two long recordings, a public cat never.
   But the two public cats, side by side in one photo, are 0.63 alike: **the surroundings weigh as much as the cat**.
@@ -338,7 +341,7 @@ camera and suggestions from a photo, with no position.
 **Live detection: on the phone, in a worker of the page, on the CPU. Masks and appearance: a model service on
 the owner's cluster, for cats only. Offline evaluation: the agents' machine.**
 
-**Where the detector runs was measured on the S23** (the owner's run of 2026-12-15): one detector at a time,
+**Where the detector runs was measured on the S23** (the owner's run): one detector at a time,
 loaded after the home was drawn, a picture every sixth AR frame at 320 px on its short side, the hands on. Each
 detector ran for 25 s; times are median / 95th percentile.
 
@@ -364,7 +367,7 @@ detector ran for 25 s; times are median / 95th percentile.
 - **Loading** took 0.6 to 1.9 s per model and did not show in the frame time (31.7 to 35.6 ms while loading).
 - **Heat:** the thermal status was `moderate` from the first phase to the last. The closing phase without a model
   ran at 36.0 ms where the opening one ran at 32.4 ms: that is what two minutes of the run cost by themselves.
-- **Not measured in that run:** how well any of them detects. Question 9 has what came after: the picture's
+- **Not measured in that run:** how well any of them detects. Question 9 has it: the picture's
   proportion counts for more than the choice among these four.
 
 **So: one model, the 8-bit detector on the CPU in a worker of the page, loaded only after the home is drawn.** A
@@ -381,9 +384,8 @@ in the app. No adaptive rate yet (question 9).
 | Privacy              | no picture leaves the phone                                  | pictures of the home and its people cross the network and rest in a server's memory                      | a cat's crop crosses to the owner's own cluster and is not stored; a person's crop never does |
 | The machine's budget | none                                                         | a model server is a standing heavy job on a machine that runs staging and the agents' work one at a time | a small standing job, off by default; what it costs is still to be measured                   |
 
-**The hybrid is chosen** (the owner's decision of 2026-12-15). Everything on the server still fails on the
-machine's budget, the bandwidth and the privacy of people. The proposal had kept the hybrid for later, "if the
-phone's embedder cannot tell the cats apart"; the S23 showed sooner that the phone cannot hold the mask models
+**The hybrid is chosen** (the owner's decision). Everything on the server fails on the
+machine's budget, the bandwidth and the privacy of people, and the phone cannot hold the mask models
 beside Locate at all.
 
 - **The service is internal to the cluster:** reached only through the api, with no egress, off by default.
@@ -392,7 +394,7 @@ beside Locate at all.
 - **Nothing is stored:** no crop, mask or vector, and no log of one. The enrolled cats' vectors stay on the
   phone, and the phone does the matching (question 4).
 - **A marker never waits for it.** With the service off or slow, a cat stays "a cat".
-- **The models, measured** on 2026-12-16 on the agents' machine (through the shared queue, two threads, 22 crops
+- **The models, measured** on the agents' machine (through the shared queue, two threads, 22 crops
   cut from the owner's two recordings; median / 95th percentile):
 
   | For the mask              | Time                                   | Peak memory | The mask                                               |
@@ -418,7 +420,7 @@ beside Locate at all.
 - **The service** is built as [masks.md](../masks.md) describes. **Open until measured:** the round trip from the
   phone.
 
-Offline is as before: evaluating recordings is a batch job through the shared queue, like the replay today.
+Offline, evaluating recordings is a batch job through the shared queue, like the replay.
 
 ### 9. Real-time budgets on the S23
 
@@ -453,7 +455,7 @@ main thread, inside the AR frame, and its time comes out of that frame. So:
 - **Heat: no adaptive rate yet.** The S23 reported `moderate` through the whole comparison, with and without a
   model, so a rule that slows the detector at `moderate` would always apply. The report shows the status as it
   changes; a rule waits for a run of 10 minutes.
-- **The picture's proportion decides whether the detector knows a cat** (measured offline on 2026-12-15, on the
+- **The picture's proportion decides whether the detector knows a cat** (measured offline, on the
   video of the owner's two recordings, with the phone's own model file; the share of frames with a cat at a
   score of 0.3 or more / 0.5 or more):
 
@@ -488,7 +490,7 @@ main thread, inside the AR frame, and its time comes out of that frame. So:
 | the recording and `pnpm locate:replay`                                                           | detections as lines of the recording (class, box, score: no pixels), and a replay of the tracker |
 | the measurement page                                                                             | a step "Objects in AR", and the enrolment of a cat                                               |
 | the labels' categories and their toggles (people start off)                                      | a table from the detector's 80 classes to those categories and to catalogue types                |
-| nothing of the database or the app; of the api only the way to the model service, in phase 2     | the association of pipeline A and its report                                                     |
+| nothing of the database or the app; of the api only the way to the model service                 | the association of pipeline A and its report                                                     |
 
 **The smallest viable extension** is the first four rows on the right and the publisher: one model file, and
 about five small modules in the Locate folder. No change to the api, the contract, the database or the Android
@@ -538,9 +540,9 @@ decision of its own, with its own retention; the registry's interface does not p
   detector misses can be in one.
 - **What leaves the phone** is what the live feed takes: an entity id, a category, a pose, a quality, and for a
   recognised cat which of the home's cats it is; only while **Share position** is on. So a viewer of the home,
-  signed in, sees where Chili is and was last seen: the owner's requirement of 2026-12-15 (one marker for a cat,
+  signed in, sees where Chili is and was last seen: the owner's requirement (one marker for a cat,
   whichever camera sees it) needs the feed to know. A pet's marker stays at its last known place, with its age,
-  until it is seen again; a person's marker goes with its lease, as before, and the contract refuses an identity
+  until it is seen again; a person's marker goes with its lease, and the contract refuses an identity
   on it.
 - **People:** detected only when the "people" category is on (it starts off, as for suggestions). No appearance
   vector, no identity, no record.
@@ -635,41 +637,21 @@ of them leaves that directory; only the printed numbers go into a pull request.
    numbers. Each cat is enrolled from the first half of its alone clip, at most 20 vectors as on the phone, and
    the replay names the tracks with the service's embedder and the phone's rule.
 
-## Phases
+## State
 
-Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
-
-**Phase 0: measure on the S23. Done on 2026-12-15, in two runs.** The first form of the step "Objects in AR"
-loaded the detector twice, MagicTouch, the embedder and EdgeTAM at the session's start: the session ran at 51 ms
-a frame before any detector did, and no mask was made. (The home did not appear in that run either; that was a
-defect of its view, fixed since.) The owner then decided that masks are made on the owner's cluster, for cats
-only, and that a comparison decides where the detector runs: one detector at a time, loaded after the home is
-drawn, in a worker of the page (the CPU with the 8-bit file, the CPU, the GPU) and in the app (ML Kit, on a JPEG
-the page handed it). The comparison chose the 8-bit file on the CPU in a worker; its numbers are in questions 1,
-8 and 9. The comparison's code, and the app's detection of a picture of the page, left the repository with that
-choice. What stays is the chosen detector in the Locate session, behind an option of the measurement page
-([android.md](../android.md#objects-in-ar)): its answers go into the report as numbers and into the
-recording as lines. No tracking, nothing published.
-
-**Phase 1: the cat on the map** (pipeline B, first milestone). Position, tracker, registry and the publisher for
-several entities. A cat the phone sees appears as a `pet` marker in the viewer and on the minimap, moves with it,
-stays at its last known place with its age when lost, and moves on when seen again. No identity beyond the
-track. The replay prints the tracks of a recording. Built as [android.md](../android.md#objects-in-ar) describes;
-its targets are checked on the owner's clips.
-
-**Phase 2: which cat, and people.** Masks on demand and the appearance vector from the model service, the enrolment of a cat, the rule to
-abstain; people as anonymous markers behind the "people" toggle. The offline evaluation with reference masks and
-the comparison of embedders.
-
-**Phase 3: the furniture** (pipeline A). What should be visible, the depth check, the detector's confirmation,
-the door states, and the report with candidates for the owner. Nothing is changed automatically.
-
-**Later, not planned:** a history of observations; a detector with a larger
-vocabulary; a pet's own body in the viewer.
+| Part                                                                                                                                                                         | State                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| The detector in the Locate session, behind an option of the measurement page                                                                                                 | built ([android.md](../android.md#objects-in-ar))                          |
+| The cat on the map: position, tracker, registry, the publisher, the replay's tracks                                                                                          | built ([android.md](../android.md#objects-in-ar))                          |
+| Which cat: masks and the appearance vector from the model service, enrolment, the rule to abstain                                                                            | built ([android.md](../android.md#objects-in-ar), [masks.md](../masks.md)) |
+| People as anonymous markers behind the "people" switch                                                                                                                       | built ([android.md](../android.md#objects-in-ar))                          |
+| The doors' states                                                                                                                                                            | built ([android.md](../android.md#doors-in-ar))                            |
+| The furniture (pipeline A): what should be visible, the depth check, the detector's confirmation, the report with candidates for the owner; nothing is changed automatically | a plan                                                                     |
+| A history of observations, a detector with a larger vocabulary, a pet's own body in the viewer                                                                               | not planned                                                                |
 
 ## Measurements
 
-Taken on 2026-12-11 on the agents' machine: an Intel Core i5-1135G7 (4 cores, 8 threads), 31 GB, no graphics
+Taken on the agents' machine: an Intel Core i5-1135G7 (4 cores, 8 threads), 31 GB, no graphics
 card, through the shared queue, which pins a job to two logical processors at low priority.
 
 - **EdgeTAM and SAM 2.1 tiny:** the ONNX files of `onnx-community/EdgeTAM-ONNX` and
@@ -685,7 +667,7 @@ card, through the shared queue, which pins a job to two logical processors at lo
   No picture of the home was used: none exists on the machine. The pictures only set the input size; no accuracy
   was measured.
 
-**On the S23**, by the owner, on 2026-12-15, in Locate sessions of the measurement page, with the hands on:
+**On the S23**, by the owner, in Locate sessions of the measurement page, with the hands on:
 
 - **The first run** (five models loaded at the session's start; 92 s): question 1.
 - **The second run** (150 s, the home drawn as Walk draws it; one detector at a time, each for 25 s, between
@@ -699,16 +681,16 @@ card, through the shared queue, which pins a job to two logical processors at lo
 
 **Not measured, and why:**
 
-- **A mask or a vector on the S23:** the models did not load or did not get the time (question 1), and the plan
-  no longer needs them there.
+- **A mask or a vector on the S23:** the models did not load or did not get the time (question 1), and nothing
+  needs them there.
 - **The model service's round trip** from the phone. Its models are measured (question 8).
-- **The position step, and 10 minutes of heat:** phase 1.
+- **The position step, and 10 minutes of heat.**
 - **Accuracy** of any model on this home: there is no recording with the cats yet. § Evaluation says how.
 - **Video propagation** of EdgeTAM or SAM 2 (question 2).
 - **RF-DETR-Seg, SAM 3, ML Kit's subject segmentation:** ruled out or deferred before measuring.
 
 **Where the published figures come from:** MediaPipe's task guides (object detector, image segmenter,
-interactive segmenter, image embedder, hand landmarker), read on 2026-12-11; the EdgeTAM paper (CVPR 2025);
+interactive segmenter, image embedder, hand landmarker); the EdgeTAM paper (CVPR 2025);
 Ultralytics' model card of YOLO11; the licences as GitHub states them for each project.
 
 ## Decisions taken here, for the owner to overturn
@@ -718,6 +700,6 @@ Ultralytics' model card of YOLO11; the licences as GitHub states them for each p
 - Cats are told apart only after the owner has enrolled them, and a doubtful match stays "a cat".
 - Nothing is stored by the api or the database.
 - Live detection runs on the phone, one model, on the CPU. Masks and appearance of cats come from a model service
-  on the owner's cluster (the owner's decision of 2026-12-15); the agents' machine evaluates offline.
+  on the owner's cluster (the owner's decision); the agents' machine evaluates offline.
 - The furniture check proposes candidates for review and no numbers.
 - YOLO models are out because of their licence.

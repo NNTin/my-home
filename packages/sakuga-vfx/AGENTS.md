@@ -224,7 +224,7 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   squashes the grabbed knob and stretches it with the drag's speed; `picked(node, word)` lands a committed pick:
   a ring, three ticks and カチッ (no word for a pick by keys). The app loads it lazily, not in `sakuga-hud`
   (`docs/hud.md` § Loading).
-- `stepper` (`docs/design/mcp.md` § 11.1): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
+- `stepper` (`docs/mcp.md` § Connect AI, in the app): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
   it shows a state and takes no input. A `step` set after the page is built slides the raised piece to its dot,
   stretched by its speed; forward it lands with a squash, three wedges above and a puff below its tail, and with a
   ring on the last step; back it only lands. No word: the pressed button has said one. Its direction is `way`, not
