@@ -2,6 +2,16 @@ import { addSiteScript } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { panelAtRest, sheetAt } from './waits.mjs';
 
+export async function closePhonePanel(page) {
+  await page.getByRole('button', { name: 'Close the panel' }).tap();
+  await sheetAt(page, 'collapsed').catch((error) => console.log(`      (${error.message})`));
+}
+
+export async function resetView(page, settle) {
+  await page.getByRole('button', { name: /Reset view/ }).tap();
+  await settle();
+}
+
 export async function openPhonePanel(page, name, { rest = true } = {}) {
   const trigger = page.getByRole('button', { name: 'Tools', exact: true });
   const tools = page.getByRole('region', { name: 'Tools' });

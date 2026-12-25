@@ -17,8 +17,10 @@ import {
   closeWithLastScreen,
   countDraws,
   frozenPage,
+  closePhonePanel,
   openPhonePanel,
   recordState,
+  resetView,
   traceStates,
   withScreen,
 } from './smoke-page.mjs';
@@ -1487,8 +1489,7 @@ async function smoke(out, homeId) {
       smallHeader.length === 0,
       smallHeader.join(', '),
     );
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     check('Close gives the 3D view its full height again', (await snap()) === 'collapsed');
     await openPhonePanel(page, /^Photos \(/);
     await snapped('half');
@@ -1515,8 +1516,7 @@ async function smoke(out, homeId) {
       });
       check('the photo fills its card without a paper inset', padding === '0px', String(padding));
     }
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     await fullSheetChecks(page, check, 'upright');
 
     const levelChip = page.getByRole('button', { name: /^Level: / });
@@ -1542,8 +1542,7 @@ async function smoke(out, homeId) {
       .getByRole('region', { name: 'View controls' })
       .getByRole('switch', { name: 'Room names', exact: true });
     if ((await roomNames.getAttribute('aria-checked')) !== 'true') await roomNames.tap();
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     await page
       .locator('.room-label')
       .first()
@@ -1630,8 +1629,7 @@ async function smoke(out, homeId) {
       (await furniture.getByLabel('Selected item').textContent()).includes('Mobile smoke · 1'),
     );
 
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     const view = await box(SCENE);
     const tools = await toolbar.boundingBox();
@@ -1659,7 +1657,7 @@ async function smoke(out, homeId) {
     };
 
     const [placed] = active();
-    await atRest();
+    await resetView(page, atRest);
     const from = await onItem();
     void touch('touchStart', from.x, from.y);
     const dragPath = [14, 16, 18, 20, 22, 24];
@@ -1721,8 +1719,7 @@ async function smoke(out, homeId) {
       'the long press does not move it',
       distance(stayed, turned) < 0.01 && !(await reviewButton.isVisible()),
     );
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
 
     await toolbar.getByRole('button', { name: 'Duplicate' }).tap();
@@ -1743,8 +1740,7 @@ async function smoke(out, homeId) {
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     const height = furniture.getByLabel('Height above the floor in cm');
     check('the panel shows its height in cm', (await height.inputValue()) === '133');
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
+    await closePhonePanel(page);
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     const elevation = () => active().find((row) => row.id === cabinet?.id)?.elevation;
     const heightIs = async (value) => {
@@ -1757,6 +1753,7 @@ async function smoke(out, homeId) {
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
     check('and the toolbar deletes it', (await afterSave()).length === 1);
+    await resetView(page, atRest);
     await phoneLayoutEdit(page, check, layoutOperations);
     await checkViewDrag();
     await openPhonePanel(page, 'Furniture controls');
