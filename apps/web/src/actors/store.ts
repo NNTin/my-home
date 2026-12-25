@@ -2,7 +2,7 @@ import { atRest, type Actor, type ShownActor } from './actor';
 import { storeWander, wanderWanted } from './settings';
 
 export type ActorCommand =
-  | { kind: 'trip' }
+  | { kind: 'trip'; short?: true }
   | { kind: 'goto'; node: number }
   | { kind: 'pet' }
   | { kind: 'stroke'; side: number }

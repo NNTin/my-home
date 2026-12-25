@@ -2528,6 +2528,12 @@
     "note": "counted: without an actor the two actor budgets would not be measured"
   },
   {
+    "file": "perf-walk.mjs",
+    "name": "on a ${device}: the viewer offers its walk probe in perf mode, and a pet at rest takes the short walk",
+    "home": ["perf"],
+    "note": "counted: without the ?perf=1 probe no actor walks and its two budgets are not measured; its absence outside perf mode is in vitest"
+  },
+  {
     "file": "perf-smoke.mjs",
     "name": "on a ${device}: the walking actor drew frames to measure",
     "home": ["perf"],

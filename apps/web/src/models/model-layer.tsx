@@ -21,6 +21,7 @@ import { useActorShapes, useDrawn, type ModelsOutcome } from './useDrawn';
 import type { NavWorld } from './walking/nav';
 import { useOrders } from './walking/useOrders';
 import { useWalking } from './walking/useWalking';
+import { useWalkProbe } from './walking/useWalkProbe';
 import './models.css';
 
 export type { ModelsOutcome } from './useDrawn';
@@ -237,7 +238,8 @@ export function ActorModels({
 
 const fixed = (value: number, digits: number) => value.toFixed(digits);
 
-export function ActorRoster(): ReactNode {
+export function ActorRoster({ probe = false }: { probe?: boolean }): ReactNode {
+  useWalkProbe(probe);
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
   const selected = useSyncExternalStore(actorStore.subscribe, actorStore.selected);
   const wander = useSyncExternalStore(actorStore.subscribe, actorStore.wander);
