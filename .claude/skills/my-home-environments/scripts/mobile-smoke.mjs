@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fullSheetChecks } from './full-sheet.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import {
   acceptPlacementDraft,
@@ -1488,15 +1489,6 @@ async function smoke(out, homeId) {
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
     check('Close gives the 3D view its full height again', (await snap()) === 'collapsed');
-    await openPhonePanel(page, 'View controls');
-    await snapped('half');
-    await page.getByRole('button', { name: 'Make the panel larger' }).tap();
-    await snapped('full');
-    check('the sheet opens to the full height', (await snap()) === 'full');
-    await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await snapped('collapsed');
-    check('Close collapses the full sheet', (await snap()) === 'collapsed');
-
     await openPhonePanel(page, /^Photos \(/);
     await snapped('half');
     const gallery = page.getByRole('region', { name: 'Photos', exact: true });
@@ -1524,6 +1516,7 @@ async function smoke(out, homeId) {
     }
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
+    await fullSheetChecks(page, check, 'upright');
 
     const levelChip = page.getByRole('button', { name: /^Level: / });
     await levelChip.tap();
@@ -1828,6 +1821,7 @@ async function smoke(out, homeId) {
       collapsedWidth <= 1 && !(await sheet.locator('.sheet-header').isVisible()),
       `${Math.round(collapsedWidth)} px`,
     );
+    await fullSheetChecks(page, check, 'held across');
     await phoneLandscapeLayout(page, check, out.replace(/\.png$/, '-landscape.png'));
     await page.setViewportSize(PORTRAIT);
     await until(

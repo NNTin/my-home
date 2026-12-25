@@ -786,6 +786,36 @@
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
   {
+    "file": "full-sheet.mjs",
+    "name": "${held}: the ${name} sheet opens to the full height",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "full-sheet.mjs",
+    "name": "${held}: Close collapses the full ${name} sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "full-sheet.mjs",
+    "name": "${held}: nothing is drawn over the full ${name} sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "full-sheet.mjs",
+    "name": "${held}: the full ${name} sheet cuts no control of the top bar in half",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "full-sheet.mjs",
+    "name": "${held}: no label in the full ${name} sheet breaks inside a word",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
     "file": "light-smoke.mjs",
     "name": "${where}: the figure starts in front of the door",
     "home": ["browser"],
@@ -2017,18 +2047,6 @@
   {
     "file": "mobile-smoke.mjs",
     "name": "Close gives the 3D view its full height again",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "the sheet opens to the full height",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "Close collapses the full sheet",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
