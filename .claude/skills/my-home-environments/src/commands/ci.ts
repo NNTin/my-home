@@ -83,6 +83,8 @@ published and the release of the chart it pushed (chart-release.sh: 0.1.0-<chann
 digest>). The release is what tells a rollout of this deploy from the environment already running the commit: a
 rerun, or a pull request closed and opened again, deploys a commit the environment runs, and the commit alone
 passes at once while Flux has not rolled anything out yet. Every deploy's chart has its own digest.
+Where the api names a render service (\`render\` in the answer), it also waits until that says "ready": the render pod
+is replaced, not doubled, so the api of a release answers before the render service of that release does.
 Environment: WAIT_TRIES (90) and WAIT_SLEEP (10) seconds between tries.
 Exit 0 when both are stated, 1 when not within the tries, 2 on a usage error.`,
     async main(args, io) {
@@ -96,17 +98,20 @@ Exit 0 when both are stated, 1 when not within the tries, 2 on a usage error.`,
         const live = await publicJson(run.fetch, `https://${host}/api/health/live`, LiveResponse);
         const runs = live?.commit ?? '';
         const rolled = live?.release ?? '';
-        if (runs === commit && rolled === release) {
+        const starting = live?.render === 'starting';
+        if (runs === commit && rolled === release && !starting) {
           io.out(`https://${host} runs ${commit} as release ${release}\n`);
           return 'ok';
         }
         io.out(
-          `attempt ${attempt}: https://${host} runs ${runs || 'unknown'} as release ${rolled || 'unknown'}, waiting for ${commit} as release ${release}\n`,
+          runs === commit && rolled === release
+            ? `attempt ${attempt}: https://${host} runs ${commit} as release ${release}, waiting for its render service to start\n`
+            : `attempt ${attempt}: https://${host} runs ${runs || 'unknown'} as release ${rolled || 'unknown'}, waiting for ${commit} as release ${release}\n`,
         );
         if (attempt < tries) await run.sleep(pause * 1000);
       }
       io.out(
-        `::error::https://${host} did not roll out release ${release} of ${commit} within ${tries * pause} seconds\n`,
+        `::error::https://${host} did not roll out release ${release} of ${commit}, with its render service, within ${tries * pause} seconds\n`,
       );
       return 'error';
     },

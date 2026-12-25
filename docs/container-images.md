@@ -59,7 +59,7 @@ api (environment variables, validated at start-up):
 | `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`) |
 | `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)          |
 
-render: `PORT` (`3100`) and `HOST` only. It needs a writable `/tmp` (the browser's profile) and nothing else:
+render: `PORT` (`3100`), `HOST` and `APP_RELEASE` (the chart version, stated by its `GET /health`) only. It needs a writable `/tmp` (the browser's profile) and nothing else:
 the root file system is read-only in the chart and in `docker-compose.yml`.
 
 masks: `PORT` (`3200`), `HOST`, `MODELS_DIR` and `THREADS` (`2`). It writes nothing. `ORT_DISABLE_TELEMETRY=1` is set in the
@@ -87,10 +87,10 @@ Both images define a `HEALTHCHECK` (`GET /api/health` for the api, `GET /` for w
 
 api health endpoints:
 
-| Endpoint               | Checks database  | Use                                      |
-| ---------------------- | ---------------- | ---------------------------------------- |
-| `GET /api/health`      | yes (503 if not) | readiness: take the pod out of rotation  |
-| `GET /api/health/live` | no               | liveness; reports `commit` and `release` |
+| Endpoint               | Checks database  | Use                                                                                                                                                      |
+| ---------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`      | yes (503 if not) | readiness: take the pod out of rotation                                                                                                                  |
+| `GET /api/health/live` | no               | liveness; reports `commit` and `release`, and with `RENDER_URL` set whether the render service of that release answers (`render`: `ready` or `starting`) |
 
 ## Running with Compose
 

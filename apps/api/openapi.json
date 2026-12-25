@@ -3641,6 +3641,10 @@
                     },
                     "release": {
                       "type": ["string", "null"]
+                    },
+                    "render": {
+                      "type": "string",
+                      "enum": ["ready", "starting"]
                     }
                   },
                   "required": ["status", "uptime", "commit"],

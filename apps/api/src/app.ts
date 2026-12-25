@@ -8,6 +8,7 @@ import {
 import type { Logger, LoggerOptions } from 'pino';
 import type { Config } from './core/config';
 import type { Database } from './db/client';
+import { createRenderWatch, type RenderState } from './core/render-ready';
 import { mcpRoutes } from './mcp/route';
 import { readViewer } from './mcp/viewer';
 import type { Renderer, Tool } from './mcp/registry';
@@ -56,6 +57,7 @@ export interface AppDeps {
   tools?: readonly Tool[];
   viewer?: () => string | undefined;
   renderer?: (viewer: string) => Renderer | undefined;
+  renderState?: () => RenderState;
   toolFailed?: (tool: string, error: unknown) => void;
   describe?: (app: AppInstance) => PromiseLike<unknown>;
   gitHome?: GitHome;
@@ -89,7 +91,16 @@ export async function buildApp(
 
   await app.register(
     async (api) => {
-      await api.register(healthRoutes(database, config));
+      await api.register(
+        healthRoutes(
+          database,
+          config,
+          deps.renderState ??
+            (config.renderUrl === undefined
+              ? undefined
+              : createRenderWatch({ url: config.renderUrl, release: config.release })),
+        ),
+      );
       await api.register(homeRoutes(database.db, config));
       await api.register(layoutRoutes(database.db, config, deps.gitHome));
       await api.register(photoRoutes(database.db, config));

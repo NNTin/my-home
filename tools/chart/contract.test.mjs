@@ -198,6 +198,22 @@ test('every pod that states the commit states the chart version', () => {
   assert.equal(firstFailure(releaseChecks(`${pod('1.2.3')}\n${pod('1.2.3')}`, '1.2.3')), null);
   assert.notEqual(firstFailure(releaseChecks(`${pod('1.2.3')}\n${pod('1.2.4')}`, '1.2.3')), null);
   assert.notEqual(firstFailure(releaseChecks(pod('1x2x3'), '1.2.3')), null);
+  assert.notEqual(
+    firstFailure(
+      releaseChecks(`- name: APP_COMMIT\n  value: "abc"\n---\n${pod('1.2.3')}`, '1.2.3'),
+    ),
+    null,
+  );
+});
+
+test('the render pod states the chart version, which the deploy waits for', () => {
+  const stating = `${render}\n        - name: APP_RELEASE\n          value: "1.2.3"`;
+  const failure =
+    'the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release';
+  assert.equal(firstFailure(releaseChecks(stating, '1.2.3')), null);
+  assert.equal(firstFailure(releaseChecks('kind: Deployment\n  name: my-home-api', '1.2.3')), null);
+  assert.equal(firstFailure(releaseChecks(render, '1.2.3')), failure);
+  assert.notEqual(firstFailure(releaseChecks(stating.replace('1.2.3', '1.2.2'), '1.2.3')), null);
 });
 
 /** @param {(masks: string) => string} [change] */

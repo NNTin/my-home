@@ -64,8 +64,10 @@ flowchart LR
 
 4. `deploy` waits until `https://<host>/api/health/live` reports the commit **and** the release of the chart it
    pushed (`wait-for-release.sh`). The commit alone would pass at once for a commit the environment already
-   runs, with Flux not yet having rolled anything out. Then GitHub marks the deployment successful and the previous
-   deployment of that environment inactive.
+   runs, with Flux not yet having rolled anything out. Where a render service is set, the answer also states it
+   (`render`: `starting` or `ready`), and `deploy` waits for `ready`: the api asks the render service's `/health`
+   for its release, and only the render pod of the api's own release counts. Then GitHub marks the deployment
+   successful and the previous deployment of that environment inactive.
 
 Production always runs the immutable images of one commit. The chart pins them by digest, and the api reports the
 commit as `commit` in `/api/health/live`.
@@ -96,7 +98,8 @@ with nothing in its own log to say why.
 - **The render pod is replaced, not doubled** (`maxSurge: 0`, `maxUnavailable: 1`): it requests more memory
   than the api and the web together, and with a surge an upgrade asked for 170m and 736Mi. While its pod
   restarts, a capture is answered as the error it is without the render service; the viewer and the api are
-  not affected.
+  not affected. The api of a release therefore answers before its render service does, which is why `deploy`
+  waits for both (step 4): a check that starts after `deploy` finds the pictures there.
 - **The masks service runs on staging only** ([masks.md](masks.md)). It adds 50m and 250Mi to every moment, so a
   staging upgrade asks 170m and 730Mi, inside staging's quota of 300m and 1Gi. Production's quota (300m, 768Mi)
   would leave 38Mi during an upgrade: switch masks on there only together with a larger production quota and

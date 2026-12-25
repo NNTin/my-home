@@ -253,14 +253,26 @@ export function chartVersion(chartYaml) {
  * @returns {Check[]}
  */
 export function releaseChecks(rendered, version) {
+  const stated = new RegExp(`value: "${version.replace(/[.+]/g, '\\$&')}"`);
+  /** @param {string} document */
+  const releases = (document) => count(windows(document, /name: APP_RELEASE/, 1), stated);
+  const render = documents(rendered).filter(
+    (document) =>
+      document.includes('name: my-home-render\n') && document.includes('kind: Deployment'),
+  );
   return [
     [
       'every pod that states the commit must state the chart version as APP_RELEASE',
       () =>
-        count(
-          windows(rendered, /name: APP_RELEASE/, 1),
-          new RegExp(`value: "${version.replace(/[.+]/g, '\\$&')}"`),
-        ) === count(lines(rendered), /name: APP_COMMIT/),
+        documents(rendered).every(
+          (document) =>
+            releases(document) === count(lines(document), /name: APP_RELEASE/) &&
+            releases(document) >= count(lines(document), /name: APP_COMMIT/),
+        ),
+    ],
+    [
+      'the render pod must state the chart version as APP_RELEASE: the deploy waits for the render service of the release',
+      () => render.every((document) => releases(document) === 1),
     ],
   ];
 }

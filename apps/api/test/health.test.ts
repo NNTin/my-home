@@ -89,6 +89,21 @@ describe('GET /api/health', () => {
       }
     });
 
+    it('says nothing of a render service where none is set, and states the one that is set', async () => {
+      const none = await createTestApp();
+      const set = await createTestApp({}, { renderState: () => 'starting' });
+      try {
+        const without = await none.app.inject({ method: 'GET', url: '/api/health/live' });
+        expect(LiveResponse.parse(without.json())).not.toHaveProperty('render');
+        const starting = await set.app.inject({ method: 'GET', url: '/api/health/live' });
+        expect(starting.statusCode).toBe(200);
+        expect(LiveResponse.parse(starting.json()).render).toBe('starting');
+      } finally {
+        await none.app.close();
+        await set.app.close();
+      }
+    });
+
     it('stays 200 while the database is unreachable', async () => {
       const { app, database } = await createTestApp();
       database.ping = () => Promise.reject(new Error('connection refused'));
