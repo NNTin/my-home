@@ -142,7 +142,7 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
   the 3D view keeps the GPU busy, one HUD drawing can hold the main thread for seconds. `test/cpu-canvas.test.mjs` fails on
   a 2D context without it.
 
-- **C8. The front layer lies over what is alive, not over the page** (#830). Upstream's front canvas covers the
+- **C8. The front layer lies over what is alive, not over the page**. Upstream's front canvas covers the
   viewport, and a CPU canvas is painted and handed over in full on every frame it changes: a puff cost as much as
   the whole screen. Here every effect gives the layer a box, `[left, top, right, bottom]` in page coordinates or a
   function of its age that returns one (`null`: nothing now), as the last argument of the core's `add()` and of
