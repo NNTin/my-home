@@ -20,5 +20,6 @@ export const LiveResponse = z.object({
   uptime: z.number().nonnegative(),
   commit: z.string().nullable(),
   release: z.string().nullable().optional(),
+  render: z.enum(['ready', 'starting']).optional(),
 });
 export type LiveResponse = z.infer<typeof LiveResponse>;

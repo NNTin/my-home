@@ -89,10 +89,16 @@ describe('wait-for-release.sh (wait-for-release.test.sh)', () => {
       if (url !== 'https://env.example/api/health/live') throw new Error(url);
       const answer = answers[Math.min(reads++, answers.length - 1)] ?? '';
       if (answer === 'down') return { status: 503, body: 'down' };
-      const [commit, release] = answer.split('/');
+      const [commit, release, render] = answer.split('/');
       return {
         status: 200,
-        body: { status: 'ok', uptime: 1, commit, ...(release ? { release } : {}) },
+        body: {
+          status: 'ok',
+          uptime: 1,
+          commit,
+          ...(release ? { release } : {}),
+          ...(render ? { render } : {}),
+        },
       };
     }).fetch;
     const command = waitForRelease(() =>
@@ -116,6 +122,26 @@ describe('wait-for-release.sh (wait-for-release.test.sh)', () => {
     ]);
     expect((await w.run()).code).toBe(EXIT.ok);
     expect(w.reads()).toBe(3);
+  });
+
+  it('a release whose render service is still starting is waited for, and passes once it is ready', async () => {
+    const w = waiting([
+      `abc/${RELEASE}/starting`,
+      `abc/${RELEASE}/starting`,
+      `abc/${RELEASE}/ready`,
+    ]);
+    const { code, io } = await w.run();
+    expect([code, w.reads()]).toEqual([EXIT.ok, 3]);
+    expect(io.output()).toContain(
+      `attempt 2: https://env.example runs abc as release ${RELEASE}, waiting for its render service to start`,
+    );
+  });
+
+  it('a render service that never starts fails the wait, naming it', async () => {
+    const w = waiting([`abc/${RELEASE}/starting`]);
+    const { code, io } = await w.run();
+    expect([code, w.reads()]).toEqual([EXIT.error, 5]);
+    expect(io.output()).toContain('with its render service, within');
   });
 
   it('another commit and an answer that fails are waited for', async () => {

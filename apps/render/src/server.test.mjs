@@ -58,7 +58,17 @@ test('POST /render answers the pictures of the capture, and never to be stored',
 test('GET /health answers ok, and any other address or method 404', async () => {
   const { origin, post } = await serving(async () => [picture]);
   const health = await fetch(`${origin}/health`);
-  assert.deepEqual([health.status, await health.json()], [200, { status: 'ok', waiting: 0 }]);
+  assert.deepEqual(
+    [health.status, await health.json()],
+    [200, { status: 'ok', release: null, waiting: 0 }],
+  );
+  const released = await serving(async () => [picture], {
+    release: '0.1.0-staging.9+51c71a2e5d00',
+  });
+  assert.equal(
+    (await (await fetch(`${released.origin}/health`)).json()).release,
+    '0.1.0-staging.9+51c71a2e5d00',
+  );
   assert.equal((await fetch(`${origin}/render`)).status, 404);
   assert.equal((await post(body, '/other')).status, 404);
 });

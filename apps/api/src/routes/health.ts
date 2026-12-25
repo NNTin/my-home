@@ -2,15 +2,21 @@ import { HealthResponse, LiveResponse } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Config } from '../core/config';
 import type { Database } from '../db/client';
+import type { RenderState } from '../core/render-ready';
 
 export const healthRoutes =
-  (database: Database, config: Pick<Config, 'commit' | 'release'>): FastifyPluginAsyncZod =>
+  (
+    database: Database,
+    config: Pick<Config, 'commit' | 'release'>,
+    render?: () => RenderState,
+  ): FastifyPluginAsyncZod =>
   async (app) => {
     app.get('/health/live', { schema: { response: { 200: LiveResponse } } }, async () => ({
       status: 'ok' as const,
       uptime: process.uptime(),
       commit: config.commit,
       release: config.release,
+      ...(render && { render: render() }),
     }));
 
     app.get(

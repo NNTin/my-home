@@ -27,7 +27,13 @@ async function bodyOf(request) {
   }
 }
 
-export function createRenderServer({ capture, warm = () => {}, waiting, log = console.error }) {
+export function createRenderServer({
+  capture,
+  warm = () => {},
+  waiting,
+  release = null,
+  log = console.error,
+}) {
   const queue = createQueue({ waiting });
   const answer = (response, status, body) => {
     const text = JSON.stringify(body);
@@ -40,7 +46,7 @@ export function createRenderServer({ capture, warm = () => {}, waiting, log = co
   };
   return createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/health') {
-      answer(response, 200, { status: 'ok', waiting: queue.size });
+      answer(response, 200, { status: 'ok', release, waiting: queue.size });
       return;
     }
     if (request.method === 'POST' && request.url === '/warm') {
@@ -84,7 +90,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { chromium } = await import('playwright-core');
   const port = Number(process.env.PORT ?? 3100);
   const capturer = createCapturer({ launch: () => chromium.launch({ args: BROWSER_ARGS }) });
-  const server = createRenderServer({ capture: capturer.shots, warm: capturer.warm });
+  const server = createRenderServer({
+    capture: capturer.shots,
+    warm: capturer.warm,
+    release: process.env.APP_RELEASE ?? null,
+  });
   server.listen(port, process.env.HOST ?? '0.0.0.0', () =>
     console.log(`render listens on ${port}`),
   );

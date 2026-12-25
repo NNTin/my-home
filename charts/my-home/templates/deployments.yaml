@@ -144,6 +144,9 @@ spec:
       containers:
         - name: render
           image: {{ include "my-home.image" (dict "root" . "role" "render") }}
+          env:
+            - name: APP_RELEASE
+              value: {{ .Chart.Version | quote }}
           ports:
             - {name: http, containerPort: 3100}
           securityContext: {{ include "my-home.security" . | nindent 12 }}
