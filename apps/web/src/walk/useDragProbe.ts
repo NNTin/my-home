@@ -5,6 +5,7 @@ import { mountingOfItem } from '../editor/item';
 import { moveItem, typeOf, type EditorContext } from '../editor/operations';
 import type { Vec2 } from '../geom/types';
 import { usePerfShown } from '../quality/perfSwitch';
+import { countViewerRender } from '../quality/renderCount';
 import { createDragProfile, noDragProfile, type DragProfile, type DragReport } from './dragProfile';
 
 export interface DragDriver {
@@ -69,6 +70,7 @@ export function useDragProfile(): DragProfile {
 }
 
 export function useDragProbe(profile: DragProfile, source: DragProbeSource): void {
+  countViewerRender();
   const latest = useRef(source);
   useEffect(() => {
     latest.current = source;

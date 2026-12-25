@@ -11,7 +11,7 @@ import {
 import type { ParamSpec, ParamValues } from './params';
 import type { CatalogType } from './types';
 
-function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
+function buildSchema(spec: ParamSpec): z.ZodType<string | number> {
   switch (spec.type) {
     case 'color':
       return HexColor;
@@ -27,6 +27,17 @@ function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
     case 'choice':
       return z.enum(spec.options.map((o) => o.value) as [string, ...string[]]);
   }
+}
+
+const schemas = new WeakMap<ParamSpec, z.ZodType<string | number>>();
+
+export function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
+  let schema = schemas.get(spec);
+  if (!schema) {
+    schema = buildSchema(spec);
+    schemas.set(spec, schema);
+  }
+  return schema;
 }
 
 const basicEntries = (type: CatalogType) =>
