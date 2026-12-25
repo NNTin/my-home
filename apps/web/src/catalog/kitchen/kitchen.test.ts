@@ -520,6 +520,11 @@ describe('the kitchen pieces', () => {
     ]);
     expect([...of('leaf'), ...of('board')]).toHaveLength(0);
     expect(glass).toHaveLength(1 + 4 + 2 + 2);
+    const three = draw('kitchen.tall-cabinet', { door: 'all-glass', shelves: 3 }).parts;
+    const flat = three.filter((p) => p.role === 'glass' && p.size[1] < 0.01);
+    expect(flat.map((p) => p.center[1] / size.height)).toEqual(
+      [0.25, 0.5, 0.75].map((at) => expect.closeTo(at, 1)),
+    );
     for (const pane of glass) expect(pane.material?.opacity).toBeLessThan(0.3);
     expect(parts.slice(-glass.length)).toEqual(glass);
     const doors = glass.slice(-2);

@@ -157,7 +157,7 @@ export const tallCabinet = defineType({
     width: length('Width', 0.5, 0.3, 0.9),
     height: length('Height', 1.99, 1.2, 2.4),
     depth: length('Depth', 0.48, 0.3, 0.65),
-    shelves: number('Shelves', 4),
+    shelves: count('Shelves', 4, 1, 6),
     glassOpacity: number('Glass opacity', 0.55),
   },
   snapping: { wall: 'back' },

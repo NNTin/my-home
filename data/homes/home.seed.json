@@ -478,6 +478,7 @@
       },
       "rotationY": 0,
       "params": {
+        "color": "#c8a062",
         "depth": 0.8,
         "legs": "frames",
         "width": 1.9
@@ -1442,8 +1443,8 @@
       },
       "rotationY": 0,
       "params": {
-        "borderColor": "#7c7070",
-        "color": "#7c7070",
+        "borderColor": "#bdb296",
+        "color": "#bdb296",
         "depth": 1.35,
         "width": 2.3
       }
@@ -1476,8 +1477,8 @@
       },
       "rotationY": 0,
       "params": {
-        "borderColor": "#826e60",
-        "color": "#826e60",
+        "borderColor": "#b8a17a",
+        "color": "#b8a17a",
         "depth": 2,
         "width": 3
       }
@@ -1717,6 +1718,7 @@
         "door": "all-glass",
         "glassColor": "#c7d0d3",
         "height": 1.6,
+        "shelves": 3,
         "width": 0.75
       }
     },
@@ -1756,7 +1758,9 @@
         "z": -3.63
       },
       "rotationY": -1.5707963267948966,
-      "params": {}
+      "params": {
+        "color": "#a78660"
+      }
     },
     {
       "id": "souterrain-vanity-1",
