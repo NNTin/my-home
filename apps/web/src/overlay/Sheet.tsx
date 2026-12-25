@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { inScope } from '../scope/scope';
 import { publisher } from '../published/states';
 import { SkIconButton } from '../hud/SkIconButton';
@@ -181,13 +182,11 @@ export function Sheet({ title, snap, onSnap, side, compact, children }: Props) {
           label={snap === 'full' ? 'Make the panel smaller' : 'Make the panel larger'}
           onClick={() => onSnap(snap === 'full' ? 'half' : 'full')}
         />
-        <SkIconButton
+        <SkClose
           className="sheet-toggle"
-          size="compact"
           appearance="clear"
-          icon="close"
-          label="Close the panel"
-          onClick={() => onSnap('collapsed')}
+          thing="the panel"
+          onClose={() => onSnap('collapsed')}
         />
       </div>
       <div className="sheet-body" hidden={!open}>

@@ -321,8 +321,9 @@ a proposal from repeated AR walks.
 
 In **Review changes**, both 3D views use the same floor and camera, and a list says what else the
 change moves and which ceilings, stairs and furniture to check. Drag, pan or zoom (mouse
-wheel) in either view. The floor picker sits at the top right of the 3D views, **Reset view** and
-**Back to viewer** at their bottom right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
+wheel) in either view. The level picker sits at the top right of the 3D views, **Reset view** and
+an ✕ (**Close the layout editor**) at their bottom right; until the views are loaded the ✕ is at the editor's
+upper right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
 open.
 
 ```mermaid

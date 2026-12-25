@@ -7,7 +7,7 @@ const MOVES: {
   label: string;
   run: keyof Pick<Photos, 'cancelRequest' | 'reopenRequest'>;
 }[] = [
-  { to: 'cancelled', label: 'Cancel', run: 'cancelRequest' },
+  { to: 'cancelled', label: 'Withdraw', run: 'cancelRequest' },
   { to: 'open', label: 'Reopen', run: 'reopenRequest' },
 ];
 

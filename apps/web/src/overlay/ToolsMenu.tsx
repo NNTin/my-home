@@ -1,3 +1,4 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import { ALL_SAVED } from '../hud/SavingTag';
 import type { HomeSummary, ImageGenerationLimit } from '@my-home/shared';
 import { lazy, Suspense } from 'react';
@@ -30,6 +31,7 @@ const AndroidApp = lazy(async () => {
 });
 
 export interface ToolsMenuProps {
+  onClose?: (() => void) | undefined;
   homes: HomeSummary[];
   homeId: string;
   onSelectHome(id: string): void;
@@ -71,13 +73,14 @@ export function ToolsMenu({
   onClearGenerationLimit,
   className,
   clock,
+  onClose,
 }: ToolsMenuProps) {
   const perf = usePerfShown();
   useBindings();
   const said = useStageStatusText(status);
   return (
     <SkPanel className={`overlay panel tools-menu ${className ?? ''}`} label="Tools" arrive>
-      <h1>Tools</h1>
+      <SurfaceHead title="Tools" thing="Tools" onClose={onClose} />
       {homes.length > 1 ? (
         <label className="field">
           Home{' '}

@@ -1,6 +1,6 @@
+import { SkClose } from '../hud/SkClose';
 import { useState } from 'react';
 import { HudIcon } from '../hud/HudIcon';
-import { SkButton } from '../hud/SkButton';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export const HINTS_SEEN_KEY = 'my-home.hints.seen';
@@ -31,16 +31,14 @@ export function Hints() {
         </li>
         <li>
           <HudIcon name="tools" /> Open a panel from <strong>Tools</strong>. Use{' '}
-          <strong>Close</strong> to return to the view.
+          <HudIcon name="close" /> to return to the view.
         </li>
         <li>
           <HudIcon name="walk" /> <strong>Walk</strong> lets you walk through the home and take
           photos.
         </li>
       </ul>
-      <SkButton size="compact" className="hints-ok" onClick={dismiss}>
-        Got it
-      </SkButton>
+      <SkClose thing="the hints" className="hints-ok" onClose={dismiss} />
     </aside>
   );
 }

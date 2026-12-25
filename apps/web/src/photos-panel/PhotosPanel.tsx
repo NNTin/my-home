@@ -1,3 +1,4 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import type { GeneratedImage, Photo, PhotoPose, PhotoRequest } from '@my-home/shared';
 import { useState } from 'react';
 import { photosApi } from '../api';
@@ -162,6 +163,7 @@ function Detail({
 
   return (
     <div className="photo-detail" role="group" aria-label="Photo details">
+      <SurfaceHead minor title="Photo details" thing="photo details" onClose={onClose} layer />
       <PhotoPicture photo={photo} images={images} />
       <p>
         <strong>{room.name}</strong>
@@ -253,9 +255,6 @@ function Detail({
       <div className="buttons">
         <SkButton size="compact" pressed={viewing} onClick={() => onViewFromHere(!viewing)}>
           {viewing ? 'Leave this view' : 'View from here'}
-        </SkButton>
-        <SkButton size="compact" variant="secondary" onClick={onClose}>
-          Close
         </SkButton>
         <SkButton
           size="compact"
@@ -366,12 +365,7 @@ export function PhotosPanel({
         tab === 'trash' && trashSwitch
       ) : (
         <>
-          <div className="panel-head">
-            <h1>Photos</h1>
-            <SkButton size="compact" variant="secondary" onClick={onClose}>
-              Close
-            </SkButton>
-          </div>
+          <SurfaceHead title="Photos" thing="Photos" onClose={onClose} />
           <SkTabs
             className="photos-tabs"
             label="Photos, requests and trash"

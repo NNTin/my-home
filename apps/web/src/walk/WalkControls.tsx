@@ -1,5 +1,7 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SkBadge } from '../hud/SkBadge';
+import { SkClose } from '../hud/SkClose';
+import { SkPanel } from '../hud/SkPanel';
 import { HudIcon } from '../hud/HudIcon';
 import { SkIconButton, type IconName } from '../hud/SkIconButton';
 import { Joystick } from './Joystick';
@@ -66,7 +68,7 @@ export function WalkControls({
           appearance="clear"
           backing
           tone={tone}
-          icon="view"
+          icon={view === 'first' ? 'overview' : 'first-person'}
           label={view === 'first' ? 'Overview' : 'First person'}
           onClick={() => void changeView()}
         />
@@ -128,6 +130,15 @@ interface FileInputProps {
   icon?: IconName;
   onOpen(): void;
   onPick(photo: File | undefined): void;
+}
+
+export function WalkOptions({ onClose, children }: { onClose(): void; children: ReactNode }) {
+  return (
+    <SkPanel className="walk-options" size="compact" label="Walk options" arrive>
+      <SkClose thing="walk options" onClose={onClose} />
+      {children}
+    </SkPanel>
+  );
 }
 
 export function FileInput({

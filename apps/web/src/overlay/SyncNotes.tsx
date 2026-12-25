@@ -18,7 +18,7 @@ export function SyncNotes({ sync }: { sync: SyncView }) {
         <div className="conflict" role="alert" aria-label="Changes not replayed">
           <p>
             Unsaved changes from an older version of this page could not be replayed. Make them
-            again, then dismiss them:
+            again, then discard them:
           </p>
           <ul>
             {sync.kept.map((kept, k) => (
@@ -32,7 +32,7 @@ export function SyncNotes({ sync }: { sync: SyncView }) {
             ))}
           </ul>
           <SkButton size="compact" variant="secondary" onClick={sync.dismissKept}>
-            Dismiss
+            Discard
           </SkButton>
         </div>
       )}

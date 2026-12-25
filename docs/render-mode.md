@@ -16,7 +16,7 @@ On a desktop with a graphics card and a browser with WebGPU (current Chrome, Edg
    samples a pixel; **Stop** ends it sooner and denoises the samples there are.
 4. **Save image** saves the still as it is on screen, denoised, as `my-home-<view>-render-<date>-<time>.png`.
    The button in the panel does the same while render mode is on.
-5. **Close**, Escape or **Render** again goes back to the view, as it was.
+5. The ✕ (**Close the render**), Escape or **Render** again goes back to the view, as it was.
 
 While render mode is on, another view, another cut of a section, another backdrop, a level switched on or off,
 or a resized window starts the still over. The 3D view under it cannot be turned: close render mode first.
@@ -118,7 +118,7 @@ The address takes more, for trying things without a new build:
 | The way in: the check, the chunk, what the frame is made of     | `views/RenderMode.tsx`                          | `render-views`   |
 | The camera of the frame on screen                               | `views/ImageExport.tsx`                         | `render-views`   |
 | `rendering`, the two refs, "Save image" while it is on          | `Viewer.tsx`                                    | main             |
-| The still on screen: the line, "Stop", "Save image", "Close"    | `render-mode/RenderStill.tsx`                   | `render-path`    |
+| The still on screen: the line, "Stop", "Save image", the ✕      | `render-mode/RenderStill.tsx`                   | `render-path`    |
 | One still: its canvas and tracer, starting over, the saved PNG  | `render-mode/still.ts`                          | `render-path`    |
 | What is traced: meshes, materials, lights, studio, the backdrop | `render-mode/traceScene.ts`                     | `render-path`    |
 | The cut of a section: clipping, caps                            | `render-mode/cut.ts`                            | `render-path`    |

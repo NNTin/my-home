@@ -61,7 +61,7 @@ describe('useCompass', () => {
   const sensors = (result: { current: { setMode(mode: CameraMode): void } }) =>
     act(() => result.current.setMode('sensors'));
 
-  it('starts in Manual mode and follows heading and tilt in Sensor mode', () => {
+  it('starts turned by hand and follows heading and tilt in Sensor mode', () => {
     const { result, setFollow, lastYaw } = setup({ northBearing: 20, declination: 3 });
     expect(result.current).toMatchObject({
       supported: true,
@@ -83,7 +83,7 @@ describe('useCompass', () => {
     expect(setFollow.mock.lastCall![0]!.pitch).toBeCloseTo(Math.PI / 6);
   });
 
-  it('listens to no orientation events at all in Manual mode', () => {
+  it('listens to no orientation events at all when turned by hand', () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
     const orientationListeners = (spy: typeof add) =>
@@ -149,7 +149,7 @@ describe('useCompass', () => {
     expect(result.current.mode).toBe('manual');
   });
 
-  it('never follows a relative event as a compass, and falls back to Manual without data', () => {
+  it('never follows a relative event as a compass, and falls back to turning by hand without data', () => {
     vi.useFakeTimers();
     const { result, setFollow } = setup();
     sensors(result);
@@ -159,7 +159,7 @@ describe('useCompass', () => {
     expect(compassStatusText(result.current)).toBe('Waiting for the sensors…');
     act(() => void vi.advanceTimersByTime(NO_EVENTS_MS + 10));
     expect(result.current).toMatchObject({ mode: 'manual', refusal: 'no-events', heading: 'off' });
-    expect(compassStatusText(result.current)).toMatch(/No motion sensor data.*back to Manual/);
+    expect(compassStatusText(result.current)).toMatch(/No motion sensor data.*by hand again/);
     expect(setFollow).toHaveBeenLastCalledWith(undefined);
     expect(storedCameraMode()).toBe('manual');
     sensors(result);
@@ -170,14 +170,14 @@ describe('useCompass', () => {
     expect(compassStatusText(result.current)).toBe('');
   });
 
-  it('asks for permission where the browser requires it, and stays in Manual on a refusal', async () => {
+  it('asks for permission where the browser requires it, and stays by hand on a refusal', async () => {
     const requestPermission = vi.fn().mockResolvedValue('denied');
     vi.stubGlobal('DeviceOrientationEvent', Object.assign(class {}, { requestPermission }));
     const { result } = setup();
     expect(requestPermission).not.toHaveBeenCalled();
     await act(async () => result.current.setMode('sensors'));
     expect(result.current).toMatchObject({ mode: 'manual', heading: 'off', refusal: 'denied' });
-    expect(compassStatusText(result.current)).toMatch(/did not allow.*Manual/);
+    expect(compassStatusText(result.current)).toMatch(/did not allow.*by hand/);
 
     requestPermission.mockRejectedValueOnce(new Error('no sensors'));
     await act(async () => result.current.setMode('sensors'));

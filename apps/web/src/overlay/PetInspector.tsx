@@ -1,5 +1,5 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import { SkButton } from '../hud/SkButton';
-import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 
 export function PetInspector({
@@ -13,10 +13,7 @@ export function PetInspector({
 }) {
   return (
     <SkPanel className="overlay panel contextual-inspector" label="Selected pet">
-      <div className="contextual-inspector-heading">
-        <h1>{name}</h1>
-        <SkIconButton size="compact" icon="close" label="Close inspector" onClick={onClose} />
-      </div>
+      <SurfaceHead title={name} thing="inspector" onClose={onClose} />
       <p className="note">Pick a destination in the home or explore {name}’s animations.</p>
       <div className="buttons">
         <SkButton

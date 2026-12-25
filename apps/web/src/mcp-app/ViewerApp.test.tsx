@@ -172,10 +172,10 @@ describe("the MCP App's view", () => {
       await Promise.resolve();
     });
     expect(canvas).toMatchObject({ touchAction: 'none' });
-    expect(screen.getByText('Close')).toBeInTheDocument();
+    expect(screen.getByText('Shrink')).toBeInTheDocument();
     act(() => host().hostContext?.({ displayMode: 'inline', availableDisplayModes: ['inline'] }));
     expect(screen.queryByText('Expand')).toBeNull();
-    expect(screen.queryByText('Close')).toBeNull();
+    expect(screen.queryByText('Shrink')).toBeNull();
   });
 
   it('says what is wrong instead of a picture', async () => {

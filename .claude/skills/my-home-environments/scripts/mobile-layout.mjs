@@ -301,7 +301,7 @@ export async function phoneLandscapeLayout(page, check, shot) {
   );
   await tap(review.getByRole('button', { name: 'Continue editing' }));
   await tap(editor.getByRole('button', { name: 'Undo last layout change' }));
-  await tap(editor.getByRole('button', { name: 'Back to viewer' }));
+  await tap(editor.getByRole('button', { name: 'Close the layout editor' }));
   await editor.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
   await tap(edit);
   await editing(false);

@@ -87,7 +87,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mobile-smoke.sh staging`: phone layout: top bar, sheet, levels, furniture, walk
 - `$S/catalog-smoke.sh staging`: /catalog and every piece page: 3D, cm, section, playground, uses (the editor and history, Save and Place answered in the browser)
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog'`: the catalogue on a phone
-- `$S/compass-smoke.sh staging`: Sensors / Manual camera modes, mocked sensor events
+- `$S/compass-smoke.sh staging`: Sensors / By hand camera modes, mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, uploads checked
 - `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
@@ -246,11 +246,11 @@ With `S=.claude/skills/my-home-environments/scripts`:
   by how far one walked, a light that switches does not shrink with the step. The sun, the environment and the
   exposure of `?perf=1` must be the same at every stop, with no light at the eye. It prints every stop. Its
   four parts (a device and a door each) run in two shards in CI. Read-only.
-- `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / Manual) at 390x844 with
-  **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). Manual mode
+- `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / By hand) at 390x844 with
+  **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). By hand
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north
   crossed smoothly, landscape compensated, the compass rose turns), ignores every drag, hides ▲▼ and sidesteps
-  with the pad; a refusal or silence falls back to Manual, the mode survives a reload, and a captured photo
+  with the pad; a refusal or silence falls back to By hand, the mode survives a reload, and a captured photo
   carries the sensor snapshot. Read-only: the upload is intercepted in the browser and nothing is stored. A real
   phone is still needed for the checklist in `docs/walking.md`.
 - `mcp-app-smoke.sh <env> [--out file.png]`: the MCP App, the viewer of the apartment an AI client shows in its

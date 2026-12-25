@@ -170,7 +170,7 @@ the feed:
 
 ## Sharing from Walk
 
-Walk shares from the moment it opens, in Manual ([walking.md](walking.md#sharing-and-moving); the publisher is the
+Walk shares from the moment it opens, with the pad ([walking.md](walking.md#sharing-and-moving); the publisher is the
 lazy chunk `live/live-share.tsx`): it takes a lease for one `person` with the source `walk`. It reads the
 figure's floor pose every 100 ms and writes it when it changed, and a keepalive once a second when it did not.
 Leaving Walk, or turning to Automatic, deletes the lease at once; Automatic shares the phone's own tracking

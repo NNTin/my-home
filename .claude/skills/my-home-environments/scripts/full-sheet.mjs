@@ -134,7 +134,7 @@ async function openFirstPhoto(page) {
 async function closePhoto(page) {
   const close = page
     .getByRole('group', { name: 'Photo details' })
-    .getByRole('button', { name: 'Close', exact: true });
+    .getByRole('button', { name: 'Close photo details' });
   if ((await close.count()) > 0) await close.tap({ timeout: TIMEOUT.REACTS });
 }
 

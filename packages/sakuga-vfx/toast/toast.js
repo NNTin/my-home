@@ -27,7 +27,7 @@ class SakugaToast extends fx.Base {
   get warn() { return this.getAttribute('kind') === 'warn'; }
   // a warning: the ! instead of the tick, read out at once (role="alert")
   attributeChangedCallback() { if (!this.msg) return; this.msg.setAttribute('role', this.warn ? 'alert' : 'status'); this.$('.ic path').setAttribute('d', this.warn ? WARN : TICK); }
-  render() { return `<div class="toast" part="toast"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="${this.warn ? WARN : TICK}"/></svg></span><span class="msg" role="${this.warn ? 'alert' : 'status'}"></span><button class="x" type="button" part="close" aria-label="Dismiss">✕</button></div>`; }
+  render() { return `<div class="toast" part="toast"><span class="ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="${this.warn ? WARN : TICK}"/></svg></span><span class="msg" role="${this.warn ? 'alert' : 'status'}"></span><button class="x" type="button" part="close" aria-label="Close notice">✕</button></div>`; }
   setup() {
     this.toast = this.$('.toast'); this.msg = this.$('.msg'); this.sx = new Spring(-280, 280, 18); this.ss = new Spring(1, 420, 26); this.state = 0; this.at0 = 0; this.t = 0;
     this.$('.x').addEventListener('click', () => this.hide());

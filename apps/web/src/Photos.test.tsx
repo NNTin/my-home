@@ -532,9 +532,9 @@ describe('photo gallery', () => {
       expect(items[1]).toHaveTextContent('fulfilled · 1 photo(s)');
       const [asked, answered] = items.map((item) => within(item));
       expect(answered?.queryByRole('button', { name: 'Reopen' })).toBeNull();
-      expect(answered?.queryByRole('button', { name: 'Cancel' })).toBeNull();
+      expect(answered?.queryByRole('button', { name: 'Withdraw' })).toBeNull();
       expect(asked?.queryByRole('button', { name: 'Reopen' })).toBeNull();
-      expect(asked?.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+      expect(asked?.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument();
 
       fireEvent.click(within(items[1]!).getByRole('button', { name: 'Show photos' }));
       expect(panel.getByRole('tab', { name: /Photos/ })).toHaveAttribute('aria-selected', 'true');
@@ -546,7 +546,7 @@ describe('photo gallery', () => {
     it('cancels, reopens and deletes a request', async () => {
       const { api, panel } = await openGallery();
       fireEvent.click(panel.getByRole('tab', { name: 'Requests (1)' }));
-      fireEvent.click(panel.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(panel.getByRole('button', { name: 'Withdraw' }));
       expect(await panel.findByRole('tab', { name: 'Requests (0)' })).toBeInTheDocument();
       expect(api.requests.get('request-1')!.status).toBe('cancelled');
 
@@ -571,7 +571,7 @@ describe('photo gallery', () => {
           closedAt: '2026-03-02T09:00:00.000Z',
         }),
       );
-      fireEvent.click(panel.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(panel.getByRole('button', { name: 'Withdraw' }));
       expect(await panel.findByRole('alert')).toHaveTextContent(
         'The change to the photos was not saved. It was changed somewhere else in the meantime.',
       );

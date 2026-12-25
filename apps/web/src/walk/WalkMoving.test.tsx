@@ -69,7 +69,7 @@ async function automatic(walk = walkOf()) {
   return { walk, options, view, finish: (run: unknown) => act(async () => finish(run)) };
 }
 
-const manual = () => screen.getByRole('radio', { name: /Manual/ });
+const manual = () => screen.getByRole('radio', { name: /Pad/ });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -85,7 +85,7 @@ describe('WalkMoving', () => {
     expect(screen.queryByRole('button', { name: 'Share position' })).not.toBeInTheDocument();
   });
 
-  it('walks by AR in Automatic, then goes on in Manual from where the phone was', async () => {
+  it('walks by AR in Automatic, then goes on in Pad from where the phone was', async () => {
     const { walk, options, finish } = await automatic();
     expect(options).toMatchObject({ quiet: true, channel: 'walk' });
     expect(options).not.toHaveProperty('record');
@@ -116,7 +116,7 @@ describe('WalkMoving', () => {
     expect(walk.track).toHaveBeenCalledTimes(2);
   });
 
-  it('ends the session when Manual is chosen in the switch, and stays where the phone was', async () => {
+  it('ends the session when Pad is chosen in the switch, and stays where the phone was', async () => {
     const { walk, options, finish } = await automatic();
     options.onPose?.(LAST);
     fireEvent.click(manual());

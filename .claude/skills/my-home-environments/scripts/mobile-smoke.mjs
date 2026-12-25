@@ -565,7 +565,7 @@ async function renderChecks(page, { device, where, views, renderChunk }) {
   ]).catch(() => 'nothing');
   if (outcome === 'still') {
     check(`${where}: "Render" opens the still`, renderChunk.length > 0);
-    await page.locator('.render-still').getByRole('button', { name: 'Close', exact: true }).click();
+    await page.locator('.render-still').getByRole('button', { name: 'Close the render' }).click();
     check(
       `${where}: "Close" ends render mode`,
       (await page.locator('.render-still').count()) === 0,
@@ -1174,9 +1174,9 @@ async function smoke(out, homeId) {
       hintScroll.thumb !== 'auto' && hintScroll.width === 'thin',
       JSON.stringify(hintScroll),
     );
-    await hints.getByRole('button', { name: 'Got it' }).tap();
+    await hints.getByRole('button', { name: 'Close the hints' }).tap();
     await hints.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).catch(() => {});
-    check('"Got it" dismisses the hints', (await hints.count()) === 0);
+    check('the ✕ closes the hints', (await hints.count()) === 0);
 
     const liveClock = { name: 'Scene clock, 13:00, Live', exact: true };
     await page.getByRole('button', { name: 'Tools', exact: true }).tap();

@@ -73,7 +73,7 @@ describe('PerfReadout', () => {
     expect(document.activeElement).toBe(text);
     expect([text.selectionStart, text.selectionEnd]).toEqual([0, text.value.length]);
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the copy field' }));
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 

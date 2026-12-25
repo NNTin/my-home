@@ -237,7 +237,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 | Exit                                              | _`sakuga-button` compact secondary_                         | upstream secondary                                                    | —                                               | rest                             |
 | Where ("Corridor · Souterrain")                   | _`sakuga-badge`_ (plain)                                    | changes room: the badge squashes once and pops back (no effect drawn) | —                                               | —                                |
 | Overview (first/third person)                     | _`sakuga-button` compact_, pressed state                    | squash, three wedges                                                  | —                                               | pressed                          |
-| Camera mode: Sensors / Manual                     | _`sakuga-segmented` compact_                                | as the level switch                                                   | カチッ                                          | one selected                     |
+| Camera mode: Sensors / By hand                    | _`sakuga-segmented` compact_                                | as the level switch                                                   | カチッ                                          | one selected                     |
 | Tilt readout ("◆ 0°")                             | _`sakuga-badge`_ (plain), its text only changes             | —                                                                     | —                                               | —                                |
 | Walk compass (accuracy, calibrate)                | _`sakuga-compass`_ (§5.7) with `poor` state                 | as compass; opening calibration: the panel lands                      | カチッ                                          | good, poor, calibrating          |
 | Calibrate section, declination number, its source | _`sakuga-panel` compact_, _`sakuga-field`_ (number, select) | as their elements                                                     | カチッ on a change of the source                | —                                |
@@ -993,7 +993,7 @@ are removed once. Part 7 is split in four (2026-11-28): 7/1 the photos panel, 7/
 **The owner's real-phone pass.** On the phone, at rest and with Effects on and off, about ten minutes:
 
 1. The top bar, the stage tools and the sheet: every tap lands on what it should (Edit, Tools, Reset view, the tabs, ⤢ and the arrow).
-2. Walk: the pad, Look up/down, the shutter, Overview, the camera mode switch (Sensors, Manual: a tap on the shown one keeps it), Calibrate and Requests open and close their sections.
+2. Walk: the pad, Look up/down, the shutter, Overview, the camera mode switch (Sensors, By hand: a tap on the shown one keeps it), Calibrate and Requests open and close their sections.
 3. Take a photo: the capture sheet's tags, the nudges, Discard and Save; the upload bar.
 4. The large map: Heading/North, Photos on the map, Move, ✕.
 5. Photos (sheet): a thumbnail, View from here, the overlay switch and its opacity, the pose sliders and ±.

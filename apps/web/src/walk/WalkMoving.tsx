@@ -11,7 +11,7 @@ const WalkShare = lazy(async () => ({
 }));
 
 const MOVING = [
-  { value: 'manual', label: 'Manual' },
+  { value: 'manual', label: 'Pad' },
   { value: 'automatic', label: 'Automatic' },
 ] as const;
 

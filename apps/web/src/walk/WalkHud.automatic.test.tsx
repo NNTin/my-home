@@ -126,7 +126,7 @@ describe('WalkHud in Automatic', () => {
     sessionStorage.clear();
   });
 
-  it('shows Manual’s HUD over the camera, without the joystick', async () => {
+  it('shows Pad’s HUD over the camera, without the joystick', async () => {
     const { options, finish } = await automatic();
     expect(options.root).toBe(hud());
     expect(hud()).toHaveAttribute('data-moving', 'automatic');
@@ -167,10 +167,10 @@ describe('WalkHud in Automatic', () => {
     expect(hud()).toHaveAttribute('data-x', '2.25');
   });
 
-  it('ends the session when Manual is chosen in the switch', async () => {
+  it('ends the session when Pad is chosen in the switch', async () => {
     const { options, finish } = await automatic();
     await follow(tracked, options);
-    fireEvent.click(screen.getByRole('radio', { name: /Manual/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Pad/ }));
     expect(options.scope.ended).toBe(true);
     await finish({ outcome: { error: null } });
     expect(hud()).toHaveAttribute('data-moving', 'manual');

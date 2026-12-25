@@ -903,13 +903,11 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     switch (id) {
       case 'escape': {
         const find = (selector: string) => document.querySelector<HTMLElement>(selector);
-        const bigMap = find('.walk-map-large [label="Close the map"]');
         const layer = escapeLayer({
           mobile,
           walking,
           rendering,
           clockOpen,
-          walkMapOpen: bigMap !== null,
           walkTop: walkLayers()?.top,
           sheetOpen: sheet.isOpen,
           addOpen,
@@ -921,7 +919,6 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         if (layer === undefined) return false;
         const dismiss: Record<EscapeLayer, () => void> = {
           clock: closeSurface,
-          'walk-map': () => bigMap?.click(),
           'walk-layer': () => walkLayers()?.close(),
           level: () => (sheet.close('level'), find('.hud-level-trigger')?.focus()),
           'phone-menu': closeSurface,
@@ -1041,6 +1038,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       onClearGenerationLimit={() => void generated.clearLimit()}
       onFurniture={openFurniture}
       onConnectAi={openConnect}
+      onClose={closeSurface}
       onViewPanel={mobile ? () => openPhonePanel('view') : undefined}
       onRequests={mobile ? () => openPhonePanel('requests') : undefined}
       className={mobile ? 'tools-popover' : undefined}
@@ -1523,6 +1521,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                       planColours={planColours}
                       onPlanColours={setPlanColours}
                       phone={false}
+                      onClose={closeSurface}
                     />
                   ) : shown === 'tools' ? (
                     toolsMenu

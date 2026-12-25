@@ -209,9 +209,9 @@ async function android(browser, home) {
   const start = await s.read();
 
   check(
-    'it starts in Manual mode, with one Sensors/Manual switch',
+    'it starts in By hand, with one Sensors/By hand switch',
     start.mode === 'manual' &&
-      (await s.mode(/Manual/).getAttribute('aria-checked')) === 'true' &&
+      (await s.mode(/By hand/).getAttribute('aria-checked')) === 'true' &&
       (await s.button(/Heading|Tilt o/).count()) === 0,
   );
   for (const [bearing, beta] of [
@@ -221,7 +221,7 @@ async function android(browser, home) {
     await s.face(bearing, beta);
   const ignored = await s.quiet();
   check(
-    'Manual mode: mocked orientation events change nothing',
+    'By hand: mocked orientation events change nothing',
     apart(ignored.heading, start.heading) < 0.3 && Math.abs(ignored.pitch - start.pitch) < 0.3,
   );
   await s.drag(0, -35);
@@ -229,7 +229,7 @@ async function android(browser, home) {
   await s.drag(35, 0);
   const turned = await s.settle({ heading: [start.heading + 10, 3] }, 'to turn 10°');
   check(
-    'Manual mode: vertical and horizontal drags turn the view',
+    'By hand: vertical and horizontal drags turn the view',
     Math.abs(looked.pitch - start.pitch - 10) < 1 && apart(turned.heading, start.heading + 10) < 3,
   );
 
@@ -410,12 +410,12 @@ async function android(browser, home) {
     `${restored.mode}, ${restored.heading.toFixed(1)}°`,
   );
   await s.openOptions();
-  await s.mode(/Manual/).click();
-  const manual = await s.settle({ mode: 'manual', still: true }, 'in Manual mode');
+  await s.mode(/By hand/).click();
+  const manual = await s.settle({ mode: 'manual', still: true }, 'in By hand');
   await s.face(250, 40);
   const unmoved = await s.quiet();
   check(
-    'back in Manual mode the phone no longer moves the view',
+    'back in By hand the phone no longer moves the view',
     apart(unmoved.heading, manual.heading) < 0.3 && Math.abs(unmoved.pitch - manual.pitch) < 0.3,
   );
   await s.context.close();
@@ -451,7 +451,7 @@ async function ios(browser, home) {
     .innerText()
     .catch(() => '');
   check(
-    'a refusal is reported and the view stays in Manual mode',
+    'a refusal is reported and the view stays in By hand',
     /did not allow/.test(notice) && (await s.read()).mode === 'manual',
     notice,
   );
@@ -510,11 +510,11 @@ async function ios(browser, home) {
   );
   await s.page.screenshot({ path: out.replace(/\.png$/, '-ios.png'), timeout: TIMEOUT.SHOT });
 
-  await s.mode(/Manual/).click();
+  await s.mode(/By hand/).click();
   await s.mode(/Sensors/).click();
   await until(
     s.page,
-    'the fallback to Manual without sensor data',
+    'the fallback to By hand without sensor data',
     () =>
       /No motion sensor data/.test(
         document.querySelector('.walk-bar .walk-notice')?.textContent ?? '',
@@ -522,13 +522,13 @@ async function ios(browser, home) {
     null,
     { timeout: TIMEOUT.REACTS },
   ).catch((error) => console.log(`      (${error.message})`));
-  const fallen = await s.settle({ mode: 'manual' }, 'back in Manual mode');
+  const fallen = await s.settle({ mode: 'manual' }, 'back in By hand');
   const silent = await s.page
     .locator('.walk-bar .walk-notice')
     .innerText()
     .catch(() => '');
   check(
-    'without sensor data it falls back to Manual and says so',
+    'without sensor data it falls back to By hand and says so',
     fallen.mode === 'manual' && /No motion sensor data/.test(silent),
     silent,
   );

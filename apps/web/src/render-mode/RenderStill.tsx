@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { inScope } from '../scope/scope';
 import type { PerspectiveCamera } from 'three';
@@ -94,15 +95,6 @@ export function RenderStill({
     };
   }, [still, saveRef]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const field =
-        event.target instanceof HTMLElement && event.target.closest('input, select, textarea');
-      if (event.key === 'Escape' && !field) onClose();
-    };
-    return inScope((scope) => void scope.listen(window, 'keydown', onKey));
-  }, [onClose]);
-
   const save = () => {
     if (!still || saving) return;
     setSaving(true);
@@ -141,9 +133,7 @@ export function RenderStill({
         >
           {saving ? 'Saving…' : 'Save image'}
         </SkButton>
-        <SkButton size="compact" variant="secondary" onClick={onClose}>
-          Close
-        </SkButton>
+        <SkClose thing="the render" onClose={onClose} layer />
       </div>
     </section>
   );

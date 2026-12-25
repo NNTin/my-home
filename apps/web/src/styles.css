@@ -399,6 +399,10 @@ body {
   pointer-events: auto;
 }
 
+.walk-options > .sk-close {
+  justify-self: end;
+}
+
 .walk-mode-pick sakuga-segmented {
   width: 12rem;
 }
@@ -548,8 +552,11 @@ body {
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
-.camera-actions > button:first-child {
-  justify-self: start;
+.camera-close {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  z-index: 1;
 }
 
 .walk-hud .camera-shutter {
@@ -737,10 +744,19 @@ body {
   max-width: 100%;
 }
 
-.panel-head {
+.surface-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.surface-head > .sk-close {
+  flex: none;
+}
+
+.sheet .surface-head:has(> h1) > .sk-close {
+  display: none;
 }
 
 .thumbnails {
@@ -1658,10 +1674,6 @@ body {
   width: 7rem;
 }
 
-.sheet .contextual-inspector-heading > sakuga-icon-button {
-  display: none;
-}
-
 .sheet-body:not([hidden]):has(> .photos-panel) {
   display: flex;
   overflow: hidden;
@@ -1866,17 +1878,6 @@ body {
   left: 1rem;
   right: auto;
   width: min(22rem, calc(100% - 2rem));
-}
-
-.contextual-inspector-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.contextual-inspector-heading > sakuga-icon-button {
-  flex: none;
 }
 
 .hud-surface > .overlay {
@@ -2089,7 +2090,8 @@ body {
   left: 0.75rem;
   z-index: 7;
   display: flex;
-  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
   box-sizing: border-box;
   max-width: 24rem;
   max-height: calc(100% - 5rem - var(--stage-safe-bottom, 0px));
@@ -2104,6 +2106,7 @@ body {
 }
 
 .hints ul {
+  flex: 1;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2117,10 +2120,7 @@ body {
 }
 
 .hints .hints-ok {
-  display: block;
   flex: none;
-  width: max-content;
-  margin: 0.75rem 0 0 auto;
 }
 
 .item-toolbar {

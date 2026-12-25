@@ -32,7 +32,9 @@ export type IconName =
   | 'gallery'
   | 'map'
   | 'expand'
-  | 'collapse';
+  | 'collapse'
+  | 'overview'
+  | 'first-person';
 
 export interface SkIconButtonProps {
   label: string;

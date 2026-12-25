@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { inScope } from '../scope/scope';
 import { LiveResponse } from '@my-home/shared';
 import { useEffect, useRef, useState } from 'react';
@@ -113,9 +114,7 @@ export function PerfReadout({ governor, phone, source }: PerfReadoutProps) {
               <textarea ref={text} readOnly rows={4} value={manual} />
             </SkField>
           </label>
-          <SkButton size="compact" variant="secondary" onClick={() => setManual(undefined)}>
-            Close
-          </SkButton>
+          <SkClose thing="the copy field" onClose={() => setManual(undefined)} layer />
         </div>
       )}
       {open && (

@@ -1,3 +1,4 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkToggle } from '../hud/SkToggle';
@@ -22,6 +23,7 @@ interface Props {
   onPlanColours(on: boolean): void;
   views?: ReactNode;
   phone?: boolean;
+  onClose?: (() => void) | undefined;
 }
 
 interface Item {
@@ -50,6 +52,7 @@ export function ViewPanel({
   onPlanColours,
   views,
   phone = true,
+  onClose,
 }: Props) {
   const set = (patch: Partial<Visibility>) => onChange({ ...visibility, ...patch });
   const hidden = (all: { id: string }[], shown: boolean) => (shown ? [] : all.map((x) => x.id));
@@ -98,7 +101,7 @@ export function ViewPanel({
 
   return (
     <SkPanel className="overlay panel view-panel" label="View controls">
-      <h1>View</h1>
+      <SurfaceHead title="View" thing="View" onClose={onClose} />
       <SkToggle
         className="toggle"
         size="compact"

@@ -76,8 +76,10 @@ describe('photos and notes on the piece page', () => {
     await screen.findByText(/uses in this environment/);
     const strip = typeSection().getByRole('list', { name: 'Photos of Casement window' });
     fireEvent.click(within(strip).getAllByRole('button')[0]!);
-    const close = within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' });
-    expect(close.tagName).toBe('SAKUGA-BUTTON');
+    const close = within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Close the photo',
+    });
+    expect(close.tagName).toBe('SAKUGA-ICON-BUTTON');
     expect(document.activeElement).toBe(close);
     const inner = close.shadowRoot?.activeElement ?? close;
     if (close.shadowRoot) expect(inner.tagName).toBe('BUTTON');
@@ -89,7 +91,7 @@ describe('photos and notes on the piece page', () => {
     const strip = typeSection().getByRole('list', { name: 'Photos of Casement window' });
     fireEvent.click(within(strip).getAllByRole('button')[0]!);
     const viewer = within(screen.getByRole('dialog'));
-    expect(viewer.getByRole('button', { name: 'Close' })).toHaveFocus();
+    expect(viewer.getByRole('button', { name: 'Close the photo' })).toHaveFocus();
     const gallery = viewer.getByRole('link', { name: 'Open in the gallery' });
     gallery.focus();
     window.location.hash = `#use=${kitchen}`;
