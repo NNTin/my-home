@@ -761,7 +761,7 @@ describe('WalkHud', () => {
       fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Keep me' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(/Upload failed: .*413/);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/^The photo was not uploaded\./);
       expect(screen.getByLabelText('Note')).toHaveValue('Keep me');
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
       expect(await screen.findByText('Photo saved')).toBeInTheDocument();

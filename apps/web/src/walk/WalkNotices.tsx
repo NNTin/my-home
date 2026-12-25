@@ -1,5 +1,6 @@
 import { SkButton } from '../hud/SkButton';
 import type { ModelPictures } from './useModelPicture';
+import { ProblemNote } from '../problem/ProblemNote';
 
 interface Props {
   lost: boolean;
@@ -26,10 +27,7 @@ export function WalkNotices({ lost, inPage, onLost, model }: Props) {
       )}
       {picture?.step === 'failed' && (
         <div className="walk-notice" role="alert">
-          <p>
-            The model's picture for the last photo was not kept: {picture.message}. The photo is
-            saved.
-          </p>
+          <ProblemNote problem={picture.problem} role="none" />
           <SkButton size="compact" variant="secondary" onClick={() => model.keep(picture.photo)}>
             Try again
           </SkButton>

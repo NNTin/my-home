@@ -32,6 +32,7 @@ import { SkPanel } from '../hud/SkPanel';
 import { SkSlider } from '../hud/SkSlider';
 import { SkTabs } from '../hud/SkTabs';
 import { chunkLoaded } from '../published/states';
+import { ProblemNote } from '../problem/ProblemNote';
 
 chunkLoaded('photos-panel');
 
@@ -383,16 +384,8 @@ export function PhotosPanel({
           />
         </>
       )}
-      {photos.error && (
-        <p className="error" role="alert">
-          {photos.error}
-        </p>
-      )}
-      {generated.error && (
-        <p className="error" role="alert">
-          {generated.error}
-        </p>
-      )}
+      {photos.error && <ProblemNote problem={photos.error} className="error" />}
+      {generated.error && <ProblemNote problem={generated.error} className="error" />}
 
       {tab === 'photos' && (
         <>

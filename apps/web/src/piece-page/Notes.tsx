@@ -5,6 +5,8 @@ import { notesApi } from '../api';
 import { attempt, type Outcome } from '../save';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
+import { failed, problem, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 const BY = { owner: 'you', agent: 'an agent', system: 'the system' } as const;
 
@@ -13,10 +15,10 @@ const when = (iso: string) =>
 
 function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
   const [draft, setDraft] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const run = async (saving: Promise<Outcome<unknown>>) => {
     const { failure } = await saving;
-    if (failure) return setError(failure.message);
+    if (failure) return setError(failed('The note could not be saved.', failure));
     setDraft(undefined);
     setError(undefined);
     onChanged();
@@ -40,11 +42,7 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
         By {BY[note.createdBy]}, {when(note.createdAt)}
         {note.updatedAt !== note.createdAt && ` · edited by ${BY[note.updatedBy]}`}
       </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
       <div className="buttons">
         {draft === undefined ? (
           <SkButton size="compact" variant="secondary" onClick={() => setDraft(note.body)}>
@@ -80,7 +78,7 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
 export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }) {
   const id = useId();
   const [notes, setNotes] = useState<Note[]>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const [text, setText] = useState('');
   const [turn, setTurn] = useState(0);
   const { kind, id: subjectId } = subject;
@@ -92,7 +90,7 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
           const { items } = await notesApi.list(subjectOf(kind, subjectId), homeId, scope.signal);
           if (!scope.ended) setNotes(items);
         } catch (err) {
-          if (!scope.ended) setError((err as Error).message);
+          if (!scope.ended) setError(failed('The notes could not be loaded.', err));
         }
       }),
     [kind, subjectId, homeId, turn],
@@ -107,9 +105,10 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
         : homeId === undefined
           ? undefined
           : { subject, homeId, body };
-    if (!created) return setError('A note on a use is kept in its home, and this page names none');
+    if (!created)
+      return setError(problem('A note on a use is kept in its home, and this page names none.'));
     const { failure } = await attempt(() => notesApi.create(created));
-    if (failure) return setError(failure.message);
+    if (failure) return setError(failed('The note could not be added.', failure));
     setText('');
     setError(undefined);
     reload();
@@ -126,11 +125,7 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
           ))}
         </ul>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
       <form
         className="note-add"
         onSubmit={(e) => {

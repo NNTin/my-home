@@ -164,7 +164,8 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
 +repage \) -delete 0 +append -quality 82 rest.webp`). The app's build strips the inline sheet.
 - `checkbox`, `slider`, `input` (PR 4): `size="compact"`. The slider: a value set from code jumps (`jump()`), and
   `aria-valuetext` carries the unit.
-- `toast` (PR 3): `kind="warn"` (a pink !, a pink shadow, `role="alert"`), a width from 236 to 320 px, two lines.
+- `toast` (PR 3): `kind="warn"` (a pink !, a pink shadow, `role="alert"`), a width from 236 to 320 px, as many lines as the
+  message needs (the toast grows upward from the host's foot; nothing is cut off).
 
 ### Traps met while making them (PR 3)
 

@@ -1,6 +1,7 @@
 import type { Photo } from '@my-home/shared';
 import { SkButton } from '../hud/SkButton';
 import type { ModelPictures } from '../walk/useModelPicture';
+import { ProblemNote } from '../problem/ProblemNote';
 
 interface Props {
   model: Pick<ModelPictures, 'picture' | 'keep'> | undefined;
@@ -13,7 +14,7 @@ export function ModelPictureStatus({ model, photo }: Props) {
   if (picture.step === 'failed') {
     return (
       <div role="alert" className="error">
-        <p>The model's picture from here was not kept: {picture.message}. The photo is saved.</p>
+        <ProblemNote problem={picture.problem} role="none" />
         <SkButton size="compact" variant="secondary" onClick={() => model.keep(photo)}>
           Try the model's picture again
         </SkButton>

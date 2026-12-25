@@ -152,7 +152,8 @@ describe('gallery tag saves', () => {
     fireEvent.click(detail.getByRole('checkbox', { name: 'window' }));
     await act(async () => save.reject(new Error('Tag save failed')));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Tag save failed');
+    expect(screen.getByRole('alert')).toHaveTextContent('The change to the photos was not saved.');
+    expect(screen.getByText('Tag save failed')).not.toBeVisible();
     expect(detail.getByRole('checkbox', { name: 'window' })).not.toBeChecked();
     expect(detail.getByRole('checkbox', { name: 'window' })).toBeEnabled();
     expect(stored().tags).toEqual(['wall']);
@@ -172,7 +173,8 @@ describe('gallery tag saves', () => {
     expect(detail.getByRole('checkbox', { name: 'door' })).toBeDisabled();
     await act(async () => refresh.reject(new Error('Refresh failed')));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Refresh failed');
+    expect(screen.getByRole('alert')).toHaveTextContent('The photos could not be loaded.');
+    expect(screen.getByText('Refresh failed')).not.toBeVisible();
     expect(detail.getByRole('checkbox', { name: 'window' })).toBeChecked();
     expect(detail.getByRole('checkbox', { name: 'door' })).toBeEnabled();
     fireEvent.click(detail.getByRole('checkbox', { name: 'door' }));

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { inScope } from '../scope/scope';
 import { jpegIsPortrait, type CameraHints } from '../walk/prepareImage';
 import { SkButton } from '../hud/SkButton';
+import { problem, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
@@ -77,7 +79,7 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | undefined>(undefined);
   const [state, setState] = useState<State>('starting');
-  const [missed, setMissed] = useState<string>();
+  const [missed, setMissed] = useState<Problem>();
 
   useEffect(() => {
     if (suspended) return;
@@ -125,7 +127,7 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
       const photo = await grabPhoto(element, track);
       onPhoto(photo, cameraHints(element, track));
     } catch (error) {
-      setMissed(`The photo could not be taken (${(error as Error).message}). Try again.`);
+      setMissed(problem('The photo could not be taken. Try again.', error));
       setState('live');
     }
   };
@@ -139,10 +141,12 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
           Starting the camera…
         </p>
       )}
-      {(failed || missed) && (
+      {failed ? (
         <p className="camera-status error" role="alert">
-          {failed ? state.error : missed}
+          {state.error}
         </p>
+      ) : (
+        missed && <ProblemNote problem={missed} className="camera-status error" />
       )}
       <div className="camera-actions">
         <SkButton size="compact" variant="secondary" onClick={onClose}>

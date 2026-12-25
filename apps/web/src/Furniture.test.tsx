@@ -364,7 +364,9 @@ describe('furniture editor', () => {
       url.endsWith('/decision') ? Promise.reject(new TypeError('offline')) : real(url, init),
     );
     fireEvent.click(accept);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/offline/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The layout change did not go through. The server could not be reached.',
+    );
     expect(api.placements.get('souterrain-bed-1')?.rotationY).toBe(0);
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
     api.fetch.mockImplementation(real);
@@ -380,7 +382,8 @@ describe('furniture editor', () => {
     scene((h) => h.onSelect('souterrain-bed-1'));
     key('r');
     fireEvent.click(await review());
-    expect(await screen.findByRole('alert')).toHaveTextContent('stale');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/changed somewhere else/);
+    expect(screen.getByText(/stale/)).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Refresh saved layout' }));
     await screen.findByRole('heading', { name: 'Edit layout' });
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);

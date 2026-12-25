@@ -266,7 +266,7 @@ describe('WalkHud in Automatic', () => {
     renderModel.mockRejectedValue(new Error('context lost'));
     const { options, finish } = await arPhoto();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /model's picture from here was not kept: context lost. The photo is saved/,
+      /model's picture of the photo was not kept\. The photo is saved\./,
     );
     expect(screen.getByText('Photo saved')).toBeInTheDocument();
     expect(upload).toHaveBeenCalledTimes(1);

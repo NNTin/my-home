@@ -3,11 +3,14 @@ import { useCallback, useRef, useState } from 'react';
 import type { GeneratedImagesApi } from '../api';
 import type { RenderModel } from '../photos/modelRender';
 import { useRuns } from '../scope/useRuns';
+import { failed, type Problem } from '../problem/problem';
+
+const NOT_KEPT = "The model's picture of the photo was not kept. The photo is saved.";
 
 export type ModelPicture = { photo: Photo } & (
   | { step: 'rendering' }
   | { step: 'kept'; id: GeneratedImage['id'] }
-  | { step: 'failed'; message: string }
+  | { step: 'failed'; problem: Problem }
 );
 
 export interface ModelPictures {
@@ -21,8 +24,6 @@ export interface PictureSource {
   api: Pick<GeneratedImagesApi, 'upload'>;
   onKept?: (() => unknown) | undefined;
 }
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function useModelPicture(homeId: string, source: PictureSource | undefined): ModelPictures {
   const [picture, setPicture] = useState<ModelPicture>();
@@ -50,7 +51,7 @@ export function useModelPicture(homeId: string, source: PictureSource | undefine
           if (!turn.ended) setPicture({ photo, step: 'kept', id: image.id });
           void source.onKept?.();
         } catch (error) {
-          if (!turn.ended) setPicture({ photo, step: 'failed', message: messageOf(error) });
+          if (!turn.ended) setPicture({ photo, step: 'failed', problem: failed(NOT_KEPT, error) });
         }
       };
       last.current = one(last.current);

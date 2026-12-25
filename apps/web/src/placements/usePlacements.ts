@@ -13,9 +13,9 @@ import {
   type SyncState,
   type SyncView,
 } from './sync';
+import { failed, type Problem } from '../problem/problem';
 
 const BUSY = 'Wait for the previous furniture sync, then retry.';
-const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export function useVisibleAgain(): number {
   const [count, setCount] = useState(0);
@@ -35,7 +35,7 @@ export function usePlacements(
 ) {
   const [editor, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState());
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Problem>();
   const [syncState, setSyncState] = useState<SyncState>({ status: 'saved', restored: false });
 
   const sync = useMemo(
@@ -60,7 +60,7 @@ export function usePlacements(
         setError(undefined);
         dispatch({ type: 'load', items: sync.open(items) });
       } catch (err) {
-        setError(`Loading the furniture failed: ${errorMessage(err)}`);
+        setError(failed('The furniture could not be loaded.', err));
       } finally {
         setLoading(false);
       }

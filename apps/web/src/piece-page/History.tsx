@@ -4,6 +4,8 @@ import { inScope } from '../scope/scope';
 import { usesApi } from '../api';
 import { attempt } from '../save';
 import { SkButton } from '../hud/SkButton';
+import { failed, problem, type Problem } from '../problem/problem';
+import { ProblemNote } from '../problem/ProblemNote';
 
 const ACTORS = { owner: 'You', agent: 'Agent', system: 'System' } as const;
 const BY = { owner: 'you', agent: 'an agent', system: 'the system' } as const;
@@ -87,8 +89,8 @@ export function History({
   canUndo?: boolean;
 }) {
   const [entries, setEntries] = useState<HistoryEntry[]>();
-  const [error, setError] = useState<string>();
-  const [undoError, setUndoError] = useState<string>();
+  const [error, setError] = useState<Problem>();
+  const [undoError, setUndoError] = useState<Problem>();
   const [busy, setBusy] = useState(false);
   const [turn, setTurn] = useState(0);
 
@@ -101,7 +103,7 @@ export function History({
           setEntries(items);
           setError(undefined);
         } catch (err) {
-          if (!scope.ended) setError((err as Error).message);
+          if (!scope.ended) setError(failed('The history could not be loaded.', err));
         }
       }),
     [homeId, useId, refreshKey, turn],
@@ -117,10 +119,12 @@ export function History({
     if (failure) {
       setUndoError(
         failure.kind === 'conflict' && failure.currentVersion !== undefined
-          ? failure.conflicts.includes('already undone')
-            ? 'Already undone.'
-            : 'Changed again later: undo the later change first.'
-          : failure.message,
+          ? problem(
+              failure.conflicts.includes('already undone')
+                ? 'Already undone.'
+                : 'Changed again later: undo the later change first.',
+            )
+          : failed('The change could not be undone.', failure),
       );
     }
     setBusy(false);
@@ -130,16 +134,8 @@ export function History({
   const byId = new Map(entries?.map((e) => [e.id, e]));
   return (
     <section className="use-history" aria-label="History">
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {undoError && (
-        <p className="error" role="alert">
-          {undoError}
-        </p>
-      )}
+      {error && <ProblemNote problem={error} className="error" />}
+      {undoError && <ProblemNote problem={undoError} className="error" />}
       {entries === undefined && !error && <p>Loading the history…</p>}
       {entries?.length === 0 && <p>No changes yet: the use has its type's defaults.</p>}
       {entries && entries.length > 0 && (

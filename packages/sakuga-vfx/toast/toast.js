@@ -5,7 +5,7 @@
 // el.show('Saved successfully!'). It is a role="status" region, so the message is read out. The host keeps its place on the page while
 // the toast is hidden; position it yourself (for example position: fixed; bottom: 24px; left: 24px).
 // Made here (my-home, #168): kind="warn" (a pink ! and a pink shadow, role="alert"), a width that follows the text up to 320 px,
-// and two lines before the ellipsis.
+// and a message that wraps to as many lines as it needs (#801): nothing is cut off.
 (() => {
 function component(fx) {
 const { Spring, rnd, at, esc, lines, puff, shards, ticks, sfx, wob, dotted } = fx;
@@ -18,7 +18,7 @@ class SakugaToast extends fx.Base {
     .toast.on { visibility: visible; }
     .ic { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--sk-pri); border: 2.4px solid var(--sk-ink); }
     .ic svg { width: 15px; height: 15px; fill: none; stroke: var(--sk-on-pri); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-    .msg { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; line-height: 1.3; }
+    .msg { min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
     :host([kind=warn]) .toast { box-shadow: 6px 7px 0 var(--sk-acc); }
     :host([kind=warn]) .ic { background: var(--sk-card); }
     :host([kind=warn]) .ic svg { stroke: var(--sk-acc); }

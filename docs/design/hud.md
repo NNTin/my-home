@@ -557,7 +557,7 @@ so a later upstream update carries them over by hand.
 - **`sakuga-button`:** `size="compact"` (§3.3) and `href` (renders an `<a>`, the app's router takes the click,
   §7.4); `pressed` for a toggle button (`aria-pressed`, ink fill). The secondary variant gets no word, as upstream.
 - **`sakuga-toast`:** `kind="warn"` (the ! icon, a pink shadow, `role="alert"`), a width that follows its text up
-  to 320 px, and two lines before the ellipsis. The app's toasts are warnings today.
+  to 320 px, and as many lines as the message needs. The app's toasts are warnings today.
 - **`sakuga-input`:** `type="search"` passes through (it does already), `size="compact"`.
 - **`sakuga-checkbox`, `-slider`, `-tabs`:** `size="compact"`.
 - **`sakuga-toggle`** (§5.13): `size="compact"` (the drawing at 0.6); the flip drawn on the effects canvas, the
