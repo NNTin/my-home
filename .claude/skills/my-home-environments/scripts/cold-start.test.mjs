@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  CATALOGUE_COLD,
+  catalogueLoad,
   COLD_START,
   coldStartCounts,
   lateScripts,
@@ -149,4 +151,23 @@ test('the page is watched without its performance list, which a frozen clock emp
   assert.equal(read.main, MAIN);
   assert.equal(read.resources.length, good.length + 1);
   assert.equal(coldStartCounts({ ...read, bootGoneAt: 5000 })[COLD_START.early], 2);
+});
+
+test("the catalogue's cold load: its scripts, their bytes as sent, and those of the 3D packages", () => {
+  const sent = (path, transferSize) => ({ ...resource(path, 10), transferSize });
+  const load = catalogueLoad({
+    resources: [
+      sent('/assets/index-1.js', 50_000),
+      sent('/assets/vendor-1.js', 94_000),
+      sent('/assets/CatalogPage-1.js', 5_000),
+      sent('/assets/index-1.css', 9_000),
+      resource('/api/homes', 5),
+    ],
+  });
+  assert.deepEqual(load, { scripts: 3, sentBytes: 149_000, packages3d: [] });
+  const with3d = catalogueLoad({
+    resources: [sent('/assets/index-1.js', 1), sent('/assets/viewer-vendor-Ab_1.js', 2)],
+  });
+  assert.deepEqual(with3d.packages3d, ['viewer-vendor-Ab_1.js']);
+  assert.match(CATALOGUE_COLD, /3D packages/);
 });

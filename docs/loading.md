@@ -121,6 +121,9 @@ list). Each is an exact budget of `perf-budgets.json`:
 - nine API requests made under the loading screen;
 - no file of the pets or of the toggle's frames requested under it.
 
+On the phone the check also loads `/catalog` cold: no script of the 3D packages (`viewer-vendor`) is requested,
+an exact budget too, and it prints the number of scripts and their bytes as sent.
+
 The health poll and the live feed go on for as long as the page is open, so they are not counted. The number of
 all requests under the loading screen is printed and not a budget: it moves by one or two between machines.
 

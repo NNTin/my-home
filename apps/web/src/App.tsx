@@ -62,6 +62,7 @@ function HomeViewer() {
   useEffect(
     () =>
       inScope(async (scope) => {
+        scope.onEnd(() => stopLoading('viewer'));
         try {
           const { default: Loaded } = await viewerChunk();
           if (!scope.ended) setPage({ Loaded });

@@ -10,6 +10,7 @@
     "API requests made under the loading screen": 9,
     "files of the pets and of the toggle's frames requested under the loading screen": 0,
     "houses built by loading the page": 1,
+    "scripts of the 3D packages requested by the catalogue's cold load": 0,
     "programs linked by moving the view": 0,
     "requests made by moving the view": 0,
     "Viewer renders made by moving the view": 0,
