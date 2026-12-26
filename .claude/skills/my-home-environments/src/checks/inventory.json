@@ -259,6 +259,12 @@
   },
   {
     "file": "catalog-smoke.mjs",
+    "name": "${label}: a worker renders the thumbnails, none on the page",
+    "home": ["browser"],
+    "note": "a real worker with WebGL on an OffscreenCanvas: the page's thread draws no thumbnail on a first visit"
+  },
+  {
+    "file": "catalog-smoke.mjs",
     "name": "${label}: thumbnails are kept in the Cache Storage",
     "home": ["browser"],
     "note": "the catalogue page: layout, navigation, requests through the edge"

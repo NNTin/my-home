@@ -406,11 +406,10 @@ async function smoke(out, homeId) {
           bedName,
         );
         const firstThumb = cards.locator('.catalog-thumb img').first();
-        const drawn = await firstThumb
-          .waitFor({ timeout: TIMEOUT.APPEARS })
-          .then(() => true)
-          .catch(() => false);
+        const drawn = await shows(firstThumb);
         check(`${label}: thumbnails are rendered`, drawn);
+        const by = await page.evaluate(() => document.documentElement.dataset.appThumbnails);
+        check(`${label}: a worker renders the thumbnails, none on the page`, by === 'worker', by);
         if (drawn) {
           const cached = await page.evaluate(async () => {
             const cache = await caches.open('my-home-thumbnails');

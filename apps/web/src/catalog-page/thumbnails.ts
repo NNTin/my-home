@@ -4,6 +4,8 @@ import { inScope } from '../scope/scope';
 import type { Part } from '../catalog/types';
 import { thumbnailParts } from './preview';
 import { renderThumbnail } from './renderThumbnail';
+import { publish } from '../published/states';
+import { workerRender, workersRender, type RenderedBy } from './workerRender';
 
 export const THUMBNAIL_CACHE = 'my-home-thumbnails';
 
@@ -32,6 +34,17 @@ const typeOfKey = (key: string) => key.split(':')[1];
 export function cacheStorageStore(name = THUMBNAIL_CACHE): ThumbnailStore {
   const url = (key: string) =>
     new URL(`/__thumbnails/${encodeURIComponent(key)}`, window.location.origin).href;
+  let ofType: Promise<Map<string, Request[]>> | undefined;
+  const listed = async (cache: Cache) => {
+    const prefix = url('');
+    const kept = new Map<string, Request[]>();
+    for (const request of await cache.keys()) {
+      if (!request.url.startsWith(prefix)) continue;
+      const typeId = typeOfKey(decodeURIComponent(request.url.slice(prefix.length))) ?? '';
+      kept.set(typeId, [...(kept.get(typeId) ?? []), request]);
+    }
+    return kept;
+  };
   return {
     async get(key) {
       const response = await (await caches.open(name)).match(url(key));
@@ -40,19 +53,20 @@ export function cacheStorageStore(name = THUMBNAIL_CACHE): ThumbnailStore {
     async put(key, blob) {
       const cache = await caches.open(name);
       await cache.put(url(key), new Response(blob, { headers: { 'content-type': blob.type } }));
-      const typePrefix = url(key.slice(0, key.lastIndexOf(':') + 1));
-      for (const request of await cache.keys()) {
-        if (request.url.startsWith(typePrefix) && request.url !== url(key))
-          await cache.delete(request);
+      const kept = await (ofType ??= listed(cache));
+      const typeId = typeOfKey(key) ?? '';
+      for (const older of kept.get(typeId) ?? []) {
+        if (older.url !== url(key)) await cache.delete(older);
       }
+      kept.set(typeId, [new Request(url(key))]);
     },
     async prune(typeIds) {
       const cache = await caches.open(name);
-      const prefix = url('');
-      for (const request of await cache.keys()) {
-        if (!request.url.startsWith(prefix)) continue;
-        const typeId = typeOfKey(decodeURIComponent(request.url.slice(prefix.length)));
-        if (!typeId || !typeIds.has(typeId)) await cache.delete(request);
+      const kept = await (ofType = listed(cache));
+      for (const [typeId, requests] of kept) {
+        if (typeId && typeIds.has(typeId)) continue;
+        for (const stale of requests) await cache.delete(stale);
+        kept.delete(typeId);
       }
     },
   };
@@ -126,7 +140,20 @@ const thumbnailer = () => {
   if (shared) return shared;
   const store = typeof caches === 'undefined' ? memoryStore() : cacheStorageStore();
   void orNothing(store.prune?.(new Set(catalog.types.map((t) => t.id))));
-  return (shared = createThumbnailer({ store, render: renderThumbnail }));
+  let onPage = false;
+  const rendered = (by: RenderedBy) => {
+    onPage ||= by === 'page';
+    publish('thumbnails', onPage ? 'page' : 'worker');
+  };
+  const render = workerRender(
+    () => {
+      if (!workersRender()) throw new Error('this browser renders no thumbnail in a worker');
+      return new Worker(new URL('./thumbnail-worker.ts', import.meta.url), { type: 'module' });
+    },
+    renderThumbnail,
+    rendered,
+  );
+  return (shared = createThumbnailer({ store, render }));
 };
 
 export function useThumbnail(type: CatalogType, element: Element | null): string | undefined {

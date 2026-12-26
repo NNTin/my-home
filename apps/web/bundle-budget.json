@@ -34,6 +34,7 @@
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
     "perf-measure": { "maxGzipBytes": 10000, "required": true },
+    "thumbnail-worker": { "maxGzipBytes": 260000, "required": true },
     "android-locate": { "maxGzipBytes": 35000, "required": true },
     "xr-objects": { "maxGzipBytes": 13000, "required": true },
     "xr-doors": { "maxGzipBytes": 4000, "required": true },
