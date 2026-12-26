@@ -12,6 +12,8 @@ import { boot, governor, run, sleep, soak, until } from './runs';
 const KEPT = 'my-home:perf-measure';
 const SETTLE_MOST_MS = 60_000;
 const REST_MS = 1000;
+const READY_MOST_MS = 90_000;
+const NOT_READY = 'The beautiful view did not load: its runs are left out.';
 
 const long = watchLongFrames();
 
@@ -34,18 +36,22 @@ const keeps = (value: PerfKept) =>
   storedValue(readStored(KEPT, KeptPerf, 'session')) !== undefined;
 
 async function measure(phase: Phase, ask: Asked, into: PerfKept, say: (text: string) => void) {
+  const ready =
+    phase.tier !== 'beautiful' ||
+    (await until(() => governor().perf().beautifulReady, READY_MOST_MS, 100));
   const settled = await until(() => governor().state === 'settled', SETTLE_MOST_MS, 50);
   const settledMs = settled ? performance.now() : undefined;
   await sleep(REST_MS);
   into.boots.push(boot(phase, settledMs));
-  const steps = planned(phase);
+  const steps = ready ? planned(phase) : [];
+  if (!ready) say(NOT_READY);
   for (const [index, step] of steps.entries()) {
     say(`Run ${index + 1} of ${steps.length}…`);
-    into.runs.push(
+    const made =
       step.kind === 'soak'
         ? await soak(phase.tier, ask.soakSeconds * 1000, ask.runSeconds * 1000)
-        : await run(phase.tier, step.path, ask.runSeconds * 1000, step.whatIf),
-    );
+        : await run(phase.tier, step.path, ask.runSeconds * 1000, step.whatIf);
+    if (made) into.runs.push(made);
   }
   into.longFrames = mergedLong(into.longFrames, long.take());
 }

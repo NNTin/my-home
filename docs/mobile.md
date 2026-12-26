@@ -239,7 +239,9 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text
   is selected by touching it. A value the device or the browser cannot give reads **not available**, never a
-  guess; long animation frames are listed where the browser reports them.
+  guess; long animation frames are listed where the browser reports them. A beautiful load waits up to 90 s for
+  the beautiful tier's chunk and its compile; a run that was not drawn in its tier from start to end is left
+  out, so a row never holds the other tier's frames.
 
 The staging checks run the page once on a phone's screen with runs of 2 s (`perf-smoke.sh`, the part
 `measure`) and check only that the table is complete: without a GPU its times mean nothing.

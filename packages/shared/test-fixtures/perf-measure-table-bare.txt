@@ -55,4 +55,4 @@
 
 Not available in this browser.
 
-Frame time: from one drawn frame of the view to the next. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them.
+Frame time: from one drawn frame of the view to the next. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

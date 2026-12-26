@@ -149,6 +149,41 @@ describe('the frame time page, part by part', () => {
     expect(report?.match(/^\| (Fast|Beautiful)(, walking)? \| not available \|/gm)).toHaveLength(4);
   });
 
+  it('leaves out the runs of a beautiful part whose tier never became ready, and says so', async () => {
+    view();
+    await finished(0);
+    const first = kept();
+    if (!first) throw new Error('the first part kept nothing');
+    writeStored(KEPT, KeptPerf, { v: KEPT_PERF_VERSION, value: first }, 'session');
+    const { opened, said } = await finished(2);
+    expect(opened).toEqual([phaseUrl(window.location.href, 3)]);
+    expect(said).toContain('Part 3 of 4. The beautiful view did not load: its runs are left out.');
+    expect(kept()?.runs.filter((run) => run.tier === 'beautiful')).toEqual([]);
+    expect(kept()?.boots.map((boot) => boot.tier)).toEqual(['fast', 'beautiful']);
+  });
+
+  it('measures a beautiful part once its tier is ready, and drops a run the tier left', async () => {
+    view();
+    await finished(0);
+    const first = kept();
+    if (!first) throw new Error('the first part kept nothing');
+    writeStored(KEPT, KeptPerf, { v: KEPT_PERF_VERSION, value: first }, 'session');
+    const governor = bridge.governor;
+    governor?.setSetting('beautiful');
+    governor?.setBeautifulReady(true);
+    const whole = bridge.setWhole;
+    bridge.setWhole = (on) => {
+      whole(on);
+      if (on) governor?.setBeautifulReady(false);
+    };
+    await finished(2);
+    expect(
+      kept()
+        ?.runs.filter((run) => run.tier === 'beautiful')
+        .map((run) => run.path),
+    ).toEqual(['first']);
+  });
+
   it('prints what it has when the browser keeps nothing between the loads', async () => {
     view();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

@@ -79,7 +79,8 @@ async function warmed() {
 
 type Recorded = Omit<PerfRun, 'tier' | 'path' | 'whatIf' | 'afterSoak' | 'switchMs'>;
 
-async function recorded(ms: number): Promise<Recorded> {
+async function recorded(tier: PerfTier, ms: number): Promise<Recorded | undefined> {
+  if (governor().tier() !== tier) return undefined;
   bridge.timer?.take();
   bridge.frames = [];
   bridge.recording = true;
@@ -87,6 +88,7 @@ async function recorded(ms: number): Promise<Recorded> {
   bridge.recording = false;
   const frames = bridge.frames;
   const perf = governor().perf();
+  const drawn = governor().tier() === tier;
   const counts = {
     drawCalls: perf.drawCalls,
     triangles: perf.triangles,
@@ -95,6 +97,7 @@ async function recorded(ms: number): Promise<Recorded> {
     pixelRatio: bridge.pixelRatio(),
   };
   await until(() => (bridge.timer?.pending() ?? 0) === 0, QUERIES_MS, 50);
+  if (!drawn) return undefined;
   return {
     frameMs: intervals(frames).map(rounded),
     gpuMs: (bridge.timer?.take() ?? []).map(rounded),
@@ -107,15 +110,16 @@ export async function run(
   path: PerfPath,
   ms: number,
   whatIf?: PerfWhatIf,
-): Promise<PerfRun> {
+): Promise<PerfRun | undefined> {
   bridge.setWhole(path === 'house');
   bridge.relist = true;
   const switchMs = whatIf ? await changed(whatIf) : undefined;
   motion(path, true);
   await warmed();
-  const measured = await recorded(ms);
+  const measured = await recorded(tier, ms);
   motion(path, false);
   change(undefined);
+  if (!measured) return undefined;
   return {
     tier,
     path,
@@ -125,14 +129,18 @@ export async function run(
   };
 }
 
-export async function soak(tier: PerfTier, soakMs: number, ms: number): Promise<PerfRun> {
+export async function soak(
+  tier: PerfTier,
+  soakMs: number,
+  ms: number,
+): Promise<PerfRun | undefined> {
   bridge.setWhole(false);
   bridge.relist = true;
   motion('first', true);
   await sleep(soakMs);
-  const measured = await recorded(ms);
+  const measured = await recorded(tier, ms);
   motion('first', false);
-  return { tier, path: 'first', afterSoak: true, ...measured };
+  return measured && { tier, path: 'first', afterSoak: true, ...measured };
 }
 
 interface Memory {
