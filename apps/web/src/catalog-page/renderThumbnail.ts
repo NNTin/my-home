@@ -106,7 +106,7 @@ async function finishMeshes(parts: readonly Part[], needed: boolean): Promise<Me
       wait.onEnd(set.textures.subscribe(() => set.textures.pending === 0 && done()));
     });
   }
-  if (needed && set.textures.counts().failed > 0)
+  if (needed && items.some((item) => !set.textures.complete(item.finish)))
     throw new Error('A finish texture of the thumbnail could not be loaded');
   return batches(items).map((b) => new Mesh(b.geometry, set.material(b.finish, b.material)));
 }

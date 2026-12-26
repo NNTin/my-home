@@ -180,6 +180,15 @@ export class FinishTextures {
     return this.loaded.get(finishId) ?? {};
   }
 
+  complete(finishId: string): boolean {
+    const finish = finishes.get(finishId);
+    if (!finish?.tileSize) return true;
+    const maps = this.maps(finishId);
+    return deviceTextureFiles(finish, this.device).every(
+      (file) => !this.offers(file.path) || maps[file.map] !== undefined,
+    );
+  }
+
   subscribe(listener: (event: TextureEvent) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
