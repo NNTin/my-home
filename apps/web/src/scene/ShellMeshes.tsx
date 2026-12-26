@@ -5,7 +5,6 @@ import type { HomeScene } from '../builder/buildHome';
 import {
   groupShown,
   scenePieceDraws,
-  shellItems,
   type PieceDraw,
   type ShellOptions,
 } from '../builder/drawList';
@@ -13,8 +12,8 @@ import type { Visibility } from '../builder/visibility';
 import { PartsMesh } from './PartsMesh';
 import type { PartState } from '../catalog/types';
 import { finishMaterials } from '../finishes/materials';
-import { batches } from './batches';
 import { onCanvas } from './canvasEvent';
+import { shellOf } from './prepared';
 import { useFrameControl } from './Frame';
 import { useReplacedPieces } from './replacedPieces';
 
@@ -81,7 +80,7 @@ export function ShellMeshes({
   pieces?: PieceHandlers | undefined;
   planColours?: ShellOptions['planColours'];
 }) {
-  const shell = useMemo(() => batches(shellItems(scene, { planColours })), [scene, planColours]);
+  const shell = useMemo(() => shellOf(scene, planColours), [scene, planColours]);
   useEffect(() => () => shell.forEach((b) => b.geometry.dispose()), [shell]);
   const pieceDraws = useMemo(() => scenePieceDraws(scene), [scene]);
   const frame = useFrameControl();

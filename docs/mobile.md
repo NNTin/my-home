@@ -211,7 +211,9 @@ control clears it. `?stepdown=off` turns this off, for captures under software r
 device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
 clipboard as a markdown table, with the commit, the mode, the viewport, this device's budgets and how often
-the `Viewer` component has rendered (a camera move renders it never), to paste into an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of
+the `Viewer` component has rendered (a camera move renders it never) and what each step of the scene's build
+cost (`Scene build`: runs and milliseconds of the house, the furniture, the shell, the walking world and the
+collision flags, from the `scene:` measures of `performance.measure`), to paste into an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of
 the walk controls).
 
 Anything new that moves the camera or an object from outside React and the orbit controls (a timer, a sensor)

@@ -4,6 +4,7 @@ import { groundAt, type HomeScene } from '../builder/buildHome';
 import { UNKNOWN_SIZE } from '../catalog/furniture';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import { typeOf, worldFootprints, type EditorContext } from '../editor/operations';
+import { measured } from '../loading/sceneSteps';
 import type { DragProfile } from './dragProfile';
 import { buildWalkWorld, type FurnitureBlocker, type WalkWorld } from './world';
 
@@ -38,7 +39,9 @@ export function useWalkWorld(
 ): WalkWorld {
   return useMemo(() => {
     profile.count('rebuilds');
-    const blockers = profile.time('dynamic', () => furnitureBlockers(scene, ctx, items));
-    return profile.time('static', () => buildWalkWorld(model, scene, blockers));
+    return measured('walk', () => {
+      const blockers = profile.time('dynamic', () => furnitureBlockers(scene, ctx, items));
+      return profile.time('static', () => buildWalkWorld(model, scene, blockers));
+    });
   }, [model, scene, ctx, items, profile]);
 }

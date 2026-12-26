@@ -1,7 +1,8 @@
-import { Box3, BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import { customTextureKey } from '@my-home/shared';
 import { materialKey, type DrawGroup, type Matrix } from '../builder/drawList';
 import type { Batch } from './batches';
+import { at } from './rawShapes';
 
 export interface PlacedBatch {
   batch: Batch;
@@ -25,52 +26,81 @@ export const MERGED_PIECE = { cover: true } as const;
 
 const MERGED: DrawGroup = { kind: 'placement', id: '' };
 
-const scratch = new Vector3();
-const world = new Matrix4();
 const turned = new Box3();
+const world = new Matrix4();
+
+function place(
+  from: ArrayLike<number>,
+  normals: ArrayLike<number>,
+  position: Float32Array,
+  normal: Float32Array,
+  start: number,
+  matrix: Matrix,
+) {
+  const [e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15] =
+    world.fromArray(matrix).elements;
+  for (let k = 0, to = start * 3; k < from.length; k += 3, to += 3) {
+    const x = at(from, k);
+    const y = at(from, k + 1);
+    const z = at(from, k + 2);
+    const w = 1 / (e3 * x + e7 * y + e11 * z + e15);
+    position[to] = (e0 * x + e4 * y + e8 * z + e12) * w;
+    position[to + 1] = (e1 * x + e5 * y + e9 * z + e13) * w;
+    position[to + 2] = (e2 * x + e6 * y + e10 * z + e14) * w;
+    const a = at(normals, k);
+    const b = at(normals, k + 1);
+    const c = at(normals, k + 2);
+    const nx = e0 * a + e4 * b + e8 * c;
+    const ny = e1 * a + e5 * b + e9 * c;
+    const nz = e2 * a + e6 * b + e10 * c;
+    const scale = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+    normal[to] = nx * scale;
+    normal[to + 1] = ny * scale;
+    normal[to + 2] = nz * scale;
+  }
+}
 
 function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferGeometry {
   const sources = placed.flatMap(({ batch: { geometry }, matrix }) => {
     const index = geometry.getIndex();
-    return index ? [{ geometry, index, matrix }] : [];
+    return index ? [{ geometry, index: index.array, matrix }] : [];
   });
   const vertices = sources.reduce((n, s) => n + s.geometry.getAttribute('position').count, 0);
-  const indices = sources.reduce((n, s) => n + s.index.count, 0);
-  const position = new BufferAttribute(new Float32Array(vertices * 3), 3);
-  const normal = new BufferAttribute(new Float32Array(vertices * 3), 3);
-  const color = new BufferAttribute(new Float32Array(vertices * 3), 3);
-  const uv = textured ? new BufferAttribute(new Float32Array(vertices * 2), 2) : undefined;
-  const index = new BufferAttribute(
-    vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices),
-    1,
-  );
+  const indices = sources.reduce((n, s) => n + s.index.length, 0);
+  const position = new Float32Array(vertices * 3);
+  const normal = new Float32Array(vertices * 3);
+  const color = new Float32Array(vertices * 3);
+  const uv = textured ? new Float32Array(vertices * 2) : undefined;
+  const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   const bounds = new Box3();
   let v = 0;
   let i = 0;
   for (const source of sources) {
     const from = source.geometry.getAttribute('position');
-    const normals = source.geometry.getAttribute('normal');
-    world.fromArray(source.matrix);
     if (!source.geometry.boundingBox) source.geometry.computeBoundingBox();
-    if (source.geometry.boundingBox)
+    if (source.geometry.boundingBox) {
+      world.fromArray(source.matrix);
       bounds.union(turned.copy(source.geometry.boundingBox).applyMatrix4(world));
-    for (let k = 0; k < from.count; k++) {
-      scratch.fromBufferAttribute(from, k).applyMatrix4(world);
-      position.setXYZ(v + k, scratch.x, scratch.y, scratch.z);
-      scratch.fromBufferAttribute(normals, k).transformDirection(world);
-      normal.setXYZ(v + k, scratch.x, scratch.y, scratch.z);
     }
+    place(
+      from.array,
+      source.geometry.getAttribute('normal').array,
+      position,
+      normal,
+      v,
+      source.matrix,
+    );
     color.set(source.geometry.getAttribute('color').array, v * 3);
     uv?.set(source.geometry.getAttribute('uv').array, v * 2);
-    for (let k = 0; k < source.index.count; k++) index.setX(i++, source.index.getX(k) + v);
+    for (let k = 0; k < source.index.length; k++) index[i++] = at(source.index, k) + v;
     v += from.count;
   }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', position);
-  geometry.setAttribute('normal', normal);
-  geometry.setAttribute('color', color);
-  if (uv) geometry.setAttribute('uv', uv);
-  geometry.setIndex(index);
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normal, 3));
+  geometry.setAttribute('color', new BufferAttribute(color, 3));
+  if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+  geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
   return geometry;
 }

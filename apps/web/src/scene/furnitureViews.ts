@@ -9,7 +9,7 @@ import type { ResolvedFurniture } from '../catalog/furniture';
 
 const DEGREES = 180 / Math.PI;
 
-function looseView(type: ResolvedFurniture | undefined): LooseView | undefined {
+export function looseView(type: ResolvedFurniture | undefined): LooseView | undefined {
   const spec = type?.loose;
   const piece = spec && type.type.plan?.(type.values)[spec.piece];
   if (!spec || !piece) return undefined;

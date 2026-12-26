@@ -8,6 +8,7 @@ import {
   perfView,
   shortUserAgent,
   type PerfContext,
+  sceneRow,
 } from './perfReport';
 
 const data: PerfData = {
@@ -26,6 +27,11 @@ const data: PerfData = {
   beautifulReady: true,
   steppedDown: undefined,
   viewerRenders: 4,
+  sceneSteps: {
+    house: { runs: 1, ms: 203.6 },
+    collisions: { runs: 2, ms: 50.2 },
+    shell: { runs: 80, ms: 149.5 },
+  },
   drawCalls: 134,
   triangles: 17169,
   programs: 7,
@@ -150,6 +156,15 @@ describe('perfReport', () => {
     expect(lines).toContainEqual(['Viewer renders', '4', 'none for a camera move']);
   });
 
+  it('says what each step of the scene build cost, in the order they run', () => {
+    expect(lines.at(-1)).toEqual([
+      'Scene build',
+      'house 1 × 204 ms, shell 80 × 150 ms, collisions 2 × 50 ms',
+      'the house once for a load',
+    ]);
+    expect(sceneRow({ ...data, sceneSteps: {} }).value).toBe('none');
+  });
+
   it('starts with the context to compare runs', () => {
     expect(lines.slice(2, 9)).toEqual([
       ['Commit', 'e49f812', ''],
@@ -171,8 +186,8 @@ describe('perfReport', () => {
       name: 'Texture files',
       value: '9, 2 failed',
     });
-    expect(lines.slice(9, -1)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
-    expect(lines.at(-1)).toEqual(['Viewer renders', '4', 'none for a camera move']);
+    expect(lines.slice(9, -2)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
+    expect(lines.at(-2)).toEqual(['Viewer renders', '4', 'none for a camera move']);
     expect(lines).toContainEqual(['Setting', 'auto', '']);
     expect(lines).toContainEqual(['Tier', 'beautiful', '']);
     expect(lines).toContainEqual([
