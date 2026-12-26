@@ -12,6 +12,7 @@ export interface AppStates {
   native: 'absent' | 'binding' | 'bound' | 'lost';
   models: 'loading' | 'ready' | 'failed';
   actors: 'moving' | 'still';
+  thumbnails: 'worker' | 'page';
 }
 
 export type StateName = keyof AppStates;

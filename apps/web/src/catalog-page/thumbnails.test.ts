@@ -99,17 +99,18 @@ describe('cacheStorageStore', () => {
       keys: () => Promise.resolve([...entries.keys()].map((url) => new Request(url))),
       delete: (request: Request) => Promise.resolve(entries.delete(request.url)),
     };
+    const keys = vi.spyOn(cache, 'keys');
     vi.stubGlobal('caches', { open: () => Promise.resolve(cache) });
-    return entries;
+    return Object.assign(entries, { listings: () => keys.mock.calls.length });
   }
   const names = (entries: Map<string, Response>) =>
     [...entries.keys()].map((url) => decodeURIComponent(new URL(url).pathname));
   afterEach(() => vi.unstubAllGlobals());
+  const blob = new NodeBlob(['png'], { type: 'image/png' }) as unknown as Blob;
 
   it('keeps one thumbnail per type, and prunes the types no longer in the catalogue', async () => {
     const entries = stubCaches();
     const store = cacheStorageStore();
-    const blob = new NodeBlob(['png'], { type: 'image/png' }) as unknown as Blob;
     await store.put('thumb:furniture.bed:00000001', blob);
     await store.put('thumb:furniture.bed:00000002', blob);
     await store.put('thumb:furniture.throne:00000003', blob);
@@ -122,6 +123,35 @@ describe('cacheStorageStore', () => {
       '/__thumbnails/thumb:window.casement:00000004',
     ]);
     expect((await store.get('thumb:furniture.bed:00000002'))?.size).toBe(3);
+  });
+
+  it('lists the cache once, however many thumbnails it puts', async () => {
+    const entries = stubCaches();
+    const before = cacheStorageStore();
+    await before.put('thumb:furniture.bed:00000001', blob);
+    await before.put('thumb:furniture.chair:00000001', blob);
+    const store = cacheStorageStore();
+    const from = entries.listings();
+    for (const [n, type] of catalog.types.entries())
+      await store.put(`thumb:${type.id}:${String(n).padStart(8, '1')}`, blob);
+    await store.put('thumb:furniture.bed:00000009', blob);
+    expect(entries.listings() - from).toBe(1);
+    expect(names(entries)).toHaveLength(catalog.types.length);
+    expect(names(entries)).toContain('/__thumbnails/thumb:furniture.bed:00000009');
+    expect(names(entries)).not.toContain('/__thumbnails/thumb:furniture.bed:00000001');
+    expect(names(entries)).not.toContain('/__thumbnails/thumb:furniture.chair:00000001');
+  });
+
+  it('prunes with a listing of its own, so it sees what another tab has put', async () => {
+    const entries = stubCaches();
+    const store = cacheStorageStore();
+    await store.put('thumb:furniture.bed:00000001', blob);
+    entries.set(
+      new URL('/__thumbnails/thumb%3Afurniture.throne%3A00000001', window.location.origin).href,
+      new Response('x'),
+    );
+    await store.prune?.(new Set(['furniture.bed']));
+    expect(names(entries)).toEqual(['/__thumbnails/thumb:furniture.bed:00000001']);
   });
 });
 

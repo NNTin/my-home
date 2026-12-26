@@ -155,6 +155,13 @@ The viewer picks up edits made here when it is opened again (it remounts) or whe
 Thumbnails are drawn in the browser from the type's own geometry, so they always show the design as it is in
 git. `apps/web/src/catalog-page/thumbnails.ts`:
 
+- **In a worker.** The renderer runs in a module worker (`thumbnail-worker.ts`) on an `OffscreenCanvas`: the
+  page sends a type's parts and gets a PNG back (`workerRender.ts`), so the page's thread draws nothing and
+  stays free to scroll. The worker starts with the first thumbnail that is not cached, and loads three.js and
+  the finishes for itself. The page renders instead, with the same code on a canvas of its own, where the
+  browser has no worker or no `OffscreenCanvas`, once the worker has stopped, and for the one thumbnail the
+  worker could not draw (a finish texture it could not load, no WebGL). `data-app-thumbnails` says which
+  (`docs/published-states.md`).
 - **One renderer.** A single offscreen three.js `WebGLRenderer` (256×256, transparent; `renderThumbnail.ts`)
   draws each type's `parts(defaultParams(type), preview)` with a fixed light and a three-quarter camera, **one
   at a time**. There is never a canvas per card: phones allow only a few WebGL contexts per page. Furniture is
@@ -167,11 +174,12 @@ git. `apps/web/src/catalog-page/thumbnails.ts`:
   `thumb:<typeId>:<hash>` (stored as a request to `/__thumbnails/<key>`, never fetched), where `hash` is a short
   hash (FNV-1a) of `JSON.stringify(parts)`. A ceiling piece is drawn turned over (`thumbnailParts`), so the camera
   from above sees its room side. A design change gives new parts and so a new key: the old image is
-  never shown again, and is deleted when the new one is stored. An unchanged design is never drawn twice. Where
+  never shown again, and is deleted when the new one is stored: the store lists the cache once and keeps each
+  type's entries in memory, so storing a thumbnail lists nothing. An unchanged design is never drawn twice. Where
   the Cache Storage API is missing (not a secure context), thumbnails are kept for the page only.
 - **Pruned.** Once per page load, the cached thumbnails of types no longer in the catalogue are deleted.
 
-In jsdom tests the renderer module is mocked; no test needs WebGL.
+In jsdom tests the renderer module is mocked and the worker is a fake; no test needs WebGL.
 
 ## Routing
 
