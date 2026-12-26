@@ -144,11 +144,11 @@ export const mountHeightOf = (ctx: EditorContext, item: EditorItem): number =>
 
 const others = (items: EditorItem[], id: string) => items.filter((i) => i.id !== id);
 
-const errorsAmong = (ctx: EditorContext, pieces: CheckedPiece[], only?: string[]) =>
-  geometryErrors(ctx.check.issues(pieces, only && { only }));
+const errorsAmong = (ctx: EditorContext, pieces: CheckedPiece[], only: string[]) =>
+  geometryErrors(ctx.check.issues(pieces, { only }));
 
 export const errorsIn = (ctx: EditorContext, items: EditorItem[]): GeometryIssue[] =>
-  errorsAmong(ctx, items.map(toPiece));
+  geometryErrors(ctx.check.issues(items.map(toPiece)));
 
 export const errorKeys = (issue: GeometryIssue) =>
   (issue.hits.length > 0 ? issue.hits : ['']).map((hit) => `${issue.pieceId}:${issue.rule}:${hit}`);

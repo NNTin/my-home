@@ -54,12 +54,12 @@ export const TARGETS = {
   },
   'web-operations-1': {
     package: 'apps/web',
-    mutate: ['src/editor/operations.ts:1-330'],
+    mutate: ['src/editor/operations.ts:1-321'],
     tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
   },
   'web-operations-2': {
     package: 'apps/web',
-    mutate: ['src/editor/operations.ts:331-'],
+    mutate: ['src/editor/operations.ts:322-'],
     tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
   },
 };

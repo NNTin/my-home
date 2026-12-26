@@ -178,7 +178,7 @@ describe('the targets, floors, configs and nightly', () => {
     );
     assert.match(
       strykerConfig('web-operations-2', {}).mutate[0],
-      /^src\/editor\/operations\.ts:331-\d+$/,
+      /^src\/editor\/operations\.ts:322-\d+$/,
     );
   });
 
