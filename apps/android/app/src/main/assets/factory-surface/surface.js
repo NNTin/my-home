@@ -6,6 +6,7 @@
   var MAX_OBJECTS = 5;
   var NAMES = ['coarse', 'words', 'classifier'];
   var SPECIFIC = 0.5;
+  var FRAMES_WITHIN_MS = 2000;
   var state = {
     port: null,
     next: 1,
@@ -192,7 +193,34 @@
     );
   }
 
+  function decoded(url) {
+    var text = window.atob(url.slice(url.indexOf(',') + 1));
+    var bytes = new Uint8Array(text.length);
+    for (var i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return window.createImageBitmap(new window.Blob([bytes], { type: 'image/webp' }));
+  }
+
+  function painted() {
+    var toggle = window.customElements && window.customElements.get('sakuga-toggle');
+    if (!toggle || toggle.frames || typeof window.createImageBitmap !== 'function') return;
+    var load = function () {
+      var frames = document.createElement('script');
+      frames.src = 'frames.js';
+      frames.onload = function () {
+        if (typeof window.SurfaceFrames !== 'string') return;
+        toggle.decode = decoded;
+        toggle.frames = { all: window.SurfaceFrames };
+        toggle.warm();
+      };
+      document.head.appendChild(frames);
+    };
+    if (typeof window.requestIdleCallback === 'function')
+      window.requestIdleCallback(load, { timeout: FRAMES_WITHIN_MS });
+    else window.setTimeout(load, FRAMES_WITHIN_MS);
+  }
+
   function ready(capabilities) {
+    painted();
     el('shutter').removeAttribute('disabled');
     if (capabilities.zoom) el('zoom').removeAttribute('hidden');
     if (capabilities.torch) el('torch').removeAttribute('hidden');

@@ -11,12 +11,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class LogActivity : Activity() {
+    private var report = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val report = report()
         val shown =
             TextView(this).apply {
-                text = report
                 typeface = Typeface.MONOSPACE
                 setTextIsSelectable(true)
                 setPadding(PADDING, PADDING, PADDING, PADDING)
@@ -34,16 +34,25 @@ class LogActivity : Activity() {
                 addView(ScrollView(context).apply { addView(shown) })
             }
         setContentView(column)
+        if (ChannelHost.log.started) {
+            show(shown, true, ChannelHost.log.lines())
+        } else {
+            ChannelHost.earlier { kept -> runOnUiThread { show(shown, false, kept) } }
+        }
     }
 
-    private fun report(): String {
-        val now = ChannelHost.log.lines()
-        val steps = now.ifEmpty { ChannelHost.earlier(this) }
-        return ChannelReport.text(
-            app = "${BuildConfig.APPLICATION_ID} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            fromThisProcess = now.isNotEmpty(),
-            steps = steps,
-        )
+    private fun show(
+        shown: TextView,
+        fromThisProcess: Boolean,
+        steps: List<String>,
+    ) {
+        report =
+            ChannelReport.text(
+                app = "${BuildConfig.APPLICATION_ID} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                fromThisProcess = fromThisProcess,
+                steps = steps,
+            )
+        shown.text = report
     }
 
     private fun copy(report: String) {

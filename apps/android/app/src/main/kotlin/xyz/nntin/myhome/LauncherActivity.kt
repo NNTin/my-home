@@ -6,13 +6,17 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.widget.ImageView
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsSession
 import androidx.browser.trusted.TrustedWebActivityIntentBuilder
 import com.google.androidbrowserhelper.trusted.TwaProviderPicker
+import com.google.androidbrowserhelper.trusted.splashscreens.PwaWrapperSplashScreenStrategy
 
 class LauncherActivity : Activity() {
+    private var splash: PwaWrapperSplashScreenStrategy? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = Uri.parse(LaunchRoute.resolve(BuildConfig.ORIGIN, intent?.dataString))
@@ -33,10 +37,34 @@ class LauncherActivity : Activity() {
             finish()
             return
         }
+        val builder = TrustedWebActivityIntentBuilder(url)
+        if (choice.trusted) splash = splashOf().also { it.onTwaLaunchInitiated(provider, builder) }
         ChannelHost.connect(this, provider) { session ->
-            runOnUiThread { launch(session, choice.trusted, provider, url) }
+            runOnUiThread { launch(session, provider, builder) }
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        ChannelHost.flush()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        splash?.destroy()
+    }
+
+    private fun splashOf() =
+        PwaWrapperSplashScreenStrategy(
+            this,
+            R.drawable.splash_card,
+            getColor(R.color.splash_background),
+            ImageView.ScaleType.CENTER,
+            null,
+            SPLASH_FADE_MS,
+            "${BuildConfig.APPLICATION_ID}.splash",
+            true,
+        )
 
     private fun offersTrustedWebActivity(name: String): Boolean {
         val service = Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION).setPackage(name)
@@ -47,29 +75,30 @@ class LauncherActivity : Activity() {
 
     private fun launch(
         session: CustomTabsSession?,
-        trusted: Boolean,
         provider: String,
-        url: Uri,
+        builder: TrustedWebActivityIntentBuilder,
     ) {
-        if (isFinishing || isDestroyed) return
-        ChannelHost.note("opened: ${opening(session, trusted)}")
-        when {
-            session == null -> openIn(provider, url)
-            trusted -> TrustedWebActivityIntentBuilder(url).build(session).launchTrustedWebActivity(this)
-            else -> CustomTabsIntent.Builder(session).build().launchUrl(this, url)
+        val shown = splash
+        if (session == null) {
+            open("as a plain browser page, which has no channel") { openIn(provider, builder.uri) }
+        } else if (shown == null) {
+            open("as a custom tab") { CustomTabsIntent.Builder(session).build().launchUrl(this, builder.uri) }
+        } else {
+            shown.configureTwaBuilder(builder, session) {
+                open("as a trusted web activity") { builder.build(session).launchTrustedWebActivity(this) }
+            }
         }
-        finish()
     }
 
-    private fun opening(
-        session: CustomTabsSession?,
-        trusted: Boolean,
-    ): String =
-        when {
-            session == null -> "as a plain browser page, which has no channel"
-            trusted -> "as a trusted web activity"
-            else -> "as a custom tab"
-        }
+    private fun open(
+        how: String,
+        opening: () -> Unit,
+    ) {
+        if (isFinishing || isDestroyed) return
+        ChannelHost.note("opened: $how")
+        opening()
+        finish()
+    }
 
     private fun openIn(
         provider: String,
@@ -80,5 +109,9 @@ class LauncherActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             return
         }
+    }
+
+    private companion object {
+        const val SPLASH_FADE_MS = 300
     }
 }

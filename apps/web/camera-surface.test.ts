@@ -36,9 +36,13 @@ interface Sent {
   params: unknown;
 }
 
-function surface({ names = true } = {}) {
+function surface({
+  names = true,
+  before = (_window: Dom['window']) => {},
+}: { names?: boolean; before?: (window: Dom['window']) => void } = {}) {
   const dom = new JSDOM(page, { runScripts: 'outside-only' });
   const window = dom.window;
+  before(window);
   const timers: { run: () => void; ms: number; cleared: boolean }[] = [];
   Object.assign(window, {
     setTimeout: (run: () => void, ms: number) => timers.push({ run, ms, cleared: false }),
@@ -77,8 +81,79 @@ function surface({ names = true } = {}) {
   const outlines = () => [...doc.querySelectorAll('#outlines .outline')] as HTMLElement[];
   const vision = () => doc.body.getAttribute('data-app-vision');
   const methods = () => sent.map((m) => m.method);
-  return { answer, refuse, event, toggle, flip, outlines, vision, methods, timers, doc };
+  return { answer, refuse, event, toggle, flip, outlines, vision, methods, timers, doc, window };
 }
+
+interface PaintedToggle {
+  frames: { all: string } | null;
+  decode: ((url: string) => Promise<{ size: number; type: string }>) | null;
+  warmed: number;
+}
+
+function withPaintedToggle(window: Dom['window']): PaintedToggle {
+  const state: PaintedToggle = { frames: null, decode: null, warmed: 0 };
+  class Toggle extends window.HTMLElement {
+    static get frames() {
+      return state.frames;
+    }
+    static set frames(value) {
+      state.frames = value;
+    }
+    static get decode() {
+      return state.decode;
+    }
+    static set decode(value) {
+      state.decode = value;
+    }
+    static warm() {
+      state.warmed += 1;
+    }
+  }
+  window.customElements.define('sakuga-toggle', Toggle);
+  Object.assign(window, {
+    createImageBitmap: (blob: Blob) => Promise.resolve({ size: blob.size, type: blob.type }),
+  });
+  return state;
+}
+
+const painted = () => {
+  const held: { toggle?: PaintedToggle } = {};
+  const s = surface({ before: (window) => (held.toggle = withPaintedToggle(window)) });
+  if (held.toggle === undefined) throw new Error('the surface was made without its toggle');
+  return { s, toggle: held.toggle };
+};
+
+describe('the painted toggle of the camera surface', () => {
+  const framesScript = (doc: Document) =>
+    doc.head.querySelector<HTMLScriptElement>('script[src="frames.js"]');
+
+  it('asks for no frames before the camera is ready, and for none where the toggle is plain', async () => {
+    const { s, toggle } = painted();
+    expect(s.timers).toHaveLength(0);
+    expect(framesScript(s.doc)).toBeNull();
+    expect(toggle.frames).toBeNull();
+    const plain = surface();
+    await plain.answer('camera.capabilities', { zoom: true, torch: false });
+    expect(plain.timers).toHaveLength(0);
+  });
+
+  it('loads the frames once the camera is ready and the page is idle, decoded off the page', async () => {
+    const { s, toggle } = painted();
+    await s.answer('camera.capabilities', { zoom: true, torch: false });
+    expect(framesScript(s.doc)).toBeNull();
+    expect(s.timers.map((timer) => timer.ms)).toEqual([2000]);
+    s.timers[0]?.run();
+    expect(toggle.frames).toBeNull();
+    Object.assign(s.window, { SurfaceFrames: 'data:image/webp;base64,QUJD' });
+    framesScript(s.doc)?.onload?.(new s.window.Event('load'));
+    expect(toggle.frames).toEqual({ all: 'data:image/webp;base64,QUJD' });
+    expect(toggle.warmed).toBe(1);
+    expect(await toggle.decode?.('data:image/webp;base64,QUJD')).toEqual({
+      size: 3,
+      type: 'image/webp',
+    });
+  });
+});
 
 const capable = (objects: boolean) =>
   SurfaceCapabilities.parse({ zoom: true, torch: false, stream: true, objects });

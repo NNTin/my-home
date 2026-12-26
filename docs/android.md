@@ -71,9 +71,26 @@ them. They are not the finished features of the design.
 - **The channel log.** The app records each step of a start: the default browser and the one it
   chose, the service connection, the session, the verification asked and its result, each
   navigation event, the channel asked and ready, and counts of the messages (never their content).
-  It keeps the last 200 steps in memory and in a file of its own. The page reads it with `app.log`
+  It keeps the last 200 steps in memory and in a file of its own. A step is added in memory only;
+  a thread of its own writes the file half a second after the first step of a burst, once for the
+  whole burst, and at once when the launcher stops (`LogKeeper`, with its tests: a note writes
+  nothing on the thread that made it). The page reads it with `app.log`
   and prints it in the measurement; when there is no channel to ask through, the launcher shortcut
   "Channel log" (a long press on the app's icon) shows the same text with a button that copies it.
+- **The start.** The launcher shows a splash from its first frame: the loading card's look (the
+  white card with its offset shadow on the page's background) as the system's splash screen and as
+  the launcher's window, and, where the browser supports a Trusted Web Activity's splash, the same
+  picture is handed to it and fades out over the page (`PwaWrapperSplashScreenStrategy` of
+  android-browser-helper; the picture goes through a `FileProvider` that shares nothing else). The
+  launcher binds the browser's service first and waits for nothing else: the services (the ledger's
+  database, transfers, bundles, drafts) are built on the thread that answers the page, before its
+  first message. The log screen reads the kept file on the log's thread.
+- **The main thread is watched.** The launcher, the log screen and the camera read and write no
+  storage on the main thread. `MyHomeApp` sets `StrictMode` for the main thread (storage and the network): a
+  debug build crashes on a violation. A release build, the only
+  one the origin trusts, counts each in the channel log instead, as
+  `N × main thread: DiskReadViolation at Class.method:line` with the app's own frame nearest to
+  the violation (`MainThread`, with its tests), so a start on the phone shows whether it was clean.
 - **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `measure.captures`,
   `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
   contracts, and until then the app keeps nothing but measurements.
@@ -297,10 +314,15 @@ shows it comes next.
 
 - **The bundle** is built with the website (`apps/web/camera-surface-plugin.ts`) into
   `/camera-surface/`: `index.html`, `surface.css`, `surface.js`, one `sakuga.js` (the Sakuga core
-  once, with the button, slider, toggle and shutter) and `manifest.json`. The sources are
-  `apps/web/camera-surface/`. It holds no home data and no photo, calls no api and loads nothing
-  from a network; the build fails on a page that names a file outside the bundle, and on a bundle
-  over 4 MiB.
+  once, with the button, slider, toggle and shutter), `names.js`, `frames.js` and `manifest.json`.
+  The sources are `apps/web/camera-surface/`. It holds no home data and no photo, calls no api and
+  loads nothing from a network; the build fails on a page that names a file outside the bundle, and
+  on a bundle over 4 MiB.
+- **What the page loads is small.** The scripts the page names are 115 kB together and the build
+  fails over 200 kB, or when one of them holds an image: the surface decodes no image as it loads.
+  The toggle's painted frames are not in `sakuga.js`: they are `frames.js`, which the script asks
+  for only once the camera has answered and the page is idle, and decodes off the page's thread
+  (`SakugaToggle.decode`). Until then, and with reduced motion, a toggle is its plain switch.
 - **The manifest** names the surface protocol, the entry and every file with its size and
   SHA-256. The bundle's identity is the SHA-256 of that list (`surfaceBundleText`), computed the
   same way by the build, the shared package and the app; a shared fixture holds them to it.
@@ -328,6 +350,15 @@ shows it comes next.
 `CameraActivity` opens only for an unused, unexpired nonce of `operations.prepare`. It shows the
 CameraX preview with the control surface above it in a WebView:
 
+- **The camera comes first** (`CameraStart`, with its tests). With the permission given, the
+  activity asks CameraX for its provider at once, while its worker thread builds the services,
+  consumes the nonce and reads the preferences and the installed bundle. The camera is bound when
+  both are there, and only then is the WebView made, when the main thread is next idle: the preview
+  starts before the surface's page has loaded. An unknown, used or expired nonce closes the
+  activity with no camera bound and no WebView; without the permission, it is asked for once the
+  nonce is known.
+- **Storage stays off the main thread:** the ledger, the drafts and the files of a capture are
+  reached on the worker, also when a capture begins, fails or is cancelled.
 - The surface is loaded from a private origin of the app (`WebViewAssetLoader`), from the installed
   bundle or, on a phone that was never handed one, from the factory surface in the APK: plain
   controls running the same script and layout as the web's surface, which a test holds identical.
