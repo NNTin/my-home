@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import type { Visibility } from '../builder/visibility';
 import { backdropRequested, type Backdrop } from '../lighting/rig';
 import { loadingProgress } from '../loading/loading';
@@ -109,13 +109,19 @@ export function useNamedViews() {
   useEffect(() => {
     if (!asked) chunk?.writeViewUrl(named);
   }, [chunk, named, asked]);
+  const viewOn = useRef(false);
+  useLayoutEffect(() => {
+    viewOn.current = named !== undefined;
+  }, [named]);
   const actions = useMemo(
     () => ({
       answer: () => dispatch({ type: 'answered' }),
       open: (view: NamedView, before: Visibility) => dispatch({ type: 'open', view, before }),
       replace: (view: NamedView) => dispatch({ type: 'replace', view }),
       close: () => dispatch({ type: 'close' }),
-      leave: () => dispatch({ type: 'leave' }),
+      leave: () => {
+        if (viewOn.current) dispatch({ type: 'leave' });
+      },
       chooseBackdrop: (backdrop: Backdrop | undefined) => dispatch({ type: 'backdrop', backdrop }),
       render: (on: boolean) => dispatch({ type: 'render', on }),
       toggleRender: () => dispatch({ type: 'toggleRender' }),

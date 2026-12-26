@@ -214,8 +214,9 @@ the page never follows one: every request of `api` is sent with `redirect: 'manu
 gets back is the failure `signed-out`. From then on `api/session.ts` knows the page is signed out: a request fails
 at once without going out (no polling, no refetch reaches the network), the save path keeps its drafts and waits,
 the page shows the signed-out notice (below) with **Sign in again** (which opens the site in a new tab, so nothing
-of this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
-once. A successful answer lets the page refresh the furniture and opening overrides and resume saving drafts.
+of this page is lost), and drops its manifest link. An answer to a request that was sent before the page learned
+this (a texture still on its way, a cached file) does not sign it in again. When the page is shown or focused
+again, it asks `/api/whoami` once. A successful answer lets the page refresh the furniture and opening overrides and resume saving drafts.
 A photo upload (an `XMLHttpRequest`, which
 cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the same way.
 

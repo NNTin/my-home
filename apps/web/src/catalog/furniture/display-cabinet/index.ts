@@ -7,6 +7,7 @@ import { glassDoor, ledStrip, stripLight } from '../work-room';
 
 const DARK = '#282725';
 const GLASS = '#dae2db';
+const DOORS = { panel: 0.48, stile: 0.04, knob: 0.02 };
 
 interface Bay {
   x: number;
@@ -20,7 +21,7 @@ const SIDE: Record<string, number | undefined> = { 'glazed-left': -1, 'glazed-ri
 
 function layout(values: ParamValues): Bay[] {
   const { width, height } = sizeOf(values);
-  const lower = 0.34 * height;
+  const lower = (values.layout === 'glazed-doors' ? DOORS.panel : 0.34) * height;
   const side = SIDE[String(values.layout)];
   if (side) {
     const narrow = 0.28 * width;
@@ -50,6 +51,11 @@ const OPEN = {
   shelves: [0.6, 0.8],
   handle: 0.13,
 } as const;
+
+function framed(values: ParamValues, rail: number) {
+  if (values.frames !== 'body') return { color: DARK, rail, material: LACQUER };
+  return { ...wood(colorParam(values, 'color')), rail };
+}
 
 function glazedBesideOpen(values: ParamValues): Part[] {
   const { width, height, depth } = sizeOf(values);
@@ -134,7 +140,7 @@ function glazedBesideOpen(values: ParamValues): Part[] {
         [x, (band + height) / 2],
         [half - FRONT_GAP, height - band - FRONT_GAP],
         face,
-        { color: DARK, rail: 0.018, material: LACQUER },
+        framed(values, 0.018),
         GLASS,
       ),
     );
@@ -164,6 +170,17 @@ export default definePiece({
           body.push(handle(x, top - 0.075, face, width * 0.65, DARK));
         } else if (values.layout === 'glazed-lower') {
           body.push(handle(x - width / 2 + 0.04, y, face, 0.1, DARK, true));
+        } else if (values.layout === 'glazed-doors') {
+          const { knob, stile } = DOORS;
+          body.push(
+            box(
+              [x - (Math.sign(x) * (width - stile)) / 2, top - knob, face + knob / 2],
+              [knob, knob, knob],
+              color,
+              'handle',
+              material,
+            ),
+          );
         }
         return body;
       }
@@ -185,7 +202,7 @@ export default definePiece({
           [x, y],
           [...door],
           face,
-          { color: DARK, rail: 0.018, material: LACQUER },
+          framed(values, values.layout === 'glazed-doors' ? DOORS.stile : 0.018),
           GLASS,
         ),
       );

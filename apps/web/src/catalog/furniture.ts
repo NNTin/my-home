@@ -108,15 +108,28 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     return { ...found, values, size, standing, footprint, footprints, parts, emitters };
   };
   const cache = new Map<string, ResolvedFurniture | undefined>();
+  const byValue = (id: string, props: unknown) => {
+    const key = `${id}\u0000${props === undefined ? '' : JSON.stringify(props)}`;
+    if (cache.has(key)) return cache.get(key);
+    const resolved = resolve(id, props);
+    if (cache.size >= CACHE_LIMIT) cache.clear();
+    cache.set(key, resolved);
+    return resolved;
+  };
+  const sameProps = new WeakMap<object, Map<string, ResolvedFurniture | undefined>>();
   return {
     categories,
     get,
     resolve(id, props) {
-      const key = `${id}\u0000${props === undefined ? '' : JSON.stringify(props)}`;
-      if (cache.has(key)) return cache.get(key);
-      const resolved = resolve(id, props);
-      if (cache.size >= CACHE_LIMIT) cache.clear();
-      cache.set(key, resolved);
+      if (props === null || typeof props !== 'object') return byValue(id, props);
+      let known = sameProps.get(props);
+      if (!known) {
+        known = new Map<string, ResolvedFurniture | undefined>();
+        sameProps.set(props, known);
+      }
+      if (known.has(id)) return known.get(id);
+      const resolved = byValue(id, props);
+      known.set(id, resolved);
       return resolved;
     },
   };

@@ -154,6 +154,7 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   await page.evaluate(clearSamples);
   const before = await page.evaluate(readTally);
   const asked = requests.count;
+  const rendered = await page.evaluate(() => window.__myHomePerf?.().viewerRenders);
   const settles = [];
   for (let turn = 0; turn < NUDGES; turn++) {
     const from = performance.now();
@@ -171,6 +172,8 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   counted(device, 'programs linked by moving the view', after.links - before.links);
   for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
   counted(device, 'requests made by moving the view', requests.count - asked);
+  const renders = await page.evaluate(() => window.__myHomePerf?.().viewerRenders);
+  counted(device, 'Viewer renders made by moving the view', renders - rendered);
   timed(`on a ${device}: from an input to a settled view`, settles);
   const frame = await page.evaluate(() => window.__myHomePerf?.().medianFrameMs);
   timed(`on a ${device}: a fast frame, the app's own median`, [frame]);

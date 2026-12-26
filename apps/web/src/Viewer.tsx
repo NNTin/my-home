@@ -755,7 +755,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     setSnap('collapsed');
   }
 
-  const flagged = flaggedItems(ctx, items, editing);
+  const flagged = useMemo(() => flaggedItems(ctx, items, editing), [ctx, items, editing]);
 
   const idle: FurnitureHandlers = {
     onSelect: () => {},

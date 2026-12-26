@@ -13,6 +13,7 @@ let unwatch: (() => void) | undefined;
 const listeners = new Set<Listener>();
 const resumed = new Set<Listener>();
 const probes = latestWins();
+const sittings = latestWins();
 
 const visibleNow = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
@@ -35,6 +36,7 @@ export function sessionAnswered(signedIn: boolean): void {
   if (signedIn && visibleNow()) confirmedWhileVisible = true;
   const changed = !known || signedIn === signedOut;
   known = true;
+  if (!signedIn && !signedOut) sittings.start();
   signedOut = !signedIn;
   placeManifest();
   if (!changed) return;
@@ -42,16 +44,26 @@ export function sessionAnswered(signedIn: boolean): void {
   for (const listener of [...listeners]) listener();
 }
 
+export function sessionAsked(): (signedIn: boolean) => void {
+  const sitting = sittings.current;
+  return (signedIn) => {
+    if (signedIn && sitting.ended) return;
+    sessionAnswered(signedIn);
+  };
+}
+
 export async function fetchBehindSignOn(url: string, init: RequestInit = {}): Promise<Response> {
   if (signedOut) throw new Error(`${url}: signed out`);
+  const answered = sessionAsked();
   const res = await fetch(url, { ...init, redirect: 'manual' });
-  sessionAnswered(res.type !== 'opaqueredirect');
+  answered(res.type !== 'opaqueredirect');
   if (res.type === 'opaqueredirect') throw new Error(`${url}: signed out`);
   return res;
 }
 
 async function probe() {
   const run = probes.start();
+  const answered = sessionAsked();
   let res: Response;
   try {
     res = await fetch(PROBE_PATH, { redirect: 'manual', cache: 'no-store', signal: run.signal });
@@ -59,7 +71,7 @@ async function probe() {
     return;
   }
   if (run.ended) return;
-  sessionAnswered(res.type !== 'opaqueredirect');
+  answered(res.type !== 'opaqueredirect');
   if (res.ok && !signedOut && visibleNow()) {
     for (const listener of [...resumed]) listener();
   }

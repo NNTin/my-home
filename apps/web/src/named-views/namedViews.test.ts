@@ -100,6 +100,25 @@ describe('the named views hook', () => {
     expect(writeViewUrl).toHaveBeenLastCalledWith(undefined);
   });
 
+  it('renders nothing for a camera move while no view is on', async () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useNamedViews();
+    });
+    await waitFor(() => expect(result.current.chunk).toBeDefined());
+    const before = renders;
+    act(() => result.current.leave());
+    act(() => result.current.leave());
+    expect(renders).toBe(before);
+    act(() => result.current.open(CUTAWAY, visibility(1)));
+    act(() => result.current.leave());
+    expect(result.current.view).toMatchObject({ view: CUTAWAY, on: false });
+    const left = renders;
+    act(() => result.current.leave());
+    expect(renders).toBe(left);
+  });
+
   it('writes nothing while a view asked by the address is not answered', async () => {
     window.history.replaceState(null, '', '/?view=x');
     const { result } = renderHook(() => useNamedViews());

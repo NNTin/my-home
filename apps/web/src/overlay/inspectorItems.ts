@@ -11,10 +11,17 @@ import {
 import { piecePageHref } from '../placements/focus';
 import { lightOf, type SelectedInfo, type FlaggedItem, type RoomInfo } from './FurniturePanel';
 
-const ignoredParams = (item: EditorItem) => {
-  const type = catalog.get(item.typeId);
-  return type ? effectiveParams(type, item.params).ignored : [];
-};
+const NONE: readonly string[] = [];
+const ignoredOf = new WeakMap<object, { typeId: string; ignored: readonly string[] }>();
+
+function ignoredParams({ typeId, params }: EditorItem): readonly string[] {
+  const known = ignoredOf.get(params);
+  if (known?.typeId === typeId) return known.ignored;
+  const type = catalog.get(typeId);
+  const ignored = type ? effectiveParams(type, params).ignored : NONE;
+  ignoredOf.set(params, { typeId, ignored });
+  return ignored;
+}
 
 const typeNameOf = (item: EditorItem) =>
   furnitureTypes.get(item.typeId)?.name ?? `Unknown type "${item.typeId}"`;
