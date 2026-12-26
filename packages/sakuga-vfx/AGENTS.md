@@ -160,6 +160,17 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
     canvas pixels in them, and how many covered the viewport.
   - Back layers are as upstream has them: 160 px around their component.
 
+- **C9. The page can pace the drawing.** `SakugaFX.pace` is the time in seconds between two drawings of the
+  effect layers (0, the default: every frame); `<html data-sk-pace="…">` sets it before the first frame. With a
+  pace the clock still runs every frame: timers, every component's `frame(dt)` and so every spring and DOM
+  transform keep the display's rate, and only `tick()` waits, then draws with the time it was owed. What was
+  held back is drawn before the clock sleeps, so the last picture is never a stale one. The app sets it on twos
+  (1/12 s) while it loads and while the 3D view moves: a CPU canvas costs a paint each time it changes, whatever
+  its size. `SakugaFX.stats.held` counts the frames whose drawing waited, `unpaced` the front layer's paints made
+  without a pace. `test/pace.test.mjs`.
+  - **For a component:** move nothing a hand follows inside a layer's draw function; a spring stepped in
+    `paint()` (the progress bar's cloud) advances by the owed time, at the pace.
+
 ### Components
 
 - `progress`: its persistent paint has the bar as `owner`; `busy()` while it loads; `set()` and `reset()` wake it;

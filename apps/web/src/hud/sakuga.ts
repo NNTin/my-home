@@ -1,6 +1,7 @@
 export interface SakugaApi {
   paused: boolean;
   calm: boolean;
+  pace: number;
   readonly stats: {
     frames: number;
     ms: number;
@@ -9,6 +10,8 @@ export interface SakugaApi {
     paints: number;
     pixels: number;
     full: number;
+    held: number;
+    unpaced: number;
   };
   readonly front: {
     canvas: HTMLCanvasElement | null;

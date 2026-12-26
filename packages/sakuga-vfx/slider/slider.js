@@ -173,7 +173,7 @@ function tick(dt) {
     if (!L.c || (!L.live.length && !L.dirty)) continue;
     let ox = scrollX, oy = scrollY, k = dpr;
     L.live = L.live.filter((p) => !p.dead && (p.t += dt) < p.life);
-    if (L === front) { L.dirty = false; if (!place()) continue; ox += L.x; oy += L.y; k = L.s; stats.paints++; stats.pixels += L.c.width * L.c.height; if (L.w >= innerWidth && L.h >= innerHeight) stats.full++; }
+    if (L === front) { L.dirty = false; if (!place()) continue; ox += L.x; oy += L.y; k = L.s; stats.paints++; if (!pace) stats.unpaced++; stats.pixels += L.c.width * L.c.height; if (L.w >= innerWidth && L.h >= innerHeight) stats.full++; }
     else {   // a back layer: keep its pixels matched to where it sits
       if (!L.c.isConnected) { L.live = []; L.dirty = false; continue; }
       const r = L.c.getBoundingClientRect(), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
@@ -190,22 +190,26 @@ function tick(dt) {
 // One loop for every component. later() runs on this clock, not on setTimeout, so a film can step it a frame at a time.
 // It sleeps at rest: only awake components are in frames (C1).
 let now = 0, last = 0, running = false, slept = 0;
-const frames = new Set(), timers = [], stats = { frames: 0, ms: 0, paints: 0, pixels: 0, full: 0 };
+const frames = new Set(), timers = [], stats = { frames: 0, ms: 0, paints: 0, pixels: 0, full: 0, held: 0, unpaced: 0 };
+// pace: the seconds between two drawings of the layers, set by the page; 0 draws every frame (C9)
+let pace = Math.max(0, +document.documentElement?.dataset?.skPace || 0), owed = 0, drawnAt = -1e9;   // a page paced from its first frame says so on <html data-sk-pace>
 const later = (ms, f) => { const c = cur; timers.push({ at: now + ms / 1000, f: () => { const was = cur; cur = c; curBox = null; try { f(); } finally { cur = was; curBox = null; } } }); start(); };
 const idle = (L) => L.live.every((p) => p.owner && !p.owner.awake);
-function advance(dt) {
+function advance(dt, hold) {
   now += dt;
   const due = timers.filter((q) => q.at <= now).sort((a, b) => a.at - b.at); if (due.length) for (const q of due) timers.splice(timers.indexOf(q), 1);
   for (const q of due) q.f();
   for (const f of frames) f(dt);
-  tick(dt);
+  owed += dt; if (hold) { stats.held++; return; }
+  drawLayers();
 }
+const drawLayers = () => { const dt = owed; owed = 0; tick(dt); };
 function loop(ms) {
   if (!running) return;
   const dt = clamp((ms - last) / 1000, 0, 0.034); last = ms;   // a frame's timestamp can be earlier than the moment the loop started
-  if (!api.paused) { const t0 = performance.now(); advance(dt); stats.frames++; stats.ms += performance.now() - t0; }
+  if (!api.paused) { const t0 = performance.now(), hold = pace > 0 && ms - drawnAt < pace * 1000 - 4; if (!hold) drawnAt = ms; advance(dt, hold); stats.frames++; stats.ms += performance.now() - t0; }
   cur = curBox = null;
-  if (!frames.size && !timers.length && layers.every(idle)) { running = false; slept = performance.now(); return; }
+  if (!frames.size && !timers.length && layers.every(idle)) { if (owed) drawLayers(); running = false; slept = performance.now(); return; }   // what was held back is drawn before the clock sleeps
   requestAnimationFrame(loop);
 }
 // now keeps the wall's time across a sleep
@@ -389,6 +393,7 @@ const define = (tag, cls) => { if (customElements.get(tag)) return; const a = cl
 const api = window.SakugaFX = {
   version: 1, paused: false,
   get P() { return P; }, get calm() { return calm; }, set calm(v) { quiet = !!v; calm = reduce.matches || quiet; }, get now() { return now; },
+  get pace() { return pace; }, set pace(v) { pace = Math.max(0, +v || 0); },
   get stats() { return { ...stats, awake: frames.size, running }; },
   get front() { const F = front; return { canvas: F.c, x: F.x, y: F.y, w: F.w, h: F.h, scale: F.s, need: F.need }; },
   TAU, clamp, lerp, rnd, Spring,

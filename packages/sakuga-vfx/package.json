@@ -10,6 +10,6 @@
   },
   "scripts": {
     "stamp": "node tools/build.mjs",
-    "test": "node tools/build.mjs --check && node --test test/build-check.test.mjs test/cpu-canvas.test.mjs test/toast-wrap.test.mjs test/front-layer.test.mjs test/toggle-frames.test.mjs"
+    "test": "node tools/build.mjs --check && node --test test/build-check.test.mjs test/cpu-canvas.test.mjs test/toast-wrap.test.mjs test/front-layer.test.mjs test/toggle-frames.test.mjs test/pace.test.mjs"
   }
 }

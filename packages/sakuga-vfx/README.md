@@ -7,7 +7,7 @@
 > It is the app's HUD, and its rules are in [AGENTS.md](AGENTS.md): read that before changing anything here.
 > Changed here (details in [AGENTS.md](AGENTS.md) § Changes made here): the clock sleeps at rest, effects scale
 > with `--sk-fx-scale`, `SakugaFX.calm` can be set by the page, `slash()` can sweep either way (`turn`), a press never
-> shrinks a hit area (`--sk-unsquash`), every 2D canvas is drawn on the CPU (`SakugaFX.CPU`), the effects canvas lies over what is alive instead of the page; the button has
+> shrinks a hit area (`--sk-unsquash`), every 2D canvas is drawn on the CPU (`SakugaFX.CPU`), the effects canvas lies over what is alive instead of the page, the page can pace the drawing of the effects (`SakugaFX.pace`); the button has
 > `size="compact"`, `href` and `pressed`, the toast `kind="warn"`; the toggle compact with lazy frames drawn over the page; compact checkbox, slider
 > and input; and elements of our own: the icon button, the badge, segmented, field, panel, fold, card, sheet, compass, map, pad, shutter, stepper, scene clock and colour wheel (below the twelve).
 > Everything below this note is upstream's README, with the elements made here added.
