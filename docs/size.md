@@ -5,6 +5,8 @@ effect next to the others. The rules on this page hold every file, component and
 baseline holds the ones that were already larger: they may shrink, never grow, and a new file starts within the
 limits.
 
+Performance budgets and how to measure them are in [deployment.md](deployment.md#measuring-a-performance-change).
+
 ## The rules
 
 `tools/eslint/size/`: one file and one test per rule, errors in `pnpm lint` (the commit hook and CI's `check`

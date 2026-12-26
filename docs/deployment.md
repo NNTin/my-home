@@ -402,6 +402,21 @@ with the home it runs in; a test fails on one that has none.
   `gh run rerun <run-id> --failed` hides every job's log again until the re-run is complete: read the logs you
   need first.
 
+### Measuring a performance change
+
+Measure before and after on the same journey and device. `perf-smoke.sh <env>` of the `my-home-environments`
+skill prints the counted budgets and the timed values as medians; with `PERF_ONLY=drag` it runs its drag profile
+alone, a furniture drag on a desktop and on a phone (390x844, its CPU 4 times slower). CI holds both sides
+already: `staging-after-merge` of each commit of `main` prints `main`'s drag profile, and the `perf` shards of a
+pull request's run print the pull request's. A script of your own gets a page's main-thread profile from
+`cpuProfile` and `longTasks` of the skill's `scripts/page-profile.mjs`.
+
+This machine and CI's runners have no GPU (SwiftShader), so compare main-thread time, counts and bytes, never a
+time bound to the GPU. Take a few short profiles, one at a time, into a private temp dir, and delete them
+afterwards.
+
+Keep a gain with an offline test or a counted budget in `perf-budgets.json`, with its reason in the pull request.
+
 ### The nightly checks
 
 The workflow `nightly.yml` runs on `main` when the NUC dispatches it at night inside the heavy-job slot
