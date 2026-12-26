@@ -111,7 +111,7 @@ A photo taken in walk mode has a picture of the model from its pose, made by the
 a rail's length), staging refuses it until that pull request is deployed. Write the placement's values into
 `data/homes/home.seed.json` by hand, keeping its order (ids sorted, parameter names sorted), run
 `pnpm check:seed` (the catalogue's limits and the geometry check), and look at the result locally
-([my-home-environments](../../my-home-environments/SKILL.md) § Playwright, "A local look"). The merge's
+([playwright.md](../../my-home-environments/references/playwright.md#a-local-look)). The merge's
 deploy brings it to staging; `seed.sh staging diff` is empty afterwards.
 
 Staging is shared and every deploy (of `main`, a tag or a dispatch) makes it match that commit's seed: export
