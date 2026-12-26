@@ -135,6 +135,12 @@ The check and pencil distinguish live and simulated time. Hover or keyboard focu
 - **The effects canvas lies over what is alive** (C8): it is placed and sized to the effects that live, has no
   pixels at rest, and draws a large box with fewer pixels. `SakugaFX.stats` counts its paints and pixels; the perf
   check holds its paints of the whole viewport during the cold start at 0 (`perf-budgets.json`).
+- **The effects are drawn on twos while the page loads or the 3D view moves** (C9): the clock steps every spring
+  on every frame, and draws the effect layers 12 times a second. `<html data-sk-pace>` paces the page from its
+  first frame, `hud/pace.ts` then sets `SakugaFX.pace` from `data-app-boot` and `data-app-view`: on twos until the
+  loading screen is gone and while the view moves, every frame at rest. `SakugaFX.stats` counts the frames held
+  back (`held`) and the front layer's paints made without a pace (`unpaced`); the perf check holds those during
+  the cold start at 0.
 - **Effects scale with their element** (C2): `--sk-fx-scale` (0.7 for compact controls).
 - **`SakugaFX.calm = true`** turns every effect off (C3), as reduced motion does. The app's "Effects" switch sets
   it.

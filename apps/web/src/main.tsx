@@ -4,6 +4,7 @@ import { App } from './App';
 import { watchSession } from './api/session';
 import { installFallback } from './hud/fallback';
 import { applyEffectsSetting } from './hud/effects';
+import { paceEffects } from './hud/pace';
 import { provideToggleFrames } from './hud/toggle';
 import { watchNative } from './native/port';
 import './styles.css';
@@ -13,6 +14,7 @@ if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'm
 installFallback();
 provideToggleFrames();
 applyEffectsSetting();
+paceEffects();
 watchSession();
 watchNative();
 
