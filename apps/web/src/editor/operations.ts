@@ -14,6 +14,7 @@ import {
   mountingIssue,
   mountingOf,
   mountingsFor,
+  needsSupport,
   normalizeAngle,
   planRoomAt,
   rectangle,
@@ -32,7 +33,7 @@ import {
   type PlacementMounting,
   type Vec2,
 } from '@my-home/shared';
-import { elevationOfItem, mountingOfItem, withMounting, type EditorItem } from './item';
+import { elevationOfItem, mountingOfItem, toPiece, withMounting, type EditorItem } from './item';
 import { UNKNOWN_SIZE, type FurnitureRegistry, type ResolvedFurniture } from '../catalog/furniture';
 import { constrainMove, placementPosition } from './placement';
 import {
@@ -143,19 +144,8 @@ export const mountHeightOf = (ctx: EditorContext, item: EditorItem): number =>
 
 const others = (items: EditorItem[], id: string) => items.filter((i) => i.id !== id);
 
-const toPiece = (item: EditorItem): CheckedPiece => ({
-  id: item.id,
-  typeId: item.typeId,
-  levelId: item.levelId,
-  position: item.position,
-  rotationY: item.rotationY,
-  mounting: item.mounting,
-  elevation: item.elevation,
-  params: item.params,
-});
-
-const errorsAmong = (ctx: EditorContext, pieces: CheckedPiece[]): GeometryIssue[] =>
-  geometryErrors(ctx.check.issues(pieces));
+const errorsAmong = (ctx: EditorContext, pieces: CheckedPiece[], only?: string[]) =>
+  geometryErrors(ctx.check.issues(pieces, only && { only }));
 
 export const errorsIn = (ctx: EditorContext, items: EditorItem[]): GeometryIssue[] =>
   errorsAmong(ctx, items.map(toPiece));
@@ -167,12 +157,13 @@ type Judge = (next: EditorItem) => Operation;
 
 function judge(ctx: EditorContext, items: EditorItem[], id: string, before?: EditorItem): Judge {
   const rest = others(items, id).map(toPiece);
+  const only = [id, ...rest.filter(needsSupport).map((piece) => piece.id)];
   let had: Set<string> | undefined;
   return (next) => {
-    const errors = errorsAmong(ctx, [...rest, toPiece(next)]);
+    const errors = errorsAmong(ctx, [...rest, toPiece(next)], only);
     if (errors.length === 0) return done(next);
     had ??= new Set(
-      errorsAmong(ctx, before ? [...rest, toPiece(before)] : rest).flatMap(errorKeys),
+      errorsAmong(ctx, before ? [...rest, toPiece(before)] : rest, only).flatMap(errorKeys),
     );
     const known = had;
     const added = errors.filter((issue) => errorKeys(issue).some((key) => !known.has(key)));

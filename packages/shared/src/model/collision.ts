@@ -43,10 +43,22 @@ export interface Collision {
   wallIds: string[];
 }
 
+export const wallsHit = (
+  item: PlacedFootprint,
+  walls: PlanWall[],
+  tolerance = COLLISION_TOLERANCE,
+): string[] =>
+  walls
+    .filter((wall) =>
+      wallSolids(wall, item).some((solid) => footprintsOverlap(item, solid, tolerance)),
+    )
+    .map((wall) => wall.id);
+
 export function findCollisions(
   items: PlacedFootprint[],
   walls: PlanWall[],
   tolerance = COLLISION_TOLERANCE,
+  only?: ReadonlySet<string>,
 ): Map<string, Collision> {
   const result = new Map<string, Collision>();
   const entry = (id: string) => {
@@ -63,16 +75,15 @@ export function findCollisions(
     for (let j = i + 1; j < sorted.length; j++) {
       const b = sorted[j]!;
       if (b.bounds.min[0] >= a.bounds.max[0] - tolerance) break;
+      if (only && !only.has(a.id) && !only.has(b.id)) continue;
       if (overlapInHeight(a, b, tolerance) && footprintsOverlap(a, b, tolerance)) {
         entry(a.id).itemIds.push(b.id);
         entry(b.id).itemIds.push(a.id);
       }
     }
-    for (const wall of walls) {
-      if (wallSolids(wall, a).some((solid) => footprintsOverlap(a, solid, tolerance))) {
-        entry(a.id).wallIds.push(wall.id);
-      }
-    }
+    if (only && !only.has(a.id)) continue;
+    const hit = wallsHit(a, walls, tolerance);
+    if (hit.length > 0) entry(a.id).wallIds.push(...hit);
   }
   return result;
 }

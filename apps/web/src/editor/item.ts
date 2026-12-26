@@ -1,4 +1,4 @@
-import type { ParamValues, PlacementMounting, PlanPosition } from '@my-home/shared';
+import type { CheckedPiece, ParamValues, PlacementMounting, PlanPosition } from '@my-home/shared';
 
 export interface EditorItem {
   id: string;
@@ -32,4 +32,24 @@ export function withMounting(
     ...(mounting !== 'floor' && { mounting }),
     ...(mounting !== 'ceiling' && elevation !== 0 && { elevation }),
   };
+}
+
+const pieces = new WeakMap<EditorItem, CheckedPiece>();
+
+export function toPiece(item: EditorItem): CheckedPiece {
+  let piece = pieces.get(item);
+  if (!piece) {
+    piece = {
+      id: item.id,
+      typeId: item.typeId,
+      levelId: item.levelId,
+      position: item.position,
+      rotationY: item.rotationY,
+      mounting: item.mounting,
+      elevation: item.elevation,
+      params: item.params,
+    };
+    pieces.set(item, piece);
+  }
+  return piece;
 }

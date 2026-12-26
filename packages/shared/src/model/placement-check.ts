@@ -3,11 +3,11 @@ import { effectiveParams } from '../catalog/effective';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import { isOutdoorKind, isPlacedKind, type CatalogType } from '../catalog/types';
-import { doorSwing, DOOR_OPEN_DEGREES, leafDirection } from './door-swing';
-import { findCollisions, overlapInHeight, type PlacedFootprint } from './collision';
+import { findCollisions, wallsHit, type PlacedFootprint } from './collision';
+import { doorZones, zonesBlocked, type DoorZone } from './door-zones';
 import { footprintsOf, furnitureSize } from './fit';
 import { floorPlan, type FloorPlan, type PlanWall } from './floor-plan';
-import { ceilingHeightAt, wallLength, type HomeModel } from './home-model';
+import { ceilingHeightAt, type HomeModel } from './home-model';
 import { heightFitIssues, wallBehind, WALL_CONTACT_TOLERANCE } from './mounting';
 import { INSIDE_TOLERANCE, isInside, planRoomAt } from './placement-area';
 import {
@@ -32,7 +32,6 @@ export const CEILING_HANG = 0.05;
 export const SUPPORT_TOLERANCE = 0.03;
 export const BUILDING_TOLERANCE = 0.01;
 
-const SWING_STEPS = 6;
 const NO_OVERRIDES: readonly CheckedOverride[] = [];
 
 export interface CheckedPiece {
@@ -88,25 +87,23 @@ interface Resolved {
   depth: number;
   open: boolean;
   outdoor: boolean;
+  placed: PlacedFootprint;
   own?: GeometryIssue[];
-}
-
-interface DoorZone {
-  id: string;
-  hole: Vec2[];
-  swing: Vec2[] | undefined;
-  bottom: number;
-  top: number;
+  walls?: string[];
+  zoned?: { zones: DoorZone[]; issues: GeometryIssue[] };
 }
 
 export interface GeometryCheck {
   issues(
     pieces: readonly CheckedPiece[],
-    options?: { overrides?: readonly CheckedOverride[]; only?: string },
+    options?: { overrides?: readonly CheckedOverride[]; only?: readonly string[] },
   ): GeometryIssue[];
   restingHeights(pieces: readonly CheckedPiece[], piece: CheckedPiece): number[];
   plan(levelId: string): FloorPlan | undefined;
 }
+
+export const needsSupport = (piece: Pick<CheckedPiece, 'mounting' | 'elevation'>) =>
+  (piece.mounting ?? 'floor') === 'floor' && (piece.elevation ?? 0) > SUPPORT_TOLERANCE;
 
 const samplesOf = (polygon: Vec2[]): Vec2[] =>
   polygon.flatMap((p, i) => {
@@ -144,37 +141,13 @@ const sharesSpace = (a: CatalogType, b: CatalogType) =>
 
 const named = (r: Resolved) => `${r.piece.id} (${r.type.id})`;
 
-function doorZones(
-  model: HomeModel,
-  levelId: string,
-  overrides: readonly CheckedOverride[],
-): DoorZone[] {
-  return model.openings.flatMap((o) => {
-    const wall = model.walls.find((w) => w.id === o.wallId);
-    const length = wall ? wallLength(wall) : 0;
-    if (!wall || wall.levelId !== levelId || o.type !== 'door' || length < 1e-9) return [];
-    const start: Vec2 = [wall.start.x.value, wall.start.z.value];
-    const along = scale(sub([wall.end.x.value, wall.end.z.value], start), 1 / length);
-    const from = add(start, scale(along, o.offset.value));
-    const to = add(from, scale(along, o.width.value));
-    const zone: DoorZone = {
-      id: o.id,
-      hole: segmentRectangle(from, to, wall.thickness.value),
-      swing: undefined,
-      bottom: o.sill.value,
-      top: o.sill.value + o.height.value,
-    };
-    const door = doorSwing(model, o, overrides);
-    if (!door) return [zone];
-    const arc = Array.from({ length: SWING_STEPS + 1 }, (_, i) =>
-      add(
-        door.pivot,
-        scale(leafDirection(door, (i / SWING_STEPS) * DOOR_OPEN_DEGREES), door.width),
-      ),
-    );
-    return [{ ...zone, swing: [door.pivot, ...arc] }];
-  });
-}
+const made = (
+  r: Resolved,
+  rule: GeometryRule,
+  hits: string[],
+  message: string,
+  severity: GeometryIssue['severity'] = 'error',
+): GeometryIssue => ({ pieceId: r.piece.id, typeId: r.type.id, rule, severity, hits, message });
 
 function nearestWall(walls: PlanWall[], point: Vec2): { id: string; distance: number } | undefined {
   let best: { id: string; distance: number } | undefined;
@@ -242,18 +215,21 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
     const ceiling = ceilingHeightAt(model, piece.levelId, center[0], center[1]) ?? 0;
     const parts = shape.local.map((local) => transform(local, center, piece.rotationY));
     const bottom = mounting === 'ceiling' ? ceiling - CEILING_HANG : elevation;
+    const top = mounting === 'ceiling' ? ceiling : bottom + size.height;
+    const polygon = parts.length === 1 ? parts[0]! : convexHull(parts.flat());
     return {
       piece,
       type,
       values: shape.values,
       plan,
       center,
-      polygon: parts.length === 1 ? parts[0]! : convexHull(parts.flat()),
+      polygon,
       parts,
       mounting,
       elevation,
       bottom,
-      top: mounting === 'ceiling' ? ceiling : bottom + size.height,
+      top,
+      placed: { id: piece.id, polygon, parts, bottom, top },
       depth: size.depth,
       open: type.footprint === 'none',
       outdoor: isOutdoorKind(type),
@@ -277,47 +253,33 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
         .map((s) => s.top);
     },
     issues(pieces, options = {}) {
-      const { overrides = NO_OVERRIDES, only } = options;
+      const { overrides = NO_OVERRIDES } = options;
+      const only = options.only && new Set(options.only);
       const issues: GeometryIssue[] = [];
-      const resolved = pieces.flatMap((p) => resolve(p) ?? []);
       const byLevel = new Map<string, Resolved[]>();
-      for (const r of resolved) {
-        byLevel.set(r.piece.levelId, [...(byLevel.get(r.piece.levelId) ?? []), r]);
+      for (const piece of pieces) {
+        const r = resolve(piece);
+        if (!r) continue;
+        const level = byLevel.get(piece.levelId);
+        if (level) level.push(r);
+        else byLevel.set(piece.levelId, [r]);
       }
-      const report = (
-        r: Resolved,
-        rule: GeometryRule,
-        hits: string[],
-        message: string,
-        severity: GeometryIssue['severity'] = 'error',
-      ) =>
-        issues.push({
-          pieceId: r.piece.id,
-          typeId: r.type.id,
-          rule,
-          severity,
-          hits,
-          message,
-        });
+      const report = (...found: Parameters<typeof made>) => issues.push(made(...found));
 
       for (const [levelId, level] of byLevel) {
         const plan = level[0]!.plan;
         const solid = level.filter((r) => !r.open);
         const byId = new Map(level.map((r) => [r.piece.id, r]));
         const collisions = findCollisions(
-          solid.map((r): PlacedFootprint => ({
-            id: r.piece.id,
-            polygon: r.polygon,
-            parts: r.parts,
-            bottom: r.bottom,
-            top: r.top,
-          })),
-          plan.walls,
+          solid.map((r) => r.placed),
+          [],
+          undefined,
+          only,
         );
         const zones = zonesOf(levelId, overrides);
 
         for (const r of level) {
-          if (only !== undefined && r.piece.id !== only) continue;
+          if (only && !only.has(r.piece.id)) continue;
           const name = r.type.name.toLowerCase();
           const at = {
             levelId,
@@ -416,7 +378,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           }
           issues.push(...r.own);
 
-          if (r.mounting === 'floor' && r.elevation > SUPPORT_TOLERANCE) {
+          if (needsSupport(r.piece)) {
             const carries = (s: { top: number; polygon: Vec2[]; parts?: Vec2[][] }) =>
               Math.abs(s.top - r.bottom) <= SUPPORT_TOLERANCE &&
               overlapsAny(s.parts ?? [s.polygon], r.parts);
@@ -435,13 +397,9 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
 
           if (r.open) continue;
           const hit = collisions.get(r.piece.id);
-          if (hit && hit.wallIds.length > 0) {
-            report(
-              r,
-              'wall',
-              hit.wallIds,
-              `The ${name} stands in the wall ${hit.wallIds.join(', ')}`,
-            );
+          r.walls ??= wallsHit(r.placed, plan.walls);
+          if (r.walls.length > 0) {
+            report(r, 'wall', r.walls, `The ${name} stands in the wall ${r.walls.join(', ')}`);
           }
           const others = (hit?.itemIds ?? [])
             .map((id) => byId.get(id)!)
@@ -455,27 +413,21 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
             );
           }
 
-          const range = { id: r.piece.id, polygon: r.polygon, bottom: r.bottom, top: r.top };
-          for (const zone of zones) {
-            if (!overlapInHeight(range, { ...zone, polygon: zone.hole })) continue;
-            if (overlapsAny(r.parts, [zone.hole])) {
-              report(
+          if (r.zoned?.zones !== zones) {
+            const blocked = zonesBlocked(r.placed, zones).map(({ zone, hole }) =>
+              made(
                 r,
-                'opening',
+                hole ? 'opening' : 'door-swing',
                 [zone.id],
-                `The ${name} stands in the opening ${zone.id}`,
+                hole
+                  ? `The ${name} stands in the opening ${zone.id}`
+                  : `The ${name} blocks the swing of the door ${zone.id}`,
                 'warning',
-              );
-            } else if (zone.swing && overlapsAny(r.parts, [zone.swing])) {
-              report(
-                r,
-                'door-swing',
-                [zone.id],
-                `The ${name} blocks the swing of the door ${zone.id}`,
-                'warning',
-              );
-            }
+              ),
+            );
+            r.zoned = { zones, issues: blocked };
           }
+          issues.push(...r.zoned.issues);
         }
       }
       return issues;

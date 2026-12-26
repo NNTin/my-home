@@ -961,7 +961,7 @@
       "count": 4
     },
     "size/max-lines": {
-      "count": 155
+      "count": 147
     }
   },
   "apps/web/src/editor/placement.test.ts": {
@@ -1864,13 +1864,13 @@
       "count": 9
     },
     "size/complexity": {
-      "count": 24
+      "count": 21
     },
     "size/max-depth": {
       "count": 6
     },
     "size/max-lines": {
-      "count": 60
+      "count": 12
     }
   },
   "packages/shared/src/model/plan-maths.test.ts": {
