@@ -97,15 +97,15 @@ A photo taken in walk mode has a picture of the model from its pose, made by the
 
 ## Where results go
 
-| Result                                                                                   | Goes to                                               | How                                                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rooms, interior walls, doors, interior openings, stairs, ceilings, pillars, floor levels | `data/homes/home.json` (git)                          | A PR to `data/homes` (deploys replace the stored homes from git). Set `value`, `source: "estimated-from-photo"` and a `note` naming the photo id and the ±. An interior wall change rescales the rooms beside it.       |
-| Finishes: a room's floor, walls and ceiling, the facade, the roof, outdoor areas         | `data/homes/home.json` (git)                          | A PR to `data/homes`: a finish use with `source`, `photos` and a `note` (SKILL.md § Finishes from photos). Appearance only.                                                                                             |
-| Exterior: footprint, outer walls, roof, and openings in outer walls (position, size)     | nowhere                                               | Report it as a **conflict** in the issue (the owner decides). Classifying an exterior opening's `typeId` (e.g. tilt-turn) from inside photos is fine, but say how sure you are.                                         |
-| A new kind of furniture or fixture                                                       | a catalogue type in git (`docs/adding-piece-type.md`) | A PR reviewed like code: design params in the type, basic params (colour, sizes) per use.                                                                                                                               |
-| Where an item stands, its colour and sizes; window and door basic params                 | the seed in git: `data/homes/home.seed.json`          | Place on staging (`uses.sh staging --allow-write place` / `set` / `move`), then `seed.sh staging export > data/homes/home.seed.json` in a PR; the merge's deploy brings it to production. Never by hand in `home.json`. |
-| Photo ↔ use links                                                                        | the photo store                                       | `photos.sh annotate --subject`, only for an owner-requested refinement.                                                                                                                                                 |
-| Notes on types and uses                                                                  | the seed in git (like placements)                     | `uses.sh staging --allow-write note-add`, then export as above; only for an owner-requested refinement (never test notes).                                                                                              |
+| Result                                                                                   | Goes to                                               | How                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rooms, interior walls, doors, interior openings, stairs, ceilings, pillars, floor levels | `data/homes/home.json` (git)                          | A PR to `data/homes` (deploys replace the stored homes from git). Set `value`, `source: "estimated-from-photo"` and a `note` naming the photo id and the ±. An interior wall change rescales the rooms beside it.                                 |
+| Finishes: a room's floor, walls and ceiling, the facade, the roof, outdoor areas         | `data/homes/home.json` (git)                          | A PR to `data/homes`: a finish use with `source`, `photos` and a `note` (SKILL.md § Finishes from photos). Appearance only.                                                                                                                       |
+| Exterior: footprint, outer walls, roof, and openings in outer walls (position, size)     | nowhere                                               | Report it as a **conflict** in the issue (the owner decides). Classifying an exterior opening's `typeId` (e.g. tilt-turn) from inside photos is fine, but say how sure you are.                                                                   |
+| A new kind of furniture or fixture                                                       | a catalogue type in git (`docs/adding-piece-type.md`) | A PR reviewed like code: design params in the type, basic params (colour, sizes) per use.                                                                                                                                                         |
+| Where an item stands, its colour and sizes; window and door basic params                 | the seed in git: `data/homes/home.seed.json`          | Place on staging (`uses.sh staging --allow-write place` / `set` / `move`), then `seed.sh staging export` and your own entries from it in a PR (§ Beside other workers); the merge's deploy brings it to production. Never by hand in `home.json`. |
+| Photo ↔ use links                                                                        | the photo store                                       | `photos.sh annotate --subject`, only for an owner-requested refinement.                                                                                                                                                                           |
+| Notes on types and uses                                                                  | the seed in git (like placements)                     | `uses.sh staging --allow-write note-add`, then export as above; only for an owner-requested refinement (never test notes).                                                                                                                        |
 
 **A value staging cannot take yet:** when the same pull request adds the parameter to the type (a sink's width,
 a rail's length), staging refuses it until that pull request is deployed. Write the placement's values into
@@ -114,12 +114,26 @@ a rail's length), staging refuses it until that pull request is deployed. Write 
 ([my-home-environments](../../my-home-environments/SKILL.md) § Playwright, "A local look"). The merge's
 deploy brings it to staging; `seed.sh staging diff` is empty afterwards.
 
-Staging is shared and every deploy (of `main`, a tag or a dispatch) makes it match that commit's seed: export right after placing, and
-rebase before exporting, so your seed does not drop what another merged PR placed. A placement a deploy removed is
-in the trash (`uses.sh staging list --include removed`, `restore`), with a `seed` entry (actor `system`, name `seed`) in its history.
+Staging is shared and every deploy (of `main`, a tag or a dispatch) makes it match that commit's seed: export
+right after placing. A placement a deploy removed is in the trash (`uses.sh staging list --include removed`,
+`restore`), with a `seed` entry (actor `system`, name `seed`) in its history.
 
 Ids are permanent (`docs/home-model.md` § Naming). Give every new use a human name that says where it is
 ("Kitchen · microwave", "Corridor · downlight 3").
+
+## Beside other workers
+
+Other workers place pieces on staging and change `data/homes` at the same time, each in a room of its own.
+
+- Place and change only your own pieces. Never import or reset staging's seed.
+- `seed.sh staging export > data/homes/home.seed.json` holds everyone's edits. Commit the entries of your own
+  ids only (`git add -p data/homes`, then `git restore data/homes`), and check that
+  `git diff --cached data/homes` shows no other room.
+- Another worker's merge deploys a seed without your pieces, which moves the ones you have not merged to the
+  trash and empties your overrides: restore the pieces (`uses.sh staging --allow-write restore`) and set the
+  overrides again.
+- In a conflict in `home.json` or the seed keep both sides. For the visual baseline see `docs/ci.md` § A pull
+  request that changes views.
 
 ## Reporting
 
