@@ -281,6 +281,9 @@ a step of a diagnosis, never the fix.
 | `perf`        | `perf-smoke.sh staging`                              | every counted budget of `scripts/perf-budgets.json` equals its measured value exactly, on a phone and a desktop: samples per pixel of a fast frame, lamps lit and lights with a shadow in the first view, programs linked, requests made and `Viewer` renders made by moving the view, programs linked by a live marker that comes back, programs linked and requests made when petting an actor and sending it for a walk (`docs/models.md`; in every check the pets are held at rest unless sent); its timed values are printed as medians and never fail it    |
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots, and its sha256 is the baseline's (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
+Every assertion of these scripts has a row in `src/checks/inventory.json` of the `my-home-environments` skill,
+with the home it runs in; a test fails on one that has none.
+
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only; `live`
   and `perf` write only to the api's in-memory live feed, and every other check gets an empty feed in its browser.
 - **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
@@ -348,7 +351,7 @@ a step of a diagnosis, never the fix.
 - **Results:** the run's summary page has a section per check (the smoke's failed checks, or the comparison
   table, the shard's parts and the time of each part); the full output is the job's log. `visual-diff` uploads
   its two sets of canvas shots and the table as the artifact `visual-diff-<commit>` (kept 14 days), one folder
-  per shard (`visual-diff-<commit>-shard-2-of-4/first`, `/second`, `/compare.md`): renders of the model only, no
+  per shard (`visual-diff-<commit>-shard-2-of-3/first`, `/second`, `/compare.md`): renders of the model only, no
   UI and no photo. `staging-checks-result` merges the shards' artifacts and deletes them; after a rerun of the
   failed jobs it merges only the shards that ran again, as `visual-diff-<commit>-attempt-<n>`, and nothing when
   none did (`visual-diff-shards.sh`), so the rerun works. The screenshots of the smokes are not uploaded: a piece page can show a photo.

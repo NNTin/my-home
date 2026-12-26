@@ -169,7 +169,8 @@ What to do with a report:
 - **"is in no layer"**: add the folder to `layers.mjs`, on the lowest line that is above everything it imports,
   and to the table on this page.
 - **"only a declared lazy entry"**: a new chunk is a decision (`apps/web/bundle-budget.json`). Add its entry to
-  `lazy` with the budget.
+  `lazy` with the budget, and its name to `LAZY_CHUNKS` (`apps/web/src/published/states.ts`): the entry announces
+  itself when it runs (`docs/published-states.md`).
 - **"Import cycle"**: the message names the files. Move what both need into a file that imports neither.
 
 ## The rule itself
