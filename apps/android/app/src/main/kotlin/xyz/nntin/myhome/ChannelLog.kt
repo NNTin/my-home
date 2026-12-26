@@ -2,7 +2,7 @@ package xyz.nntin.myhome
 
 class ChannelLog(
     private val capacity: Int = CAPACITY,
-    private val kept: (List<String>) -> Unit = {},
+    private val changed: () -> Unit = {},
 ) {
     private val steps = ArrayDeque<String>()
     private val counts = LinkedHashMap<String, Int>()
@@ -20,8 +20,12 @@ class ChannelLog(
             dropped += 1
         }
         steps.addLast("+${atMs - start} ms ${step.take(MAX_STEP)}")
-        kept(lines())
+        changed()
     }
+
+    @get:Synchronized
+    val started: Boolean
+        get() = first != null
 
     @Synchronized
     fun count(what: String) {

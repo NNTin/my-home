@@ -1,5 +1,6 @@
 package xyz.nntin.myhome
 
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -14,8 +15,12 @@ import xyz.nntin.myhome.bridge.AppHost
 import xyz.nntin.myhome.bridge.Bridge
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 object ChannelHost {
     private const val LOG_FILE = "channel-log.txt"
@@ -28,23 +33,41 @@ object ChannelHost {
 
     @Volatile private var gate = ChannelGate()
 
-    @Volatile private var logFile: File? = null
+    @Volatile private var application: Application? = null
 
-    val log = ChannelLog(kept = ::keep)
+    private val keeping =
+        Executors.newSingleThreadScheduledExecutor { task -> Thread(task, "channel-log").apply { isDaemon = true } }
+
+    private val keeper: LogKeeper =
+        LogKeeper({ log.lines().joinToString("\n") }, ::write) { delayMs, task ->
+            keeping.schedule(Runnable(task), delayMs, TimeUnit.MILLISECONDS)
+        }
+
+    val log: ChannelLog = ChannelLog(changed = keeper::changed)
+
+    fun start(app: Application) {
+        application = app
+    }
 
     fun note(step: String) = log.add(SystemClock.elapsedRealtime(), step)
 
-    fun earlier(context: Context): List<String> =
-        try {
-            File(context.filesDir, LOG_FILE).readLines()
+    fun flush() = keeper.flush()
+
+    fun earlier(then: (List<String>) -> Unit) = keeping.execute { then(read()) }
+
+    private fun read(): List<String> {
+        val app = application ?: return emptyList()
+        return try {
+            File(app.filesDir, LOG_FILE).readLines()
         } catch (_: IOException) {
             emptyList()
         }
+    }
 
-    private fun keep(lines: List<String>) {
-        val file = logFile ?: return
+    private fun write(text: String) {
+        val app = application ?: return
         try {
-            file.writeText(lines.joinToString("\n"))
+            File(app.filesDir, LOG_FILE).writeText(text)
         } catch (_: IOException) {
             return
         }
@@ -57,7 +80,6 @@ object ChannelHost {
         onSession: (CustomTabsSession?) -> Unit,
     ) {
         val app = context.applicationContext
-        logFile = File(app.filesDir, LOG_FILE)
         val held = session
         if (held != null) {
             note("session: the one of this process is used again")
@@ -65,12 +87,7 @@ object ChannelHost {
             onSession(held)
             return
         }
-        val services = Services.of(app)
-        val accepted = services.acceptedKeys.keys.sorted()
-        note("context keys accepted: ${if (accepted.isEmpty()) "none" else accepted.joinToString(", ")}")
-        val host = AppHost(app, provider, services.ledger, log::lines)
-        val bridge =
-            Bridge(host, services.session, services.transfers, services.drafts, services.surfaces, services.vision)
+        val bridge = FutureTask(Callable { built(app, provider) })
         val made =
             object : CustomTabsServiceConnection() {
                 override fun onCustomTabsServiceConnected(
@@ -97,6 +114,18 @@ object ChannelHost {
             forget()
             onSession(null)
         }
+        answering.execute(bridge)
+    }
+
+    private fun built(
+        app: Context,
+        provider: String,
+    ): Bridge {
+        val services = Services.of(app)
+        val accepted = services.acceptedKeys.keys.sorted()
+        note("context keys accepted: ${if (accepted.isEmpty()) "none" else accepted.joinToString(", ")}")
+        val host = AppHost(app, provider, services.ledger, log::lines)
+        return Bridge(host, services.session, services.transfers, services.drafts, services.surfaces, services.vision)
     }
 
     @Synchronized
@@ -144,7 +173,7 @@ object ChannelHost {
         note("$what: ${result?.let(ChannelLog::posted) ?: "no session"}")
     }
 
-    private fun callback(bridge: Bridge) =
+    private fun callback(bridge: Future<Bridge>) =
         object : CustomTabsCallback() {
             override fun onRelationshipValidationResult(
                 relation: Int,
@@ -175,7 +204,7 @@ object ChannelHost {
                 extras: Bundle?,
             ) {
                 log.count("message from the page")
-                answering.execute { answered(bridge, message) }
+                answering.execute { answered(bridge.get(), message) }
             }
         }
 }

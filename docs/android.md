@@ -71,9 +71,26 @@ them. They are not the finished features of the design.
 - **The channel log.** The app records each step of a start: the default browser and the one it
   chose, the service connection, the session, the verification asked and its result, each
   navigation event, the channel asked and ready, and counts of the messages (never their content).
-  It keeps the last 200 steps in memory and in a file of its own. The page reads it with `app.log`
+  It keeps the last 200 steps in memory and in a file of its own. A step is added in memory only;
+  a thread of its own writes the file half a second after the first step of a burst, once for the
+  whole burst, and at once when the launcher stops (`LogKeeper`, with its tests: a note writes
+  nothing on the thread that made it). The page reads it with `app.log`
   and prints it in the measurement; when there is no channel to ask through, the launcher shortcut
   "Channel log" (a long press on the app's icon) shows the same text with a button that copies it.
+- **The start.** The launcher shows a splash from its first frame: the loading card's look (the
+  white card with its offset shadow on the page's background) as the system's splash screen and as
+  the launcher's window, and, where the browser supports a Trusted Web Activity's splash, the same
+  picture is handed to it and fades out over the page (`PwaWrapperSplashScreenStrategy` of
+  android-browser-helper; the picture goes through a `FileProvider` that shares nothing else). The
+  launcher binds the browser's service first and waits for nothing else: the services (the ledger's
+  database, transfers, bundles, drafts) are built on the thread that answers the page, before its
+  first message. The log screen reads the kept file on the log's thread.
+- **The main thread is watched.** The launcher and the log screen read and write no storage on
+  the main thread. `MyHomeApp` sets `StrictMode` for the main thread (storage and the network): a
+  debug build crashes on a violation. A release build, the only
+  one the origin trusts, counts each in the channel log instead, as
+  `N × main thread: DiskReadViolation at Class.method:line` with the app's own frame nearest to
+  the violation (`MainThread`, with its tests), so a start on the phone shows whether it was clean.
 - **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `measure.captures`,
   `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
   contracts, and until then the app keeps nothing but measurements.
