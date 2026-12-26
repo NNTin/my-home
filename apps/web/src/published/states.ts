@@ -27,6 +27,7 @@ export const LAZY_CHUNKS = [
   'catalog-page',
   'type-thumbnail',
   'hud-measure',
+  'perf-measure',
   'piece-page',
   'pet-page',
   'connect-page',

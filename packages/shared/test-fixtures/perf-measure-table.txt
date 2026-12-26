@@ -1,0 +1,62 @@
+### Frame time on this device (`/?perf=measure`)
+
+|  |  |
+| --- | --- |
+| Commit | 54d226d |
+| Time | 2026-12-26T12:00:00.000Z |
+| Device | Chrome 140 on Android 16 |
+| GPU | Mali-G715 |
+| Screen | 390×844 css px, ×2.63 |
+| Pixel ratio of the view | 1.5; 1.5 in its what-if |
+| GPU time per frame | measured (EXT_disjoint_timer_query_webgl2) |
+| Runs | 4 s each; the continuous motion before the last one: 120 s |
+
+#### Frame time by tier and path
+
+| Tier | Path | Frames | Median | p95 | Worst | GPU time, median | Draw calls | Triangles | Point lights and lights with a shadow |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | The first view, turning | 4 | 20.0 ms | 20.0 ms | 20.0 ms | 10.0 ms | 128 | 122,490 | 6 and 1 |
+| Fast | The whole house, turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+| Fast | A walk, forward and turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+| Beautiful | The first view, turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+| Beautiful | The whole house, turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+| Beautiful | A walk, forward and turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+
+#### What if (fast tier, the first view turning)
+
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change |
+| --- | --- | --- | --- | --- | --- |
+| Now | 20.0 ms | — | 10.0 ms | — | — |
+| Shadows off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| Two lamps instead of the pool | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| No lamps | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| Pixel ratio 1 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| Antialiasing (FXAA) off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| Environment light off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+
+#### After continuous motion (fast tier, the first view turning)
+
+|  | Median | p95 | Worst |
+| --- | --- | --- | --- |
+| Before | 20.0 ms | 20.0 ms | 20.0 ms |
+| After 120 s of turning without a pause | 22.0 ms | 30.0 ms | 30.0 ms |
+| Change | +2.0 ms (+10%) | +10.0 ms (+50%) | +10.0 ms (+50%) |
+
+#### Loading
+
+| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | JS heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 88.0 MB |
+| Fast, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 88.0 MB |
+| Beautiful | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 88.0 MB |
+| Beautiful, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 88.0 MB |
+
+#### Long animation frames
+
+Over 50 ms: 2, 260.0 ms in all. The longest:
+
+| Duration | Blocking | Script |
+| --- | --- | --- |
+| 180.0 ms | 130.0 ms | compile (index.js) |
+
+Frame time: from one drawn frame of the view to the next. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

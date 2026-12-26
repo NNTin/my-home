@@ -20,6 +20,7 @@ export const packages = [
         'render-mode',
         'catalog-page',
         'hud-measure',
+        'perf-measure',
         'connect-page',
         'mcp-app',
         'android-measure',
@@ -43,6 +44,7 @@ export const packages = [
       'catalog-page/CatalogPage',
       'catalog-page/type-thumbnail',
       'hud-measure/hud-measure',
+      'perf-measure/perf-measure',
       'piece-page/PiecePage',
       'piece-page/pet-page',
       'connect-page/ConnectPage',
@@ -99,6 +101,7 @@ export const sharedEntries = [
   '@my-home/shared/locate',
   '@my-home/shared/locate-kept',
   '@my-home/shared/masks',
+  '@my-home/shared/perf-measure',
   '@my-home/shared/viewer',
 ];
 
@@ -106,6 +109,7 @@ export const lazySharedEntries = [
   '@my-home/shared/hud-measure',
   '@my-home/shared/locate',
   '@my-home/shared/locate-kept',
+  '@my-home/shared/perf-measure',
 ];
 
 export const testData = ['data/homes', 'packages/shared/test-fixtures'];

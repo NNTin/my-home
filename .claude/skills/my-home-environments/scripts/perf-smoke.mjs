@@ -14,6 +14,7 @@ import { apiOf } from './live-feed-check.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
+import { framesCounted, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
 import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
 import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
@@ -248,6 +249,43 @@ async function actorBudgets(device, { page, requests }) {
   timed(`on a ${device}: a fast frame with an actor walking, the app's own median`, [frame]);
 }
 
+async function measureChecks(browser, homeId) {
+  const context = await browser.newContext(DEVICES.phone);
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    if (new URL(request.url()).host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const query = new URLSearchParams({ perf: 'measure', run: '2', soak: '2', home: homeId });
+  try {
+    await page.goto(new URL(`/?${query}`, base).href, { timeout: TIMEOUT.PAGE });
+    const done = page.locator('[data-measure=done] textarea');
+    await done.waitFor({ timeout: LIMITS.measure * 1000 * slowFactor() });
+    const table = await done.inputValue();
+    for (const line of table.split('\n')) console.log(`      ${line}`);
+    const gaps = measureGaps(table);
+    check('the measure page: its table is complete', !gaps.length, gaps.join('; '));
+    check(
+      'the measure page: the fast first view counted the frames it drew',
+      framesCounted(table) > 0,
+      `${framesCounted(table)} frames`,
+    );
+    check(
+      'the measure page: its pixel ratio what-if drew at ratio 1',
+      ratioOfWhatIf(table) === 1,
+      `drawn at ${ratioOfWhatIf(table)}`,
+    );
+    check('the measure page: logs no page error', !errors.length, errors[0] ?? '');
+  } finally {
+    await context.close();
+  }
+}
+
 async function main() {
   const [home] = (await api('GET', '/api/homes')).items ?? [];
   if (!home) throw new Error('the environment has no home');
@@ -287,6 +325,12 @@ async function main() {
       timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
       await reference.close();
       lap('perf/reference');
+    }
+    if (plan.parts.includes('measure')) {
+      limits.next('measure');
+      limits.doing('running the measure page');
+      await measureChecks(browser, home.id);
+      lap('perf/measure');
     }
   } finally {
     limits.stop();

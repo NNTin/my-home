@@ -1439,9 +1439,6 @@
   "apps/web/src/scene/Scene.tsx": {
     "escapes/no-non-null": {
       "count": 2
-    },
-    "size/complexity": {
-      "count": 2
     }
   },
   "apps/web/src/scene/SceneCanvas.tsx": {
