@@ -3,6 +3,28 @@
 A property test states what holds for every input and lets [fast-check](https://fast-check.dev) look for an input where
 it does not. When it finds one, fast-check shrinks it to a small counterexample.
 
+## Before a push
+
+A push starts a run of about 35 minutes, and a failed `check` skips the browser checks. The commit hook lints the
+staged files with the plain ESLint config only, so run what your change needs, heavy ones through `ao-heavy`. Each
+takes less than a minute on this machine:
+
+| Your change                                     | Run                                                                                                                                                                                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any TypeScript, tests included                  | `tsc` of the package, and `pnpm exec eslint -c eslint.types.config.js <files> --suppressions-location eslint-suppressions.types.json`                                                                                                  |
+| Code in a folder                                | that folder's tests, not only the test files you edited                                                                                                                                                                                |
+| `data/homes`, a catalogue type, a shared schema | `pnpm goldens:update` and read its diff; the tests of `packages/shared/src/model`, `apps/web/src/catalog-page` and `apps/web/src/piece-page`                                                                                           |
+| A schema of the home model or of a route        | `pnpm schema:generate` (the home model's JSON schema) and `pnpm openapi:generate` (the api's OpenAPI document); commit what changed                                                                                                    |
+| A new lazy chunk                                | its entry in `lazy` (`tools/eslint/layers.mjs`), its name in `LAZY_CHUNKS` (`apps/web/src/published/states.ts`), its `chunkLoaded` call and its budget in `apps/web/bundle-budget.json`; then `apps/web/src/published/entries.test.ts` |
+| An assertion added to or renamed in a check     | its row in `.claude/skills/my-home-environments/src/checks/inventory.json`; then `.claude/skills/my-home-environments/src/checks/inventory.test.ts`                                                                                    |
+| More code in a chunk                            | no build: the step "Check the bundle budget" of `main`'s last `check` prints each chunk's size and budget                                                                                                                              |
+
+A budget (a chunk, `viewer.html`, the draw calls, a counted perf budget) is not raised to make room: report it.
+
+## A measurement only another device can make
+
+Add a lazy page that prints paste-ready markdown, like `/?render=measure`, and never fake its numbers.
+
 ## Writing a property
 
 ```ts

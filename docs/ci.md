@@ -40,9 +40,13 @@ flowchart TD
    open the separate repair PR immediately. Include the failing run and job, the cause, a regression
    test where possible and the verification result. Keep the feature out of the repair.
 4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed. Use reruns
-   for diagnosis or after a named external incident clears. Avoid automatic retries, quarantine,
+   for diagnosis or after a named external incident clears: name the incident, build no workaround, and work
+   elsewhere meanwhile. Avoid automatic retries, quarantine,
    relaxed assertions and longer timeouts that hide the failure. If evidence is missing, add the
    necessary diagnostics to CI with an offline test and continue the investigation.
+
+Wait for a run with one `gh pr checks <pr> --watch` in the background, and stop it before a new push. A re-run
+of an older run cancels the newer one of the same pull request.
 
 A failed night takes priority before new work even though GitHub does not block a merge on it. A night
 that was not counted does not: see [what a night's result means](#what-a-nights-result-means). A nightly check
@@ -78,6 +82,28 @@ target's floor. The nightly runs them all, so a nightly score below a floor poin
 change name with what a PR touches. It always runs. It passes when every planned target passed, and when nothing
 was planned, which it says instead of "passed". It fails when a target failed, was cancelled or did not finish.
 See [testing](testing.md#mutation-testing) for the property seeds, the targets and the selection rules.
+
+## A pull request that changes views
+
+A change of what a view shows (the house, the seed, a piece, a HUD colour) fails `visual-diff` once on purpose:
+the baseline of hashes can only come from CI's browser.
+
+1. Push once, with everything of [Before a push](testing.md#before-a-push) done. Only a run whose `check`,
+   `test-postgres`, `docker` and `chart` pass builds the preview and shoots the views.
+2. `visual-diff` fails and prints the lines to set. Set them in `visual-baseline.json`
+   ([deployment.md](deployment.md#checks-on-staging), "The visual baseline"), name each changed view in backticks
+   with its reason in the description, and push once more. Nothing else failed? Then change nothing else.
+3. `main`'s baseline moved meanwhile, for a view of yours: merge `main`, take its baseline, and take your hashes
+   from the next run. Hashes shot before that merge are wrong.
+
+Two open pull requests that change the same views cannot both be right, so they go into one stack
+(`my-home-stacks`): only the top carries the hashes, for every layer. Standalone, the orchestrator names the merge
+order, and a pull request sets its hashes when it is next.
+
+## Closing an issue
+
+`Fixes #<issue>` and `Closes #<issue>` close the issue on merge, also as "Fixes #<issue> finding 2". An issue
+that other pull requests serve too gets `Part of #<issue>`.
 
 ## Why the staging checks use a preview
 
@@ -115,7 +141,8 @@ against the active preview. Collect commits before pushing to avoid rebuilding i
   runner names the part that was slow.
 - **Exercise the application.** Walk, camera, compass, lighting, mobile, catalogue, live sharing,
   MCP and the MCP App check the deployed system. The catalogue selects affected piece pages.
-  Visual diffs compare two captures of the same revision to detect inconsistent rendering.
+  Visual diffs compare two captures of the same revision, and each view with the committed baseline
+  ([below](#a-pull-request-that-changes-views)).
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
   `staging-checks-result` names the failed shard and repeats its FAIL lines. The hold must account for the gap

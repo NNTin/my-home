@@ -310,7 +310,7 @@ flowchart TD
 ## 6. Textures at runtime
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
-loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo; an approved generated
+loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo. An approved generated
 texture lives in the image store. Every committed texture is a CC0 file in `apps/web/src/finishes/textures/`.
 
 ```mermaid
