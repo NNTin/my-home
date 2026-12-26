@@ -40,8 +40,8 @@ garden of the souterrain went this way: the `outdoor` kind, ten `garden.*` types
 - Pick the footprint:
   - `rectangle` or `ellipse` take floor space: they collide and block the walking figure;
   - `none` takes none: something you walk or sit under (a pergola) or step over (a stepping stone).
-- Look at every new piece page before the PR: `pnpm dev`, then `/catalog/<kind>/<typeId>`, or a local
-  Playwright shot. Check the tilts and the proportions.
+- Look at every new piece page before the PR: a local look
+  ([my-home-environments](../../my-home-environments/SKILL.md) § Playwright), then `/catalog/<kind>/<typeId>`. Check the tilts and the proportions.
 
 ## 3. Measure and place
 
