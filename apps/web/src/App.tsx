@@ -1,13 +1,16 @@
 import { inScope, type Scope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { failureOf, fetchHome, fetchHomes } from './api';
+import { failureOf, fetchHome, fetchHomes, openingOverridesApi, placementsApi } from './api';
 import { session } from './api/session';
 import { loadPieces } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
+import { knownOverrides } from './placements/useOpeningOverrides';
 import { problem, type Problem } from './problem/problem';
 import { ProblemNote } from './problem/ProblemNote';
+import { planColoursStored } from './quality/planColours';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
+import { prepareScene } from './scene/prepare';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
 import { androidMeasureRequested } from './routing/androidMeasureRequested';
 import { canLeaveEdits } from './routing/navigationGuard';
@@ -56,13 +59,26 @@ const NOT_LOADED = 'The home could not be loaded. Check the connection and reloa
 
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
+const orNothing = async <T,>(asked: Promise<T>): Promise<T | undefined> => {
+  try {
+    return await asked;
+  } catch {
+    return undefined;
+  }
+};
+
 async function homeOf(homeId: string | null, scope: Scope) {
   const { items } = await fetchHomes(scope.signal);
   if (scope.ended) return undefined;
   loadingProgress('homes');
   const id = homeId ?? items[0]?.id;
   if (!id) return { items };
-  return { items, model: await fetchHome(id, scope.signal) };
+  const [model, overrides, placements] = await Promise.all([
+    fetchHome(id, scope.signal),
+    orNothing(openingOverridesApi.list(id, scope.signal)),
+    orNothing(placementsApi.list(id, scope.signal)),
+  ]);
+  return { items, model, overrides, placements };
 }
 
 function HomeViewer() {
@@ -97,6 +113,13 @@ function HomeViewer() {
           return setState({ status: 'empty' });
         }
         loadingProgress('home');
+        await prepareScene(
+          found.model,
+          found.overrides && knownOverrides(found.overrides.items),
+          found.placements,
+          { planColours: planColoursStored(), ended: () => scope.ended },
+        );
+        if (scope.ended) return;
         setState({ status: 'ready', homes: found.items, model: found.model });
       } catch (err) {
         if (scope.ended) return;

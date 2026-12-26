@@ -41,6 +41,11 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
 |                              | `page`     | the page's lazy chunk has arrived                                                    | 50 %  |
 
 - The bar is full when every step is done, and only then. A step never goes back.
+- The home's document, its opening overrides and its placements are asked for together. Before the viewer mounts,
+  `scene/prepare.ts` builds the first scene in turns (the house, each placement's piece, each mesh of the shell)
+  and gives the main thread back after `TURN_MS` of work, so the bar keeps moving. The viewer's first render takes
+  what was prepared (`scene/prepared.ts`): the house is built once for a load. The collision flags are taken when
+  the page is idle, or at once in edit mode.
 - Once the first frame is drawn the dark backdrop goes, and the view is seen under the card while the textures
   come. The screen never catches a tap (`pointer-events: none`).
 - At the end the bar plays its end (the burst, ドン! and the check). `HOLD_MS` later the card leaves by shrinking.

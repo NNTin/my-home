@@ -463,7 +463,7 @@
       "count": 1177
     },
     "size/max-lines": {
-      "count": 1099
+      "count": 1095
     },
     "size/max-state": {
       "count": 14
@@ -1456,7 +1456,7 @@
   },
   "apps/web/src/scene/batches.ts": {
     "escapes/no-non-null": {
-      "count": 10
+      "count": 8
     }
   },
   "apps/web/src/scene/budgets.test.ts": {

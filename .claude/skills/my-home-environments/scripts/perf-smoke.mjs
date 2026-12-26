@@ -159,6 +159,7 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   console.log(
     `      on a ${device}: the front layer repainted ${hud?.pixels} pixels in ${hud?.paints} paints during the cold start, ${share.toFixed(1)}% of the viewport each`,
   );
+  counted(device, 'houses built by loading the page', first?.sceneSteps.house?.runs);
   await page.evaluate(clearSamples);
   const before = await page.evaluate(readTally);
   const asked = requests.count;
