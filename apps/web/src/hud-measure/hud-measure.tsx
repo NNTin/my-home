@@ -1,5 +1,5 @@
 import { createScope, inScope } from '../scope/scope';
-import { LiveResponse } from '@my-home/shared';
+import { deployedCommit } from '../api';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { Vector3 } from 'three';
@@ -174,15 +174,6 @@ async function words(): Promise<{ name: string; url: string }[]> {
   return images;
 }
 
-async function commit(): Promise<string | undefined> {
-  try {
-    const live = LiveResponse.safeParse(await (await fetch('/api/health/live')).json());
-    return live.success ? (live.data.commit ?? undefined) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 interface Kept {
   runs: Run[];
   rests: Rest[];
@@ -237,7 +228,7 @@ export function MeasurePage({ walking }: { walking: boolean }) {
       const drawn = await words();
       const fx = sakuga();
       const context: HudContext = {
-        commit: await commit(),
+        commit: await deployedCommit(),
         time: new Date(),
         device: shortUserAgent(navigator.userAgent),
         viewport: { width: innerWidth, height: innerHeight },

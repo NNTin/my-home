@@ -128,6 +128,10 @@ describe('writes/only-in-save-path', () => {
     assert.equal(lint('await photosApi.purge(id);').length, 1);
     assert.deepEqual(lint('await api.list(homeId); photosApi.imageUrl(id);'), []);
     assert.deepEqual(lint('generatedImagesApi.textureUrl(id);'), []);
+    assert.deepEqual(
+      lint(`import { deployedCommit } from '../api'; await deployedCommit(scope.signal);`),
+      [],
+    );
   });
 
   it('does not take a function of another module for the save path', () => {

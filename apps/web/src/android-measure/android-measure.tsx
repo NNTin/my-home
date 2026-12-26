@@ -12,8 +12,8 @@ import {
   VisionShowParams,
   type FeasibilityCapture,
 } from '@my-home/shared/android';
-import { LiveResponse } from '@my-home/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { deployedCommit } from '../api';
 import { PROBE_PATH } from '../api/session';
 import { SkButton } from '../hud/SkButton';
 import { stopLoading } from '../loading/loading';
@@ -62,15 +62,6 @@ const clock = () => new Date().toISOString().slice(11, 19);
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-async function commitOfThePage(): Promise<string | undefined> {
-  try {
-    const live = LiveResponse.safeParse(await (await fetch('/api/health/live')).json());
-    return live.success ? (live.data.commit ?? undefined) : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 export default function AndroidMeasurePage() {
@@ -129,7 +120,7 @@ export default function AndroidMeasurePage() {
     stopLoading();
     const unsubscribe = nativePort.onChange(() => setState(nativePort.state()));
     const reading = inScope(async (own) => {
-      const found = await commitOfThePage();
+      const found = await deployedCommit();
       if (!own.ended) setCommit(found);
     });
     return () => {

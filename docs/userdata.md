@@ -187,8 +187,8 @@ code as it is now.
 `only-in-save-path` reads a call as a write when it is on something imported from `api` (or on an `api`, a
 `client` or a `…Api` that was handed in) and its name is not one of the reads (`list`, `get`, `history`,
 `usage`, `whoami`, `poseHistory`, `requests`, `trash`, `imageUrl`, `thumbnailUrl`, `fetchHome`, `fetchHomes`,
-`failureOf`): a new method is a write until it is listed as a read. Such a call is allowed inside an argument
-of a function imported from `save`: `attempt(() => …)`, `work({ run })`. The photo
+`failureOf`, `deployedCommit`): a new method is a write until it is listed as a read. Such a call is allowed
+inside an argument of a function imported from `save`: `attempt(() => …)`, `work({ run })`. The photo
 upload is no exception: it goes through `attempt` like every other write.
 
 ### Failures
