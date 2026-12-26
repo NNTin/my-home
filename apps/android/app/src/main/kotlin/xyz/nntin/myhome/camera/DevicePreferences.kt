@@ -5,7 +5,7 @@ import android.content.Context
 class DevicePreferences(
     context: Context,
 ) {
-    private val stored = context.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+    private val stored = context.getSharedPreferences(NAME, Context.MODE_PRIVATE).also { it.contains(OBJECTS) }
 
     var objects: Boolean
         get() = stored.getBoolean(OBJECTS, false)

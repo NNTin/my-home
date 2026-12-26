@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Size
@@ -52,10 +53,14 @@ import java.util.concurrent.RejectedExecutionException
 
 class CameraActivity :
     ComponentActivity(),
-    CameraControls {
+    CameraControls,
+    CameraStart.Steps {
     private lateinit var services: Services
+    private lateinit var root: FrameLayout
     private lateinit var preview: PreviewView
     private lateinit var surface: WebView
+    private lateinit var loader: WebViewAssetLoader
+    private lateinit var start: CameraStart
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val meter = VisionMeter(worker) { frame -> runOnUiThread { shown(frame) } }
     private lateinit var prefs: DevicePreferences
@@ -69,39 +74,26 @@ class CameraActivity :
     private var listening = false
     private var tables = false
     private val heat = PowerManager.OnThermalStatusChangedListener { status -> heated(Rules.thermalName(status)) }
-    private var operationId: String? = null
-    private var principal: String? = null
+
+    @Volatile private var operationId: String? = null
+
+    @Volatile private var principal: String? = null
     private var camera: Camera? = null
     private val started = Awaited<Camera>()
     private var imageCapture: ImageCapture? = null
     private var port: WebMessagePortCompat? = null
     private var turning: OrientationEventListener? = null
     private var thermalBefore = "unknown"
-    private var settled = false
+
+    @Volatile private var settled = false
 
     private val permission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) startCamera() else failWith("permission-denied")
+            start.permission(granted)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        services = Services.of(this)
-        operationId = savedInstanceState?.getString(OPERATION)
-        principal = savedInstanceState?.getString(PRINCIPAL)
-        if (operationId == null) {
-            val nonce = intent?.data?.getQueryParameter("nonce")
-            val consumed = services.ledger.consume(nonce, SystemClock.elapsedRealtime())
-            operationId = consumed?.first
-            principal = consumed?.second
-        }
-        val id = operationId
-        if (id == null) {
-            finish()
-            return
-        }
-        frames = VisionFrames(id)
-        prefs = DevicePreferences(this)
         val power = getSystemService(PowerManager::class.java)
         saver = power?.isPowerSaveMode == true
         if (power != null) {
@@ -111,13 +103,73 @@ class CameraActivity :
         thermalBefore = AppHost.thermalNow(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(layout())
-        showSurface()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            startCamera()
-        } else {
-            permission.launch(Manifest.permission.CAMERA)
+        val granted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        start = CameraStart(granted, this)
+        start.begin()
+        val restored = savedInstanceState?.getString(OPERATION)?.let { it to savedInstanceState?.getString(PRINCIPAL) }
+        val nonce = intent?.data?.getQueryParameter("nonce")
+        val openedMs = SystemClock.elapsedRealtime()
+        worker.execute { prepare(restored, nonce, openedMs) }
+    }
+
+    private fun prepare(
+        restored: Pair<String, String?>?,
+        nonce: String?,
+        openedMs: Long,
+    ) {
+        val built = Services.of(this)
+        val operation = restored ?: built.ledger.consume(nonce, openedMs)
+        operationId = operation?.first
+        principal = operation?.second
+        if (operation == null) {
+            runOnUiThread { if (!isDestroyed) start.prepared(false) }
+            return
+        }
+        val stored = DevicePreferences(this)
+        val installed = built.surfaces.current()
+        val assets = WebViewAssetLoader.Builder().setDomain(DOMAIN)
+        assets.addPathHandler("/factory/", WebViewAssetLoader.AssetsPathHandler(this))
+        if (installed != null) {
+            assets.addPathHandler("/surface/", WebViewAssetLoader.InternalStoragePathHandler(this, installed))
+        }
+        val made = assets.build()
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            services = built
+            prefs = stored
+            loader = made
+            tables = installed != null
+            frames = VisionFrames(operation.first)
+            meter.use(namesInUse())
+            start.prepared(true)
         }
     }
+
+    override fun warmCamera() {
+        val future = ProcessCameraProvider.getInstance(this)
+        future.addListener(
+            {
+                if (!isDestroyed) {
+                    provider = future.get()
+                    start.provider()
+                }
+            },
+            ContextCompat.getMainExecutor(this),
+        )
+    }
+
+    override fun askPermission() = permission.launch(Manifest.permission.CAMERA)
+
+    override fun showSurface() {
+        Looper.myQueue().addIdleHandler {
+            if (!isFinishing && !isDestroyed) addSurface()
+            false
+        }
+    }
+
+    override fun closeUnopened() = finish()
+
+    override fun refusePermission() = failWith("permission-denied")
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -131,8 +183,10 @@ class CameraActivity :
         if (listening) getSystemService(PowerManager::class.java)?.removeThermalStatusListener(heat)
         listening = false
         if (isFinishing) {
-            val id = operationId
-            if (id != null && !settled) services.ledger.cancel(id)
+            worker.execute {
+                val id = operationId
+                if (id != null && !settled) Services.of(this).ledger.cancel(id)
+            }
             meter.close()
             worker.shutdown()
         }
@@ -238,13 +292,6 @@ class CameraActivity :
             done(BridgeFailure("camera-unavailable", "the camera has not started"))
             return
         }
-        val target =
-            try {
-                targetOf(id)
-            } catch (failure: BridgeFailure) {
-                done(failure)
-                return
-            }
         meter.pause()
         if (streaming) announce("paused", null)
         val told: (BridgeFailure?) -> Unit = { failure ->
@@ -254,6 +301,28 @@ class CameraActivity :
             }
             done(failure)
         }
+        try {
+            worker.execute {
+                val target =
+                    try {
+                        targetOf(id)
+                    } catch (failure: BridgeFailure) {
+                        runOnUiThread { told(failure) }
+                        return@execute
+                    }
+                runOnUiThread { take(capture, id, target, told) }
+            }
+        } catch (_: RejectedExecutionException) {
+            told(BridgeFailure("camera-unavailable", "the camera is closing"))
+        }
+    }
+
+    private fun take(
+        capture: ImageCapture,
+        id: String,
+        target: File,
+        told: (BridgeFailure?) -> Unit,
+    ) {
         val startedMs = SystemClock.elapsedRealtime()
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(target).build(),
@@ -264,13 +333,19 @@ class CameraActivity :
                     try {
                         worker.execute { persist(id, target, captureMs, told) }
                     } catch (_: RejectedExecutionException) {
-                        services.drafts.failed(id, "cancelled")
-                        services.measures.finish(id)
+                        Thread {
+                            services.drafts.failed(id, "cancelled")
+                            services.measures.finish(id)
+                        }.start()
                     }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
-                    abandoned(id, "camera-unavailable", told)
+                    try {
+                        worker.execute { abandoned(id, "camera-unavailable", told) }
+                    } catch (_: RejectedExecutionException) {
+                        told(BridgeFailure("camera-unavailable", "the camera is closing"))
+                    }
                 }
             },
         )
@@ -289,28 +364,18 @@ class CameraActivity :
     }
 
     private fun layout(): FrameLayout {
-        val root = FrameLayout(this)
+        root = FrameLayout(this)
         preview = PreviewView(this)
-        surface = WebView(this)
-        val match = FrameLayout.LayoutParams.MATCH_PARENT
-        root.addView(preview, FrameLayout.LayoutParams(match, match))
-        root.addView(surface, FrameLayout.LayoutParams(match, match))
+        root.addView(preview, FrameLayout.LayoutParams(MATCH, MATCH))
         return root
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun namesInUse(): String = Names.inUse(prefs.names, tables)
 
-    private fun showSurface() {
-        val installed = services.surfaces.current()
-        tables = installed != null
-        meter.use(namesInUse())
-        val builder = WebViewAssetLoader.Builder().setDomain(DOMAIN)
-        builder.addPathHandler("/factory/", WebViewAssetLoader.AssetsPathHandler(this))
-        if (installed != null) {
-            builder.addPathHandler("/surface/", WebViewAssetLoader.InternalStoragePathHandler(this, installed))
-        }
-        val loader = builder.build()
+    private fun addSurface() {
+        surface = WebView(this)
+        root.addView(surface, FrameLayout.LayoutParams(MATCH, MATCH))
         surface.setBackgroundColor(Color.TRANSPARENT)
         surface.settings.javaScriptEnabled = true
         surface.settings.allowFileAccess = false
@@ -335,7 +400,7 @@ class CameraActivity :
                     connect()
                 }
             }
-        surface.loadUrl(if (installed != null) "$ORIGIN/surface/index.html" else "$ORIGIN/factory/$FACTORY")
+        surface.loadUrl(if (tables) "$ORIGIN/surface/index.html" else "$ORIGIN/factory/$FACTORY")
     }
 
     private fun connect() {
@@ -372,42 +437,34 @@ class CameraActivity :
         port = mine
     }
 
-    private fun startCamera() {
-        val future = ProcessCameraProvider.getInstance(this)
-        future.addListener(
-            {
-                val provider = future.get()
-                val view = Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
-                val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
-                val strategy =
-                    ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
-                val selector = ResolutionSelector.Builder().setResolutionStrategy(strategy).build()
-                val analysis =
-                    ImageAnalysis
-                        .Builder()
-                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .setResolutionSelector(selector)
-                        .build()
-                analysis.setAnalyzer(worker, meter)
-                try {
-                    provider.unbindAll()
-                    val back = CameraSelector.DEFAULT_BACK_CAMERA
-                    val bound = provider.bindToLifecycle(this, back, view, capture)
-                    camera = bound
-                    imageCapture = capture
-                    this.provider = provider
-                    this.analysis = analysis
-                    stream = bound.cameraInfo.isSessionConfigSupported(SessionConfig(view, capture, analysis))
-                    follow(capture)
-                    started.ready(bound)
-                } catch (_: IllegalArgumentException) {
-                    failWith("camera-unavailable")
-                } catch (_: IllegalStateException) {
-                    failWith("camera-unavailable")
-                }
-            },
-            ContextCompat.getMainExecutor(this),
-        )
+    override fun bindCamera() {
+        val provider = provider ?: return
+        val view = Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
+        val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
+        val strategy = ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+        val selector = ResolutionSelector.Builder().setResolutionStrategy(strategy).build()
+        val analysis =
+            ImageAnalysis
+                .Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setResolutionSelector(selector)
+                .build()
+        analysis.setAnalyzer(worker, meter)
+        try {
+            provider.unbindAll()
+            val back = CameraSelector.DEFAULT_BACK_CAMERA
+            val bound = provider.bindToLifecycle(this, back, view, capture)
+            camera = bound
+            imageCapture = capture
+            this.analysis = analysis
+            stream = bound.cameraInfo.isSessionConfigSupported(SessionConfig(view, capture, analysis))
+            follow(capture)
+            started.ready(bound)
+        } catch (_: IllegalArgumentException) {
+            failWith("camera-unavailable")
+        } catch (_: IllegalStateException) {
+            failWith("camera-unavailable")
+        }
     }
 
     private fun follow(capture: ImageCapture) {
@@ -515,8 +572,14 @@ class CameraActivity :
     private fun failWith(code: String) {
         started.failed(BridgeFailure(code, "the camera did not start"))
         val id = operationId
-        if (id != null) services.ledger.fail(id, code)
         settled = true
+        if (id != null) {
+            try {
+                worker.execute { services.ledger.fail(id, code) }
+            } catch (_: RejectedExecutionException) {
+                Thread { services.ledger.fail(id, code) }.start()
+            }
+        }
         finish()
     }
 
@@ -526,5 +589,6 @@ class CameraActivity :
         private const val DOMAIN = "appassets.androidplatform.net"
         private const val ORIGIN = "https://$DOMAIN"
         private const val FACTORY = "factory-surface/index.html"
+        private const val MATCH = FrameLayout.LayoutParams.MATCH_PARENT
     }
 }
