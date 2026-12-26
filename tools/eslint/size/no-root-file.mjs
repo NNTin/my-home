@@ -1,6 +1,6 @@
 const ROOT = /(?:^|[\\/])apps[\\/]web[\\/]src[\\/]([^\\/]+)$/;
 
-export const ROOT_FILES = ['main.tsx', 'App.tsx', 'Viewer.tsx', 'test-setup.ts'];
+export const ROOT_FILES = ['main.tsx', 'App.tsx', 'test-setup.ts'];
 
 export const noRootFile = {
   meta: {

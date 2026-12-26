@@ -304,7 +304,7 @@ inside the middle 80 %).
 | First-run hints                        | `apps/web/src/overlay/Hints.tsx`                                                                                           |
 | Furniture toolbar, long press          | `apps/web/src/overlay/FurnitureToolbar.tsx`, `apps/web/src/scene/ItemToolbar.tsx`, `apps/web/src/scene/FurnitureLayer.tsx` |
 | Keyboard                               | `apps/web/src/overlay/useKeyboardViewport.ts`                                                                              |
-| What is on screen, `?panel`, `?sheet`  | `apps/web/src/Viewer.tsx`                                                                                                  |
+| What is on screen, `?panel`, `?sheet`  | `apps/web/src/home-viewer/Viewer.tsx`                                                                                      |
 | Styles (`.viewer.mobile`, `.sheet`, …) | `apps/web/src/styles.css`                                                                                                  |
 
 The size of a sheet being dragged stays in the DOM and never reaches React state: a re-render of the viewer per

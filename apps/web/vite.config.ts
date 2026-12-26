@@ -11,6 +11,9 @@ import { handLandmarker } from './hand-landmarker-plugin';
 import { objectModels } from './object-models-plugin';
 import { sakuga } from './sakuga-plugin';
 
+const VIEWER_PACKAGES =
+  /[\\/]node_modules[\\/](?:three[\\/]build[\\/]three\.(?:core|module)\.js$|(?:@react-three|three-stdlib|its-fine|react-use-measure|suspend-react|zustand|use-sync-external-store|react-reconciler)[\\/])/;
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, '../..', ''), ...process.env };
   return {
@@ -39,8 +42,9 @@ export default defineConfig(({ mode }) => {
         output: {
           codeSplitting: {
             groups: [
-              { name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'], priority: 2 },
-              { name: 'main', tags: ['$initial'], priority: 1 },
+              { name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'], priority: 4 },
+              { name: 'main', tags: ['$initial'], priority: 3 },
+              { name: 'viewer-vendor', test: VIEWER_PACKAGES, priority: 2 },
             ],
           },
         },

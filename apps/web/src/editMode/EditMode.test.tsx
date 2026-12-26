@@ -4,6 +4,7 @@ import { brandTypeId, ListPlacementsResponse } from '@my-home/shared';
 import { LayoutProposal } from '@my-home/shared/layout';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import '../home-viewer/home-viewer';
 import { openingSegment, roomEdges } from '../layout-review/dragGeometry';
 import { middle, planProjection, roomHandle } from '../layout-review/layoutPlan';
 import type { SceneProps } from '../scene/Scene';

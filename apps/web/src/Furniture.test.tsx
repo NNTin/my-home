@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import './home-viewer/home-viewer';
 import { buildHome } from './builder/buildHome';
 import { setViewCentre } from './placements/viewCentre';
 import type { SceneProps } from './scene/Scene';

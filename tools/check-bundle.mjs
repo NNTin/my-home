@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { initialChecks } from './check-bundle-initial.mjs';
+import { routeChecks } from './check-bundle-routes.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/design/realistic-render.md §10.2):
@@ -20,6 +21,12 @@ const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/de
   has one, and is requested from the document (a module script or a modulepreload of index.html), so none waits
   for the chunk that imports it; one with \`packagesOnly\` holds only modules of node_modules (and the bundler's
   runtime) and imports only chunks of that kind, so its file name changes only with a package;
+- each chunk of packages a page asks for later (\`packages\`: three.js and react-three-fiber for a 3D view) is
+  within its budget and holds only modules of node_modules, by the same rule;
+- each route (\`routes\`: an address and the modules of its page) loads no more than its budget: the main chunk
+  and the chunks that hold those modules, with all they import statically. A route does not load a chunk it is
+  to be \`without\`, and with \`fromThePage\` every script of it is named in index.html, so none waits for
+  another (docs/loading.md § A page loads its own chunks);
 - with \`precompressed\`, every script and stylesheet of assets/ has a .br file beside it that holds the same bytes
   (apps/web/brotli-plugin.ts; nginx answers with it), and the first load is printed in brotli too;
 - each script that loads first (a classic <script src> in index.html, ahead of the main chunk: the loading
@@ -270,7 +277,13 @@ function main() {
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
   const initial = initialChecks({ dist, reportFile, budget, gzipped, raw, staticImports, kB });
   initial.chunks(chunks, html, failures);
+  initial.packages(assets, failures);
   initial.precompressed(assets, failures);
+  routeChecks({ dist, reportFile, budget, gzipped, raw, staticImports, kB }).routes(
+    chunks,
+    html,
+    failures,
+  );
   const mainCode = chunks.map((file) => readFileSync(path.join(dist, file), 'utf8'));
   for (const [name, lazy] of Object.entries(budget.lazy ?? {})) {
     const ext = lazy.ext ?? '.js';

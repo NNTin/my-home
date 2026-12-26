@@ -13,14 +13,14 @@ Performance budgets and how to measure them are in [deployment.md](deployment.md
 job), with no options and no list of exceptions. They hold every JavaScript and TypeScript file ESLint reads;
 the component and state rules hold `apps/web`, the only React code.
 
-| Rule                       | What it reports                                                                                      | Limit                   | What to use instead                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `size/max-lines`           | each line of code past the limit of its file                                                         | 400; a test or fake 800 | a module of its own in the feature folder                              |
-| `size/max-component-lines` | each line of code past the limit of a component or a hook                                            | 150                     | the owner hook of its state; a component of its own for part of markup |
-| `size/max-state`           | each `useState`, `useReducer` or `useRef` of a component or hook past the limit                      | 8                       | the owner module of that state (below)                                 |
-| `size/complexity`          | each point of complexity of a function past the limit                                                | 20                      | functions named for each branch, a lookup table, an owner's reducer    |
-| `size/max-depth`           | each block nested deeper than the limit in one function                                              | 4                       | an early return; the inner loop or branch as a named function          |
-| `size/no-root-file`        | a file at the root of `apps/web/src` other than `main.tsx`, `App.tsx`, `Viewer.tsx`, `test-setup.ts` | none                    | the feature folder of what it serves or tests                          |
+| Rule                       | What it reports                                                                        | Limit                   | What to use instead                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `size/max-lines`           | each line of code past the limit of its file                                           | 400; a test or fake 800 | a module of its own in the feature folder                              |
+| `size/max-component-lines` | each line of code past the limit of a component or a hook                              | 150                     | the owner hook of its state; a component of its own for part of markup |
+| `size/max-state`           | each `useState`, `useReducer` or `useRef` of a component or hook past the limit        | 8                       | the owner module of that state (below)                                 |
+| `size/complexity`          | each point of complexity of a function past the limit                                  | 20                      | functions named for each branch, a lookup table, an owner's reducer    |
+| `size/max-depth`           | each block nested deeper than the limit in one function                                | 4                       | an early return; the inner loop or branch as a named function          |
+| `size/no-root-file`        | a file at the root of `apps/web/src` other than `main.tsx`, `App.tsx`, `test-setup.ts` | none                    | the feature folder of what it serves or tests                          |
 
 A line of code holds a token: blank lines and comments do not count. A component or hook is a function named
 `Name` or `useName`, `memo` and `forwardRef` included. Complexity counts 1, plus each `if`, `?:`, `&&`, `||`, `??`,
@@ -48,7 +48,7 @@ Each piece of a component's state belongs to the feature it is about, and the co
 
 ## The viewer's owners
 
-`apps/web/src/Viewer.tsx` composes these; each is tested by its own `*.test.ts` next to it:
+`apps/web/src/home-viewer/Viewer.tsx` composes these; each is tested by its own `*.test.ts` next to it:
 
 | Owner       | Module                      | State                                                                                                                                         |
 | ----------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

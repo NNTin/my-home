@@ -40,7 +40,7 @@ describe('the writes rules in the configuration', () => {
 
   it('are errors for the page, with the api module and the save path as the only places', async () => {
     const web = ['no-disable', 'no-failure-status', 'only-in-save-path'];
-    assert.deepEqual(await on('apps/web/src/Viewer.tsx'), web);
+    assert.deepEqual(await on('apps/web/src/home-viewer/Viewer.tsx'), web);
     assert.deepEqual(await on('apps/web/src/placements/sync.ts'), web);
     assert.deepEqual(await on('apps/web/src/piece-page/UseEditor.tsx'), web);
     assert.deepEqual(await on('apps/web/src/save/loop.ts'), ['no-disable', 'no-failure-status']);

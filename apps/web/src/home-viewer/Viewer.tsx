@@ -1,4 +1,4 @@
-import { inScope } from './scope/scope';
+import { inScope } from '../scope/scope';
 import {
   catalog,
   magneticDeclinationOf,
@@ -9,11 +9,11 @@ import {
   type HomeSummary,
   type PhotoRequest,
 } from '@my-home/shared';
-import { flaggedItems, nameOf, selectedInfo, toolbarItem } from './overlay/inspectorItems';
-import { PetInspector } from './overlay/PetInspector';
-import { useSelectedPet } from './overlay/useSelectedPet';
-import { useNotice } from './hud/notice';
-import { SkNotice } from './hud/SkToast';
+import { flaggedItems, nameOf, selectedInfo, toolbarItem } from '../overlay/inspectorItems';
+import { PetInspector } from '../overlay/PetInspector';
+import { useSelectedPet } from '../overlay/useSelectedPet';
+import { useNotice } from '../hud/notice';
+import { SkNotice } from '../hud/SkToast';
 import {
   lazy,
   Suspense,
@@ -24,16 +24,22 @@ import {
   type CSSProperties,
   useEffectEvent,
 } from 'react';
-import { homeSettingsApi, photosApi } from './api';
-import { type HomeScene, type LevelInfo, type RoomFloorDescriptor } from './builder/buildHome';
-import type { Vec2, Vec3 } from './geom/types';
-import { furniture as furnitureTypes } from './catalog/furniture';
-import { compassMarkers } from './compass/compass';
-import { defaultVisibility, roomLabels, visibleScene, type Visibility } from './builder/visibility';
-import { groupShown, scenePieceDraws } from './builder/drawList';
-import { canRedo, canUndo } from './editor/editorState';
-import { useCollisions } from './editor/useCollisions';
-import { elevationOfItem, mountingOfItem, type EditorItem } from './editor/item';
+import { homeSettingsApi, photosApi } from '../api';
+import type { RoomFloorDescriptor } from '../builder/buildHome';
+import type { Vec2, Vec3 } from '../geom/types';
+import { currentLevel, orbitTarget, shownLevels } from './levels';
+import { furniture as furnitureTypes } from '../catalog/furniture';
+import { compassMarkers } from '../compass/compass';
+import {
+  defaultVisibility,
+  roomLabels,
+  visibleScene,
+  type Visibility,
+} from '../builder/visibility';
+import { groupShown, scenePieceDraws } from '../builder/drawList';
+import { canRedo, canUndo } from '../editor/editorState';
+import { useCollisions } from '../editor/useCollisions';
+import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import {
   createContext,
   createItem,
@@ -51,38 +57,38 @@ import {
   turnPiece,
   type EditorSettings,
   type Operation,
-} from './editor/operations';
-import { chordOf, keptByTarget, type ActionId } from './keys/actions';
-import { boundAction, hint, useBindings } from './keys/bindings';
-import { escapeLayer, type EscapeLayer } from './keys/escape';
-import { rotationFromDrag } from './editor/snapping';
-import { useEditMode } from './editMode/editMode';
-import { editToolsMode, ViewerEditTools } from './scene/ViewerEditTools';
-import { HudCorners, type Surface } from './overlay/HudCorners';
-import { SelectionLabel } from './overlay/SelectionLabel';
-import { SkIconButton } from './hud/SkIconButton';
-import { Minimap } from './walk/Minimap';
-import { walkLayers } from './walk/walkLayers';
-import { focusOnRoom, openingSides, roomFloorAt, roomToAddTo } from './placements/rooms';
-import { useSelection } from './placements/selection';
-import { FurniturePanel, type PieceInfo, type RoomInfo } from './overlay/FurniturePanel';
-import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
-import { Hints } from './overlay/Hints';
-import { usePhoneSheet } from './overlay/phoneSheet';
-import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
-import { StageTools } from './overlay/StageTools';
-import { ToolsMenu } from './overlay/ToolsMenu';
-import { TopBar } from './overlay/TopBar';
-import { useKeyboardViewport } from './overlay/useKeyboardViewport';
-import { useLayoutMode } from './hud/useLayoutMode';
-import { ViewPanel } from './overlay/ViewPanel';
-import { rigFor } from './lighting/rig';
-import { clockText, solarDirection } from './lighting/sceneTime';
-import { useSceneTime } from './lighting/useSceneTime';
-import { SceneClock } from './overlay/SceneClock';
-import { filterPhotos, NO_FILTERS } from './photos/filters';
-import { usePlanColours } from './quality/planColours';
-import { useQuality } from './quality/setting';
+} from '../editor/operations';
+import { chordOf, keptByTarget, type ActionId } from '../keys/actions';
+import { boundAction, hint, useBindings } from '../keys/bindings';
+import { escapeLayer, type EscapeLayer } from '../keys/escape';
+import { rotationFromDrag } from '../editor/snapping';
+import { useEditMode } from '../editMode/editMode';
+import { editToolsMode, ViewerEditTools } from '../scene/ViewerEditTools';
+import { HudCorners, type Surface } from '../overlay/HudCorners';
+import { SelectionLabel } from '../overlay/SelectionLabel';
+import { SkIconButton } from '../hud/SkIconButton';
+import { Minimap } from '../walk/Minimap';
+import { walkLayers } from '../walk/walkLayers';
+import { focusOnRoom, openingSides, roomFloorAt, roomToAddTo } from '../placements/rooms';
+import { useSelection } from '../placements/selection';
+import { FurniturePanel, type PieceInfo, type RoomInfo } from '../overlay/FurniturePanel';
+import { PieceToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
+import { Hints } from '../overlay/Hints';
+import { usePhoneSheet } from '../overlay/phoneSheet';
+import { Sheet, sheetSize, type SheetSnap } from '../overlay/Sheet';
+import { StageTools } from '../overlay/StageTools';
+import { ToolsMenu } from '../overlay/ToolsMenu';
+import { TopBar } from '../overlay/TopBar';
+import { useKeyboardViewport } from '../overlay/useKeyboardViewport';
+import { useLayoutMode } from '../hud/useLayoutMode';
+import { ViewPanel } from '../overlay/ViewPanel';
+import { rigFor } from '../lighting/rig';
+import { clockText, solarDirection } from '../lighting/sceneTime';
+import { useSceneTime } from '../lighting/useSceneTime';
+import { SceneClock } from '../overlay/SceneClock';
+import { filterPhotos, NO_FILTERS } from '../photos/filters';
+import { usePlanColours } from '../quality/planColours';
+import { useQuality } from '../quality/setting';
 import {
   focusVisibility,
   framed,
@@ -90,53 +96,41 @@ import {
   piecePageHref,
   scenePieces,
   type FrameRequest,
-} from './placements/focus';
-import { useOpeningOverrides } from './placements/useOpeningOverrides';
-import { useStagedPlacements, useVisibleAgain } from './placements/usePlacements';
-import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
-import { usePhotoFocus } from './photos/photoFocus';
-import { useViewpoint } from './photos/viewpoint';
-import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
-import { openRequests } from './photos/requests';
-import { useRequestSwitch } from './walk/requestSettings';
-import { requestGhostsOf } from './walk/walkRequests';
-import { useGeneratedImages } from './photos/useGeneratedImages';
-import { usePhotos } from './photos/usePhotos';
-import type { FurnitureHandlers } from './scene/FurnitureLayer';
-import { furnitureViews } from './scene/furnitureViews';
-import { houseOf } from './scene/prepared';
-import type { PhotoMarkerView } from './scene/PhotoMarkers';
-import { ActorOutlet } from './scene/ActorSlots';
-import { Scene } from './scene/Scene';
-import type { NamedView } from './views/named';
-import { shownName, useNamedViews } from './named-views/namedViews';
-import { calibrationTargets } from './walk/calibration';
-import type { Figure } from './walk/figure';
-import { useWalk } from './walk/useWalk';
-import { saveHomeDeclination } from './walk/declination';
-import { WalkHud, type DeclinationSource } from './walk/WalkHud';
-import type { WalkSession } from './walk/walkSession';
-import { useWalkView } from './walk/useWalkView';
-import { eyeVisibility } from './walk/visibility';
-import { useModelShot } from './scene/useModelShot';
-import { groundLevelId, minimapLevels } from './walk/minimap';
-import { placeAt, standAt, startPose } from './walk/world';
-import { useWalkWorld } from './walk/useWalkWorld';
-import { useDragProbe, useDragProfile } from './walk/useDragProbe';
-import { MeasureBar } from './measure/MeasureBar';
-import { useMeasuring } from './measure/measuring';
-
-const shownLevels = (scene: HomeScene, v: Visibility) =>
-  scene.levels.filter((l) => l.index <= v.maxLevelIndex && !v.hiddenLevels.includes(l.id));
-
-export const currentLevel = (scene: HomeScene, v: Visibility): LevelInfo | undefined =>
-  shownLevels(scene, v).at(-1) ?? scene.levels[0];
-
-export function orbitTarget(scene: HomeScene, v: Visibility): Vec3 {
-  const top = currentLevel(scene, v);
-  const { min, max } = scene.bounds;
-  return [(min[0] + max[0]) / 2, top ? top.elevation + top.height / 2 : 0, (min[2] + max[2]) / 2];
-}
+} from '../placements/focus';
+import { useOpeningOverrides } from '../placements/useOpeningOverrides';
+import { useStagedPlacements, useVisibleAgain } from '../placements/usePlacements';
+import { aspectOf, fovHOf, frustumCorners } from '../photos/frustum';
+import { usePhotoFocus } from '../photos/photoFocus';
+import { useViewpoint } from '../photos/viewpoint';
+import type { OverlaySettings, PhotosTab } from '../photos-panel/PhotosPanel';
+import { openRequests } from '../photos/requests';
+import { useRequestSwitch } from '../walk/requestSettings';
+import { requestGhostsOf } from '../walk/walkRequests';
+import { useGeneratedImages } from '../photos/useGeneratedImages';
+import { usePhotos } from '../photos/usePhotos';
+import type { FurnitureHandlers } from '../scene/FurnitureLayer';
+import { furnitureViews } from '../scene/furnitureViews';
+import { houseOf } from '../scene/prepared';
+import type { PhotoMarkerView } from '../scene/PhotoMarkers';
+import { ActorOutlet } from '../scene/ActorSlots';
+import { Scene } from '../scene/Scene';
+import type { NamedView } from '../views/named';
+import { shownName, useNamedViews } from '../named-views/namedViews';
+import { calibrationTargets } from '../walk/calibration';
+import type { Figure } from '../walk/figure';
+import { useWalk } from '../walk/useWalk';
+import { saveHomeDeclination } from '../walk/declination';
+import { WalkHud, type DeclinationSource } from '../walk/WalkHud';
+import type { WalkSession } from '../walk/walkSession';
+import { useWalkView } from '../walk/useWalkView';
+import { eyeVisibility } from '../walk/visibility';
+import { useModelShot } from '../scene/useModelShot';
+import { groundLevelId, minimapLevels } from '../walk/minimap';
+import { placeAt, standAt, startPose } from '../walk/world';
+import { useWalkWorld } from '../walk/useWalkWorld';
+import { useDragProbe, useDragProfile } from '../walk/useDragProbe';
+import { MeasureBar } from '../measure/MeasureBar';
+import { useMeasuring } from '../measure/measuring';
 
 function initialFocus(): string | undefined {
   return new URLSearchParams(window.location.search).get('focus') ?? undefined;
@@ -144,11 +138,11 @@ function initialFocus(): string | undefined {
 
 const catalogTypeName = (typeId: string) => catalog.get(typeId)?.name ?? typeId;
 
-const panels = () => import('./panels/panels');
+const panels = () => import('../panels/panels');
 const AddFurniturePanel = lazy(async () => ({ default: (await panels()).AddFurniturePanel }));
 const ConnectAiPanel = lazy(async () => ({ default: (await panels()).ConnectAiPanel }));
 
-type Photos = typeof import('./photos-panel/PhotosPanel');
+type Photos = typeof import('../photos-panel/PhotosPanel');
 const NONE: never[] = [];
 
 export type PanelId = 'view' | 'furniture' | 'photos' | 'requests';
@@ -217,7 +211,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       inScope(async (scope) => {
         let chunk;
         try {
-          chunk = await import('./photos-panel/PhotosPanel');
+          chunk = await import('../photos-panel/PhotosPanel');
         } catch {
           return;
         }

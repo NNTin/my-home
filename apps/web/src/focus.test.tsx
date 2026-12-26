@@ -4,6 +4,7 @@ import { actorStore } from './actors/store';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import './home-viewer/home-viewer';
 import { enterEditMode } from './test/editMode';
 import { frameFor, piecePageHref, scenePieces } from './placements/focus';
 import { buildHome } from './builder/buildHome';

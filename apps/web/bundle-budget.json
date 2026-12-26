@@ -3,11 +3,43 @@
     "sakuga-progress": { "maxGzipBytes": 25000, "required": true },
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
-  "main": { "baseline": "d4df5df", "baselineGzipBytes": 420582, "maxGrowthGzipBytes": 85000 },
+  "main": {
+    "baseline": "the route split",
+    "baselineGzipBytes": 143900,
+    "maxGrowthGzipBytes": 12000
+  },
   "initial": {
-    "vendor": { "maxGzipBytes": 350000, "packagesOnly": true },
+    "vendor": { "maxGzipBytes": 100000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 165000 }
+    "index": { "maxGzipBytes": 55000 }
+  },
+  "packages": {
+    "viewer-vendor": { "maxGzipBytes": 260000 }
+  },
+  "routes": {
+    "/": {
+      "modules": ["src/home-viewer/home-viewer.tsx"],
+      "maxGzipBytes": 523000,
+      "fromThePage": true
+    },
+    "/catalog": {
+      "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
+      "maxGzipBytes": 195000,
+      "without": ["viewer-vendor"]
+    },
+    "/catalog/<type>": {
+      "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
+      "maxGzipBytes": 500000
+    },
+    "/catalog/pets/<pet>": {
+      "modules": ["src/piece-page/pet-page.tsx"],
+      "maxGzipBytes": 475000
+    },
+    "/connect": {
+      "modules": ["src/connect-page/ConnectPage.tsx"],
+      "maxGzipBytes": 168000,
+      "without": ["viewer-vendor"]
+    }
   },
   "precompressed": true,
   "lazy": {
@@ -15,6 +47,8 @@
     "render-views": { "maxGzipBytes": 20000, "required": true },
     "render-path": { "maxGzipBytes": 340000, "required": true },
     "ConnectPage": { "maxGzipBytes": 20000, "required": true },
+    "home-viewer": { "maxGzipBytes": 60000, "required": true },
+    "thumbnail-on-page": { "maxGzipBytes": 3000, "required": true },
     "PhotosPanel": { "maxGzipBytes": 12000, "required": true },
     "capture": { "maxGzipBytes": 12000, "required": true },
     "AndroidApp": { "maxGzipBytes": 6000, "required": true },

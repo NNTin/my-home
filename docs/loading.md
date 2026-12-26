@@ -30,14 +30,14 @@ What the entry imports statically (the "main chunk" of these documents and of `p
 three files, each requested from `index.html` (the entry as a module script, the other two as `modulepreload`),
 so none waits for the one that imports it:
 
-| File                    | Holds                                                                       | Its name changes with |
-| ----------------------- | --------------------------------------------------------------------------- | --------------------- |
-| `vendor-<hash>.js`      | every package the first load needs: three.js, React, react-three-fiber, zod | a package             |
-| `rolldown-runtime-*.js` | the bundler's few helpers, which `vendor` imports                           | the bundler           |
-| `index-<hash>.js`       | the app                                                                     | the app               |
+| File                    | Holds                                                                 | Its name changes with |
+| ----------------------- | --------------------------------------------------------------------- | --------------------- |
+| `vendor-<hash>.js`      | the packages every page needs: React and zod                          | a package             |
+| `rolldown-runtime-*.js` | the bundler's few helpers, which `vendor` imports                     | the bundler           |
+| `index-<hash>.js`       | what every page of the app needs: the routes, the api client, the HUD | the app               |
 
 A deploy that changes only the app leaves `vendor` where it is: a returning browser keeps its copy and its
-compiled code, and fetches `index` alone (about a third of the three). The split is the two groups of
+compiled code, and fetches `index` alone (about a third of the three). The split is the groups of
 `build.rolldownOptions.output.codeSplitting` in `apps/web/vite.config.ts`; a chunk asked for later is cut as
 before.
 
@@ -53,9 +53,40 @@ sends the request to the `.br` file). `precompressed` in the budget file makes `
 asset without its `.br` or with one that holds other bytes, and print the first load as it is sent. The
 budgets themselves stay in gzip at level 9.
 
+## A page loads its own chunks
+
+The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports for its address
+(`loadPage`), the viewer at `/` like the catalogue, a piece, a pet and `/connect`:
+
+| Address               | Its entry                  | three.js                                                     |
+| --------------------- | -------------------------- | ------------------------------------------------------------ |
+| `/`                   | `home-viewer/home-viewer`  | yes                                                          |
+| `/catalog`            | `catalog-page/CatalogPage` | no: a worker draws the thumbnails ([catalog.md](catalog.md)) |
+| `/catalog/<type>`     | `piece-page/PiecePage`     | yes, for the piece in 3D                                     |
+| `/catalog/pets/<pet>` | `piece-page/pet-page`      | yes, for the pet in 3D                                       |
+| `/connect`            | `connect-page/ConnectPage` | no                                                           |
+
+- **`viewer-vendor-<hash>.js`** holds the packages of a 3D view: three.js, react-three-fiber and what they
+  import. It is a chunk of packages like `vendor`, so its name changes only with a package, and only a page
+  that draws in 3D asks for it. Its budget is `packages` in the budget file, with the same rule as a
+  `packagesOnly` chunk.
+- **The catalogue without three.js.** Its thumbnails come from the worker, which has three.js in its own file.
+  Only where a worker cannot draw does the page import `catalog-page/thumbnail-on-page`, and three.js with it.
+- **`routes` in the budget file** is one budget per address: the main chunk and the chunks that hold the
+  page's modules, with everything those import statically, in gzip. `pnpm check:bundle` prints each route with
+  its number of scripts and its size as sent, and fails on a route over its budget, on a chunk the route is
+  to be `without` (`viewer-vendor` at `/catalog` and `/connect`), on a module that is in no chunk, and at `/`
+  (`fromThePage`) on a script that `index.html` does not ask for.
+- **The viewer without `Suspense`.** `App.tsx` imports the viewer's entry from an effect and keeps the page in
+  state. React reveals a `Suspense` boundary no sooner than 300 ms after its fallback, and a start from the
+  browser's cache would wait for that.
+- The viewer's chunks are requested from the document (the next section), so none of them waits for the main
+  chunk to run. Split into its files, `/` is about 3 % more bytes than it was as one chunk.
+
 ## What starts with the document
 
-The viewer's first view needs the main chunk, the list of homes, the home, five lazy chunks and the textures.
+The viewer's first view needs the main chunk, the viewer's chunks, the list of homes, the home, five more lazy
+chunks and the textures.
 None of them waits for another that it does not need:
 
 - **The data.** The first thing in `<head>` is a small inline script (`apps/web/early.js`, put there by
@@ -68,8 +99,8 @@ None of them waits for another that it does not need:
   was for another home, and the early answers serve the first load only: once the early list did not succeed,
   the early home is dropped, so a later load never replays an answer from the page's start.
 - **The chunks.** The same script adds a `modulepreload` for every chunk the default first view always imports
-  (`FIRST_VIEW_MODULES`: the catalogue's pieces, the named views, the photos panel, the live layer, the pets'
-  layer), with the chunks those import, and a `preload` for their stylesheets. The build finds their files and
+  (`FIRST_VIEW_MODULES`: the viewer itself, the catalogue's pieces, the named views, the photos panel, the live
+  layer, the pets' layer), with the chunks those import, and a `preload` for their stylesheets. The build finds their files and
   fails when one of the modules is in no chunk. A preloaded chunk is fetched and compiled, and runs only when
   the app imports it, so `data-app-chunks` still says what ran.
 - **Any other page** (`/catalog`, a piece, `?android=measure`) asks for nothing early.
