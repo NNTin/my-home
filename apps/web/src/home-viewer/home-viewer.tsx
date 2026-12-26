@@ -1,6 +1,6 @@
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { failureOf, fetchHome, fetchHomes, openingOverridesApi, placementsApi } from '../api';
+import { failureOf, fetchBootstrap } from '../api';
 import { session } from '../api/session';
 import { loadPieces } from '../catalog/load';
 import { beginLoading, loadingProgress, stopLoading } from '../loading/loading';
@@ -30,26 +30,17 @@ const signedOutNow = () => session.signedOut;
 
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
-const orNothing = async <T,>(asked: Promise<T>): Promise<T | undefined> => {
-  try {
-    return await asked;
-  } catch {
-    return undefined;
-  }
-};
-
 async function homeOf(homeId: string | null, scope: Scope) {
-  const { items } = await fetchHomes(scope.signal);
+  const { homes: items, home } = await fetchBootstrap(homeId, scope.signal);
   if (scope.ended) return undefined;
   loadingProgress('homes');
-  const id = homeId ?? items[0]?.id;
-  if (!id) return { items };
-  const [model, overrides, placements] = await Promise.all([
-    fetchHome(id, scope.signal),
-    orNothing(openingOverridesApi.list(id, scope.signal)),
-    orNothing(placementsApi.list(id, scope.signal)),
-  ]);
-  return { items, model, overrides, placements };
+  if (!home) return { items };
+  return {
+    items,
+    model: home.model,
+    overrides: home.openingOverrides && { items: home.openingOverrides },
+    placements: home.placements && { items: home.placements },
+  };
 }
 
 export default function HomeViewer() {

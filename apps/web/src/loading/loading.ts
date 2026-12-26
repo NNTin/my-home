@@ -54,6 +54,11 @@ export function afterLoading(run: () => void): () => void {
   return () => void waiting.delete(run);
 }
 
+export const loadingGone = (): Promise<void> =>
+  new Promise((resolve) => {
+    afterLoading(resolve);
+  });
+
 function gone() {
   publish('boot', 'gone');
   for (const run of [...waiting]) {

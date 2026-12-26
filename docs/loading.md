@@ -95,25 +95,31 @@ The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports fo
 
 ## What starts with the document
 
-The viewer's first view needs the main chunk, the viewer's chunks, the list of homes, the home, five more lazy
-chunks and the textures.
-None of them waits for another that it does not need:
+The viewer's first view needs the main chunk, the viewer's chunks, its data, five more lazy chunks and the
+textures. None of them waits for another that it does not need:
 
 - **The data.** The first thing in `<head>` is a small inline script (`apps/web/early.js`, put there by
-  `firstView()` in `apps/web/first-view-plugin.ts`). At `/` it asks for `/api/homes` and for the home at once:
-  the home the address names (`?home=`), else the first of the list as soon as the list has answered. The
-  requests travel while the main chunk downloads and compiles. `request()` (`apps/web/src/api/request.ts`)
-  takes each answer over the first time the app asks for that address (`api/early.ts`) and reads it like any
-  other: the same shared schema, the same failure and sign-out handling. An early answer is taken as it is,
-  an error or the sign-on's redirect too. The app asks again itself when the early request got no answer or
-  was for another home, and the early answers serve the first load only: once the early list did not succeed,
-  the early home is dropped, so a later load never replays an answer from the page's start.
+  `firstView()` in `apps/web/first-view-plugin.ts`). At `/` it asks for the bootstrap, one request:
+  `GET /api/bootstrap`, with `?home=` when the address names a home. The api answers with the list of homes and,
+  for the named home or else the first of the list, its model, opening overrides and placements (the removed
+  ones too), in one shared schema (`BootstrapResponse`). The request travels while the main chunk downloads
+  and compiles. `request()` (`apps/web/src/api/request.ts`) takes the answer over the first time the app asks
+  for the bootstrap (`api/early.ts`) and reads it like any other: the same schema, the same failure and
+  sign-out handling. An early answer is taken as it is, an error or the sign-on's redirect too. The app asks
+  again itself when the early request got no answer or was for another home, and the early answer serves the
+  first load only: whatever the app's first bootstrap request is, it drops the early one, so a later load
+  never replays an answer from the page's start. A list that could not be read (the overrides or the
+  placements) is left out of the answer and logged by the api; the home is drawn without it.
 - **The chunks.** The same script adds a `modulepreload` for every chunk the default first view always imports
   (`FIRST_VIEW_MODULES`: the viewer itself, the catalogue's pieces, the named views, the photos panel, the live
   layer, the pets' layer), with the chunks those import, and a `preload` for their stylesheets. The build finds their files and
   fails when one of the modules is in no chunk. A preloaded chunk is fetched and compiled, and runs only when
   the app imports it, so `data-app-chunks` still says what ran.
 - **Any other page** (`/catalog`, a piece, `?android=measure`) asks for nothing early.
+
+Under the loading screen the viewer asks the api for three things: the bootstrap, the photos and the photo
+requests (the perf check counts them, `perf-budgets.json`). The trash, the generated images and the
+image-generation limit are asked for when the loading screen has gone (`loadingGone`).
 
 What the first view does not need waits for the loading screen to go (`afterLoading` in
 `apps/web/src/loading/loading.ts`) and then for an idle moment: the pets' model and coat
@@ -145,8 +151,8 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
 | plan                         | step       | when it is done                                                                      | share |
 | ---------------------------- | ---------- | ------------------------------------------------------------------------------------ | ----- |
 | `viewer` (`/`)               | `app`      | the main chunk runs (the bar sits at 0 until then)                                   | 25 %  |
-|                              | `homes`    | the list of homes has arrived                                                        | 5 %   |
-|                              | `home`     | the home's document has arrived                                                      | 15 %  |
+|                              | `homes`    | the bootstrap has arrived                                                            | 5 %   |
+|                              | `home`     | the bootstrap holds a home                                                           | 15 %  |
 |                              | `views`    | the lazy chunk of the named views has arrived or failed                              | 5 %   |
 |                              | `scene`    | the first frame is drawn (`scene/Frame.tsx`)                                         | 15 %  |
 |                              | `textures` | the texture files the first frame asked for, arrived or failed, in part as they come | 35 %  |

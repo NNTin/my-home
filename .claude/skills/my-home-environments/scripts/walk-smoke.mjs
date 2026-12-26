@@ -1,4 +1,5 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { addPlacements } from './placements-fake.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -333,25 +334,17 @@ async function smoke(out) {
         updatedAt: now,
         trash: null,
       });
-      await page.route(/\/api\/homes\/[^/]+\/placements(\?|$)/, async (route) => {
-        if (route.request().method() !== 'GET') return route.abort();
-        const response = await route.fetch({
-          headers: { ...route.request().headers(), authorization: `Bearer ${token}` },
-        });
-        const body = await response.json();
-        const homeId = new URL(route.request().url()).pathname.split('/')[3];
-        const extra = [
-          piece(
-            'smoke-wall-cabinet',
-            'kitchen.wall-cabinet',
-            at(0.6),
-            mounting,
-            mounting === 'wall' ? 1.33 : 0,
-          ),
-          piece('smoke-downlight', 'fixture.downlight', at(0.8), 'ceiling', 0),
-        ].map((p) => ({ ...p, homeId }));
-        return route.fulfill({ response, json: { items: [...body.items, ...extra] } });
-      });
+      const extra = [
+        piece(
+          'smoke-wall-cabinet',
+          'kitchen.wall-cabinet',
+          at(0.6),
+          mounting,
+          mounting === 'wall' ? 1.33 : 0,
+        ),
+        piece('smoke-downlight', 'fixture.downlight', at(0.8), 'ceiling', 0),
+      ];
+      const withoutThem = await addPlacements(page, token, extra);
       await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
       await hud.waitFor({ timeout: TIMEOUT.APPEARS });
       await loadingScreenGone(page, TIMEOUT.PAGE);
@@ -375,7 +368,7 @@ async function smoke(out) {
         ),
       );
       const distance = moved(await figure(), restored);
-      await page.unroute(/\/api\/homes\/[^/]+\/placements(\?|$)/);
+      await withoutThem();
       await exit(`the walk past a ${mounting} cabinet`);
       return { distance, restored: moved(restored, from) };
     };

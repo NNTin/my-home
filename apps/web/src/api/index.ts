@@ -1,4 +1,6 @@
 import {
+  BootstrapResponse,
+  bootstrapUrl,
   ApiError,
   CatalogUsageResponse,
   HomeModel,
@@ -56,6 +58,12 @@ export async function deployedCommit(signal?: AbortSignal): Promise<string | und
     return undefined;
   }
 }
+
+export const fetchBootstrap = (
+  homeId: string | null,
+  signal?: AbortSignal,
+): Promise<BootstrapResponse> =>
+  request('GET', bootstrapUrl(homeId), BootstrapResponse, { signal });
 
 export const fetchHomes = (signal?: AbortSignal): Promise<ListHomesResponse> =>
   request('GET', '/api/homes', ListHomesResponse, { signal });

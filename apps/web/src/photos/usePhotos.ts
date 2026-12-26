@@ -1,5 +1,6 @@
 import type { Photo, PhotoId, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadingGone } from '../loading/loading';
 import { useRuns } from '../scope/useRuns';
 import { photosApi, type PhotosApi } from '../api';
 import { attempt, type Outcome } from '../save';
@@ -28,6 +29,19 @@ export interface Photos extends PhotosState {
   emptyTrash(): Promise<void>;
 }
 
+async function onceShown<T>(ask: () => Promise<T>): Promise<T> {
+  await loadingGone();
+  return ask();
+}
+
+async function settled(asked: Promise<unknown>): Promise<void> {
+  try {
+    await asked;
+  } catch {
+    return;
+  }
+}
+
 export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
   const [state, setState] = useState<PhotosState>({ photos: [], requests: [], trash: undefined });
   const tagWrites = useRef(new Set<string>());
@@ -37,12 +51,13 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
   const reload = useCallback(async () => {
     const turn = reloads.start();
     try {
-      const [photos, requests, trash] = await Promise.all([
-        api.list(homeId),
-        api.requests(homeId),
-        api.trash(homeId),
-      ]);
-      if (!turn.ended) setState({ photos: photos.items, requests: requests.items, trash });
+      const trashed = onceShown(() => api.trash(homeId));
+      void settled(trashed);
+      const [photos, requests] = await Promise.all([api.list(homeId), api.requests(homeId)]);
+      if (turn.ended) return;
+      setState((s) => ({ photos: photos.items, requests: requests.items, trash: s.trash }));
+      const trash = await trashed;
+      if (!turn.ended) setState((s) => ({ ...s, trash }));
     } catch (err) {
       if (!turn.ended)
         setState((s) => ({ ...s, error: failed('The photos could not be loaded.', err) }));

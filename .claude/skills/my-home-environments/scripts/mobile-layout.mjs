@@ -1,4 +1,5 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { sendsPlacements, withPlacements } from './placements-fake.mjs';
 import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { saved } from './waits.mjs';
@@ -141,13 +142,12 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     }
     const answer = layout && model && answerLayout(layout, method, request.postDataJSON());
     if (answer) return json(answer);
-    if (method === 'GET' && /^\/api\/homes\/[^/]+\/placements$/.test(url.pathname)) {
+    if (method === 'GET' && sendsPlacements(url.pathname)) {
       const response = await route.fetch({ headers });
       if (!response.ok()) return route.fulfill({ response });
-      const { items } = await response.json();
-      return json({
-        items: [...items, ...placements.values()].filter((row) => row.trash === null),
-      });
+      const shown = (items) =>
+        [...items, ...placements.values()].filter((row) => row.trash === null);
+      return json(withPlacements(url.pathname, await response.json(), shown));
     }
     if (method === 'GET' || method === 'HEAD') return route.continue({ headers });
     blocked.push(`${method} ${url.pathname}`);

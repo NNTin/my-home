@@ -27,6 +27,7 @@ export function catalogueLoad({ resources }) {
 
 export function watchBoot() {
   const seen = { resources: [], bootGoneAt: undefined };
+  const clock = performance;
   window.__coldStart = seen;
   new PerformanceObserver((list) => {
     for (const { name, startTime, responseEnd, transferSize } of list.getEntries())
@@ -34,7 +35,7 @@ export function watchBoot() {
   }).observe({ type: 'resource', buffered: true });
   new MutationObserver((_changes, watch) => {
     if (document.documentElement?.getAttribute('data-app-boot') !== 'gone') return;
-    seen.bootGoneAt = new Event('gone').timeStamp;
+    seen.bootGoneAt = clock.now();
     watch.disconnect();
   }).observe(document, { attributes: true, attributeFilter: ['data-app-boot'], subtree: true });
 }
