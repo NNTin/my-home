@@ -1,3 +1,10 @@
+# A browser that accepts brotli gets the build's precompressed scripts and stylesheets (apps/web/brotli-plugin.ts):
+# about a sixth smaller than gzip, and nothing is compressed per request. The stock image has no brotli module.
+map $http_accept_encoding $precompressed {
+    default 0;
+    "~(?:^|,)\s*br\s*(?:;|,|$)" 1;
+}
+
 server {
     # IPv4 only, so the image also starts on hosts with IPv6 disabled.
     listen 8080;
@@ -8,6 +15,7 @@ server {
     # Level 6, not nginx's default 1: the main chunk goes out about 16% smaller (546 kB to 459 kB).
     gzip_comp_level 6;
     gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_vary on;
 
     location /api/ {
         # Photo uploads: phone photos are several MB (the api's own limit is PHOTO_MAX_UPLOAD_BYTES).
@@ -37,7 +45,33 @@ server {
     # Hashed build assets never change.
     location /assets/ {
         add_header Cache-Control "private, max-age=31536000, immutable";
+        if ($precompressed) {
+            rewrite ^(/assets/[^/]+\.(?:js|css))$ /precompressed$1 last;
+        }
         try_files $uri =404;
+    }
+
+    # The same asset as its .br file. gzip is off: it would compress the brotli bytes a second time.
+    location ~ ^/precompressed(?<asset>/assets/[^/]+\.js)$ {
+        internal;
+        gzip off;
+        types { }
+        default_type application/javascript;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control "private, max-age=31536000, immutable";
+        try_files $asset.br =404;
+    }
+
+    location ~ ^/precompressed(?<asset>/assets/[^/]+\.css)$ {
+        internal;
+        gzip off;
+        types { }
+        default_type text/css;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control "private, max-age=31536000, immutable";
+        try_files $asset.br =404;
     }
 
     location = /commit.txt {

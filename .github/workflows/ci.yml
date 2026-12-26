@@ -350,6 +350,21 @@ jobs:
           asset=$(curl -fsS http://localhost:8080/ | grep -o '/assets/[A-Za-z0-9._-]*\.js' | head -n 1)
           curl -fsS -D asset.headers -o /dev/null "http://localhost:8080$asset"
           grep -qi '^cache-control: private, max-age=31536000, immutable' asset.headers
+          style=$(curl -fsS http://localhost:8080/ | grep -o '/assets/[A-Za-z0-9._-]*\.css' | head -n 1)
+          for file in "$asset" "$style"; do
+            curl -fsS -H 'Accept-Encoding: identity' -o plain.body "http://localhost:8080$file"
+            curl -fsS -H 'Accept-Encoding: gzip, deflate, br, zstd' -D br.headers -o br.body "http://localhost:8080$file"
+            grep -qi '^content-encoding: br' br.headers
+            grep -qi '^vary: accept-encoding' br.headers
+            grep -qi '^cache-control: private, max-age=31536000, immutable' br.headers
+            node -e 'const [plain, br] = process.argv.slice(1).map((f) => fs.readFileSync(f)); process.exit(zlib.brotliDecompressSync(br).equals(plain) ? 0 : 1)' plain.body br.body
+            curl -fsS -H 'Accept-Encoding: gzip' -D gzip.headers -o /dev/null "http://localhost:8080$file"
+            grep -qi '^content-encoding: gzip' gzip.headers
+            grep -qi '^vary: accept-encoding' gzip.headers
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:8080/precompressed$file")" = 404
+          done
+          grep -qi '^content-type: application/javascript' <(curl -fsS -H 'Accept-Encoding: br' -D - -o /dev/null "http://localhost:8080$asset")
+          grep -qi '^content-type: text/css' <(curl -fsS -H 'Accept-Encoding: br' -D - -o /dev/null "http://localhost:8080$style")
           curl -fsS -D manifest-cache.headers -o /dev/null http://localhost:8080/manifest.webmanifest
           grep -qi '^cache-control: private, no-cache' manifest-cache.headers
           for path in /catalog /catalog/ /catalog/furniture/furniture.bed; do
