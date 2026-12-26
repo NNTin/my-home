@@ -88,7 +88,7 @@ export function withSakugaScripts(html: string, progress: string, hud: string): 
 }
 
 const DEV = { progress: '/@my-home/sakuga-progress.js', hud: '/@my-home/sakuga-hud.js' };
-const TOGGLE = { rest: 'toggle/rest.webp', all: 'toggle/frames.webp' } as const;
+export const TOGGLE = { rest: 'toggle/rest.webp', all: 'toggle/frames.webp' } as const;
 const DEV_TOGGLE = {
   rest: '/@my-home/sakuga-toggle-rest.webp',
   all: '/@my-home/sakuga-toggle-frames.webp',

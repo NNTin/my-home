@@ -6,7 +6,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SurfaceManifest, SURFACE_METHODS, surfaceBundleText } from '@my-home/shared/android';
 import { describe, expect, it } from 'vitest';
-import { MAX_SURFACE_BYTES, SURFACE_PROTOCOL, surfaceBundle } from './camera-surface-plugin';
+import {
+  MAX_SURFACE_BYTES,
+  MAX_SURFACE_SCRIPT_BYTES,
+  SURFACE_FRAMES,
+  SURFACE_PROTOCOL,
+  surfaceBundle,
+} from './camera-surface-plugin';
 
 const source = fileURLToPath(new URL('./camera-surface/', import.meta.url));
 const changed = (name: string, text: string) => {
@@ -23,6 +29,7 @@ describe('the camera surface bundle', () => {
     expect(SurfaceManifest.parse(manifest)).toEqual(manifest);
     expect(manifest.surfaceProtocol).toBe(SURFACE_PROTOCOL);
     expect(manifest.files.map((file) => file.name)).toEqual([
+      'frames.js',
       'index.html',
       'names.js',
       'sakuga.js',
@@ -51,6 +58,36 @@ describe('the camera surface bundle', () => {
       expect(text, name).not.toMatch(/fetch\(|XMLHttpRequest|\/api\//);
     }
     expect(files.get('index.html')!.toString('utf8')).not.toMatch(/https?:\/\//);
+  });
+
+  const textOf = (name: string) => {
+    const data = files.get(name);
+    if (data === undefined) throw new Error(`the bundle has no ${name}`);
+    return data.toString('utf8');
+  };
+
+  it('loads under 200 kB of script with its page, none of it an image', () => {
+    const page = textOf('index.html');
+    const scripts = [...page.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(scripts).toEqual(['sakuga.js', 'names.js', 'surface.js']);
+    const loaded = scripts.reduce((sum, name) => sum + Buffer.byteLength(textOf(name)), 0);
+    expect(MAX_SURFACE_SCRIPT_BYTES).toBe(200 * 1024);
+    expect(loaded).toBeLessThan(MAX_SURFACE_SCRIPT_BYTES);
+    for (const [name, data] of files)
+      if (name !== SURFACE_FRAMES) expect(data.includes('data:image'), name).toBe(false);
+    expect(page).not.toMatch(/<img|\.webp|\.png/);
+  });
+
+  it('keeps the toggle’s frames in a file of their own, which only the script asks for', () => {
+    expect(textOf(SURFACE_FRAMES)).toMatch(
+      /^globalThis\.SurfaceFrames = 'data:image\/webp;base64,[A-Za-z0-9+/=]+';\n$/,
+    );
+    expect(textOf('surface.js')).toContain(`frames.src = '${SURFACE_FRAMES}'`);
+    const early = textOf('index.html').replace(
+      '<script src="names.js">',
+      `<script src="${SURFACE_FRAMES}"></script><script src="names.js">`,
+    );
+    expect(() => surfaceBundle(changed('index.html', early))).toThrow(/it comes after the page/);
   });
 
   it('refuses a page that names a file outside the bundle, or a network address', () => {
