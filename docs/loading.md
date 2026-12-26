@@ -1,7 +1,8 @@
 # The loading screen
 
 While the app loads, a card with Sakuga VFX's progress bar (`<sakuga-progress>`, `packages/sakuga-vfx/progress`)
-stands in the middle of the page.
+stands in the middle of the page. Performance budgets and how to measure them are in
+[deployment.md](deployment.md#measuring-a-performance-change).
 
 ## It comes first
 

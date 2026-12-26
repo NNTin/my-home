@@ -498,7 +498,7 @@ Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src
 
 When refining the model and unsure about a wall, a room, an opening or a piece of furniture, **look at the photos
 first, and ask for a new one rather than guessing**. Scripts (see the
-[skill](../.claude/skills/my-home-environments/SKILL.md)):
+[skill](../.claude/skills/my-home-environments/references/photos.md)):
 
 With `S=.claude/skills/my-home-environments/scripts`:
 

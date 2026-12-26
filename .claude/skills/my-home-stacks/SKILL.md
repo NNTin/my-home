@@ -12,9 +12,17 @@ description: >-
 
 ## When to stack
 
-Open each pull request from `main`: it merges as soon as it is approved and green. Stack it on another open pull
-request only when it would wait on that one's CI: it touches the same files, seed entries or views (the visual
-baseline), or would need a rebase and a new run once that one merges. The two then merge together.
+A push to a standalone pull request starts a full run of about 35 minutes; below the top of a stack it starts
+the light check. So open a pull request on top of the open stack, or of any open pull request still in CI or
+review, and from `main` only when none is. Leave a pull request whose full run is under way where it is.
+
+Stack only on a branch that already holds what yours builds on. When the open pull request's branch is behind
+`main` and lacks a merged change yours depends on, start from `main` instead, or wait until it merges; never
+merge `main` into another worker's branch to make room. A repair of shared CI starts from `main` as well, so it
+merges on its own (`docs/ci.md`).
+
+Only the top carries the visual baseline's hashes, for every layer; when the top's `visual-diff` fails on changed
+views, the top's owner sets them.
 
 ## How a stack works
 
