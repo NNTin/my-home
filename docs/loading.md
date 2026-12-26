@@ -45,6 +45,13 @@ before.
 `pnpm check:bundle` fails on an initial chunk without one, on one that `index.html` does not request, and on a
 `packagesOnly` chunk that holds a module of the app or imports a chunk that is not of that kind.
 
+**zod and the shared schemas.** A chunk holds the schemas of `@my-home/shared` that its code uses and no other:
+the build treats the shared package as free of side effects and a call on `z` as pure (`treeshake` in
+`apps/web/vite.config.ts`, for the workers too), so a schema nothing reads is dropped. zod's conversion to JSON
+Schema, which every schema of its classic API refers to, is left out of the web build
+(`apps/web/zod-plugin.ts`): the api makes the home model's JSON schema, and a page that asked for one would get
+an error that says so. A module of the shared package must therefore not rely on running for its effect alone.
+
 **As sent.** The build writes a brotli file beside every script and stylesheet of `assets/`
 (`apps/web/brotli-plugin.ts`, at the highest quality, once). nginx answers a browser that accepts brotli with
 that file (`Content-Encoding: br`), and any other with gzip at level 6, both with `Vary: Accept-Encoding`
@@ -67,7 +74,10 @@ The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports fo
 | `/connect`            | `connect-page/ConnectPage` | no                                                           |
 
 - **`viewer-vendor-<hash>.js`** holds the packages of a 3D view: three.js, react-three-fiber and what they
-  import. It is a chunk of packages like `vendor`, so its name changes only with a package, and only a page
+  import. Of three.js it holds what the app uses: react-three-fiber's `Canvas` would register every class of
+  three.js for JSX, so the build takes that line out (`registeredThree()` in `apps/web/mcp-app-plugin.ts`) and
+  `controls/Canvas.ts` registers the classes of `controls/elements.ts` instead. The build fails when that list
+  and the elements the app's JSX draws differ, in either direction. It is a chunk of packages like `vendor`, so its name changes only with a package, and only a page
   that draws in 3D asks for it. Its budget is `packages` in the budget file, with the same rule as a
   `packagesOnly` chunk.
 - **The catalogue without three.js.** Its thumbnails come from the worker, which has three.js in its own file.

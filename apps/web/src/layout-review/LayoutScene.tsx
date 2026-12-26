@@ -1,5 +1,6 @@
 import { OrbitControls } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
+import { Canvas } from '../controls/Canvas';
 import type { HomeModel } from '@my-home/shared';
 import { useEffect, useMemo } from 'react';
 import { buildHome } from '../builder/buildHome';
