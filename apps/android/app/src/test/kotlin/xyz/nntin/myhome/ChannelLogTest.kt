@@ -1,6 +1,8 @@
 package xyz.nntin.myhome
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChannelLogTest {
@@ -42,12 +44,23 @@ class ChannelLogTest {
     }
 
     @Test
-    fun aLongStepIsCutAndEveryStepIsHandedOnToBeKept() {
-        val kept = mutableListOf<List<String>>()
-        val log = ChannelLog(kept = kept::add)
+    fun aLongStepIsCutAndEveryStepSaysThatTheLogChanged() {
+        var changes = 0
+        val log = ChannelLog(changed = { changes += 1 })
         log.add(0, "x".repeat(500))
-        assertEquals(1, kept.size)
-        assertEquals("+0 ms " + "x".repeat(ChannelLog.MAX_STEP), kept.last().single())
+        log.add(1, "channel: ready")
+        log.count("message from the page")
+        assertEquals(2, changes)
+        assertEquals("+0 ms " + "x".repeat(ChannelLog.MAX_STEP), log.lines().first())
+    }
+
+    @Test
+    fun aLogHasStartedOnceItHoldsAStepNotACount() {
+        val log = ChannelLog()
+        log.count("main thread: DiskReadViolation at LogActivity.onCreate:14")
+        assertFalse(log.started)
+        log.add(0, "launch: app 0.4.2 (40)")
+        assertTrue(log.started)
     }
 
     @Test

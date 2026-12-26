@@ -2,4 +2,7 @@
 <resources>
     <color name="surface">#101418</color>
     <color name="icon_foreground">#F4F1EA</color>
+    <color name="splash_background">#1D2129</color>
+    <color name="splash_card">#FFFFFF</color>
+    <color name="splash_shadow">#B8B3FF</color>
 </resources>
