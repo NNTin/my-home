@@ -245,7 +245,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   two stops the brightness may change by at most 0.02 plus 1 a metre: walking toward a door changes the picture
   by how far one walked, a light that switches does not shrink with the step. The sun, the environment and the
   exposure of `?perf=1` must be the same at every stop, with no light at the eye. It prints every stop. Its
-  four parts (a device and a door each) run in two shards in CI. Read-only.
+  four parts (a device and a door each) run in one job in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / By hand) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). By hand
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north
