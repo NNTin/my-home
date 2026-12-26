@@ -1,4 +1,5 @@
 import { all, rest } from 'virtual:sakuga-toggle-frames';
+import { afterLoading } from '../loading/loading';
 import { createScope } from '../scope/scope';
 import { sakuga } from './sakuga';
 
@@ -26,11 +27,5 @@ export function provideToggleFrames(): void {
       if (!sakuga()?.calm) toggle.warm();
     }, 2000);
   };
-  if (!document.getElementById('boot')) return give();
-  const watch = new MutationObserver(() => {
-    if (document.getElementById('boot')) return;
-    watch.disconnect();
-    give();
-  });
-  watch.observe(document.body, { childList: true, subtree: true });
+  afterLoading(give);
 }

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Actor } from '../actors/actor';
 import { PETS_KEY } from '../actors/settings';
 import { actorStore } from '../actors/store';
-import { testModel } from '../test/models';
+import { beginLoading, resetLoadingForTests, stopLoading } from '../loading/loading';
+import { idleAtOnce, testModel } from '../test/models';
 import { twoRooms } from '../test/navWorld';
 import type { LoadedModel } from './instance';
 import { loadModel } from './load';
@@ -81,6 +82,7 @@ async function frames(renderer: Mounted, count: number, ms = 100) {
 }
 
 beforeEach(() => {
+  idleAtOnce(vi.stubGlobal);
   onSettled.mockReset();
   vi.mocked(loadModel).mockReset();
   vi.mocked(loadModel).mockResolvedValue(testModel());
@@ -97,6 +99,9 @@ afterEach(() => {
   });
   localStorage.removeItem(PETS_KEY);
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  resetLoadingForTests();
+  document.getElementById('boot')?.remove();
 });
 
 describe('the actors in the scene', () => {
@@ -121,6 +126,38 @@ describe('the actors in the scene', () => {
     expect(frame.moving.has('actors')).toBe(false);
     await renderer.unmount();
     expect(attribute('actors')).toBeNull();
+  });
+
+  it('asks for no model while the loading screen is up, and for it once the screen has gone', async () => {
+    beginLoading('viewer');
+    const renderer = await mount({ frame: frameSource() });
+    await settle();
+    expect(loadModel).not.toHaveBeenCalled();
+    await settle(() => stopLoading());
+    expect(loadModel).toHaveBeenCalledTimes(1);
+    await renderer.advanceFrames(2, 16);
+    expect(onSettled.mock.calls).toEqual([['ready']]);
+    await renderer.unmount();
+  });
+
+  it('asks for no model once it is gone before the loading screen is', async () => {
+    beginLoading('viewer');
+    const renderer = await mount({ frame: frameSource() });
+    await renderer.unmount();
+    stopLoading();
+    await settle();
+    expect(loadModel).not.toHaveBeenCalled();
+  });
+
+  it('waits for an idle moment before it asks for the model', async () => {
+    const idle: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    const renderer = await mount({ frame: frameSource() });
+    await settle();
+    expect(loadModel).not.toHaveBeenCalled();
+    await settle(() => idle.forEach((run) => run()));
+    expect(loadModel).toHaveBeenCalledTimes(1);
+    await renderer.unmount();
   });
 
   it('says failed and draws nothing when the model does not arrive', async () => {

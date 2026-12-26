@@ -1,4 +1,4 @@
-import { SkinnedMesh, SRGBColorSpace, Texture, TextureLoader } from 'three';
+import { SkinnedMesh, SRGBColorSpace, TextureLoader } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testModel } from '../test/models';
 import { createInstance } from './instance';
@@ -23,17 +23,28 @@ afterEach(() => {
 });
 
 it('loads one rig even when Pepper is requested first and keeps the coats on separate instances', async () => {
-  const fetchGlb = vi.fn(async () => new Response(new ArrayBuffer(8)));
-  vi.stubGlobal('fetch', fetchGlb);
-  const coat = new Texture<HTMLImageElement>();
-  const paint = vi.spyOn(TextureLoader.prototype, 'loadAsync').mockResolvedValue(coat);
+  const asked = vi.fn(async (_url: string) => new Response(new ArrayBuffer(8)));
+  vi.stubGlobal('fetch', asked);
+  const bitmap = { width: 4, height: 4 };
+  const decode = vi.fn(async (_blob: Blob, _options: ImageBitmapOptions) => bitmap);
+  vi.stubGlobal('createImageBitmap', decode);
+  const image = vi.spyOn(TextureLoader.prototype, 'loadAsync');
   const [pepper, chili] = await Promise.all([loadModel('cat.pepper'), loadModel('cat.chili')]);
-  expect(fetchGlb).toHaveBeenCalledTimes(1);
-  expect(fetchGlb).toHaveBeenCalledWith(expect.stringMatching(/chili\.glb$/));
-  expect(paint).toHaveBeenCalledWith(expect.stringMatching(/pepper-coat\.webp$/));
-  expect(pepper.texture).toBe(coat);
-  expect(coat.flipY).toBe(false);
-  expect(coat.colorSpace).toBe(SRGBColorSpace);
+  expect(asked.mock.calls.map(([url]) => url.replace(/^.*\//, '')).sort()).toEqual([
+    expect.stringMatching(/^chili.*\.glb$/),
+    expect.stringMatching(/^pepper-coat.*\.webp$/),
+  ]);
+  expect(decode).toHaveBeenCalledTimes(1);
+  expect(decode.mock.calls[0]?.[0]).toMatchObject({ size: 8 });
+  expect(decode.mock.calls[0]?.[1]).toEqual({
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  });
+  expect(image).not.toHaveBeenCalled();
+  const coat = pepper.texture;
+  expect(coat?.image).toBe(bitmap);
+  expect(coat?.flipY).toBe(false);
+  expect(coat?.colorSpace).toBe(SRGBColorSpace);
   expect(pepper.clips).toBe(chili.clips);
   const a = createInstance(pepper).root.getObjectByName('pose_stand');
   const b = createInstance(chili).root.getObjectByName('pose_stand');
@@ -44,4 +55,17 @@ it('loads one rig even when Pepper is requested first and keeps the coats on sep
   expect(a.material).toHaveProperty('map', coat);
   expect(b.material).toBe(chili.material);
   expect(b.material).not.toBe(a.material);
+});
+
+it('says which coat did not arrive, and decodes nothing', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      /coat/.test(url) ? new Response(null, { status: 404 }) : new Response(new ArrayBuffer(8)),
+    ),
+  );
+  const decode = vi.fn();
+  vi.stubGlobal('createImageBitmap', decode);
+  await expect(loadModel('cat.pepper')).rejects.toThrow(/pepper-coat.*answered 404/);
+  expect(decode).not.toHaveBeenCalled();
 });

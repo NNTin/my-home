@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   afterEffects,
+  afterLoading,
   beginLoading,
   ENDED_BY_MS,
   GIVE_UP_MS,
@@ -190,5 +191,48 @@ describe('the loading screen', () => {
     beginLoading('viewer');
     vi.advanceTimersByTime(GIVE_UP_MS);
     expect(boot()).toBeNull();
+  });
+});
+
+describe('what waits for the loading screen', () => {
+  it('runs at once when no screen is up', () => {
+    document.body.innerHTML = '';
+    const run = vi.fn();
+    afterLoading(run);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits while the page still holds the screen it came with, before the app has begun', () => {
+    const run = vi.fn();
+    afterLoading(run);
+    expect(run).not.toHaveBeenCalled();
+    stopLoading();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs once, when the screen has gone after a load', () => {
+    const run = vi.fn();
+    beginLoading('viewer');
+    afterLoading(run);
+    finishViewer();
+    vi.advanceTimersByTime(ENDED_BY_MS - 1);
+    expect(run).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(boot()).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+    beginLoading('page');
+    stopLoading();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs when a failure takes the screen away, and never once it is cancelled', () => {
+    const run = vi.fn();
+    const cancelled = vi.fn();
+    beginLoading('viewer');
+    afterLoading(run);
+    afterLoading(cancelled)();
+    stopLoading();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(cancelled).not.toHaveBeenCalled();
   });
 });
