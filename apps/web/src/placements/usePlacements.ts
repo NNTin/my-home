@@ -14,6 +14,7 @@ import {
   type SyncView,
 } from './sync';
 import { failed, type Problem } from '../problem/problem';
+import { firstPlacements } from './firstLoad';
 
 const BUSY = 'Wait for the previous furniture sync, then retry.';
 
@@ -56,7 +57,7 @@ export function usePlacements(
     started.current = sync;
     const load = async () => {
       try {
-        const { items } = await api.list(homeId);
+        const { items } = await (firstPlacements(homeId) ?? api.list(homeId));
         setError(undefined);
         dispatch({ type: 'load', items: sync.open(items) });
       } catch (err) {

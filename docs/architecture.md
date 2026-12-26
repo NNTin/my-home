@@ -170,7 +170,8 @@ What to do with a report:
   and to the table on this page.
 - **"only a declared lazy entry"**: a new chunk is a decision (`apps/web/bundle-budget.json`). Add its entry to
   `lazy` with the budget, and its name to `LAZY_CHUNKS` (`apps/web/src/published/states.ts`): the entry announces
-  itself when it runs (`docs/published-states.md`).
+  itself when it runs (`docs/published-states.md`). A file the first load fetches is a decision too: `initial`
+  (`docs/loading.md` § The main chunk is three files).
 - **"Import cycle"**: the message names the files. Move what both need into a file that imports neither.
 
 ## The rule itself

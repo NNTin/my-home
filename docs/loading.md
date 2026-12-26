@@ -24,6 +24,35 @@ stands in the middle of the page. Performance budgets and how to measure them ar
   `pnpm check:bundle` measures each classic script of `index.html` and prints the first load in all (index.html,
   those scripts, the main chunk and its CSS).
 
+## The main chunk is three files
+
+What the entry imports statically (the "main chunk" of these documents and of `pnpm check:bundle`) is built as
+three files, each requested from `index.html` (the entry as a module script, the other two as `modulepreload`),
+so none waits for the one that imports it:
+
+| File                    | Holds                                                                       | Its name changes with |
+| ----------------------- | --------------------------------------------------------------------------- | --------------------- |
+| `vendor-<hash>.js`      | every package the first load needs: three.js, React, react-three-fiber, zod | a package             |
+| `rolldown-runtime-*.js` | the bundler's few helpers, which `vendor` imports                           | the bundler           |
+| `index-<hash>.js`       | the app                                                                     | the app               |
+
+A deploy that changes only the app leaves `vendor` where it is: a returning browser keeps its copy and its
+compiled code, and fetches `index` alone (about a third of the three). The split is the two groups of
+`build.rolldownOptions.output.codeSplitting` in `apps/web/vite.config.ts`; a chunk asked for later is cut as
+before.
+
+`apps/web/bundle-budget.json` holds them: `main` is the three together, `initial` gives each its own budget, and
+`pnpm check:bundle` fails on an initial chunk without one, on one that `index.html` does not request, and on a
+`packagesOnly` chunk that holds a module of the app or imports a chunk that is not of that kind.
+
+**As sent.** The build writes a brotli file beside every script and stylesheet of `assets/`
+(`apps/web/brotli-plugin.ts`, at the highest quality, once). nginx answers a browser that accepts brotli with
+that file (`Content-Encoding: br`), and any other with gzip at level 6, both with `Vary: Accept-Encoding`
+(`apps/web/nginx/default.conf.template`: the stock image has no brotli module, so a `map` of `Accept-Encoding`
+sends the request to the `.br` file). `precompressed` in the budget file makes `pnpm check:bundle` fail on an
+asset without its `.br` or with one that holds other bytes, and print the first load as it is sent. The
+budgets themselves stay in gzip at level 9.
+
 ## What starts with the document
 
 The viewer's first view needs the main chunk, the list of homes, the home, five lazy chunks and the textures.
@@ -70,6 +99,11 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
 |                              | `page`     | the page's lazy chunk has arrived                                                    | 50 %  |
 
 - The bar is full when every step is done, and only then. A step never goes back.
+- The home's document, its opening overrides and its placements are asked for together. Before the viewer mounts,
+  `scene/prepare.ts` builds the first scene in turns (the house, each placement's piece, each mesh of the shell)
+  and gives the main thread back after `TURN_MS` of work, so the bar keeps moving. The viewer's first render takes
+  what was prepared (`scene/prepared.ts`): the house is built once for a load. The collision flags are taken when
+  the page is idle, or at once in edit mode.
 - Once the first frame is drawn the dark backdrop goes, and the view is seen under the card while the textures
   come. The screen never catches a tap (`pointer-events: none`).
 - At the end the bar plays its end (the burst, ドン! and the check). `HOLD_MS` later the card leaves by shrinking.

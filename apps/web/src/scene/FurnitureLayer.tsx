@@ -82,6 +82,11 @@ function pieceBatches(parts: readonly Part[]): Batch[] {
   return batches;
 }
 
+export function pieceDraw(parts: Part[], loose: boolean): { fixed: Batch[]; moving: Batch[] } {
+  const [fixed, moving] = loose ? splitLoose(parts) : [parts, NO_PARTS];
+  return { fixed: pieceBatches(fixed), moving: pieceBatches(moving) };
+}
+
 export interface FurnitureDraw {
   item: FurnitureView;
   fixed: Batch[];
@@ -93,15 +98,11 @@ export function furnitureDraws(
   items: readonly FurnitureView[],
   merger: FurnitureMerger,
 ): { draws: FurnitureDraw[]; merged: readonly Batch[] } {
-  const draws = items.map((item): FurnitureDraw => {
-    const [fixed, moving] = item.loose ? splitLoose(item.parts) : [item.parts, NO_PARTS];
-    return {
-      item,
-      fixed: pieceBatches(fixed),
-      moving: pieceBatches(moving),
-      merged: !item.selected && !item.colliding,
-    };
-  });
+  const draws = items.map((item): FurnitureDraw => ({
+    item,
+    ...pieceDraw(item.parts, item.loose !== undefined),
+    merged: !item.selected && !item.colliding,
+  }));
   const placed = draws.flatMap((d) => {
     if (!d.merged) return [];
     const matrix = transform(d.item.position, d.item.rotationY);

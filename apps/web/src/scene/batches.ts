@@ -7,7 +7,6 @@ import {
   ExtrudeGeometry,
   FrontSide,
   LatheGeometry,
-  Matrix4,
   MeshStandardMaterial,
   Path,
   Shape,
@@ -33,6 +32,7 @@ import {
 } from '../builder/drawList';
 import { SECTION_PLANES } from '../finishes/planes';
 import { glowOfMaterial, type Glow } from '../finishes/glow';
+import { at, placeVertices, rawBox, rawCylinder, rawGeometry, type RawShape } from './rawShapes';
 
 const toShape = (outline: Vec2[], holes: Vec2[][] = [], flipZ = false) => {
   const v = ([x, z]: Vec2) => new Vector2(x, flipZ ? -z : z);
@@ -188,17 +188,15 @@ export interface Batch {
   triangles: number;
 }
 
-const matrix = new Matrix4();
-
 type Project = (px: number, py: number, pz: number, nx: number, ny: number, nz: number) => Vec2;
 
-const boxProjection: Project = (px, py, pz, nx, ny, nz) => {
+export const boxProjection: Project = (px, py, pz, nx, ny, nz) => {
   const [ax, ay, az] = [Math.abs(nx), Math.abs(ny), Math.abs(nz)];
   if (ay >= ax && ay >= az) return [px, pz];
   return ax >= az ? [pz, py] : [px, py];
 };
 
-const planar = ({ origin: [ox, oy, oz], u, v }: UvFrame): Project => {
+export const planar = ({ origin: [ox, oy, oz], u, v }: UvFrame): Project => {
   const w: [number, number, number] = [
     u[1] * v[2] - u[2] * v[1],
     u[2] * v[0] - u[0] * v[2],
@@ -214,48 +212,51 @@ const planar = ({ origin: [ox, oy, oz], u, v }: UvFrame): Project => {
   };
 };
 
-function projectUvs(g: BufferGeometry, project: Project): Float32Array {
-  const position = g.getAttribute('position');
-  const normal = g.getAttribute('normal');
-  const uv = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) {
+function projectUvs(
+  position: Float32Array,
+  normal: Float32Array,
+  uv: Float32Array,
+  start: number,
+  count: number,
+  project: Project,
+) {
+  for (let i = start; i < start + count; i++) {
+    const k = i * 3;
     const [u, v] = project(
-      position.getX(i),
-      position.getY(i),
-      position.getZ(i),
-      normal.getX(i),
-      normal.getY(i),
-      normal.getZ(i),
+      at(position, k),
+      at(position, k + 1),
+      at(position, k + 2),
+      at(normal, k),
+      at(normal, k + 1),
+      at(normal, k + 2),
     );
     uv[i * 2] = u;
     uv[i * 2 + 1] = v;
   }
-  return uv;
 }
 
 const projectsInWorld = (shape: DrawShape) => shape.kind === 'prism' || shape.kind === 'surface';
 
 export const finishHasTexture = (finish: string) => finishes.get(finish)?.texture !== undefined;
 
+function rawShape(shape: DrawShape): RawShape {
+  const direct =
+    shape.kind === 'box'
+      ? rawBox(shape.size)
+      : shape.kind === 'cylinder'
+        ? rawCylinder(shape.diameter / 2, shape.height)
+        : undefined;
+  return direct ?? rawGeometry(shapeGeometry(shape));
+}
+
 function merge(
   items: DrawItem[],
   transparent: boolean,
   textured: boolean,
 ): { geometry: BufferGeometry; triangles: number } {
-  const uvs: Float32Array[] = [];
-  const parts = items.map((item) => {
-    const g = shapeGeometry(item.shape);
-    const local = textured && !item.uv && !projectsInWorld(item.shape);
-    if (local) uvs.push(projectUvs(g, boxProjection));
-    g.applyMatrix4(matrix.fromArray(item.matrix));
-    if (textured && !local) uvs.push(projectUvs(g, item.uv ? planar(item.uv) : boxProjection));
-    return g;
-  });
-  const vertices = parts.reduce((n, g) => n + g.getAttribute('position').count, 0);
-  const indices = parts.reduce(
-    (n, g) => n + (g.index ? g.index.count : g.getAttribute('position').count),
-    0,
-  );
+  const raws = items.map((item) => ({ item, raw: rawShape(item.shape) }));
+  const vertices = raws.reduce((n, { raw }) => n + raw.vertices, 0);
+  const indices = raws.reduce((n, { raw }) => n + (raw.index ? raw.index.length : raw.vertices), 0);
   const colorSize = transparent ? 4 : 3;
   const position = new Float32Array(vertices * 3);
   const normal = new Float32Array(vertices * 3);
@@ -264,25 +265,27 @@ function merge(
   const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   let v = 0;
   let i = 0;
-  parts.forEach((g, n) => {
-    const item = items[n]!;
-    const count = g.getAttribute('position').count;
-    position.set(g.getAttribute('position').array, v * 3);
-    normal.set(g.getAttribute('normal').array, v * 3);
-    uv?.set(uvs[n]!, v * 2);
+  for (const { item, raw } of raws) {
+    const count = raw.vertices;
+    raw.write(position, normal, v);
+    const local = !item.uv && !projectsInWorld(item.shape);
+    if (uv && local) projectUvs(position, normal, uv, v, count, boxProjection);
+    placeVertices(position, normal, v, count, item.matrix);
+    if (uv && !local) {
+      projectUvs(position, normal, uv, v, count, item.uv ? planar(item.uv) : boxProjection);
+    }
     const [r, green, b] = linearRgb(item.tint);
     for (let k = 0; k < count; k++) {
-      const at = (v + k) * colorSize;
-      color[at] = r;
-      color[at + 1] = green;
-      color[at + 2] = b;
-      if (transparent) color[at + 3] = item.material?.opacity ?? 1;
+      const to = (v + k) * colorSize;
+      color[to] = r;
+      color[to + 1] = green;
+      color[to + 2] = b;
+      if (transparent) color[to + 3] = item.material?.opacity ?? 1;
     }
-    if (g.index) for (let k = 0; k < g.index.count; k++) index[i++] = g.index.getX(k) + v;
+    if (raw.index) for (let k = 0; k < raw.index.length; k++) index[i++] = at(raw.index, k) + v;
     else for (let k = 0; k < count; k++) index[i++] = v + k;
     v += count;
-    g.dispose();
-  });
+  }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('normal', new BufferAttribute(normal, 3));
@@ -292,7 +295,7 @@ function merge(
   return { geometry, triangles: indices / 3 };
 }
 
-export function batches(items: readonly DrawItem[]): Batch[] {
+export function itemsByKey(items: readonly DrawItem[]): Map<string, DrawItem[]> {
   const byKey = new Map<string, DrawItem[]>();
   for (const item of items) {
     const key = batchKey(item);
@@ -300,26 +303,31 @@ export function batches(items: readonly DrawItem[]): Batch[] {
     if (list) list.push(item);
     else byKey.set(key, [item]);
   }
-  return [...byKey].map(([key, list]): Batch => {
-    const first = list[0]!;
-    return {
-      key,
-      group: first.group,
-      ...(first.piece !== undefined && { piece: first.piece }),
-      finish: first.finish,
-      ...(first.texture && { texture: first.texture }),
-      material: first.material,
-      castShadow: first.castShadow,
-      receiveShadow: first.receiveShadow,
-      items: list.length,
-      ...merge(
-        list,
-        first.material?.transparent === true,
-        finishHasTexture(first.finish) || first.texture !== undefined,
-      ),
-    };
-  });
+  return byKey;
 }
+
+export function batchOf(key: string, list: DrawItem[]): Batch {
+  const first = list[0]!;
+  return {
+    key,
+    group: first.group,
+    ...(first.piece !== undefined && { piece: first.piece }),
+    finish: first.finish,
+    ...(first.texture && { texture: first.texture }),
+    material: first.material,
+    castShadow: first.castShadow,
+    receiveShadow: first.receiveShadow,
+    items: list.length,
+    ...merge(
+      list,
+      first.material?.transparent === true,
+      finishHasTexture(first.finish) || first.texture !== undefined,
+    ),
+  };
+}
+
+export const batches = (items: readonly DrawItem[]): Batch[] =>
+  [...itemsByKey(items)].map(([key, list]) => batchOf(key, list));
 
 const materials = new Map<string, MeshStandardMaterial>();
 

@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { transform } from '../builder/drawList';
 import { box } from '../catalog/parts';
@@ -57,6 +57,26 @@ describe('the furniture merger', () => {
     expect([...merged.geometry.getAttribute('color').array]).toEqual([
       ...own.getAttribute('color').array,
     ]);
+  });
+
+  it('holds the bytes three.js would write for each vertex and normal', () => {
+    const all = [...placed(body, 1.3, 0.7), ...placed(shelf, -2.1, 2.9)];
+    const [merged] = furnitureMerger().of(all);
+    if (!merged) throw new Error('nothing merged');
+    const position: number[] = [];
+    const normal: number[] = [];
+    const point = new Vector3();
+    for (const { batch, matrix } of all) {
+      const world = new Matrix4().fromArray(matrix);
+      const from = batch.geometry.getAttribute('position');
+      for (let k = 0; k < from.count; k++) {
+        position.push(...point.fromBufferAttribute(from, k).applyMatrix4(world).toArray());
+        const turned = point.fromBufferAttribute(batch.geometry.getAttribute('normal'), k);
+        normal.push(...turned.transformDirection(world).toArray());
+      }
+    }
+    expect(merged.geometry.getAttribute('position').array).toEqual(Float32Array.from(position));
+    expect(merged.geometry.getAttribute('normal').array).toEqual(Float32Array.from(normal));
   });
 
   it('is bounded by its pieces\u2019 turned boxes, as the sun\u2019s shadow was fitted to them', () => {

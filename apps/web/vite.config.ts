@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { propertyReport } from '../../packages/shared/test-fixtures/property';
+import { precompressed } from './brotli-plugin';
 import { bundleReport } from './bundle-report-plugin';
 import { firstView } from './first-view-plugin';
 import { cameraSurface } from './camera-surface-plugin';
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
       objectModels(),
       firstView(),
       bundleReport(),
+      precompressed(),
     ],
     resolve: {
       alias: {
@@ -34,7 +36,14 @@ export default defineConfig(({ mode }) => {
       chunkSizeWarningLimit: 1700,
       assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
       rolldownOptions: {
-        output: { codeSplitting: { groups: [{ name: 'main', tags: ['$initial'] }] } },
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'], priority: 2 },
+              { name: 'main', tags: ['$initial'], priority: 1 },
+            ],
+          },
+        },
       },
     },
     server: {

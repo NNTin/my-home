@@ -25,21 +25,16 @@ import {
   useEffectEvent,
 } from 'react';
 import { homeSettingsApi, photosApi } from './api';
-import {
-  buildHome,
-  type HomeScene,
-  type LevelInfo,
-  type RoomFloorDescriptor,
-} from './builder/buildHome';
+import { type HomeScene, type LevelInfo, type RoomFloorDescriptor } from './builder/buildHome';
 import type { Vec2, Vec3 } from './geom/types';
 import { furniture as furnitureTypes } from './catalog/furniture';
 import { compassMarkers } from './compass/compass';
 import { defaultVisibility, roomLabels, visibleScene, type Visibility } from './builder/visibility';
 import { groupShown, scenePieceDraws } from './builder/drawList';
 import { canRedo, canUndo } from './editor/editorState';
+import { useCollisions } from './editor/useCollisions';
 import { elevationOfItem, mountingOfItem, type EditorItem } from './editor/item';
 import {
-  collisions,
   createContext,
   createItem,
   defaultSettings,
@@ -109,6 +104,7 @@ import { useGeneratedImages } from './photos/useGeneratedImages';
 import { usePhotos } from './photos/usePhotos';
 import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
+import { houseOf } from './scene/prepared';
 import type { PhotoMarkerView } from './scene/PhotoMarkers';
 import { ActorOutlet } from './scene/ActorSlots';
 import { Scene } from './scene/Scene';
@@ -188,7 +184,7 @@ const restoredWalk = (restored: WalkSession | undefined) =>
 export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const visibleAgain = useVisibleAgain();
   const overrides = useOpeningOverrides(model.id, visibleAgain);
-  const scene = useMemo(() => buildHome(model, overrides), [model, overrides]);
+  const scene = useMemo(() => houseOf(model, overrides), [model, overrides]);
   const [chosenVisibility, setVisibility] = useState(() => defaultVisibility(scene));
   const [showCompassLetters, setShowCompassLetters] = useState(false);
   const [lightsOff, setLightsOff] = useState<ReadonlySet<string>>(() => new Set());
@@ -405,7 +401,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const plan = level && ctx.plans.get(level.id);
   const [roomChoice, setRoomChoice] = useState<string>();
 
-  const found = useMemo(() => collisions(ctx, items), [ctx, items]);
+  const found = useCollisions(ctx, items, editing);
   const selectedItem = items.find((i) => i.id === editor.selectedId);
 
   const furniture = useMemo(

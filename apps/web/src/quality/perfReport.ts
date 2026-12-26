@@ -1,6 +1,7 @@
 import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
 import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData } from './governor';
+import { SCENE_STEPS } from '../loading/sceneSteps';
 
 export const BUDGETS = {
   drawCalls: { default: { phone: 150, desktop: 250 }, whole: { phone: 250, desktop: 400 } },
@@ -100,6 +101,16 @@ export const viewerRow = (data: PerfData): PerfRow => ({
   budget: 'none for a camera move',
 });
 
+export const sceneRow = (data: PerfData): PerfRow => ({
+  name: 'Scene build',
+  value:
+    SCENE_STEPS.flatMap((step) => {
+      const cost = data.sceneSteps[step];
+      return cost ? [`${step} ${cost.runs} × ${Math.round(cost.ms)} ms`] : [];
+    }).join(', ') || 'none',
+  budget: 'the house once for a load',
+});
+
 export interface PerfContext {
   commit: string | undefined;
   view: string;
@@ -164,7 +175,13 @@ export function perfReport(data: PerfData, context: PerfContext): string {
   const lines = [
     `| \`?perf=1\` | Measured | Budget (${device}) |`,
     '| --- | --- | --- |',
-    ...[...about, ...perfRows(data, context.phone), viewerRow(data), ...modelRows()].map((row) =>
+    ...[
+      ...about,
+      ...perfRows(data, context.phone),
+      viewerRow(data),
+      sceneRow(data),
+      ...modelRows(),
+    ].map((row) =>
       `| ${[row.name, row.value, row.budget ?? ''].map(cell).join(' | ')} |`.replace(/ {2,}/g, ' '),
     ),
   ];
