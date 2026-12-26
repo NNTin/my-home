@@ -88,7 +88,7 @@ describe('signed out', () => {
     act(() => sessionAnswered(true));
     expect(await screen.findByTestId('scene')).toBeInTheDocument();
     expect(screen.queryByRole('alert', { name: 'Signed out' })).toBeNull();
-    expect(api.fetch).toHaveBeenCalledWith('/api/homes', expect.anything());
+    expect(api.fetch).toHaveBeenCalledWith('/api/bootstrap', expect.anything());
     expect(document.querySelector('main.app')).not.toHaveClass('app-plain');
   });
 

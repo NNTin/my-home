@@ -32,7 +32,7 @@ async function openAt(search: string, options?: Parameters<typeof fakeApi>[0]) {
   const api = fakeApi(options);
   render(<App />);
   await screen.findByTestId('scene');
-  await vi.waitFor(() => expect(api.calls('GET', /placements/).length).toBeGreaterThan(0));
+  await vi.waitFor(() => expect(api.calls('GET', /\/api\/bootstrap/).length).toBeGreaterThan(0));
   await act(() => pass(20));
 }
 

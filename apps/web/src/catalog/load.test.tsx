@@ -61,7 +61,7 @@ describe('the viewer and the piece builders', () => {
     const { arrive } = withPieces();
     const api = await open();
     await vi.waitFor(() =>
-      expect(api.fetch.mock.calls.some(([url]) => String(url).includes('/homes/mock-home'))).toBe(
+      expect(api.fetch.mock.calls.some(([url]) => String(url).startsWith('/api/bootstrap'))).toBe(
         true,
       ),
     );

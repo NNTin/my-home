@@ -15,7 +15,7 @@ const READ_METHODS = new Set([
   'thumbnailUrl',
   'textureUrl',
 ]);
-const READ_FUNCTIONS = new Set(['fetchHomes', 'fetchHome', 'failureOf']);
+const READ_FUNCTIONS = new Set(['fetchBootstrap', 'fetchHomes', 'fetchHome', 'failureOf']);
 const API_OBJECT = /^(api|client)$|Api$/;
 
 const USE =

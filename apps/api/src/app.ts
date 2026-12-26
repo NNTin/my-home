@@ -20,6 +20,7 @@ import { catalogRoutes } from './routes/catalog';
 import { clientDocuments, type ClientDocuments } from './routes/client-document';
 import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
+import { bootstrapRoutes } from './routes/bootstrap';
 import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
 import { liveRoutes } from './routes/live';
@@ -102,6 +103,7 @@ export async function buildApp(
         ),
       );
       await api.register(homeRoutes(database.db, config));
+      await api.register(bootstrapRoutes(database.db, config));
       await api.register(layoutRoutes(database.db, config, deps.gitHome));
       await api.register(photoRoutes(database.db, config));
       await api.register(generatedImageRoutes(database.db, config));

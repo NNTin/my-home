@@ -38,6 +38,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const notFound = (message: string) => json({ statusCode: 404, error: 'Not Found', message }, 404);
 
+import { fakeBootstrap } from './fakeBootstrap';
+
 export const homeSummary = (id: string, name: string) => ({
   id,
   name,
@@ -769,7 +771,7 @@ export function fakeApi({
       );
       if (response) return response;
     }
-    return handle(url, init);
+    return fakeBootstrap(url, init, homes, handle) ?? handle(url, init);
   });
   vi.stubGlobal('fetch', fetchMock);
   return {
