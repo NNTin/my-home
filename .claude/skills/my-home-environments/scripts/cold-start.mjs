@@ -1,11 +1,11 @@
 const HELD = /\/(?:[^/]*\.glb|[^/]*-coat-[^/]*\.webp|sakuga-toggle-frames-[^/]*\.webp)$/;
 
+const STANDING = /^\/api\/(?:health\/|homes\/[^/]+\/live\/)/;
 export const heldBack = (pathname) => HELD.test(pathname);
 
 export const COLD_START = {
   early: 'API requests sent before the main chunk had arrived',
   late: 'scripts requested after the main chunk had arrived, under the loading screen',
-  requests: 'requests made under the loading screen',
   api: 'API requests made under the loading screen',
   held: "files of the pets and of the toggle's frames requested under the loading screen",
 };
@@ -39,6 +39,13 @@ export function lateScripts({ main, bootGoneAt, resources }) {
     .map((resource) => new URL(resource.name).pathname.split('/').pop());
 }
 
+export function requestsUnder({ bootGoneAt, resources }) {
+  return resources.filter(
+    (resource) =>
+      resource.startTime < bootGoneAt && !STANDING.test(new URL(resource.name).pathname),
+  ).length;
+}
+
 export function coldStartCounts({ main, bootGoneAt, resources }) {
   const of = (url) => resources.find((resource) => resource.name === url);
   const arrived = of(main)?.responseEnd;
@@ -46,12 +53,13 @@ export function coldStartCounts({ main, bootGoneAt, resources }) {
   if (!(bootGoneAt > 0)) throw new Error('the loading screen was not seen to go');
   const path = (resource) => new URL(resource.name).pathname;
   const before = (resource, time) => resource !== undefined && resource.startTime < time;
-  const under = resources.filter((resource) => before(resource, bootGoneAt));
+  const under = resources.filter(
+    (resource) => before(resource, bootGoneAt) && !STANDING.test(path(resource)),
+  );
   const api = under.filter((resource) => path(resource).startsWith('/api/'));
   return {
     [COLD_START.early]: api.filter((resource) => before(resource, arrived)).length,
     [COLD_START.late]: lateScripts({ main, bootGoneAt, resources }).length,
-    [COLD_START.requests]: under.length,
     [COLD_START.api]: api.length,
     [COLD_START.held]: under.filter((resource) => HELD.test(path(resource))).length,
   };

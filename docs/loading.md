@@ -79,9 +79,17 @@ thread (`createImageBitmap`); the toggle gets its decoder from the app (`apps/we
 HUD's own file asks a network for nothing.
 
 The `perf` check counts this order on a phone and a desktop, from the page's own resource timings
-(`scripts/cold-start.mjs`, through a `PerformanceObserver`: the check's frozen clock empties `performance`'s own list): two API requests sent before the main chunk had arrived, no script requested
-after it while the loading screen is up, the requests and the API requests made under the loading screen, and
-no file of the pets or of the toggle's frames among them.
+(`scripts/cold-start.mjs`, through a `PerformanceObserver`: the check's frozen clock empties `performance`'s own
+list). Each is an exact budget of `perf-budgets.json`:
+
+- two API requests sent before the main chunk had arrived (the check names the home in the address);
+- three scripts requested after the main chunk while the loading screen is up: the readout of `?perf=1`, which
+  the check itself turns on, and the two chunks it imports. Without `?perf=1` there is none;
+- nine API requests made under the loading screen;
+- no file of the pets or of the toggle's frames requested under it.
+
+The health poll and the live feed go on for as long as the page is open, so they are not counted. The number of
+all requests under the loading screen is printed and not a budget: it moves by one or two between machines.
 
 ## It shows real progress only
 

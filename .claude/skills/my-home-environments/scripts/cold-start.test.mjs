@@ -6,6 +6,7 @@ import {
   coldStartCounts,
   lateScripts,
   readColdStart,
+  requestsUnder,
   watchBoot,
 } from './cold-start.mjs';
 
@@ -40,7 +41,6 @@ test('a cold start that asks early and holds back', () => {
   assert.deepEqual(coldStartCounts(page(good)), {
     [COLD_START.early]: 2,
     [COLD_START.late]: 0,
-    [COLD_START.requests]: 7,
     [COLD_START.api]: 3,
     [COLD_START.held]: 0,
   });
@@ -64,7 +64,18 @@ test('a script asked for once the main chunk had arrived is counted, and named',
 test('a script asked for after the loading screen has gone is not part of the cold start', () => {
   const after = [...good, resource('/assets/panels-4.js', 5300)];
   assert.equal(coldStartCounts(page(after))[COLD_START.late], 0);
-  assert.equal(coldStartCounts(page(after))[COLD_START.requests], 7);
+  assert.equal(requestsUnder(page(after)), 7);
+});
+
+test('the health poll and the live feed, which go on for as long as the page is open, are not counted', () => {
+  const standing = [
+    ...good,
+    resource('/api/health/live', 3900),
+    resource('/api/homes/home/live/stream', 4000),
+    resource('/api/homes/home/live/stream', 4900),
+  ];
+  assert.deepEqual(coldStartCounts(page(standing)), coldStartCounts(page(good)));
+  assert.equal(requestsUnder(page(standing)), requestsUnder(page(good)));
 });
 
 test('a model, a coat or the frames asked for under the loading screen is counted', () => {
