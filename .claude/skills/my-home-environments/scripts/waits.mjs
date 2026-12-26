@@ -70,14 +70,6 @@ export async function settled(page, { tier, timeout = TIMEOUT.SETTLE } = {}) {
   if (tier) await stateIs(page, 'tier', tier, { what: `the ${tier} tier on screen`, timeout });
 }
 
-export async function modelsLoaded(page, { timeout = TIMEOUT.SETTLE } = {}) {
-  await reacted(page);
-  await stateIs(page, 'models', ['ready', 'failed', undefined], {
-    what: 'the models of the home to be drawn, failed or absent',
-    timeout,
-  });
-}
-
 export const saved = (page, { timeout = TIMEOUT.ANSWER } = {}) =>
   stateIs(page, 'save', 'saved', { what: 'the placements to be saved', timeout });
 

@@ -11,6 +11,7 @@ import {
 } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
 import { walkEntryChecks, walkRequestsChecks } from './walk-requests.mjs';
+import { textureChecks } from './mobile-textures.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -29,7 +30,6 @@ import {
   chunkLoaded,
   figureCondition,
   holding,
-  modelsLoaded,
   reacted,
   settled as viewSettled,
   sheetAt,
@@ -422,105 +422,6 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
     now.litLamps <= pool && now.shadowLights === shadows,
     `${now.litLamps} lit, ${now.shadowLights} with shadows`,
   );
-}
-
-async function textureChecks(browser, { device, base, host, homeId }) {
-  const phone = device === 'phone';
-  const where = `on a ${device}`;
-  const context = await browser.newContext(
-    phone
-      ? { viewport: PORTRAIT, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
-      : { viewport: { width: 1440, height: 900 } },
-  );
-  const requested = [];
-  let release;
-  const held = new Promise((resolve) => (release = resolve));
-  const texturePath = (pathname) => /-(?:512|1024)(?:-[^/]*)?\.webp$/.test(pathname);
-  const isTexture = (request) =>
-    texturePath(new URL(request.url()).pathname) &&
-    ['fetch', 'image'].includes(request.resourceType());
-  await context.route('**/*', async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (url.host !== host) return route.continue();
-    if (answeredInfrastructure(route, host)) return;
-    if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-    if (isTexture(request)) {
-      requested.push(url.pathname);
-      await held;
-    }
-    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
-  });
-  const page = await context.newPage();
-  const perf = () => page.evaluate(() => window.__myHomePerf?.());
-  try {
-    const query = new URLSearchParams({
-      quality: 'fast',
-      perf: '1',
-      hints: 'off',
-      stepdown: 'off',
-    });
-    if (homeId) query.set('home', homeId);
-    const firstTexture = page
-      .waitForEvent('request', { predicate: isTexture, timeout: TIMEOUT.SETTLE })
-      .catch(() => undefined);
-    await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'load', timeout: TIMEOUT.PAGE });
-    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
-    const drawn = await page
-      .waitForFunction(() => (window.__myHomePerf?.().frames ?? 0) >= 1, null, {
-        timeout: TIMEOUT.SETTLE,
-      })
-      .then(
-        () => true,
-        () => false,
-      );
-    await firstTexture.then(() => modelsLoaded(page));
-    const before = await perf();
-    if (before?.textureFiles === undefined) {
-      console.log(`skip  finish textures ${where}: a build before #112 (no texture files)`);
-      return;
-    }
-    check(`${where}: the first frames are drawn before any texture has arrived`, drawn);
-    check(
-      `${where}: textures are asked for, and none has arrived yet`,
-      requested.length > 0 && before.textureFiles === 0,
-      `${requested.length} requested, ${before.textureFiles} loaded`,
-    );
-    check(
-      `${where}: the view has not settled while textures are on their way`,
-      (await page.locator(SCENE).first().getAttribute('data-frame')) === 'moving',
-    );
-    release();
-    const settled = await settledIn(page);
-    const after = await perf();
-    check(`${where}: the view settles once the textures are here`, settled);
-    check(
-      `${where}: every texture asked for arrived`,
-      after.textureFiles === requested.length && after.textureFailures === 0,
-      `${after.textureFiles} of ${requested.length} loaded, ${after.textureFailures} failed`,
-    );
-    check(
-      `${where}: the arrival of the textures compiled no shader`,
-      after.compiles === before.compiles && after.programs === before.programs,
-      `${before.programs} programs (${before.compiles} compiled) with placeholders, ${after.programs} (${after.compiles}) with textures`,
-    );
-    const [size, other] = phone ? ['512', '1024'] : ['1024', '512'];
-    const sizeOf = (file) => /-(512|1024)[-.]/.exec(file)?.[1];
-    check(
-      `${where}: one size of each texture set is asked for (${size} px), never the other`,
-      requested.every((file) => sizeOf(file) === size) &&
-        !requested.some((file) => sizeOf(file) === other) &&
-        new Set(requested).size === requested.length,
-      requested.filter((file) => sizeOf(file) !== size).join(', '),
-    );
-    check(
-      `${where}: a roughness map is asked for only on a desktop`,
-      requested.some((file) => file.includes('roughness')) === !phone,
-    );
-  } finally {
-    release();
-    await context.close();
-  }
 }
 
 function pngSize(file) {
@@ -1074,7 +975,7 @@ async function smoke(out, homeId) {
         lap(`frames-${device}`);
       }
       if (parts.has(`textures-${device}`)) {
-        await textureChecks(browser, { device, base, host, homeId });
+        await textureChecks(browser, { device, base, host, homeId, token, check });
         lap(`textures-${device}`);
       }
       if (parts.has(`views-${device}`)) {

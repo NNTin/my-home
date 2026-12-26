@@ -18,7 +18,7 @@ import { WRITES_BLOCKS } from './tools/eslint/writes/index.mjs';
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
-  'cold-start.mjs': ['window', 'document', 'MutationObserver'],
+  'cold-start.mjs': ['window', 'document', 'MutationObserver', 'PerformanceObserver', 'Event'],
   'click-readout.mjs': [
     'window',
     'document',
@@ -54,6 +54,7 @@ const PAGE_GLOBALS = {
   'mcp-app-smoke.mjs': ['document', 'window', 'Image', 'getComputedStyle'],
   'mobile-layout.mjs': ['document'],
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext', 'MutationObserver'],
+  'mobile-textures.mjs': ['window'],
   'scene.mjs': ['document', 'window'],
   'smoke-page.mjs': [
     'document',

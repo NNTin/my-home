@@ -1527,49 +1527,49 @@
     "note": "state and the frame governor with a fake clock"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: the first frames are drawn before any texture has arrived",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: textures are asked for, and none has arrived yet",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: the view has not settled while textures are on their way",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: the view settles once the textures are here",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: every texture asked for arrived",
     "home": ["browser"],
     "note": "real routing, input, export or requests through the edge"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: the arrival of the textures compiled no shader",
     "home": ["perf"],
     "note": "counted: programs linked after boot"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: one size of each texture set is asked for (${size} px), never the other",
     "home": ["perf"],
     "note": "counted: requests"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "mobile-textures.mjs",
     "name": "${where}: a roughness map is asked for only on a desktop",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"

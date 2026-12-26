@@ -26,7 +26,7 @@
     "front-layer paints over the whole viewport during the cold start": 0,
     "API requests sent before the main chunk had arrived": 2,
     "scripts requested after the main chunk had arrived, under the loading screen": 0,
-    "requests made under the loading screen": 64,
+    "requests made under the loading screen": 63,
     "API requests made under the loading screen": 10,
     "files of the pets and of the toggle's frames requested under the loading screen": 0,
     "houses built by loading the page": 1,

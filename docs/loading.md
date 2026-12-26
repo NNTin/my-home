@@ -79,7 +79,7 @@ thread (`createImageBitmap`); the toggle gets its decoder from the app (`apps/we
 HUD's own file asks a network for nothing.
 
 The `perf` check counts this order on a phone and a desktop, from the page's own resource timings
-(`scripts/cold-start.mjs`): two API requests sent before the main chunk had arrived, no script requested
+(`scripts/cold-start.mjs`, through a `PerformanceObserver`: the check's frozen clock empties `performance`'s own list): two API requests sent before the main chunk had arrived, no script requested
 after it while the loading screen is up, the requests and the API requests made under the loading screen, and
 no file of the pets or of the toggle's frames among them.
 

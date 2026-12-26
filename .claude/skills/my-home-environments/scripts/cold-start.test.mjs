@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { COLD_START, coldStartCounts, lateScripts } from './cold-start.mjs';
+import {
+  COLD_START,
+  coldStartCounts,
+  lateScripts,
+  readColdStart,
+  watchBoot,
+} from './cold-start.mjs';
 
 const at = (path) => `https://home.test${path}`;
 const resource = (path, startTime, responseEnd = startTime + 50) => ({
@@ -79,4 +85,57 @@ test('every count has its budget on both devices', () => {
   for (const device of ['phone', 'desktop'])
     for (const name of Object.values(COLD_START))
       assert.equal(typeof budgets[device][name], 'number', `${device}: ${name}`);
+});
+
+test('the page is watched without its performance list, which a frozen clock empties', (t) => {
+  const observers = {};
+  const attributes = {};
+  const globals = {
+    window: {},
+    document: {
+      documentElement: { getAttribute: (name) => attributes[name] ?? null },
+      querySelector: () => ({ src: MAIN }),
+    },
+    PerformanceObserver: class {
+      constructor(run) {
+        observers.resources = run;
+      }
+      observe(options) {
+        observers.options = options;
+      }
+    },
+    MutationObserver: class {
+      constructor(run) {
+        observers.boot = () => run([], this);
+      }
+      observe() {}
+      disconnect() {
+        observers.disconnected = true;
+      }
+    },
+    performance: {
+      getEntriesByType: () => [],
+      now: () => 0,
+    },
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() =>
+      before ? Object.defineProperty(globalThis, name, before) : delete globalThis[name],
+    );
+  }
+  watchBoot();
+  assert.deepEqual(observers.options, { type: 'resource', buffered: true });
+  observers.resources({ getEntries: () => [resource('/assets/main-1.js', 20, 540), ...good] });
+  observers.boot();
+  assert.equal(readColdStart().bootGoneAt, undefined);
+  attributes['data-app-boot'] = 'gone';
+  observers.boot();
+  const read = readColdStart();
+  assert.equal(observers.disconnected, true);
+  assert.ok(read.bootGoneAt > 0);
+  assert.equal(read.main, MAIN);
+  assert.equal(read.resources.length, good.length + 1);
+  assert.equal(coldStartCounts({ ...read, bootGoneAt: 5000 })[COLD_START.early], 2);
 });

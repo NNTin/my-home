@@ -1,5 +1,7 @@
 const HELD = /\/(?:[^/]*\.glb|[^/]*-coat-[^/]*\.webp|sakuga-toggle-frames-[^/]*\.webp)$/;
 
+export const heldBack = (pathname) => HELD.test(pathname);
+
 export const COLD_START = {
   early: 'API requests sent before the main chunk had arrived',
   late: 'scripts requested after the main chunk had arrived, under the loading screen',
@@ -9,9 +11,15 @@ export const COLD_START = {
 };
 
 export function watchBoot() {
+  const seen = { resources: [], bootGoneAt: undefined };
+  window.__coldStart = seen;
+  new PerformanceObserver((list) => {
+    for (const { name, startTime, responseEnd } of list.getEntries())
+      seen.resources.push({ name, startTime, responseEnd });
+  }).observe({ type: 'resource', buffered: true });
   new MutationObserver((_changes, watch) => {
     if (document.documentElement?.getAttribute('data-app-boot') !== 'gone') return;
-    window.__bootGoneAt = performance.now();
+    seen.bootGoneAt = new Event('gone').timeStamp;
     watch.disconnect();
   }).observe(document, { attributes: true, attributeFilter: ['data-app-boot'], subtree: true });
 }
@@ -19,10 +27,7 @@ export function watchBoot() {
 export function readColdStart() {
   return {
     main: document.querySelector('script[type=module][src]')?.src,
-    bootGoneAt: window.__bootGoneAt,
-    resources: performance
-      .getEntriesByType('resource')
-      .map(({ name, startTime, responseEnd }) => ({ name, startTime, responseEnd })),
+    ...window.__coldStart,
   };
 }
 
