@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openingOverridesApi, type OpeningOverridesApi } from '../api';
 import { shellItems } from '../builder/drawList';
 import { knownOverrides, useOpeningOverrides } from '../placements/useOpeningOverrides';
-import { sceneSteps } from '../loading/sceneSteps';
+import { forgetSceneSteps, sceneSteps } from '../loading/sceneSteps';
 import { firstOverrides, firstPlacements, keepFirstLoad } from '../placements/firstLoad';
 import { mockHome, testPlacement } from '../test/fixtures';
 import { batches } from './batches';
@@ -23,7 +23,7 @@ const runs = () => {
 };
 const options = { planColours: false, ended: () => false, pause: () => Promise.resolve() };
 
-beforeEach(() => performance.clearMeasures());
+beforeEach(forgetSceneSteps);
 afterEach(() => {
   keepPrepared(undefined);
   keepFirstLoad(undefined);
@@ -93,7 +93,7 @@ describe('the scene prepared before the viewer mounts', () => {
     const turns = (steps.furniture?.runs ?? 0) + (steps.shell?.runs ?? 0);
     expect(pause).toHaveBeenCalledTimes(turns + 2);
 
-    performance.clearMeasures();
+    forgetSceneSteps();
     pause.mockClear();
     let ended = false;
     const stop = vi.fn(() => {
