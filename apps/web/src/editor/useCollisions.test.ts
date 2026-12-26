@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { furniture } from '../catalog/furniture';
-import { sceneSteps } from '../loading/sceneSteps';
+import { forgetSceneSteps, sceneSteps } from '../loading/sceneSteps';
 import { editorItem, mockHome } from '../test/fixtures';
 import { createContext } from './operations';
 import { useCollisions } from './useCollisions';
@@ -21,7 +21,7 @@ function idleByHand() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  performance.clearMeasures();
+  forgetSceneSteps();
 });
 
 describe('the collision flags', () => {
