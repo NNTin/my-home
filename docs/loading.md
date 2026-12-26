@@ -75,7 +75,8 @@ None of them waits for another that it does not need:
 What the first view does not need waits for the loading screen to go (`afterLoading` in
 `apps/web/src/loading/loading.ts`) and then for an idle moment: the pets' model and coat
 ([models.md](models.md)) and the toggle's frames ([hud.md](hud.md#loading)). Each is decoded off the main
-thread (`createImageBitmap`).
+thread (`createImageBitmap`); the toggle gets its decoder from the app (`apps/web/src/hud/toggle.ts`), since the
+HUD's own file asks a network for nothing.
 
 The `perf` check counts this order on a phone and a desktop, from the page's own resource timings
 (`scripts/cold-start.mjs`): two API requests sent before the main chunk had arrived, no script requested

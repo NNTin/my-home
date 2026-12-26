@@ -18,14 +18,14 @@ const toggles = new Set();
 let sheet = null, rest = null;   // one decoded image each, for every toggle on the page
 const ready = (img) => !!img && img.width > 0 && img.complete !== false;   // a decoded bitmap, or an image that has loaded
 const repaint = () => { for (const t of toggles) t.rest_(); };
-// Made here (my-home, #832): a file is fetched and decoded off the main thread (createImageBitmap), so a sheet of 43 frames
-// costs the page no decode when it is first drawn; until it is there, WAITING stands in (nothing to draw). An <img> where
-// a browser has no createImageBitmap.
+// Made here (my-home, #832): the page may give a decoder (SakugaToggle.decode = (url) => a promise of a decoded bitmap), so a
+// sheet of 43 frames costs the page no decode when it is first drawn; until it is there, WAITING stands in (nothing to
+// draw). This file asks a network for nothing itself: without a decoder the file is loaded with an <img>.
 const WAITING = {};
 const load = (url, keep) => {
-  if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') { const img = new Image(); img.addEventListener('load', repaint, { once: true }); img.src = url; return img; }
-  fetch(url).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status))))).then((blob) => createImageBitmap(blob))
-    .then((bitmap) => { keep(bitmap); repaint(); }, () => {});
+  const decode = SakugaToggle.decode;
+  if (typeof decode !== 'function') { const img = new Image(); img.addEventListener('load', repaint, { once: true }); img.src = url; return img; }
+  Promise.resolve().then(() => decode(url)).then((bitmap) => { keep(bitmap); repaint(); }, () => {});
   return WAITING;
 };
 function getSheet() { if (sheet) return sheet; const f = SakugaToggle.frames, url = f ? f.all : SHEET; if (!url || (f && fx.calm)) return null; return (sheet = load(url, (b) => { sheet = b; })); }
@@ -36,6 +36,7 @@ class SakugaToggle extends fx.Base {
   static formAssociated = true;
   static observedAttributes = ['checked', 'disabled', 'label'];
   static frames_ = null;
+  static decode = null;
   static get frames() { return this.frames_; }
   static set frames(f) { this.frames_ = f; repaint(); }
   // fetch all the frames now (the page calls it on idle), so the first flip plays the drawing
