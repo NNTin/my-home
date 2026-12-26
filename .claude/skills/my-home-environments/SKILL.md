@@ -22,7 +22,8 @@ Both are behind authentik SSO. Agents exchange the **nntin-bot** GitHub token (`
 job's log names the uses that need attention afterwards). **Changing the house = a PR to `data/homes`**;
 `PUT /api/homes/:id` and `POST /api/homes/import` are staging experiments, lost on the next deploy (`Warning`
 header). **The seed comes from git too**: placements with their params, opening overrides and notes are
-`data/homes/<home>.seed.json`, and every deploy makes the environment match the deployed commit's seed ([uses-and-seed.md](references/uses-and-seed.md#the-seed)).
+`data/homes/<home>.seed.json`, and every deploy makes the environment match the deployed commit's seed
+([uses-and-seed.md](references/uses-and-seed.md#the-seed)).
 The magnetic declination is a home setting that deploys keep:
 `site-curl.sh <env> /api/homes/<home>/settings` (GET, or `-X PUT --json '{"version":N,"magneticDeclination":…|null}'`).
 
@@ -42,8 +43,8 @@ machine to verify a pull request: read the job instead.
 - `gh run rerun <run-id> --repo NNTin/my-home --failed`: after "another deploy came first"
 
 - "FAILED, the secret NNTIN_BOT_TOKEN is not set" (`staging-checks-result`; each shard says "skipped"): nothing
-  was checked; tell the owner (`docs/deployment.md` § The secret `NNTIN_BOT_TOKEN` says how to set it). A Dependabot pull request, which gets no
-  secrets, says "skipped" and passes.
+  was checked; tell the owner (`docs/deployment.md` § The secret `NNTIN_BOT_TOKEN` says how to set it). A
+  Dependabot pull request, which gets no secrets, says "skipped" and passes.
 - "answered 504 for the page" (or another status of 400 and above): staging itself failed that request; the
   view was not looked at. It is a matter for `env-status.sh`, not for the pull request's code.
 - Cloudflare's own requests on the environment's host (`/cdn-cgi/*`, its analytics beacon, which GitHub's
