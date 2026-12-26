@@ -15,6 +15,7 @@
     "./locate": "./src/locate/index.ts",
     "./locate-kept": "./src/locate/kept.ts",
     "./masks": "./src/masks/index.ts",
+    "./perf-measure": "./src/perf-measure.ts",
     "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {

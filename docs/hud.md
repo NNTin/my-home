@@ -119,7 +119,7 @@ One pattern, everywhere an error is shown (`apps/web/src/problem/`):
   any run of 40 or more letters and digits.
 - **Words wrap.** An error, the signed-out notice (`docs/userdata.md`) and the viewer's warnings (`SkNotice`, a
   `sakuga-toast`) take as many lines as they need; none is cut off.
-- Not in the pattern: the measuring pages (`/?render=measure`, `/?hud=measure`, `/?android=measure`), whose
+- Not in the pattern: the measuring pages (`/?render=measure`, `/?hud=measure`, `/?perf=measure`, `/?android=measure`), whose
   reports are technical on purpose, the MCP App's viewer, and Automatic's notices in walk mode.
 
 ## Scene clock
