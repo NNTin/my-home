@@ -158,7 +158,8 @@ git. `apps/web/src/catalog-page/thumbnails.ts`:
 - **In a worker.** The renderer runs in a module worker (`thumbnail-worker.ts`) on an `OffscreenCanvas`: the
   page sends a type's parts and gets a PNG back (`workerRender.ts`), so the page's thread draws nothing and
   stays free to scroll. The worker starts with the first thumbnail that is not cached, and loads three.js and
-  the finishes for itself. The page renders instead, with the same code on a canvas of its own, where the
+  the finishes for itself. The page renders instead, with the same code on a canvas of its own (the lazy chunk
+  `thumbnail-on-page`, which brings three.js to the page only then), where the
   browser has no worker or no `OffscreenCanvas`, once the worker has stopped, and for the one thumbnail the
   worker could not draw (a finish texture it could not load, no WebGL). `data-app-thumbnails` says which
   (`docs/published-states.md`).

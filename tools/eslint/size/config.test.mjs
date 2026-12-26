@@ -22,7 +22,7 @@ const lintAs = async (file, code) => {
   return result.messages.map((message) => message.ruleId);
 };
 
-const VIEWER = 'apps/web/src/Viewer.tsx';
+const VIEWER = 'apps/web/src/home-viewer/Viewer.tsx';
 
 describe('the size rules in the configuration', () => {
   it('are errors for the web app, tests too', async () => {

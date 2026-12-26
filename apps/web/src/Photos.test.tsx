@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import './home-viewer/home-viewer';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';

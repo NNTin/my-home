@@ -95,7 +95,7 @@ faces (`WallFace` with `part: 'top'`, items `<wall id>/top-<n>`).
 | Apartment focus: wall heights, openings, furniture | `apps/web/src/views/focus.ts`                                |
 | The image export                                   | `apps/web/src/views/exportImage.ts`, `views/ImageExport.tsx` |
 | The lazy chunk `render-views` (all of the above)   | `apps/web/src/views/render-views.ts`                         |
-| Opening, leaving and resetting a view, the address | `apps/web/src/Viewer.tsx`                                    |
+| Opening, leaving and resetting a view, the address | `apps/web/src/home-viewer/Viewer.tsx`                        |
 | Wall tops as cut faces                             | `apps/web/src/builder/wallFaces.ts`, `builder/drawList.ts`   |
 
 The chunk is asked for when the viewer opens and is not part of the main chunk

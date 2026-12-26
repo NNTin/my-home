@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import '../home-viewer/home-viewer';
 import { sessionAnswered } from '../api/session';
 import { fakeApi, homeSummary } from '../test/fakeApi';
 import { SIGNED_OUT_ROOM, SignedOutNotice } from './SignedOut';

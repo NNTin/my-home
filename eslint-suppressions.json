@@ -455,20 +455,6 @@
       "count": 1
     }
   },
-  "apps/web/src/Viewer.tsx": {
-    "size/complexity": {
-      "count": 179
-    },
-    "size/max-component-lines": {
-      "count": 1177
-    },
-    "size/max-lines": {
-      "count": 1095
-    },
-    "size/max-state": {
-      "count": 14
-    }
-  },
   "apps/web/src/android-app/AndroidApp.test.tsx": {
     "escapes/no-non-null": {
       "count": 1
@@ -1000,6 +986,20 @@
     },
     "size/no-root-file": {
       "count": 1
+    }
+  },
+  "apps/web/src/home-viewer/Viewer.tsx": {
+    "size/complexity": {
+      "count": 179
+    },
+    "size/max-component-lines": {
+      "count": 1177
+    },
+    "size/max-lines": {
+      "count": 1092
+    },
+    "size/max-state": {
+      "count": 14
     }
   },
   "apps/web/src/hud-measure/hud-measure.tsx": {

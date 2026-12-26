@@ -118,7 +118,7 @@ The address takes more, for trying things without a new build:
 | The "Render" button                                             | `views/ViewsControl.tsx`                        | `render-views`   |
 | The way in: the check, the chunk, what the frame is made of     | `views/RenderMode.tsx`                          | `render-views`   |
 | The camera of the frame on screen                               | `views/ImageExport.tsx`                         | `render-views`   |
-| `rendering`, the two refs, "Save image" while it is on          | `Viewer.tsx`                                    | main             |
+| `rendering`, the two refs, "Save image" while it is on          | `home-viewer/Viewer.tsx`                        | `home-viewer`    |
 | The still on screen: the line, "Stop", "Save image", the ✕      | `render-mode/RenderStill.tsx`                   | `render-path`    |
 | One still: its canvas and tracer, starting over, the saved PNG  | `render-mode/still.ts`                          | `render-path`    |
 | What is traced: meshes, materials, lights, studio, the backdrop | `render-mode/traceScene.ts`                     | `render-path`    |

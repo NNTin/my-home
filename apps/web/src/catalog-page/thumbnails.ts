@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { inScope } from '../scope/scope';
 import type { Part } from '../catalog/types';
 import { thumbnailParts } from './preview';
-import { renderThumbnail } from './renderThumbnail';
 import { publish } from '../published/states';
-import { workerRender, workersRender, type RenderedBy } from './workerRender';
+import { workerRender, workersRender, type Render, type RenderedBy } from './workerRender';
 
 export const THUMBNAIL_CACHE = 'my-home-thumbnails';
 
@@ -135,6 +134,9 @@ export function createThumbnailer({
   };
 }
 
+const renderedOnPage: Render = async (parts) =>
+  (await import('./thumbnail-on-page')).renderThumbnail(parts);
+
 let shared: Thumbnailer | undefined;
 const thumbnailer = () => {
   if (shared) return shared;
@@ -150,7 +152,7 @@ const thumbnailer = () => {
       if (!workersRender()) throw new Error('this browser renders no thumbnail in a worker');
       return new Worker(new URL('./thumbnail-worker.ts', import.meta.url), { type: 'module' });
     },
-    renderThumbnail,
+    renderedOnPage,
     rendered,
   );
   return (shared = createThumbnailer({ store, render }));

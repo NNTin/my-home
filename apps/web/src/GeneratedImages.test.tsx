@@ -3,6 +3,7 @@ import { RoomId } from '@my-home/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import './home-viewer/home-viewer';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { testGeneratedImage, testPhoto } from './test/fixtures';
