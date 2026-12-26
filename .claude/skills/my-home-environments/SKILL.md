@@ -8,10 +8,10 @@ description: >-
 
 # my-home environments
 
-| Environment | Base URL                         | Deployed from                                         | Data                                                                                          |
-| ----------- | -------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| staging     | `https://home-staging.nntin.xyz` | same-repo PR pushes, `v*` tags, dispatch; latest wins | home and seed synced from git (`home.json`, `home.seed.json`) on every deploy; photos persist |
-| production  | `https://home.nntin.xyz`         | every push to `main`                                  | home and seed synced from git on every deploy; change only when asked to                      |
+| Environment | Base URL                         | Deployed from                                          | Data                                                                                          |
+| ----------- | -------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| staging     | `https://home-staging.nntin.xyz` | every push to `main`, `v*` tags, dispatch; latest wins | home and seed synced from git (`home.json`, `home.seed.json`) on every deploy; photos persist |
+| production  | `https://home.nntin.xyz`         | every push to `main`                                   | home and seed synced from git on every deploy; change only when asked to                      |
 
 Both are behind authentik SSO. Agents exchange the **nntin-bot** GitHub token (`GH_TOKEN`, `GITHUB_TOKEN` or
 `gh auth token`) at `POST <base>/agent-auth/token` for a per-host site token valid for 1 hour, sent as
@@ -31,11 +31,11 @@ The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run 
 **A pull request's browser checks run in CI,** on a cluster of its own in the runner, not on staging
 (`docs/deployment.md` § The preview of a pull request). The job `staging-checks` runs
 `walk-smoke.sh`, `mobile-smoke.sh`, `catalog-smoke.sh` and `visual-diff.sh` (shot twice) through `staging-checks.sh`
-(`docs/deployment.md` § Checks on staging). `light`, `mobile`, `catalog` and `visual-diff` run in shards, one job each
-(`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
+(`docs/deployment.md` § Checks on staging). `mobile`, `catalog` and `visual-diff` run in shards, one job each
+(`staging-checks (mobile 2/3)`); `staging-checks-result` is the one result. Do not run these four from your own
 machine to verify a pull request: read the job instead.
 
-- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light 1/2), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
+- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light), (mobile 1/3) … (visual-diff 3/3), staging-checks-result
 - `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
 - `gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '`: one job's output
 - `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
@@ -601,7 +601,7 @@ Image builds and deploys take a while, so `env-status.sh` calls an environment B
   `ENV_STATUS_PROBE_INTERVAL`), or
 - the CI publish job for the expected commit succeeded more than `STALE_MINUTES` (default 60) ago and
   `/api/health/live` still reports another commit. Expected: `main` HEAD for production; for staging the
-  newest same-repo PR push, `v*` tag or dispatch whose publish succeeded.
+  newest push to `main`, `v*` tag or dispatch whose publish succeeded.
 
 Before that it reports DEPLOYING, even when the deploy job failed (the output names it). PENDING (image not
 published yet) and CI_FAILED (publish failed) are CI problems: fix the code or CI, do not raise an environment
