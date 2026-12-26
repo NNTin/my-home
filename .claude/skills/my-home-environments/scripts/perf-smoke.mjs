@@ -7,7 +7,7 @@ import { apiOf } from './live-feed-check.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
-import { framesCounted, measureGaps } from './perf-measure-table.mjs';
+import { framesCounted, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
 import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
 import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
@@ -261,6 +261,11 @@ async function measureChecks(browser, homeId) {
       'the measure page: the fast first view counted the frames it drew',
       framesCounted(table) > 0,
       `${framesCounted(table)} frames`,
+    );
+    check(
+      'the measure page: its pixel ratio what-if drew at ratio 1',
+      ratioOfWhatIf(table) === 1,
+      `drawn at ${ratioOfWhatIf(table)}`,
     );
     check('the measure page: logs no page error', !errors.length, errors[0] ?? '');
   } finally {

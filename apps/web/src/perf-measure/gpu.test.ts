@@ -44,6 +44,23 @@ describe('the GPU time of a frame', () => {
     expect(gpuTimer(undefined).supported).toBe(false);
   });
 
+  it('says how many frames the GPU has not answered yet, so a run can wait for them', () => {
+    const { gl, state } = fakeGl();
+    const timer = gpuTimer(gl);
+    expect(timer.pending()).toBe(0);
+    timer.begin();
+    timer.end();
+    timer.begin();
+    timer.end();
+    expect(timer.pending()).toBe(2);
+    state.ready.set(1, 6_500_000);
+    expect(timer.pending()).toBe(1);
+    state.ready.set(2, 8_000_000);
+    expect(timer.pending()).toBe(0);
+    expect(timer.take()).toEqual([6.5, 8]);
+    expect(gpuTimer(undefined).pending()).toBe(0);
+  });
+
   it('is read in milliseconds once the GPU has answered, each frame once', () => {
     const { gl, state } = fakeGl();
     const timer = gpuTimer(gl);

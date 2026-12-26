@@ -116,3 +116,10 @@ export function framesCounted(markdown) {
   const first = rows.find((cells) => leads(cells, ['Fast', 'The first view, turning']));
   return NUMBER.test(first?.[2] ?? '') ? Number(first[2].replaceAll(',', '')) : 0;
 }
+
+export function ratioOfWhatIf(markdown) {
+  const rows = sectionOf(markdown, MEASURE_TABLES[0].heading)?.rows ?? [];
+  const row = rows.find((cells) => cells[0] === 'Pixel ratio of the view');
+  const found = /; ([\d.]+) in its what-if$/.exec(row?.[1] ?? '');
+  return found ? Number(found[1]) : undefined;
+}

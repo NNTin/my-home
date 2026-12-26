@@ -100,7 +100,6 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
-  const setDpr = useThree((state) => state.setDpr);
   const held = useRef<Held>({ lights: [], before: [], environment: null, rendered: false });
 
   useEffect(() => {
@@ -117,7 +116,7 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     bridge.uploads = uploads;
     bridge.setWhole = setWhole;
     bridge.setRatio = (to) => {
-      if (gl.getPixelRatio() !== (to ?? ratio)) setDpr(to ?? ratio);
+      if (gl.getPixelRatio() !== (to ?? ratio)) gl.setPixelRatio(to ?? ratio);
     };
     bridge.pixelRatio = () => gl.getPixelRatio();
     bridge.programs = () => gl.info.programs?.length ?? 0;
@@ -128,7 +127,7 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
       uploads.stop();
       timer.dispose();
     };
-  }, [invalidate, gl, scene, setDpr, governor, setWhole]);
+  }, [invalidate, gl, scene, governor, setWhole]);
 
   useFrame(({ camera, controls }, delta) => {
     if (bridge.recording) bridge.timer?.begin();

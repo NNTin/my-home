@@ -2679,6 +2679,12 @@
   },
   {
     "file": "perf-smoke.mjs",
+    "name": "the measure page: its pixel ratio what-if drew at ratio 1",
+    "home": ["perf"],
+    "note": "a what-if changes the real renderer: the canvas does not put its own ratio back during the run"
+  },
+  {
+    "file": "perf-smoke.mjs",
     "name": "the measure page: logs no page error",
     "home": ["perf"],
     "note": "the rig in the canvas, the four loads and the kept results work in a real browser"

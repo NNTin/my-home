@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { framesCounted, measureGaps, MEASURE_TABLES, sectionOf } from './perf-measure-table.mjs';
+import {
+  framesCounted,
+  measureGaps,
+  MEASURE_TABLES,
+  ratioOfWhatIf,
+  sectionOf,
+} from './perf-measure-table.mjs';
 
 const read = (name) =>
   readFileSync(
@@ -28,6 +34,15 @@ describe('whether the table of the measure page is complete', () => {
     assert.ok(bare.includes('Not available in this browser.'));
     assert.equal(framesCounted(bare), 0);
     assert.equal(framesCounted(full), 4);
+  });
+
+  it('reads the pixel ratio the what-if was drawn at, and none where it was not run', () => {
+    assert.equal(ratioOfWhatIf(full), 1.5);
+    assert.equal(
+      ratioOfWhatIf(full.replace('1.5; 1.5 in its what-if', '1.5; 1 in its what-if')),
+      1,
+    );
+    assert.equal(ratioOfWhatIf(bare), undefined);
   });
 
   it('names a missing heading', () => {

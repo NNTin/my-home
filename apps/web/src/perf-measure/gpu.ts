@@ -29,6 +29,7 @@ export interface GpuTimer {
   begin(): void;
   end(): void;
   take(): number[];
+  pending(): number;
   dispose(): void;
 }
 
@@ -36,7 +37,14 @@ export function gpuTimer(gl: TimerGl | undefined): GpuTimer {
   const found =
     gl && 'createQuery' in gl ? gl.getExtension('EXT_disjoint_timer_query_webgl2') : null;
   if (!gl || !isTimer(found))
-    return { supported: false, begin() {}, end() {}, take: () => [], dispose() {} };
+    return {
+      supported: false,
+      begin() {},
+      end() {},
+      take: () => [],
+      pending: () => 0,
+      dispose() {},
+    };
   const extension = found;
   const waiting: unknown[] = [];
   let open: unknown;
@@ -74,6 +82,10 @@ export function gpuTimer(gl: TimerGl | undefined): GpuTimer {
       const taken = results;
       results = [];
       return taken;
+    },
+    pending() {
+      collect();
+      return waiting.length;
     },
     dispose() {
       if (open !== undefined) gl.endQuery(extension.TIME_ELAPSED_EXT);

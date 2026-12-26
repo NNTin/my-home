@@ -17,7 +17,7 @@ const WARM_MS = 500;
 const WARM_STEP_MS = 400;
 const WARM_MOST_MS = 15_000;
 const FRAME_MOST_MS = 20_000;
-const QUERIES_MS = 300;
+const QUERIES_MS = 1500;
 
 const waits = createScope();
 export const sleep = (ms: number) => waits.sleep(ms);
@@ -94,7 +94,7 @@ async function recorded(ms: number): Promise<Recorded> {
     shadowLights: bridge.shadowLights,
     pixelRatio: bridge.pixelRatio(),
   };
-  await sleep(QUERIES_MS);
+  await until(() => (bridge.timer?.pending() ?? 0) === 0, QUERIES_MS, 50);
   return {
     frameMs: intervals(frames).map(rounded),
     gpuMs: (bridge.timer?.take() ?? []).map(rounded),
