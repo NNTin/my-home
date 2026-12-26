@@ -34,9 +34,9 @@ describe('the parts of the perf check and their time limits', () => {
   it('runs each device and then the reference, or the drag profile alone', () => {
     assert.deepEqual(perfPlan(['phone', 'desktop']), {
       dragOnly: false,
-      parts: ['phone', 'desktop', 'measure', 'reference'],
+      parts: ['phone', 'desktop', 'reference', 'measure'],
     });
-    assert.deepEqual(perfPlan(['phone']).parts, ['phone', 'measure', 'reference']);
+    assert.deepEqual(perfPlan(['phone']).parts, ['phone', 'reference', 'measure']);
     assert.deepEqual(perfPlan(['desktop'], ''), {
       dragOnly: false,
       parts: ['desktop', 'reference'],

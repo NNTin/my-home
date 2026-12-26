@@ -304,12 +304,6 @@ async function main() {
       lap(`perf/${device}`);
       limits.next(plan.parts[index + 1]);
     }
-    if (plan.parts.includes('measure')) {
-      limits.doing('running the measure page');
-      await measureChecks(browser, home.id);
-      lap('perf/measure');
-      limits.next('reference');
-    }
     if (!plan.dragOnly) {
       limits.doing('drawing the reference scene');
       const reference = await browser.newContext(DEVICES.desktop);
@@ -318,6 +312,12 @@ async function main() {
       timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
       await reference.close();
       lap('perf/reference');
+    }
+    if (plan.parts.includes('measure')) {
+      limits.next('measure');
+      limits.doing('running the measure page');
+      await measureChecks(browser, home.id);
+      lap('perf/measure');
     }
   } finally {
     limits.stop();
