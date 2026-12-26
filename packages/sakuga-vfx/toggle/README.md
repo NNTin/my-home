@@ -40,6 +40,8 @@ el.flip();            // from code, with the animation
 
 `toggle/frames.webp` is the sheet (8 across, 300 by 325 pixels each, 346 KB). `node tools/build.mjs` writes it into `toggle.js`. The originals are 480 by 520; the sheet holds them halved, which is still twice the size they are shown at.
 
+A frame file is fetched and decoded off the main thread (`createImageBitmap`), so drawing it the first time costs the page no decode; a browser without `createImageBitmap` loads it with an `<img>`.
+
 ## Limits
 
 - **It is about 500 KB,** most of it the frames. The other components are about 45 KB.

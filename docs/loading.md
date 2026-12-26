@@ -24,6 +24,34 @@ stands in the middle of the page. Performance budgets and how to measure them ar
   `pnpm check:bundle` measures each classic script of `index.html` and prints the first load in all (index.html,
   those scripts, the main chunk and its CSS).
 
+## What starts with the document
+
+The viewer's first view needs the main chunk, the list of homes, the home, five lazy chunks and the textures.
+None of them waits for another that it does not need:
+
+- **The data.** The first thing in `<head>` is a small inline script (`apps/web/early.js`, put there by
+  `firstView()` in `apps/web/first-view-plugin.ts`). At `/` it asks for `/api/homes` and for the home at once:
+  the home the address names (`?home=`), else the first of the list as soon as the list has answered. The
+  requests travel while the main chunk downloads and compiles. `request()` (`apps/web/src/api/request.ts`)
+  takes each answer over the first time the app asks for that address (`api/early.ts`) and reads it like any
+  other: the same shared schema, the same failure and sign-out handling. An early request that failed, or one
+  for another home, is asked again by the app.
+- **The chunks.** The same script adds a `modulepreload` for every chunk the default first view always imports
+  (`FIRST_VIEW_MODULES`: the catalogue's pieces, the named views, the photos panel, the live layer, the pets'
+  layer), with the chunks those import, and a `preload` for their stylesheets. The build finds their files and
+  fails when one of the modules is in no chunk. A preloaded chunk is fetched and compiled, and runs only when
+  the app imports it, so `data-app-chunks` still says what ran.
+- **Any other page** (`/catalog`, a piece, `?android=measure`) asks for nothing early.
+
+What the first view does not need waits for the loading screen to go (`afterLoading` in
+`apps/web/src/loading/loading.ts`) and then for an idle moment: the pets' model and coat
+([models.md](models.md)) and the toggle's frames ([hud.md](hud.md#loading)). Each is decoded off the main
+thread (`createImageBitmap`).
+
+The `perf` check counts this order on a phone and a desktop, from the page's own resource timings
+(`scripts/cold-start.mjs`): two API requests sent before the main chunk had arrived, no chunk of the first
+view requested after it, and no file of the pets or of the toggle's frames requested under the loading screen.
+
 ## It shows real progress only
 
 `apps/web/src/loading/loading.ts` drives the bar once the main chunk runs. A load follows a **plan** of steps, each

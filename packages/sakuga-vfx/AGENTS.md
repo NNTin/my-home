@@ -175,7 +175,8 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
 - `toggle`: `size="compact"` (the drawing at 0.6, a 44 px hit area), frames from URLs
   (`SakugaToggle.frames = { rest, all }`, `warm()`; never all of them while calm), the flip drawn on the page's
   effects canvas (`fx.persist` with the switch's box, handed back to its own canvas at the end and over on the first frame), a CSS switch
-  until frames are there, 15 px of room above instead of 89. `toggle/rest.webp` holds frames 0 and 42 (made with
+  until frames are there, 15 px of room above instead of 89. A frame file is fetched and decoded off the main
+  thread (`createImageBitmap`; an `<img>` where a browser has none), so its first drawing costs no decode. `toggle/rest.webp` holds frames 0 and 42 (made with
   ImageMagick: `convert frames.webp \( -clone 0 -crop 300x325+0+0 +repage \) \( -clone 0 -crop 300x325+600+1625
 +repage \) -delete 0 +append -quality 82 rest.webp`). The app's build strips the inline sheet.
 - `checkbox`, `slider`, `input`: `size="compact"`. The slider: a value set from code jumps (`jump()`), and

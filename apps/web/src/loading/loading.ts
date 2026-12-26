@@ -42,10 +42,11 @@ interface Session {
 let session: Session | undefined;
 const waiting = new Set<() => void>();
 
-const onScreen = () => session !== undefined || document.getElementById('boot') !== null;
+export const loadingScreenUp = (): boolean =>
+  session !== undefined || document.getElementById('boot') !== null;
 
 export function afterLoading(run: () => void): () => void {
-  if (!onScreen()) {
+  if (!loadingScreenUp()) {
     run();
     return () => undefined;
   }

@@ -10,7 +10,7 @@ import {
 } from 'three';
 import type { Actor } from '../actors/actor';
 import { modelsWarmed } from '../actors/report';
-import { afterLoading } from '../loading/loading';
+import { afterLoading, loadingScreenUp } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import { createInstance, type LoadedModel, type ModelInstance } from './instance';
 import { loadModel } from './load';
@@ -48,6 +48,7 @@ function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void):
           setLoaded(next);
           if (next.size < ids.length) onSettled('failed');
         };
+        if (!loadingScreenUp()) return void load();
         scope.onEnd(afterLoading(() => scope.idle(() => void load(), IDLE_FALLBACK_MS)));
       }),
     [wanted, onSettled],

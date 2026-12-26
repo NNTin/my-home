@@ -149,13 +149,22 @@ describe('the actors in the scene', () => {
     expect(loadModel).not.toHaveBeenCalled();
   });
 
-  it('waits for an idle moment before it asks for the model', async () => {
+  it('waits for an idle moment after the loading screen has gone', async () => {
     const idle: (() => void)[] = [];
     vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    beginLoading('viewer');
     const renderer = await mount({ frame: frameSource() });
-    await settle();
+    await settle(() => stopLoading());
     expect(loadModel).not.toHaveBeenCalled();
     await settle(() => idle.forEach((run) => run()));
+    expect(loadModel).toHaveBeenCalledTimes(1);
+    await renderer.unmount();
+  });
+
+  it('asks for the model at once where no loading screen is up', async () => {
+    vi.stubGlobal('requestIdleCallback', () => 0);
+    const renderer = await mount({ frame: frameSource() });
+    await settle();
     expect(loadModel).toHaveBeenCalledTimes(1);
     await renderer.unmount();
   });

@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { addSiteScript, launch } from './browser.mjs';
+import { coldStartCounts, readColdStart, watchBoot } from './cold-start.mjs';
 import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
@@ -55,6 +56,7 @@ function counted(device, name, value) {
 async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
+  await addSiteScript(context, watchBoot);
   const requests = { count: 0 };
   const loading = inFlight(context);
   await context.route('**/*', (route) => {
@@ -84,7 +86,8 @@ async function openViewer(browser, device, homeId, { open = frozenPage, live = f
     timed(`on a ${device}: from the page's start to a settled first view`, [
       performance.now() - started,
     ]);
-  return { context, page, requests, loading };
+  const cold = await page.evaluate(readColdStart);
+  return { context, page, requests, loading, cold };
 }
 
 async function nudge(page, context, device, turn) {
@@ -142,7 +145,8 @@ function inFlight(context) {
   };
 }
 
-async function viewBudgets(device, { context, page, requests, loading }) {
+async function viewBudgets(device, { context, page, requests, loading, cold }) {
+  for (const [name, value] of Object.entries(coldStartCounts(cold))) counted(device, name, value);
   const late = await loading();
   if (late.length) {
     console.log(`      waited for ${late.length} request(s) still loading: ${late.join(', ')}`);

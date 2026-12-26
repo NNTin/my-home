@@ -18,6 +18,7 @@ import { WRITES_BLOCKS } from './tools/eslint/writes/index.mjs';
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
+  'cold-start.mjs': ['window', 'document', 'MutationObserver'],
   'click-readout.mjs': [
     'window',
     'document',
