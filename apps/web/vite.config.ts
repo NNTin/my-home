@@ -5,6 +5,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { propertyReport } from '../../packages/shared/test-fixtures/property';
 import { precompressed } from './brotli-plugin';
 import { bundleReport } from './bundle-report-plugin';
+import { firstView } from './first-view-plugin';
 import { cameraSurface } from './camera-surface-plugin';
 import { handLandmarker } from './hand-landmarker-plugin';
 import { objectModels } from './object-models-plugin';
@@ -19,6 +20,7 @@ export default defineConfig(({ mode }) => {
       cameraSurface(),
       handLandmarker(),
       objectModels(),
+      firstView(),
       bundleReport(),
       precompressed(),
     ],

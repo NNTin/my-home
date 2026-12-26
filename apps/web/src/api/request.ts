@@ -5,6 +5,7 @@ import {
   meaningOfStatus,
   type RefusedReason,
 } from '@my-home/shared';
+import { startedEarly } from './early';
 import { session, sessionAsked } from './session';
 
 export interface Schema<T> {
@@ -158,7 +159,8 @@ export async function request<T>(
   }
   if (form) init.body = form;
   const answered = sessionAsked();
-  const res = await fetch(url, init);
+  const plain = method === 'GET' && !init.headers;
+  const res = (plain && (await startedEarly(url))) || (await fetch(url, init));
   if (res.type === 'opaqueredirect') {
     answered(false);
     throw signedOutError(method, url);

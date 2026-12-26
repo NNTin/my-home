@@ -136,7 +136,10 @@ height where it has one, else its height), for a cat of
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
-  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` through a trip or gesture
+  cat appeared. Under a loading screen the model and the coat are asked for only once the screen has gone, in
+  an idle moment, so that the first view's own files come first ([loading.md](loading.md)); where no screen is
+  up (the MCP App's viewer) they are asked for at once. The coat is decoded off the main thread
+  (`createImageBitmap`). A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` through a trip or gesture
   and `still` once the pose settles
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.

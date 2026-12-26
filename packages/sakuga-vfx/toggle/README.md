@@ -40,6 +40,8 @@ el.flip();            // from code, with the animation
 
 `toggle/frames.webp` is the sheet (8 across, 300 by 325 pixels each, 346 KB). `node tools/build.mjs` writes it into `toggle.js`. The originals are 480 by 520; the sheet holds them halved, which is still twice the size they are shown at.
 
+The page may give a decoder, `SakugaToggle.decode = (url) => a promise of a decoded bitmap`, so drawing a frame file the first time costs the page no decode. The toggle asks a network for nothing itself: without a decoder it loads the file with an `<img>`.
+
 ## Limits
 
 - **It is about 500 KB,** most of it the frames. The other components are about 45 KB.

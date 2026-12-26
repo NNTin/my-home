@@ -77,3 +77,11 @@ export function testModel(): LoadedModel {
   scene.add(...pose('stand', material), ...pose('sit', material));
   return { row: testRow, scene, material, clips: [turn('idle', 2, 0.2), turn('walk', 1, 0.6)] };
 }
+
+export function idleAtOnce(stub: (name: string, value: unknown) => void): void {
+  stub('requestIdleCallback', (run: () => void) => {
+    run();
+    return 0;
+  });
+  stub('cancelIdleCallback', () => undefined);
+}

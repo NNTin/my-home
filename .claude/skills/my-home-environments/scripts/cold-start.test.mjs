@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import {
+  COLD_START,
+  coldStartCounts,
+  lateScripts,
+  readColdStart,
+  requestsUnder,
+  watchBoot,
+} from './cold-start.mjs';
+
+const at = (path) => `https://home.test${path}`;
+const resource = (path, startTime, responseEnd = startTime + 50) => ({
+  name: at(path),
+  startTime,
+  responseEnd,
+});
+const MAIN = at('/assets/main-1.js');
+
+const page = (resources, more = {}) => ({
+  main: MAIN,
+  bootGoneAt: 5000,
+  resources: [resource('/assets/main-1.js', 20, 540), ...resources],
+  ...more,
+});
+
+const good = [
+  resource('/api/homes', 5),
+  resource('/api/homes/home', 6),
+  resource('/assets/live-layer-2.js', 7),
+  resource('/assets/model-layer-3.js', 8),
+  resource('/api/homes/home/placements', 900),
+  resource('/assets/sakuga-toggle-rest-5.webp', 1000),
+  resource('/assets/chili-6.glb', 5010),
+  resource('/assets/pepper-coat-7.webp', 5011),
+  resource('/assets/sakuga-toggle-frames-8.webp', 5200),
+];
+
+test('a cold start that asks early and holds back', () => {
+  assert.deepEqual(coldStartCounts(page(good)), {
+    [COLD_START.early]: 2,
+    [COLD_START.late]: 0,
+    [COLD_START.api]: 3,
+    [COLD_START.held]: 0,
+  });
+});
+
+test('data asked for only once the main chunk ran is not counted as early', () => {
+  const late = good.map((entry) =>
+    entry.name.endsWith('/api/homes/home') ? { ...entry, startTime: 1300 } : entry,
+  );
+  assert.equal(coldStartCounts(page(late))[COLD_START.early], 1);
+});
+
+test('a script asked for once the main chunk had arrived is counted, and named', () => {
+  const late = good.map((entry) =>
+    entry.name.endsWith('live-layer-2.js') ? { ...entry, startTime: 1900 } : entry,
+  );
+  assert.equal(coldStartCounts(page(late))[COLD_START.late], 1);
+  assert.deepEqual(lateScripts(page(late)), ['live-layer-2.js']);
+});
+
+test('a script asked for after the loading screen has gone is not part of the cold start', () => {
+  const after = [...good, resource('/assets/panels-4.js', 5300)];
+  assert.equal(coldStartCounts(page(after))[COLD_START.late], 0);
+  assert.equal(requestsUnder(page(after)), 7);
+});
+
+test('the health poll and the live feed, which go on for as long as the page is open, are not counted', () => {
+  const standing = [
+    ...good,
+    resource('/api/health/live', 3900),
+    resource('/api/homes/home/live/stream', 4000),
+    resource('/api/homes/home/live/stream', 4900),
+  ];
+  assert.deepEqual(coldStartCounts(page(standing)), coldStartCounts(page(good)));
+  assert.equal(requestsUnder(page(standing)), requestsUnder(page(good)));
+});
+
+test('a model, a coat or the frames asked for under the loading screen is counted', () => {
+  const under = good.map((entry) =>
+    /glb|coat|toggle-frames/.test(entry.name) ? { ...entry, startTime: 3000 } : entry,
+  );
+  assert.equal(coldStartCounts(page(under))[COLD_START.held], 3);
+});
+
+test('a page that cannot be measured is an error, never a zero', () => {
+  assert.throws(() => coldStartCounts(page(good, { main: undefined })), /main chunk/);
+  assert.throws(() => coldStartCounts({ ...page(good), resources: good }), /main chunk/);
+  assert.throws(() => coldStartCounts(page(good, { bootGoneAt: undefined })), /loading screen/);
+});
+
+test('every count has its budget on both devices', () => {
+  const budgets = JSON.parse(readFileSync(new URL('perf-budgets.json', import.meta.url), 'utf8'));
+  for (const device of ['phone', 'desktop'])
+    for (const name of Object.values(COLD_START))
+      assert.equal(typeof budgets[device][name], 'number', `${device}: ${name}`);
+});
+
+test('the page is watched without its performance list, which a frozen clock empties', (t) => {
+  const observers = {};
+  const attributes = {};
+  const globals = {
+    window: {},
+    document: {
+      documentElement: { getAttribute: (name) => attributes[name] ?? null },
+      querySelector: () => ({ src: MAIN }),
+    },
+    PerformanceObserver: class {
+      constructor(run) {
+        observers.resources = run;
+      }
+      observe(options) {
+        observers.options = options;
+      }
+    },
+    MutationObserver: class {
+      constructor(run) {
+        observers.boot = () => run([], this);
+      }
+      observe() {}
+      disconnect() {
+        observers.disconnected = true;
+      }
+    },
+    performance: {
+      getEntriesByType: () => [],
+      now: () => 0,
+    },
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() =>
+      before ? Object.defineProperty(globalThis, name, before) : delete globalThis[name],
+    );
+  }
+  watchBoot();
+  assert.deepEqual(observers.options, { type: 'resource', buffered: true });
+  observers.resources({ getEntries: () => [resource('/assets/main-1.js', 20, 540), ...good] });
+  observers.boot();
+  assert.equal(readColdStart().bootGoneAt, undefined);
+  attributes['data-app-boot'] = 'gone';
+  observers.boot();
+  const read = readColdStart();
+  assert.equal(observers.disconnected, true);
+  assert.ok(read.bootGoneAt > 0);
+  assert.equal(read.main, MAIN);
+  assert.equal(read.resources.length, good.length + 1);
+  assert.equal(coldStartCounts({ ...read, bootGoneAt: 5000 })[COLD_START.early], 2);
+});

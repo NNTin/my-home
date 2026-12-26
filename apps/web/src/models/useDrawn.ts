@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { Actor } from '../actors/actor';
 import { modelsWarmed } from '../actors/report';
+import { afterLoading, loadingScreenUp } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import { createInstance, type LoadedModel, type ModelInstance } from './instance';
 import { loadModel } from './load';
@@ -24,6 +25,7 @@ export interface Drawn {
 
 const SHADOW_OPACITY = 0.4;
 const RING_OPACITY = 0.9;
+const IDLE_FALLBACK_MS = 200;
 
 type Loaded = ReadonlyMap<ModelId, LoadedModel>;
 const NONE: Loaded = new Map();
@@ -32,18 +34,22 @@ function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void):
   const [loaded, setLoaded] = useState<Loaded>(NONE);
   useEffect(
     () =>
-      inScope(async (scope) => {
+      inScope((scope) => {
         if (!wanted) return;
         const ids = wanted.split(' ') as ModelId[];
-        const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
-        if (scope.ended) return;
-        const next = new Map<ModelId, LoadedModel>();
-        ids.forEach((id, i) => {
-          const result = results[i];
-          if (result?.status === 'fulfilled') next.set(id, result.value);
-        });
-        setLoaded(next);
-        if (next.size < ids.length) onSettled('failed');
+        const load = async () => {
+          const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
+          if (scope.ended) return;
+          const next = new Map<ModelId, LoadedModel>();
+          ids.forEach((id, i) => {
+            const result = results[i];
+            if (result?.status === 'fulfilled') next.set(id, result.value);
+          });
+          setLoaded(next);
+          if (next.size < ids.length) onSettled('failed');
+        };
+        if (!loadingScreenUp()) return void load();
+        scope.onEnd(afterLoading(() => scope.idle(() => void load(), IDLE_FALLBACK_MS)));
       }),
     [wanted, onSettled],
   );

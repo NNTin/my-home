@@ -2,7 +2,7 @@ import type { ModelId } from '@my-home/shared';
 import {
   MeshLambertMaterial,
   SRGBColorSpace,
-  TextureLoader,
+  Texture,
   type Mesh,
   type MeshStandardMaterial,
 } from 'three';
@@ -16,9 +16,16 @@ const loading = new Map<ModelId, Promise<LoadedModel>>();
 
 async function loadCoat(url: string) {
   const started = performance.now();
-  const texture = await new TextureLoader().loadAsync(url);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  const bitmap = await createImageBitmap(await response.blob(), {
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  });
+  const texture = new Texture(bitmap);
   texture.flipY = false;
   texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
   return { texture, fetchMs: performance.now() - started };
 }
 

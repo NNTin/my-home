@@ -40,6 +40,27 @@ interface Session {
 }
 
 let session: Session | undefined;
+const waiting = new Set<() => void>();
+
+export const loadingScreenUp = (): boolean =>
+  session !== undefined || document.getElementById('boot') !== null;
+
+export function afterLoading(run: () => void): () => void {
+  if (!loadingScreenUp()) {
+    run();
+    return () => undefined;
+  }
+  waiting.add(run);
+  return () => void waiting.delete(run);
+}
+
+function gone() {
+  publish('boot', 'gone');
+  for (const run of [...waiting]) {
+    waiting.delete(run);
+    run();
+  }
+}
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -74,7 +95,7 @@ function remove(s: Session) {
   s.scope.end();
   if (session === s) session = undefined;
   document.getElementById('boot')?.remove();
-  publish('boot', 'gone');
+  gone();
 }
 
 function end(s: Session, bar: HTMLElement) {
@@ -136,11 +157,12 @@ export function stopLoading(plan?: Plan): void {
   if (session) remove(session);
   else {
     document.getElementById('boot')?.remove();
-    publish('boot', 'gone');
+    gone();
   }
 }
 
 export function resetLoadingForTests(): void {
   session?.scope.end();
   session = undefined;
+  waiting.clear();
 }
