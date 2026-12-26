@@ -76,7 +76,8 @@ describe('the viewer and the piece builders', () => {
 
   it('shows the error when they cannot be fetched', async () => {
     const { fail } = withPieces();
-    await open();
+    const api = await open();
+    await vi.waitFor(() => expect(api.fetch).toHaveBeenCalled());
     await act(async () => fail(new Error('Failed to fetch dynamically imported module')));
     expect(await screen.findByRole('alert')).toHaveTextContent(/^The home could not be loaded\./);
     expect(screen.getByText(/Failed to fetch dynamically imported module/)).not.toBeVisible();

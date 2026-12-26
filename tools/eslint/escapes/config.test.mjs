@@ -30,7 +30,7 @@ const lintAs = async (file, code) => {
 describe('the ratcheted rules in the configuration', () => {
   it('have the type-aware set as errors for the web app, the api, its tests, the shared package and the skills', async () => {
     for (const file of [
-      'apps/web/src/Viewer.tsx',
+      'apps/web/src/home-viewer/Viewer.tsx',
       'apps/api/src/db/client.ts',
       'apps/api/test/mcp.test.ts',
       'packages/shared/src/catalog/effective.ts',

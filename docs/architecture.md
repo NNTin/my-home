@@ -33,8 +33,8 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 12    | `scene`                                                                                                                   | composes the 3D view                                                                                                                                                                                                                                 |
 | 13    | `views`, `layout-review`                                                                                                  | named views and the 3D layout review, both loaded on demand                                                                                                                                                                                          |
 | 14    | `render-mode`, `catalog-page`, `hud-measure`, `perf-measure`, `connect-page`, `mcp-app`, `android-measure`, `named-views` | lazy pages and render mode; the MCP App's viewer, a page of its own; the Android measurement page; the owner of the named view shown, the render and the export (`docs/size.md`), above `views` for its types and not lazy, so the viewer imports it |
-| 15    | `piece-page`                                                                                                              | lazy                                                                                                                                                                                                                                                 |
-| 16    | `(root)`                                                                                                                  | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                                                                                                                  |
+| 15    | `piece-page`, `home-viewer`                                                                                               | lazy pages: a piece, a pet; the home in 3D, `Viewer.tsx` and what loads its home                                                                                                                                                                     |
+| 16    | `(root)`                                                                                                                  | `main.tsx`, `App.tsx`                                                                                                                                                                                                                                |
 
 ### `apps/api`
 
@@ -82,35 +82,37 @@ no `package.json`, and no import to or from a package of this repository.
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,
 `docs/render-mode.md`, `docs/catalog.md`, `docs/hud.md`):
 
-| Entry                                       | Loaded by                                                    |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| `beautiful/render-beautiful`                | `scene/Frame.tsx`                                            |
-| `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                            |
-| `views/render-views`                        | `Viewer.tsx`                                                 |
-| `photos-panel/PhotosPanel`                  | `Viewer.tsx`                                                 |
-| `capture/capture`                           | `walk/WalkHud.tsx`                                           |
-| `android-app/AndroidApp`                    | `overlay/ToolsMenu.tsx`                                      |
-| `colour-wheel/colour-wheel`                 | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx`    |
-| `panels/panels`                             | `Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx`     |
-| `layout-review/LayoutWorkbench`             | `scene/LayoutEditEntry.tsx`                                  |
-| `render-mode/render-path`                   | `views/RenderMode.tsx`                                       |
-| `render-mode/render-denoise`                | `render-mode/tracer.ts`                                      |
-| `catalog-page/CatalogPage`                  | `App.tsx`                                                    |
-| `catalog-page/type-thumbnail`               | `panels/AddFurniturePanel.tsx`                               |
-| `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                     |
-| `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                     |
-| `piece-page/PiecePage`                      | `App.tsx`                                                    |
-| `piece-page/pet-page`                       | `App.tsx`                                                    |
-| `connect-page/ConnectPage`                  | `App.tsx`, `panels/ConnectAiPanel.tsx`                       |
-| `mcp-app/main`                              | `mcp-app.html`                                               |
-| `android-measure/android-measure`           | `App.tsx`                                                    |
-| `android-measure/hands/android-hands`       | `android-measure/android-measure.tsx`                        |
-| `android-measure/locate/android-locate`     | `android-measure/android-measure.tsx`, `walk/WalkMoving.tsx` |
-| `android-measure/locate/objects/xr-objects` | `android-measure/locate/xr-cube.ts`                          |
-| `android-measure/locate/doors/xr-doors`     | `android-measure/locate/xr-cube.ts`                          |
-| `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                   |
-| `live/live-share`                           | `walk/WalkMoving.tsx`                                        |
-| `models/model-layer`                        | `scene/ActorSlots.tsx`                                       |
+| Entry                                       | Loaded by                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `beautiful/render-beautiful`                | `scene/Frame.tsx`                                                    |
+| `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                                    |
+| `views/render-views`                        | `home-viewer/Viewer.tsx`                                             |
+| `photos-panel/PhotosPanel`                  | `home-viewer/Viewer.tsx`                                             |
+| `capture/capture`                           | `walk/WalkHud.tsx`                                                   |
+| `android-app/AndroidApp`                    | `overlay/ToolsMenu.tsx`                                              |
+| `colour-wheel/colour-wheel`                 | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx`            |
+| `panels/panels`                             | `home-viewer/Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx` |
+| `layout-review/LayoutWorkbench`             | `scene/LayoutEditEntry.tsx`                                          |
+| `render-mode/render-path`                   | `views/RenderMode.tsx`                                               |
+| `render-mode/render-denoise`                | `render-mode/tracer.ts`                                              |
+| `catalog-page/CatalogPage`                  | `App.tsx`                                                            |
+| `catalog-page/type-thumbnail`               | `panels/AddFurniturePanel.tsx`                                       |
+| `catalog-page/thumbnail-on-page`            | `catalog-page/thumbnails.ts`                                         |
+| `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                             |
+| `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                             |
+| `piece-page/PiecePage`                      | `App.tsx`                                                            |
+| `piece-page/pet-page`                       | `App.tsx`                                                            |
+| `connect-page/ConnectPage`                  | `App.tsx`, `panels/ConnectAiPanel.tsx`                               |
+| `home-viewer/home-viewer`                   | `App.tsx`                                                            |
+| `mcp-app/main`                              | `mcp-app.html`                                                       |
+| `android-measure/android-measure`           | `App.tsx`                                                            |
+| `android-measure/hands/android-hands`       | `android-measure/android-measure.tsx`                                |
+| `android-measure/locate/android-locate`     | `android-measure/android-measure.tsx`, `walk/WalkMoving.tsx`         |
+| `android-measure/locate/objects/xr-objects` | `android-measure/locate/xr-cube.ts`                                  |
+| `android-measure/locate/doors/xr-doors`     | `android-measure/locate/xr-cube.ts`                                  |
+| `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                           |
+| `live/live-share`                           | `walk/WalkMoving.tsx`                                                |
+| `models/model-layer`                        | `scene/ActorSlots.tsx`                                               |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.

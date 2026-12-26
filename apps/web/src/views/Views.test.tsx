@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import '../home-viewer/home-viewer';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi, homeSummary } from '../test/fakeApi';
 import { openLevelPicker, shownScene, stubScreen } from '../test/screen';

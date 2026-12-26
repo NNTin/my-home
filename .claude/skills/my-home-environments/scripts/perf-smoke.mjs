@@ -2,6 +2,8 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { addSiteScript, launch } from './browser.mjs';
 import {
+  CATALOGUE_COLD,
+  catalogueLoad,
   coldStartCounts,
   lateScripts,
   readColdStart,
@@ -250,6 +252,33 @@ async function actorBudgets(device, { page, requests }) {
   timed(`on a ${device}: a fast frame with an actor walking, the app's own median`, [frame]);
 }
 
+async function catalogueCold(browser, device, homeId) {
+  const context = await browser.newContext(DEVICES[device]);
+  await addSiteScript(context, watchBoot);
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    if (new URL(request.url()).host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto(new URL(`/catalog?home=${homeId}`, base).href, {
+      waitUntil: 'networkidle',
+      timeout: TIMEOUT.PAGE,
+    });
+    await loadingScreenGone(page, TIMEOUT.SETTLE);
+    const load = catalogueLoad(await page.evaluate(readColdStart));
+    counted(device, CATALOGUE_COLD, load.packages3d.length);
+    console.log(
+      `      on a ${device}: the catalogue's cold load asked for ${load.scripts} scripts, ${(load.sentBytes / 1000).toFixed(1)} kB as sent${load.packages3d.length ? `: ${load.packages3d.join(', ')}` : ''}`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 async function measureChecks(browser, homeId) {
   const context = await browser.newContext(DEVICES.phone);
   await context.route('**/*', (route) => {
@@ -309,6 +338,10 @@ async function main() {
           await liveBudgets(viewer.page, { base, homeId: home.id, model, counted });
         }
         await viewer.context.close();
+        if (device === 'phone') {
+          limits.doing('loading the catalogue cold');
+          await catalogueCold(browser, device, home.id);
+        }
       }
       limits.doing('opening the viewer for the drag profile');
       const dragged = await openViewer(browser, device, home.id, { open: fixedDatePage });

@@ -10,12 +10,27 @@ export const COLD_START = {
   held: "files of the pets and of the toggle's frames requested under the loading screen",
 };
 
+export const CATALOGUE_COLD = "scripts of the 3D packages requested by the catalogue's cold load";
+const PACKAGES_3D = /^viewer-vendor-[^/]*\.js$/;
+
+export function catalogueLoad({ resources }) {
+  const scripts = resources
+    .map((resource) => ({ ...resource, pathname: new URL(resource.name).pathname }))
+    .filter((resource) => resource.pathname.endsWith('.js'));
+  const files = scripts.map((resource) => resource.pathname.split('/').pop());
+  return {
+    scripts: scripts.length,
+    sentBytes: scripts.reduce((sum, resource) => sum + (resource.transferSize ?? 0), 0),
+    packages3d: files.filter((file) => PACKAGES_3D.test(file)),
+  };
+}
+
 export function watchBoot() {
   const seen = { resources: [], bootGoneAt: undefined };
   window.__coldStart = seen;
   new PerformanceObserver((list) => {
-    for (const { name, startTime, responseEnd } of list.getEntries())
-      seen.resources.push({ name, startTime, responseEnd });
+    for (const { name, startTime, responseEnd, transferSize } of list.getEntries())
+      seen.resources.push({ name, startTime, responseEnd, transferSize });
   }).observe({ type: 'resource', buffered: true });
   new MutationObserver((_changes, watch) => {
     if (document.documentElement?.getAttribute('data-app-boot') !== 'gone') return;

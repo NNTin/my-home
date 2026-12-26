@@ -5,6 +5,7 @@ import { homeSummary } from '../test/fakeApi';
 import { mockHome, testPlacement } from '../test/fixtures';
 import { lastBody, openPiece } from '../test/piecePage';
 import { encodeOverrides } from './playground';
+import '../home-viewer/home-viewer';
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));

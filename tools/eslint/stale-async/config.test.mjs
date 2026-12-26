@@ -23,7 +23,7 @@ const levels = async (file, rules, from = eslint) => {
 describe('the stale-async rules in the configuration', () => {
   it('are errors for every file of the web app, its tests too, with exhaustive-deps', async () => {
     for (const file of [
-      'apps/web/src/Viewer.tsx',
+      'apps/web/src/home-viewer/Viewer.tsx',
       'apps/web/src/render-mode/still.ts',
       'apps/web/src/walk/WalkHud.test.tsx',
       'apps/web/src/scope/useRuns.ts',
@@ -54,8 +54,10 @@ describe('the stale-async rules in the configuration', () => {
   });
 
   it('keep type information out of the configuration the commit hook and the editors read', async () => {
-    assert.deepEqual(await levels('apps/web/src/Viewer.tsx', TYPE_AWARE), [0, 0]);
-    const config = await eslint.calculateConfigForFile(`${root}/apps/web/src/Viewer.tsx`);
+    assert.deepEqual(await levels('apps/web/src/home-viewer/Viewer.tsx', TYPE_AWARE), [0, 0]);
+    const config = await eslint.calculateConfigForFile(
+      `${root}/apps/web/src/home-viewer/Viewer.tsx`,
+    );
     assert.equal(config.languageOptions.parserOptions?.projectService, undefined);
     const { scripts } = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'));
     assert.match(scripts.lint, /eslint -c eslint\.types\.config\.js apps\/web\/src/);
