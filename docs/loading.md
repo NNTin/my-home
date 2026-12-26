@@ -49,8 +49,9 @@ What the first view does not need waits for the loading screen to go (`afterLoad
 thread (`createImageBitmap`).
 
 The `perf` check counts this order on a phone and a desktop, from the page's own resource timings
-(`scripts/cold-start.mjs`): two API requests sent before the main chunk had arrived, no chunk of the first
-view requested after it, and no file of the pets or of the toggle's frames requested under the loading screen.
+(`scripts/cold-start.mjs`): two API requests sent before the main chunk had arrived, no script requested
+after it while the loading screen is up, the requests and the API requests made under the loading screen, and
+no file of the pets or of the toggle's frames among them.
 
 ## It shows real progress only
 

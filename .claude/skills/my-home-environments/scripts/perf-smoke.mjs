@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { addSiteScript, launch } from './browser.mjs';
-import { coldStartCounts, readColdStart, watchBoot } from './cold-start.mjs';
+import { coldStartCounts, lateScripts, readColdStart, watchBoot } from './cold-start.mjs';
 import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
@@ -147,6 +147,9 @@ function inFlight(context) {
 
 async function viewBudgets(device, { context, page, requests, loading, cold }) {
   for (const [name, value] of Object.entries(coldStartCounts(cold))) counted(device, name, value);
+  console.log(
+    `      on a ${device}: scripts requested late: ${lateScripts(cold).join(', ') || 'none'}`,
+  );
   const late = await loading();
   if (late.length) {
     console.log(`      waited for ${late.length} request(s) still loading: ${late.join(', ')}`);

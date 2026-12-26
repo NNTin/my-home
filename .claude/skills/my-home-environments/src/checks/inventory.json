@@ -2639,7 +2639,7 @@
     "file": "perf-smoke.mjs",
     "name": "on a ${device}: ${name}, exactly as budgeted",
     "home": ["perf"],
-    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked, requests made and Viewer renders made by moving the view, programs linked by a returning live marker, the cold start's order: API requests before the main chunk, first-view chunks after it, pets' and toggle files under the loading screen)"
+    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked, requests made and Viewer renders made by moving the view, programs linked by a returning live marker, the cold start's order: API requests before the main chunk, scripts after it, requests, API requests and pets' and toggle files under the loading screen)"
   },
   {
     "file": "perf-smoke.mjs",
