@@ -98,4 +98,40 @@ describe('the answers asked for before the app ran', () => {
     });
     expect(failureOf(await refusal(() => fetchHome('gone'))).kind).toBe('gone');
   });
+
+  it('drop the early home once the early list did not succeed, so no stale answer is replayed later', async () => {
+    const redirect = () =>
+      Object.defineProperties(new Response(null), {
+        type: { value: 'opaqueredirect' },
+        ok: { value: false },
+      });
+    const stale = (response: Promise<Response>) =>
+      Promise.resolve({ url: '/api/homes/home', response });
+    const unsuccessful: [string, () => Promise<Response>][] = [
+      ['the sign-on answered', () => Promise.resolve(redirect())],
+      ['an error answered', () => answer({ message: 'no origin' }, { status: 530 })],
+      ['nothing answered', () => Promise.reject<Response>(new Error('offline'))],
+    ];
+    for (const [what, homes] of unsuccessful) {
+      const fetch = early({ homes: homes(), home: stale(Promise.resolve(redirect())) });
+      await refusal(() => fetchHomes());
+      sessionAnswered(true);
+      fetch.mockClear();
+      expect(await request('GET', '/api/homes/home', anything), what).toEqual({
+        from: 'the app',
+        url: '/api/homes/home',
+      });
+      expect(fetch, what).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('keep the early home when the early list succeeded', async () => {
+    const fetch = early({
+      homes: answer(LIST),
+      home: Promise.resolve({ url: '/api/homes/home', response: answer({ from: 'early' }) }),
+    });
+    await fetchHomes();
+    expect(await request('GET', '/api/homes/home', anything)).toEqual({ from: 'early' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

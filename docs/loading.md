@@ -63,8 +63,10 @@ None of them waits for another that it does not need:
   the home the address names (`?home=`), else the first of the list as soon as the list has answered. The
   requests travel while the main chunk downloads and compiles. `request()` (`apps/web/src/api/request.ts`)
   takes each answer over the first time the app asks for that address (`api/early.ts`) and reads it like any
-  other: the same shared schema, the same failure and sign-out handling. An early request that failed, or one
-  for another home, is asked again by the app.
+  other: the same shared schema, the same failure and sign-out handling. An early answer is taken as it is,
+  an error or the sign-on's redirect too. The app asks again itself when the early request got no answer or
+  was for another home, and the early answers serve the first load only: once the early list did not succeed,
+  the early home is dropped, so a later load never replays an answer from the page's start.
 - **The chunks.** The same script adds a `modulepreload` for every chunk the default first view always imports
   (`FIRST_VIEW_MODULES`: the catalogue's pieces, the named views, the photos panel, the live layer, the pets'
   layer), with the chunks those import, and a `preload` for their stylesheets. The build finds their files and
