@@ -50,6 +50,7 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 4. **Measure:** read pixels on the grid, calibrate with `measure.py`, and fix the scale with a known size. Then
    cross-check every value from a second photo or a second reference ([measuring.md](references/measuring.md)).
    Anchor positions on fixed features, never on the pose's position (an answer is stored at the request's spot).
+   A value you measured with a calibration replaces an issue's estimate: say so, with the ±.
 5. **Ask** when a value stays above ±0.2 m, two photos disagree, or something is ambiguous (a door hidden
    behind furniture, a window type). Use `photo-requests.sh create` with a target pose, a reason that says exactly
    what to show (a folding rule in the picture, the phone tilted up for ceilings), and a subject
@@ -59,14 +60,16 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
    the right place ([workflow.md](references/workflow.md#where-results-go)). Placements, overrides and notes:
    **place on staging → export → PR → merge → production follows on its deploy**:
    `uses.sh staging --allow-write place|set|move …`, check the render, then right away
-   `seed.sh staging export > data/homes/home.seed.json` and commit it in your PR (the merge's deploy applies it
-   again: `seed.sh staging diff` stays empty). Never write placements or overrides on production: the merge brings
-   them there.
-7. **New kinds of objects** (a room's furniture, the patio and garden): identify them in the photos, reuse a type or
+   `seed.sh staging export`, and commit your own entries from it
+   ([workflow.md](references/workflow.md#beside-other-workers); the merge's deploy applies them again). Never
+   write placements or overrides on production: the merge brings them there.
+7. **After the merge:** once staging runs the merge commit, shoot the same overlays again and describe the result
+   in words on the issue.
+8. **New kinds of objects** (a room's furniture, the patio and garden): identify them in the photos, reuse a type or
    add one in its own PR, then place them through the seed:
    [catalogue-from-photos.md](references/catalogue-from-photos.md). For an object that is hard to make out,
    [my-home-ai-images](../my-home-ai-images/SKILL.md) gives a sheet of it alone from several sides.
-8. **Clean up:** `rm -rf` every temp dir (photos, grids, overlays). Never delete photos or requests in the store.
+9. **Clean up:** `rm -rf` every temp dir (photos, grids, overlays). Never delete photos or requests in the store.
 
 ## AI images as aids
 
@@ -154,6 +157,7 @@ store and is named by its `ai-` id (`docs/home-model.md` § A texture from the i
 - **The exterior is fixed:** a mismatch with the footprint, outer walls, roof or their openings is reported as
   a conflict, never changed. The ground floor and attic interiors are out of scope.
 - **Heavy work** (Chromium, installs) runs in `ao-heavy`, one job at a time. The scripts do this themselves.
+  Shoot overlays a few poses at a time. `screenshot.sh --check` installs Chromium when it is missing.
 
 ## References
 
