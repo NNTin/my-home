@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { initialChecks } from './check-bundle-initial.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/design/realistic-render.md §10.2):
@@ -15,6 +16,12 @@ const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/de
 - a lazy entry with an \`ext\` other than \`.js\` is a file fetched lazily (the painted toggle's WebP frames,
   docs/design/hud.md §9.4), counted as sent; it must not be named in index.html (it is no part of the first load)
   and its bytes must not be in the main chunk (only its URL: not inlined as a data URL);
+- each initial chunk (\`initial\`: the main chunk's files, by the start of their names) is within its own budget,
+  has one, and is requested from the document (a module script or a modulepreload of index.html), so none waits
+  for the chunk that imports it; one with \`packagesOnly\` holds only modules of node_modules (and the bundler's
+  runtime) and imports only chunks of that kind, so its file name changes only with a package;
+- with \`precompressed\`, every script and stylesheet of assets/ has a .br file beside it that holds the same bytes
+  (apps/web/brotli-plugin.ts; nginx answers with it), and the first load is printed in brotli too;
 - each script that loads first (a classic <script src> in index.html, ahead of the main chunk: the loading
   bar, docs/loading.md) is within its budget. It also prints what the first load fetches in all: index.html,
   those scripts, the main chunk and its CSS.
@@ -257,8 +264,13 @@ function main() {
     failures.push(`the main chunk grew by ${kB(growth)}, more than ${kB(maxGrowthGzipBytes)}`);
   printComposition(chunks, size);
 
-  const assets = readdirSync(path.join(dist, 'assets')).map((name) => `assets/${name}`);
+  const assets = readdirSync(path.join(dist, 'assets'))
+    .filter((name) => !name.endsWith('.br'))
+    .map((name) => `assets/${name}`);
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const initial = initialChecks({ dist, reportFile, budget, gzipped, raw, staticImports, kB });
+  initial.chunks(chunks, html, failures);
+  initial.precompressed(assets, failures);
   const mainCode = chunks.map((file) => readFileSync(path.join(dist, file), 'utf8'));
   for (const [name, lazy] of Object.entries(budget.lazy ?? {})) {
     const ext = lazy.ext ?? '.js';
@@ -339,6 +351,7 @@ function main() {
         .map(([file, bytes]) => `${file} ${kB(bytes)}`)
         .join(', '),
   );
+  initial.firstLoad(parts);
 
   checkViewer(budget.viewer, failures);
 

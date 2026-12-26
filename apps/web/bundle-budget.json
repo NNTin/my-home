@@ -4,6 +4,12 @@
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
   "main": { "baseline": "d4df5df", "baselineGzipBytes": 420582, "maxGrowthGzipBytes": 85000 },
+  "initial": {
+    "vendor": { "maxGzipBytes": 350000, "packagesOnly": true },
+    "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
+    "index": { "maxGzipBytes": 165000 }
+  },
+  "precompressed": true,
   "lazy": {
     "render-beautiful": { "maxGzipBytes": 150000, "required": true },
     "render-views": { "maxGzipBytes": 20000, "required": true },
