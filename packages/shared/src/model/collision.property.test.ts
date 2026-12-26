@@ -60,6 +60,29 @@ const hits = (result: ReturnType<typeof findCollisions>, id: string) => ({
 });
 
 describe('collisions between pieces', () => {
+  it('asked for some pieces only, are those of the whole check for these pieces', () => {
+    fc.assert(
+      fc.property(
+        boxesArb.chain((boxes) =>
+          fc.tuple(
+            fc.constant(boxes),
+            fc.subarray(
+              boxes.map((box) => box.id),
+              { minLength: 1 },
+            ),
+          ),
+        ),
+        ([boxes, ids]) => {
+          const pieces = boxes.map(placed);
+          const whole = findCollisions(pieces, []);
+          const some = findCollisions(pieces, [], undefined, new Set(ids));
+          for (const id of ids) expect(some.get(id)).toEqual(whole.get(id));
+        },
+      ),
+      propertyConfig('pure'),
+    );
+  });
+
   it('are symmetric, in plan, in height and in the collision map', () => {
     fc.assert(
       fc.property(boxesArb, (boxes) => {

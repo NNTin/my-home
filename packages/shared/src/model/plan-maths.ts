@@ -40,10 +40,12 @@ export function segmentRectangle(start: Vec2, end: Vec2, thickness: number): Vec
 }
 
 export function distanceToSegment(p: Vec2, a: Vec2, b: Vec2) {
-  const ab = sub(b, a);
-  const len2 = dot(ab, ab);
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / len2));
-  return length(sub(p, add(a, scale(ab, t))));
+  const abX = b[0] - a[0];
+  const abZ = b[1] - a[1];
+  const len2 = abX * abX + abZ * abZ;
+  const along = (p[0] - a[0]) * abX + (p[1] - a[1]) * abZ;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, along / len2));
+  return Math.hypot(p[0] - (a[0] + abX * t), p[1] - (a[1] + abZ * t));
 }
 
 export function pointInPolygon(p: Vec2, polygon: Vec2[], tolerance = 0): boolean {

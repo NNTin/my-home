@@ -252,7 +252,7 @@ describe('the geometry check on the fixture home', () => {
 
   it('checks one piece against the others when asked', () => {
     const [a, b] = [piece('furniture.bed', -2.8, -1.5), piece('furniture.sofa', -2.8, -1.2)];
-    expect(check.issues([a, b], { only: b.id }).map((i) => i.pieceId)).toEqual([b.id]);
+    expect(check.issues([a, b], { only: [b.id] }).map((i) => i.pieceId)).toEqual([b.id]);
   });
 
   it('skips what the reference check reports: an unknown type or level', () => {

@@ -8,6 +8,8 @@ import type { SeedPlacement } from './home-seed';
 import {
   createGeometryCheck,
   describeGeometryIssue,
+  geometryErrors,
+  needsSupport,
   type CheckedPiece,
   type GeometryIssue,
 } from './placement-check';
@@ -43,7 +45,73 @@ const issuesOfPiece = (pieces: readonly CheckedPiece[], id: string) =>
 const apart = (a: CheckedPiece, b: CheckedPiece) =>
   Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
 
+const errorKeys = (pieces: readonly CheckedPiece[]) =>
+  new Set(
+    geometryErrors(createGeometryCheck(home).issues(pieces)).flatMap((issue) =>
+      (issue.hits.length > 0 ? issue.hits : ['']).map(
+        (hit) => `${issue.pieceId}:${issue.rule}:${hit}`,
+      ),
+    ),
+  );
+
+const movedArb = piecesArb.chain((pieces) =>
+  fc.record({
+    pieces: fc.constant(pieces),
+    index: fc.nat({ max: pieces.length - 1 }),
+    onto: fc.option(fc.nat({ max: pieces.length - 1 }), { nil: undefined }),
+    dx: fc.double({ min: -2, max: 2, noNaN: true }),
+    dz: fc.double({ min: -2, max: 2, noNaN: true }),
+  }),
+);
+
 describe('the geometry check', () => {
+  it('asked for some pieces only, with the others prepared before, finds what the whole check finds for them', () => {
+    fc.assert(
+      fc.property(
+        piecesArb.chain((pieces) =>
+          fc.tuple(
+            fc.constant(pieces),
+            fc.subarray(
+              pieces.map((piece) => piece.id),
+              { minLength: 1 },
+            ),
+          ),
+        ),
+        ([pieces, only]) => {
+          const whole = createGeometryCheck(home).issues(pieces);
+          const warm = createGeometryCheck(home);
+          const wanted = (issue: GeometryIssue) => only.includes(issue.pieceId);
+          expect(warm.issues(pieces, { only })).toEqual(whole.filter(wanted));
+          expect(warm.issues(pieces)).toEqual(whole);
+          expect(warm.issues(pieces, { only })).toEqual(whole.filter(wanted));
+        },
+      ),
+      propertyConfig('pure'),
+    );
+  });
+
+  it('finds a new error, when one piece moves, on that piece or on a piece that needs support', () => {
+    fc.assert(
+      fc.property(movedArb, ({ pieces, index, onto, dx, dz }) => {
+        const piece = pieces[index];
+        if (!piece) return;
+        const from = pieces[onto ?? index]?.position ?? piece.position;
+        const moved = { ...piece, position: { x: from.x + dx / 10, z: from.z + dz / 10 } };
+        const after = pieces.map((other) => (other === piece ? moved : other));
+        const had = errorKeys(pieces);
+        const added = [...errorKeys(after)].filter((key) => !had.has(key));
+        const judged = new Set([piece.id, ...pieces.filter(needsSupport).map((p) => p.id)]);
+        for (const key of added) {
+          const [pieceId = '', rule, hit] = key.split(':');
+          if (judged.has(pieceId)) continue;
+          expect([rule, hit]).toEqual(['overlap', piece.id]);
+          expect(added).toContain(`${piece.id}:overlap:${pieceId}`);
+        }
+      }),
+      propertyConfig('pure'),
+    );
+  });
+
   it('keeps a piece’s issues when a piece more than 5 m away goes', () => {
     fc.assert(
       fc.property(piecesArb, (pieces) => {
