@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { androidMeasureRequested } from '../routing/androidMeasureRequested';
+import { perfMeasureRequested } from '../routing/perfMeasureRequested';
 import { MeasureLinks } from './MeasureLinks';
 
 describe('the measurement pages in Tools', () => {
@@ -10,6 +11,14 @@ describe('the measurement pages in Tools', () => {
     const address = new URL(link.getAttribute('href') ?? '', 'https://home.example');
     expect(address.pathname).toBe('/');
     expect(androidMeasureRequested(address.search)).toBe(true);
+  });
+
+  it('links the frame time measurement, which the phone and the app open from here', () => {
+    render(<MeasureLinks />);
+    const link = screen.getByRole('link', { name: 'Measure frame time' });
+    const address = new URL(link.getAttribute('href') ?? '', 'https://home.example');
+    expect(address.pathname).toBe('/');
+    expect(perfMeasureRequested(address.search)).toBe(true);
   });
 
   it('keeps the links to the HUD and render mode measurements', () => {

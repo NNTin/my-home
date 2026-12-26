@@ -217,6 +217,33 @@ collision flags; each run is also a `scene:` measure of `performance.measure` fo
 paste into an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of
 the walk controls).
 
+### The measuring page: `/?perf=measure`
+
+What a frame costs on a device, and what it would cost drawn otherwise, can only be measured on that device.
+**Tools → Measure frame time** opens the page (the Android app has no address bar); leave it in front and
+untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit that does not open it.
+
+- It loads the viewer **four times** (`step=0` to `3`): the fast tier, the fast tier walking, the beautiful
+  tier, the beautiful tier walking, each with `stepdown=off`. The results of the earlier loads wait in
+  `sessionStorage`; a browser that keeps nothing there gets the table of the first load alone.
+- Each load times itself (the first frame, the settled view, the shader compile, the texture uploads made after
+  the page attached, the JS heap) and then makes **runs** of 4 s (`run=`, 1 to 30): the first view turning, the
+  whole house turning, or a walk forward and turning. A run starts once no new shader program has been linked
+  for 400 ms, and gives the time from one drawn frame to the next (median, 95th percentile, worst), the GPU
+  time of a frame where the browser has `EXT_disjoint_timer_query_webgl2`, the draw calls, the triangles and
+  the lights.
+- In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps
+  instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off. Each is
+  put back after its run, and its row says what the change cost in its first frame.
+- Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
+  throttles when warm shows it there.
+- The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text
+  is selected by touching it. A value the device or the browser cannot give reads **not available**, never a
+  guess; long animation frames are listed where the browser reports them.
+
+The staging checks run the page once on a phone's screen with runs of 2 s (`perf-smoke.sh`, the part
+`measure`) and check only that the table is complete: without a GPU its times mean nothing.
+
 Anything new that moves the camera or an object from outside React and the orbit controls (a timer, a sensor)
 must call `invalidate()`, or the picture stays as it was until the next input. Anything new that casts a shadow
 and moves must also tell the frame loop (`useFrameControl().castersChanged()`), or its shadow stays behind.

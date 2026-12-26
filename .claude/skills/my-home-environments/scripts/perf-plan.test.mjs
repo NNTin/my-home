@@ -34,8 +34,9 @@ describe('the parts of the perf check and their time limits', () => {
   it('runs each device and then the reference, or the drag profile alone', () => {
     assert.deepEqual(perfPlan(['phone', 'desktop']), {
       dragOnly: false,
-      parts: ['phone', 'desktop', 'reference'],
+      parts: ['phone', 'desktop', 'measure', 'reference'],
     });
+    assert.deepEqual(perfPlan(['phone']).parts, ['phone', 'measure', 'reference']);
     assert.deepEqual(perfPlan(['desktop'], ''), {
       dragOnly: false,
       parts: ['desktop', 'reference'],
@@ -122,6 +123,7 @@ describe('the parts of the perf check and their time limits', () => {
       assert.ok(LIMITS[device] > slowest * 1.25, device);
     }
     assert.equal(LIMITS.reference, Math.ceil((MEASURED.reference.slowest * 1.7) / 10) * 10);
+    assert.ok(LIMITS.measure >= 300 && LIMITS.measure <= LIMITS.phone);
   });
 
   it('gives each device a shard of its own whatever the weights, the desktop 1/2 with the committed ones', () => {

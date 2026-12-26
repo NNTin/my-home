@@ -11,7 +11,6 @@ import { CompassMarkers, CompassRose, CompassTracker } from '../compass/Compass'
 import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { SceneTime } from '../lighting/sceneTime';
 import type { Backdrop, RigView } from '../lighting/rig';
-import { hudMeasureRequested } from '../routing/hudMeasureRequested';
 import { usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { PHONE_DPR } from './Frame';
@@ -34,6 +33,7 @@ import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
 import { walkEye, WalkRig, type WalkRigProps } from './WalkRig';
 import { useDragMotion } from '../walk/useDragProbe';
+import { useMeasurePages } from './measurePages';
 
 const actorsOf = (moving: SceneProps['moving']) => ({
   actors: moving?.actors,
@@ -93,16 +93,10 @@ const beautifulChunk = () => import('../beautiful/render-beautiful');
 const PerfReadout = lazy(async () => ({
   default: (await import('../panels/panels')).PerfReadout,
 }));
-const HudMeasureRig = lazy(async () => ({
-  default: (await import('../hud-measure/hud-measure')).MeasureRig,
-}));
-const HudMeasurePage = lazy(async () => ({
-  default: (await import('../hud-measure/hud-measure')).MeasurePage,
-}));
 
 export function Scene({
   scene,
-  visibility,
+  visibility: asked,
   target,
   furniture,
   handlers,
@@ -148,7 +142,8 @@ export function Scene({
   );
   const governor = useFrameGovernor(quality, busy, stepDown);
   useDragMotion(governor);
-  const [hudMeasure] = useState(() => hudMeasureRequested(window.location.search));
+  const measuring = useMeasurePages(scene, asked, governor, walk?.view === 'first');
+  const visibility = measuring.visibility;
   return (
     <>
       <SceneCanvas
@@ -201,11 +196,7 @@ export function Scene({
         {stage}
         {measure && <MeasureRig {...measure} labelRef={measureLabel} />}
         <CompassTracker northBearing={northBearing} roseRef={roseRef} northUpRef={northUpRef} />
-        {hudMeasure && (
-          <Suspense fallback={null}>
-            <HudMeasureRig governor={governor} />
-          </Suspense>
-        )}
+        {measuring.rigs}
       </SceneCanvas>
       <RoomLabels labels={labels} layerRef={labelsRef} />
       <LiveOverlay />
@@ -227,11 +218,7 @@ export function Scene({
         compact={touch}
         clear={!walk}
       />
-      {hudMeasure && (
-        <Suspense fallback={null}>
-          <HudMeasurePage walking={walk?.view === 'first'} />
-        </Suspense>
-      )}
+      {measuring.pages}
       {perfShown && (
         <Suspense fallback={null}>
           <PerfReadout

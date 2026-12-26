@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { framesCounted, measureGaps, MEASURE_TABLES, sectionOf } from './perf-measure-table.mjs';
+
+const read = (name) =>
+  readFileSync(
+    new URL(`../../../../packages/shared/test-fixtures/${name}.txt`, import.meta.url),
+    'utf8',
+  );
+const full = read('perf-measure-table');
+const bare = read('perf-measure-table-bare');
+const without = (text, line) => {
+  const lines = text.split('\n');
+  const at = lines.findIndex((candidate) => candidate.startsWith(line));
+  assert.ok(at >= 0, line);
+  return lines.filter((_, index) => index !== at).join('\n');
+};
+
+describe('whether the table of the measure page is complete', () => {
+  it('finds no gap in the table the page prints, with every value or with none', () => {
+    assert.deepEqual(measureGaps(full), []);
+    assert.deepEqual(measureGaps(bare), []);
+  });
+
+  it('takes "not available" for a value, and never asks for a number a device cannot give', () => {
+    assert.ok(bare.includes('| GPU | not available |'));
+    assert.ok(bare.includes('Not available in this browser.'));
+    assert.equal(framesCounted(bare), 0);
+    assert.equal(framesCounted(full), 4);
+  });
+
+  it('names a missing heading', () => {
+    for (const { heading } of MEASURE_TABLES)
+      assert.deepEqual(
+        measureGaps(without(full, heading)).filter((gap) => gap.includes('is missing')),
+        [`the heading "${heading}" is missing`],
+      );
+    assert.ok(
+      measureGaps(without(full, '#### Long animation frames')).includes(
+        'the heading "#### Long animation frames" is missing',
+      ),
+    );
+  });
+
+  it('names a missing row, of every table', () => {
+    for (const { heading, rows } of MEASURE_TABLES)
+      for (const lead of rows) {
+        const row = sectionOf(full, heading).rows.find((cells) =>
+          lead.every((want, index) =>
+            want instanceof RegExp ? want.test(cells[index]) : cells[index] === want,
+          ),
+        );
+        const line = `| ${row.join(' | ')} |`;
+        const gaps = measureGaps(without(full, line));
+        assert.ok(
+          gaps.some((gap) => gap.startsWith(`${heading}: 0 rows of`)),
+          `${heading}: ${line}: ${gaps.join('; ')}`,
+        );
+      }
+  });
+
+  it('names a row with a cell too few, one too many or an empty one', () => {
+    const short = full.replace('| Shadows off | 15.0 ms |', '| Shadows off |');
+    assert.deepEqual(measureGaps(short), [
+      '#### What if (fast tier, the first view turning): the row "Shadows off" has 5 cells, not 6',
+    ]);
+    const long = full.replace('| Before |', '| Before | 1 |');
+    assert.deepEqual(measureGaps(long), [
+      '#### After continuous motion (fast tier, the first view turning): the row "Before" has 5 cells, not 4',
+    ]);
+    const empty = full.replace('| Shadows off | 15.0 ms |', '| Shadows off |  |');
+    assert.deepEqual(measureGaps(empty), [
+      '#### What if (fast tier, the first view turning): the row "Shadows off" has an empty cell',
+    ]);
+  });
+
+  it('names a row that is there twice, and a row that does not belong', () => {
+    const twice = full.replace('| Before |', '| Before | a | b | c |\n| Before |');
+    assert.ok(
+      measureGaps(twice).includes(
+        '#### After continuous motion (fast tier, the first view turning): 2 rows of "Before", not one',
+      ),
+    );
+    const more = full.replace('| Before |', '| Another | a | b | c |\n| Before |');
+    assert.deepEqual(measureGaps(more), [
+      '#### After continuous motion (fast tier, the first view turning): 4 rows, not 3',
+    ]);
+  });
+
+  it('wants the long frames counted or said to be not available, never neither', () => {
+    const neither = without(full, 'Over 50 ms:');
+    assert.ok(
+      measureGaps(neither).includes(
+        '#### Long animation frames: neither a count nor "not available"',
+      ),
+    );
+    const both = bare.replace(
+      'Not available in this browser.',
+      'Not available in this browser.\n\n| Duration | Blocking | Script |\n| --- | --- | --- |\n| 1 | 2 | 3 |',
+    );
+    assert.deepEqual(measureGaps(both), [
+      '#### Long animation frames: a table beside "not available"',
+    ]);
+  });
+});

@@ -28,6 +28,8 @@ export { useFrameControl, type FrameControl } from './frameControl';
 export const DPR: [number, number] = [1, 2];
 export const PHONE_DPR: [number, number] = [1, 1.5];
 export const NEAR = 0.1;
+export const COMPILE_MEASURE = 'frame:compile';
+export const FIRST_FRAME_MARK = 'frame:first';
 const AT_EYE = 0.05;
 const COMPILE_TIMEOUT_MS = 5000;
 
@@ -68,6 +70,7 @@ interface Pending {
   compiling: boolean;
   programs: Set<number>;
   lateLinks: string[];
+  began?: number;
 }
 
 export type BeautifulChunk = () => Promise<
@@ -77,7 +80,19 @@ export type BeautifulChunk = () => Promise<
 function holdForCompile(p: Pending, governor: FrameGovernor) {
   p.compile = false;
   p.compiling = true;
+  p.began = performance.now();
   governor.compileStarted();
+}
+
+function compileEnded(p: Pending, gl: WebGLRenderer) {
+  if (p.began !== undefined)
+    performance.measure(COMPILE_MEASURE, { start: p.began, end: performance.now() });
+  for (const id of programIds(gl)) p.programs.add(id);
+}
+
+function firstFrameDrawn() {
+  performance.mark(FIRST_FRAME_MARK);
+  loadingProgress('scene');
 }
 
 export function FrameLoop({
@@ -332,7 +347,7 @@ export function FrameLoop({
       const done = () => {
         if (compile.ended || !p.compiling) return;
         p.compiling = false;
-        for (const id of programIds(gl)) p.programs.add(id);
+        compileEnded(p, gl);
         if (output.beautiful) governor.setBeautifulReady(true);
         invalidate();
         remark.current?.();
@@ -388,7 +403,7 @@ export function FrameLoop({
     });
     if (!drawn.current) {
       drawn.current = true;
-      loadingProgress('scene');
+      firstFrameDrawn();
       texturesLoading(finishSet.textures);
       loadBeautiful();
     }

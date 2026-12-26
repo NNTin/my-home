@@ -214,7 +214,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
   first home in the fast tier at a fixed time, alone in one browser: CI runs its two shards (`1/2` the desktop,
   `2/2` the phone, each with the reference scene) before the other checks start, both at once on a pull request's
-  preview and one after the other on staging and in the night. Each part (a device, the reference) has its own
+  preview and one after the other on staging and in the night. The phone's shard then opens the measuring page
+  `/?perf=measure` once with runs of 2 s (the part `measure`) and checks only that its table is complete: every
+  heading, row and cell, a value the browser cannot give as "not available". Each part (a device, the measure page, the reference) has its own
   time limit in `scripts/perf-limits.json`; one that runs over stops the check and names the part and its step.
   `PERF_ONLY=drag` runs the drag profile below alone, on both devices: CI does that on staging after a merge.
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per

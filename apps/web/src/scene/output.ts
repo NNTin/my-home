@@ -30,7 +30,9 @@ import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 
 export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
-export const usesFxaa = (tier: Tier): boolean => targetSamples(tier) === 0;
+export const outputSwitches = { fxaa: true };
+
+export const usesFxaa = (tier: Tier): boolean => outputSwitches.fxaa && targetSamples(tier) === 0;
 
 const OUTPUT_VERTEX = `
   precision highp float;

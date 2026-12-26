@@ -2667,6 +2667,24 @@
   },
   {
     "file": "perf-smoke.mjs",
+    "name": "the measure page: its table is complete",
+    "home": ["perf"],
+    "note": "the page /?perf=measure run once in a real browser without a GPU: every heading, row and cell is there, a value the browser cannot give as \"not available\""
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "the measure page: the fast first view counted the frames it drew",
+    "home": ["perf"],
+    "note": "the measurement itself drew, so a complete table of \"not available\" is never a pass"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "the measure page: logs no page error",
+    "home": ["perf"],
+    "note": "the rig in the canvas, the four loads and the kept results work in a real browser"
+  },
+  {
+    "file": "perf-smoke.mjs",
     "name": "every budget of perf-budgets.json was measured",
     "home": ["perf"],
     "note": "the budgets file names nothing the check no longer measures"

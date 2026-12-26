@@ -1,0 +1,161 @@
+import type {
+  PerfBoot,
+  PerfPath,
+  PerfRun,
+  PerfTier,
+  PerfWhatIf,
+} from '@my-home/shared/perf-measure';
+import type { FrameGovernor } from '../quality/governor';
+import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
+import { outputSwitches } from '../scene/output';
+import { createScope } from '../scope/scope';
+import type { Phase } from './plan';
+import { intervals } from './report';
+import { bridge } from './rig';
+
+const WARM_MS = 500;
+const WARM_STEP_MS = 400;
+const WARM_MOST_MS = 15_000;
+const FRAME_MOST_MS = 20_000;
+const QUERIES_MS = 300;
+
+const waits = createScope();
+export const sleep = (ms: number) => waits.sleep(ms);
+
+export async function until(test: () => boolean, most = Infinity, every = 200) {
+  const end = performance.now() + most;
+  while (!test() && performance.now() < end) await sleep(every);
+  return test();
+}
+
+export function governor(): FrameGovernor {
+  if (!bridge.governor) throw new Error('the measure page has no view to measure');
+  return bridge.governor;
+}
+
+const rounded = (value: number) => Math.round(value * 100) / 100;
+
+const key = (type: 'keydown' | 'keyup', name: string) =>
+  window.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true }));
+
+function motion(path: PerfPath, on: boolean) {
+  if (path === 'walk') {
+    key(on ? 'keydown' : 'keyup', 'w');
+    key(on ? 'keydown' : 'keyup', 'q');
+    return;
+  }
+  governor().setMoving('measure', on);
+  bridge.orbiting = on;
+  if (on) bridge.invalidate();
+}
+
+function change(whatIf: PerfWhatIf | undefined) {
+  bridge.whatIf = whatIf;
+  bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
+  outputSwitches.fxaa = whatIf !== 'fxaa-off';
+  bridge.invalidate();
+}
+
+async function changed(whatIf: PerfWhatIf): Promise<number | undefined> {
+  const from = performance.now();
+  const drawn = bridge.drawn;
+  change(whatIf);
+  return (await until(() => bridge.drawn > drawn, FRAME_MOST_MS, 16))
+    ? bridge.drawnAt - from
+    : undefined;
+}
+
+async function warmed() {
+  await sleep(WARM_MS);
+  const end = performance.now() + WARM_MOST_MS;
+  let compiles = governor().perf().compiles;
+  while (performance.now() < end) {
+    await sleep(WARM_STEP_MS);
+    const now = governor().perf().compiles;
+    if (now === compiles) return;
+    compiles = now;
+  }
+}
+
+type Recorded = Omit<PerfRun, 'tier' | 'path' | 'whatIf' | 'afterSoak' | 'switchMs'>;
+
+async function recorded(ms: number): Promise<Recorded> {
+  bridge.timer?.take();
+  bridge.frames = [];
+  bridge.recording = true;
+  await sleep(ms);
+  bridge.recording = false;
+  const frames = bridge.frames;
+  const perf = governor().perf();
+  const counts = {
+    drawCalls: perf.drawCalls,
+    triangles: perf.triangles,
+    pointLights: bridge.pointLights,
+    shadowLights: bridge.shadowLights,
+    pixelRatio: bridge.pixelRatio(),
+  };
+  await sleep(QUERIES_MS);
+  return {
+    frameMs: intervals(frames).map(rounded),
+    gpuMs: (bridge.timer?.take() ?? []).map(rounded),
+    ...counts,
+  };
+}
+
+export async function run(
+  tier: PerfTier,
+  path: PerfPath,
+  ms: number,
+  whatIf?: PerfWhatIf,
+): Promise<PerfRun> {
+  bridge.setWhole(path === 'house');
+  bridge.relist = true;
+  const switchMs = whatIf ? await changed(whatIf) : undefined;
+  motion(path, true);
+  await warmed();
+  const measured = await recorded(ms);
+  motion(path, false);
+  change(undefined);
+  return {
+    tier,
+    path,
+    ...(whatIf && { whatIf }),
+    ...(switchMs !== undefined && { switchMs: rounded(switchMs) }),
+    ...measured,
+  };
+}
+
+export async function soak(tier: PerfTier, soakMs: number, ms: number): Promise<PerfRun> {
+  bridge.setWhole(false);
+  bridge.relist = true;
+  motion('first', true);
+  await sleep(soakMs);
+  const measured = await recorded(ms);
+  motion('first', false);
+  return { tier, path: 'first', afterSoak: true, ...measured };
+}
+
+interface Memory {
+  memory?: { usedJSHeapSize?: number };
+}
+
+export function boot({ tier, walk }: Phase, settledMs: number | undefined): PerfBoot {
+  const first = performance.getEntriesByName(FIRST_FRAME_MARK)[0]?.startTime;
+  const compiles = performance.getEntriesByName(COMPILE_MEASURE);
+  const perf = governor().perf();
+  const heap = (performance as Memory).memory?.usedJSHeapSize;
+  return {
+    tier,
+    walk,
+    ...(first !== undefined && { firstFrameMs: first }),
+    ...(settledMs !== undefined && { settledMs }),
+    ...(compiles.length > 0 && {
+      compileMs: compiles.reduce((sum, entry) => sum + entry.duration, 0),
+    }),
+    compileRuns: perf.compileRuns,
+    programs: perf.programs,
+    textures: perf.textures,
+    uploads: bridge.uploads?.take() ?? { count: 0, ms: 0, slowest: [] },
+    ...(typeof heap === 'number' && heap > 0 && { heapBytes: heap }),
+  };
+}

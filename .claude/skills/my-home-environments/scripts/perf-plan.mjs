@@ -1,8 +1,11 @@
+export const MEASURE_DEVICE = 'phone';
+
 export function perfPlan(devices, only = '') {
   if (only !== '' && only !== 'drag')
     throw new Error(`PERF_ONLY is 'drag' or not set, not '${only}'`);
   const dragOnly = only === 'drag';
-  return { dragOnly, parts: dragOnly ? [...devices] : [...devices, 'reference'] };
+  const measure = devices.includes(MEASURE_DEVICE) ? ['measure'] : [];
+  return { dragOnly, parts: dragOnly ? [...devices] : [...devices, ...measure, 'reference'] };
 }
 
 export const sharesLive = (device) => device === 'desktop';

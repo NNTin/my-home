@@ -1,0 +1,180 @@
+import { KEPT_PERF_VERSION, KeptPerf, PERF_WHAT_IFS } from '@my-home/shared/perf-measure';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FrameGovernor } from '../quality/governor';
+import { outputSwitches } from '../scene/output';
+import { createScope } from '../scope/scope';
+import { readStored, storedValue, writeStored } from '../storage/stored';
+import { phaseUrl } from './plan';
+import { NOT_AVAILABLE } from './report';
+import { bridge } from './rig';
+import { measured } from './session';
+
+const KEPT = 'my-home:perf-measure';
+const kept = () => storedValue(readStored(KEPT, KeptPerf, 'session'))?.value;
+
+const at = (step: number | undefined, more = '&run=1&soak=0') => {
+  const start = `${window.location.origin}/?perf=measure${more}`;
+  window.history.replaceState(null, '', step === undefined ? start : phaseUrl(start, step));
+};
+
+interface Seen {
+  whatIfs: (string | undefined)[];
+  ratios: (number | undefined)[];
+  whole: boolean[];
+  fxaa: boolean[];
+}
+
+function view(): Seen {
+  const seen: Seen = { whatIfs: [], ratios: [], whole: [], fxaa: [] };
+  bridge.ready = true;
+  bridge.governor = new FrameGovernor();
+  bridge.drawn = 0;
+  bridge.gpu = undefined;
+  bridge.timer = undefined;
+  bridge.uploads = undefined;
+  bridge.whatIf = undefined;
+  bridge.setWhole = (whole) => seen.whole.push(whole);
+  bridge.setRatio = (ratio) => seen.ratios.push(ratio);
+  bridge.invalidate = () => {
+    bridge.drawn += 1;
+    bridge.drawnAt = performance.now();
+    seen.whatIfs.push(bridge.whatIf);
+    seen.fxaa.push(outputSwitches.fxaa);
+  };
+  return seen;
+}
+
+async function finished(step: number | undefined, more?: string) {
+  at(step, more);
+  const opened: string[] = [];
+  const said: string[] = [];
+  const result = measured(
+    createScope(),
+    (text) => said.push(text),
+    (url) => opened.push(url),
+  );
+  await vi.advanceTimersByTimeAsync(200_000);
+  return { report: await result, opened, said };
+}
+
+describe('the frame time page, part by part', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    bridge.ready = false;
+    bridge.governor = undefined;
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('starts at the first part, with nothing kept, when the address names no part', async () => {
+    view();
+    sessionStorage.setItem(KEPT, 'old');
+    const { report, opened } = await finished(undefined);
+    expect(report).toBeUndefined();
+    expect(opened).toEqual([phaseUrl(window.location.href, 0)]);
+    expect(sessionStorage.getItem(KEPT)).toBeNull();
+  });
+
+  it('starts again when a later part finds nothing kept of the earlier ones', async () => {
+    view();
+    const { report, opened } = await finished(2);
+    expect(report).toBeUndefined();
+    expect(opened).toEqual([phaseUrl(window.location.href, 0)]);
+  });
+
+  it('measures the first part, keeps it and opens the second', async () => {
+    const seen = view();
+    const { report, opened, said } = await finished(0);
+    expect(report).toBeUndefined();
+    expect(opened).toEqual([phaseUrl(window.location.href, 1)]);
+    const value = kept();
+    expect(value?.boots).toHaveLength(1);
+    expect(value?.runs.map((run) => [run.path, run.whatIf, run.afterSoak])).toEqual([
+      ['first', undefined, undefined],
+      ['house', undefined, undefined],
+      ...PERF_WHAT_IFS.map((whatIf) => ['first', whatIf, undefined]),
+      ['first', undefined, true],
+    ]);
+    expect(value?.runs.every((run) => run.tier === 'fast')).toBe(true);
+    expect(seen.whole.slice(0, 3)).toEqual([false, true, false]);
+    expect(new Set(seen.whatIfs)).toEqual(new Set([undefined, ...PERF_WHAT_IFS]));
+    expect(seen.ratios.filter((ratio) => ratio === 1)).toHaveLength(1);
+    expect(seen.fxaa.some((on) => !on)).toBe(true);
+    expect(seen.fxaa.at(-1)).toBe(true);
+    expect(said.at(-1)).toBe('Part 1 of 4. The page opens again…');
+  });
+
+  it('leaves the view as it was after the last what-if', async () => {
+    const seen = view();
+    await finished(0);
+    expect(bridge.whatIf).toBeUndefined();
+    expect(outputSwitches.fxaa).toBe(true);
+    expect(seen.ratios.at(-1)).toBeUndefined();
+    expect(bridge.orbiting).toBe(false);
+    expect(bridge.recording).toBe(false);
+  });
+
+  it('gives no time for a view that never settled and no first frame it did not see', async () => {
+    view();
+    await finished(0);
+    const boot = kept()?.boots[0];
+    expect(boot).toBeDefined();
+    expect(boot).not.toHaveProperty('settledMs');
+    expect(boot).not.toHaveProperty('firstFrameMs');
+    expect(boot).not.toHaveProperty('compileMs');
+  });
+
+  it('prints the table after the last part and keeps nothing', async () => {
+    view();
+    await finished(0);
+    const first = kept();
+    expect(first).toBeDefined();
+    if (!first) return;
+    writeStored(KEPT, KeptPerf, { v: KEPT_PERF_VERSION, value: first }, 'session');
+    const { report, opened } = await finished(3);
+    expect(opened).toEqual([]);
+    expect(sessionStorage.getItem(KEPT)).toBeNull();
+    expect(report).toContain('### Frame time on this device (`/?perf=measure`)');
+    expect(report).toContain('| Beautiful | A walk, forward and turning |');
+    expect(report).toContain(`| Commit | ${NOT_AVAILABLE} |`);
+    expect(report).toContain(`| GPU | ${NOT_AVAILABLE} |`);
+    expect(report).toContain('| Runs | 1 s each; the continuous motion before the last one: 0 s |');
+    expect(report?.match(/^\| (Fast|Beautiful)(, walking)? \| not available \|/gm)).toHaveLength(4);
+  });
+
+  it('prints what it has when the browser keeps nothing between the loads', async () => {
+    view();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    const { report, opened } = await finished(0);
+    vi.restoreAllMocks();
+    expect(opened).toEqual([]);
+    expect(report).toContain('#### What if (fast tier, the first view turning)');
+    expect(report).toContain(`| Beautiful | The whole house, turning | ${NOT_AVAILABLE} |`);
+  });
+
+  it('measures nothing more once the page is gone', async () => {
+    view();
+    at(0);
+    const scope = createScope();
+    const opened: string[] = [];
+    const result = measured(
+      scope,
+      () => {},
+      (url) => opened.push(url),
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    scope.end();
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(await result).toBeUndefined();
+    expect(opened).toEqual([]);
+  });
+});

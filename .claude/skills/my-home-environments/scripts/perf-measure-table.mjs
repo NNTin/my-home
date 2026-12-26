@@ -1,0 +1,118 @@
+const NUMBER = /^\d[\d,]*$/;
+
+export const MEASURE_TABLES = [
+  {
+    heading: '### Frame time on this device (`/?perf=measure`)',
+    width: 2,
+    rows: [
+      ['Commit'],
+      ['Time'],
+      ['Device'],
+      ['GPU'],
+      ['Screen'],
+      ['Pixel ratio of the view'],
+      ['GPU time per frame'],
+      ['Runs'],
+    ],
+  },
+  {
+    heading: '#### Frame time by tier and path',
+    width: 10,
+    rows: ['Fast', 'Beautiful'].flatMap((tier) =>
+      ['The first view, turning', 'The whole house, turning', 'A walk, forward and turning'].map(
+        (path) => [tier, path],
+      ),
+    ),
+  },
+  {
+    heading: '#### What if (fast tier, the first view turning)',
+    width: 6,
+    rows: [
+      ['Now'],
+      ['Shadows off'],
+      ['Two lamps instead of the pool'],
+      ['No lamps'],
+      ['Pixel ratio 1'],
+      ['Antialiasing (FXAA) off'],
+      ['Environment light off'],
+    ],
+  },
+  {
+    heading: '#### After continuous motion (fast tier, the first view turning)',
+    width: 4,
+    rows: [['Before'], [/^After \d+ s of turning without a pause$/], ['Change']],
+  },
+  {
+    heading: '#### Loading',
+    width: 10,
+    rows: [['Fast'], ['Fast, walking'], ['Beautiful'], ['Beautiful, walking']],
+  },
+];
+
+const LONG_FRAMES = '#### Long animation frames';
+
+const cellsOf = (line) =>
+  line
+    .split('|')
+    .slice(1, -1)
+    .map((cell) => cell.trim());
+
+export function sectionOf(markdown, heading) {
+  const lines = markdown.split('\n');
+  const from = lines.indexOf(heading);
+  if (from < 0) return undefined;
+  const until = lines.findIndex((line, index) => index > from && line.startsWith('#'));
+  const body = lines.slice(from + 1, until < 0 ? undefined : until);
+  const table = body.filter((line) => line.startsWith('|')).map(cellsOf);
+  return { text: body.filter((line) => !line.startsWith('|')), rows: table.slice(2) };
+}
+
+const leads = (cells, lead) =>
+  lead.every((want, index) =>
+    want instanceof RegExp ? want.test(cells[index] ?? '') : cells[index] === want,
+  );
+
+function tableGaps(markdown, { heading, width, rows }) {
+  const section = sectionOf(markdown, heading);
+  if (!section) return [`the heading "${heading}" is missing`];
+  const gaps = [];
+  for (const lead of rows) {
+    const name = lead.map(String).join(', ');
+    const found = section.rows.filter((cells) => leads(cells, lead));
+    if (found.length !== 1) gaps.push(`${heading}: ${found.length} rows of "${name}", not one`);
+    for (const cells of found) {
+      if (cells.length !== width)
+        gaps.push(`${heading}: the row "${name}" has ${cells.length} cells, not ${width}`);
+      if (cells.some((cell) => cell === ''))
+        gaps.push(`${heading}: the row "${name}" has an empty cell`);
+    }
+  }
+  if (section.rows.length !== rows.length)
+    gaps.push(`${heading}: ${section.rows.length} rows, not ${rows.length}`);
+  return gaps;
+}
+
+function longFrameGaps(markdown) {
+  const section = sectionOf(markdown, LONG_FRAMES);
+  if (!section) return [`the heading "${LONG_FRAMES}" is missing`];
+  if (section.text.includes('Not available in this browser.'))
+    return section.rows.length ? [`${LONG_FRAMES}: a table beside "not available"`] : [];
+  const gaps = [];
+  if (!section.text.some((line) => /^Over 50 ms: \d[\d,]*, .+ in all\. The longest:$/.test(line)))
+    gaps.push(`${LONG_FRAMES}: neither a count nor "not available"`);
+  if (!section.rows.length) gaps.push(`${LONG_FRAMES}: no row`);
+  if (section.rows.some((cells) => cells.length !== 3 || cells.includes('')))
+    gaps.push(`${LONG_FRAMES}: a row without its three cells`);
+  return gaps;
+}
+
+export const measureGaps = (markdown) => [
+  ...MEASURE_TABLES.flatMap((table) => tableGaps(markdown, table)),
+  ...longFrameGaps(markdown),
+];
+
+export function framesCounted(markdown) {
+  const rows = sectionOf(markdown, MEASURE_TABLES[1].heading)?.rows ?? [];
+  const first = rows.find((cells) => leads(cells, ['Fast', 'The first view, turning']));
+  return NUMBER.test(first?.[2] ?? '') ? Number(first[2].replaceAll(',', '')) : 0;
+}

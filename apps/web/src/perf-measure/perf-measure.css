@@ -1,0 +1,35 @@
+.perf-measure {
+  box-sizing: border-box;
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 30;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-card);
+  box-shadow: var(--sk-sh);
+  color: var(--sk-ink);
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+}
+.perf-measure h1 {
+  margin: 0 0 4px;
+  font:
+    italic 800 17px/1.2 system-ui,
+    sans-serif;
+}
+.perf-measure p {
+  margin: 4px 0;
+}
+.perf-measure textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font:
+    12px/1.35 ui-monospace,
+    monospace;
+}
