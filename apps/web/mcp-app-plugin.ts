@@ -97,20 +97,29 @@ export function threeElements(
   return [...names].sort();
 }
 
-export function elementFindings(drawn: Iterable<string>, registered: Iterable<string>): string[] {
+export const VIEWER_LIST = 'src/mcp-app/elements.ts';
+
+export function elementFindings(
+  drawn: Iterable<string>,
+  registered: Iterable<string>,
+  list = VIEWER_LIST,
+): string[] {
   const used = new Set(drawn);
   const listed = new Set(registered);
   return [
     ...[...used]
       .filter((name) => !listed.has(name))
-      .map((name) => `the viewer draws <${name}>, which src/mcp-app/elements.ts does not list`),
+      .map((name) => `the viewer draws <${name}>, which ${list} does not list`),
     ...[...listed]
       .filter((name) => !used.has(name))
-      .map((name) => `src/mcp-app/elements.ts lists ${name}, which the viewer draws nowhere`),
+      .map((name) => `${list} lists ${name}, which the viewer draws nowhere`),
   ].sort();
 }
 
-export function registeredThree(registered: Iterable<string> = Object.keys(VIEWER_THREE)): Plugin {
+export function registeredThree(
+  registered: Iterable<string> = Object.keys(VIEWER_THREE),
+  list = VIEWER_LIST,
+): Plugin {
   const drawn = new Map<string, string[]>();
   return {
     name: 'my-home:mcp-app-three',
@@ -133,7 +142,7 @@ export function registeredThree(registered: Iterable<string> = Object.keys(VIEWE
       }
       if (!canvas)
         throw new Error("The viewer was built without @react-three/fiber's Canvas: was it moved?");
-      const findings = elementFindings(used, registered);
+      const findings = elementFindings(used, registered, list);
       if (findings.length > 0) throw new Error(findings.join('\n'));
     },
   };

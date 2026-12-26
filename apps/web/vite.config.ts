@@ -8,23 +8,33 @@ import { bundleReport } from './bundle-report-plugin';
 import { firstView } from './first-view-plugin';
 import { cameraSurface } from './camera-surface-plugin';
 import { handLandmarker } from './hand-landmarker-plugin';
+import { registeredThree } from './mcp-app-plugin';
 import { objectModels } from './object-models-plugin';
 import { sakuga } from './sakuga-plugin';
+import { WEB_THREE } from './src/controls/elements';
+import { zodWithoutJsonSchema } from './zod-plugin';
 
 const VIEWER_PACKAGES =
   /[\\/]node_modules[\\/](?:three[\\/]build[\\/]three\.(?:core|module)\.js$|(?:@react-three|three-stdlib|its-fine|react-use-measure|suspend-react|zustand|use-sync-external-store|react-reconciler)[\\/])/;
+
+const SHARED_IS_PURE = {
+  moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
+  manualPureFunctions: ['z'],
+};
 
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, '../..', ''), ...process.env };
   return {
     plugins: [
       react(),
+      registeredThree(Object.keys(WEB_THREE), 'src/controls/elements.ts'),
       sakuga(),
       cameraSurface(),
       handLandmarker(),
       objectModels(),
       firstView(),
       bundleReport(),
+      zodWithoutJsonSchema(),
       precompressed(),
     ],
     resolve: {
@@ -34,11 +44,16 @@ export default defineConfig(({ mode }) => {
         ),
       },
     },
-    worker: { format: 'es' },
+    worker: {
+      format: 'es',
+      plugins: () => [zodWithoutJsonSchema({ required: false })],
+      rolldownOptions: { treeshake: SHARED_IS_PURE },
+    },
     build: {
       chunkSizeWarningLimit: 1700,
       assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
       rolldownOptions: {
+        treeshake: SHARED_IS_PURE,
         output: {
           codeSplitting: {
             groups: [

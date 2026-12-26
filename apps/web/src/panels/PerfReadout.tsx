@@ -1,6 +1,6 @@
 import { SkClose } from '../hud/SkClose';
 import { inScope } from '../scope/scope';
-import { LiveResponse } from '@my-home/shared';
+import { deployedCommit } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import type { FrameGovernor, PerfData } from '../quality/governor';
 import { perfReport, perfRows, perfView, type PerfViewSource } from '../quality/perfReport';
@@ -17,12 +17,6 @@ declare global {
 const COPIED_MS = 2000;
 
 const lowView = () => window.matchMedia?.('(max-height: 500px)').matches ?? false;
-
-async function appCommit(signal: AbortSignal): Promise<string | undefined> {
-  const response = await fetch('/api/health/live', { signal });
-  const live = LiveResponse.safeParse(await response.json());
-  return live.success ? (live.data.commit ?? undefined) : undefined;
-}
 
 export interface PerfReadoutProps {
   governor: FrameGovernor;
@@ -50,12 +44,7 @@ export function PerfReadout({ governor, phone, source }: PerfReadoutProps) {
   useEffect(
     () =>
       inScope(async (scope) => {
-        let made: string | undefined;
-        try {
-          made = await appCommit(scope.signal);
-        } catch {
-          return;
-        }
+        const made = await deployedCommit(scope.signal);
         if (!scope.ended) setCommit(made);
       }),
     [],

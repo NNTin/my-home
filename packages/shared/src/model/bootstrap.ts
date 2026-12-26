@@ -3,10 +3,7 @@ import { HomeId, HomeModel } from './home-model';
 import { HomeSummary } from './homes';
 import { OpeningOverride, Placement } from './userdata';
 
-export const BOOTSTRAP_PATH = '/api/bootstrap';
-
-export const bootstrapUrl = (homeId?: string | null): string =>
-  homeId ? `${BOOTSTRAP_PATH}?home=${encodeURIComponent(homeId)}` : BOOTSTRAP_PATH;
+export * from './bootstrap-path';
 
 export const BootstrapQuery = z.object({ home: HomeId.optional() });
 export type BootstrapQuery = z.infer<typeof BootstrapQuery>;

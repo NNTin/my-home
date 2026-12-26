@@ -4,6 +4,7 @@ import {
   ApiError,
   CatalogUsageResponse,
   HomeModel,
+  LiveResponse,
   ListHomesResponse,
   ListHistoryResponse,
   ListNotesResponse,
@@ -47,6 +48,16 @@ import { ApiRequestError, request, sent } from './request';
 export * from './request';
 
 const homeUrl = (id: string) => `/api/homes/${encodeURIComponent(id)}`;
+
+export async function deployedCommit(signal?: AbortSignal): Promise<string | undefined> {
+  try {
+    const answer = await fetch('/api/health/live', signal ? { signal } : {});
+    const live = LiveResponse.safeParse(await answer.json());
+    return live.success ? (live.data.commit ?? undefined) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const fetchBootstrap = (
   homeId: string | null,
