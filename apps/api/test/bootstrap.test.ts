@@ -21,7 +21,7 @@ describe('the bootstrap of the first view', () => {
   const json = async (url: string) => {
     const answer = await inject('GET', url);
     expect(answer.statusCode, answer.body).toBe(200);
-    return answer.json() as unknown;
+    return answer.json<unknown>();
   };
 
   it('answers with what the four requests it replaces answer', async () => {

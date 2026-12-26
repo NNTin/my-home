@@ -16,7 +16,7 @@ async function bootstrap(url: string, homes: readonly { id: string }[], handle: 
   return answer({
     homes,
     home: {
-      model: await home.json(),
+      model: (await home.json()) as unknown,
       openingOverrides: await items('opening-overrides'),
       placements: await items('placements?include=removed'),
     },
