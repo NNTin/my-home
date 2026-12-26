@@ -100,7 +100,7 @@ test('every count has its budget on both devices', () => {
       assert.equal(typeof budgets[device][name], 'number', `${device}: ${name}`);
 });
 
-test('the page is watched without its performance list, which a frozen clock empties', (t) => {
+test('the page is watched without its performance list, which a frozen clock empties, and timed on the clock it had before one', (t) => {
   const observers = {};
   const attributes = {};
   const globals = {
@@ -128,7 +128,7 @@ test('the page is watched without its performance list, which a frozen clock emp
     },
     performance: {
       getEntriesByType: () => [],
-      now: () => 0,
+      now: () => 4321,
     },
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -139,6 +139,7 @@ test('the page is watched without its performance list, which a frozen clock emp
     );
   }
   watchBoot();
+  globalThis.performance = { getEntriesByType: () => [], now: () => 9999 };
   assert.deepEqual(observers.options, { type: 'resource', buffered: true });
   observers.resources({ getEntries: () => [resource('/assets/main-1.js', 20, 540), ...good] });
   observers.boot();
@@ -147,7 +148,7 @@ test('the page is watched without its performance list, which a frozen clock emp
   observers.boot();
   const read = readColdStart();
   assert.equal(observers.disconnected, true);
-  assert.ok(read.bootGoneAt > 0);
+  assert.equal(read.bootGoneAt, 4321);
   assert.equal(read.main, MAIN);
   assert.equal(read.resources.length, good.length + 1);
   assert.equal(coldStartCounts({ ...read, bootGoneAt: 5000 })[COLD_START.early], 2);

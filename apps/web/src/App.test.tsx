@@ -72,8 +72,11 @@ describe('App', () => {
     render(<App />);
 
     expect(await screen.findByTestId('scene')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/api/homes', expect.anything());
-    expect(fetchMock).toHaveBeenCalledWith('/api/homes/mock-home', expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith('/api/bootstrap', expect.anything());
+    const asked = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(asked).not.toContain('/api/homes');
+    expect(asked).not.toContain('/api/homes/mock-home');
+    expect(asked.filter((url) => /\/(placements|opening-overrides)/.test(url))).toEqual([]);
     await tools();
     expect(screen.getByText('Mock home')).toBeInTheDocument();
     expect(levelsOf()).toEqual(new Set(['souterrain']));
@@ -171,7 +174,7 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByRole('alert')).toHaveTextContent('This home was not found.');
     expect(screen.queryByText(/API error/)).toBeNull();
-    expect(screen.getByText(/GET \/api\/homes\/missing failed/)).not.toBeVisible();
+    expect(screen.getByText(/GET \/api\/bootstrap failed/)).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByText(/Home "missing" not found \(404\)/)).toBeVisible();
   });
@@ -180,7 +183,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, 500)));
     render(<App />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/^The home could not be loaded\./);
-    expect(screen.getByText('GET /api/homes failed: 500')).not.toBeVisible();
+    expect(screen.getByText('GET /api/bootstrap failed: 500')).not.toBeVisible();
   });
 
   describe('walking', () => {

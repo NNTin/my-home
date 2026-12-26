@@ -1,4 +1,6 @@
 import {
+  BootstrapResponse,
+  bootstrapUrl,
   ApiError,
   CatalogUsageResponse,
   HomeModel,
@@ -45,6 +47,12 @@ import { ApiRequestError, request, sent } from './request';
 export * from './request';
 
 const homeUrl = (id: string) => `/api/homes/${encodeURIComponent(id)}`;
+
+export const fetchBootstrap = (
+  homeId: string | null,
+  signal?: AbortSignal,
+): Promise<BootstrapResponse> =>
+  request('GET', bootstrapUrl(homeId), BootstrapResponse, { signal });
 
 export const fetchHomes = (signal?: AbortSignal): Promise<ListHomesResponse> =>
   request('GET', '/api/homes', ListHomesResponse, { signal });

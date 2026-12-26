@@ -9,10 +9,13 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';
 
+import { useLoadingScreenGone } from './test/shownScene';
+
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
   Scene: (props: SceneProps) => {
     lastScene = props;
+    useLoadingScreenGone();
     return <div data-testid="scene" />;
   },
 }));

@@ -6,12 +6,10 @@ import {
   withEarlyScript,
   type BundledChunk,
 } from './first-view-plugin';
+import { bootstrapUrl } from '@my-home/shared';
 
 interface Page extends Window {
-  __myHomeEarly?: {
-    homes: Promise<Response>;
-    home: Promise<{ url: string; response: Promise<Response> } | undefined>;
-  };
+  __myHomeEarly?: { url: string; response: Promise<Response> };
 }
 const jsdom = 'jsdom';
 const { JSDOM } = (await import(/* @vite-ignore */ jsdom)) as {
@@ -126,36 +124,30 @@ describe('the script at the top of index.html', () => {
     expect(() => withEarlyScript(INDEX, '"</script>"', FIRST)).toThrow('early.js');
   });
 
-  it('asks for the homes and the chosen home at once, and preloads the chunks', async () => {
+  it('asks for the bootstrap of the chosen home at once, and preloads the chunks', async () => {
     const { window, asked, preloaded } = open('https://home.test/?home=a%20b&x=1', homes);
-    expect(asked).toEqual(['/api/homes', '/api/homes/a%20b']);
+    expect(asked).toEqual(['/api/bootstrap?home=a%20b']);
     expect(preloaded).toEqual(FIRST);
-    const home = await window.__myHomeEarly?.home;
-    expect(home?.url).toBe('/api/homes/a%20b');
-    expect(await (await home?.response)?.json()).toEqual({ id: '/api/homes/a%20b' });
+    expect(window.__myHomeEarly?.url).toBe(bootstrapUrl('a b'));
+    expect(await (await window.__myHomeEarly?.response)?.json()).toEqual({
+      id: '/api/bootstrap?home=a%20b',
+    });
   });
 
-  it('asks for the first home of the list when the address names none', async () => {
+  it('asks for the bootstrap of the first home when the address names none', () => {
     const { window, asked } = open('https://home.test/', homes);
-    expect(asked).toEqual(['/api/homes']);
-    expect((await window.__myHomeEarly?.home)?.url).toBe('/api/homes/a%20b');
-    expect(asked).toEqual(['/api/homes', '/api/homes/a%20b']);
+    expect(asked).toEqual(['/api/bootstrap']);
+    expect(window.__myHomeEarly?.url).toBe(bootstrapUrl(null));
   });
 
   it.each([
-    ['an empty list', () => json({ items: [] })],
     ['a refusal', () => json({ message: 'no' }, false)],
-    ['an answer that is no list', () => json('<html>')],
     ['no network', () => Promise.reject(new Error('offline'))],
-  ])(
-    'starts no home after %s, and handles a failure of what it asked for',
-    async (_name, answer) => {
-      const { window, asked, caught } = open('https://home.test/', answer);
-      expect(await window.__myHomeEarly?.home).toBeUndefined();
-      expect(asked).toEqual(['/api/homes']);
-      expect(caught).toEqual([true]);
-    },
-  );
+  ])('handles a failure of what it asked for: %s', (_name, answer) => {
+    const { asked, caught } = open('https://home.test/', answer);
+    expect(asked).toEqual(['/api/bootstrap']);
+    expect(caught).toEqual([true]);
+  });
 
   it.each([
     'https://home.test/catalog',

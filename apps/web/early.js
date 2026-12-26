@@ -14,25 +14,9 @@
   };
   for (const href of listed('chunks')) preload(href, 'modulepreload');
   for (const href of listed('styles')) preload(href, 'preload', 'style');
-  const ask = (url) => {
-    const answer = fetch(url, { redirect: 'manual' });
-    answer.catch(() => undefined);
-    return answer;
-  };
-  const started = (id) => {
-    const url = `/api/homes/${encodeURIComponent(id)}`;
-    return { url, response: ask(url) };
-  };
-  const homes = ask('/api/homes');
   const chosen = at.searchParams.get('home');
-  const home = chosen
-    ? Promise.resolve(started(chosen))
-    : homes
-        .then((answer) => (answer.ok ? answer.clone().json() : undefined))
-        .then((list) => {
-          const first = list?.items?.[0]?.id;
-          return typeof first === 'string' ? started(first) : undefined;
-        })
-        .catch(() => undefined);
-  page.__myHomeEarly = { homes, home };
+  const url = chosen ? `/api/bootstrap?home=${encodeURIComponent(chosen)}` : '/api/bootstrap';
+  const response = fetch(url, { redirect: 'manual' });
+  response.catch(() => undefined);
+  page.__myHomeEarly = { url, response };
 })();

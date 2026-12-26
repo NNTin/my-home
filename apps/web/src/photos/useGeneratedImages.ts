@@ -7,6 +7,7 @@ import {
   type ImageGenerationApi,
 } from '../api';
 import { attempt, type Outcome } from '../save';
+import { loadingGone } from '../loading/loading';
 import { useRuns } from '../scope/useRuns';
 import { failed, type Problem } from '../problem/problem';
 
@@ -48,6 +49,8 @@ export function useGeneratedImages(
   const reload = useCallback(async () => {
     const turn = reloads.start();
     try {
+      await loadingGone();
+      if (turn.ended) return;
       const [images, limit] = await Promise.all([api.list(homeId), generation.get()]);
       if (!turn.ended) setState({ images, limit });
     } catch (err) {
