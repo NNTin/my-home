@@ -1,3 +1,4 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import {
   rgbLightParam,
   type CatalogType,
@@ -12,7 +13,6 @@ import type { SyncView } from '../placements/sync';
 import { SaveStatus } from './SaveStatus';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
-import { SkIconButton } from '../hud/SkIconButton';
 import { SyncNotes } from './SyncNotes';
 import { RoomChip, type RoomInfo } from './RoomChip';
 import { ProblemNote } from '../problem/ProblemNote';
@@ -284,15 +284,7 @@ export function FurniturePanel(props: Props) {
   if (compact && subject) {
     return (
       <SkPanel className="overlay panel contextual-inspector" label="Furniture">
-        <div className="contextual-inspector-heading">
-          <h1>{subject.name}</h1>
-          <SkIconButton
-            size="compact"
-            icon="close"
-            label="Close inspector"
-            onClick={props.onCloseInspector}
-          />
-        </div>
+        <SurfaceHead title={subject.name} thing="inspector" onClose={props.onCloseInspector} />
         {selection}
         {props.onOpenFurniture && (
           <SkButton size="compact" variant="secondary" onClick={props.onOpenFurniture}>

@@ -460,10 +460,10 @@
       "count": 179
     },
     "size/max-component-lines": {
-      "count": 1178
+      "count": 1177
     },
     "size/max-lines": {
-      "count": 1100
+      "count": 1099
     },
     "size/max-state": {
       "count": 14
@@ -1153,7 +1153,7 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 56
+      "count": 48
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
@@ -1200,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 309
+      "count": 302
     },
     "size/max-lines": {
-      "count": 329
+      "count": 323
     }
   },
   "apps/web/src/photos/generated.ts": {
@@ -1630,7 +1630,7 @@
       "count": 11
     },
     "size/max-component-lines": {
-      "count": 115
+      "count": 106
     }
   },
   "apps/web/src/walk/WalkHud.test.tsx": {
@@ -1655,7 +1655,7 @@
       "count": 368
     },
     "size/max-lines": {
-      "count": 192
+      "count": 191
     },
     "size/max-state": {
       "count": 7

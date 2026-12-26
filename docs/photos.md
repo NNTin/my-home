@@ -108,7 +108,7 @@ Three fields beside `pose`, at the top level of a photo, so the nested `pose` ke
 ### Sensor snapshot
 
 `sensors` on a photo is what the phone's orientation sensors said when it was taken
-([walking.md](walking.md#camera-modes-sensors-and-manual)). It is stored in the nullable column
+([walking.md](walking.md#camera-modes-sensors-and-by-hand)). It is stored in the nullable column
 `media.photos.sensors` (JSON), so photos from before it, and from builds that do not know it, have `null`.
 
 | Field                                | Meaning                                                                  |
@@ -192,7 +192,7 @@ scale. `photos.sh <env> sensors <photo-id>` prints it.
 | A photo kept as a draft by the Android app                                  | the photo, with its upload metadata                             | when the page uploads the draft; until then it stays on the phone ([android.md](android.md#drafts-captures-that-stay-on-the-phone)) |
 | A cat or dog in Walk's **Automatic**, or in Locate with object detection on | a small JPEG crop around the animal, which is not stored        | while the position is shared (always in Automatic) and the environment's [masks service](masks.md) is on: staging, not production   |
 | Locate or Walk's **Automatic** otherwise                                    | no picture and no depth: poses, and numbers such as door angles | while the position is shared ([live.md](live.md#sharing-from-the-phones-tracking))                                                  |
-| Walk in **Manual**                                                          | no camera data: the figure's position in the model              | the whole time walk mode is open ([walking.md](walking.md#sharing-and-moving))                                                      |
+| Walk with the **Pad**                                                       | no camera data: the figure's position in the model              | the whole time walk mode is open ([walking.md](walking.md#sharing-and-moving))                                                      |
 | **Objects** and **Names** in the Android app's camera                       | nothing                                                         | frames, crops and labels stay in the camera ([android.md](android.md#objects-live-detection-in-the-camera))                         |
 | An Android capture for measurements only, without a bound account           | nothing                                                         | the JPEG is temporary and deleted once it is measured ([android.md](android.md#the-camera-activity))                                |
 | A Locate recording                                                          | nothing                                                         | it is a file on the phone until the owner shares it                                                                                 |
@@ -433,7 +433,7 @@ camera marker, answers no request and is not in the photo lists. The design is
 
 ### The model's picture of a walk photo
 
-A photo taken in [walk mode](walking.md#the-models-picture), in Manual and in Automatic, keeps a second picture:
+A photo taken in [walk mode](walking.md#the-models-picture), with the Pad and in Automatic, keeps a second picture:
 the 3D model drawn from the photo's pose.
 
 - **What is drawn:** the model only, from the photo's stored pose (position, yaw, pitch, roll), with its

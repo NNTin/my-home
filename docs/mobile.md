@@ -54,7 +54,7 @@ ends. On a phone the selected window, door, gate or item shows a chip at the top
 sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
 spaces it links. A trigger
-pressed again, or Escape, closes the surface and gives the focus back to the trigger.
+pressed again, the surface's ✕, or Escape, closes the surface and gives the focus back to the trigger.
 
 ## Sheet
 
@@ -116,7 +116,7 @@ On a phone it shows one view at a time:
 ## Hints and status
 
 - **First-run hints** show once per browser on a phone: how to move the view, where the panels are, how to start
-  walking. **Got it** dismisses them for good (`localStorage` key `my-home.hints.seen`).
+  walking. Their ✕ (**Close the hints**) closes them for good (`localStorage` key `my-home.hints.seen`).
 - A **status chip** next to "Reset view" says what the closed panels cannot: "Loading furniture…", "Saving…",
   "Saved" (fades out), and what needs attention ("Offline: changes kept on this phone", "Changed elsewhere: see
   Furniture").

@@ -307,12 +307,12 @@ describe('stageStatusText', () => {
 describe('first-run hints', () => {
   const hints = () => screen.queryByRole('complementary', { name: 'How to use the viewer' });
 
-  it('shows once on a phone and stays away after "Got it"', async () => {
+  it('shows once on a phone and stays away once closed', async () => {
     await open('portrait');
     expect(hints()).toHaveTextContent(/Drag to turn the view/);
     expect(hints()).toHaveTextContent(/Open a panel from Tools/);
     expect(hints()).toHaveTextContent(/Walk lets you walk/);
-    fireEvent.click(within(hints()!).getByRole('button', { name: 'Got it' }));
+    fireEvent.click(within(hints()!).getByRole('button', { name: 'Close the hints' }));
     expect(hints()).not.toBeInTheDocument();
     expect(localStorage.getItem(HINTS_SEEN_KEY)).not.toBeNull();
   });

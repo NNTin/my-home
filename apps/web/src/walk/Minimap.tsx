@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { mapPlaced, SkMap } from '../hud/SkMap';
 import { useHost } from '../hud/useElement';
@@ -253,16 +254,7 @@ export function Minimap({
     } else setRefused(true);
   };
   return framed(
-    <section
-      className="walk-map-large"
-      aria-label={overview ? 'Floor overview' : 'Map'}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          shrink();
-        }
-      }}
-    >
+    <section className="walk-map-large" aria-label={overview ? 'Floor overview' : 'Map'}>
       <div className="walk-map-head">
         <strong>{level.name}</strong>
         <SkIconButton
@@ -288,7 +280,7 @@ export function Minimap({
             Move
           </SkButton>
         )}
-        <SkIconButton size="compact" icon="close" label="Close the map" onClick={shrink} />
+        <SkClose thing="the map" onClose={shrink} layer />
         {!overview && (
           <SkSegmented
             label="Map orientation"

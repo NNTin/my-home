@@ -10,7 +10,7 @@ import type { RequestSwitch } from './requestSettings';
 import { useWalkRequests } from './walkRequests';
 import { WalkRequests } from './WalkRequests';
 import { useWalkLayers } from './walkLayers';
-import { CAMERA_APP, FileInput, WalkControls } from './WalkControls';
+import { CAMERA_APP, FileInput, WalkControls, WalkOptions } from './WalkControls';
 import { useMoving, WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
 
@@ -28,7 +28,6 @@ import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { setClockOutlet } from '../hud/clockOutlet';
-import { SkPanel } from '../hud/SkPanel';
 import { pickedValue, SkSegmented } from '../hud/SkSegmented';
 
 const capture = () => import('../capture/capture');
@@ -37,7 +36,7 @@ const CaptureSheet = lazy(async () => ({ default: (await capture()).CaptureSheet
 
 const CAMERA_MODES = [
   { value: 'sensors', label: 'Sensors' },
-  { value: 'manual', label: 'Manual' },
+  { value: 'manual', label: 'By hand' },
 ] as const;
 
 export type WalkView = 'first' | 'third';
@@ -347,7 +346,7 @@ export function WalkHud({
               setCalibrating(false);
             }}
           >
-            Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
+            Options <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
           </SkButton>
           <WalkMoving homeId={homeId} walk={walk} moving={moving} />
         </div>
@@ -361,7 +360,7 @@ export function WalkHud({
           </p>
         )}
         {optionsOpen && (
-          <SkPanel className="walk-options" size="compact" label="Walk options" arrive>
+          <WalkOptions onClose={() => layers.close('options')}>
             {sensors && compass.supported && (
               <div
                 className="walk-mode-pick"
@@ -416,7 +415,7 @@ export function WalkHud({
                   : 'W A S D / arrows walk · Q E turn · drag to look'}
               </span>
             )}
-          </SkPanel>
+          </WalkOptions>
         )}
       </div>
       {layers.open.calibrate && (

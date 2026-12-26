@@ -4,6 +4,7 @@ import { ArEvidence } from './ArEvidence';
 import { RETURN_TO_GIT } from './gitLayout';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onYes } from '../hud/ask';
+import { SkClose } from '../hud/SkClose';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { chunkLoaded } from '../published/states';
@@ -52,6 +53,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
         <SavingTag way="draft" />
+        {!link && <SkClose thing="the layout editor" disabled={busy} onClose={close} />}
       </header>
       <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
       {before && after && link && (
@@ -76,11 +78,6 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
         {!baseline && error && (
           <SkButton disabled={busy} onClick={draft.reload}>
             Refresh saved layout
-          </SkButton>
-        )}
-        {!link && (
-          <SkButton disabled={busy} onClick={close}>
-            Back to viewer
           </SkButton>
         )}
       </footer>

@@ -1,5 +1,5 @@
+import { SkClose } from '../hud/SkClose';
 import { useEffect, useRef, useState } from 'react';
-import { SkButton } from '../hud/SkButton';
 import { SkPanel } from '../hud/SkPanel';
 import { inScope } from '../scope/scope';
 
@@ -31,7 +31,7 @@ export function ConnectAiPanel({ onClose }: { onClose(): void }) {
     const shown = dialog.current;
     if (!shown) return;
     if (!shown.open) shown.showModal();
-    close.current?.querySelector<HTMLElement>('sakuga-button, button')?.focus();
+    close.current?.querySelector<HTMLElement>('sakuga-icon-button, button')?.focus();
   }, []);
   return (
     <dialog
@@ -50,9 +50,7 @@ export function ConnectAiPanel({ onClose }: { onClose(): void }) {
         <header className="connect-panel-head">
           <h1>Connect AI</h1>
           <span ref={close}>
-            <SkButton size="compact" variant="secondary" onClick={finish}>
-              Close
-            </SkButton>
+            <SkClose thing="Connect AI" onClose={finish} />
           </span>
         </header>
         {chunk === undefined ? (

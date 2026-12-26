@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 
@@ -111,7 +112,7 @@ export function PieceToolbar({
           Open piece page
         </SkButton>
       )}
-      <SkIconButton size="compact" icon="close" label="Close" onClick={onClose} />
+      <SkClose thing="selection" onClose={onClose} />
     </div>
   );
 }

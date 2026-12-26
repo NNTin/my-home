@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import { SavingTag } from '../hud/SavingTag';
 import { subjectOf, type Photo, type PhotoRequest, type Subject } from '@my-home/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -47,12 +48,15 @@ export function PhotoViewer({ photo, onClose }: { photo: Photo; onClose(): void 
     if (e.key === 'Escape') onClose();
   });
   useEffect(() => {
-    close.current?.querySelector<HTMLElement>('sakuga-button, button')?.focus();
+    close.current?.querySelector<HTMLElement>('sakuga-icon-button, button')?.focus();
     return inScope((scope) => void scope.listen(window, 'keydown', (e) => onKey(e)));
   }, [photo.id]);
   const room = roomLabel(photo);
   return (
     <SkPanel className="photo-viewer" kind="dialog" label={`Photo: ${photoName(photo)}`}>
+      <span ref={close} className="photo-viewer-close">
+        <SkClose thing="the photo" onClose={onClose} />
+      </span>
       <a href={photosApi.imageUrl(photo.id)} target="_blank" rel="noreferrer">
         <img src={photosApi.imageUrl(photo.id)} alt={`Photo taken in ${room.name}`} />
       </a>
@@ -76,11 +80,6 @@ export function PhotoViewer({ photo, onClose }: { photo: Photo; onClose(): void 
         >
           Open in the gallery
         </SkButton>
-        <span ref={close}>
-          <SkButton size="compact" variant="secondary" onClick={onClose}>
-            Close
-          </SkButton>
-        </span>
       </div>
     </SkPanel>
   );

@@ -356,10 +356,10 @@ describe('WalkHud', () => {
     const chooseSensors = () => fireEvent.click(modeButton(/Sensors/));
     const wait = (ms: number) => act(() => pass(ms));
 
-    it('starts in Manual mode: no orientation listeners, the view is turned by hand', async () => {
+    it('starts in By hand: no orientation listeners, the view is turned by hand', async () => {
       const add = vi.spyOn(window, 'addEventListener');
       render(<Harness />);
-      expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
+      expect(modeButton(/By hand/)).toHaveAttribute('aria-checked', 'true');
       expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'false');
       expect(hud().dataset.mode).toBe('manual');
       expect(add.mock.calls.some(([type]) => String(type).startsWith('deviceorientation'))).toBe(
@@ -393,7 +393,7 @@ describe('WalkHud', () => {
       expect(pitch()).toBeGreaterThanOrEqual(rad(-30));
       expect(screen.getByRole('status', { name: 'Compass' })).toHaveTextContent('accuracy unknown');
 
-      fireEvent.click(modeButton(/Manual/));
+      fireEvent.click(modeButton(/By hand/));
       tiltPhone(120, 200);
       await wait(200);
       expect(at().yaw).toBeLessThan(rad(-87));
@@ -435,11 +435,11 @@ describe('WalkHud', () => {
 
     it('moves between the modes with the arrow keys', () => {
       render(<Harness />);
-      fireEvent.keyDown(modeButton(/Manual/), { key: 'ArrowLeft' });
+      fireEvent.keyDown(modeButton(/By hand/), { key: 'ArrowLeft' });
       expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'true');
       expect(modeButton(/Sensors/)).toHaveFocus();
       fireEvent.keyDown(modeButton(/Sensors/), { key: 'ArrowRight' });
-      expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
+      expect(modeButton(/By hand/)).toHaveAttribute('aria-checked', 'true');
     });
 
     it('remembers the mode on this device, and starts in it where no permission is asked', () => {
@@ -581,13 +581,13 @@ describe('WalkHud', () => {
       expect(saved).toEqual([2.5]);
     });
 
-    it('falls back to Manual with a message when permission is refused or no data arrives', async () => {
+    it('falls back to By hand with a message when permission is refused or no data arrives', async () => {
       const requestPermission = vi.fn().mockResolvedValue('denied');
       vi.stubGlobal('DeviceOrientationEvent', Object.assign(class {}, { requestPermission }));
       render(<Harness />);
       chooseSensors();
-      expect(await screen.findByRole('alert')).toHaveTextContent(/did not allow.*Manual/);
-      expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
+      expect(await screen.findByRole('alert')).toHaveTextContent(/did not allow.*Drag the view/);
+      expect(modeButton(/By hand/)).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
 
       requestPermission.mockResolvedValue('granted');
@@ -599,7 +599,7 @@ describe('WalkHud', () => {
         () => expect(screen.getByRole('alert')).toHaveTextContent(/No motion sensor data/),
         { timeout: 4000 },
       );
-      expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
+      expect(modeButton(/By hand/)).toHaveAttribute('aria-checked', 'true');
       expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
     }, 10_000);
 
@@ -631,7 +631,7 @@ describe('WalkHud', () => {
       expect(meta.pose.pitch).toBeLessThan(rad(-12));
     });
 
-    it('stores source manual without tilt for a photo taken in Manual mode', async () => {
+    it('stores source manual without tilt for a photo taken in By hand', async () => {
       const api = fakeApi();
       render(<Harness api={api} />);
       tiltPhone(110, 40);
@@ -945,7 +945,7 @@ describe('WalkHud', () => {
       expect(kept()?.draft).toBeUndefined();
     });
 
-    it('stays in Manual when Manual is tapped before the quiet permission answer arrives', async () => {
+    it('stays in By hand when By hand is tapped before the quiet permission answer arrives', async () => {
       let answer: (result: string) => void = () => {};
       vi.stubGlobal(
         'DeviceOrientationEvent',
@@ -956,16 +956,16 @@ describe('WalkHud', () => {
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
       await act(async () => {});
       openOptions();
-      const manual = screen.getByRole('radio', { name: /Manual/ });
+      const manual = screen.getByRole('radio', { name: /By hand/ });
       expect(manual).toHaveAttribute('aria-checked', 'true');
       fireEvent.click(manual);
       await act(async () => answer('granted'));
-      expect(screen.getByRole('radio', { name: /Manual/ })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('radio', { name: /hand/ })).toHaveAttribute('aria-checked', 'true');
       expect(hud().dataset.mode).toBe('manual');
       vi.unstubAllGlobals();
     });
 
-    it('comes back in Sensor mode where no tap is needed (Android), else in Manual', async () => {
+    it('comes back in Sensor mode where no tap is needed (Android), else in By hand', async () => {
       vi.stubGlobal('DeviceOrientationEvent', class extends Event {});
       const { unmount } = render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
       openOptions();
@@ -999,7 +999,7 @@ describe('WalkHud', () => {
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
       await act(() => pass(50));
       openOptions();
-      expect(screen.getByRole('radio', { name: /Manual/ })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('radio', { name: /hand/ })).toHaveAttribute('aria-checked', 'true');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       vi.unstubAllGlobals();
     });

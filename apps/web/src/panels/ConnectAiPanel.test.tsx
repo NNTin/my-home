@@ -39,7 +39,7 @@ describe('the Connect AI panel', () => {
       expect(dialog).toHaveProperty('open', true);
       expect(onClose).not.toHaveBeenCalled();
 
-      act(() => screen.getByRole('button', { name: 'Close' }).click());
+      act(() => screen.getByRole('button', { name: 'Close Connect AI' }).click());
       flush();
       expect(dialog).toHaveProperty('open', false);
       expect(onClose).toHaveBeenCalledOnce();
@@ -63,7 +63,7 @@ describe('the Connect AI panel', () => {
     const onClose = vi.fn();
     render(<ConnectAiPanel onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: 'Connect AI' });
-    act(() => screen.getByRole('button', { name: 'Close' }).click());
+    act(() => screen.getByRole('button', { name: 'Close Connect AI' }).click());
     expect(dialog).toHaveProperty('open', false);
     expect(onClose).toHaveBeenCalledOnce();
   });

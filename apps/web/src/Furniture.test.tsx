@@ -377,7 +377,7 @@ describe('furniture editor', () => {
     expect(nth(furniture(), 0).position).toEqual([-3, -1.2, 2.5]);
     expect(api.placements.get('souterrain-bed-1')).toMatchObject({ version: 1 });
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toContain('older-build');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(within(alert).getByRole('button', { name: 'Discard' }));
     expect(panel().queryByRole('alert', { name: 'Changes not replayed' })).toBeNull();
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
   });

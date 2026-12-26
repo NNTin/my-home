@@ -360,13 +360,13 @@ export function compassStatusText(
 ): string {
   if (state.held) return '';
   if (state.refusal === 'denied') {
-    return 'The phone did not allow its motion sensors: Manual mode. Drag the view to look around.';
+    return 'The phone did not allow its motion sensors. Drag the view to look around.';
   }
   if (state.refusal === 'unavailable') {
-    return 'The motion sensors are not available: Manual mode. Drag the view to look around.';
+    return 'The motion sensors are not available. Drag the view to look around.';
   }
   if (state.refusal === 'no-events') {
-    return 'No motion sensor data from this device: back to Manual. Drag the view to look around.';
+    return 'No motion sensor data from this device. Drag the view to look around.';
   }
   if (state.heading === 'paused' || state.tilt === 'paused') {
     return 'Sensors paused while the page is in the background.';

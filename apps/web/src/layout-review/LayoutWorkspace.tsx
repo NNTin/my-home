@@ -1,3 +1,4 @@
+import { SkClose } from '../hud/SkClose';
 import type { HomeModel } from '@my-home/shared';
 import { SkButton } from '../hud/SkButton';
 import { useState } from 'react';
@@ -189,15 +190,13 @@ function LayoutHud({
           label="Reset view"
           onClick={onReset}
         />
-        <SkIconButton
-          size="compact"
+        <SkClose
           appearance="clear"
           tone="dark"
           backing
-          icon="close"
-          label="Back to viewer"
+          thing="the layout editor"
           disabled={busy}
-          onClick={close}
+          onClose={close}
         />
       </div>
     </>

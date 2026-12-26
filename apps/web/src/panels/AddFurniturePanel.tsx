@@ -1,8 +1,8 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import { lazy, Suspense } from 'react';
 import type { FurnitureCategory } from '../catalog/furniture';
 import { SkCard } from '../hud/SkCard';
 import { SkField } from '../hud/SkField';
-import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { ProblemNote } from '../problem/ProblemNote';
@@ -32,15 +32,7 @@ export function AddFurniturePanel(props: AddProps) {
       label="Add furniture"
       arrive={!phone}
     >
-      <div className="contextual-inspector-heading">
-        <h1>Add furniture</h1>
-        <SkIconButton
-          size="compact"
-          icon="close"
-          label="Close Add furniture"
-          onClick={props.onClose}
-        />
-      </div>
+      <SurfaceHead title="Add furniture" thing="Add furniture" onClose={props.onClose} />
       {props.loading && <p role="status">Loading furniture…</p>}
       {props.error && <ProblemNote problem={props.error} className="error" />}
       <fieldset>

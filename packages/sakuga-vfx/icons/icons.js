@@ -41,6 +41,8 @@ const I = {
   map: ['M3 6.2l6-2.2 6 2.2 6-2.2v13.8l-6 2.2-6-2.2-6 2.2Z', 'M9 4v13.8M15 6.2V20'],
   expand: ['', 'M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5'],
   collapse: ['', 'M13.5 4.5v6h6M20 4l-6.5 6.5M10.5 19.5v-6h-6M4 20l6.5-6.5'],
+  overview: [circle(12, 12, 3), 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'],
+  'first-person': [circle(12, 8, 3.6) + 'M4.5 20.5a7.5 7.5 0 0 1 15 0Z', ''],
 };
 const svg = ([shape, line]) => '<svg class="sk-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
   + (shape ? `<path d="${shape}" fill="var(--sk-soft, #b8b3ff)" stroke="none" transform="translate(1.4 1.6)"/><path d="${shape}" fill="var(--sk-card, #fff)"/>` : '')

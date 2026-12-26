@@ -1,6 +1,6 @@
+import { SkClose } from '../hud/SkClose';
 import type { PhotoRequest } from '@my-home/shared';
 import { SkButton } from '../hud/SkButton';
-import { SkIconButton } from '../hud/SkIconButton';
 
 interface Props {
   open: PhotoRequest[];
@@ -15,7 +15,7 @@ export function WalkRequests({ open, chosenId, onGoTo, onChoose, onClose }: Prop
     <section className="walk-requests" aria-label="Photo requests">
       <div className="walk-requests-head">
         <strong>Photo requests ({open.length})</strong>
-        <SkIconButton size="compact" icon="close" label="Close photo requests" onClick={onClose} />
+        <SkClose thing="photo requests" onClose={onClose} />
       </div>
       <ul aria-label="Open photo requests">
         {open.map((r) => (

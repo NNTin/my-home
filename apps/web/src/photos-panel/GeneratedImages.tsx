@@ -1,3 +1,4 @@
+import { SurfaceHead } from '../hud/SurfaceHead';
 import type { GeneratedImage, Photo } from '@my-home/shared';
 import { generatedImagesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
@@ -114,6 +115,7 @@ export function GeneratedDetail({
       role="group"
       aria-label="Generated image details"
     >
+      <SurfaceHead minor title="Generated image" thing="image details" onClose={onClose} layer />
       <a href={url} target="_blank" rel="noreferrer" title="Open the image">
         <img src={url} alt={generatedLabel(image)} />
       </a>
@@ -173,9 +175,6 @@ export function GeneratedDetail({
             Back to pending
           </SkButton>
         )}
-        <SkButton size="compact" variant="secondary" onClick={onClose}>
-          Close
-        </SkButton>
         <SkButton
           size="compact"
           variant="secondary"

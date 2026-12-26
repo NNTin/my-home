@@ -1,7 +1,7 @@
+import { SkClose } from '../hud/SkClose';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { inScope } from '../scope/scope';
 import { jpegIsPortrait, type CameraHints } from '../walk/prepareImage';
-import { SkButton } from '../hud/SkButton';
 import { problem, type Problem } from '../problem/problem';
 import { ProblemNote } from '../problem/ProblemNote';
 
@@ -148,10 +148,11 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
       ) : (
         missed && <ProblemNote problem={missed} className="camera-status error" />
       )}
+      <span className="camera-close">
+        <SkClose thing="the camera" onClose={onClose} />
+      </span>
       <div className="camera-actions">
-        <SkButton size="compact" variant="secondary" onClick={onClose}>
-          Close
-        </SkButton>
+        <span />
         <button
           type="button"
           className="camera-shutter"

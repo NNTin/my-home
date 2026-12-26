@@ -601,6 +601,12 @@ select.playground-field {
   overflow: auto;
 }
 
+.photo-viewer-close {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: var(--page-right, 1rem);
+}
+
 .photo-viewer img {
   max-width: min(100%, 60rem);
   max-height: 70vh;

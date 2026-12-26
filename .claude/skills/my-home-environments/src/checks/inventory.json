@@ -589,19 +589,19 @@
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "it starts in Manual mode, with one Sensors/Manual switch",
+    "name": "it starts in By hand, with one Sensors/By hand switch",
     "home": ["browser"],
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "Manual mode: mocked orientation events change nothing",
+    "name": "By hand: mocked orientation events change nothing",
     "home": ["vitest"],
     "note": "the sensor maths with fed events"
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "Manual mode: vertical and horizontal drags turn the view",
+    "name": "By hand: vertical and horizontal drags turn the view",
     "home": ["browser"],
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
@@ -721,7 +721,7 @@
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "back in Manual mode the phone no longer moves the view",
+    "name": "back in By hand the phone no longer moves the view",
     "home": ["browser"],
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
@@ -733,7 +733,7 @@
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "a refusal is reported and the view stays in Manual mode",
+    "name": "a refusal is reported and the view stays in By hand",
     "home": ["browser"],
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
@@ -775,7 +775,7 @@
   },
   {
     "file": "compass-smoke.mjs",
-    "name": "without sensor data it falls back to Manual and says so",
+    "name": "without sensor data it falls back to By hand and says so",
     "home": ["browser"],
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
@@ -1896,7 +1896,7 @@
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "\"Got it\" dismisses the hints",
+    "name": "the ✕ closes the hints",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },

@@ -13,6 +13,7 @@ import { useClockOutlet } from '../hud/clockOutlet';
 import { SkIconButton } from '../hud/SkIconButton';
 import { useHost } from '../hud/useElement';
 import { clockMinute, clockText, wrapMinute } from '../lighting/sceneTime';
+import { useCloseLayer } from '../keys/closeLayers';
 import { inScope } from '../scope/scope';
 
 const TURN = Math.PI * 2;
@@ -88,6 +89,8 @@ export interface SceneClockProps {
 
 export function SceneClock(props: SceneClockProps) {
   const outlet = useClockOutlet();
+  const shown = useRef<Element>(null);
+  useCloseLayer(props.onToggle, shown, props.open);
   const clock = <Clock {...props} />;
   return outlet ? createPortal(clock, outlet) : clock;
 }

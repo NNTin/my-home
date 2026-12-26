@@ -133,7 +133,7 @@ describe('gallery tag saves', () => {
       return update(id, body);
     });
     fireEvent.click(detail.getByRole('checkbox', { name: 'window' }));
-    fireEvent.click(detail.getByRole('button', { name: 'Close' }));
+    fireEvent.click(detail.getByRole('button', { name: 'Close photo details' }));
     fireEvent.click(screen.getByRole('img', { name: /^Hallway,/ }));
     const reopened = within(screen.getByRole('group', { name: 'Photo details' }));
     expect(reopened.getByRole('checkbox', { name: 'door' })).toBeDisabled();

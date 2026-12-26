@@ -65,7 +65,7 @@ describe('Connect AI in the viewer', () => {
       expect(screen.getByTestId('scene')).toBeInTheDocument();
       expect(mounts).toBe(before);
       expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
-      const close = within(dialog).getByRole('button', { name: 'Close' });
+      const close = within(dialog).getByRole('button', { name: 'Close Connect AI' });
       expect(close).toHaveFocus();
       expect(within(dialog).getByRole('tab', { name: 'Connect' })).toBeInTheDocument();
       expect(within(dialog).getByRole('tab', { name: 'AI access' })).toBeInTheDocument();

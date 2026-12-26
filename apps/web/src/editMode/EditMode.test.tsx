@@ -471,7 +471,7 @@ describe('edit mode on a desktop', () => {
     fireEvent.click(toggle());
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
     const floor = 'souterrain';
-    fireEvent.change(await screen.findByLabelText('Floor'), { target: { value: floor } });
+    fireEvent.change(await screen.findByLabelText('Level'), { target: { value: floor } });
     const canvas = screen.getByLabelText('Floor plan editing surface');
     const { project } = planProjection(mockHome, floor, width, height);
     function pointer(point: [number, number]) {

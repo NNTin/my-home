@@ -46,7 +46,7 @@ during a scroll.
   (`getByRole('button', { name: 'Walk' })`) and drive it with clicks and keys.
 - `sakuga()` (`hud/sakuga.ts`) is `window.SakugaFX` with types, or undefined where it did not run.
 - **What is Sakuga so far (buttons):** the phone's top bar (Walk, Photos with its count, Catalogue), the stage
-  tools (Views, Reset view, the status badge; on a desktop Reset view is in the corner beside Views), the furniture and piece toolbars (`SkIconButton`), the hints' "Got it", the
+  tools (Views, Reset view, the status badge; on a desktop Reset view is in the corner beside Views), the furniture and piece toolbars (`SkIconButton`), the hints' ✕, the
   edit badge and the viewer's warnings (`SkNotice`: `sakuga-toast kind="warn"`). `SkButton` and `SkIconButton` take
   `href` (a real link; `useLink` sends a plain click through the router, and with
   `navigation="document"` leaves it to the browser, for a download), `pressed` (a toggle, even when off) and
@@ -78,6 +78,23 @@ during a scroll.
   over whatever is shown and answers `true` or `false`; Escape and **Cancel** answer no, and the focus starts on
   Cancel. `forGood(what, purge)` is the one question of a delete with no undo. The ESLint rule
   `hud/no-browser-box` fails `confirm`, `alert` and `prompt` of the browser.
+- **A surface closes one way.** Every surface that opens has an ✕ at its upper right, named "Close" and what it
+  closes ("Close Photos", "Close the map"): `SkClose` (`hud/SkClose.tsx`) is the only place that draws the ✕, and
+  `SurfaceHead` puts it beside a surface's title. In the phone's sheet a panel's own ✕ is hidden: the sheet's
+  closes it. Escape closes exactly one layer, the top one, and leaves a mode (Walk, Measure) only when nothing is
+  open: the viewer's order is `escapeLayer` (`keys/escape.ts`), and a surface inside another (a photo's details,
+  the enlarged map, the render) is a layer of its own with `<SkClose layer>` (`keys/closeLayers.ts`), closed before
+  the surface it lies in. A layer counts only while its ✕ is shown (not in the phone's collapsed sheet), and a
+  dialog opened over it (a question, Connect AI, the layout editor) keeps Escape for itself. Escape typed in a text field stays there. A word ends a task instead: **Done**,
+  **Discard**, **Save**, **Cancel** in a question. A notice and the first-run hints have the ✕ and are no layer.
+  A picker that belongs to one control (the level, the clock) has no ✕: it closes with its control, a choice or
+  Escape, and is a layer too, so the one opened last closes first.
+  `hud/SkClose.test.tsx` fails a button whose word is "Close", and `keys/closeRule.test.tsx` opens every surface
+  of the viewer, finds its ✕ and closes it with one Escape.
+- **A word or an icon means one thing.** The eye is Views; Walk's switch to the overview has its own icon and
+  the walk bar's button is **Options**. Who turns the view is **Sensors** or **By hand**, who moves the figure
+  **Pad** or **Automatic**. A photo request is **Withdrawn**, a question is **Cancelled**. It is a **Level**,
+  never a floor, that is chosen.
 - **An editor says how it saves** with a `SavingTag` (`hud/SavingTag.tsx`); the three ways are in
   [userdata.md](userdata.md#how-a-change-is-saved).
 

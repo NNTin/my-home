@@ -9,7 +9,7 @@ or open the viewer with `?walk=first` or `?walk=third`.
 
 ## Controls
 
-|              | Phone, Manual mode                             | Phone, Sensor mode       | Desktop                                    |
+|              | Phone, By hand                                 | Phone, Sensor mode       | Desktop                                    |
 | ------------ | ---------------------------------------------- | ------------------------ | ------------------------------------------ |
 | Walk         | movement pad: push up or down                  | the same                 | `W` `S` or `↑` `↓`                         |
 | Turn         | movement pad: push left or right               | turn the phone           | `Q` `E` or `←` `→`                         |
@@ -18,22 +18,22 @@ or open the viewer with `?walk=first` or `?walk=third`.
 | Switch view  | **Overview** / **First person**                | the same                 | the same                                   |
 | Take a photo | the camera button (the camera inside the page) | the same                 | the camera button (webcam or file chooser) |
 
-The pad both walks and turns in Manual mode, so one thumb is enough in portrait. In first person the camera is
+The pad both walks and turns in By hand, so one thumb is enough in portrait. In first person the camera is
 the figure's eyes; the whole building is drawn and room names are hidden. In the overview the camera orbits the
 figure (drag and pinch as usual) and the **cutaway follows the figure's level**, so you look into the floor it is
 on; outdoors the whole building shows.
 
-On a phone, one switch in the bar, **📱 Sensors** ⟷ **✋ Manual**, says who sets the view's angle; see
-[Camera modes](#camera-modes-sensors-and-manual). In Manual mode **▲ ▼** next to the camera button look up and
+On a phone, one switch in the bar, **📱 Sensors** ⟷ **✋ By hand**, says who sets the view's angle; see
+[Camera modes](#camera-modes-sensors-and-by-hand). In By hand **▲ ▼** next to the camera button look up and
 down in steps of 10°, and the bar shows the current tilt. A [minimap](#minimap) in the bottom right corner shows
 where the figure is and which way it looks.
 
-## Camera modes: Sensors and Manual
+## Camera modes: Sensors and By hand
 
 Two exclusive modes, chosen with one switch in the bar. The switch is there on phones and tablets with
-orientation sensors; a desktop is always in Manual mode (keys and mouse) and shows no switch.
+orientation sensors; a desktop is always in By hand (keys and mouse) and shows no switch.
 
-- **✋ Manual** (the default): the phone's motion sensors are **not listened to at all** (no listeners, no
+- **✋ By hand** (the default): the phone's motion sensors are **not listened to at all** (no listeners, no
   battery cost). The view is turned and tilted by hand: drag on the view, **▲ ▼**, and the pad's left and right
   turn; up and down walk.
 - **📱 Sensors**: the phone's orientation sets **heading and tilt**, so facing a wall in the real room faces it
@@ -46,13 +46,13 @@ The choice is remembered per device (localStorage). On an iPhone the tap on **Se
 read the motion sensors. Switching to Sensors eases the view to where the phone points over about 0.3 s instead
 of snapping. The view follows a turn within that time, and ignores changes under 1.5° while at rest, so a phone
 held still gives a still view. When the permission is refused, or no compass and tilt data arrive within 2 s,
-the switch falls back to **Manual** and the bar says why. Sensor mode needs a **compass**: a device that
-reports only its tilt (no absolute orientation and no `webkitCompassHeading`) falls back to Manual too, since
+the switch falls back to **By hand** and the bar says why. Sensor mode needs a **compass**: a device that
+reports only its tilt (no absolute orientation and no `webkitCompassHeading`) falls back to By hand too, since
 the heading would otherwise be left without any control. The sensors pause while the page is in the background
 and resume by themselves.
 
 When the walk starts in Sensor mode (remembered, or restored after a reload), it switches on by itself where the
-browser grants the sensors without a tap (Chrome on Android); an iPhone starts in Manual mode until the switch
+browser grants the sensors without a tap (Chrome on Android); an iPhone starts in By hand until the switch
 is tapped.
 
 ### From the sensors to the plan
@@ -101,7 +101,7 @@ background). The arrow buttons in the sheet adjust the pose from there.
 Every photo taken while walking stores a **sensor snapshot** next to its pose
 ([photos.md](photos.md#sensor-snapshot)): whether the heading was measured by the compass or set by hand,
 whether the tilt came from the phone, the raw angles, the accuracy, and the declination and offset that were
-applied. Only orientation: nothing about where the phone is. A photo taken in Manual mode stores
+applied. Only orientation: nothing about where the phone is. A photo taken in By hand stores
 `source: manual` and no tilt.
 
 ### Checking it on real phones
@@ -110,7 +110,7 @@ applied. Only orientation: nothing about where the phone is. A photo taken in Ma
 phone shows is this list, to be run on **Android Chrome** and **iPhone Safari** at `?walk=first`, standing in
 the home:
 
-1. **Switch and permission.** Is there one **📱 Sensors / ✋ Manual** switch, on Manual? Tap **Sensors**.
+1. **Switch and permission.** Is there one **📱 Sensors / ✋ By hand** switch, on By hand? Tap **Sensors**.
    iPhone: a permission prompt must appear; allow it. Android: note whether one appears. Is Sensors lit?
 2. **Tilt.** Hold the phone upright: the bar should show about 0°. Tip it down towards the floor and up
    towards the ceiling. Does the view follow, the right way round, and stop near straight up and down?
@@ -127,7 +127,7 @@ the home:
 8. **Landscape.** Turn the phone to landscape, both ways. Does the view still face where the camera points,
    and does tilting still work? Does nothing overlap (bar, switch, minimap, pad, camera button)?
 9. **Compass rose and minimap.** Do the compass rose and the minimap turn as you turn?
-10. **Manual mode.** Tap **Manual**. Move and turn the phone: does the view stay still? Do dragging,
+10. **By hand.** Tap **By hand**. Move and turn the phone: does the view stay still? Do dragging,
     **▲ ▼** and the pad's left and right turn and tilt the view?
 11. **Accuracy.** iPhone, Sensor mode: is "±N°" shown, and does it change when you wave the phone in a figure
     of eight?
@@ -136,9 +136,9 @@ the home:
 13. **Capture.** In Sensor mode, take a photo and save it. In the gallery, does its detail say "Heading
     measured by the phone", and does its view cone (with a ring) point the way you faced?
 14. **Refused.** iPhone, in a fresh tab: tap **Sensors** and refuse the permission. Is there a clear message,
-    is the switch back on Manual, and do dragging and **▲ ▼** work?
+    is the switch back on By hand, and do dragging and **▲ ▼** work?
 15. **Remembered.** Leave walk mode and enter it again, and close and reopen the tab: Android should come back
-    in Sensor mode by itself; an iPhone in Manual mode until **Sensors** is tapped.
+    in Sensor mode by itself; an iPhone in By hand until **Sensors** is tapped.
 16. **Minimap.** Walk through two rooms and up or down the stair: does the map show the right level, room
     (highlighted), position and facing? Tap it: does it enlarge, switch between **⬆ Heading** and **N North**
     (and remember it), and shrink on a tap? With **📍 Move**, tap a free spot: does the figure go there, and is
@@ -161,7 +161,7 @@ not available right now".
 **Moving** in the walk bar (`walk/WalkMoving.tsx`) has two modes, shown only where the browser offers WebXR AR
 (Chrome on an ARCore phone):
 
-- **Manual**, the default: the touch pad, the keys and the drag to look, as above.
+- **Pad**, the default: the touch pad, the keys and the drag to look, as above.
 - **Automatic**: the phone's camera walks the figure. It starts the same AR session as Locate on the measurement
   page ([android.md](android.md#locate-the-measurement)) from the figure's place, without its measurements:
   the screen shows the home as Locate draws it, with the cats and the doors. The phone's walking position, its
@@ -169,7 +169,7 @@ not available right now".
 
 ### The HUD in Automatic
 
-Automatic shows the HUD of Manual over the camera picture, without the touch pad:
+Automatic shows the HUD of Pad over the camera picture, without the touch pad:
 
 - **Top left:** Orbit, Walk options and the Moving switch, then where the figure is and one line of guidance
   from the session (point at the floor, walk on, the room, whether the position is shared).
@@ -190,7 +190,7 @@ How it works:
   frame, which a browser may hold back during AR. The minimap, the place in the bar and the HUD's `data-x`, `data-z` follow. While the
   position is not tracked the figure stays at the last tracked one. The compass and tilt sensors are held for as
   long as Automatic runs.
-- **Manual in the switch ends the session,** and so does leaving for Orbit. Walk goes on in Manual from where
+- **Pad in the switch ends the session,** and so does leaving for Orbit. Walk goes on in Pad from where
   the phone was last tracked. A session the browser ends (the back gesture, 15 minutes, an error) does the
   same, and after an error the bar says why it stopped.
 - **Overview ends the session first,** then switches to the overview: the 3D view is not visible during AR.
@@ -201,8 +201,8 @@ How it works:
   the sheet closes. A session without `camera-access` says "No photo: the AR session gives no camera picture" in the bar. So does a tap that gets no camera frame within 3 s, as while tracking is lost.
   The photo's height is the figure's eye height, as for every photo, not the phone's.
 
-On a phone (ARCore, Chrome), check: the HUD stays where Manual has it, also in landscape and beside the camera
-cut-out; the minimap's dot and the place follow while walking; a photo is upright and its overlay fits; Manual,
+On a phone (ARCore, Chrome), check: the HUD stays where Pad has it, also in landscape and beside the camera
+cut-out; the minimap's dot and the place follow while walking; a photo is upright and its overlay fits; Pad,
 Orbit and Overview each end the camera picture; the sound-effect drawings of a pressed control may be missing
 during AR, the controls work without them. After **Save photo** the sheet says that the model's picture is kept
 while the camera picture and the tracking go on, and the gallery then shows the pair.
@@ -230,7 +230,7 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
 
 ## Photo requests
 
-The **Photo requests** switch in the walk options (Manual and Automatic; on by default, remembered per device) shows
+The **Photo requests** switch in the walk options (Pad and Automatic; on by default, remembered per device) shows
 or hides the request cameras and their cones, the request marks on the minimap and the request hint. The list of open
 requests stays in the HUD; with the switch off, the request chosen there (**Go there**, **Answer this**) is shown
 again, and the capture sheet offers only that one.
@@ -383,7 +383,7 @@ both.
 With `S=.claude/skills/my-home-environments/scripts`:
 
 - `$S/walk-smoke.sh staging`: the movement pad, the minimap and the stair
-- `$S/compass-smoke.sh staging`: Sensors and Manual with mocked sensor events
+- `$S/compass-smoke.sh staging`: Sensors and By hand with mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, each shot's photo and then its model render
   (both answered in the browser, nothing stored), and a reload
 - `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment: the picture's

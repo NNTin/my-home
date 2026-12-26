@@ -9,7 +9,6 @@ const closed: Omit<EscapeState, 'sheetOpen'> = {
   walking: false,
   rendering: false,
   clockOpen: false,
-  walkMapOpen: false,
   walkTop: undefined,
   addOpen: false,
   surfaceOpen: false,
@@ -22,7 +21,6 @@ type Screen = 'desktop' | 'phone' | 'both';
 
 const precedence: readonly (readonly [EscapeLayer, Screen, Open])[] = [
   ['clock', 'both', { clockOpen: true }],
-  ['walk-map', 'both', { walkMapOpen: true }],
   ['walk-layer', 'both', { walking: true, walkTop: 'requests' }],
   ['level', 'both', { sheets: ['level'] }],
   ['phone-menu', 'phone', { sheets: ['tools'] }],
@@ -70,7 +68,7 @@ describe('escapeLayer', () => {
         }
       }
     });
-    expect(pairs).toBeGreaterThan(80);
+    expect(pairs).toBeGreaterThan(60);
   });
 
   it('leaves Escape unhandled while a render is on, below the panels', () => {

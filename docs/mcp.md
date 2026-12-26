@@ -236,7 +236,7 @@ button is not there.
 
 It opens a `sakuga-panel` over the viewer, in a modal `<dialog>` (`apps/web/src/panels/ConnectAiPanel.tsx`): the
 scene, the camera and the selection stay as they are, the address does not change, and the viewer's shortcuts
-wait while it is open. Close and Escape close it and give the focus back to Tools. Its content is
+wait while it is open. Its ✕ and Escape close it and give the focus back to Tools. Its content is
 `ConnectContent` of the lazy chunk `ConnectPage` (`apps/web/src/connect-page`), loaded when the panel opens. The
 same content is the page `/connect`, for a direct link:
 

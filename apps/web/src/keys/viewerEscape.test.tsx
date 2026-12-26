@@ -68,18 +68,18 @@ describe('Escape on a desktop', () => {
     expect(escape()).toBe(false);
   });
 
-  it('closes the scene clock before the level picker, each giving the focus to its trigger', async () => {
+  it('closes the level picker opened over the scene clock first, each giving the focus to its trigger', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: /Scene clock/ }));
     openLevelPicker();
     expect(region('Scene clock')).toBeInTheDocument();
     expect(escape()).toBe(true);
-    expect(region('Scene clock')).toBeNull();
-    expect(levelPickerOpen()).toBe(true);
-    expect(screen.getByRole('button', { name: /Scene clock/ })).toHaveFocus();
-    expect(escape()).toBe(true);
     expect(levelPickerOpen()).toBe(false);
+    expect(region('Scene clock')).toBeInTheDocument();
     expect(button(/^Level: /)).toHaveFocus();
+    expect(escape()).toBe(true);
+    expect(region('Scene clock')).toBeNull();
+    expect(screen.getByRole('button', { name: /Scene clock/ })).toHaveFocus();
     expect(escape()).toBe(false);
   });
 

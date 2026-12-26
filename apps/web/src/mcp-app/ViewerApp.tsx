@@ -370,7 +370,7 @@ export function ViewerApp({ viewer }: { viewer: Viewer }) {
             variant="secondary"
             onClick={() => void viewer.toggleFullscreen()}
           >
-            {fullscreen ? 'Close' : 'Expand'}
+            {fullscreen ? 'Shrink' : 'Expand'}
           </SkButton>
         )}
         <SkButton
