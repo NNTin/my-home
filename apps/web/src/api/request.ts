@@ -5,7 +5,7 @@ import {
   meaningOfStatus,
   type RefusedReason,
 } from '@my-home/shared';
-import { session, sessionAnswered } from './session';
+import { session, sessionAsked } from './session';
 
 export interface Schema<T> {
   parse(value: unknown): T;
@@ -157,12 +157,13 @@ export async function request<T>(
     init.body = JSON.stringify(body.value);
   }
   if (form) init.body = form;
+  const answered = sessionAsked();
   const res = await fetch(url, init);
   if (res.type === 'opaqueredirect') {
-    sessionAnswered(false);
+    answered(false);
     throw signedOutError(method, url);
   }
-  sessionAnswered(true);
+  answered(true);
   if (!res.ok) {
     const json = await jsonIfItIsOne(res);
     const error = ApiError.safeParse(json);
