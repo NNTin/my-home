@@ -650,6 +650,7 @@ graph BT
 
 The effects canvas stays on top of everything, as upstream has
 it: an effect fired by a control in the sheet may fly over the sheet's edge and over the view, which is the style.
+It lies only over the effects that are alive, wherever on the page they are (`packages/sakuga-vfx/AGENTS.md`, C8).
 Back layers (a burst behind a button) are inside their element and sit under its control.
 
 ### 8.2 It never takes a pointer or touch

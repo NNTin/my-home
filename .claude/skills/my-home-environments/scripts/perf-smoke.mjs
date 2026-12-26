@@ -151,6 +151,14 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   const first = await page.evaluate(() => window.__myHomePerf?.());
   counted(device, 'lamps lit in the first view', first?.litLamps);
   counted(device, 'lights casting a shadow in the first view', first?.shadowLights);
+  const hud = await page.evaluate(() => window.SakugaFX?.stats);
+  counted(device, 'front-layer paints over the whole viewport during the cold start', hud?.full);
+  const { viewport, deviceScaleFactor = 1 } = DEVICES[device];
+  const whole = viewport.width * viewport.height * deviceScaleFactor ** 2;
+  const share = hud?.paints ? (hud.pixels / hud.paints / whole) * 100 : 0;
+  console.log(
+    `      on a ${device}: the front layer repainted ${hud?.pixels} pixels in ${hud?.paints} paints during the cold start, ${share.toFixed(1)}% of the viewport each`,
+  );
   await page.evaluate(clearSamples);
   const before = await page.evaluate(readTally);
   const asked = requests.count;
