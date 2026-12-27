@@ -80,8 +80,10 @@ The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports fo
   and the elements the app's JSX draws differ, in either direction. It is a chunk of packages like `vendor`, so its name changes only with a package, and only a page
   that draws in 3D asks for it. Its budget is `packages` in the budget file, with the same rule as a
   `packagesOnly` chunk.
-- **The catalogue without three.js.** Its thumbnails come from the worker, which has three.js in its own file.
-  Only where a worker cannot draw does the page import `catalog-page/thumbnail-on-page`, and three.js with it.
+- **The catalogue without three.js and without the piece modules.** Its thumbnails come from the worker, which
+  builds, hashes and looks up each type's parts itself and imports three.js (`thumbnail-renderer`) only to draw
+  one that is not cached. Only where a worker cannot draw does the page import `catalog-page/thumbnail-on-page`,
+  and the piece modules and three.js with it.
 - **`routes` in the budget file** is one budget per address: the main chunk and the chunks that hold the
   page's modules, with everything those import statically, in gzip. `pnpm check:bundle` prints each route with
   its number of scripts and its size as sent, and fails on a route over its budget, on a chunk the route is

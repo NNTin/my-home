@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { box } from '../catalog/parts';
+import { publishedStates } from '../published/states';
 import {
   workerRender,
   type FromThumbnailWorker,
@@ -7,7 +7,7 @@ import {
   type ToThumbnailWorker,
 } from './workerRender';
 
-const parts = [box([0, 0.5, 0], [1, 1, 1], '#ffffff', 'body')];
+const typeId = 'furniture.bed';
 const png = (text: string) => new Blob([text], { type: 'image/png' });
 
 function fakeWorker(post?: (message: ToThumbnailWorker) => void) {
@@ -36,10 +36,10 @@ describe('thumbnails rendered in a worker', () => {
     const start = vi.fn(() => worker);
     const onPage = vi.fn();
     const render = workerRender(start, onPage);
-    const first = render(parts);
-    const second = render(parts);
+    const first = render(typeId);
+    const second = render(typeId);
     expect(asked.map(({ id }) => id)).toEqual([1, 2]);
-    expect(asked[0]?.parts).toBe(parts);
+    expect(asked[0]?.typeId).toBe(typeId);
     answer({ id: 2, blob: png('second') });
     answer({ id: 1, blob: png('first') });
     expect(await (await first).text()).toBe('first');
@@ -58,10 +58,10 @@ describe('thumbnails rendered in a worker', () => {
     const { worker, asked, answer } = fakeWorker();
     const onPage = vi.fn(() => Promise.resolve(png('page')));
     const render = workerRender(() => worker, onPage);
-    const failed = render(parts);
+    const failed = render(typeId);
     answer({ id: 1, error: 'A finish texture of the thumbnail could not be loaded' });
     expect(await (await failed).text()).toBe('page');
-    const next = render(parts);
+    const next = render(typeId);
     answer({ id: 2, blob: png('worker') });
     expect(await (await next).text()).toBe('worker');
     expect(asked).toHaveLength(2);
@@ -77,10 +77,10 @@ describe('thumbnails rendered in a worker', () => {
       () => Promise.resolve(png('page')),
       (where) => by.push(where),
     );
-    const first = render(parts);
+    const first = render(typeId);
     answer({ id: 1, blob: png('worker') });
     await first;
-    const second = render(parts);
+    const second = render(typeId);
     answer({ id: 2, error: 'no WebGL in this worker' });
     await second;
     expect(by).toEqual(['worker', 'page']);
@@ -91,14 +91,14 @@ describe('thumbnails rendered in a worker', () => {
     const start = vi.fn(() => worker);
     const onPage = vi.fn(() => Promise.resolve(png('page')));
     const render = workerRender(start, onPage);
-    const waiting = [render(parts), render(parts)];
+    const waiting = [render(typeId), render(typeId)];
     fail('out of memory');
     expect(await Promise.all(waiting.map(async (blob) => (await blob).text()))).toEqual([
       'page',
       'page',
     ]);
     expect(worker.ended).toBe(true);
-    expect(await (await render(parts)).text()).toBe('page');
+    expect(await (await render(typeId)).text()).toBe('page');
     expect(asked).toHaveLength(2);
     expect(start).toHaveBeenCalledTimes(1);
     expect(onPage).toHaveBeenCalledTimes(3);
@@ -110,28 +110,61 @@ describe('thumbnails rendered in a worker', () => {
     });
     const onPage = vi.fn(() => Promise.resolve(png('page')));
     const render = workerRender(start, onPage);
-    expect(await (await render(parts)).text()).toBe('page');
-    expect(await (await render(parts)).text()).toBe('page');
+    expect(await (await render(typeId)).text()).toBe('page');
+    expect(await (await render(typeId)).text()).toBe('page');
     expect(start).toHaveBeenCalledTimes(1);
   });
 
-  it('renders on the page parts the worker cannot be sent', async () => {
+  it('renders on the page what the worker cannot be sent', async () => {
     const { worker } = fakeWorker(() => {
       throw new DOMException('could not be cloned', 'DataCloneError');
     });
     const onPage = vi.fn(() => Promise.resolve(png('page')));
     const render = workerRender(() => worker, onPage);
-    expect(await (await render(parts)).text()).toBe('page');
+    expect(await (await render(typeId)).text()).toBe('page');
     expect(worker.ended).toBe(true);
   });
 
   it('ignores an answer nobody waits for', async () => {
     const { worker, answer } = fakeWorker();
     const render = workerRender(() => worker, vi.fn());
-    const asked = render(parts);
+    const asked = render(typeId);
     answer({ id: 7, blob: png('stray') });
     answer({ id: 1, blob: png('mine') });
     answer({ id: 1, blob: png('twice') });
     expect(await (await asked).text()).toBe('mine');
+  });
+
+  it('marks the chunk the worker says it has loaded', () => {
+    const { worker, answer } = fakeWorker();
+    const render = workerRender(() => worker, vi.fn());
+    void render(typeId);
+    answer({ chunkLoaded: 'thumbnail-renderer' });
+    expect(publishedStates().chunks).toContain('thumbnail-renderer');
+  });
+
+  it('starts its worker when warmed, before any thumbnail is asked for, and only once', async () => {
+    const { worker, asked, answer } = fakeWorker();
+    const start = vi.fn(() => worker);
+    const render = workerRender(start, vi.fn());
+    render.warm();
+    render.warm();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveLength(0);
+    const blob = render(typeId);
+    answer({ id: 1, blob: png('worker') });
+    expect(await (await blob).text()).toBe('worker');
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders on the page once warming could not start a worker', async () => {
+    const start = vi.fn((): RenderWorker => {
+      throw new Error('workers are blocked');
+    });
+    const onPage = vi.fn(() => Promise.resolve(png('page')));
+    const render = workerRender(start, onPage);
+    render.warm();
+    expect(await (await render(typeId)).text()).toBe('page');
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

@@ -769,11 +769,11 @@ sequenceDiagram
 - **The piece modules (`lazy.catalog-pieces`): 40 kB** gzipped. Every
   `catalog/<family>/<variant>/index.ts` and the helpers only they use (the frames of windows and doors, the
   plants) are one chunk, `catalog-pieces/catalog-pieces`, so a room's new piece types grow this chunk and not
-  the main one. `App.tsx` asks for it with the list of homes and draws the viewer, the catalogue page, a
-  piece page or the measurement page only once it is in (`catalog/load.ts`): no frame shows a piece
+  the main one. `App.tsx` asks for it with the list of homes and draws the viewer, a piece page or the
+  measurement page only once it is in (`catalog/load.ts`): no frame shows a piece
   without its builder, and no placeholder is drawn. The registry (`catalog/registry.ts`) refuses to answer
   before that, so a page that forgot to wait fails loudly. The MCP App's viewer is one file and imports
-  `catalog-pieces/builders` statically. The main chunk keeps what the house itself is built with
+  `catalog-pieces/builders` statically, and so does the thumbnail worker (`docs/catalog.md` § Thumbnails). The main chunk keeps what the house itself is built with
   (`catalog/parts.ts`, `cabinet.ts`, `fence.ts`, `gate.ts`) and the list of furniture types. The entry's
   `modules` is a pattern of module paths: `check:bundle` fails when the main chunk holds one of them (a
   static import of a piece module from outside the chunk), by the build's `bundle-report.json`; its offline

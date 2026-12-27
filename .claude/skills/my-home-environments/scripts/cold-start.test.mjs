@@ -6,10 +6,14 @@ import {
   catalogueLoad,
   COLD_START,
   coldStartCounts,
+  FIRST_THUMBNAIL,
+  firstThumbnailAt,
+  firstThumbnailTimed,
   lateScripts,
   readColdStart,
   requestsUnder,
   watchBoot,
+  watchThumbnails,
 } from './cold-start.mjs';
 
 const at = (path) => `https://home.test${path}`;
@@ -171,4 +175,49 @@ test("the catalogue's cold load: its scripts, their bytes as sent, and those of 
   });
   assert.deepEqual(with3d.packages3d, ['viewer-vendor-Ab_1.js']);
   assert.match(CATALOGUE_COLD, /3D packages/);
+});
+
+test("the catalogue's first thumbnail: the first picture of a type shown, not a pet's icon", (t) => {
+  let listener;
+  let now = 100;
+  const globals = {
+    window: {},
+    document: {
+      addEventListener: (type, run, capture) => {
+        assert.deepEqual([type, capture], ['load', true]);
+        listener = run;
+      },
+    },
+    performance: { now: () => now },
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() =>
+      before ? Object.defineProperty(globalThis, name, before) : delete globalThis[name],
+    );
+  }
+  const image = (src, inCard = true) => ({
+    target: { tagName: 'IMG', src, closest: (selector) => (inCard ? { selector } : null) },
+  });
+  watchThumbnails();
+  globalThis.performance = { now: () => 9999 };
+  listener({ target: { tagName: 'SCRIPT' } });
+  listener(image('https://home.test/icons/cat.webp'));
+  listener(image('blob:https://home.test/1', false));
+  assert.equal(firstThumbnailAt(), undefined);
+  now = 812;
+  listener(image('blob:https://home.test/2'));
+  now = 900;
+  listener(image('blob:https://home.test/3'));
+  assert.equal(firstThumbnailAt(), 812);
+  assert.match(FIRST_THUMBNAIL.cold, /first thumbnail, cold$/);
+});
+
+test("the catalogue's first thumbnail is budgeted by the nightly, cold relative to the GPU, cached in ms", () => {
+  const budgets = JSON.parse(
+    readFileSync(new URL('nightly-budgets.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(budgets.relative.includes(firstThumbnailTimed('phone', 4, 'cold')));
+  assert.equal(typeof budgets.absolute[firstThumbnailTimed('phone', 4, 'cached')], 'number');
 });

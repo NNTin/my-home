@@ -1,19 +1,22 @@
-import { renderThumbnail, THUMBNAIL_SIZE, type ThumbnailSurface } from './renderThumbnail';
+import '../catalog-pieces/builders';
+import { thumbnailStore } from './thumbnail-cache';
+import { createThumbnails, typeThumbnailParts } from './thumbnail-keys';
 import type { FromThumbnailWorker, ToThumbnailWorker } from './workerRender';
-
-const surface: ThumbnailSurface = {
-  canvas: () => new OffscreenCanvas(THUMBNAIL_SIZE, THUMBNAIL_SIZE),
-  texturesNeeded: true,
-};
 
 const tell = (answer: FromThumbnailWorker) => self.postMessage(answer);
 
-async function render({ id, parts }: ToThumbnailWorker) {
+const thumbnails = createThumbnails({
+  store: thumbnailStore(),
+  partsOf: (typeId) => Promise.resolve(typeThumbnailParts(typeId)),
+  render: async (parts) => (await import('./thumbnail-renderer')).renderThumbnail(parts),
+});
+
+async function answer({ id, typeId }: ToThumbnailWorker) {
   try {
-    tell({ id, blob: await renderThumbnail(parts, surface) });
+    tell({ id, blob: await thumbnails.get(typeId) });
   } catch (error) {
     tell({ id, error: error instanceof Error ? error.message : String(error) });
   }
 }
 
-self.onmessage = ({ data }: MessageEvent<ToThumbnailWorker>) => void render(data);
+self.onmessage = ({ data }: MessageEvent<ToThumbnailWorker>) => void answer(data);
