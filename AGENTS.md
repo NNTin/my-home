@@ -11,8 +11,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - `packages/sakuga-vfx`: the HUD; read its `AGENTS.md` before touching a HUD element
 - `data/homes/`: `home.json` (the house) and `home.seed.json` (placements, overrides, notes)
 - `docs/`: one document per area, the layers in `docs/architecture.md`, designs in `docs/design/`
-- `.claude/skills/`: `my-home-environments` (staging, production, their checks), `my-home-stacks`,
-  `my-home-photo-modelling` and `my-home-ai-images`
+- `.claude/skills/`: `my-home-environments` (staging, production), `my-home-stacks`, `my-home-photo-modelling`, `my-home-ai-images`
 - `charts/my-home`: the Helm chart (`docs/deployment.md`)
 
 ## Commands
@@ -29,18 +28,27 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Run one heavy command at a time, through `ao-heavy`.
 - Collect your commits and push once: every push starts a run of about 13 minutes.
 
+## Merge strategy
+
+Prioritize task completion over premature stabilization.
+
+- `develop` is the integration branch, and pull requests target it. Agents may merge with minimal checks. Temporary
+  instability and regressions are acceptable.
+- Agents should focus on their assigned issue and avoid unrelated fixes or scope expansion. Regressions can be
+  addressed separately on `develop`.
+- `main` is the stable branch and is advanced from `develop` exclusively through fast-forward-only (`--ff-only`)
+  merges once stability is verified (`docs/ci.md` § From develop to main).
+
+**Integrate early, stabilize collectively, promote deliberately.**
+
 ## Pull requests and CI
 
-- Pull requests target `develop`; its run has the browser checks and fast-forwards `main` when all pass
-  (`docs/ci.md` § From develop to main). A red `develop` is fixed by the next pull request.
 - Stack a pull request on an open one still in CI or review (`my-home-stacks`); start from `develop` when none is.
 - Leave `visual-baseline.json` to the bot's pull request (`docs/ci.md` § A pull request that changes views).
 - Write `Part of` for an issue other pull requests serve too: `Fixes` and `Closes` close it.
-- Read CI, never repeat it: `gh pr checks`, `gh run view --job <id> --log-failed`. Find the cause in the log
-  before a change or a re-run.
-- Fix a shared failure, a flake or a failed night first, in a separate PR (`docs/ci.md`).
-- Read the staging checks of `develop`'s run with `docs/deployment.md` § Checks on staging: a browser error is root-caused and
-  fixed, never deferred.
+- Read CI, never repeat it: `gh pr checks`, `gh run view --job <id> --log-failed`; find the cause before a re-run.
+- A failure of your own pull request is fixed in it; one on `develop`, a flake or a failed night gets its own.
+- Read the staging checks of `develop`'s run with `docs/deployment.md` § Checks on staging.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
 
 ## Code
@@ -53,8 +61,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## House and data
 
-- Refine the house and its furniture from photos, with `my-home-photo-modelling`.
-- Model only the souterrain apartment inside.
+- Refine the house and its furniture from photos, with `my-home-photo-modelling`; model only the souterrain inside.
 - Add furniture and fixtures as catalogue types; put their placements, overrides and notes in the seed.
 - Change the house or the seed only by a pull request to `data/homes`.
 
@@ -62,13 +69,11 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 - Never write the house's address or location (coordinates, map links, tile ids, place names) in the repo or on GitHub.
 - Name photos by id; never upload or commit one, a texture made from one, or a screenshot.
-- Never print or paste a token.
-- Ask for a photo with `photo-requests.sh` instead of guessing.
+- Never print or paste a token; ask for a photo with `photo-requests.sh` instead of guessing.
 
 ## Environments
 
-- Staging `https://home-staging.nntin.xyz` is shared; production `https://home.nntin.xyz` deploys from `main`:
-  change it only when asked.
+- Staging `https://home-staging.nntin.xyz` is shared; change production `https://home.nntin.xyz` only when asked.
 - Reach both with the `my-home-environments` skill; raise an environment issue only as it says.
 
 ## Changing this file
