@@ -57,6 +57,11 @@ export const HomeOverview = z.strictObject({
     z.strictObject({
       id: Ref,
       name: z.string(),
+      digital: z
+        .boolean()
+        .describe(
+          'A designed digital space: its rooms are invented on purpose and describe no real flat.',
+        ),
       levelIds: z.array(Ref),
       floorArea: SquareMetres,
       rooms: z.number().int().nonnegative(),

@@ -154,6 +154,9 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "kind": {
+                "$ref": "#/$defs/ApartmentKind"
+              },
               "levelIds": {
                 "minItems": 1,
                 "type": "array",
@@ -487,7 +490,7 @@
     },
     "DimensionSource": {
       "type": "string",
-      "enum": ["mock", "estimated-from-photo", "measured", "geodata"],
+      "enum": ["mock", "estimated-from-photo", "measured", "geodata", "designed"],
       "description": "Where a dimension value comes from."
     },
     "PositiveDimension": {
@@ -793,6 +796,11 @@
       "required": ["towards", "lowElevation"],
       "additionalProperties": false,
       "description": "A surface falling linearly across its bounding box."
+    },
+    "ApartmentKind": {
+      "type": "string",
+      "enum": ["digital"],
+      "description": "A designed digital space: rooms invented on purpose, not a real flat. Leave it out for a real one."
     },
     "Entrance": {
       "type": "object",

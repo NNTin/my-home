@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const DimensionSource = z
-  .enum(['mock', 'estimated-from-photo', 'measured', 'geodata'])
+  .enum(['mock', 'estimated-from-photo', 'measured', 'geodata', 'designed'])
   .meta({ id: 'DimensionSource', description: 'Where a dimension value comes from.' });
 export type DimensionSource = z.infer<typeof DimensionSource>;
 

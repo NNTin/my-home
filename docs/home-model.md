@@ -63,14 +63,16 @@ Older ids that predate a pattern stay as they are (ids never change), for exampl
 - A door or gate id names the two things it connects, so the id alone tells which rooms it joins.
   Two rooms that are open to each other have **no wall and no opening** between them (the
   souterrain kitchen and corridor): their outlines simply share an edge.
-- Levels that are not laid out yet keep one placeholder room (`ground-floor-interior`); it is
-  replaced, not renamed, when the real rooms are added.
+- Levels that are not laid out yet keep one placeholder room (`first-floor-interior`); it is
+  replaced, not renamed, when the rooms are added.
+- The rooms of a digital apartment ([below](#digital-apartments)) are named freely, with the apartment's prefix
+  (`HQ office`), so no name is shared with a room of the real flat.
 
 **Names of uses.** Every opening, outbuilding opening, roof window and gate has a human `name`,
 unique in the home (ignoring case), so a name alone says which piece is meant (in the catalogue,
 in photo requests, when talking to an agent):
 
-- windows: `<Room> · <facade> window[ <n>]`; on levels without rooms yet, `<Level short name> · …`
+- windows: `<Room> · <facade> window[ <n>]`; above the souterrain, `<Level short name> · …`
   (`Ground floor`, `Attic`);
 - interior doors: `<the room that is not the corridor or hall> door`, otherwise
   `<Room A> / <Room B> door`;
@@ -93,6 +95,7 @@ north bearing, use the same shape in degrees):
 | `estimated-from-photo` | estimated from photos or video                |
 | `measured`             | measured on site                              |
 | `geodata`              | derived from official geodata (see below)     |
+| `designed`             | invented on purpose, for a digital apartment  |
 
 Refining a value means changing `value` and `source` (and adding a `note`, for example which photo
 it came from). Nothing else in the model or renderer changes. The only bare number is
@@ -105,7 +108,7 @@ it came from). Nothing else in the model or renderer changes. The only bare numb
 | `building`     | `footprint` (exterior wall centre lines, used for slabs), `roofThickness`, `roof?`, `northBearing?`, `magneticDeclination?` |
 | `terrain`      | `groundElevation`, `bottomElevation` and `patches`: plan polygons (with optional `holes`) at an elevation                   |
 | `levels`       | `elevation`, clear `height` and floor `slabThickness`                                                                       |
-| `apartments`   | `levelIds` they occupy and, optionally, their `entrances`                                                                   |
+| `apartments`   | `levelIds` they occupy and, optionally, their `entrances` and `kind`                                                        |
 | `rooms`        | floor `outline` on a `levelId`, optionally in an `apartmentId`                                                              |
 | `walls`        | centre line `start`/`end`, `thickness`, `height`, `kind` (`exterior`/`interior`), `levelId`, `apartmentId?`                 |
 | `openings`     | `door`/`window` on a `wallId`: `name`, `typeId`, `offset` from the wall start, `width`, `height`, `sill`                    |
@@ -159,6 +162,17 @@ not have to be worked out from the geometry:
 
 `roomId` is the room of the apartment the entrance leads into and `viaId` the door (an opening) or
 stair that is passed to get in.
+
+### Digital apartments
+
+`apartments[].kind: "digital"` marks a **designed digital space**: its inside is invented on purpose and
+describes no real flat, inside the real exterior. Its `description` says so. A real apartment has no `kind`.
+
+- Its rooms, interior walls, inner doors and stairs have `source: "designed"`, and so have their finishes.
+  Nothing in it comes from a photo, and no photo request is made for it.
+- Its rooms take finishes ([§ Finishes](#finishes)), like the rooms of the level modelled inside.
+- `get_home` gives every apartment's `digital`, so an agent never presents one as the real flat.
+- "Our home" has one: the ground floor's Agent Headquarters ([`agent-hq.md`](agent-hq.md)).
 
 ### Stairs
 
@@ -415,14 +429,14 @@ A **finish use** is:
 }
 ```
 
-| Field      | Meaning                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------- |
-| `finish`   | The finish's id, `<material>.<name>`                                                                     |
-| `tint`     | `#rrggbb`, lower case; replaces the finish's own colour. Only where the finish is tintable               |
-| `rotation` | `0` or `90`: a quarter turn, for the direction planks run. Only on a room's floor                        |
-| `source`   | Required. `mock` for a placeholder, `estimated-from-photo`, or `measured` when the owner named a product |
-| `photos`   | Ids of photos in the photo store the choice was made from. Never a file name, never an upload            |
-| `note`     | Free text                                                                                                |
+| Field      | Meaning                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finish`   | The finish's id, `<material>.<name>`                                                                                                        |
+| `tint`     | `#rrggbb`, lower case; replaces the finish's own colour. Only where the finish is tintable                                                  |
+| `rotation` | `0` or `90`: a quarter turn, for the direction planks run. Only on a room's floor                                                           |
+| `source`   | Required. `mock` for a placeholder, `estimated-from-photo`, `measured` when the owner named a product, or `designed` in a digital apartment |
+| `photos`   | Ids of photos in the photo store the choice was made from. Never a file name, never an upload                                               |
+| `note`     | Free text                                                                                                                                   |
 
 `textureImageId` and `textureMetres` are optional and go together: an approved generated texture of the image
 store and the metres one tile of it covers ([below](#a-texture-from-the-image-store)).
@@ -441,9 +455,9 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
 - **`walls` is the room's wall finish.** Every wall face takes the `walls` finish of the room it borders, unless
   the room names that face in `faces` ([below](#one-wall-face-with-its-own-finish)); a face that borders no room
   is an outer face and takes the facade finish.
-- **Only rooms of the lowest level take finishes.** That is the level modelled inside (the souterrain of
-  "Our home"). The rooms of every level above are neutral shells (`shell.neutral`), and `finishes` on one of
-  them is an error.
+- **Only rooms modelled inside take finishes:** the rooms of the lowest level (the souterrain of "Our home") and
+  the rooms of a [digital apartment](#digital-apartments). Every other room is a neutral shell (`shell.neutral`),
+  and `finishes` on one of them is an error.
 - **Defaults are plain indoors on purpose:** a room nobody has refined looks neutral, not falsely specific.
 - **The ground itself** (terrain where no area covers it) is `soil.plain`, and cut faces are `cut.dark`. Neither
   is in the model; `cut.dark` cannot be named by a home.
@@ -591,6 +605,9 @@ roof) is derived from geodata and fixed; refinements change only the inside (rul
   side.
 - **mock**: the ground-floor and attic wall thicknesses, slab and roof thicknesses, the position of
   the interior doors along their walls and the stair's position in the stair hall.
+- **designed**: the ground floor's inside, the Agent Headquarters, a digital apartment
+  ([`agent-hq.md`](agent-hq.md)). The real ground floor is someone else's flat: none of its layout, furniture or
+  photos is used.
 
 The plan origin is the house's south-west outside corner, `x` runs along the south wall and `z`
 towards the street. Heights are relative to the ground-floor finished floor (`y = 0`), not to sea

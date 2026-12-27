@@ -22,6 +22,7 @@ import {
   Polygon,
   PositiveDimension,
 } from './dimensions';
+import { Apartment } from './apartment';
 import { FinishUse, Name } from './finish-use';
 import { checkWallFaces, RoomFinishUses } from './wall-faces';
 import { formatPath } from './issues';
@@ -29,6 +30,7 @@ import { checkPillars, Pillar } from './pillars';
 
 export const HOME_SCHEMA_VERSION = 1;
 
+export * from './apartment';
 export * from './dimensions';
 export * from './finish-use';
 export * from './wall-faces';
@@ -153,26 +155,6 @@ export const Level = z.strictObject({
   slabThickness: PositiveDimension,
 });
 export type Level = z.infer<typeof Level>;
-
-export const Entrance = z
-  .strictObject({
-    id: Id,
-    name: Name,
-    roomId: RoomId,
-    viaId: Id,
-    description: z.string().max(2000).optional(),
-  })
-  .meta({ id: 'Entrance' });
-export type Entrance = z.infer<typeof Entrance>;
-
-export const Apartment = z.strictObject({
-  id: Id,
-  name: Name,
-  levelIds: z.array(LevelId).min(1),
-  description: z.string().max(2000).optional(),
-  entrances: z.array(Entrance).optional(),
-});
-export type Apartment = z.infer<typeof Apartment>;
 
 export const Room = z.strictObject({
   id: RoomId,
@@ -795,11 +777,12 @@ function checkFinishes(
   model.rooms.forEach((r, i) => {
     if (!r.finishes) return;
     const path = ['rooms', i, 'finishes'];
-    if (lowest && r.levelId !== lowest.id) {
+    const digital = model.apartments.some((a) => a.id === r.apartmentId && a.kind === 'digital');
+    if (lowest && r.levelId !== lowest.id && !digital) {
       issue(
         path,
         `Room "${r.id}" is on level "${r.levelId}", which is not modelled inside: ` +
-          `only rooms of the lowest level ("${lowest.id}") take finishes`,
+          `only rooms of the lowest level ("${lowest.id}") and of a digital apartment take finishes`,
       );
       return;
     }

@@ -207,7 +207,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 114
+      "count": 113
     }
   },
   "apps/api/src/read/plan-drawing.ts": {
@@ -1809,10 +1809,10 @@
       "count": 2
     },
     "escapes/no-non-null": {
-      "count": 154
+      "count": 152
     },
     "size/max-lines": {
-      "count": 379
+      "count": 364
     }
   },
   "packages/shared/src/model/home-model.ts": {
@@ -1820,7 +1820,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 454
+      "count": 439
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {

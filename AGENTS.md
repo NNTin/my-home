@@ -52,7 +52,8 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 ## House and data
 
 - Refine the house and its furniture from photos, with `my-home-photo-modelling`.
-- Model only the souterrain apartment inside.
+- Model only the souterrain inside from photos: it is the one real apartment; the ground floor and the attic
+  are designed digital spaces (`docs/agent-hq.md`).
 - Add furniture and fixtures as catalogue types; put their placements, overrides and notes in the seed.
 - Change the house or the seed only by a pull request to `data/homes`.
 

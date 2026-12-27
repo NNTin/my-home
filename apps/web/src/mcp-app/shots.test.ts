@@ -47,7 +47,7 @@ describe('where the camera stands for a capture', () => {
       away(apartment.camera.position, apartment.camera.target),
     );
     expect(
-      shotFor(scene, { kind: 'room', roomId: 'ground-floor-interior' }, ASPECT),
+      shotFor(scene, { kind: 'room', roomId: 'ground-floor-reception' }, ASPECT),
     ).toBeUndefined();
   });
 

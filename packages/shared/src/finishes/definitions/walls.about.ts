@@ -22,6 +22,6 @@ export const wallsAbout: Record<string, FinishAbout> = {
   },
   'shell.neutral': {
     description:
-      'A muted plain surface for what is not modelled inside: every inner surface of the upper floors.',
+      'A muted plain surface for what is not modelled inside: every inner surface of a floor that is neither the souterrain nor designed.',
   },
 };

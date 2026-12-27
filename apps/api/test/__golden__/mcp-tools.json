@@ -169,6 +169,10 @@
               "name": {
                 "type": "string"
               },
+              "digital": {
+                "type": "boolean",
+                "description": "A designed digital space: its rooms are invented on purpose and describe no real flat."
+              },
               "levelIds": {
                 "type": "array",
                 "items": {
@@ -187,6 +191,7 @@
             "required": [
               "id",
               "name",
+              "digital",
               "levelIds",
               "floorArea",
               "rooms"

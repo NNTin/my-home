@@ -127,19 +127,29 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     expect(home.id).toBe('home');
     expect(home.levels.map((l) => l.id)).toEqual(['souterrain', 'ground-floor', 'first-floor']);
     expect(home.counts).toEqual({
-      rooms: 10,
-      openings: 27,
+      rooms: 16,
+      openings: 33,
       furniture: seed.placements.length,
     });
     const apartment = home.apartments.find((a) => a.id === 'apt-souterrain')!;
-    expect(apartment).toMatchObject({ levelIds: ['souterrain'], rooms: 8, floorArea: 115.54 });
+    expect(apartment).toMatchObject({
+      levelIds: ['souterrain'],
+      rooms: 8,
+      floorArea: 115.54,
+      digital: false,
+    });
+    expect(home.apartments.find((a) => a.id === 'apt-ground-floor')).toMatchObject({
+      name: 'Agent Headquarters (designed)',
+      rooms: 7,
+      digital: true,
+    });
     expect(home.levels[0]).toMatchObject({ elevation: -2.6, height: 2.35, floorArea: 115.54 });
     expect(await read((r) => r.overview('home'))).toEqual(home);
   });
 
   it('lists the rooms with their sizes, ceilings and finishes', async () => {
     const rooms = valid(RoomList, await read((r) => r.rooms(undefined, {})));
-    expect(rooms.total).toBe(10);
+    expect(rooms.total).toBe(16);
     expect(rooms.nextCursor).toBeNull();
     const inApartment = valid(
       RoomList,
@@ -162,7 +172,15 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     const upstairs = await read((r) =>
       r.rooms(undefined, { levelId: LevelId.parse('ground-floor') }),
     );
-    expect(upstairs.items.map((r) => r.id)).toEqual(['ground-floor-interior']);
+    expect(upstairs.items.map((r) => r.id)).toEqual([
+      'ground-floor-reception',
+      'ground-floor-office',
+      'ground-floor-library',
+      'ground-floor-meeting-room',
+      'ground-floor-kitchen',
+      'ground-floor-workshop',
+      'ground-floor-lounge',
+    ]);
   });
 
   it('gives a room with its walls, openings, furniture and notes', async () => {
@@ -201,9 +219,9 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('lists the openings with their effective parameters, by room, level and kind', async () => {
     const all = valid(OpeningList, await read((r) => r.openings(undefined, {})));
-    expect(all.total).toBe(27);
+    expect(all.total).toBe(33);
     const doors = valid(OpeningList, await read((r) => r.openings(undefined, { kind: 'door' })));
-    expect(doors.total).toBe(10);
+    expect(doors.total).toBe(16);
     expect(new Set(doors.items.map((o) => o.openingType))).toEqual(
       new Set(['door', 'french-door']),
     );
@@ -226,7 +244,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     const upstairs = await read((r) =>
       r.openings(undefined, { levelId: LevelId.parse('ground-floor'), kind: 'door' }),
     );
-    expect(upstairs.total).toBe(3);
+    expect(upstairs.total).toBe(9);
   });
 
   it('pages a list with a cursor, and refuses a cursor it did not answer', async () => {
@@ -235,13 +253,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     let pages = 0;
     do {
       const page = await read((r) => r.openings(undefined, { limit: 10, cursor }));
-      expect(page.total).toBe(27);
+      expect(page.total).toBe(33);
       seen.push(...page.items.map((o) => o.id));
       cursor = page.nextCursor ?? undefined;
       pages++;
     } while (cursor !== undefined);
-    expect(pages).toBe(3);
-    expect(new Set(seen).size).toBe(27);
+    expect(pages).toBe(4);
+    expect(new Set(seen).size).toBe(33);
     expect(await problem((r) => r.openings(undefined, { cursor: 'nonsense' }))).toMatchObject({
       kind: 'refused',
       reason: 'invalid',
@@ -393,6 +411,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         name: 'Kitchen',
         roomId: KITCHEN,
         matched: { field: 'name', text: 'Kitchen' },
+      },
+      {
+        kind: 'room',
+        id: 'ground-floor-kitchen',
+        name: 'HQ kitchen',
+        roomId: 'ground-floor-kitchen',
+        matched: { field: 'name', text: 'HQ kitchen' },
       },
     ]);
     expect((await read((r) => r.search(undefined, { query: 'zzz-nothing' }))).total).toBe(0);

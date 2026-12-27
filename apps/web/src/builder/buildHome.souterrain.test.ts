@@ -104,7 +104,7 @@ describe('the souterrain rooms', () => {
 
   it('are divided by interior walls of the clear height, split around their doors', () => {
     const interior = scene.walls.filter(
-      (w) => w.kind === 'interior' && w.wallId.includes('-wall-'),
+      (w) => w.kind === 'interior' && w.wallId.startsWith('souterrain-wall-'),
     );
     expect(new Set(interior.map((w) => w.wallId)).size).toBe(12);
     for (const w of interior) {
@@ -302,7 +302,15 @@ describe('room names', () => {
     expect(souterrain.map((l) => l.name)).toEqual(SOUTERRAIN_ROOMS);
     expect(souterrain[0]).toMatchObject({ id: 'souterrain-stair-hall' });
     const ground = roomLabels(scene, { ...base, maxLevelIndex: 1 });
-    expect(ground.map((l) => l.id)).toEqual(['ground-floor-interior']);
+    expect(ground.map((l) => l.id)).toEqual([
+      'ground-floor-reception',
+      'ground-floor-office',
+      'ground-floor-library',
+      'ground-floor-meeting-room',
+      'ground-floor-kitchen',
+      'ground-floor-workshop',
+      'ground-floor-lounge',
+    ]);
   });
 
   it('can be switched off and follow hidden levels and apartments', () => {

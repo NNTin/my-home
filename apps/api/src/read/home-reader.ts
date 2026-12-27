@@ -236,10 +236,8 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
     text: `${typeRef(typeId).name} (${typeId})`,
   });
 
-  const roomOfUse = (home: Loaded, useId: string): string | null => {
-    const use = home.byUse.get(useId);
-    return use?.roomIds[0] ?? null;
-  };
+  const roomOfUse = (home: Loaded, useId: string): string | null =>
+    home.byUse.get(useId)?.roomIds[0] ?? null;
 
   return {
     async overview(homeId) {
@@ -265,6 +263,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
           return {
             id: a.id,
             name: a.name,
+            digital: a.kind === 'digital',
             levelIds: [...a.levelIds],
             floorArea: plan.floorArea(rooms),
             rooms: rooms.length,
