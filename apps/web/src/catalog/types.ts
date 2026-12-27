@@ -31,7 +31,8 @@ export type PartRole =
   | 'board'
   | 'sill'
   | 'shutter'
-  | 'curtain';
+  | 'curtain'
+  | 'blind';
 
 export interface PartMaterial {
   finish?: string;
