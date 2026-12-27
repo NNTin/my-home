@@ -2,8 +2,6 @@ import type { TypeAbout } from '../about';
 
 export const petsAbout: Readonly<Record<string, TypeAbout>> = {
   'furniture.cat-tree': {
-    description:
-      'Cat tree: a plywood base with a sisal mat, a sisal post at the back left carrying a round bed with a fabric rim, and a round cave with a cushion on top hung from the post beside it.',
     labels: {
       bed: 'Top bed diameter',
       woodColor: 'Plywood colour',
@@ -13,8 +11,6 @@ export const petsAbout: Readonly<Record<string, TypeAbout>> = {
     },
   },
   'furniture.litter-box': {
-    description:
-      'Litter box: a dark tray with a pale high rim, lower at the front where the cat steps in, or covered by a hood with a round entrance at the front and a filter on top.',
     labels: {
       color: 'Tray colour',
       topColor: 'Rim or hood colour',
@@ -24,23 +20,18 @@ export const petsAbout: Readonly<Record<string, TypeAbout>> = {
     },
   },
   'furniture.cat-bowls': {
-    description: 'Food bowls side by side, each a white flared bowl with food in it.',
     labels: {
       depth: 'Bowl diameter',
       color: 'Bowl colour',
     },
   },
   'furniture.cat-fountain': {
-    description:
-      'Drinking fountain: a square steel-grey tank under a brushed lid, the pump standing on the lid at the back and a lit window on the front.',
     labels: {
       color: 'Tank colour',
       lightColor: 'Window colour',
     },
   },
   'furniture.radiator-bed': {
-    description:
-      'Radiator bed: a cradle of wooden slats between two side boards in front of a radiator, hung from two hooks that reach back over the radiator to the wall.',
     labels: {
       depth: 'Depth from the wall',
       color: 'Wood colour',
@@ -48,7 +39,6 @@ export const petsAbout: Readonly<Record<string, TypeAbout>> = {
     shares: { 'fixture.radiator': 'The bed hangs on the radiator, its hooks over the top.' },
   },
   'furniture.scratching-mat': {
-    description: 'A sisal scratching mat with a bound edge, fixed flat to a wall.',
     labels: {
       depth: 'Thickness',
       color: 'Sisal colour',

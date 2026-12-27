@@ -2,7 +2,6 @@ import type { TypeAbout } from '../about';
 
 export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
   'window.casement': {
-    description: 'A window whose sashes swing open on side hinges.',
     labels: {
       handleSide: 'Handle',
       boardColor: 'Window board colour',
@@ -27,7 +26,6 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       'The curtain and its rod on the room side, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
   },
   'window.tilt-turn': {
-    description: 'A window whose sashes tilt in at the top or swing open on side hinges.',
     labels: {
       handleSide: 'Handle',
       boardColor: 'Window board colour',
@@ -52,7 +50,6 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       'The curtain and its rod on the room side, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
   },
   'window.roof': {
-    description: 'A window lying in a roof plane, in a frame of dark cladding.',
     allowance: 'The cladding frame stands proud of the roof.',
   },
 };

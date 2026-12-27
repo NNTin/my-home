@@ -2,8 +2,6 @@ import type { TypeAbout } from '../about';
 
 export const bathAbout: Readonly<Record<string, TypeAbout>> = {
   'bath.corner-tub': {
-    description:
-      'A bathtub for a corner, its back and one side at the walls, with a rounded apron in front. A mixer with a hand shower and its holder may hang on one of the two walls, over the rim.',
     labels: {
       height: 'Rim height',
       mixer: 'Mixer with a hand shower',
@@ -20,8 +18,6 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The mixer and its hand shower hang on the wall over the rim.',
   },
   'bath.shower': {
-    description:
-      'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail at the back wall: in its middle with a head and a hand shower, or near the side wall as a plain riser with a slider. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
     labels: {
       height: 'Top of the glass above the floor',
       step: 'Step height',
@@ -43,7 +39,6 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The door handles: on the side, and on the front door of a corner entry.',
   },
   'bath.toilet': {
-    description: 'Hangs on a wall, clear of the floor, with its flush plate on the wall above it.',
     labels: {
       depth: 'Depth from the wall',
       plate: 'Flush plate above the seat',
@@ -52,15 +47,12 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The flush plate is on the wall above the pan.',
   },
   'bath.vanity': {
-    description: 'A wall-hung cabinet with drawers under a ceramic washbasin with its tap.',
     labels: {
       basin: 'Basin thickness',
     },
     allowance: 'The tap stands on the basin; the drawer handles.',
   },
   'bath.ledge': {
-    description:
-      'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top. Its front is one colour or shows the joints of 20 x 50 cm tiles laid flat, the courses counted from the floor, and a toilet-roll holder may hang on it.',
     labels: {
       color: 'Tile colour',
       width: 'Length',
@@ -83,8 +75,6 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The toilet-roll holder and its roll, when the front carries one.',
   },
   'bath.corner-panel': {
-    description:
-      'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe. It is one colour or shows the joints of 60 cm tiles, counted from the floor.',
     labels: {
       color: 'Tile colour',
       width: 'Width along the back',
@@ -96,26 +86,17 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
     },
   },
   'bath.trolley': {
-    description:
-      'A freestanding wooden trolley on four castors: open sides, slatted shelves and a rail frame round the top.',
     labels: {
       color: 'Wood colour',
       casterColor: 'Castor colour',
     },
   },
   'bath.mirror-cabinet': {
-    description: 'A shallow cabinet on the wall over a washbasin, with mirrored doors.',
     labels: {
       color: 'Body colour',
     },
   },
-  'bath.laundry-hamper': {
-    description:
-      'A tapered, rounded rectangular hamper with woven-look sides and a perforated lid.',
-  },
   'bath.fitting': {
-    description:
-      'A small chrome fitting on a tiled wall: a round or oval cover over a valve or a pipe, or a hook: a rose with a peg that turns up at its tip.',
     options: {
       kind: { round: 'A round cover', hook: 'A towel hook' },
     },

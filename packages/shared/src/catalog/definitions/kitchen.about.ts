@@ -2,8 +2,6 @@ import type { TypeAbout } from '../about';
 
 export const kitchenAbout: Readonly<Record<string, TypeAbout>> = {
   'kitchen.base-cabinet': {
-    description:
-      'A run of base units under one worktop, on a plinth; doors or drawers, with an optional sink, hob, oven, dishwasher and splashback. The units may end before the worktop does, which then stands on a leg.',
     labels: {
       width: 'Run length',
       height: 'Worktop height',
@@ -36,8 +34,6 @@ export const kitchenAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The tap stands on the worktop; the handles are in front of the fronts.',
   },
   'kitchen.wall-cabinet': {
-    description:
-      'Hangs on a wall; flat push-open doors or doors with bar handles, an optional band over them and an open shelf under them.',
     labels: {
       shelf: 'Open shelf under the doors',
       band: 'Band over the doors',
@@ -52,8 +48,6 @@ export const kitchenAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The door handles.',
   },
   'kitchen.wall-shelf': {
-    description:
-      'An open shelf board on a wall, with an optional rail and hooks below it and an optional low back panel on it.',
     labels: {
       width: 'Length',
       height: 'Thickness',
@@ -67,8 +61,6 @@ export const kitchenAbout: Readonly<Record<string, TypeAbout>> = {
     allowance: 'The rail and its hooks hang under the board; the back panel stands on it.',
   },
   'kitchen.tall-cabinet': {
-    description:
-      'Floor-to-head cabinet with one door, solid or smoked glass, and shelves inside, or all of glass with two doors.',
     labels: {
       frontColor: 'Door colour',
     },

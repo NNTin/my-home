@@ -2,8 +2,6 @@ import type { TypeAbout } from '../about';
 
 export const displayCabinetAbout: Readonly<Record<string, TypeAbout>> = {
   'furniture.display-cabinet': {
-    description:
-      'Lit display cabinet with glazed and solid fronts, or beside an open column of shelves, for floor or wall mounting.',
     labels: {
       color: 'Cabinet colour',
       lightColor: 'Shelf light colour',
