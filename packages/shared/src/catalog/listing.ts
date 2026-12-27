@@ -11,7 +11,10 @@ import { fixturesAbout } from './definitions/fixtures.about';
 import { furnitureAbout } from './definitions/furniture.about';
 import { gardenAbout } from './definitions/garden.about';
 import { gatesAbout } from './definitions/gates.about';
+import { housePlantsAbout } from './definitions/house-plants.about';
 import { kitchenAbout } from './definitions/kitchen.about';
+import { petsAbout } from './definitions/pets.about';
+import { wallsAbout } from './definitions/walls.about';
 import { windowsAbout } from './definitions/windows.about';
 import { workRoomAbout } from './definitions/work-room.about';
 import type { ListedParamSpec, ParamSpec } from './params';
@@ -139,9 +142,20 @@ export const catalogAbout = joinAbout([
   bathAbout,
   fixturesAbout,
   gardenAbout,
+  housePlantsAbout,
+  wallsAbout,
+  petsAbout,
 ]);
 
-export const catalogListing: CatalogListing = createCatalogListing(catalog, catalogAbout);
+let built: CatalogListing | undefined;
+const current = () => (built ??= createCatalogListing(catalog, catalogAbout));
+
+export const catalogListing: CatalogListing = {
+  get types() {
+    return current().types;
+  },
+  get: (id) => current().get(id),
+};
 
 export const listed = (type: Pick<CatalogType, 'id'>): ListedType | undefined =>
   catalogListing.get(type.id);
