@@ -1,11 +1,12 @@
 ---
 name: my-home-stacks
 description: >-
-  Work with stacked pull requests in my-home through the gh stack extension: how a GitHub stack works, creating
-  one, adding a pull request to an existing stack (such as github.com/NNTin/my-home/stack/676), updating and
-  fixing a branch in the middle, conflicts, merging a whole or partial stack, and what CI runs for each pull
-  request of a stack. Use when a pull request is based on another one, when told to add to or fix a stack, or
-  when a stacked pull request's checks look skipped or light.
+  Work with stacked pull requests in my-home through the gh stack extension: how a GitHub stack works, who owns
+  one, creating one, adding a layer to your own stack (such as github.com/NNTin/my-home/stack/676), updating the
+  whole stack by one rebase and push, fixing a layer in the middle, conflicts, which review approvals a rebase
+  keeps, merging a whole or partial stack, and what CI runs for each pull request of a stack. Use when a pull
+  request is based on another one, when told to add to or fix a stack, or when a stacked pull request's checks
+  look skipped or light.
 ---
 
 # Stacked pull requests
@@ -14,14 +15,14 @@ description: >-
 
 Pull requests target `develop`, the default branch; `main` follows it (`docs/ci.md` § From develop to main). A push
 to a standalone pull request starts a full run of about 13 minutes, without browser checks; below the top of a
-stack it starts the light check. So open a pull request on top of the open stack, or of any open pull request
-still in CI or review, and from `develop` only when none is. Leave a pull request whose full run is under way where
-it is.
+stack it starts the light check. So open your next pull request on top of your own open stack, or of your own
+open pull request still in CI or review, and from `develop` only when you have none. Leave a pull request whose
+full run is under way where it is.
 
-Stack only on a branch that already holds what yours builds on. When the open pull request's branch is behind
-`develop` and lacks a merged change yours depends on, start from `develop` instead, or wait until it merges; never
-merge `develop` into another worker's branch to make room. A repair of shared CI starts from `develop` as well, so
-it merges on its own (`docs/ci.md`).
+One session owns a stack: the session that opens it owns every layer, and only it pushes, rebases or adds to it.
+Another worker's work goes into a stack of its own, from `develop`; it never adds a layer to someone else's stack
+or pushes its branches. A stack you don't own: don't touch it, start your own. A repair of shared CI starts from
+`develop` as well, so it merges on its own (`docs/ci.md`).
 
 No pull request sets the visual baseline's hashes: `develop`'s run opens the pull request that does.
 
@@ -53,11 +54,11 @@ its branches.
 `.github/workflows/ci.yml` reads `stack`. Only the top pull request runs everything: its head holds every change
 below it.
 
-| Pull request                   | Runs                                                                                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| standalone, or the stack's top | everything but the preview: `check` in full, `test-postgres`, `docker`, `chart`, mutation (top: from `develop`, every layer); browser checks pass as skipped                               |
-| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types) and `chart`; `test-postgres`, `docker` and mutation skipped, browser checks pass as skipped |
-| a push to `develop`            | everything, with the preview and its browser checks; then `main` fast-forwards (`docs/ci.md` § From develop to main)                                                                       |
+| Pull request                   | Runs                                                                                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| standalone, or the stack's top | everything but the preview: `check` in full, `test-postgres`, `docker`, `chart`, mutation (top: from `develop`, every layer); browser checks pass as skipped                                                                 |
+| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types; no tests, build or bundle budget) and `chart`; `test-postgres`, `docker` and mutation skipped, browser checks pass as skipped |
+| a push to `develop`            | everything, with the preview and its browser checks; then `main` fast-forwards (`docs/ci.md` § From develop to main)                                                                                                         |
 
 The top is judged documentation only (`docs/deployment.md`) over the whole stack against `develop`, not its own
 layer: a top that only changes docs still runs everything when a layer below changes code. The job `changes`
@@ -83,71 +84,77 @@ requests with generated titles and links them as a stack; then give each pull re
 body with `gh pr edit <n> --title ... --body-file ...` and `gh pr ready <n>`. Pull requests that already exist
 become a stack with `gh stack link <pr-1> <pr-2> <pr-3>`, bottom first.
 
-## Add a pull request to an existing stack
+## Add a layer to your stack
 
-The branches below belong to other workers: never push them, so never run `gh stack submit`, `push`, `sync` or
-`rebase` in a stack holding them; those push every branch of the stack.
+Only the stack's own session adds a layer, on top:
 
 ```sh
-top=$(gh api repos/NNTin/my-home/stacks/676 --jq '.pull_requests[-1].head.ref')
-git fetch origin "$top"
-git switch -c <session-branch>-<topic> "origin/$top"
+gh stack checkout 676   # when the stack isn't in this worktree yet
+gh stack top
+gh stack add <session-branch>-<topic>
 git commit ...
-git push -u origin HEAD
-gh pr create --base "$top" --title '...' --body-file body.md
-gh stack link 676 <your-pr-number>
+gh stack submit --auto
 ```
 
-`gh stack link <stack> <pr>` appends to the top of stack `<stack>` and never removes a pull request. Your pull
-request is now the top: it runs the full pipeline, and the one below switches to light from its next push on.
+`gh stack submit --auto` pushes every branch of the stack atomically, opens the new draft pull request and appends
+it to the stack; give it a title and body and `gh pr ready <n>` as in Create a stack. The new pull request is the
+top: it runs the full pipeline, and the one below switches to light from its next push on.
 
-The run that opening the pull request starts has no stack in its event, even with `gh stack link <stack> <branch>`,
-which opens the pull request before linking it: it runs as a standalone pull request. Its documentation-only check
-and its mutation targets need nothing from you: a pull request without a stack whose base isn't `develop` is judged
-against `develop`, every branch below included. Still, link at once, cancel that run, and let your next push run with
-the stack:
+The run that opening the pull request starts may have no stack in its event yet: it then runs as a standalone pull
+request. Its documentation-only check and its mutation targets need nothing from you: a pull request without a
+stack whose base isn't `develop` is judged against `develop`, every branch below included. Still, cancel that run
+once the stack shows it, and let your next push run with the stack:
 
 ```sh
 gh run list --branch "$(git branch --show-current)" --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId'
 gh run cancel <run-id>
 ```
 
-A re-run replays the same event and doesn't help; only a new push does. Hold back your last commit until the link if
-you have nothing more to push.
+A re-run replays the same event and doesn't help; only a new push does. Hold back your last commit until the stack
+shows the pull request if you have nothing more to push.
 
-## Update a branch: merge, don't rebase
+## Update the stack: rebase every layer, push once
 
-Pull requests are squash-merged; a branch takes `develop`, or the branch below it, by a merge, and is rebased only
-on a conflict. `gh stack rebase` instead rebases every branch above the change, even one already up to date, and
-`gh stack push` force-pushes them all (with lease): every pull request above gets a new head and its pipeline
-runs again. A merge clears `gh stack view`'s "needs rebase" (⚠) as well.
-
-`develop` moved, from the bottom up, each branch by its owner:
+When `develop` moves or a lower layer changes, the owning session rebases the whole stack and pushes it once:
 
 ```sh
-git switch <bottom-branch> && git fetch origin develop && git merge origin/develop && git push
-git switch <next-branch> && git fetch origin && git merge origin/<bottom-branch> && git push
+gh stack view                  # the layers, bottom first; ⚠ marks one that needs a rebase
+gh stack rebase                # fetches, rebases the bottom onto develop and each layer onto the one below
+gh stack push                  # every branch at once, atomic, --force-with-lease per branch
 ```
 
-GitHub's merge box may offer "Rebase stack" instead; that button is the owner's.
+Every layer gets its new head together and CI runs on all of them at once: light below the top, full on the top.
+Never update layer by layer, never wait for one layer's CI before updating the next, and never merge `develop` or
+a lower branch into a layer. `gh stack rebase --no-trunk` rebases the layers onto each other without taking
+`develop`.
+
+Before `gh stack push`, `origin/<branch>` still holds each layer's old head. Compare each layer's own commits, old
+against new, with `git range-diff`; for the bottom the old base is where it left `develop`:
+
+```sh
+git range-diff "$(git merge-base origin/<layer-1> origin/develop)..origin/<layer-1>" origin/develop..<layer-1>
+git range-diff origin/<layer-1>..origin/<layer-2> <layer-1>..<layer-2>
+```
+
+## Approvals after a rebase
+
+A layer whose rebase had no conflict and whose `git range-diff` shows every commit unchanged (`=`) keeps its
+Orchestrator review approval. A layer whose conflicts had to be resolved, or whose own diff changed (`!`), needs a
+re-review. Report, per layer, the pull request, its new head and "range-diff unchanged" or "changed: <why>".
 
 ## Fix a failing pull request in the middle
 
 1. Find the layer that broke: `gh pr checks <n>`, `gh run view <run> --log-failed`. A failure in the top's full run
    may come from any layer: `git log --oneline origin/develop..HEAD` and the failing file tell which.
-2. Commit the fix on that layer's branch and `git push`. Its owner fixes it if it isn't your branch: tell them,
-   or the orchestrator.
-3. Each branch above merges the one below and pushes, bottom up, as above. Every push above re-runs CI there:
-   light below the top, full on the top only.
-
-Rebase instead, with `gh stack rebase --upstack` then `gh stack push`, only when the merge conflicts and every
-branch from the change up is yours.
+2. Switch to that layer (`gh stack down`, `gh stack up`) and commit the fix there.
+3. `gh stack rebase --upstack` rebases every layer above it, then `gh stack push` pushes them all once. The fixed
+   layer's own diff changed, so it needs a re-review; the layers above keep theirs when `git range-diff` shows them
+   unchanged.
 
 ## Conflicts
 
-- In a merge: fix the files, `git add <files>`, `git commit --no-edit`, `git push`.
-- In `gh stack rebase`: fix the files, `git add <files>`, `gh stack rebase --continue`; `gh stack rebase --abort`
-  restores every branch. Then `gh stack push`.
+In `gh stack rebase`: fix the files, `git add <files>`, `gh stack rebase --continue`; `gh stack rebase --abort`
+restores every branch. Then `gh stack push`. Each layer whose conflict you resolved needs a re-review.
 
 ## Merge a stack
 
@@ -161,12 +168,13 @@ gh stack merge <pr> --squash
 The first merges the whole stack; the second merges every pull request up to and including `<pr>` (the partial
 merge). GitHub checks every merged pull request's rules, and a failing required check on any pull request below
 blocks the merge. After a partial merge GitHub retargets the next pull request to `develop` and rebases the ones
-above itself: each gets a new head, so a branch you hold locally is stale. Take GitHub's:
+above itself: each gets a new head, so the stack's branches in your worktree are stale. Take GitHub's, for each
+layer left:
 
 ```sh
 git fetch origin
 git status
-git switch -C <your-branch> origin/<your-branch>
+git switch -C <layer-branch> origin/<layer-branch>
 ```
 
 `git status` first: a commit you have not pushed is lost by `switch -C`; push it after re-applying it with
