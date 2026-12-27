@@ -797,10 +797,6 @@ body {
   flex: none;
 }
 
-.sheet .surface-head:has(> h1) > .sk-close {
-  display: none;
-}
-
 .thumbnails {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.5rem), 1fr));
@@ -1513,8 +1509,8 @@ ul.chips .chip {
   right: calc(7rem + env(safe-area-inset-right, 0px));
   z-index: 19;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.75rem;
   pointer-events: none;
 }
@@ -1630,6 +1626,12 @@ ul.chips .chip {
   user-select: none;
 }
 
+.sheet-full .sheet-header:not([hidden]),
+.sheet-side .sheet-header:not([hidden]) {
+  min-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+}
+
 .sheet-header::before {
   position: absolute;
   top: 0.25rem;
@@ -1641,6 +1643,10 @@ ul.chips .chip {
   background: var(--sk-soft);
   content: '';
   pointer-events: none;
+}
+
+.sheet-full:not(.sheet-side) .sheet-header::before {
+  top: calc(0.25rem + env(safe-area-inset-top, 0px));
 }
 
 .sheet-header h2 {
@@ -1889,6 +1895,10 @@ ul.chips .chip {
 
 .topbar .hud-level {
   position: static;
+}
+
+.viewer.mobile.landscape .topbar .hud-level .segmented {
+  width: min(24rem, 100%);
 }
 
 .viewer {
@@ -2275,10 +2285,30 @@ ul.chips .chip {
   flex: none;
 }
 
+.item-toolbar-float {
+  transform: translate(-50%, -100%);
+}
+
+.item-toolbar-float > .item-toolbar {
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+}
+
+.item-toolbar-float .item-toolbar-name {
+  flex: 1 0 100%;
+  max-width: none;
+  padding: 0.25rem 0.5rem 0;
+  text-align: center;
+  white-space: normal;
+}
+
 .piece-toolbar {
   position: absolute;
   box-sizing: border-box;
-  top: calc(5.75rem + env(safe-area-inset-top, 0px));
+  top: calc(8rem + env(safe-area-inset-top, 0px));
   left: calc(0.75rem + env(safe-area-inset-left, 0px));
   z-index: 7;
   max-width: calc(100% - 6rem);
@@ -2504,6 +2534,13 @@ a:hover {
 
 .edit-badge::part(chip) {
   box-shadow: 3px 4px 0 var(--sk-acc);
+}
+
+.viewer.mobile .edit-badge {
+  top: calc(4.4375rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  left: auto;
+  transform: none;
 }
 
 .page-header .edit-badge {

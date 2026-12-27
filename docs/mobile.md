@@ -20,19 +20,24 @@ screen while the page is open (turning the phone, resizing a window), and what w
 
 ## Top bar
 
+The top bar has two rows and keeps them in every view: the mode and **Walk** in the first, the level button, on its
+card, alone in the second.
+
 - The mode, read ("Orbit"), and **Walk**, which starts [walking](walking.md) (its name is "Walk and take photos").
 - The **level button** is the one place to choose a level. It shows the level shown up to by its short name
   ("First floor (attic)" is "Attic", "Ground floor" is "Ground"; `shortLevelName()`), and its accessible name is
   "Level: " and the full name. It opens the level switcher under it, a segmented control: Roof and then the
   levels from the top down, by their short names, each with the full name as its accessible name. The arrow keys
   move through it like a radio group, and a press outside closes it. In a cutaway it chooses the cutaway's level
-  ([named views](views.md)). The desktop's upper left corner has the same control (`LevelControl.tsx`).
+  ([named views](views.md)). Held across, it stays in the space beside the sheet, and opening it brings a full sheet
+  back to half. The desktop's upper left corner has the same control (`LevelControl.tsx`).
 
 ## Stage tools and Tools
 
 At the foot of the 3D view, within thumb reach, in the same order as a desktop's lower right corner
 (`STAGE_TOOLS` in `StageTools.tsx`): the status chip, **Reset view**, **Views**, **Edit** (the painted switch that
-turns [edit mode](furniture.md#view-mode-and-edit-mode) on; an "Edit mode" badge shows while it is on) and
+turns [edit mode](furniture.md#view-mode-and-edit-mode) on; an "Edit mode" badge shows while it is on, at the
+right of the top bar's second row, clear of **Walk**) and
 **Tools**. Views and Tools are icons with a HUD tooltip that names them (a long press shows it). **Tools** opens a
 menu above them: the home selector and the save status at its top, then four groups with small headings: **Go
 to** (**Photos**, **Catalogue**, **Connect AI**, **Furniture controls**, **Views**, **Requests**, and **Measure a
@@ -58,8 +63,8 @@ clicks and the wheel reach the 3D view between the controls. One surface opens a
 show/hide groups), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
-ends. On a phone the selected window, door, gate or item shows a chip at the top: its name opens the
-sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
+ends. On a phone the selected window, door, gate or item shows a chip at the top, under the level button: its name
+opens the sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
 spaces it links. A trigger
 pressed again, the surface's ✕, or Escape, closes the surface and gives the focus back to the trigger.
@@ -77,8 +82,13 @@ Tools opens one panel at a time.
 The sheet has three positions. **Collapsed** gives the canvas the whole stage. **Half** makes room for the sheet
 below the view in portrait or at the right in landscape. **Full** lets the sheet extend over the view. Drag its
 header to resize, use the expand button to switch between Half and Full, or use Close to return to the view.
-The sheet lies over the top bar: upright, a full sheet covers the whole screen, top bar included; held across,
-the top bar stays in the part of the view beside the sheet and wraps there. A label in a panel never breaks
+Its header row holds the panel's title beside the size button and the ✕, for every panel: "Views", "Furniture" (or
+the selection's name in the shallow inspector), "Add furniture", "Photos" and "Requests"; a panel's own title row
+steps aside inside the sheet (`SurfaceHead`). The sheet lies over the top bar: upright, a full sheet covers the
+whole screen, top bar included; held across, the top bar stays in the part of the view beside the sheet and wraps
+there. What a full sheet covers is `inert`, out of the Tab order and the accessibility tree: upright the top bar and
+everything on the 3D view, held across the controls on the 3D view (`overlay/phoneChrome.ts`); the strip of the
+view beside the sheet still turns. A label in a panel never breaks
 inside a word; only free text (a note, a request's reason, a tag) breaks where it must.
 Photos scroll vertically inside the panel, with a scrollbar that reacts to scrolling when effects are enabled.
 
@@ -93,7 +103,8 @@ Its Requests list lies beside the movement pad and the buttons, never on them
   it started, fitted to the view as it is now. It is hidden while looking from a photo ("View from here").
 - **Furniture**: in view mode a tap selects an item and shows its name and piece page link, nothing moves. In
   [edit mode](furniture.md#view-mode-and-edit-mode) tap an item to select it and drag it to move it. The rotate ring is wide enough for a finger.
-  The selected item's tools float next to it: rotate left and right, **▲ ▼** (raise or lower it by 5 cm; for a
+  The selected item's tools float above it, its foot over the item, with the item's name whole in a row of its
+  own above the buttons: rotate left and right, **▲ ▼** (raise or lower it by 5 cm; for a
   piece on a wall or raised), duplicate, delete, and **⋯** for the furniture panel (its mounting and height in cm). A **long press** on an item (0.45 s without moving) opens that panel too.
 - **Photos**: camera markers have a tap target larger than the camera they show.
 - In the panels, on/off settings are switches and every control is at least 44 px high.
@@ -124,7 +135,9 @@ On a phone it shows one view at a time:
 ## Hints and status
 
 - **First-run hints** show once per browser on a phone: how to move the view, where the panels are, how to start
-  walking. Their ✕ (**Close the hints**) closes them for good (`localStorage` key `my-home.hints.seen`).
+  walking. Their ✕ (**Close the hints**) closes them for good (`localStorage` key `my-home.hints.seen`). A notice
+  that comes while they show ("Showing a faster view on this device") waits until they are closed, so nothing
+  lies on them.
 - A **status chip** next to "Reset view" says what the closed panels cannot: "Loading furniture…", "Saving…",
   "Saved" (fades out), and what needs attention ("Offline: changes kept on this phone", "Changed elsewhere: see
   Furniture").
@@ -153,7 +166,8 @@ They mean something on `/` only: the [catalogue pages](catalog.md#query-paramete
 ## Screen edges and browser bars
 
 - The page uses `viewport-fit=cover` and pads the top bar, the sheet and the walking controls by the safe-area
-  insets (`env(safe-area-inset-*)`), so nothing sits under a notch or the home indicator.
+  insets (`env(safe-area-inset-*)`), so nothing sits under a notch or the home indicator: a full sheet's header,
+  and a side sheet's, start below the top inset.
 - The app is `100dvh` high: the height that is really visible while the browser's bars come and go.
 - `overscroll-behavior: none` on the page: no pull-to-refresh and no rubber-band scrolling under a drag.
 - Controls in the top bar and the sheet are at least 44 px high, and fields are 16 px so iOS does not zoom the
@@ -304,6 +318,7 @@ inside the middle 80 %).
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Which layout, media queries            | `apps/web/src/hud/useLayoutMode.ts`                                                                                        |
 | Sheet: tabs, sizes, dragging           | `apps/web/src/overlay/Sheet.tsx`                                                                                           |
+| What a full sheet covers               | `apps/web/src/overlay/phoneChrome.ts`                                                                                      |
 | Top bar and level switcher             | `apps/web/src/overlay/TopBar.tsx`, `apps/web/src/overlay/LevelControl.tsx`                                                 |
 | Tools menu                             | `apps/web/src/overlay/ToolsMenu.tsx`                                                                                       |
 | The desktop's corners                  | `apps/web/src/overlay/HudCorners.tsx`                                                                                      |
@@ -339,12 +354,16 @@ With `S=.claude/skills/my-home-environments/scripts`:
 `mobile-smoke.sh` opens the View, Photos and Furniture panels to the full height, upright and across (the Photos
 sheet once with its Filter fold open and once with a photo's details open), and checks that nothing is drawn over
 the sheet, that it cuts no control of the top bar in half and that no label in it
-breaks inside a word (`full-sheet.mjs`). In walk mode it opens the Requests list and the walk options, upright and
+breaks inside a word (`full-sheet.mjs`). Under an emulated notch, upright and across, it checks that nothing lies
+under the top inset with the sheet closed and full, that no control a full sheet covers takes the focus, and that
+the open level switcher stays beside the sheet; on first run, that nothing covers the hints' ✕; in edit mode, that
+the piece bar shows a 20-character name whole on the screen and that the Edit mode badge clears **Walk**
+(`phone-layout.mjs`). In walk mode it opens the Requests list and the walk options, upright and
 across, and checks that the list has its title and its close control on the screen, covers no control of walk mode
 and has nothing drawn over it, that the movement pad is clear of the walk options, and that Escape closes one of
 them at a time before it leaves walk mode (`walk-requests.mjs`). It checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
 placement write is answered inside the browser (route interception), so it changes nothing on the environment. Headless Chromium says nothing
-about how smooth the view is on a real phone, or about notches and browser bars: those need the phone.
+about how smooth the view is on a real phone, or about browser bars: those need the phone.
 
 - **The desktop rests with no panel open:** a test or smoke opens **Views** or **Tools** first.
 - **The mobile smoke turns the desktop view with the wheel at (720, 360) of 1440×900:** a HUD box that grows over

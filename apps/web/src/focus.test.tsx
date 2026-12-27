@@ -231,7 +231,11 @@ it.each(['desktop', 'portrait'] as const)(
       '/catalog/pets/cat.chili?home=mock-home',
     );
     expect(screen.queryByLabelText('Selected piece')).toBeNull();
-    fireEvent.click(pet.getByRole('button', { name: 'Close inspector' }));
+    fireEvent.click(
+      layout === 'portrait'
+        ? screen.getByRole('button', { name: 'Close the panel' })
+        : pet.getByRole('button', { name: 'Close inspector' }),
+    );
     expect(actorStore.selected()).toBeUndefined();
     expect(screen.queryByRole('region', { name: 'Selected pet' })).toBeNull();
   },

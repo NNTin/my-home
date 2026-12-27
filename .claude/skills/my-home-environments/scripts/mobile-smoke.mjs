@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { cutawayControlChecks } from './cutaway-controls.mjs';
 import { fullSheetChecks } from './full-sheet.mjs';
+import { firstRunHintsChecks, phoneLayoutChecks, pieceBarChecks } from './phone-layout.mjs';
 import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import {
@@ -1019,32 +1020,7 @@ async function smoke(out, homeId) {
         touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y) }],
       });
 
-    const hints = page.getByRole('complementary', { name: 'How to use the viewer' });
-    check('the first-run hints show', await hints.isVisible());
-    const hintScroll = await hints.evaluate((panel) => {
-      const copy = panel.querySelector('ul');
-      const style = window.getComputedStyle(copy);
-      return {
-        x: copy.scrollWidth - copy.clientWidth,
-        y: copy.scrollHeight - copy.clientHeight,
-        panelOverflow: window.getComputedStyle(panel).overflow,
-        thumb: style.scrollbarColor,
-        width: style.scrollbarWidth,
-      };
-    });
-    check(
-      'the phone hints fit their copy and have no empty scroll area',
-      hintScroll.x <= 1 && hintScroll.y <= 1 && hintScroll.panelOverflow === 'clip',
-      JSON.stringify(hintScroll),
-    );
-    check(
-      'the hints copy uses the shared scrollbar theme when space is limited',
-      hintScroll.thumb !== 'auto' && hintScroll.width === 'thin',
-      JSON.stringify(hintScroll),
-    );
-    await hints.getByRole('button', { name: 'Close the hints' }).tap();
-    await hints.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).catch(() => {});
-    check('the ✕ closes the hints', (await hints.count()) === 0);
+    await firstRunHintsChecks(page, check);
 
     const liveClock = { name: 'Scene clock, 13:00, Live', exact: true };
     await page.getByRole('button', { name: 'Tools', exact: true }).tap();
@@ -1382,6 +1358,7 @@ async function smoke(out, homeId) {
     }
     await closePhonePanel(page);
     await fullSheetChecks(page, check, 'upright');
+    await phoneLayoutChecks(page, check, 'upright');
 
     const levelChip = page.getByRole('button', { name: /^Level: / });
     await levelChip.tap();
@@ -1565,6 +1542,7 @@ async function smoke(out, homeId) {
       `${distance(moved, placed).toFixed(2)} m`,
     );
 
+    await pieceBarChecks(page, check);
     await toolbar.getByRole('button', { name: 'Rotate left' }).tap();
     const [turned] = await afterSave();
     check('the toolbar rotates it', turned.rotationY !== moved.rotationY);
@@ -1672,6 +1650,7 @@ async function smoke(out, homeId) {
       `${Math.round(collapsedWidth)} px`,
     );
     await fullSheetChecks(page, check, 'held across');
+    await phoneLayoutChecks(page, check, 'held across');
     await phoneLandscapeLayout(page, check, out.replace(/\.png$/, '-landscape.png'));
     await page.setViewportSize(PORTRAIT);
     await until(
