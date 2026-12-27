@@ -8,11 +8,12 @@ import {
   type ParamValues,
   type TypeId,
 } from '@my-home/shared';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { previewContext } from '../catalog-page/preview';
 import { TypeThumbnail } from '../catalog-page/TypeThumbnail';
 import { pieces } from '../catalog/registry';
+import { loadPiece } from './load-piece';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, navigate, useDocumentTitle, useRestoredScroll } from '../routing';
 import { Inspector } from './Inspector';
@@ -137,6 +138,7 @@ export default function PiecePage({ typeId }: { typeId: TypeId }) {
   const type = catalog.get(typeId);
   useDocumentTitle(type?.name);
   const layout = useLayoutMode();
+  use(loadPiece(typeId));
   if (!type) return null;
   return <Piece type={type} layout={layout} />;
 }

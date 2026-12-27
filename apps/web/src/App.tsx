@@ -34,7 +34,7 @@ const viewerChunk = loadPage(() => import('./home-viewer/home-viewer'), 'viewer'
 type ViewerPage = Awaited<ReturnType<typeof viewerChunk>>['default'];
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
 const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
-const PiecePage = lazy(loadPage(() => withPieces(import('./piece-page/PiecePage'))));
+const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
 const AndroidMeasurePage = lazy(
   loadPage(() => withPieces(import('./android-measure/android-measure'))),

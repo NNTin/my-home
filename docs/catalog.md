@@ -56,7 +56,7 @@ All of these are real links (`<a href>`): a long press, open in a new tab and co
 ## The piece page
 
 `/catalog/<kind>/<typeId>` (`apps/web/src/piece-page/`, a lazy chunk with its own CSS) shows one type on its
-own. The preview and the **playground save nothing**: they send no request but GETs, whatever is changed.
+own, and loads that type's piece module alone (`piece-page/load-piece.ts`), not the whole `catalog-pieces`. The preview and the **playground save nothing**: they send no request but GETs, whatever is changed.
 What the page writes is in [its uses](#uses-on-the-piece-page), below the playground.
 
 - **Header**: **← Catalogue**, the name, the kind and family (and the category); the description below, and for
