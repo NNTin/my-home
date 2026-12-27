@@ -32,14 +32,32 @@ const said = (text: string | undefined): text is string => text !== undefined &&
 const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
 
+const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+const labelOf = (key: string) =>
+  sentence(key.replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`).replace(/\bcolor\b/g, 'colour'));
+
+const optionLabelOf = (value: string) => sentence(value.replace(/-/g, ' '));
+
+function textOf(
+  given: string | undefined,
+  fallback: string,
+  what: string,
+  fail: (message: string) => never,
+): string {
+  if (given === undefined) return fallback;
+  if (!said(given)) fail(`${what} needs a label`);
+  if (given === fallback) fail(`${what} is labelled "${given}", as it is without a label`);
+  return given;
+}
+
 function listedSpec(
   key: string,
   spec: ParamSpec,
   about: TypeAbout,
   fail: (message: string) => never,
 ): ListedParamSpec {
-  const label = about.labels[key];
-  if (!said(label)) fail(`parameter "${key}" needs a label`);
+  const label = textOf(about.labels?.[key], labelOf(key), `parameter "${key}"`, fail);
   if (spec.type !== 'choice') {
     if (about.options?.[key]) fail(`parameter "${key}" is no choice and has no option labels`);
     return { ...spec, label };
@@ -54,13 +72,12 @@ function listedSpec(
   }
   const named = about.options?.[key] ?? {};
   const values = spec.options.map((o) => o.value);
-  if (!sameKeys(Object.keys(named), values))
-    fail(`parameter "${key}" needs a label for each of its options, and only for them`);
-  const options = spec.options.map(({ value }) => {
-    const text = named[value];
-    if (!said(text)) fail(`option "${value}" of "${key}" needs a label`);
-    return { value, label: text };
-  });
+  const stray = Object.keys(named).find((value) => !values.includes(value));
+  if (stray) fail(`parameter "${key}" has a label for "${stray}", which is none of its options`);
+  const options = spec.options.map(({ value }) => ({
+    value,
+    label: textOf(named[value], optionLabelOf(value), `option "${value}" of "${key}"`, fail),
+  }));
   return { ...spec, label, options };
 }
 
@@ -71,7 +88,7 @@ export function listedTypeOf(type: CatalogType, about: TypeAbout | undefined): L
   if (!about) return fail('a type needs its texts');
   if (!said(about.description)) fail('a type needs a description');
   const keys = Object.keys(type.params);
-  const extra = Object.keys(about.labels).find((key) => !keys.includes(key));
+  const extra = Object.keys(about.labels ?? {}).find((key) => !keys.includes(key));
   if (extra) fail(`label for "${extra}", which is no parameter`);
   const params = Object.fromEntries(
     keys.map((key) => [key, listedSpec(key, type.params[key] as ParamSpec, about, fail)]),

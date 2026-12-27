@@ -116,15 +116,17 @@ A type's words are in its family's `definitions/<family>.about.ts`, under its id
 ```ts
 'furniture.lamp': {
   description: 'Shown as the catalogue tooltip.',
-  labels: { color: 'Colour', diameter: 'Diameter', height: 'Height' },
-  options: { shade: { cone: 'Cone', globe: 'Globe' } },
+  labels: { height: 'Height to the shade' },
+  options: { shade: { globe: 'Paper globe' } },
   allowance: 'The switch on the cord.',
   shares: { 'furniture.side-table': 'The lamp stands over the table.' },
 },
 ```
 
-- `labels` names every parameter, `options` every value of a choice (a finish choice takes the finishes' names);
-  `allowance` is the allowance's reason, in a sentence, and `shares` the reason of each `sharesSpaceWith`.
+- A parameter is labelled by its key, `glassColor` "Glass colour", and an option by its value, `walk-in` "Walk
+  in"; `labels` and `options` name only those that read otherwise, and a label the key already gives is refused.
+  A finish choice takes the finishes' names. `allowance` is the allowance's reason, in a sentence, and `shares`
+  the reason of each `sharesSpaceWith`.
 - `@my-home/shared/catalog-listing` joins them to the catalogue as `catalogListing` (`ListedType`s) and
   refuses, on its first use, a type without its texts, a text for a parameter, option, allowance or shared space the
   type does not have, and an empty one. The catalogue page, the piece page, the editor's panels, the api and its

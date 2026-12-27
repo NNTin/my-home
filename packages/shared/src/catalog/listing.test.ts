@@ -42,6 +42,17 @@ describe('the catalogue listing', () => {
     });
   });
 
+  it('labels a parameter or an option by its key where its texts give none', () => {
+    const bedListed = catalogListing.get('furniture.bed');
+    expect(bedListed?.params.pillowColor?.label).toBe('Pillow colour');
+    expect(bedListed?.params.mattressColor?.label).toBe('Sheet and cover colour');
+    const wardrobe = catalogListing.get('furniture.wardrobe')?.params.handles;
+    expect(wardrobe?.type === 'choice' && wardrobe.options).toEqual([
+      { value: 'bar', label: 'Bar handles' },
+      { value: 'none', label: 'None (push to open)' },
+    ]);
+  });
+
   it('names a choice of finish as the library does', () => {
     const shelf = catalogListing.get('kitchen.wall-shelf')?.params.finish;
     expect(shelf?.type === 'choice' && shelf.options).toEqual([
@@ -61,13 +72,20 @@ describe('the catalogue listing', () => {
   it('refuses a type without its texts or with texts for what it does not have', () => {
     expect(() => createCatalogListing(createCatalog([bed]), {})).toThrow(/needs its texts/);
     expect(() => listing({ description: ' ' })).toThrow(/needs a description/);
-    const noWidth = without(bedAbout.labels, 'width');
-    expect(() => listing({ labels: noWidth })).toThrow(/"width" needs a label/);
+    expect(() => listing({ labels: { ...bedAbout.labels, width: ' ' } })).toThrow(
+      /"width" needs a label/,
+    );
+    expect(() => listing({ labels: { ...bedAbout.labels, width: 'Width' } })).toThrow(
+      /"width" is labelled "Width", as it is without a label/,
+    );
     expect(() => listing({ labels: { ...bedAbout.labels, wheels: 'Wheels' } })).toThrow(
       /label for "wheels", which is no parameter/,
     );
     expect(() => listing({ options: { headboard: { panel: 'Panel' } } })).toThrow(
-      /"headboard" needs a label for each of its options/,
+      /option "panel" of "headboard" is labelled "Panel"/,
+    );
+    expect(() => listing({ options: { headboard: { slats: 'Slats' } } })).toThrow(
+      /"headboard" has a label for "slats", which is none of its options/,
     );
     expect(() => listing({ options: { ...bedAbout.options, width: { a: 'A' } } })).toThrow(
       /"width" is no choice/,
