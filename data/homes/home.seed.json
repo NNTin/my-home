@@ -3,6 +3,496 @@
   "homeId": "home",
   "placements": [
     {
+      "id": "first-floor-armchair-1",
+      "typeId": "furniture.armchair",
+      "name": "Infra control room · armchair 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 12.55,
+        "z": -3.75
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#4f6d7a",
+        "depth": 0.85,
+        "height": 0.95,
+        "width": 0.75
+      }
+    },
+    {
+      "id": "first-floor-armchair-2",
+      "typeId": "furniture.armchair",
+      "name": "Infra control room · armchair 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 12.55,
+        "z": -2.9
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#4f6d7a",
+        "depth": 0.85,
+        "height": 0.95,
+        "width": 0.75
+      }
+    },
+    {
+      "id": "first-floor-automation-board-1",
+      "typeId": "furniture.automation-board",
+      "name": "Infra automation room · automation board",
+      "levelId": "first-floor",
+      "position": {
+        "x": 5.475,
+        "z": -3.25
+      },
+      "rotationY": 1.5708,
+      "mounting": "wall",
+      "elevation": 0.8,
+      "params": {
+        "height": 0.9,
+        "width": 1.3
+      }
+    },
+    {
+      "id": "first-floor-backup-shelf-1",
+      "typeId": "furniture.backup-shelf",
+      "name": "Infra storage room · backup shelf",
+      "levelId": "first-floor",
+      "position": {
+        "x": 10.34,
+        "z": -2.45
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "width": 1.4
+      }
+    },
+    {
+      "id": "first-floor-cable-tray-1",
+      "typeId": "furniture.cable-tray",
+      "name": "Infra server room · cable tray",
+      "levelId": "first-floor",
+      "position": {
+        "x": 5,
+        "z": -5.41
+      },
+      "rotationY": 3.1416,
+      "mounting": "wall",
+      "elevation": 2.2,
+      "params": {
+        "width": 4.4
+      }
+    },
+    {
+      "id": "first-floor-cable-tray-2",
+      "typeId": "furniture.cable-tray",
+      "name": "Infra network room · cable tray",
+      "levelId": "first-floor",
+      "position": {
+        "x": 4,
+        "z": -3.79
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 2.2,
+      "params": {
+        "width": 2.5
+      }
+    },
+    {
+      "id": "first-floor-chair-1",
+      "typeId": "furniture.chair",
+      "name": "Infra operations room · console 1 chair",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8.9,
+        "z": -7.85
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "first-floor-chair-2",
+      "typeId": "furniture.chair",
+      "name": "Infra operations room · console 2 chair",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8.9,
+        "z": -6.55
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "first-floor-chair-3",
+      "typeId": "furniture.chair",
+      "name": "Infra control room · console 1 chair",
+      "levelId": "first-floor",
+      "position": {
+        "x": 12.15,
+        "z": -5.98
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "first-floor-chair-4",
+      "typeId": "furniture.chair",
+      "name": "Infra automation room · console 1 chair",
+      "levelId": "first-floor",
+      "position": {
+        "x": 6.79,
+        "z": -2.45
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "first-floor-desk-1",
+      "typeId": "furniture.desk",
+      "name": "Infra operations room · console 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8.2,
+        "z": -7.85
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "baseColor": "#2d3238",
+        "color": "#5a6068",
+        "pedestal": "none",
+        "use": "console",
+        "width": 1.2
+      }
+    },
+    {
+      "id": "first-floor-desk-2",
+      "typeId": "furniture.desk",
+      "name": "Infra operations room · console 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8.2,
+        "z": -6.55
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "baseColor": "#2d3238",
+        "color": "#5a6068",
+        "pedestal": "none",
+        "use": "console",
+        "width": 1.2
+      }
+    },
+    {
+      "id": "first-floor-desk-3",
+      "typeId": "furniture.desk",
+      "name": "Infra control room · console 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 11.45,
+        "z": -5.98
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "baseColor": "#2d3238",
+        "color": "#5a6068",
+        "pedestal": "none",
+        "use": "console",
+        "width": 1.4
+      }
+    },
+    {
+      "id": "first-floor-desk-4",
+      "typeId": "furniture.desk",
+      "name": "Infra automation room · console 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 7.49,
+        "z": -2.45
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "baseColor": "#2d3238",
+        "color": "#5a6068",
+        "pedestal": "none",
+        "use": "console",
+        "width": 1
+      }
+    },
+    {
+      "id": "first-floor-network-cabinet-1",
+      "typeId": "furniture.network-cabinet",
+      "name": "Infra network room · network cabinet",
+      "levelId": "first-floor",
+      "position": {
+        "x": 5.04,
+        "z": -3.35
+      },
+      "rotationY": -1.5708,
+      "params": {}
+    },
+    {
+      "id": "first-floor-router-shelf-1",
+      "typeId": "furniture.router-shelf",
+      "name": "Infra network room · router shelf",
+      "levelId": "first-floor",
+      "position": {
+        "x": 2.86,
+        "z": -3.3
+      },
+      "rotationY": 1.5708,
+      "params": {}
+    },
+    {
+      "id": "first-floor-screen-1",
+      "typeId": "furniture.screen",
+      "name": "Infra operations room · console 1 monitor 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8,
+        "z": -7.53
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-2",
+      "typeId": "furniture.screen",
+      "name": "Infra operations room · console 1 monitor 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8,
+        "z": -8.17
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-3",
+      "typeId": "furniture.screen",
+      "name": "Infra operations room · console 2 monitor 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8,
+        "z": -6.23
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-4",
+      "typeId": "furniture.screen",
+      "name": "Infra operations room · console 2 monitor 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8,
+        "z": -6.87
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-5",
+      "typeId": "furniture.screen",
+      "name": "Infra control room · console 1 monitor 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 11.25,
+        "z": -5.34
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-6",
+      "typeId": "furniture.screen",
+      "name": "Infra control room · console 1 monitor 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 11.25,
+        "z": -5.98
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-7",
+      "typeId": "furniture.screen",
+      "name": "Infra control room · console 1 monitor 3",
+      "levelId": "first-floor",
+      "position": {
+        "x": 11.25,
+        "z": -6.62
+      },
+      "rotationY": 1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-8",
+      "typeId": "furniture.screen",
+      "name": "Infra automation room · console 1 monitor 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 7.69,
+        "z": -2.45
+      },
+      "rotationY": -1.5708,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "first-floor-screen-wall-1",
+      "typeId": "furniture.screen-wall",
+      "name": "Infra operations room · monitoring wall",
+      "levelId": "first-floor",
+      "position": {
+        "x": 7.5,
+        "z": -6.9
+      },
+      "rotationY": 1.5708,
+      "mounting": "wall",
+      "elevation": 0.9,
+      "params": {
+        "columns": 3,
+        "rows": 2,
+        "width": 2.4
+      }
+    },
+    {
+      "id": "first-floor-screen-wall-2",
+      "typeId": "furniture.screen-wall",
+      "name": "Infra control room · overview wall",
+      "levelId": "first-floor",
+      "position": {
+        "x": 10.7,
+        "z": -5.98
+      },
+      "rotationY": 1.5708,
+      "mounting": "wall",
+      "elevation": 1,
+      "params": {
+        "columns": 2,
+        "height": 0.8,
+        "rows": 2,
+        "width": 1.3
+      }
+    },
+    {
+      "id": "first-floor-server-rack-1",
+      "typeId": "furniture.server-rack",
+      "name": "Infra server room · rack 1",
+      "levelId": "first-floor",
+      "position": {
+        "x": 3.6,
+        "z": -7.6
+      },
+      "rotationY": 0,
+      "params": {
+        "servers": 12
+      }
+    },
+    {
+      "id": "first-floor-server-rack-2",
+      "typeId": "furniture.server-rack",
+      "name": "Infra server room · rack 2",
+      "levelId": "first-floor",
+      "position": {
+        "x": 4.2,
+        "z": -7.6
+      },
+      "rotationY": 0,
+      "params": {
+        "servers": 16
+      }
+    },
+    {
+      "id": "first-floor-server-rack-3",
+      "typeId": "furniture.server-rack",
+      "name": "Infra server room · rack 3",
+      "levelId": "first-floor",
+      "position": {
+        "x": 4.8,
+        "z": -7.6
+      },
+      "rotationY": 0,
+      "params": {
+        "servers": 10
+      }
+    },
+    {
+      "id": "first-floor-server-rack-4",
+      "typeId": "furniture.server-rack",
+      "name": "Infra server room · rack 4",
+      "levelId": "first-floor",
+      "position": {
+        "x": 5.4,
+        "z": -7.6
+      },
+      "rotationY": 0,
+      "params": {
+        "servers": 14
+      }
+    },
+    {
+      "id": "first-floor-storage-array-1",
+      "typeId": "furniture.storage-array",
+      "name": "Infra storage room · storage array",
+      "levelId": "first-floor",
+      "position": {
+        "x": 8.36,
+        "z": -3.3
+      },
+      "rotationY": 1.5708,
+      "params": {}
+    },
+    {
+      "id": "first-floor-ups-1",
+      "typeId": "furniture.ups",
+      "name": "Infra server room · UPS",
+      "levelId": "first-floor",
+      "position": {
+        "x": 6.3,
+        "z": -7.5
+      },
+      "rotationY": 0,
+      "params": {}
+    },
+    {
       "id": "ground-floor-armchair-1",
       "typeId": "furniture.armchair",
       "name": "HQ library · armchair 1",

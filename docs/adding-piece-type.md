@@ -74,6 +74,9 @@ export const lamp = defineType({
 - `spots: (values) => AgentSpot[]` gives a piece an agent can use its agent spots, in the piece's own frame from
   the effective values; the helpers in `packages/shared/src/catalog/spots.ts` (`inFront`, `onTheSeat`,
   `seatsAround`, `seatsOnIt`) cover most pieces ([agent-hq.md](agent-hq.md#agent-spots)).
+- `status: (values) => StatusElement[]` names the parts of a piece that will show live state, each an `id`
+  (`unit-7`, `screen-1-2`), a `kind` and the point `at` of its lit part in the piece's frame
+  ([agent-hq.md](agent-hq.md#status-ids)); the piece draws a glowing part there.
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).

@@ -69,12 +69,16 @@ export const desk = defineType({
     base: choice(['panels', 'sit-stand']),
     baseColor: color('#858889'),
     screenWidth: length(0, 0, 1.8),
-    use: choice(['work', 'reading']),
+    use: choice(['work', 'reading', 'console']),
     pedestal: choice(['right', 'left', 'none']),
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
-  spots: (values) => inFront('sit', values.use === 'reading' ? 'read' : 'code')(values),
+  spots: (values) =>
+    inFront(
+      'sit',
+      ({ reading: 'read', console: 'monitor' } as const)[`${values.use}`] ?? 'code',
+    )(values),
   allowance: { above: 0.34 },
 });
 
