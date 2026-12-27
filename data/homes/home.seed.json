@@ -3,6 +3,717 @@
   "homeId": "home",
   "placements": [
     {
+      "id": "ground-floor-armchair-1",
+      "typeId": "furniture.armchair",
+      "name": "HQ library · armchair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.62,
+        "z": -8.48
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#8fa58a",
+        "depth": 0.85,
+        "height": 0.95,
+        "width": 0.75
+      }
+    },
+    {
+      "id": "ground-floor-armchair-2",
+      "typeId": "furniture.armchair",
+      "name": "HQ library · armchair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.62,
+        "z": -9.24
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#8fa58a",
+        "depth": 0.85,
+        "height": 0.95,
+        "width": 0.75
+      }
+    },
+    {
+      "id": "ground-floor-armchair-3",
+      "typeId": "furniture.armchair",
+      "name": "HQ lounge · armchair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.3,
+        "z": -2.85
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "color": "#c9a27a"
+      }
+    },
+    {
+      "id": "ground-floor-armchair-4",
+      "typeId": "furniture.armchair",
+      "name": "HQ lounge · armchair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.3,
+        "z": -3.95
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "color": "#c9a27a"
+      }
+    },
+    {
+      "id": "ground-floor-base-cabinet-1",
+      "typeId": "kitchen.base-cabinet",
+      "name": "HQ kitchen · counter",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.24,
+        "z": -1.92
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "frontColor": "#f2efe9",
+        "hob": "induction",
+        "hobAt": 1.45,
+        "sink": "single",
+        "sinkAt": 0.6,
+        "width": 1.96,
+        "worktopColor": "#d9b98c"
+      }
+    },
+    {
+      "id": "ground-floor-bookshelf-1",
+      "typeId": "furniture.bookshelf",
+      "name": "HQ library · bookshelf 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.7,
+        "z": -10.43
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.3
+      }
+    },
+    {
+      "id": "ground-floor-bookshelf-2",
+      "typeId": "furniture.bookshelf",
+      "name": "HQ library · bookshelf 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.6,
+        "z": -10.43
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.3
+      }
+    },
+    {
+      "id": "ground-floor-bookshelf-3",
+      "typeId": "furniture.bookshelf",
+      "name": "HQ library · bookshelf 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.22,
+        "z": -9.7
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "depth": 0.3
+      }
+    },
+    {
+      "id": "ground-floor-chair-1",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -9.53
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-10",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 10.61,
+        "z": -3.6
+      },
+      "rotationY": 7.854,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-11",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.41,
+        "z": -4.2
+      },
+      "rotationY": 4.7124,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-12",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 4",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 10.61,
+        "z": -4.2
+      },
+      "rotationY": 7.854,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-13",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 5",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.41,
+        "z": -4.8
+      },
+      "rotationY": 4.7124,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-14",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 6",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 10.61,
+        "z": -4.8
+      },
+      "rotationY": 7.854,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-15",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 7",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.51,
+        "z": -5.45
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-16",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 8",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.51,
+        "z": -2.95
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-17",
+      "typeId": "furniture.chair",
+      "name": "HQ kitchen · chair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.5,
+        "z": -3.02
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#8fa58a",
+        "style": "dining"
+      }
+    },
+    {
+      "id": "ground-floor-chair-18",
+      "typeId": "furniture.chair",
+      "name": "HQ kitchen · chair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.5,
+        "z": -4.47
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#8fa58a",
+        "style": "dining"
+      }
+    },
+    {
+      "id": "ground-floor-chair-19",
+      "typeId": "furniture.chair",
+      "name": "HQ kitchen · chair 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 9.3,
+        "z": -3.75
+      },
+      "rotationY": 4.7124,
+      "params": {
+        "color": "#8fa58a",
+        "style": "dining"
+      }
+    },
+    {
+      "id": "ground-floor-chair-2",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 5.3,
+        "z": -9.53
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-20",
+      "typeId": "furniture.chair",
+      "name": "HQ kitchen · chair 4",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 7.7,
+        "z": -3.75
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "color": "#8fa58a",
+        "style": "dining"
+      }
+    },
+    {
+      "id": "ground-floor-chair-3",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 7,
+        "z": -9.53
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-4",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 4",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -9.53
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-5",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 5",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -7.92
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-6",
+      "typeId": "furniture.chair",
+      "name": "HQ office · chair 6",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -7.92
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#f2efe9",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-7",
+      "typeId": "furniture.chair",
+      "name": "HQ library · chair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.56,
+        "z": -7.82
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#8fa58a",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-8",
+      "typeId": "furniture.chair",
+      "name": "HQ library · chair 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.54,
+        "z": -7.82
+      },
+      "rotationY": 6.2832,
+      "params": {
+        "color": "#8fa58a",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-chair-9",
+      "typeId": "furniture.chair",
+      "name": "HQ meeting room · chair 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.41,
+        "z": -3.6
+      },
+      "rotationY": 4.7124,
+      "params": {
+        "color": "#3b4048",
+        "style": "shell"
+      }
+    },
+    {
+      "id": "ground-floor-coat-rack-1",
+      "typeId": "furniture.coat-rack",
+      "name": "HQ reception · coat rack",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 0.65,
+        "z": -7.55
+      },
+      "rotationY": 1.5708,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-coffee-table-pair-1",
+      "typeId": "furniture.coffee-table-pair",
+      "name": "HQ lounge · coffee tables",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 4.1,
+        "z": -3.4
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#d9b98c"
+      }
+    },
+    {
+      "id": "ground-floor-conference-table-1",
+      "typeId": "furniture.conference-table",
+      "name": "HQ meeting room · conference table",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.51,
+        "z": -4.2
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "width": 1.8
+      }
+    },
+    {
+      "id": "ground-floor-desk-1",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -10.23
+      },
+      "rotationY": 0,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-2",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 5.3,
+        "z": -10.23
+      },
+      "rotationY": 0,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-3",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 7,
+        "z": -10.23
+      },
+      "rotationY": 0,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-4",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 4",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -10.23
+      },
+      "rotationY": 0,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-5",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 5",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -7.22
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-6",
+      "typeId": "furniture.desk",
+      "name": "HQ office · desk 6",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -7.22
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "baseColor": "#f2efe9",
+        "color": "#d9b98c",
+        "pedestal": "none"
+      }
+    },
+    {
+      "id": "ground-floor-desk-7",
+      "typeId": "furniture.desk",
+      "name": "HQ library · reading desk 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.56,
+        "z": -7.17
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "baseColor": "#8a6a4a",
+        "color": "#8a6a4a",
+        "depth": 0.6,
+        "pedestal": "none",
+        "use": "reading",
+        "width": 0.95
+      }
+    },
+    {
+      "id": "ground-floor-desk-8",
+      "typeId": "furniture.desk",
+      "name": "HQ library · reading desk 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 12.54,
+        "z": -7.17
+      },
+      "rotationY": 3.1416,
+      "params": {
+        "baseColor": "#8a6a4a",
+        "color": "#8a6a4a",
+        "depth": 0.6,
+        "pedestal": "none",
+        "use": "reading",
+        "width": 0.95
+      }
+    },
+    {
+      "id": "ground-floor-dining-table-1",
+      "typeId": "furniture.dining-table",
+      "name": "HQ kitchen · table",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.5,
+        "z": -3.75
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#d9b98c",
+        "depth": 0.75,
+        "legColor": "#f2efe9",
+        "width": 0.9
+      }
+    },
+    {
+      "id": "ground-floor-fridge-freezer-1",
+      "typeId": "appliance.fridge-freezer",
+      "name": "HQ kitchen · fridge",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 9.54,
+        "z": -1.94
+      },
+      "rotationY": 3.1416,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-laptop-1",
+      "typeId": "furniture.laptop",
+      "name": "HQ office · laptop 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 5.3,
+        "z": -10.18
+      },
+      "rotationY": 0,
+      "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-laptop-2",
+      "typeId": "furniture.laptop",
+      "name": "HQ office · laptop 4",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -10.18
+      },
+      "rotationY": 0,
+      "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-laptop-3",
+      "typeId": "furniture.laptop",
+      "name": "HQ office · laptop 5",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -7.27
+      },
+      "rotationY": 3.1416,
+      "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-printer-3d-1",
+      "typeId": "furniture.printer-3d",
+      "name": "HQ workshop · 3D printer",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 6.65,
+        "z": -2
+      },
+      "rotationY": -1.5708,
+      "elevation": 0.9,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-reception-counter-1",
+      "typeId": "furniture.reception-counter",
+      "name": "HQ reception · counter",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -6.45
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "depth": 0.6,
+        "width": 1.2
+      }
+    },
+    {
+      "id": "ground-floor-rug-1",
+      "typeId": "furniture.rug",
+      "name": "HQ lounge · rug",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.9,
+        "z": -3.4
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "borderColor": "#8fa58a",
+        "color": "#d8cbb0",
+        "depth": 1.6,
+        "width": 2.2
+      }
+    },
+    {
       "id": "ground-floor-satellite-dish-1",
       "typeId": "appliance.satellite-dish",
       "name": "Facade · satellite dish",
@@ -15,6 +726,141 @@
       "mounting": "wall",
       "elevation": 2.47,
       "params": {}
+    },
+    {
+      "id": "ground-floor-screen-1",
+      "typeId": "furniture.screen",
+      "name": "HQ office · monitor 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 3.6,
+        "z": -10.43
+      },
+      "rotationY": 0,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "ground-floor-screen-2",
+      "typeId": "furniture.screen",
+      "name": "HQ office · monitor 3",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 7,
+        "z": -10.43
+      },
+      "rotationY": 0,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "ground-floor-screen-3",
+      "typeId": "furniture.screen",
+      "name": "HQ office · monitor 6",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 8.7,
+        "z": -7.02
+      },
+      "rotationY": 3.1416,
+      "elevation": 0.75,
+      "params": {
+        "width": 0.61
+      }
+    },
+    {
+      "id": "ground-floor-screen-4",
+      "typeId": "furniture.screen",
+      "name": "HQ meeting room · wall screen",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 11.51,
+        "z": -6.69
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 1.1,
+      "params": {
+        "depth": 0.1,
+        "height": 0.8,
+        "support": "bracket",
+        "width": 1.4
+      }
+    },
+    {
+      "id": "ground-floor-sofa-1",
+      "typeId": "furniture.sofa",
+      "name": "HQ lounge · sofa",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 4.89,
+        "z": -3.4
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "color": "#8fa58a"
+      }
+    },
+    {
+      "id": "ground-floor-storage-shelf-1",
+      "typeId": "furniture.storage-shelf",
+      "name": "HQ office · shelf",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 10.72,
+        "z": -10
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "binColor": "#8fa58a",
+        "color": "#d9b98c"
+      }
+    },
+    {
+      "id": "ground-floor-tool-cabinet-1",
+      "typeId": "furniture.tool-cabinet",
+      "name": "HQ workshop · tool cabinet",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 5.77,
+        "z": -5.31
+      },
+      "rotationY": 0,
+      "params": {
+        "width": 0.6
+      }
+    },
+    {
+      "id": "ground-floor-workbench-1",
+      "typeId": "furniture.workbench",
+      "name": "HQ workshop · workbench 1",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 6.79,
+        "z": -2.3
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "width": 1.2
+      }
+    },
+    {
+      "id": "ground-floor-workbench-2",
+      "typeId": "furniture.workbench",
+      "name": "HQ workshop · workbench 2",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 6.79,
+        "z": -3.55
+      },
+      "rotationY": -1.5708,
+      "params": {
+        "width": 1.2
+      }
     },
     {
       "id": "souterrain-armchair-1",

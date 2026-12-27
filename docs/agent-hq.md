@@ -55,3 +55,51 @@ doors are 0.9 m wide.
   south side, so the well is entered only from the stair.
 - `stair-ground-floor-reception-first-floor` climbs from the reception's south-west corner northwards to the attic,
   one straight flight 1 m wide; the attic floor has its well.
+
+## Furniture
+
+The furniture is designed too: catalogue types placed in the seed (`ground-floor-<type>-<n>`, named "HQ
+<room> · …"), in warm oak, white and sage.
+
+| Room         | Pieces                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| Office       | six workstations (a desk, a chair, a monitor or a laptop), four under the north windows; a shelf |
+| Library      | three bookshelves, two reading desks with chairs, two armchairs                                  |
+| Meeting room | a conference table with eight chairs, a wall screen                                              |
+| Kitchen      | a counter with a sink and a hob under the window, a fridge, a table for four                     |
+| Workshop     | two workbenches with pegboards, a 3D printer on one, a tool cabinet                              |
+| Lounge       | a sofa, two armchairs, nesting coffee tables, a rug                                              |
+| Reception    | a counter facing the entrance, a coat rack                                                       |
+
+## Agent spots
+
+An agent spot is where an agent stands, sits or lies to use a piece. A catalogue type declares them as
+`spots(values)` (`packages/shared/src/catalog/spots.ts`), so a spot moves and turns with its piece and follows
+its size:
+
+- `at`: `[x, z]` in metres in the piece's frame: the centre of its footprint, `+z` its front.
+- `yaw`: the direction the agent faces, in radians; `0` faces `-z`, towards the piece from its front, and `π`
+  faces the piece's front, as one sits on a seat. It is the walk's `yawTowards` convention.
+- `posture`: `stand`, `sit` or `lie` (`SPOT_POSTURES`).
+- `activity`: `code`, `type`, `browse`, `cook`, `eat`, `meet`, `read`, `build`, `idle`, `wait`, `operate`,
+  `monitor` or `arrive` (`SPOT_ACTIVITIES`). A type names one per spot; the desk takes it from its `use`.
+
+The helpers:
+
+| Helper                          | Spots                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `inFront(posture, activity, r)` | one, `r` (0.35 m) in front of the middle of the front, facing the piece                          |
+| `onTheSeat(activity)`           | one, sitting at the centre, facing the front                                                     |
+| `seatsAround(activity)`         | a seat every 0.6 m along both long sides and, from 0.6 m deep, at both ends, 0.35 m from the top |
+| `seatsOnIt(activity)`           | a seat every 0.6 m along a sofa inside its arms                                                  |
+
+`placementSpots(placement)` (`packages/shared/src/model/agent-spots.ts`) places them: the effective values, the
+placement's rotation and position, one spot per entry with the id `<placement id>:<n>`, the level and the
+placement. `isSeat(type)` is a type one sits on: one with a `seat` parameter or with a spot on its own footprint.
+
+`apps/web/src/models/walking/agent-spots.test.ts` holds every spot on this floor to two rules, on the walk
+world's nav grid for an agent 0.25 m in radius, with no step over 0.2 m and no jump:
+
+- **Free**: a nav node within 0.1 m of it, so no wall and no piece but a seat is within 0.25 m. A chair stands on
+  the spot of its table or desk and a seat holds its own spots, so seats are left out of the grid.
+- **Reachable**: that node connects to the west entrance, and it lies inside a room of the floor.
