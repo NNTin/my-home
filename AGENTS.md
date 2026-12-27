@@ -43,7 +43,7 @@ Prioritize task completion over premature stabilization.
 
 ## Pull requests and CI
 
-- Stack a pull request on an open one still in CI or review (`my-home-stacks`); start from `develop` when none is.
+- Stack a pull request on your own open one still in CI or review (`my-home-stacks`); start from `develop` when none is.
 - Leave `visual-baseline.json` to the bot's pull request (`docs/ci.md` § A pull request that changes views).
 - Write `Part of` for an issue other pull requests serve too: `Fixes` and `Closes` close it.
 - Read CI, never repeat it: `gh pr checks`, `gh run view --job <id> --log-failed`; find the cause before a re-run.
