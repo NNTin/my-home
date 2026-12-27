@@ -4,6 +4,7 @@ import {
   isOutdoorKind,
   isPlacedKind,
   openingFitIssues,
+  type CatalogKind,
   type CatalogType,
   type ParamValues,
   type TypeId,
@@ -16,6 +17,7 @@ import { pieces } from '../catalog/registry';
 import { loadPiece } from './load-piece';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, navigate, useDocumentTitle, useRestoredScroll } from '../routing';
+import { NotFound } from '../overlay/NotFound';
 import { Inspector } from './Inspector';
 import { Notes } from './Notes';
 import { PhotoList } from './Photos';
@@ -134,12 +136,13 @@ function TypePhotosNotes({ type, homes }: { type: CatalogType; homes: HomeData[]
 
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
-export default function PiecePage({ typeId }: { typeId: TypeId }) {
-  const type = catalog.get(typeId);
+export default function PiecePage({ kind, typeId }: { kind: CatalogKind; typeId: TypeId }) {
+  const found = catalog.get(typeId);
+  const type = found?.kind === kind ? found : undefined;
   useDocumentTitle(type?.name);
   const layout = useLayoutMode();
+  if (!type) return <NotFound />;
   use(loadPiece(typeId));
-  if (!type) return null;
   return <Piece type={type} layout={layout} />;
 }
 
