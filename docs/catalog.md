@@ -368,6 +368,24 @@ in its colour (D81).
 - The **trolley**'s wood is oak veneer stained to its colour; its shelves are slats on two stringers each, the
   lowest just over the castors and the top one 12 cm under the rail frame.
 
+## Wall pieces
+
+What hangs flat on the walls at eye level, from the owner's photos (`31ca7d51`, `8a0bef5d`, `e653ea97`,
+`46d299e6`, `5e391f1d`, `f4f88317`). Both are kind `furniture`, category "Walls", in lacquer only, so the merged
+furniture meshes draw them with no draw call of their own.
+
+| Type                    | Mounting            | Defaults                                                 | Basic besides colours and sizes                               |
+| ----------------------- | ------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `decor.wall-art`        | wall, bottom at 124 | 52 × 71 cm (a 50 × 70 print), 2 cm thin frame, 2 cm deep | shape (rectangle, round), frame (thin, none), a second colour |
+| `electric.wall-fitting` | wall, bottom at 106 | 8 × 8 cm white plate, 1.2 cm from the wall               | fitting (light switch, socket, double socket), plate width    |
+
+- A **picture** is never its image: no texture from a photo, and a print is someone else's work. Its field is
+  one colour, or the second colour under the first by `secondShare` (0 to 1). A round picture is a disc of the
+  smaller of width and height, in the first colour, in a frame ring when it has one.
+- A **switch or socket** has no footprint: it collides with nothing and stands behind furniture, like the real
+  one. A double socket is a plate of 15 cm (`width`) with two inserts. On a splashback it stands off the wall by
+  the splashback's 1.2 cm, within the 3 cm a wall piece may be from its wall.
+
 ## Street side
 
 From the street-side reference images (`1bc79960`, `56b09dad`, `8808ee82`, `a8359a1e`; cited by id only). The

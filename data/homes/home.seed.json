@@ -1872,6 +1872,24 @@
       "params": {}
     },
     {
+      "id": "souterrain-wall-art-1",
+      "typeId": "decor.wall-art",
+      "name": "Living room · framed print",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.69,
+        "z": -0.49
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.24,
+      "params": {
+        "color": "#9ea8a6",
+        "secondColor": "#6f7d7a",
+        "secondShare": 0.5
+      }
+    },
+    {
       "id": "souterrain-wall-cabinet-2",
       "typeId": "kitchen.wall-cabinet",
       "name": "Kitchen · wall cabinet left",
@@ -1942,6 +1960,120 @@
         "height": 0.81,
         "shelf": 0.18,
         "width": 0.77
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-1",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · light switch by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.98,
+        "z": -5.784
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 1.26,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-2",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · socket by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.98,
+        "z": -5.784
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 0.14,
+      "params": {
+        "fitting": "socket"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-3",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · double socket by the lowboard",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.914,
+        "z": -2.53
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 0.21,
+      "params": {
+        "fitting": "double",
+        "width": 0.15
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-4",
+      "typeId": "electric.wall-fitting",
+      "name": "Work room · light switch by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.735,
+        "z": -7.391
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.25,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-5",
+      "typeId": "electric.wall-fitting",
+      "name": "Kitchen · light switch by the patio door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.934,
+        "z": -7.96
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.26,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-6",
+      "typeId": "electric.wall-fitting",
+      "name": "Corridor · socket by the patio door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.934,
+        "z": -6.77
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.24,
+      "params": {
+        "fitting": "socket"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-7",
+      "typeId": "electric.wall-fitting",
+      "name": "Kitchen · double socket over the worktop",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.578,
+        "z": -8.7
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.08,
+      "params": {
+        "fitting": "double",
+        "width": 0.15
       }
     },
     {
