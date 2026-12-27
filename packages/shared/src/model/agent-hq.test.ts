@@ -110,31 +110,29 @@ describe('Agent Headquarters on the ground floor', () => {
     }
   });
 
-  it('is the one apartment whose rooms have designed finishes, without photos', () => {
+  it('shares designed finishes only with the other digital apartment, without photos', () => {
+    const digital = new Set(home.apartments.filter((a) => a.kind === 'digital').map((a) => a.id));
     for (const room of home.rooms) {
       const own = roomFinishUses(room);
       const designed = own.length > 0 && own.every((use) => use.source === 'designed');
-      expect(designed, room.id).toBe(room.apartmentId === apartment?.id);
+      expect(designed, room.id).toBe(digital.has(room.apartmentId ?? ''));
       if (designed) for (const use of own) expect(use.photos, room.id).toBeUndefined();
     }
   });
 
   it('lets a room above the lowest level take finishes only in a digital apartment', () => {
     const json = raw();
-    const attic = json.rooms.findIndex((r) => r.id === 'first-floor-interior');
+    const attic = json.rooms.findIndex((r) => r.id === 'first-floor-landing');
     const room = json.rooms[attic];
     const owner = json.apartments.find((a) => a.id === room?.apartmentId);
     if (!room || !owner) throw new Error('the real home has no attic room in an apartment');
-    room.finishes = { floor: { finish: 'wood.oak-laminate', source: 'designed' } };
-    const issues = HomeModel.safeParse(json).error?.issues ?? [];
-    expect(issues.map((i) => [i.path.join('.'), i.message])).toEqual([
-      [
-        `rooms.${attic}.finishes`,
-        'Room "first-floor-interior" is on level "first-floor", which is not modelled inside: ' +
-          'only rooms of the lowest level ("souterrain") and of a digital apartment take finishes',
-      ],
-    ]);
-    owner.kind = 'digital';
     expect(HomeModel.safeParse(json).success).toBe(true);
+    delete owner.kind;
+    const issues = HomeModel.safeParse(json).error?.issues ?? [];
+    expect(issues.map((i) => [i.path.join('.'), i.message])).toContainEqual([
+      `rooms.${attic}.finishes`,
+      'Room "first-floor-landing" is on level "first-floor", which is not modelled inside: ' +
+        'only rooms of the lowest level ("souterrain") and of a digital apartment take finishes',
+    ]);
   });
 });

@@ -39,22 +39,43 @@ describe('the tops of cut walls', () => {
   });
 });
 
-describe('the attic, a level not modelled inside', () => {
+describe('an upper level not modelled inside', () => {
+  type Json = {
+    rooms: { levelId: string; finishes?: unknown }[];
+    apartments: { id: string; kind?: string }[];
+  };
+  const real = () => {
+    const json = structuredClone(realHomeJson) as Json;
+    for (const a of json.apartments) if (a.id === 'apt-first-floor') delete a.kind;
+    return json;
+  };
+
   it('is a neutral shell: every inner surface draws shell.neutral', () => {
-    const upper = new Set(['first-floor']);
-    for (const f of [...home.roomFloors, ...home.roomCeilings, ...home.ceilings])
-      if (upper.has(f.levelId)) expect(f.finish.finish, f.id).toBe('shell.neutral');
-    const inner = home.wallFaces.filter((f) => upper.has(f.levelId) && f.roomId !== undefined);
+    const json = real();
+    for (const r of json.rooms) if (r.levelId === 'first-floor') delete r.finishes;
+    const shell = buildHome(HomeModel.parse(json));
+    for (const f of [...shell.roomFloors, ...shell.roomCeilings, ...shell.ceilings])
+      if (f.levelId === 'first-floor') expect(f.finish.finish, f.id).toBe('shell.neutral');
+    const inner = shell.wallFaces.filter((f) => f.levelId === 'first-floor' && f.roomId);
     expect(inner.length).toBeGreaterThan(10);
     for (const face of inner) expect(face.finish.finish, face.id).toBe('shell.neutral');
   });
 
   it('takes no finishes in the model: the schema rejects them', () => {
-    const json = structuredClone(realHomeJson) as { rooms: Record<string, unknown>[] };
-    const room = json.rooms.find((r) => r.id === 'first-floor-interior')!;
-    room.finishes = { floor: { finish: 'wood.oak-laminate', source: 'mock' } };
-    const result = HomeModel.safeParse(json);
+    const result = HomeModel.safeParse(real());
     expect(result.success).toBe(false);
     expect(JSON.stringify(result.error?.issues)).toContain('not modelled inside');
+  });
+});
+
+describe('the attic of the real home, a designed digital floor', () => {
+  it('draws its rooms in their own finishes, no surface a neutral shell', () => {
+    const attic = home.wallFaces.filter(
+      (f) => f.levelId === 'first-floor' && f.roomId !== undefined,
+    );
+    expect(attic.length).toBeGreaterThan(10);
+    for (const face of attic) expect(face.finish.finish, face.id).not.toBe('shell.neutral');
+    for (const f of home.roomFloors.filter((r) => r.levelId === 'first-floor'))
+      expect(f.finish.finish, f.id).not.toBe('shell.neutral');
   });
 });
