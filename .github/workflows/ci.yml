@@ -843,7 +843,7 @@ jobs:
   deploy:
     name: deploy (${{ matrix.environment }})
     needs: publish
-    if: needs.publish.outputs.target != 'preview'
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.publish.outputs.target != 'preview' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -907,7 +907,9 @@ jobs:
 
   staging-after-merge:
     needs: [publish, deploy]
-    if: needs.publish.outputs.target == 'main'
+    if: >-
+      !cancelled() && needs.publish.result == 'success' && needs.deploy.result == 'success'
+      && needs.publish.outputs.target == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -80,7 +80,7 @@ describe('the preview workflow', () => {
     assert.match(step, /^ {10}PERF_ONLY: drag$/m);
     assert.match(step, /staging-checks\.sh" perf "\$REVISION" --out staging-checks$/m);
     assert.doesNotMatch(step, /--shard/);
-    assert.match(job, /^ {4}if: needs\.publish\.outputs\.target == 'main'$/m);
+    assert.match(job, /^ {6}&& needs\.publish\.outputs\.target == 'main'$/m);
   });
 
   it('only allows preview jobs for the current PR head', () => {
@@ -179,6 +179,33 @@ printf '%s\\n' "$STUB_HEAD"`,
       /needs\.publish\.result == 'success' && needs\.environment-checks\.result == 'success'/,
     );
     assert.match(promote, /node tools\/ci\/promote\.mjs "\$REVISION"$/m);
+  });
+
+  it('runs every job after publish on a promoted push too, where the jobs before publish are skipped', () => {
+    const jobs = ci.split('\njobs:\n')[1]?.split(/\n {2}(?=[a-z0-9-]+:\n)/) ?? [];
+    const afterPublish = jobs.filter((job) =>
+      /^ {4}needs: (?:publish|\[[^\]]*\bpublish\b[^\]]*\])$/m.test(job),
+    );
+    assert.deepEqual(
+      afterPublish.map((job) => job.split(':')[0]),
+      ['deploy', 'staging-after-merge', 'environment-checks', 'promote', 'visual-baseline'],
+    );
+    for (const job of afterPublish)
+      assert.match(
+        job,
+        /^ {4}if: (?:\$\{\{ |>-\n {6})?(?:!cancelled\(\)|always\(\))/m,
+        `${job.split(':')[0]} has no status function, so a skipped check before publish skips it`,
+      );
+    const condition = (/** @type {string} */ id) =>
+      (jobs.find((job) => job.startsWith(`${id}:`)) ?? '').split('\n    runs-on:')[0] ?? '';
+    assert.match(
+      condition('deploy'),
+      /needs\.publish\.result == 'success' && needs\.publish\.outputs\.target != 'preview'/,
+    );
+    assert.match(
+      condition('staging-after-merge'),
+      /needs\.publish\.result == 'success' && needs\.deploy\.result == 'success'\n\s+&& needs\.publish\.outputs\.target == 'main'/,
+    );
   });
 
   it("lists develop's changed files for the catalogue from git, which has no cap", () => {
