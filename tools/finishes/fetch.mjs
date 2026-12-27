@@ -127,7 +127,8 @@ function turnedQuarterWithItsNormals(source, map) {
   if (map !== 'normal') return ['(', source, '-rotate', '90', ')'];
   const channel = (name, ...rest) => [
     '(',
-    '+clone',
+    '-clone',
+    '0',
     '-channel',
     name,
     '-separate',

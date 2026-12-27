@@ -9,10 +9,10 @@ from one of the owner's photos.
 
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
 | ------- | ---------------------------------- | ----- | -------- | ----------------- |
-| phone   | 512 px: colour, normal             | 27    | 1.20 MB  | 37.65 MB          |
-| desktop | 1024 px: colour, normal, roughness | 34    | 4.94 MB  | 189.67 MB         |
+| phone   | 512 px: colour, normal             | 27    | 1.21 MB  | 37.65 MB          |
+| desktop | 1024 px: colour, normal, roughness | 34    | 4.95 MB  | 189.67 MB         |
 
-In the repository: 61 files, 6.14 MB.
+In the repository: 61 files, 6.16 MB.
 
 ## tile.oak-look
 
@@ -21,9 +21,9 @@ Oak-look tile, 22.5 × 90 cm. Source: [Poly Haven · oak_veneer_01](https://poly
 | File                                | Size     | SHA-256                                                            |
 | ----------------------------------- | -------- | ------------------------------------------------------------------ |
 | `tile-oak-look/color-512.webp`      | 16.6 kB  | `8969ba6d1810328f1cd981495638aa2f6ef3dfc522588b568da1668421e15543` |
-| `tile-oak-look/normal-512.webp`     | 2.5 kB   | `10232530dd2f0dc843f8b53cca86d4b778da7524155d258f250aec17831284e4` |
+| `tile-oak-look/normal-512.webp`     | 5.3 kB   | `c2510363a9451fa7a6bab69cc273af4a5df60a7457eaa6d284016372305b4155` |
 | `tile-oak-look/color-1024.webp`     | 68.1 kB  | `7eeea6ec26bc54ae2116dce352d25b4ba3f49314f9ad0d9f7d9f4ab82298eb1c` |
-| `tile-oak-look/normal-1024.webp`    | 7.0 kB   | `f21f902158d40d6c220a258fd892ee7e62f3c45892bceb674c225a83a0318209` |
+| `tile-oak-look/normal-1024.webp`    | 26.2 kB  | `268031c118ed7dc73eb43fdb5ae5172713054dc78ac05f388305f79152df1afa` |
 | `tile-oak-look/roughness-1024.webp` | 159.6 kB | `c9fe5f577723fc227c7ef2b5cf1998db2e0e1c475ba47de3f488f5bf07a401c5` |
 
 ## tile.light-60
