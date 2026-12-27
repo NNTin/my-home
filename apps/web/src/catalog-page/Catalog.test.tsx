@@ -83,7 +83,17 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
-      ['Pets', ['Cat tree']],
+      [
+        'Pets',
+        [
+          'Cat tree',
+          'Drinking fountain',
+          'Food bowls',
+          'Litter box',
+          'Radiator bed',
+          'Wall scratching mat',
+        ],
+      ],
       [
         'Work room',
         [
@@ -196,6 +206,7 @@ describe('CatalogPage', () => {
       'furniture.wardrobe',
       'furniture.corner-sofa',
       'furniture.cat-tree',
+      'furniture.radiator-bed',
     ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
