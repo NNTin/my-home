@@ -967,6 +967,196 @@
       }
     },
     {
+      "id": "souterrain-house-plant-1",
+      "typeId": "furniture.house-plant",
+      "name": "Bed room · tree behind the armchair",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.42,
+        "z": -5.66
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.25,
+        "height": 1.6,
+        "leafColor": "#2f5a2c",
+        "potColor": "#1f2022",
+        "potHeight": 0.2,
+        "shape": "tree",
+        "spread": 0.45,
+        "stand": 0.52,
+        "standColor": "#262626"
+      }
+    },
+    {
+      "id": "souterrain-house-plant-2",
+      "typeId": "furniture.house-plant",
+      "name": "Bath room · large split leaves in the corner",
+      "levelId": "souterrain",
+      "position": {
+        "x": 6.65,
+        "z": -10.38
+      },
+      "rotationY": 0,
+      "elevation": 1.1,
+      "params": {
+        "diameter": 0.15,
+        "height": 0.48,
+        "leafColor": "#2e5a32",
+        "potColor": "#8e9092",
+        "potHeight": 0.13,
+        "shape": "bush",
+        "spread": 0.45
+      }
+    },
+    {
+      "id": "souterrain-house-plant-3",
+      "typeId": "furniture.house-plant",
+      "name": "Bath room · climbing plant on a frame",
+      "levelId": "souterrain",
+      "position": {
+        "x": 7.29,
+        "z": -10.51
+      },
+      "rotationY": 0,
+      "elevation": 1.12,
+      "params": {
+        "diameter": 0.18,
+        "height": 0.46,
+        "leafColor": "#4d7a3e",
+        "potColor": "#2a2d33",
+        "potHeight": 0.19,
+        "shape": "upright",
+        "spread": 0.18
+      }
+    },
+    {
+      "id": "souterrain-house-plant-4",
+      "typeId": "furniture.house-plant",
+      "name": "Bath room · patterned leaves",
+      "levelId": "souterrain",
+      "position": {
+        "x": 7.43,
+        "z": -10.345
+      },
+      "rotationY": 0,
+      "elevation": 1.1,
+      "params": {
+        "diameter": 0.13,
+        "height": 0.25,
+        "leafColor": "#4f6a3a",
+        "potColor": "#2a2d33",
+        "potHeight": 0.13,
+        "shape": "bush",
+        "spread": 0.33
+      }
+    },
+    {
+      "id": "souterrain-house-plant-5",
+      "typeId": "furniture.house-plant",
+      "name": "Bath room · dark upright leaves",
+      "levelId": "souterrain",
+      "position": {
+        "x": 7.75,
+        "z": -10.345
+      },
+      "rotationY": 0,
+      "elevation": 1.1,
+      "params": {
+        "diameter": 0.15,
+        "height": 0.33,
+        "leafColor": "#26402b",
+        "potColor": "#d9d6cf",
+        "potHeight": 0.13,
+        "shape": "upright",
+        "spread": 0.27
+      }
+    },
+    {
+      "id": "souterrain-house-plant-6",
+      "typeId": "furniture.house-plant",
+      "name": "Kitchen · white pot on the window board",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.92,
+        "z": -10.66
+      },
+      "rotationY": 0,
+      "elevation": 1.12,
+      "params": {
+        "diameter": 0.16,
+        "height": 0.32,
+        "leafColor": "#4f7d3f",
+        "potColor": "#f2f1ee",
+        "potHeight": 0.16,
+        "shape": "bush",
+        "spread": 0.2
+      }
+    },
+    {
+      "id": "souterrain-house-plant-7",
+      "typeId": "furniture.house-plant",
+      "name": "Kitchen · thin stem in a dark pot",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.06,
+        "z": -10.66
+      },
+      "rotationY": 0,
+      "elevation": 1.12,
+      "params": {
+        "diameter": 0.1,
+        "height": 0.32,
+        "leafColor": "#4d6b3a",
+        "potColor": "#24272b",
+        "potHeight": 0.08,
+        "shape": "cactus",
+        "spread": 0.05
+      }
+    },
+    {
+      "id": "souterrain-house-plant-8",
+      "typeId": "furniture.house-plant",
+      "name": "Kitchen · small pot in a bowl",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.61,
+        "z": -10.66
+      },
+      "rotationY": 0,
+      "elevation": 1.12,
+      "params": {
+        "diameter": 0.12,
+        "height": 0.14,
+        "leafColor": "#6c8a4a",
+        "potColor": "#b5643c",
+        "potHeight": 0.09,
+        "shape": "bush",
+        "spread": 0.08
+      }
+    },
+    {
+      "id": "souterrain-house-plant-9",
+      "typeId": "furniture.house-plant",
+      "name": "Living room · cactus on the oak shelf",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.825,
+        "z": -4.02
+      },
+      "rotationY": 0,
+      "elevation": 1.58,
+      "params": {
+        "diameter": 0.115,
+        "height": 0.15,
+        "leafColor": "#5a7a45",
+        "potColor": "#c46a3f",
+        "potHeight": 0.1,
+        "shape": "cactus",
+        "spread": 0.07
+      }
+    },
+    {
       "id": "souterrain-hutch-1",
       "typeId": "furniture.hutch",
       "name": "Work room · hutch",
