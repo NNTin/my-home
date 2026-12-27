@@ -1,17 +1,39 @@
-import { descriptionOf } from '@my-home/shared/catalog-descriptions';
 import { SurfaceHead } from '../hud/SurfaceHead';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FurnitureCategory } from '../catalog/furniture';
 import { SkCard } from '../hud/SkCard';
 import { SkField } from '../hud/SkField';
 import { SkPanel } from '../hud/SkPanel';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { ProblemNote } from '../problem/ProblemNote';
+import { inScope } from '../scope/scope';
 import type { Problem } from '../problem/problem';
 
 const TypeThumbnail = lazy(async () => ({
   default: (await import('../catalog-page/type-thumbnail')).TypeThumbnail,
 }));
+
+type DescriptionOf = (typeId: string) => string;
+
+let descriptions: Promise<{ descriptionOf: DescriptionOf }> | undefined;
+
+function useDescriptionOf(): DescriptionOf | undefined {
+  const [of, setOf] = useState<DescriptionOf>();
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          descriptions ??= import('@my-home/shared/catalog-descriptions');
+          const { descriptionOf } = await descriptions;
+          if (!scope.ended) setOf(() => descriptionOf);
+        } catch {
+          descriptions = undefined;
+        }
+      }),
+    [],
+  );
+  return of;
+}
 
 export interface AddProps {
   loading: boolean;
@@ -27,6 +49,7 @@ export interface AddProps {
 
 export function AddFurniturePanel(props: AddProps) {
   const phone = useLayoutMode() !== 'desktop';
+  const descriptionOf = useDescriptionOf();
   return (
     <SkPanel
       className="overlay panel panel-right add-furniture"
@@ -63,7 +86,7 @@ export function AddFurniturePanel(props: AddProps) {
                 key={t.id}
                 className="catalog-item"
                 label={t.name}
-                description={descriptionOf(t.type.id)}
+                description={descriptionOf?.(t.type.id) ?? ''}
                 onClick={() => props.onPlace(t.id)}
                 disabled={props.loading || props.error !== undefined}
               >
