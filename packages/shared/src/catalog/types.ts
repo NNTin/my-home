@@ -89,6 +89,10 @@ export interface CatalogType {
   light?: LightSpec;
 }
 
+export interface DescribedType extends CatalogType {
+  description: string;
+}
+
 export interface ListedType extends Omit<CatalogType, 'params' | 'allowance' | 'sharesSpaceWith'> {
   description: string;
   params: Readonly<Record<string, ListedParamSpec>>;

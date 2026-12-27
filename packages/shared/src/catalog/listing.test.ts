@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { finishes } from '../finishes/library';
 import type { TypeAbout } from './about';
 import { catalog, createCatalog } from './catalog';
+import {
+  catalogDescriptions,
+  describedTypes,
+  descriptionOf,
+  joinDescriptions,
+} from './descriptions';
 import { catalogAbout, catalogListing, createCatalogListing, joinAbout } from './listing';
 import type { TypeDefinition } from './types';
 
@@ -11,8 +17,18 @@ if (!bed || !chair) throw new Error('no bed or chair');
 const bedAbout = catalogAbout['furniture.bed'];
 if (!bedAbout) throw new Error('no texts of the bed');
 
-const listing = (about: Partial<TypeAbout>, type: TypeDefinition<string> = bed) =>
-  createCatalogListing(createCatalog([type]), { [type.id]: { ...bedAbout, ...about } });
+const bedDescription = { [bed.id]: descriptionOf(bed.id) };
+
+const listing = (
+  about: Partial<TypeAbout>,
+  type: TypeDefinition<string> = bed,
+  descriptions = bedDescription,
+) =>
+  createCatalogListing(
+    createCatalog([type]),
+    { [type.id]: { ...bedAbout, ...about } },
+    descriptions,
+  );
 
 const without = <T extends object, K extends keyof T>(from: T, key: K): Omit<T, K> =>
   Object.fromEntries(Object.entries(from).filter(([k]) => k !== key)) as Omit<T, K>;
@@ -70,8 +86,8 @@ describe('the catalogue listing', () => {
   });
 
   it('refuses a type without its texts or with texts for what it does not have', () => {
-    expect(() => createCatalogListing(createCatalog([bed]), {})).toThrow(/needs its texts/);
-    expect(() => listing({ description: ' ' })).toThrow(/needs a description/);
+    expect(() => createCatalogListing(createCatalog([bed]), {}, {})).toThrow(/needs its texts/);
+    expect(() => listing({}, bed, { [bed.id]: ' ' })).toThrow(/needs a description/);
     expect(() => listing({ labels: { ...bedAbout.labels, width: ' ' } })).toThrow(
       /"width" needs a label/,
     );
@@ -92,22 +108,42 @@ describe('the catalogue listing', () => {
     );
     expect(() => listing({ allowance: ' ' })).toThrow(/an allowance says why/);
     const noWhy = without(bedAbout, 'allowance');
-    expect(() => createCatalogListing(createCatalog([bed]), { [bed.id]: noWhy })).toThrow(
-      /an allowance says why/,
-    );
+    expect(() =>
+      createCatalogListing(createCatalog([bed]), { [bed.id]: noWhy }, bedDescription),
+    ).toThrow(/an allowance says why/);
     const plain = without(bed, 'allowance');
     expect(() => listing({}, plain)).toThrow(/a why for an allowance it does not have/);
     expect(() =>
-      createCatalogListing(createCatalog([bed]), { ...catalogAbout, [bed.id]: bedAbout }),
+      createCatalogListing(
+        createCatalog([bed]),
+        { ...catalogAbout, [bed.id]: bedAbout },
+        bedDescription,
+      ),
     ).toThrow(/described, but not in the catalogue/);
+    expect(() => createCatalogListing(createCatalog([bed]), {}, catalogDescriptions)).toThrow(
+      /described, but not in the catalogue/,
+    );
   });
 
   it('refuses a shared space without its why, and texts described twice', () => {
     const chairAbout = catalogAbout['furniture.chair'];
     if (!chairAbout) throw new Error('no chair texts');
     expect(() =>
-      createCatalogListing(catalog, { ...catalogAbout, [chair.id]: { ...chairAbout, shares: {} } }),
+      createCatalogListing(
+        catalog,
+        { ...catalogAbout, [chair.id]: { ...chairAbout, shares: {} } },
+        catalogDescriptions,
+      ),
     ).toThrow(/sharesSpaceWith: says why it may overlap/);
     expect(() => joinAbout([{ a: bedAbout }, { a: bedAbout }])).toThrow(/"a": described twice/);
+    expect(() => joinDescriptions([{ a: 'A bed.' }, { a: 'A bed.' }])).toThrow(
+      /"a": described twice/,
+    );
+  });
+
+  it('describes every type by itself, for the pages that show only descriptions', () => {
+    expect(describedTypes().map((t) => [t.id, t.description])).toEqual(
+      catalogListing.types.map((t) => [t.id, t.description]),
+    );
   });
 });

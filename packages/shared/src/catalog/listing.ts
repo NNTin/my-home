@@ -1,6 +1,7 @@
 import { finishes } from '../finishes/library';
 import type { TypeAbout } from './about';
 import { catalog, type Catalog } from './catalog';
+import { catalogDescriptions } from './descriptions';
 import { appliancesAbout } from './definitions/appliances.about';
 import { bathAbout } from './definitions/bath.about';
 import { bedRoomAbout } from './definitions/bed-room.about';
@@ -81,12 +82,16 @@ function listedSpec(
   return { ...spec, label, options };
 }
 
-export function listedTypeOf(type: CatalogType, about: TypeAbout | undefined): ListedType {
+export function listedTypeOf(
+  type: CatalogType,
+  about: TypeAbout = {},
+  description: string | undefined = undefined,
+): ListedType {
   const fail = (message: string): never => {
     throw new Error(`Invalid catalogue type "${type.id}": ${message}`);
   };
-  if (!about) return fail('a type needs its texts');
-  if (!said(about.description)) fail('a type needs a description');
+  if (description === undefined) return fail('a type needs its texts, a description first');
+  if (!said(description)) fail('a type needs a description');
   const keys = Object.keys(type.params);
   const extra = Object.keys(about.labels ?? {}).find((key) => !keys.includes(key));
   if (extra) fail(`label for "${extra}", which is no parameter`);
@@ -111,7 +116,7 @@ export function listedTypeOf(type: CatalogType, about: TypeAbout | undefined): L
     fail('a why for each space it shares, and only for them');
   return {
     ...rest,
-    description: about.description,
+    description,
     params,
     ...(allowance &&
       about.allowance !== undefined && {
@@ -136,11 +141,12 @@ export function joinAbout(
 export function createCatalogListing(
   from: Catalog,
   about: Readonly<Record<string, TypeAbout>>,
+  descriptions: Readonly<Record<string, string>>,
 ): CatalogListing {
-  for (const id of Object.keys(about))
+  for (const id of [...Object.keys(about), ...Object.keys(descriptions)])
     if (!from.get(id))
       throw new Error(`Invalid catalogue type "${id}": described, but not in the catalogue`);
-  const types = from.types.map((type) => listedTypeOf(type, about[type.id]));
+  const types = from.types.map((type) => listedTypeOf(type, about[type.id], descriptions[type.id]));
   const byId = new Map(types.map((type) => [type.id as string, type]));
   return { types, get: (id) => byId.get(id) };
 }
@@ -165,7 +171,7 @@ export const catalogAbout = joinAbout([
 ]);
 
 let built: CatalogListing | undefined;
-const current = () => (built ??= createCatalogListing(catalog, catalogAbout));
+const current = () => (built ??= createCatalogListing(catalog, catalogAbout, catalogDescriptions));
 
 export const catalogListing: CatalogListing = {
   get types() {

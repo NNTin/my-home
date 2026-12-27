@@ -37,7 +37,7 @@ the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).
 ## 1. Define the type
 
 Add it to the family's file in `packages/shared/src/catalog/definitions/` (a new family needs a new
-file, an entry in `definitions/all.ts` and its texts in `catalog/listing.ts`). The spec shorthands are in `definitions/specs.ts`:
+file, an entry in `definitions/all.ts` and its texts in `catalog/descriptions.ts` and `catalog/listing.ts`). The spec shorthands are in `definitions/specs.ts`:
 
 ```ts
 export const lamp = defineType({
@@ -111,11 +111,15 @@ export const lamp = defineType({
 
 ### The texts
 
-A type's words are in its family's `definitions/<family>.about.ts`, under its id:
+A type's description is in its family's `definitions/<family>.descriptions.ts`, its other words in
+`definitions/<family>.about.ts`, each under its id:
+
+```ts
+'furniture.lamp': 'Shown as the catalogue tooltip.',
+```
 
 ```ts
 'furniture.lamp': {
-  description: 'Shown as the catalogue tooltip.',
   labels: { height: 'Height to the shade' },
   options: { shade: { globe: 'Paper globe' } },
   allowance: 'The switch on the cord.',
@@ -127,10 +131,10 @@ A type's words are in its family's `definitions/<family>.about.ts`, under its id
   in"; `labels` and `options` name only those that read otherwise, and a label the key already gives is refused.
   A finish choice takes the finishes' names. `allowance` is the allowance's reason, in a sentence, and `shares`
   the reason of each `sharesSpaceWith`.
-- `@my-home/shared/catalog-listing` joins them to the catalogue as `catalogListing` (`ListedType`s) and
-  refuses, on its first use, a type without its texts, a text for a parameter, option, allowance or shared space the
-  type does not have, and an empty one. The catalogue page, the piece page, the editor's panels, the api and its
-  MCP tools read it; the viewer's own chunk and the MCP App, which show none, never load it; a test reads it whole, so CI refuses what it
+- `@my-home/shared/catalog-descriptions` gives the descriptions alone (`describedTypes()`, `descriptionOf`), for
+  the catalogue page and the furniture panel. `@my-home/shared/catalog-listing` joins every text to the catalogue
+  as `catalogListing` (`ListedType`s) and refuses, on its first use, a type without its description, a text for a parameter, option, allowance or shared space the
+  type does not have, and an empty one. The piece page, the light colour, the api and its MCP tools read it; the viewer's own chunk and the MCP App, which show none, never load it; a test reads it whole, so CI refuses what it
   would refuse.
 
 ## 2. Draw it
