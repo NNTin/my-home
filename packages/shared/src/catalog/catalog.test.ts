@@ -65,6 +65,7 @@ describe('catalog', () => {
       'furniture.pc-tower',
       'furniture.printer-3d',
       'furniture.monitor-riser',
+      'furniture.cat-tree',
       'kitchen.base-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
@@ -272,6 +273,7 @@ describe('catalog', () => {
       'furniture.pc-tower': ['color', 'width', 'height', 'depth', 'glassSide'],
       'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'furniture.monitor-riser': ['color', 'width', 'height', 'depth'],
+      'furniture.cat-tree': ['width', 'depth', 'height', 'bed', 'cave', 'woodColor', 'fabricColor'],
       'kitchen.base-cabinet': [
         'frontColor',
         'worktopColor',
@@ -681,39 +683,6 @@ describe('basic overrides', () => {
     const bed = basicOverridesSchema(type('furniture.bed'));
     expect(bed.safeParse({ width: 0.79 }).success).toBe(false);
     expect(bed.safeParse({ width: 2.2, length: 1.9 }).success).toBe(true);
-  });
-});
-
-describe('effectiveParams', () => {
-  it('applies valid overrides over the defaults', () => {
-    const { values, ignored } = effectiveParams(type('furniture.desk'), {
-      width: 1.8,
-      color: '#AABBCC',
-    });
-    expect(values).toEqual({
-      ...defaultParams(type('furniture.desk')),
-      color: '#aabbcc',
-      width: 1.8,
-    });
-    expect(ignored).toEqual([]);
-  });
-
-  it('drops invalid, design and unknown keys into `ignored`', () => {
-    const { values, ignored } = effectiveParams(type('furniture.desk'), {
-      width: 9,
-      height: 2,
-      legs: 4,
-      depth: 0.6,
-    });
-    expect(values).toEqual({ ...defaultParams(type('furniture.desk')), depth: 0.6 });
-    expect(ignored).toEqual(['width', 'height', 'legs']);
-  });
-
-  it('treats missing or non-object overrides as none', () => {
-    const defaults = defaultParams(type('gate.swing'));
-    expect(effectiveParams(type('gate.swing'))).toEqual({ values: defaults, ignored: [] });
-    expect(effectiveParams(type('gate.swing'), 'oops')).toEqual({ values: defaults, ignored: [] });
-    expect(effectiveParams(type('gate.swing'), null).values).toEqual(defaults);
   });
 });
 

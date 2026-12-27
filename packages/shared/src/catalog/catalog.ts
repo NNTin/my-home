@@ -7,6 +7,7 @@ import { furniture } from './definitions/furniture';
 import { garden } from './definitions/garden';
 import { gates } from './definitions/gates';
 import { kitchen } from './definitions/kitchen';
+import { pets } from './definitions/pets';
 import { windows } from './definitions/windows';
 import { devices } from './definitions/devices';
 import { workRoom } from './definitions/work-room';
@@ -159,6 +160,7 @@ const definitions = [
   ...furniture,
   ...workRoom,
   ...devices,
+  ...pets,
   ...kitchen,
   ...appliances,
   ...bath,

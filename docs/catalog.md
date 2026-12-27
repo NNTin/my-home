@@ -472,6 +472,20 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 - The hutch's and the low cabinet's strips are **RGB lights** ([furniture.md](furniture.md#the-colour-of-an-rgb-light)):
   the strip glows in the placement's colour and casts a light of that colour.
 
+## Pets
+
+From the owner's photos of the Work room's cat tree (`bad29b49`, `f98a456f`, `7e112a2d`, `925491bb`). Kind
+`furniture`, category "Pets".
+
+| Type                 | Mounting | Defaults                                                                                                | Basic besides colours and sizes      |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `furniture.cat-tree` | floor    | 76 × 62 × 82 cm, a plywood base with a sisal mat, a sisal post, a 52 cm top bed, a 40 cm cave beside it | top bed diameter, cave (round, none) |
+
+- The **cat tree**'s post stands at the back left corner seen from the front, under the centre of the top bed: a
+  plywood disc with a fabric rim around a plush cushion. The cave hangs from the post on a bracket at about half
+  the height, its round entrance to the front and a cushion on its lid; it is left out when it does not fit
+  beside the post, or with `cave: none`. The sisal mat lies on the base plate in front of the post.
+
 ## A texture from the image store
 
 A type with `texture` in its definition (the text says which surface it covers) lets a placement show an

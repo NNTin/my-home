@@ -83,6 +83,7 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      ['Pets', ['Cat tree']],
       [
         'Work room',
         [
@@ -166,6 +167,7 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Pets',
       'Work room',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
@@ -193,6 +195,7 @@ describe('CatalogPage', () => {
       'furniture.chest-of-drawers',
       'furniture.wardrobe',
       'furniture.corner-sofa',
+      'furniture.cat-tree',
     ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
