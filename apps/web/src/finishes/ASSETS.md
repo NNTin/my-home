@@ -9,22 +9,22 @@ from one of the owner's photos.
 
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
 | ------- | ---------------------------------- | ----- | -------- | ----------------- |
-| phone   | 512 px: colour, normal             | 27    | 1.20 MB  | 37.65 MB          |
-| desktop | 1024 px: colour, normal, roughness | 34    | 4.82 MB  | 189.67 MB         |
+| phone   | 512 px: colour, normal             | 27    | 1.21 MB  | 37.65 MB          |
+| desktop | 1024 px: colour, normal, roughness | 34    | 4.95 MB  | 189.67 MB         |
 
-In the repository: 61 files, 6.02 MB.
+In the repository: 61 files, 6.16 MB.
 
-## wood.oak-laminate
+## tile.oak-look
 
-Oak laminate. Source: [Poly Haven · laminate_floor_02](https://polyhaven.com/a/laminate_floor_02), licence CC0-1.0, fetched 2026-11-23. One repeat covers 1.7 m.
+Oak-look tile, 22.5 × 90 cm. Source: [Poly Haven · oak_veneer_01](https://polyhaven.com/a/oak_veneer_01), licence CC0-1.0, fetched 2026-12-27. One repeat covers 1.807 m across and 1.828 m up. Cut by `pnpm finishes:fetch` into tiles of 22.5 cm by 90 cm, 2 to a row and 8 rows, each row shifted by its own amount, with joints of 0.35 cm in `#d1e3ff`. Its 512 px colour map is WebP quality 60.
 
-| File                                    | Size    | SHA-256                                                            |
-| --------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `wood-oak-laminate/color-512.webp`      | 16.0 kB | `8c55a9304f680ea16dc4440240164482f0ffe5f8520cd2c6c412665507232165` |
-| `wood-oak-laminate/normal-512.webp`     | 2.5 kB  | `9c7237ccd67c6b6c8ca78133c468485d8fbec231adb428ec9c155b2327ce1399` |
-| `wood-oak-laminate/color-1024.webp`     | 74.7 kB | `af10afac5797558d3faa719e3a2f903720b3da08ee09b97bf27e717940f7c462` |
-| `wood-oak-laminate/normal-1024.webp`    | 16.4 kB | `4ce54c8662792c2104106578db807eda48ee053f3f6d7261b092b6dbd0b2764e` |
-| `wood-oak-laminate/roughness-1024.webp` | 28.6 kB | `ea80c02ea984d1cae59875df0562009f791248ec63396bc4c456c9e53e57c8fe` |
+| File                                | Size     | SHA-256                                                            |
+| ----------------------------------- | -------- | ------------------------------------------------------------------ |
+| `tile-oak-look/color-512.webp`      | 16.6 kB  | `8969ba6d1810328f1cd981495638aa2f6ef3dfc522588b568da1668421e15543` |
+| `tile-oak-look/normal-512.webp`     | 5.3 kB   | `c2510363a9451fa7a6bab69cc273af4a5df60a7457eaa6d284016372305b4155` |
+| `tile-oak-look/color-1024.webp`     | 68.1 kB  | `7eeea6ec26bc54ae2116dce352d25b4ba3f49314f9ad0d9f7d9f4ab82298eb1c` |
+| `tile-oak-look/normal-1024.webp`    | 26.2 kB  | `268031c118ed7dc73eb43fdb5ae5172713054dc78ac05f388305f79152df1afa` |
+| `tile-oak-look/roughness-1024.webp` | 159.6 kB | `c9fe5f577723fc227c7ef2b5cf1998db2e0e1c475ba47de3f488f5bf07a401c5` |
 
 ## tile.light-60
 

@@ -260,9 +260,13 @@ the floor, 0 = down to the floor) on a black rod 15 cm above the
 opening (but at least 3 cm under the ceiling: `headroom`), reaching 25 cm past it, the panels down to the floor.
 Where a lowered box over the window leaves the rod no room (`ceilingStep`), the rod hangs on the box's face, 6 cm
 in front of it at half its height, and the panels in front of the box. Beside another opening the rod ends in
-the middle of the pier (`pier`), so two windows side by side read as one rod. The shutter and the curtain are
-drawn in [`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Fabric roller blinds, pleated blinds and
-privacy film (seen on several souterrain windows) are not modelled. Per-window values are overrides in
+the middle of the pier (`pier`), so two windows side by side read as one rod. A **blind** (`blind`: `none`,
+`pleated`, `roller`; `blindClosed` 0–100 %; `blindColor`) is clamped onto each sash, in front of its room face: a
+pleated blind (Plissee) between a rail at the top of the glass and one that closing moves down to its bottom, in
+2 cm folds of slightly translucent cloth with a cord 9 cm inside each edge; a roller blind from a cassette on the
+sash's top down to a bar, its cloth nearly opaque. The shutter, the curtain and the blind are drawn in
+[`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Privacy film is not
+modelled. Per-window values are overrides in
 the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
 change from one to the other keeps a use's overrides.
 
@@ -313,15 +317,16 @@ in its colour (D81).
 | Type                        | Mounting             | Defaults                                                           | Basic besides colours and sizes                                              |
 | --------------------------- | -------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | `bath.corner-tub`           | floor                | 140 × 140 cm, rim at 58, a quarter-round apron                     | corner (the second wall left or right), a mixer with a hand shower on a wall |
-| `bath.shower`               | floor                | 90 × 90 cm, glass to 200 on the front and one side, a rail, level  | corner, step height, entry, the drain's wall, a thermostat on the side wall  |
+| `bath.shower`               | floor                | 90 × 90 cm, glass to 200 on the front and one side, a rail, level  | corner, step height, entry, the drain's wall, a thermostat, the rail's place |
 | `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                                                              |
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                                                             |
-| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top                                                  |
-| `bath.corner-panel`         | floor                | 30 × 30 cm, 215 high: a tiled panel across a corner                | corner (the second wall left or right)                                       |
+| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top, tile joints, a toilet-roll holder               |
+| `bath.corner-panel`         | floor                | 30 × 30 cm, 215 high: a tiled panel across a corner                | corner (the second wall left or right), tile joints                          |
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                                                              |
 | `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)                                                    |
 | `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                                                               |
 | `bath.laundry-hamper`       | floor                | 33 × 32 × 56 cm, tapered off-white basket with a lid and handhold  | colour and size                                                              |
+| `bath.fitting`              | wall, bottom at 150  | 8 × 8 × 2 cm, a chrome cover                                       | kind (a round cover or a hook)                                               |
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
@@ -335,19 +340,51 @@ in its colour (D81).
   `drain` is the wall its channel runs along: the back wall (70 % of the width), or the side wall from the back
   wall to 13 cm before the glass. `mixer: side` hangs a thermostat on the middle of the side wall,
   `mixerHeight` above the shower's floor (at most 10 cm under the top of the glass), with the hand shower and its
-  hose under it; the rail at the back then carries no hand shower.
+  hose under it; the rail at the back then carries no hand shower. `rail` is `middle` (in the middle of the
+  back wall, with an arm and a head) or `side`: a plain riser `railFrom` from the side wall (kept 15 cm clear of
+  both sides), with a slider and no head.
 - The **tub**'s `mixer` hangs on the back or the side wall, 17 cm over the rim and `mixerFrom` from the corner
   (kept 12 cm inside the tub's far end): a body with a spout, the hand shower lying on it, and the hand shower's
   holder 50 cm nearer the corner when there is room for it.
 - The **tiled corner** is a triangle in plan, from the corner to a panel across it (`width` along the back,
   `depth` along the side): the boxing of a pipe. Its footprint is that triangle, so the floor in front is free.
-- The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
-  parts. The tub's apron is plain for the same reason (the real one is a mosaic).
+- The **ledge**'s `tiles` are `plain` (lacquer in the tile's colour) or `joints`: the front takes
+  `tile.light-20x50` and the top and the ends `tile.light-60`, tinted by `color` and `topColor`. The front's
+  courses count from the floor and its joints from its left end, so the top course is cut under the top, as
+  the real ones are; the ends count from the floor and the back. A part names that texture frame (`uv` on
+  the part: an origin and two directions in the piece's own space), and the viewer projects the finish's
+  repeat from it instead of from the part's middle. `holder` hangs a toilet-roll holder on the front,
+  `holderFrom` from the end it names and `holderHeight` above the floor: a plate, an arm, a drop and a bar
+  that turns towards the middle of the ledge, the roll on the bar. The tub's apron is plain (the real one is
+  a mosaic).
+- The **tiled corner** with `tiles: joints` takes `tile.light-60` on its faces, the courses from the floor and
+  the joints from the panel's end at the back wall.
+- A **wall fitting** is a small piece on a tiled wall: `kind: round` is a cover over a valve or a pipe, its rose
+  as wide and high as the piece; `kind: hook` is a thin rose with a peg out of its middle that turns up at
+  the tip.
 - The **mirror cabinet**'s doors are `glass.clear`, opaque, in a pale grey: no finish mirrors, and bright metal
   reads dark. The library has no gloss lacquer either: the gloss wall cabinet beside the window is
   `kitchen.wall-cabinet` in white lacquer, with its open shelf and its band.
 - The **trolley**'s wood is oak veneer stained to its colour; its shelves are slats on two stringers each, the
   lowest just over the castors and the top one 12 cm under the rail frame.
+
+## Wall pieces
+
+What hangs flat on the walls at eye level, from the owner's photos (`31ca7d51`, `8a0bef5d`, `e653ea97`,
+`46d299e6`, `5e391f1d`, `f4f88317`). Both are kind `furniture`, category "Walls", in lacquer only, so the merged
+furniture meshes draw them with no draw call of their own.
+
+| Type                    | Mounting            | Defaults                                                 | Basic besides colours and sizes                               |
+| ----------------------- | ------------------- | -------------------------------------------------------- | ------------------------------------------------------------- |
+| `decor.wall-art`        | wall, bottom at 124 | 52 × 71 cm (a 50 × 70 print), 2 cm thin frame, 2 cm deep | shape (rectangle, round), frame (thin, none), a second colour |
+| `electric.wall-fitting` | wall, bottom at 106 | 8 × 8 cm white plate, 1.2 cm from the wall               | fitting (light switch, socket, double socket), plate width    |
+
+- A **picture** is never its image: no texture from a photo, and a print is someone else's work. Its field is
+  one colour, or the second colour under the first by `secondShare` (0 to 1). A round picture is a disc of the
+  smaller of width and height, in the first colour, in a frame ring when it has one.
+- A **switch or socket** has no footprint: it collides with nothing and stands behind furniture, like the real
+  one. A double socket is a plate of 15 cm (`width`) with two inserts. On a splashback it stands off the wall by
+  the splashback's 1.2 cm, within the 3 cm a wall piece may be from its wall.
 
 ## Street side
 
@@ -422,6 +459,24 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
 
+## House plants
+
+From the owner's photos of the Bed room, the Bath room, the Kitchen and the Living room (`882384cd`, `fec8c08f`,
+`572a0e4e`, `f4f88317`, `e653ea97`). Kind `furniture`, category "Plants" (the outdoor `garden.planter` is the
+patio's).
+
+| Type                    | Mounting | Defaults                                                    | Basic besides colours and sizes                                                     |
+| ----------------------- | -------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `furniture.house-plant` | floor    | a pale pot 17 cm across and 15 high, a bushy plant, 45 high | plant (bushy, upright leaves, a small tree on a stem, a cactus), leaf spread, stand |
+
+- Its **footprint is the pot** (a low stand takes the pot's diameter): pots stand side by side on a ledge while
+  their leaves meet. `height` is the whole piece, from what it stands on to the top of the leaves, so the ceiling
+  and overlap rules see the leaves; the stand and the pot take their heights from it when it is too low for them.
+- It stands on the floor, or by its `elevation` on a shelf, a ledge, a worktop or a window board
+  ([furniture.md](furniture.md#the-geometry-check)).
+- Every part is lathed or a cylinder in one finish: a plant is one mesh of about 800 triangles, so several stand
+  in one view.
+
 ## Work room set
 
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
@@ -471,6 +526,32 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
   upper cabinet's front edge and lights the back and the worktop.
 - The hutch's and the low cabinet's strips are **RGB lights** ([furniture.md](furniture.md#the-colour-of-an-rgb-light)):
   the strip glows in the placement's colour and casts a light of that colour.
+
+## Pets
+
+From the owner's photos of the cat tree, the litter boxes, the feeding place and the scratching mat (`bad29b49`,
+`f98a456f`, `7e112a2d`, `925491bb`, `685c4d87`, `5423ff89`, `90d68fcd`, `31ca7d51`, `8a0bef5d`, `29c96017`).
+Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
+
+| Type                       | Mounting              | Defaults                                                                                                | Basic besides colours and sizes      |
+| -------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `furniture.cat-tree`       | floor                 | 76 × 62 × 82 cm, a plywood base with a sisal mat, a sisal post, a 52 cm top bed, a 40 cm cave beside it | top bed diameter, cave (round, none) |
+| `furniture.litter-box`     | floor                 | 55 × 42 × 40 cm, a dark tray 15 cm high under a pale rim                                                | style (open, covered)                |
+| `furniture.cat-bowls`      | floor                 | two white bowls of 13 cm across, 5.5 cm high, in a row 29 cm wide                                       | bowls (1–3)                          |
+| `furniture.cat-fountain`   | floor                 | 20 × 20 × 15 cm, a steel-grey tank under a brushed lid, the pump on the lid                             |                                      |
+| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall            |                                      |
+| `furniture.scratching-mat` | wall, bottom at 20 cm | 25 × 55 cm sisal with a bound edge, 1.2 cm thick                                                        |                                      |
+
+- The **cat tree**'s post stands at the back left corner seen from the front, under the centre of the top bed: a
+  plywood disc with a fabric rim around a plush cushion. The cave hangs from the post on a bracket at about half
+  the height, its round entrance to the front and a cushion on its lid; it is left out when it does not fit
+  beside the post, or with `cave: none`. The sisal mat lies on the base plate in front of the post.
+- An **open litter box**'s rim is lower at the front, where the cat steps in, over a layer of litter; a
+  **covered** one has a rounded hood with a round entrance at the front and a filter on top.
+- The **food bowls** share the width; one bowl stands in the middle and draws no width line.
+- The **radiator bed** hangs on the wall over a radiator, which it may overlap: its cradle is at the front of its
+  depth, and two hooks run along its top back to the wall.
+- The **scratching mat** takes no floor space, like a rug: a piece may stand in front of it.
 
 ## A texture from the image store
 

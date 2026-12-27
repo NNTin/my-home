@@ -24,7 +24,7 @@ export const walls: Finish[] = [
   {
     id: 'tile.light-20x50',
     name: 'Light wall tile, 20 x 50 cm',
-    surfaces: ['wall'],
+    surfaces: ['wall', 'part'],
     texture: {
       id: 'tile-light-60',
       maps: ['color', 'normal', 'roughness'],

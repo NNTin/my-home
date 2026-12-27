@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FinishTextures } from '../finishes/textures';
 import { bytesOf, inlinedFile, offersTexture, textureUrl } from './inlinedTextures';
 
-const FLOORS = ['wood.oak-laminate', 'tile.light-60', 'concrete.screed'];
+const FLOORS = ['tile.oak-look', 'tile.light-60', 'concrete.screed'];
 
 describe("the viewer's inlined textures", () => {
   it('holds the colour map of the three floor finishes, at 512 pixels, inside the code', () => {
@@ -20,11 +20,9 @@ describe("the viewer's inlined textures", () => {
   });
 
   it('answers the 512 pixel file for every size a device asks for', () => {
-    expect(inlinedFile('wood-oak-laminate/color-1024.webp')).toBe(
-      'wood-oak-laminate/color-512.webp',
-    );
-    expect(textureUrl('wood-oak-laminate/color-1024.webp')).toBe(
-      textureUrl('wood-oak-laminate/color-512.webp'),
+    expect(inlinedFile('tile-oak-look/color-1024.webp')).toBe('tile-oak-look/color-512.webp');
+    expect(textureUrl('tile-oak-look/color-1024.webp')).toBe(
+      textureUrl('tile-oak-look/color-512.webp'),
     );
   });
 
@@ -68,12 +66,12 @@ describe('a texture that is not offered (FinishTextures)', () => {
       () => Promise.resolve(undefined),
       (path) => path.includes('/color-'),
     );
-    textures.request('wood.oak-laminate');
+    textures.request('tile.oak-look');
     await vi.waitFor(() => expect(textures.pending).toBe(0));
-    expect(load.mock.calls.map(([url]) => url)).toEqual(['data:wood-oak-laminate/color-1024.webp']);
+    expect(load.mock.calls.map(([url]) => url)).toEqual(['data:tile-oak-look/color-1024.webp']);
     expect(textures.counts()).toEqual({ loaded: 0, failed: 1, pending: 0 });
     const none = new FinishTextures('desktop', load, undefined, 1000, undefined, () => false);
-    none.request('wood.oak-laminate');
+    none.request('tile.oak-look');
     expect(none.counts()).toEqual({ loaded: 0, failed: 0, pending: 0 });
   });
 });

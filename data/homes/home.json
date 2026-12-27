@@ -2398,14 +2398,14 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
           "photos": [
             "95302bfd-4226-4d48-8051-a4f9ea997510",
             "8631d272-1e6f-4378-8d76-330733f3857e"
           ],
-          "note": "Wood-look plank tiles laid east-west, the corridor's floor carried on through the door. The tint is the corridor floor's, measured there"
+          "note": "Wood-look porcelain tiles of 22.5 by 90 cm with light grey joints, laid east-west: the corridor's floor carried on through the door. The tint is the corridor floor's, measured there"
         },
         "walls": {
           "finish": "plaster.fine",
@@ -2477,11 +2477,15 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
-          "photos": ["6c8b4a31-2abc-4b74-9c6f-13f5b0f3a874"],
-          "note": "The same oak planks as in the corridor, laid east-west; the tint is the one measured there"
+          "photos": [
+            "6c8b4a31-2abc-4b74-9c6f-13f5b0f3a874",
+            "f98a456f-ab0d-42f5-b700-eaf786604122",
+            "bad29b49-ac79-419c-a2ec-f133ec57e670"
+          ],
+          "note": "The corridor's wood-look porcelain tiles of 22.5 by 90 cm with light grey joints, laid east-west; the tint is the one measured there"
         },
         "walls": {
           "finish": "paint.plain",
@@ -2707,14 +2711,15 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
           "photos": [
             "2d60004e-c67b-41c3-8c46-dd21f4995390",
-            "17409fa3-4d5a-45ea-b32e-27cb5b78335f"
+            "17409fa3-4d5a-45ea-b32e-27cb5b78335f",
+            "29c96017-0c9d-4e4c-a26a-ced5a6d917d4"
           ],
-          "note": "The same oak planks as in the corridor, laid east-west. Tint from lit patches of the floor in both photos"
+          "note": "The corridor's wood-look porcelain tiles of 22.5 by 90 cm with light grey joints, laid east-west. Tint from lit patches of the floor in 2d60004e and 17409fa3"
         },
         "walls": {
           "finish": "paint.plain",
@@ -2786,14 +2791,15 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
           "photos": [
             "84a05d56-e8f3-4016-b41d-4d66c63f96af",
-            "17409fa3-4d5a-45ea-b32e-27cb5b78335f"
+            "17409fa3-4d5a-45ea-b32e-27cb5b78335f",
+            "56a78f4d-5846-4463-b4ca-c3875e582551"
           ],
-          "note": "Rustic oak planks, warm brown, laid along the corridor (east-west). Tint from lit patches of the floor in both photos"
+          "note": "Warm oak-look porcelain tiles of 22.5 by 90 cm with light grey joints, laid along the corridor (east-west) with each row shifted by its own amount. Tint from lit patches of the floor in 84a05d56 and 17409fa3"
         },
         "walls": {
           "finish": "plaster.fine",
@@ -2865,11 +2871,18 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
-          "photos": ["bcc9f58e-0e4e-4de2-bf2f-4cd06fd8193c"],
-          "note": "The same oak planks as in the corridor and kitchen, laid east-west; the tint is the one measured there"
+          "photos": [
+            "bcc9f58e-0e4e-4de2-bf2f-4cd06fd8193c",
+            "31ca7d51-d5b7-4aaa-9349-e812f2e4e30b",
+            "e653ea97-b0cb-4912-a2b2-6237231a15f4",
+            "90d68fcd-1cf3-40f3-9316-5b24849dea32",
+            "8a0bef5d-2e5e-41ac-9d63-d8027b5c07de",
+            "685c4d87-7cf7-4f06-9864-6cf4beb7e7e8"
+          ],
+          "note": "The corridor's tiles, laid east-west; the tint is the one measured there. Format 22.5 by 90 cm (assumed nominal): length to width 4.0 ± 0.1 from twelve joint corners on one grid in 31ca7d51, width 0.22 ± 0.015 (31ca7d51, e653ea97, 90d68fcd), length 0.88 ± 0.05; light grey joints of 3 to 4 mm"
         },
         "walls": {
           "finish": "paint.plain",
@@ -3045,14 +3058,15 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#edd5b0",
           "source": "estimated-from-photo",
           "photos": [
             "7bdeed3a-d2c8-434e-af98-db645602c9f5",
-            "a9586a63-0421-426c-ad21-8098b5bc816c"
+            "a9586a63-0421-426c-ad21-8098b5bc816c",
+            "56a78f4d-5846-4463-b4ca-c3875e582551"
           ],
-          "note": "The same oak planks as in the corridor, which run on through the door; the tint is the one measured there. The direction of the planks is not visible: as in the corridor"
+          "note": "The corridor's wood-look porcelain tiles of 22.5 by 90 cm with light grey joints, which run on through the door (56a78f4d); the tint is the one measured there. Laid east-west as in the corridor"
         },
         "walls": {
           "finish": "plaster.fine",
@@ -3230,7 +3244,7 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#dcbf94",
           "source": "designed",
           "note": "Light oak, along the room"
@@ -3296,7 +3310,7 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#b4855a",
           "source": "designed",
           "note": "Dark oak"
@@ -3363,7 +3377,7 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#cfa97c",
           "source": "designed"
         },
@@ -3602,7 +3616,7 @@
       ],
       "finishes": {
         "floor": {
-          "finish": "wood.oak-laminate",
+          "finish": "tile.oak-look",
           "tint": "#c79b6c",
           "source": "designed",
           "note": "Warm oak"
@@ -8935,11 +8949,11 @@
         "note": "Lower flight between the west wall and the railing: 5.4 to 5.5 riser heights in 458ffbe5 (±0.05)"
       },
       "finish": {
-        "finish": "wood.oak-laminate",
+        "finish": "tile.oak-look",
         "tint": "#edd5b0",
         "source": "estimated-from-photo",
         "photos": ["f8268144-64ed-49ba-8afb-ce51d0618a9a", "0b683b6f-eb25-4f6c-ba3c-c521f852b929"],
-        "note": "Wood-look tiles, the same as the stair hall's floor, with a metal nosing strip that is not drawn. The tint is the corridor floor's, measured there"
+        "note": "The stair hall's wood-look porcelain tiles, with a metal nosing strip that is not drawn. The tint is the corridor floor's, measured there"
       },
       "risers": {
         "finish": "paint.plain",
@@ -8988,7 +9002,7 @@
         "source": "designed"
       },
       "finish": {
-        "finish": "wood.oak-laminate",
+        "finish": "tile.oak-look",
         "tint": "#cfa97c",
         "source": "designed"
       },

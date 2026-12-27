@@ -23,7 +23,7 @@
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
+        "description": "A finish in the library, e.g. \"tile.oak-look\"."
       },
       "DimensionSourceInput": {
         "type": "string",
@@ -1826,7 +1826,7 @@
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
+        "description": "A finish in the library, e.g. \"tile.oak-look\"."
       },
       "DimensionSource": {
         "type": "string",
@@ -28112,6 +28112,8 @@
                               "kitchen",
                               "appliance",
                               "bath",
+                              "decor",
+                              "electric",
                               "fixture",
                               "garden"
                             ]

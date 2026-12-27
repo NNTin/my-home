@@ -125,7 +125,7 @@ describe('Agent Headquarters on the ground floor', () => {
     const room = json.rooms[attic];
     const owner = json.apartments.find((a) => a.id === room?.apartmentId);
     if (!room || !owner) throw new Error('the real home has no attic room in an apartment');
-    room.finishes = { floor: { finish: 'wood.oak-laminate', source: 'designed' } };
+    room.finishes = { floor: { finish: 'tile.oak-look', source: 'designed' } };
     const issues = HomeModel.safeParse(json).error?.issues ?? [];
     expect(issues.map((i) => [i.path.join('.'), i.message])).toEqual([
       [

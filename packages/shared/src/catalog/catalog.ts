@@ -7,9 +7,11 @@ import { furniture } from './definitions/furniture';
 import { garden } from './definitions/garden';
 import { gates } from './definitions/gates';
 import { kitchen } from './definitions/kitchen';
+import { pets } from './definitions/pets';
 import { windows } from './definitions/windows';
 import { devices } from './definitions/devices';
 import { workRoom } from './definitions/work-room';
+import { walls } from './definitions/walls';
 import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
 import { partFinishProblem } from '../finishes/library';
 import { brandTypeId, isTypeId, type TypeId } from './ids';
@@ -159,9 +161,11 @@ const definitions = [
   ...furniture,
   ...workRoom,
   ...devices,
+  ...pets,
   ...kitchen,
   ...appliances,
   ...bath,
+  ...walls,
   ...fixtures,
   ...garden,
 ];

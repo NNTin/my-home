@@ -83,7 +83,7 @@ describe('pillars', () => {
       copy({ id: 'lost', levelId: 'nowhere' }),
       copy({ id: 'stray', apartmentId: 'nobody' }),
       copy({ id: 'souterrain-corridor' }),
-      copy({ id: 'floored', finish: { finish: 'wood.oak-laminate', source: 'mock' } }),
+      copy({ id: 'floored', finish: { finish: 'tile.oak-look', source: 'mock' } }),
       copy({ id: 'flat', depth: d(0) }),
     ];
     expect(pathsOf(home).sort()).toEqual([
