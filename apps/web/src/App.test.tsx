@@ -193,7 +193,7 @@ describe('App', () => {
       fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
 
       expect(screen.getByRole('application', { name: 'Movement pad' })).toBeInTheDocument();
-      expect(screen.queryByRole('region', { name: 'View controls' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Views' })).not.toBeInTheDocument();
       expect(lastScene?.walk?.view).toBe('first');
       expect(lastScene?.walk?.figure.current).toMatchObject({ levelId: 'souterrain', y: -1.2 });
       expect(screen.getByRole('status', { name: 'Figure location' })).toHaveTextContent(
@@ -350,10 +350,10 @@ describe('App', () => {
     stubApi();
     render(<App />);
     await views();
-    expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Views' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('aria-pressed', 'true');
     await tools();
-    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
     expect(
       screen.getByRole('region', { name: 'Tools' }).closest('.hud-surface--tools'),
     ).not.toBeNull();
@@ -362,7 +362,7 @@ describe('App', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tools' }));
     await views();
     await views();
-    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
   });
 
   it('opens the floor overview from the orientation corner, one surface at a time', async () => {
@@ -371,7 +371,7 @@ describe('App', () => {
     await views();
     fireEvent.click(screen.getByRole('button', { name: 'Floor overview' }));
     expect(screen.getByRole('region', { name: 'Floor overview' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
     expect(lastScene?.walk).toBeUndefined();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Floor overview' })).toBeNull();
@@ -388,7 +388,7 @@ describe('App', () => {
     expect(screen.queryByRole('region', { name: 'Scene clock' })).toBeNull();
     await views();
     fireEvent.click(chip);
-    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
     const dial = screen.getByRole('region', { name: 'Scene clock' });
     const time = within(dial).getByRole('textbox', { name: 'Scene time in 24-hour format' });
     fireEvent.change(time, { target: { value: target } });
@@ -409,7 +409,21 @@ describe('App', () => {
     stubApi();
     render(<App />);
     await tools();
-    const menu = within(screen.getByRole('region', { name: 'Tools' }));
+    const region = screen.getByRole('region', { name: 'Tools' });
+    const menu = within(region);
+    const groups = [...region.querySelectorAll('fieldset')];
+    expect(groups.map((g) => g.querySelector('legend')?.textContent)).toEqual([
+      'Go to',
+      'Settings',
+      'Help',
+      'Diagnostics',
+    ]);
+    const group = (name: string) => within(menu.getByRole('group', { name }));
+    expect(group('Go to').getByRole('button', { name: /^Photos/ })).toBeInTheDocument();
+    expect(group('Go to').getByRole('button', { name: 'Measure a distance' })).toBeInTheDocument();
+    expect(group('Settings').getByRole('switch', { name: 'Effects' })).toBeInTheDocument();
+    expect(await group('Help').findByRole('group', { name: 'Gestures' })).toBeInTheDocument();
+    expect(region.querySelector('.tools-status ~ .tools-go')).not.toBeNull();
     expect(menu.getByRole('switch', { name: 'Effects' })).toBeChecked();
     expect(await menu.findByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
     expect(await menu.findByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent(
@@ -516,7 +530,7 @@ describe('App', () => {
     key('Escape');
     expect(lastScene!.roomOutline).toBeUndefined();
     key('v');
-    expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Views' })).toBeInTheDocument();
     key('Escape');
     key('W', { shiftKey: true });
     expect(lastScene?.walk).toBeDefined();
@@ -532,7 +546,7 @@ describe('App', () => {
       expect(document.title).toBe('my-home');
       expect(screen.getByRole('toolbar', { name: 'Mode and level' })).toBeInTheDocument();
       expect(screen.getByRole('toolbar', { name: 'Views, Edit and Tools' })).toBeInTheDocument();
-      expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
     });
 
     it('shows the catalogue on /catalog, without loading the home or reading ?walk', async () => {

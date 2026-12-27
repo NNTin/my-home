@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { EditToggle } from '../editMode/EditToggle';
 import { useGeometryDraft } from '../editMode/geometryDraft';
 import { DRAFT_HELD } from '../hud/SavingTag';
@@ -8,6 +8,13 @@ import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import type { SyncStatus as SaveStatus } from '../placements/sync';
 import type { Problem } from '../problem/problem';
+import { hint, useBindings } from '../keys/bindings';
+
+export const STAGE_TOOLS = ['reset-view', 'hud-views', 'stage-edit', 'hud-tools'] as const;
+export type StageTool = (typeof STAGE_TOOLS)[number];
+
+export const inStageOrder = (tools: Record<StageTool, ReactNode>) =>
+  STAGE_TOOLS.map((tool) => <Fragment key={tool}>{tools[tool]}</Fragment>);
 
 export interface StageStatus {
   loading: boolean;
@@ -57,42 +64,52 @@ export function StageTools({
   tools: ReactNode;
   tone: 'dark' | 'light';
 }) {
+  useBindings();
   return (
     <div className="stage-tools">
       <StatusBadge status={status} />
-      <EditToggle className="stage-edit" />
-      <SkIconButton
-        className="hud-views"
-        size="compact"
-        icon="view"
-        appearance="clear"
-        tone={tone}
-        label="Views"
-        pressed={viewsOpen}
-        onClick={onViews}
-      />
-      <SkIconButton
-        className="hud-tools"
-        size="compact"
-        icon="tools"
-        appearance="clear"
-        tone={tone}
-        label="Tools"
-        pressed={toolsOpen}
-        onClick={onTools}
-      />
-      {onResetView && (
-        <SkButton
-          size="compact"
-          variant="secondary"
-          appearance="clear"
-          tone={tone}
-          className="reset-view"
-          onClick={onResetView}
-        >
-          <HudIcon name="reset" /> Reset view
-        </SkButton>
-      )}
+      {inStageOrder({
+        'reset-view': onResetView && (
+          <SkButton
+            size="compact"
+            variant="secondary"
+            appearance="clear"
+            tone={tone}
+            className="reset-view"
+            onClick={onResetView}
+          >
+            <HudIcon name="reset" /> Reset view
+          </SkButton>
+        ),
+        'hud-views': (
+          <SkIconButton
+            className="hud-views"
+            size="compact"
+            icon="view"
+            appearance="clear"
+            tone={tone}
+            label="Views"
+            tip={`Views${hint('views')}`}
+            pressed={viewsOpen}
+            onClick={onViews}
+          />
+        ),
+        'stage-edit': <EditToggle className="stage-edit" />,
+        'hud-tools': (
+          <SkIconButton
+            className="hud-tools"
+            size="compact"
+            icon="tools"
+            appearance="clear"
+            tone={tone}
+            label="Tools"
+            tip="Tools"
+            tipAlign="end"
+            pressed={toolsOpen}
+            onClick={onTools}
+          />
+        ),
+      })}
       {toolsOpen && tools}
     </div>
   );

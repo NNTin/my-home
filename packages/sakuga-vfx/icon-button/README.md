@@ -32,6 +32,8 @@ python3 -m http.server 8000     # from packages/sakuga-vfx
 | `href` | a real link (`<a>`); no `href` while disabled | |
 | `pressed` | a toggle button: `aria-pressed`, an ink fill with a card-coloured icon | |
 | `disabled` | half strength, no shadow, no effects | |
+| `tip` | a paper hint above it that names it: on hover with a mouse, on keyboard focus and on a long press (the long press then does not click); `aria-describedby`; Escape, leaving or blur put it away | none |
+| `tip-at="below"`, `tip-align="start\|end"` | where the hint opens: below instead of above; flush with the button's start or end instead of centred | above, centred |
 
 - It fires an ordinary `click`. `disabled` and `pressed` are properties too; set from code they change at once and
   play nothing.
@@ -51,5 +53,6 @@ python3 -m http.server 8000     # from packages/sakuga-vfx
 | `tone="light"` | paper on dark scenes (default `dark`: ink on light scenes) |
 | `backing` | a small flat translucent backing, for a busy scene |
 
-Focus keeps the pink ring with an edge ring; pressed is a solid ink fill with a paper edge. The hit area, keys and
+An icon keeps a crisp edge of the other tone around its line (four flat drop shadows, no blur), so a dark scene does
+not swallow it. Focus keeps the pink ring with an edge ring; pressed is a solid ink fill with a paper edge. The hit area, keys and
 reactions are unchanged. See `gallery/clear.html` (light, dark and busy backgrounds).

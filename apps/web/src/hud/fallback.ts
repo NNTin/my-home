@@ -1,4 +1,5 @@
 import { latestWins } from '../scope/scope';
+import { mirrorAria, syncTip } from './fallbackTip';
 const on = (el: Element, name: string, value: boolean) => el.toggleAttribute(name, value);
 const fire = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
 const isKey = (event: KeyboardEvent, ...keys: string[]) => keys.includes(event.key);
@@ -58,19 +59,16 @@ class FallbackButton extends Plain {
     this.role_ = this.hasAttribute('href') ? 'link' : 'button';
     this.setAttribute('role', this.role_);
     super.sync();
-    const pressed = this.getAttribute('pressed');
-    if (pressed !== null) this.setAttribute('aria-pressed', String(pressed !== 'false'));
-    else this.removeAttribute('aria-pressed');
-    const expanded = this.getAttribute('expanded');
-    if (expanded !== null) this.setAttribute('aria-expanded', String(expanded !== 'false'));
-    else this.removeAttribute('aria-expanded');
+    mirrorAria(this, 'pressed');
+    mirrorAria(this, 'expanded');
+    syncTip(this);
   }
   done() {}
   impact() {}
 }
 
 class FallbackIconButton extends FallbackButton {
-  static override observedAttributes = ['disabled', 'label', 'pressed', 'href', 'icon'];
+  static override observedAttributes = ['disabled', 'label', 'pressed', 'href', 'icon', 'tip'];
 }
 
 class FallbackBadge extends HTMLElement {

@@ -2046,19 +2046,19 @@
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "the View panel shows",
+    "name": "the Views panel shows",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "the View panel offers the quality setting in a phone\\u2019s words",
+    "name": "the Views panel offers the quality setting in the same words as a desktop",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "a phone starts on \"Automatic\"",
+    "name": "a phone starts on \"Auto\"",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },

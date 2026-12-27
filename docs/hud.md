@@ -46,16 +46,24 @@ during a scroll.
   (`getByRole('button', { name: 'Walk' })`) and drive it with clicks and keys.
 - `sakuga()` (`hud/sakuga.ts`) is `window.SakugaFX` with types, or undefined where it did not run.
 - **What is Sakuga so far (buttons):** the phone's top bar (Walk, Photos with its count, Catalogue), the stage
-  tools (Views, Reset view, the status badge; on a desktop Reset view is in the corner beside Views), the furniture and piece toolbars (`SkIconButton`), the hints' ✕, the
+  tools (the status badge, Reset view, Views, Edit, Tools: one order on a phone and in a desktop's lower right corner,
+  `STAGE_TOOLS` in `overlay/StageTools.tsx`), the furniture and piece toolbars (`SkIconButton`), the hints' ✕, the
   edit badge and the viewer's warnings (`SkNotice`: `sakuga-toast kind="warn"`). `SkButton` and `SkIconButton` take
   `href` (a real link; `useLink` sends a plain click through the router, and with
   `navigation="document"` leaves it to the browser, for a download), `pressed` (a toggle, even when off) and
   `size="compact"`; `SkBadge` takes `shown` (it pops in or shrinks away), `kind`, `count`, `done`, `duration`.
   `HudIcon` puts an ink-line icon in a control's text.
+- **Tooltips:** every icon without text in the corners (Reset view, Views, Tools, Floor overview, Undo, Redo) has
+  `SkIconButton`'s `tip` (`tip` of `sakuga-icon-button`, with `tip-at="below"` and `tip-align="start|end"`): a paper
+  hint with its name and key that shows on hover with a mouse, on keyboard focus and on a long press (which then
+  does not press it), linked by `aria-describedby`; Escape, leaving or blur put it away. It replaces the browser's
+  `title`, which comes late and never on touch. The text buttons keep their words.
+- **Clear controls on a dark scene:** a clear icon keeps a crisp edge of the other tone around its line, as clear
+  text does (four flat `drop-shadow`s, no blur), in `sakuga-icon-button` and for a `HudIcon` in a clear button.
 - **The choices:** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
   the furniture panel's number), `SkToggle` (the painted switch: Edit, Room names, Plan colours, Effects, a cutaway's Apartment
-  focus; its words flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` for "Cut at". Edit is in the stage tools on a
-  phone, on its own line under the home's name on a desktop, and on the piece page's second header line.
+  focus; its words flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` for "Cut at". Edit is in the stage tools, on a
+  phone and in a desktop's lower right corner, and on the piece page's second header line.
 - **The painted toggle's frames** come lazily (`hud/toggle.ts`, `virtual:sakuga-toggle-frames`): the two rest frames
   once the loading screen has gone, all 43 on idle with effects on; their files are `sakuga-toggle-rest-*.webp` and
   `sakuga-toggle-frames-*.webp` (lazy budgets with `ext: ".webp"`, checked by `check:bundle`).

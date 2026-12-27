@@ -66,7 +66,7 @@ describe('phone layout', () => {
   it('rests on a desktop screen: the corners, no panel', async () => {
     await open('desktop');
     expect(viewer()).not.toHaveClass('mobile');
-    expect(region('View controls')).not.toBeInTheDocument();
+    expect(region('Views')).not.toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(screen.getAllByRole('toolbar').map((t) => t.getAttribute('aria-label'))).toEqual([
       'Mode and level',
@@ -79,7 +79,7 @@ describe('phone layout', () => {
   it('shows the 3D view with a top bar and a collapsed sheet on a phone', async () => {
     await open('portrait');
     expect(viewer()).toHaveClass('mobile', 'portrait');
-    expect(region('View controls')).not.toBeInTheDocument();
+    expect(region('Views')).not.toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(sheet()).toHaveClass('sheet-collapsed');
     expect(sheet()).not.toHaveClass('sheet-side');
@@ -121,20 +121,20 @@ describe('phone layout', () => {
     openPanel('Furniture controls');
     expect(sheet()).toHaveClass('sheet-half');
     expect(region('Furniture')).toBeInTheDocument();
-    expect(region('View controls')).not.toBeInTheDocument();
+    expect(region('Views')).not.toBeInTheDocument();
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('50%');
 
-    openPanel('View controls');
-    expect(region('View controls')).toBeInTheDocument();
+    openPanel('Views');
+    expect(region('Views')).toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
 
     closePanel();
     expect(screen.getByRole('button', { name: 'Tools' })).toHaveFocus();
     expect(sheet()).toHaveClass('sheet-collapsed');
-    expect(region('View controls')).not.toBeInTheDocument();
+    expect(region('Views')).not.toBeInTheDocument();
 
-    openPanel('View controls');
-    expect(region('View controls')).toBeInTheDocument();
+    openPanel('Views');
+    expect(region('Views')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Make the panel larger' }));
     expect(sheet()).toHaveClass('sheet-full');
     expect(viewer().style.getPropertyValue('--sheet-size')).toBe('100%');
@@ -187,28 +187,26 @@ describe('phone layout', () => {
     expect(sheet()).toHaveClass('sheet-collapsed');
   });
 
-  it('offers the quality setting in the View panel, in a phone\u2019s words, and remembers it', async () => {
+  it('offers the quality setting in the Views panel, in the same words as a desktop, and remembers it', async () => {
     await open('portrait');
     expect(lastScene?.quality).toBe('auto');
-    openPanel('View controls');
-    const quality = within(
-      within(region('View controls')!).getByRole('group', { name: 'Quality' }),
-    );
+    openPanel('Views');
+    const quality = within(within(region('Views')!).getByRole('group', { name: 'Quality' }));
     expect(quality.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Fast',
-      'Automatic',
-      'Always beautiful',
+      'Auto',
+      'Beautiful',
     ]);
-    expect(quality.getByLabelText('Automatic')).toBeChecked();
-    fireEvent.click(quality.getByLabelText('Always beautiful'));
+    expect(quality.getByLabelText('Auto')).toBeChecked();
+    fireEvent.click(quality.getByLabelText('Beautiful'));
     expect(lastScene?.quality).toBe('beautiful');
     expect(localStorage.getItem('my-home.quality')).toBe('beautiful');
   });
 
   it('folds the rarely used switches away and shows or hides a whole group', async () => {
     await open('portrait');
-    openPanel('View controls');
-    const panel = within(region('View controls')!);
+    openPanel('Views');
+    const panel = within(region('Views')!);
     expect(panel.getByRole('switch', { name: 'Room names' })).not.toBeChecked();
     expect(panel.getByRole('switch', { name: 'Compass letters' })).not.toBeChecked();
     fireEvent.click(panel.getByRole('switch', { name: 'Room names' }));
@@ -339,7 +337,7 @@ describe('phone layout', () => {
 
     turn('portrait');
     expect(viewer()).toHaveClass('mobile', 'portrait');
-    expect(region('View controls')).not.toBeInTheDocument();
+    expect(region('Views')).not.toBeInTheDocument();
     expect(level('Souterrain')).toBeChecked();
     openPanel('Furniture controls');
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('50%');

@@ -18,6 +18,7 @@ import {
 import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
 import './hud-measure.css';
 import { chunkLoaded } from '../published/states';
+import { HomeBack } from '../overlay/HomeBack';
 
 chunkLoaded('hud-measure');
 
@@ -265,6 +266,7 @@ export function MeasurePage({ walking }: { walking: boolean }) {
       aria-label="HUD measurement"
       data-measure={report ? 'done' : 'running'}
     >
+      <HomeBack />
       <h1>HUD: measurement</h1>
       {!report && (
         <p>
@@ -300,9 +302,6 @@ export function MeasurePage({ walking }: { walking: boolean }) {
               ))}
             </ul>
           )}
-          <p>
-            <a href="/">Back to the viewer</a>
-          </p>
         </>
       )}
     </section>

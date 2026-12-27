@@ -88,7 +88,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   the sheet is at the side. Furniture edits stay in a draft until accepted from the side-by-side 3D review.
   It also counts WebGL draw calls (nothing is drawn while nothing moves, a finger
   or "Reset view" draws again), checks the canvas' pixel ratio (at most 1.5), that every control has a name,
-  and that the web app manifest and its icons are served, and that there is no layout manager. The View panel's
+  and that the web app manifest and its icons are served, and that there is no layout manager. The Views panel's
   **Quality** control has its three named values and remembers the chosen one. Then the frame loop
   (`docs/mobile.md` § Battery and heat), in a phone's and in a desktop's (1440x900) context of their own, read from
   `?perf=1` (`window.__myHomePerf()`): for each of `?quality=fast|auto|beautiful` (with `stepdown=off`) the view

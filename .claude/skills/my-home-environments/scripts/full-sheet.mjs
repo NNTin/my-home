@@ -3,7 +3,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import { sheetAt } from './waits.mjs';
 
 const PANELS = [
-  { name: 'View', button: 'View controls' },
+  { name: 'Views', button: 'Views' },
   { name: 'Photos', button: /^Photos \(/, photo: true },
   { name: 'Furniture', button: 'Furniture controls' },
 ];

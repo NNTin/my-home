@@ -109,9 +109,9 @@ The **quality setting** decides which tier is drawn when. It has three values.
   setting when closed.
 - The setting is resolved in this order: the URL (`?quality=fast|auto|beautiful`), then the value remembered on
   this device (`localStorage`, key `my-home.quality`), then the device default. The URL wins for one visit and
-  is not remembered; the View panel's control is.
-- The View panel gets a "Quality" control with the three values. On a phone it is labelled "Fast", "Automatic"
-  and "Always beautiful".
+  is not remembered; the Views panel's control is.
+- The Views panel gets a "Quality" control with the three values, labelled "Fast", "Auto" and "Beautiful" on a
+  phone and a desktop.
 
 ### 3.3 Refine when still
 
@@ -131,7 +131,7 @@ The viewer protects itself. The frame governor (§4.3) watches frame times:
   the rest of the visit.
 - In `auto`, when a refined frame takes longer than **1 s**, it behaves as `fast` for the rest of the visit.
 - A step down shows one toast ("Showing a faster view on this device") and is not remembered. Choosing a value
-  in the View panel clears it.
+  in the Views panel clears it.
 - `?stepdown=off` turns stepping down off for a visit. It is for captures and smokes: a software renderer takes
   seconds per frame, and there the tier that was asked for must be the tier that is drawn (D31).
 
@@ -734,7 +734,7 @@ drawn.
   of the real-time tiers; render mode has no such limit.
 - **Backdrop:** `sky` is a flat blue and the default of the free view. Named views default to
   `studio-light` (white). `studio-dark` (charcoal) is offered as a backdrop; it is daylight on a dark ground,
-  not an evening. `?backdrop=` chooses one for a visit; the View panel has the control
+  not an evening. `?backdrop=` chooses one for a visit; the Views panel has the control
   (§7.3).
 - **Through windows** at eye level the backdrop is a simple vertical gradient.
 
@@ -760,7 +760,7 @@ drawn.
   The exception is a lamp that is itself moved: its map belongs to its place, so dragging a downlight that
   casts a shadow draws that one map with each frame of the drag. It is rare and one map of the four.
 - **A phone never draws a lamp shadow,** in any tier and any setting. The sun's is its only shadow map
-  (§10.1). Its refined `auto` frame and "Always beautiful" add ambient occlusion, anti-aliasing and the wider
+  (§10.1). Its refined `auto` frame and "Beautiful" add ambient occlusion, anti-aliasing and the wider
   sun-shadow filter, and nothing that casts a shadow.
 - **A lamp fades by position, never by time (D118).** Each emitter has a priority that is continuous in the
   focus: its distance, plus `ROOM_BIAS` (2) times the distance from the focus to the emitter's room on the plan
@@ -850,7 +850,7 @@ The pixel-exact tooling (`visual-diff.sh`) must keep working.
 ### 7.1 Named views
 
 A named view is a camera, a visibility, a light rig, a backdrop and, for a section, a cut. It is reachable by
-URL and from the View panel.
+URL and from the Views panel.
 
 | View              | URL                                                  | Camera                                               | Shows                                             |
 | ----------------- | ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
@@ -865,7 +865,7 @@ URL and from the View panel.
 - The eye stands back from the middle of its room, towards the wall behind it (0.6 of the way, at least 0.5 m
   clear), and by default looks to the room's farthest corner (D55).
 - `look` names the direction the camera looks. `at` is the distance of the cut plane along that direction from
-  the building's near face, in metres; the default is the middle. A slider in the View panel moves it.
+  the building's near face, in metres; the default is the middle. A slider in the Views panel moves it.
 - A named view hides the compass letters and room labels. Orbiting away from it leaves the view (the URL drops
   the parameter) but keeps the cut and backdrop until "Reset view". Changing what is shown by hand leaves it
   too. A desktop has no "Reset view" button: "Free" in the Views control is the same action (D56).
@@ -900,13 +900,13 @@ URL and from the View panel.
 
 ### 7.3 Backdrop
 
-`sky`, `studio-light`, `studio-dark` (§6.3), chosen in the View panel and by `?backdrop=`. Beyond the plot the
+`sky`, `studio-light`, `studio-dark` (§6.3), chosen in the Views panel and by `?backdrop=`. Beyond the plot the
 ground is a neutral plane fading into the backdrop; nothing outside the plot is modelled. The plane lies at the
 foot of the ground block and belongs to the named views; the free view is as it was (D53).
 
 ### 7.4 Image export
 
-- "Save image" in the View panel draws the current view once, at twice the canvas size up to 3840 px wide, in
+- "Save image" in the Views panel draws the current view once, at twice the canvas size up to 3840 px wide, in
   the beautiful tier, without labels, letters or handles, and downloads a PNG named
   `my-home-<view>-<yyyymmdd-hhmm>.png`. `<view>` is `cutaway`, `section`, `eye` or `free`. The beautiful
   tier's chunk is asked for if the setting is `fast`. The canvas takes the export's size for that one frame and

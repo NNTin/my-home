@@ -139,9 +139,9 @@ describe('Escape on a desktop', () => {
     await open();
     selectRoom();
     key('v');
-    expect(region('View controls')).toBeInTheDocument();
+    expect(region('Views')).toBeInTheDocument();
     expect(escape()).toBe(true);
-    expect(region('View controls')).toBeNull();
+    expect(region('Views')).toBeNull();
     expect(button('Views')).toHaveFocus();
     expect(scene().roomOutline).toBeDefined();
   });
@@ -288,7 +288,7 @@ describe('Escape and the rest of the page', () => {
         expect(escape(field)).toBe(false);
         expect(region('Tools')).toBeInTheDocument();
         fireEvent.keyDown(field, { key: 'v' });
-        expect(region('View controls')).toBeNull();
+        expect(region('Views')).toBeNull();
       } finally {
         field.remove();
       }
@@ -345,7 +345,7 @@ describe('Escape and the rest of the page', () => {
     selectRoom();
     key('v');
     expect(escape()).toBe(true);
-    expect(region('View controls')).toBeNull();
+    expect(region('Views')).toBeNull();
     expect(scene().roomOutline).toBeDefined();
   });
 });

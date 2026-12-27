@@ -1,7 +1,7 @@
 import { useEffectsSetting } from '../hud/effects';
 import { SkToggle } from '../hud/SkToggle';
 import { SkSegmented } from '../hud/SkSegmented';
-import { QUALITIES, qualityLabel, type Quality } from '../quality/setting';
+import { QUALITIES, QUALITY_LABEL, type Quality } from '../quality/setting';
 
 export function QualityControl({
   quality,
@@ -19,7 +19,7 @@ export function QualityControl({
         label="Quality"
         size={phone ? 'compact' : undefined}
         value={quality}
-        options={QUALITIES.map((q) => ({ value: q, label: qualityLabel(q, phone) }))}
+        options={QUALITIES.map((q) => ({ value: q, label: QUALITY_LABEL[q] }))}
         onChange={onChange}
       />
     </fieldset>

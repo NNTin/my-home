@@ -1884,6 +1884,11 @@ body {
   --sk-soft: var(--sk-ink);
 }
 
+.viewer :is(.hud-level-trigger, .hud-walk, .reset-view) .hud-icon svg {
+  filter: drop-shadow(1.5px 0 0 var(--hud-clear-edge)) drop-shadow(-1.5px 0 0 var(--hud-clear-edge))
+    drop-shadow(0 1.5px 0 var(--hud-clear-edge)) drop-shadow(0 -1.5px 0 var(--hud-clear-edge));
+}
+
 .hud-bottom-right {
   right: 1rem;
   bottom: 1rem;
@@ -1990,6 +1995,11 @@ body {
 
 .tools-status {
   margin: 0.5rem 0 0.25rem;
+}
+
+.tools-menu .tools-measure {
+  display: inline-block;
+  margin-top: 0.75rem;
 }
 
 .tools-help-list {
@@ -2478,7 +2488,7 @@ a:hover {
 
 .perf-readout {
   position: absolute;
-  top: 0.5rem;
+  top: 3.25rem;
   left: 50%;
   z-index: 11;
   padding: 0.3rem 0.5rem;

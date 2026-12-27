@@ -17,6 +17,7 @@ import { deployedCommit } from '../api';
 import { PROBE_PATH } from '../api/session';
 import { SkButton } from '../hud/SkButton';
 import { stopLoading } from '../loading/loading';
+import { HomeBack } from '../overlay/HomeBack';
 import { nativePort } from '../native/port';
 import { chunkLoaded } from '../published/states';
 import { useDocumentTitle } from '../routing';
@@ -64,6 +65,8 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+type Recording = { name: string; url: string; megabytes: number; seconds: number };
+
 export default function AndroidMeasurePage() {
   useDocumentTitle('Android measurement');
   const scope = useMemo(() => createScope(), []);
@@ -102,9 +105,7 @@ export default function AndroidMeasurePage() {
 
   const [locateStart, setLocateStart] = useState(() => loadLocateStart());
   const [record, setRecord] = useState(false);
-  const [recordings, setRecordings] = useState<
-    { name: string; url: string; megabytes: number; seconds: number }[]
-  >([]);
+  const [recordings, setRecordings] = useState<Recording[]>([]);
   const locateHeadline = headline(locates.at(-1));
 
   const addLocate = (outcome: LocateOutcome) =>
@@ -393,9 +394,11 @@ export default function AndroidMeasurePage() {
   };
 
   const native = state === 'bound' || state === 'binding' || state === 'lost';
+  const idle = native && !busy;
 
   return (
     <main className="android-measure">
+      <HomeBack />
       <h1>Android measurement</h1>
       <p>
         Channel: <strong>{state}</strong>
@@ -404,19 +407,19 @@ export default function AndroidMeasurePage() {
 
       <h2>1. The app</h2>
       <div className="actions">
-        <SkButton variant="primary" disabled={!native || !!busy} onClick={() => void readApp()}>
+        <SkButton variant="primary" disabled={!idle} onClick={() => void readApp()}>
           Read the app
         </SkButton>
-        <SkButton disabled={!native || !!busy} onClick={() => void roundTrips()}>
+        <SkButton disabled={!idle} onClick={() => void roundTrips()}>
           Round trips
         </SkButton>
-        <SkButton disabled={!native || !!busy} onClick={() => void checkChannel()}>
+        <SkButton disabled={!idle} onClick={() => void checkChannel()}>
           Check the channel
         </SkButton>
-        <SkButton disabled={!native || !!busy} onClick={() => void bind()}>
+        <SkButton disabled={!idle} onClick={() => void bind()}>
           Bind
         </SkButton>
-        <SkButton disabled={!native || !!busy} onClick={() => void installSurface()}>
+        <SkButton disabled={!idle} onClick={() => void installSurface()}>
           Camera surface
         </SkButton>
       </div>
@@ -424,7 +427,7 @@ export default function AndroidMeasurePage() {
       <h2>2. The native camera</h2>
       <p>Prepare, open the camera within a minute, take one photo, close it, then read the app.</p>
       <div className="actions">
-        <SkButton disabled={!native || !!busy} onClick={() => void prepareCamera()}>
+        <SkButton disabled={!idle} onClick={() => void prepareCamera()}>
           Prepare
         </SkButton>
         {launchUrl && (
@@ -454,9 +457,7 @@ export default function AndroidMeasurePage() {
       <p>Bind, take a photo with the camera, then analyse it. The toggles choose what is shown.</p>
       <div className="actions">
         <SkButton
-          disabled={
-            !native || !!busy || (info !== undefined && !info.methods.includes('vision.analyze'))
-          }
+          disabled={!idle || (info !== undefined && !info.methods.includes('vision.analyze'))}
           onClick={() => void suggest()}
         >
           Suggest for the newest photo

@@ -260,7 +260,7 @@ describe('the foot of the 3D view on a phone', () => {
     turn('portrait');
     expect(screen.getByRole('button', { name: /Reset view/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Views' }));
-    expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Views' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Walk and take photos' }));
     expect(screen.queryByRole('button', { name: /Reset view/ })).not.toBeInTheDocument();

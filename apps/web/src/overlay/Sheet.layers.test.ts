@@ -58,3 +58,17 @@ describe('words in a panel', () => {
     expect(panel?.body).toMatch(/overflow-wrap:\s*break-word/);
   });
 });
+
+describe('the top centre of the view', () => {
+  const top = (selector: string) => {
+    const rule = rules.find(
+      ({ selectors, body }) => selectors.includes(selector) && /top:/.test(body),
+    );
+    return Number(/top:\s*([\d.]+)rem/.exec(rule?.body ?? '')?.[1]);
+  };
+
+  it('has the perf readout below the Edit mode badge, not over it', () => {
+    expect(top('.edit-badge')).toBeLessThan(1);
+    expect(top('.perf-readout')).toBeGreaterThanOrEqual(top('.edit-badge') + 2.5);
+  });
+});

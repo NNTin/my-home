@@ -86,7 +86,7 @@ describe('Connect AI in the viewer', () => {
     const dialog = await openConnect();
     fireEvent.keyDown(window, { key: 'v' });
     fireEvent.keyDown(window, { key: '?' });
-    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Views' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Connect AI' })).toBe(dialog);
 
