@@ -141,8 +141,8 @@ export default function PiecePage({ kind, typeId }: { kind: CatalogKind; typeId:
   const type = found?.kind === kind ? found : undefined;
   useDocumentTitle(type?.name);
   const layout = useLayoutMode();
-  use(loadPiece(typeId));
   if (!type) return <NotFound />;
+  use(loadPiece(typeId));
   return <Piece type={type} layout={layout} />;
 }
 
