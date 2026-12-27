@@ -459,6 +459,24 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
 
+## House plants
+
+From the owner's photos of the Bed room, the Bath room, the Kitchen and the Living room (`882384cd`, `fec8c08f`,
+`572a0e4e`, `f4f88317`, `e653ea97`). Kind `furniture`, category "Plants" (the outdoor `garden.planter` is the
+patio's).
+
+| Type                    | Mounting | Defaults                                                    | Basic besides colours and sizes                                                     |
+| ----------------------- | -------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `furniture.house-plant` | floor    | a pale pot 17 cm across and 15 high, a bushy plant, 45 high | plant (bushy, upright leaves, a small tree on a stem, a cactus), leaf spread, stand |
+
+- Its **footprint is the pot** (a low stand takes the pot's diameter): pots stand side by side on a ledge while
+  their leaves meet. `height` is the whole piece, from what it stands on to the top of the leaves, so the ceiling
+  and overlap rules see the leaves; the stand and the pot take their heights from it when it is too low for them.
+- It stands on the floor, or by its `elevation` on a shelf, a ledge, a worktop or a window board
+  ([furniture.md](furniture.md#the-geometry-check)).
+- Every part is lathed or a cylinder in one finish: a plant is one mesh of about 800 triangles, so several stand
+  in one view.
+
 ## Work room set
 
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,

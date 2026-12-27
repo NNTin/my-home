@@ -42,6 +42,7 @@ describe('catalog', () => {
       'furniture.chest-of-drawers',
       'furniture.armchair',
       'furniture.floor-lamp',
+      'furniture.house-plant',
       'furniture.desk',
       'furniture.shoe-cabinet',
       'furniture.shoe-rack',
@@ -180,16 +181,9 @@ describe('catalog', () => {
       'furniture.chest-of-drawers': ['color', 'width', 'height', 'depth', 'drawers', 'fronts'],
       'furniture.armchair': ['color', 'style', 'width', 'depth', 'height'],
       'furniture.floor-lamp': ['color', 'head', 'diameter', 'height'],
-      'furniture.desk': [
-        'color',
-        'width',
-        'depth',
-        'height',
-        'base',
-        'baseColor',
-        'screenWidth',
-        'pedestal',
-      ],
+      'furniture.house-plant':
+        'shape leafColor potColor standColor diameter potHeight height spread stand'.split(' '),
+      'furniture.desk': 'color width depth height base baseColor screenWidth pedestal'.split(' '),
       'furniture.shoe-cabinet': ['color', 'width', 'height', 'depth', 'doors'],
       'furniture.shoe-rack': ['color', 'barColor', 'width', 'depth', 'height', 'tiers'],
       'furniture.storage-shelf': [

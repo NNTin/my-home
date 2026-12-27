@@ -84,6 +84,7 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      ['Plants', ['House plant']],
       ['Walls', ['Picture', 'Switch or socket']],
       [
         'Work room',
@@ -168,6 +169,7 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Plants',
       'Walls',
       'Work room',
     ]);

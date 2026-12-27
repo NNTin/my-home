@@ -140,6 +140,7 @@ describe('furniture types', () => {
       'Kitchen',
       'Lighting',
       'Living room',
+      'Plants',
       'Walls',
       'Work room',
     ]);
@@ -183,6 +184,7 @@ describe('furniture types', () => {
       'furniture.screen',
       'furniture.sofa',
       'furniture.tv-lowboard',
+      'furniture.house-plant',
       'decor.wall-art',
       'electric.wall-fitting',
       'furniture.printer-3d',
