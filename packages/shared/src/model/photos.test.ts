@@ -9,12 +9,11 @@ import {
   PhotoRequest,
   requestMove,
   ListPhotosQuery,
-  PhotoPose,
-  poseDirection,
   resolvePhotoRoom,
   roomAt,
   UpdatePhotoBody,
 } from './photos';
+import { PhotoPose, poseDirection } from './photo-pose';
 
 const mockHome = HomeModel.parse(
   JSON.parse(

@@ -22,14 +22,14 @@ export type { RoomInfo };
 
 const LightColour = lazy(async (): Promise<{ default: ComponentType<ColourProps> }> => {
   try {
-    return { default: (await import('../colour-wheel/colour-wheel')).LightColour };
+    return { default: (await import('../colour-wheel/colour-wheel')).TypeLightColour };
   } catch {
     return { default: () => null };
   }
 });
 
 interface ColourProps {
-  label: string;
+  light: { typeId: string; key: string };
   value: string;
   onInput(hex: string): void;
   onChange(hex: string): void;
@@ -37,7 +37,7 @@ interface ColourProps {
 
 export interface LightInfo {
   key: string;
-  label: string;
+  typeId: string;
   colour: string;
 }
 
@@ -45,9 +45,8 @@ export function lightOf(resolved: { type: CatalogType; values: ParamValues } | u
   light?: LightInfo;
 } {
   const key = resolved && rgbLightParam(resolved.type);
-  const spec = key === undefined ? undefined : resolved?.type.params[key];
-  if (!resolved || key === undefined || !spec) return {};
-  return { light: { key, label: spec.label, colour: String(resolved.values[key]) } };
+  if (!resolved || key === undefined) return {};
+  return { light: { key, typeId: resolved.type.id, colour: String(resolved.values[key]) } };
 }
 
 export interface SelectedInfo {
@@ -211,7 +210,7 @@ export function FurniturePanel(props: Props) {
       {props.editing && selected.light && props.onLightColour && (
         <Suspense fallback={null}>
           <LightColour
-            label={selected.light.label}
+            light={selected.light}
             value={selected.light.colour}
             onInput={(hex) => props.onLightColour?.(selected.light!.key, hex, true)}
             onChange={(hex) => props.onLightColour?.(selected.light!.key, hex, false)}

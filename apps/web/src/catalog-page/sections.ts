@@ -1,4 +1,4 @@
-import type { CatalogKind, CatalogType } from '@my-home/shared';
+import type { CatalogKind, DescribedType } from '@my-home/shared';
 
 export const KIND_TITLES: Record<CatalogKind, string> = {
   openings: 'Windows & doors',
@@ -9,7 +9,7 @@ export const KIND_TITLES: Record<CatalogKind, string> = {
 
 export interface CatalogGroup {
   name?: string;
-  types: CatalogType[];
+  types: DescribedType[];
 }
 
 export interface CatalogSection {
@@ -18,7 +18,7 @@ export interface CatalogSection {
   groups: CatalogGroup[];
 }
 
-export function matches(type: CatalogType, query: string): boolean {
+export function matches(type: DescribedType, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
   return [type.name, type.description, type.id, type.category ?? ''].some((text) =>
@@ -26,7 +26,7 @@ export function matches(type: CatalogType, query: string): boolean {
   );
 }
 
-export function catalogSections(types: readonly CatalogType[], query = ''): CatalogSection[] {
+export function catalogSections(types: readonly DescribedType[], query = ''): CatalogSection[] {
   const found = types.filter((t) => matches(t, query));
   return (Object.keys(KIND_TITLES) as CatalogKind[]).flatMap((kind): CatalogSection[] => {
     const ofKind = found.filter((t) => t.kind === kind);

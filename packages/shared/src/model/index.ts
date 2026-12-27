@@ -18,6 +18,7 @@ export * from './mounting';
 export * from './android-release';
 export * from './bootstrap';
 export * from './browser-storage';
+export * from './photo-pose';
 export * from './photos';
 export * from './placement-area';
 export * from './door-swing';

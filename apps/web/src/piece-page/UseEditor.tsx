@@ -2,7 +2,7 @@ import {
   effectiveParams,
   rgbLightParam,
   openingFitIssues,
-  type CatalogType,
+  type ListedType,
   type HomeModel,
   type ParamValues,
   type Use,
@@ -17,7 +17,7 @@ import { SkField } from '../hud/SkField';
 import { failed, type Problem } from '../problem/problem';
 import { ProblemNote } from '../problem/ProblemNote';
 
-export function savableOverrides(type: CatalogType, overrides: ParamValues): ParamValues {
+export function savableOverrides(type: ListedType, overrides: ParamValues): ParamValues {
   const { ignored } = effectiveParams(type, overrides);
   return Object.fromEntries(Object.entries(overrides).filter(([k]) => !ignored.includes(k)));
 }
@@ -42,7 +42,7 @@ const saveFailure = (failure: RequestFailure): Failure => {
 };
 
 interface Props {
-  type: CatalogType;
+  type: ListedType;
   homeId: string;
   use: Use;
   model: HomeModel | undefined;

@@ -1,4 +1,4 @@
-import { typeId } from '@my-home/shared';
+import { typeId, TypeId } from '@my-home/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScope, type Scope } from '../scope/scope';
@@ -47,6 +47,18 @@ describe('parseRoute', () => {
       '/catalog/%66urniture/furniture.bed',
       { page: 'piece', kind: 'furniture', typeId: typeId('furniture.bed') },
     ],
+    [
+      '/catalog/furniture/furniture.throne',
+      { page: 'piece', kind: 'furniture', typeId: TypeId.parse('furniture.throne') },
+    ],
+    [
+      '/catalog/openings/furniture.bed',
+      { page: 'piece', kind: 'openings', typeId: typeId('furniture.bed') },
+    ],
+    [
+      '/catalog/outdoor/furniture.bed',
+      { page: 'piece', kind: 'outdoor', typeId: typeId('furniture.bed') },
+    ],
   ])('%s', (path, route) => expect(parseRoute(path)).toEqual(route));
 
   it.each([
@@ -56,9 +68,6 @@ describe('parseRoute', () => {
     '/catalog/pets/cat.unknown',
     '/catalog/furniture',
     '/catalog/furniture/',
-    '/catalog/outdoor/furniture.bed',
-    '/catalog/furniture/furniture.throne',
-    '/catalog/openings/furniture.bed',
     '/catalog/furniture/Furniture.Bed',
     '/catalog/furniture/furniture.bed/extra',
     '/catalog/furniture/%E0%A4%A',

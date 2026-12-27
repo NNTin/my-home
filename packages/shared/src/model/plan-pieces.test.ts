@@ -110,7 +110,7 @@ describe('an angle parameter', () => {
       defineType({
         ...pair,
         id: 'furniture.turned',
-        params: { turn: angle('Turn', value, -90, 90) },
+        params: { turn: angle(value, -90, 90) },
       });
     expect(() => createCatalog([turned(0)])).not.toThrow();
     expect(() => createCatalog([turned(120)])).toThrow(/outside -90 to 90/);
