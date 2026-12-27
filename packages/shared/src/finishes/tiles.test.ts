@@ -26,7 +26,7 @@ describe('a tile layout', () => {
     expect(layout.height).toBeCloseTo(8 * 0.2285, 9);
     expect(layout.tiles).toHaveLength(16);
     for (let row = 0; row < 8; row++) {
-      const [a, b] = layout.tiles.slice(row * 2, row * 2 + 2).map(the);
+      const [a, b] = layout.tiles.slice(row * 2, row * 2 + 2);
       expect(the(a).y).toBeCloseTo(row * rowPitch(TILES), 9);
       expect(the(b).y).toBe(the(a).y);
       expect(the(b).x - the(a).x).toBeCloseTo(tilePitch(TILES), 9);
