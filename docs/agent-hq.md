@@ -105,6 +105,23 @@ world's nav grid for an agent 0.25 m in radius, with no step over 0.2 m and no j
   the spot of its table or desk and a seat holds its own spots, so seats are left out of the grid.
 - **Reachable**: that node connects to the west entrance, and it lies inside a room of the floor.
 
+## Status ids
+
+A status element is a part of a piece that will show live state, once a service is mapped to it: a rack unit, a switch, a screen, a board
+node. A catalogue type declares them as `status(values)` (`packages/shared/src/catalog/status.ts`), each with an
+`id` unique in the piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the
+point `at` of its lit part in the piece's frame, so it moves and turns with the piece and follows its size.
+
+Its **status id** is `<placement id>/<element id>` (`statusId`), for example
+`first-floor-server-rack-2/unit-14` or `first-floor-screen-wall-1/screen-2-3`. An element id is lower case words and
+numbers joined by `-` (`STATUS_ELEMENT_ID`); its numbers count as the types say (rack units from the bottom,
+screens by row from the top and column from the left, nodes in workflow order). A status id is stable while the
+placement keeps its id and the element its place: the id a service maps to.
+
+`placementStatus(placement)` (`packages/shared/src/model/status-ids.ts`) places them: one entry per element with its
+status id, placement, element, kind, level and position (`y` above the floor, the placement's elevation included).
+A status id (`/`) and a spot id (`:`) never look alike.
+
 ## The attic: Services and Infrastructure
 
 The attic under the gable roof is **Services and Infrastructure**, the second designed digital space: a technical
@@ -169,6 +186,23 @@ The roof's underside is 0.65 m above the attic floor at the knee walls and 3.59 
 
 `headroomAt(model, levelId, x, z)` (`@my-home/shared`) gives the height at a point; the builder draws the roof the
 same way (`apps/web/src/builder/buildHome.attic.test.ts`).
+
+### Equipment
+
+The equipment is designed: catalogue types of the Infrastructure set ([catalog.md](catalog.md#infrastructure-set)),
+placed in the seed as `first-floor-<type>-<n>`, named "Infra <room> · …". Tall pieces stand in the standing band,
+low ones under the eaves; `apps/web/src/models/walking/attic-equipment.test.ts` holds every piece under the roof
+(`headroomAt` at its corners), every status id unique, and every agent spot free and reachable from the stair, a
+standing one under 1.7 m or more.
+
+| Room            | Pieces                                                                                 | Status elements             |
+| --------------- | -------------------------------------------------------------------------------------- | --------------------------- |
+| Server room     | four racks in a row facing the hallway, a UPS beside them, a cable tray over the door  | rack units, battery modules |
+| Network room    | a network cabinet on its east wall, a router shelf on its west wall, a cable tray      | switches, routers           |
+| Operations room | a monitoring wall of 2 × 3 screens on its west wall, two consoles facing it            | screens                     |
+| Automation room | the automation board on its west wall, a desk with a screen on its east wall           | board nodes, the screen     |
+| Storage room    | a storage array on its west wall, the backup shelf on its east wall                    | enclosures, backup boxes    |
+| Control room    | an overview wall of 2 × 2 screens, the central console of three screens, two armchairs | screens                     |
 
 ### Stair
 
