@@ -15,8 +15,12 @@ so a job counts when it started after this attempt did or has not finished. The 
 "staging-checks (perf I/N)" as well (on a pull request both run at once), and GitHub lists them only after those
 finished, whether they passed or failed: while perf's shards are the only checks and finished, none cancelled nor
 skipped, the hold waits for them.
-Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_HOLD_SECONDS (1320: what
-a 30-minute job has left after it built the cluster) and PREVIEW_HOLD_SLEEP (15).
+The hold ends where its own job's time does: at the start of this attempt's job "preview", as GitHub lists it, plus
+PREVIEW_JOB_SECONDS (1800, the job's timeout-minutes), less PREVIEW_AFTER_HOLD_SECONDS (120) for taking the preview
+down. So the wait for perf's shards and a quick build leave the checks more, never the job: until its own job is
+listed, the hold ends PREVIEW_HOLD_SECONDS (1320) after it started.
+Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_JOB_SECONDS,
+PREVIEW_AFTER_HOLD_SECONDS, PREVIEW_HOLD_SECONDS and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
 Exit 3 when one failed, was cancelled or was skipped: the job then fails too, so that "Re-run failed jobs"
 runs it again with the checks and they find a preview. Exit 1 when the hold timed out: the checks did not finish
@@ -24,9 +28,13 @@ in time. It says so, names the checks still open, and writes timed-out=true, sec
 GITHUB_OUTPUT for the job's last step (failed-checks.sh). A check suite that does not fit is made faster or split
 into shards, never given a longer limit.`;
 
+export const JOB_SECONDS = 1800;
+export const AFTER_HOLD_SECONDS = 120;
+export const HOLD_SECONDS = 1320;
+
 /**
  * @typedef {{ name: string, status: string, conclusion: string | null, started_at: string | null }} Job
- * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean, openNames: string[], listed: boolean }} State
+ * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean, openNames: string[], listed: boolean, jobStarted: number | null }} State
  */
 
 /** @type {State} */
@@ -39,6 +47,7 @@ export const UNKNOWN = {
   shardsDue: false,
   openNames: [],
   listed: false,
+  jobStarted: null,
 };
 
 export const PERF = 'staging-checks (perf ';
@@ -64,8 +73,11 @@ export function stateOf(listing, since) {
   const checks = mine.filter((job) => job.name.startsWith('staging-checks ('));
   const gates = mine.filter((job) => job.name === 'preview-ready');
   const open = checks.filter((job) => job.status !== 'completed');
+  const own = mine.find((job) => job.name === 'preview' && job.status === 'in_progress');
+  const ownStart = Date.parse(own?.started_at ?? '') / 1000;
   return {
     listed: true,
+    jobStarted: Number.isFinite(ownStart) ? ownStart : null,
     openNames: open.map((job) => job.name.replace(/[\r\n]+/g, ' ')),
     gateOpen: gates.filter((job) => job.status !== 'completed').length,
     gateRan: gates.length,
@@ -132,9 +144,13 @@ export async function main(args, env, deps) {
     deps.out(USAGE);
     return 0;
   }
-  const limit = Number(env.PREVIEW_HOLD_SECONDS || 1320);
   const pause = Number(env.PREVIEW_HOLD_SLEEP || 15);
   const started = deps.now();
+  const budget =
+    Number(env.PREVIEW_JOB_SECONDS || JOB_SECONDS) -
+    Number(env.PREVIEW_AFTER_HOLD_SECONDS || AFTER_HOLD_SECONDS);
+  let deadline = started + Number(env.PREVIEW_HOLD_SECONDS || HOLD_SECONDS);
+  let fromJob = false;
   const run = `repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.RUN_ID}/attempts/${env.RUN_ATTEMPT}`;
   let since = '';
   for (;;) {
@@ -145,6 +161,10 @@ export async function main(args, env, deps) {
     const state = /^[0-9TZ:-]+$/.test(since)
       ? stateOf(parsed(deps.gh(`${run}/jobs?per_page=100`)), since)
       : UNKNOWN;
+    if (!fromJob && state.jobStarted !== null) {
+      deadline = state.jobStarted + budget;
+      fromJob = true;
+    }
     if (finished(state)) {
       deps.out(
         `the ${state.all} checks of this attempt have finished after ${deps.now() - started} s: the preview can go`,
@@ -157,12 +177,14 @@ export async function main(args, env, deps) {
       }
       return 0;
     }
-    if (deps.now() - started >= limit) {
+    if (deps.now() >= deadline) {
+      const held = deps.now() - started;
+      const end = fromJob ? `, where its job's ${budget} s end` : '';
       deps.out(
-        `::error::The hold timed out after ${limit} s: ${waitingFor(state)}. The preview is destroyed at this limit, so what an open check reports from here on is the missing preview. Make the slowest check faster or split it into more shards (docs/deployment.md § Shards).`,
+        `::error::The hold timed out after ${held} s${end}: ${waitingFor(state)}. The preview is destroyed at this limit, so what an open check reports from here on is the missing preview. Make the slowest check faster or split it into more shards (docs/deployment.md § Shards).`,
       );
       deps.output('timed-out', 'true');
-      deps.output('seconds', String(limit));
+      deps.output('seconds', String(held));
       deps.output('open', state.openNames.join(', '));
       return 1;
     }
