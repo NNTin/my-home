@@ -12,7 +12,7 @@ import {
 
 const { GITHUB_STEP_SUMMARY: summary } = process.env;
 const DRAG_RUNS = 5;
-const PHONE_CPU_SLOWDOWN = 4;
+export const PHONE_CPU_SLOWDOWN = 4;
 const DRAG_PATH = dragPath();
 
 export async function dragRun(path) {

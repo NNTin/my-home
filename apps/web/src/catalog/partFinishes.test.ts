@@ -11,7 +11,7 @@ import { Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { partItems } from '../builder/drawList';
 import { previewContext } from '../catalog-page/preview';
-import { hashParts } from '../catalog-page/thumbnails';
+import { hashParts } from '../catalog-page/thumbnail-keys';
 import { FinishMaterials, PLACEHOLDERS } from '../finishes/materials';
 import { FinishTextures } from '../finishes/textures';
 import { batches } from '../scene/batches';

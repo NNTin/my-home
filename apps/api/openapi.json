@@ -13,17 +13,17 @@
       }
     },
     "schemas": {
-      "TypeIdInput": {
-        "type": "string",
-        "maxLength": 64,
-        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A piece type in the catalogue, e.g. \"window.casement\"."
-      },
       "FinishIdInput": {
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
         "description": "A finish in the library, e.g. \"tile.oak-look\"."
+      },
+      "TypeIdInput": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+        "description": "A piece type in the catalogue, e.g. \"window.casement\"."
       },
       "DimensionSourceInput": {
         "type": "string",
@@ -1808,17 +1808,17 @@
           }
         ]
       },
-      "TypeId": {
-        "type": "string",
-        "maxLength": 64,
-        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A piece type in the catalogue, e.g. \"window.casement\"."
-      },
       "FinishId": {
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
         "description": "A finish in the library, e.g. \"tile.oak-look\"."
+      },
+      "TypeId": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+        "description": "A piece type in the catalogue, e.g. \"window.casement\"."
       },
       "DimensionSource": {
         "type": "string",

@@ -66,7 +66,7 @@ It is bundled like the api. Of the repository's packages it imports `@my-home/sh
 | 1     | `catalog`                                          | the catalogue types                                                                                                                                                                                                                                                                                      |
 | 2     | `model`                                            | the home model, the seed, the api's shapes                                                                                                                                                                                                                                                               |
 | 3     | `viewer`, `layout`, `live`                         | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`)                                                                                                                                                   |
-| 4     | `(root)`                                           | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                                                                                                                                                                                 |
+| 4     | `(root)`                                           | `index.ts`, the entry `.` (`./finish-listing`, `./catalog-descriptions`, `./catalog-listing` and `./access` are others)                                                                                                                                                                                  |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
@@ -86,6 +86,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | ------------------------------------------- | -------------------------------------------------------------------- |
 | `beautiful/render-beautiful`                | `scene/Frame.tsx`                                                    |
 | `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                                    |
+| `catalog-pieces/catalog-types`              | `catalog/load.ts`                                                    |
 | `views/render-views`                        | `home-viewer/Viewer.tsx`                                             |
 | `photos-panel/PhotosPanel`                  | `home-viewer/Viewer.tsx`                                             |
 | `capture/capture`                           | `walk/WalkHud.tsx`                                                   |
@@ -98,6 +99,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `catalog-page/CatalogPage`                  | `App.tsx`                                                            |
 | `catalog-page/type-thumbnail`               | `panels/AddFurniturePanel.tsx`                                       |
 | `catalog-page/thumbnail-on-page`            | `catalog-page/thumbnails.ts`                                         |
+| `catalog-page/thumbnail-renderer`           | `catalog-page/thumbnail-worker.ts`                                   |
 | `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                             |
 | `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                             |
 | `piece-page/PiecePage`                      | `App.tsx`                                                            |
@@ -123,7 +125,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/hud-measure`, `@my-home/shared/perf-measure`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/catalog-descriptions`, `@my-home/shared/catalog-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/hud-measure`, `@my-home/shared/perf-measure`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
@@ -134,7 +136,7 @@ an entry of its own again: the Tools badge reads `@my-home/shared/access-status`
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
 2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
-   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/hud-measure`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/perf-measure` and `@my-home/shared/viewer`. The apps
+   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/catalog-descriptions`, `@my-home/shared/catalog-listing`, `@my-home/shared/finish-listing`, `@my-home/shared/hud-measure`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/perf-measure` and `@my-home/shared/viewer`. The apps
    never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 

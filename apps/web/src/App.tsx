@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { loadPieces } from './catalog/load';
+import { loadPieces, loadTypes } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress, type Plan } from './loading/loading';
-import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
+import { useRoute } from './routing';
+import { NotFound } from './overlay/NotFound';
 import { inScope } from './scope/scope';
 import { androidMeasureRequested } from './routing/androidMeasureRequested';
 import { saveWalkSession } from './walk/walkSession';
@@ -30,31 +31,20 @@ async function withPieces<T>(page: Promise<T>): Promise<T> {
   return loaded;
 }
 
+async function withTypes<T>(page: Promise<T>): Promise<T> {
+  const [loaded] = await Promise.all([page, loadTypes()]);
+  return loaded;
+}
+
 const viewerChunk = loadPage(() => import('./home-viewer/home-viewer'), 'viewer');
 type ViewerPage = Awaited<ReturnType<typeof viewerChunk>>['default'];
-const CatalogPage = lazy(loadPage(() => withPieces(import('./catalog-page/CatalogPage'))));
+const CatalogPage = lazy(loadPage(() => withTypes(import('./catalog-page/CatalogPage'))));
 const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
-const PiecePage = lazy(loadPage(() => withPieces(import('./piece-page/PiecePage'))));
+const PiecePage = lazy(loadPage(() => withTypes(import('./piece-page/PiecePage'))));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
 const AndroidMeasurePage = lazy(
   loadPage(() => withPieces(import('./android-measure/android-measure'))),
 );
-
-function NotFound() {
-  useDocumentTitle('Not found');
-  useEffect(() => stopLoading(), []);
-  return (
-    <div className="page not-found">
-      <main>
-        <h1>Page not found</h1>
-        <p>There is nothing at this address.</p>
-        <p>
-          <Link to={href({ page: 'viewer' }, keptQuery())}>← Home</Link>
-        </p>
-      </main>
-    </div>
-  );
-}
 
 function HomeViewer() {
   const [page, setPage] = useState<{ Loaded?: ViewerPage; failure?: unknown }>({});
@@ -112,7 +102,7 @@ function Page() {
       ) : route.page === 'pet' ? (
         <PetPage key={route.model} model={route.model} />
       ) : route.page === 'piece' ? (
-        <PiecePage key={route.typeId} typeId={route.typeId} />
+        <PiecePage key={route.typeId} kind={route.kind} typeId={route.typeId} />
       ) : route.page === 'connect' || route.page === 'connect-allow' ? (
         <ConnectPage view={route.page === 'connect' ? 'setup' : 'allow'} />
       ) : (

@@ -8,7 +8,7 @@ import { LAZY_CHUNKS } from './states';
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 describe('the lazy chunks', () => {
-  it('are every lazy entry, and each entry announces itself when it runs', () => {
+  it('are every lazy entry, and each entry announces itself when it runs, on the page or in a worker', () => {
     const layers = readFileSync(join(here, '../../../../tools/eslint/layers.mjs'), 'utf8');
     const web = layers.slice(
       layers.indexOf("root: 'apps/web'"),
@@ -31,7 +31,9 @@ describe('the lazy chunks', () => {
         .map((ext) => join(here, '..', `${entry}${ext}`))
         .find((name) => existsSync(name));
       const source = file ? readFileSync(file, 'utf8') : '';
-      expect(source, entry).toContain(`chunkLoaded('${chunks[index]}');`);
+      expect(source, entry).toMatch(
+        new RegExp(`\\bchunkLoaded(InWorker)?\\('${chunks[index]}'\\);`),
+      );
     }
   });
 });

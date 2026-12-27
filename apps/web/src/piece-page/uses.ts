@@ -5,7 +5,7 @@ import {
   formatPercent,
   isPlacedKind,
   modelUses,
-  type CatalogType,
+  type ListedType,
   type HomeModel,
   type HomeSummary,
   type ParamValues,
@@ -56,7 +56,7 @@ export interface WhereUsed {
 
 const OUTSIDE = { id: '', name: 'Outside the levels' };
 
-export function whereUsed(type: CatalogType, homes: HomeData[]): WhereUsed {
+export function whereUsed(type: ListedType, homes: HomeData[]): WhereUsed {
   let count = 0;
   const attention: UseRow[] = [];
   const groups = homes.map((data): HomeGroup => {
@@ -100,7 +100,7 @@ export interface OverrideText {
   color?: string;
 }
 
-export function overrideSummary(type: CatalogType, overrides: ParamValues): OverrideText[] {
+export function overrideSummary(type: ListedType, overrides: ParamValues): OverrideText[] {
   const { ignored } = effectiveParams(type, overrides);
   return Object.entries(type.params)
     .filter(([key]) => key in overrides && !ignored.includes(key))
@@ -133,7 +133,7 @@ export function overrideSummary(type: CatalogType, overrides: ParamValues): Over
 }
 
 export function contextOfUse(
-  type: CatalogType,
+  type: ListedType,
   values: ParamValues,
   model: HomeModel | undefined,
   useId: string,

@@ -458,11 +458,13 @@ with every picture.
 
 ## 10. Bundle size and performance
 
-- **Measured: 448.6 kB gzipped, 1,466.0 kB as text** (`tools/check-bundle.mjs`). The libraries are
+- **Measured: 454.3 kB gzipped, 1,479.8 kB as text** (`tools/check-bundle.mjs`). The libraries are
   nearly all of it: three.js, react-dom, react-three-fiber and zod make about nine tenths of the code before
   minification, and three.js's renderer does not shrink when less of the app uses it. The view's own code, the
-  catalogue and the builder are the rest. Of the HTML, the Sakuga button with its core is 55 kB as text.
-- **The budget is 465 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
+  catalogue and the builder are the rest; the catalogue's texts are not in it
+  (`@my-home/shared/catalog-listing`, [adding-piece-type.md](../adding-piece-type.md#the-texts)). Of the HTML,
+  the Sakuga button with its core is 55 kB as text.
+- **The budget is 463 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
 - **The build leaves out what the view never shows** (`vite.mcp-app.config.ts`, `mcp-app-plugin.ts`):
   - _three's classes it does not use._ fiber's `Canvas` registers the whole of three as elements, so a bundler
     can drop none of it. The view's build takes that one line out of fiber, and `mcp-app/main.tsx` registers
