@@ -37,7 +37,7 @@ the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).
 ## 1. Define the type
 
 Add it to the family's file in `packages/shared/src/catalog/definitions/` (a new family needs a new
-file and an entry in `definitions/all.ts`). The spec shorthands are in `definitions/specs.ts`:
+file, an entry in `definitions/all.ts` and its texts in `catalog/listing.ts`). The spec shorthands are in `definitions/specs.ts`:
 
 ```ts
 export const lamp = defineType({
@@ -126,9 +126,10 @@ A type's words are in its family's `definitions/<family>.about.ts`, under its id
 - `labels` names every parameter, `options` every value of a choice (a finish choice takes the finishes' names);
   `allowance` is the allowance's reason, in a sentence, and `shares` the reason of each `sharesSpaceWith`.
 - `@my-home/shared/catalog-listing` joins them to the catalogue as `catalogListing` (`ListedType`s) and
-  refuses, at import, a type without its texts, a text for a parameter, option, allowance or shared space the
+  refuses, on its first use, a type without its texts, a text for a parameter, option, allowance or shared space the
   type does not have, and an empty one. The catalogue page, the piece page, the editor's panels, the api and its
-  MCP tools read it; the viewer and the MCP App, which show none, never load it.
+  MCP tools read it; the viewer's own chunk and the MCP App, which show none, never load it; a test reads it whole, so CI refuses what it
+  would refuse.
 
 ## 2. Draw it
 
