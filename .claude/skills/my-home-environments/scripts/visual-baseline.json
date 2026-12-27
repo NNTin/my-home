@@ -1,21 +1,21 @@
 {
   "browser": "chromium 159.0.8154.6",
   "views": {
-    "default": "18a6bb51f9cb6aad23b17f6bd4483d50606a88da865c15a7f18fa0ecf908bdde",
-    "souterrain": "18a6bb51f9cb6aad23b17f6bd4483d50606a88da865c15a7f18fa0ecf908bdde",
-    "ground-floor": "963b842a606cd5ee00e27d418c60bf175842e6c7ed2a2950c6e21692f40e712e",
-    "first-floor": "654256c30a5e15d3b48c47c106be5ccfbf53700566fe32a0d53f67bb42fd3a33",
-    "orbit-180": "866f4decad730dec8c76f1c167c8ac2c17546756747626e71f3ed68549f7d6e1",
-    "steep": "d0228ef1118266c9702bbb4bf61ae0b010c7e122c34e88b3e3f967fbdc8a439b",
-    "phone": "148f423480c23a42ea77c53a1a0ab4486ff7988a8a9f4e0c24079852563ddf20",
-    "default-beautiful": "0c883f646aacb64ec7290e1471629df006e99aba1fa583abf2ac4a19353af507",
-    "walk-fast": "a770208acd1312f7652300966670aa23cb964bdf9107ffcd1013e48b35b9d352",
-    "phone-auto": "676db70055f5fb1eb23da6b6a6982cb6d52db82b2e1a8570a469d7c6b5dfed4b",
-    "cutaway-fast": "c4871b09d31fc880ee4da02bbc6d0e3873b9f27851299ed1da5b65748082e1f3",
-    "cutaway-beautiful": "eaec4983c55000a35f7cdc74c469e6daf622f2c8b1b529fb83497fde58719a02",
-    "section-fast": "a22a60bc45ea42bf929c0c5be764aa548254586daa464adf93a4fac95312380f",
-    "section-beautiful": "43a188df16f98fd673ef19dceedf36b55f1e953d04aa1a7f99e828f562c653d7",
-    "eye-fast": "3da75b4b42ca5b315cc6922b540e531cb83df09c147c7c901fb6f5f2854b79da",
-    "eye-beautiful": "8bc31b1dff3dd77fda5738da08ba6c2d5d2943aa6b90096c5a882074f63d687b"
+    "default": "7bf34da1095dae420a30ce71cf6a680f8da6486ed00e7b4d15df6ac03150068d",
+    "souterrain": "7bf34da1095dae420a30ce71cf6a680f8da6486ed00e7b4d15df6ac03150068d",
+    "ground-floor": "7c31212ada2c76641b671d1a721286260156df59155f93ccf08d83e504c19d6c",
+    "first-floor": "bd1d5ffe0de7ce5cf53e1e4057859b61fff7e4a7bad5c94449249bead2b1ffee",
+    "orbit-180": "806eaa13b15b8f16a0266571c0740fc32f90d6ecef77c3d1cb5e4f5d884a8b62",
+    "steep": "d2d8ae8cbe1bf55353e0e2a8982e53707de9291ddef1c25865dee286fd63cca5",
+    "phone": "7632dc2d867dcff444478b77bddac3bf7101dd03ba5c5d45af93b8de0fe88c9b",
+    "default-beautiful": "5a3641d1d56662ba3f930cbcbf192f7b004780d22be5ad23a490e822470427bc",
+    "walk-fast": "fdafeb2d740baadfed92ae912a6849649857680a9e7424f454e42c8d5f12fe42",
+    "phone-auto": "a036ee091112deac53cb12895ffca9dad51ce5ae6f38344248f02a2674e36b80",
+    "cutaway-fast": "33ab0e04fbfb27504c9acefdfa3920cf2aae5571cf54cd934f7865ee62efd757",
+    "cutaway-beautiful": "21f97ba43daf196705dcc4b512169c0963396c2fd26c359f94b3a6fa4f72e003",
+    "section-fast": "ad614812060e9bb869907333d7753d70673f8476053fd69c8ec2cf99e40110c8",
+    "section-beautiful": "aba5572a0d42a5335db58840799b309ba35c0013e91805f7082ddb99606ecbd0",
+    "eye-fast": "6701a87e34a2ccc37234b2610f800ce0a7ba0c0e5e802d57d919d08e05d139be",
+    "eye-beautiful": "797bec841930c863450c1070274d2da2c30eee8c09376f0e33746a4d98a34fec"
   }
 }

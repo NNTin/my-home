@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import { box, cylinder, tilted } from '../catalog/parts';
+import type { PartUv } from '../catalog/types';
 import { buildHome, type HomeScene } from './buildHome';
 import {
   drawList,
@@ -126,6 +127,27 @@ describe('partItems', () => {
     }),
   ];
   const group = { kind: 'placement', id: 'p' } as const;
+
+  it('carries a part’s texture frame into the world with its piece, and names none for a part without one', () => {
+    const uv: PartUv = { origin: [-0.5, 0, 0], u: [1, 0, 0], v: [0, 1, 0] };
+    const framed = {
+      ...box([0, 0.5, 0], [1, 1, 0.2], '#e8dfcc', 'body', { finish: 'tile.light-20x50' }),
+      uv,
+    };
+    const [item, plain] = partItems(
+      [framed, box([0, 0.5, 0], [1, 1, 1], '#aa0000', 'body')],
+      'p',
+      group,
+      transform([2, 0.1, -3], Math.PI / 2),
+    );
+    if (!item?.uv || !plain) throw new Error('both parts are drawn, the first with its frame');
+    expect(item.finish).toBe('tile.light-20x50');
+    close(item.uv.origin, [2, 0.1, -2.5]);
+    close(item.uv.u, [0, 0, -1]);
+    close(item.uv.v, [0, 1, 0]);
+    expect(plain.uv).toBeUndefined();
+    expect(partItems([framed], 'p', group)[0]?.uv).toEqual(uv);
+  });
 
   it('keeps the order, the colours as tints, and the shadow flags out of the material', () => {
     const items = partItems(parts, 'p', group);

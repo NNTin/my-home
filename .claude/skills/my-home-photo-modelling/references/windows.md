@@ -18,7 +18,8 @@ From the souterrain windows and the corridor. Catalogue types: `window.tilt-turn
 - **Roller shutter (Rollladen):**
   - Outside: a slat curtain in side rails with a box above (here only on ground-floor windows).
   - Inside: a box above the window (often a removable panel) and a belt winder or switch beside it.
-  - Fabric roller blinds, pleated blinds (Plissee) and privacy film are **not** roller shutters.
+  - Fabric roller blinds, pleated blinds (Plissee) and privacy film are **not** roller shutters: a blind is the
+    `blind` parameter.
 - **Window boards:** light marble inside on most windows, tiled in the bath; grey aluminium sills outside.
 - Basement windows sit high (sill ≈1.05–1.25 above the souterrain floor) in deep plaster reveals.
   - Measure the opening on the wall plane (reveal edges), not the sash.
@@ -43,9 +44,11 @@ is the same for every wall window. What differs per window is a **basic paramete
 | `curtainClosed` | the photo               | 0 = pushed to the sides.                                                                                                                                                                   |
 | `curtainColor`  | an inside photo         | Pick the fabric's mid-tone in daylight, not a highlight.                                                                                                                                   |
 | `curtainHem`    | an inside photo         | The lower edge above the floor in metres; 0 = down to the floor. A curtain that ends over a radiator: measure the gap under it.                                                            |
+| `blind`         | an inside photo         | `pleated` (Plissee: folds between two rails, cords inside the edges) or `roller` (cloth from a cassette on the sash's top), clamped on the sash; every sash of the window gets one.        |
+| `blindClosed`   | the photo               | 0 = up, 1 = down to the bottom of the glass. It changes from day to day, like a shutter: say which photo you took it from.                                                                 |
+| `blindColor`    | an inside photo         | A blind lit from behind by daylight reads lighter and bluer than it is: compare it with the white frame in the same photo.                                                                 |
 
-Fabric roller blinds, pleated blinds (Plissee) and privacy film are **not** modelled (neither shutter nor
-curtain). Mention them in the PR or in the use's note.
+Privacy film is **not** modelled. Mention it in the PR or in the use's note.
 
 ### Setting the values
 

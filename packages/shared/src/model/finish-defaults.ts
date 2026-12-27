@@ -30,7 +30,7 @@ export const DEFAULT_FINISHES = {
   ceiling: 'paint.plain',
   facade: 'render.facade',
   roof: 'roof.clay-tile',
-  stair: 'wood.oak-laminate',
+  stair: 'tile.oak-look',
   stairRisers: 'paint.plain',
   stairRailing: 'wood.veneer',
   stairBalusters: 'metal.brushed',
