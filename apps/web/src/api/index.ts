@@ -37,7 +37,6 @@ import {
   type CreatePhotoMeta,
   PutOpeningOverrideBody,
   type Subject,
-  AgentSpotsResponse,
   CreatePlacementBody,
   PutHomeSettingsBody,
   UpdatePhotoBody,
@@ -121,11 +120,6 @@ export const placementsApi = {
     request('POST', `${placementUrl(homeId, id)}/restore`, Placement),
 };
 export type PlacementsApi = typeof placementsApi;
-
-export const agentSpotsApi = {
-  get: (homeId: string, signal?: AbortSignal) =>
-    request('GET', `${homeUrl(homeId)}/agent-spots`, AgentSpotsResponse, { signal }),
-};
 
 export const openingOverridesApi = {
   list: (homeId: string, signal?: AbortSignal) =>

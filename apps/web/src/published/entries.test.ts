@@ -18,6 +18,7 @@ describe('the lazy chunks', () => {
     const entries = [...lazy.matchAll(/'([\w-]+\/[\w-]+)'/g)].map((m) => m[1]!);
     const names: Record<string, string> = {
       'catalog-page/CatalogPage': 'catalog-page',
+      'agent-spots/AgentSpotsPage': 'agent-spots-page',
       'piece-page/PiecePage': 'piece-page',
       'connect-page/ConnectPage': 'connect-page',
       'photos-panel/PhotosPanel': 'photos-panel',

@@ -1,4 +1,5 @@
-import type { ActivitySpot, HomeModel, SpotActivity } from '@my-home/shared';
+import type { HomeModel, SpotActivity } from '@my-home/shared';
+import type { ActivitySpot } from '@my-home/shared/activity-spots';
 import type { AgentPath } from './nav';
 
 export const ACTIVITY_ICONS: Record<SpotActivity, string> = {

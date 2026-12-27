@@ -1,17 +1,19 @@
-import { agentSpots, HomeId, HomeModel, HomeSeed, LevelId } from '@my-home/shared';
+import { HomeId, HomeModel, HomeSeed, LevelId } from '@my-home/shared';
+import { agentSpots } from '@my-home/shared/activity-spots';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
-import { agentSpotsApi, fetchBootstrap } from '../api';
+import { fetchBootstrap } from '../api';
 import { testPlacement } from '../test/fixtures';
 import AgentSpotsPage from './AgentSpotsPage';
+import { agentSpotsApi } from '../api/agent-spots';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   fetchBootstrap: vi.fn(),
-  agentSpotsApi: { get: vi.fn() },
 }));
+vi.mock('../api/agent-spots', () => ({ agentSpotsApi: { get: vi.fn() } }));
 
 const model = HomeModel.parse({
   ...structuredClone(realHomeJson),

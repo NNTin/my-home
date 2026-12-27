@@ -1,4 +1,5 @@
-import { agentSpots, AgentSpotsResponse, UseHomeParams } from '@my-home/shared';
+import { UseHomeParams } from '@my-home/shared';
+import { agentSpots, AgentSpotsResponse } from '@my-home/shared/activity-spots';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Config } from '../core/config';
 import { fails, found } from '../core/errors';

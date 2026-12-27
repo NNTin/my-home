@@ -1,10 +1,10 @@
 import {
-  activitySpots,
   type HomeActor,
   type HomeModel,
   type SpotPlacement,
   type SpotPosture,
 } from '@my-home/shared';
+import { activitySpots } from '@my-home/shared/activity-spots';
 import { actorLevel, type LevelView } from '../actors/levels';
 import type { WalkWorld } from '../walk/world';
 

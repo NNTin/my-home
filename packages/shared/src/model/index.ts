@@ -8,7 +8,6 @@ export * from './health';
 export * from './actors';
 export * from './agent-spots';
 export * from './status-ids';
-export * from './activity-spots';
 export * from './home-model';
 export * from './pillar-walls';
 export * from './issues';

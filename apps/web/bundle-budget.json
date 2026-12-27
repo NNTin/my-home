@@ -47,6 +47,7 @@
     "render-views": { "maxGzipBytes": 20000, "required": true },
     "render-path": { "maxGzipBytes": 340000, "required": true },
     "ConnectPage": { "maxGzipBytes": 20000, "required": true },
+    "AgentSpotsPage": { "maxGzipBytes": 25000, "required": true },
     "home-viewer": { "maxGzipBytes": 60000, "required": true },
     "thumbnail-on-page": { "maxGzipBytes": 3000, "required": true },
     "PhotosPanel": { "maxGzipBytes": 12000, "required": true },

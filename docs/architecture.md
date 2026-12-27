@@ -126,7 +126,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/catalog-descriptions`, `@my-home/shared/catalog-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/hud-measure`, `@my-home/shared/perf-measure`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/catalog-descriptions`, `@my-home/shared/catalog-listing`, `@my-home/shared/access`, `@my-home/shared/activity-spots`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/locate-kept`, `@my-home/shared/hud-measure`, `@my-home/shared/perf-measure`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules

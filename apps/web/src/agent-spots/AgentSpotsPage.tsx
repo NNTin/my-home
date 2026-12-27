@@ -1,10 +1,14 @@
-import type { ActivitySpot, HomeAgent } from '@my-home/shared';
+import type { HomeAgent } from '@my-home/shared';
+import type { ActivitySpot } from '@my-home/shared/activity-spots';
 import { useMemo, useState } from 'react';
+import { chunkLoaded } from '../published/states';
 import { href, keptQuery, Link, useDocumentTitle } from '../routing';
 import { pathBetween, type AgentPath } from './nav';
 import { ACTIVITY_ICONS, facingEnd, levelPlans, pathOnLevel, type LevelPlan } from './plan';
 import { useAgentSpotsData, useCheckedSpots, type Checked } from './useAgentSpots';
 import './agent-spots.css';
+
+chunkLoaded('agent-spots-page');
 
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 

@@ -1,4 +1,5 @@
-import { catalog, isSeat, type ActivitySpot, type HomeModel } from '@my-home/shared';
+import { catalog, isSeat, type HomeModel } from '@my-home/shared';
+import { type ActivitySpot } from '@my-home/shared/activity-spots';
 import type { HomeScene } from '../builder/buildHome';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import { typeOf, worldFootprints, type EditorContext } from '../editor/operations';

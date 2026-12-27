@@ -1,18 +1,19 @@
+import { type HomeModel } from '@my-home/shared';
 import {
   spotIssues,
   type ActivitySpot,
   type AgentSpotsResponse,
-  type HomeModel,
   type SpotIssue,
-} from '@my-home/shared';
+} from '@my-home/shared/activity-spots';
 import { useEffect, useMemo, useState } from 'react';
-import { agentSpotsApi, failureOf, fetchBootstrap } from '../api';
+import { failureOf, fetchBootstrap } from '../api';
 import { buildHome } from '../builder/buildHome';
 import { furniture } from '../catalog/furniture';
 import type { EditorItem } from '../editor/item';
 import { createContext } from '../editor/operations';
 import { toEditorItem } from '../placements/placementEdits';
 import { inScope } from '../scope/scope';
+import { agentSpotsApi } from '../api/agent-spots';
 import { buildAgentNav, reachableFrom, spotNode, type AgentNav } from './nav';
 
 export interface AgentSpotsData {

@@ -63,15 +63,16 @@ budgets themselves stay in gzip at level 9.
 ## A page loads its own chunks
 
 The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports for its address
-(`loadPage`), the viewer at `/` like the catalogue, a piece, a pet and `/connect`:
+(`loadPage`), the viewer at `/` like the catalogue, a piece, a pet, `/connect` and `/agent-spots`:
 
-| Address               | Its entry                  | three.js                                                     |
-| --------------------- | -------------------------- | ------------------------------------------------------------ |
-| `/`                   | `home-viewer/home-viewer`  | yes                                                          |
-| `/catalog`            | `catalog-page/CatalogPage` | no: a worker draws the thumbnails ([catalog.md](catalog.md)) |
-| `/catalog/<type>`     | `piece-page/PiecePage`     | yes, for the piece in 3D                                     |
-| `/catalog/pets/<pet>` | `piece-page/pet-page`      | yes, for the pet in 3D                                       |
-| `/connect`            | `connect-page/ConnectPage` | no                                                           |
+| Address               | Its entry                    | three.js                                                     |
+| --------------------- | ---------------------------- | ------------------------------------------------------------ |
+| `/`                   | `home-viewer/home-viewer`    | yes                                                          |
+| `/catalog`            | `catalog-page/CatalogPage`   | no: a worker draws the thumbnails ([catalog.md](catalog.md)) |
+| `/catalog/<type>`     | `piece-page/PiecePage`       | yes, for the piece in 3D                                     |
+| `/catalog/pets/<pet>` | `piece-page/pet-page`        | yes, for the pet in 3D                                       |
+| `/connect`            | `connect-page/ConnectPage`   | no                                                           |
+| `/agent-spots`        | `agent-spots/AgentSpotsPage` | no: plans in SVG ([agent-hq.md](agent-hq.md#the-spots-page)) |
 
 - **`viewer-vendor-<hash>.js`** holds the packages of a 3D view: three.js, react-three-fiber and what they
   import. Of three.js it holds what the app uses: react-three-fiber's `Canvas` would register every class of

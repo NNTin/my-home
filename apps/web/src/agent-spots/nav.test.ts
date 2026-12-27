@@ -1,4 +1,5 @@
-import { activitySpots, HomeModel, HomeSeed } from '@my-home/shared';
+import { HomeModel, HomeSeed } from '@my-home/shared';
+import { activitySpots } from '@my-home/shared/activity-spots';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';

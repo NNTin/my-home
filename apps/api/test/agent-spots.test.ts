@@ -1,9 +1,5 @@
-import {
-  AgentSpotsResponse,
-  ListPlacementsResponse,
-  spotIssues,
-  type HomeModel,
-} from '@my-home/shared';
+import { ListPlacementsResponse, type HomeModel } from '@my-home/shared';
+import { AgentSpotsResponse, spotIssues } from '@my-home/shared/activity-spots';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runRelease } from '../src/db/release';
 import { createTestApp, injector } from './helpers';

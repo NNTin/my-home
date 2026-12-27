@@ -13,6 +13,7 @@
     "./access-status": "./src/access/status.ts",
     "./catalog-descriptions": "./src/catalog/descriptions.ts",
     "./catalog-listing": "./src/catalog/listing.ts",
+    "./activity-spots": "./src/model/activity-spots.ts",
     "./android": "./src/android/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
     "./hud-measure": "./src/hud-measure.ts",
