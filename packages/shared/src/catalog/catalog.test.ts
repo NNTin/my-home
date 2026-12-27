@@ -464,7 +464,7 @@ describe('catalog', () => {
     const allowed =
       (allowance: object, of = bed) =>
       () =>
-        createCatalog([{ ...of, allowance: allowance as never }]);
+        createCatalog([{ ...of, allowance }]);
     expect(allowed({})).toThrow(/allows something/);
     expect(allowed({ above: 0 })).toThrow(/"above" must be a positive length/);
     expect(allowed({ front: Number.NaN })).toThrow(/"front" must be a positive/);
