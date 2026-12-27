@@ -83,6 +83,13 @@ The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports fo
 - **The main chunk without the catalogue.** The router reads a piece's address by its form only; the piece
   page answers a type it does not know, or one under another kind, with "Page not found". The walk's saved
   session needs only the photo pose (`model/photo-pose.ts`), not the photos' schemas.
+- **The type definitions in `catalog-types`.** `catalog-pieces/catalog-types.ts` provides the shared
+  `catalog`, a lazy chunk that `index.html` asks for with the first view, so `/connect` and a pet's page load
+  no definition. The catalogue and the piece page wait for it (`loadTypes()`), and `loadPieces()` loads it
+  beside `catalog-pieces`, whose registry is built on its first use. The viewer asks for the bootstrap and the definitions at
+  once and validates the bootstrap, whose home model names catalogue types, once both are in
+  (`fetchBootstrap` in `api/index.ts`). The thumbnail worker and the walk's evidence worker load the
+  definitions themselves.
 - **The catalogue without three.js and without the piece modules.** Its thumbnails come from the worker, which
   builds, hashes and looks up each type's parts itself and imports three.js (`thumbnail-renderer`) only to draw
   one that is not cached. Only where a worker cannot draw does the page import `catalog-page/thumbnail-on-page`,

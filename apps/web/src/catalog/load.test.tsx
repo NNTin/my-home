@@ -46,7 +46,7 @@ describe('the viewer and the piece builders', () => {
       arrive = resolve;
       fail = reject;
     });
-    vi.doMock('./load', () => ({ loadPieces: () => loading }));
+    vi.doMock('./load', () => ({ loadPieces: () => loading, loadTypes: () => Promise.resolve() }));
     return { arrive, fail };
   }
 

@@ -4,9 +4,10 @@ import { armchair, bed, chestOfDrawers, floorLamp, wardrobe } from './bed-room';
 import { housePlant } from './house-plants';
 import { displayCabinet } from './display-cabinet';
 import { desk } from './work-room';
+import { CHAIR_SEAT, CORNER_SOFA, cornerSofaLayout } from './furniture-sizes';
 import { angle, choice, color, count, fixedLength, fraction, length } from './specs';
 
-export const CHAIR_SEAT = 0.46;
+const num = (values: ParamValues, key: string) => Number(values[key]);
 
 export const sofa = defineType({
   id: 'furniture.sofa',
@@ -198,25 +199,6 @@ export const rug = defineType({
   footprint: 'none',
 });
 
-const num = (values: ParamValues, key: string) => Number(values[key]);
-
-export const CORNER_SOFA = {
-  seatDepth: 1.06,
-  arm: 0.26,
-  seat: 0.45,
-  armTop: 0.63,
-  pullOut: 0.69,
-  platform: 0.38,
-};
-
-export function cornerSofaLayout(values: ParamValues) {
-  const { seatDepth, arm, pullOut } = CORNER_SOFA;
-  const [w, l, chaise] = [num(values, 'width'), num(values, 'depth'), num(values, 'chaiseWidth')];
-  const side = values.chaise === 'right' ? 1 : -1;
-  const reach = Math.min(seatDepth + pullOut * num(values, 'pullOut'), l);
-  return { w, l, chaise, arm, side, seatDepth, reach, bed: reach - seatDepth >= 0.1 };
-}
-
 export const cornerSofa = defineType({
   id: 'furniture.corner-sofa',
   kind: 'furniture',
@@ -296,10 +278,6 @@ export const tvLowboard = defineType({
   footprint: 'rectangle',
   allowance: { front: 0.03, why: 'The handle on the flap.' },
 });
-
-export const COFFEE_TABLES = {
-  shelf: 0.12,
-};
 
 export const coffeeTablePair = defineType({
   id: 'furniture.coffee-table-pair',

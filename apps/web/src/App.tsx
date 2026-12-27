@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { loadPieces } from './catalog/load';
+import { loadPieces, loadTypes } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress, type Plan } from './loading/loading';
 import { useRoute } from './routing';
@@ -31,11 +31,16 @@ async function withPieces<T>(page: Promise<T>): Promise<T> {
   return loaded;
 }
 
+async function withTypes<T>(page: Promise<T>): Promise<T> {
+  const [loaded] = await Promise.all([page, loadTypes()]);
+  return loaded;
+}
+
 const viewerChunk = loadPage(() => import('./home-viewer/home-viewer'), 'viewer');
 type ViewerPage = Awaited<ReturnType<typeof viewerChunk>>['default'];
-const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
+const CatalogPage = lazy(loadPage(() => withTypes(import('./catalog-page/CatalogPage'))));
 const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
-const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
+const PiecePage = lazy(loadPage(() => withTypes(import('./piece-page/PiecePage'))));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
 const AndroidMeasurePage = lazy(
   loadPage(() => withPieces(import('./android-measure/android-measure'))),

@@ -32,6 +32,7 @@ export const packages = [
     lazy: [
       'beautiful/render-beautiful',
       'catalog-pieces/catalog-pieces',
+      'catalog-pieces/catalog-types',
       'views/render-views',
       'photos-panel/PhotosPanel',
       'capture/capture',
@@ -94,6 +95,7 @@ export const packages = [
 
 export const sharedEntries = [
   '@my-home/shared',
+  '@my-home/shared/all-types',
   '@my-home/shared/access',
   '@my-home/shared/access-status',
   '@my-home/shared/android',
@@ -109,6 +111,7 @@ export const sharedEntries = [
 ];
 
 export const lazySharedEntries = [
+  '@my-home/shared/all-types',
   '@my-home/shared/hud-measure',
   '@my-home/shared/locate',
   '@my-home/shared/locate-kept',

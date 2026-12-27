@@ -19,25 +19,25 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 491000,
+      "maxGzipBytes": 477000,
       "fromThePage": true
     },
     "/catalog": {
-      "modules": ["src/catalog-page/CatalogPage.tsx"],
+      "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
       "maxGzipBytes": 148000,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
-      "modules": ["src/piece-page/PiecePage.tsx"],
+      "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-types.ts"],
       "maxGzipBytes": 446000
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 438000
+      "maxGzipBytes": 424000
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
-      "maxGzipBytes": 155000,
+      "maxGzipBytes": 141000,
       "without": ["viewer-vendor"]
     }
   },
@@ -58,6 +58,7 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
       "maxGzipBytes": 40000,
       "required": true,

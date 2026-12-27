@@ -86,6 +86,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | ------------------------------------------- | -------------------------------------------------------------------- |
 | `beautiful/render-beautiful`                | `scene/Frame.tsx`                                                    |
 | `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                                    |
+| `catalog-pieces/catalog-types`              | `catalog/load.ts`                                                    |
 | `views/render-views`                        | `home-viewer/Viewer.tsx`                                             |
 | `photos-panel/PhotosPanel`                  | `home-viewer/Viewer.tsx`                                             |
 | `capture/capture`                           | `walk/WalkHud.tsx`                                                   |

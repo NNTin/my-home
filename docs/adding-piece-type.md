@@ -13,8 +13,12 @@ The registry ([`catalog/registry.ts`](../apps/web/src/catalog/registry.ts)) chec
 shared catalogue: exactly one module per type, the folder `window/casement` for the id `window.casement`.
 [`catalog-pieces/builders.ts`](../apps/web/src/catalog-pieces/builders.ts) finds the modules with
 `import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk;
-the piece page loads its type's module alone (`piece-page/load-piece.ts`)
-(`docs/design/hud.md` §9.4): import a piece module from nowhere else, and put what the house itself needs of
+the piece page loads its type's module alone (`piece-page/load-piece.ts`) (`docs/design/hud.md` §9.4). The
+definitions are in a lazy chunk of their own: the shared `catalog` is a registry that `catalog/all-types.ts`
+provides, in the web app through `catalog-pieces/catalog-types.ts`, so a page reads `catalog` after
+`loadTypes()` or `loadPieces()` (`catalog/load.ts`, [loading.md](loading.md)). The api, the scripts and the
+tests have every type from the start: `@my-home/shared` outside a browser is `src/with-all-types.ts`. Import a
+piece module from nowhere else, and put what the house itself needs of
 a type beside `catalog/fence.ts` and `catalog/gate.ts`. There is no other list to update: the viewer,
 the editor and the furniture catalogue panel pick the new type up. Openings refer to their type by
 `typeId` in the home model ([home-model.md](home-model.md)); furniture and fixtures are placements, versioned in
@@ -30,7 +34,7 @@ the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).
 ## 1. Define the type
 
 Add it to the family's file in `packages/shared/src/catalog/definitions/` (a new family needs a new
-file and an entry in `catalog.ts`). The spec shorthands are in `definitions/specs.ts`:
+file and an entry in `definitions/all.ts`). The spec shorthands are in `definitions/specs.ts`:
 
 ```ts
 export const lamp = defineType({

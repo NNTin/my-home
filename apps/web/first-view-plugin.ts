@@ -4,6 +4,7 @@ import type { Plugin } from 'vite';
 export const FIRST_VIEW_MODULES = [
   'src/home-viewer/home-viewer.tsx',
   'src/catalog-pieces/catalog-pieces.ts',
+  'src/catalog-pieces/catalog-types.ts',
   'src/views/render-views.ts',
   'src/photos-panel/PhotosPanel.tsx',
   'src/live/live-layer.tsx',

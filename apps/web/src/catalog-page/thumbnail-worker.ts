@@ -1,7 +1,11 @@
+import { provideCatalog } from '@my-home/shared';
+import { allTypes } from '@my-home/shared/all-types';
 import '../catalog-pieces/builders';
 import { thumbnailStore } from './thumbnail-cache';
 import { createThumbnails, typeThumbnailParts } from './thumbnail-keys';
 import type { FromThumbnailWorker, ToThumbnailWorker } from './workerRender';
+
+provideCatalog(allTypes);
 
 const tell = (answer: FromThumbnailWorker) => self.postMessage(answer);
 
