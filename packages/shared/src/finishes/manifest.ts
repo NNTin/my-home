@@ -1,5 +1,6 @@
 import { deviceTextureFiles, textureFiles, textureMemoryBytes, type DeviceClass } from './textures';
-import type { Finish, FinishTiles, ListedFinish } from './types';
+import { finishCuts } from './definitions/cuts';
+import type { Finish, FinishCut, FinishTiles, ListedFinish } from './types';
 
 export type FileFacts = ReadonlyMap<string, { bytes: number; sha256: string }>;
 
@@ -16,6 +17,12 @@ export const repeatText = (finish: Pick<Finish, 'tileSize' | 'tileHeight'>) =>
     : `${finish.tileSize} m across and ${finish.tileHeight} m up`;
 
 const cm = (metres: number) => `${Number((metres * 100).toFixed(2))} cm`;
+
+const cutText = (cut: FinishCut | undefined) =>
+  (cut?.tiles ? ` ${tilesText(cut.tiles)}` : '') +
+  (cut?.phoneColorQuality === undefined
+    ? ''
+    : ` Its 512 px colour map is WebP quality ${cut.phoneColorQuality}.`);
 
 const tilesText = (tiles: FinishTiles) =>
   `Cut by \`pnpm finishes:fetch\` into tiles of ${cm(tiles.width)} by ${cm(tiles.length)}, ${tiles.perRow} to a row and ${tiles.rows} rows, each row shifted by its own amount, with joints of ${cm(tiles.joint)} in \`${tiles.jointColor}\`.`;
@@ -75,10 +82,7 @@ export function assetManifest(finishes: readonly ListedFinish[], files: FileFact
         (source.tone === undefined
           ? ''
           : ` Its colour map is toned: brightness × ${source.tone.brightness}, saturation × ${source.tone.saturation}.`) +
-        (source.tiles === undefined ? '' : ` ${tilesText(source.tiles)}`) +
-        (source.phoneColorQuality === undefined
-          ? ''
-          : ` Its 512 px colour map is WebP quality ${source.phoneColorQuality}.`),
+        cutText(finishCuts[finish.id]),
       '',
       '| File | Size | SHA-256 |',
       '| --- | --- | --- |',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { finishCuts } from './definitions/cuts';
 import { finishListing } from './listing';
 import { LEAST_STAGGER, rowPitch, stagger, tileLayout, tilePitch, tilesProblem } from './tiles';
 import type { FinishTiles } from './types';
@@ -69,7 +70,8 @@ describe('a tile layout', () => {
 describe('the oak-look tile', () => {
   it('is 22.5 by 90 cm tiles with 3.5 mm joints, cut from an oak veneer, its repeat the tiles’ own', () => {
     const finish = the(finishListing.find((f) => f.id === 'tile.oak-look'));
-    expect(finish.source).toMatchObject({ assetId: 'oak_veneer_01', tiles: TILES });
+    expect(finish.source?.assetId).toBe('oak_veneer_01');
+    expect(finishCuts['tile.oak-look']?.tiles).toEqual(TILES);
     expect(finish.tileSize).toBeCloseTo(TILES.perRow * tilePitch(TILES), 9);
     expect(finish.tileHeight).toBeCloseTo(TILES.rows * rowPitch(TILES), 9);
   });
@@ -91,9 +93,10 @@ describe('the checks of a tiled source', () => {
 
   it('passes tiles that fit the source and a repeat that is their own', () => {
     expect(problem({})).toBeUndefined();
-    for (const finish of finishListing) {
-      if (finish.source?.tiles)
-        expect(tilesProblem(finish.source.tiles, finish), finish.id).toBeUndefined();
+    for (const [id, cut] of Object.entries(finishCuts)) {
+      const finish = the(finishListing.find((f) => f.id === id));
+      expect(finish.texture, id).toBeDefined();
+      if (cut.tiles) expect(tilesProblem(cut.tiles, finish), id).toBeUndefined();
     }
   });
 
@@ -110,14 +113,11 @@ describe('the checks of a tiled source', () => {
 });
 
 describe('a phone colour quality', () => {
-  it('is a WebP quality from 40 to 90 where a source sets one', () => {
-    const set = finishListing.flatMap((f) =>
-      f.source?.phoneColorQuality === undefined ? [] : [f],
+  it('is a WebP quality from 40 to 90 where a cut sets one', () => {
+    const set = Object.entries(finishCuts).flatMap(([id, cut]) =>
+      cut.phoneColorQuality === undefined ? [] : [[id, cut.phoneColorQuality] as const],
     );
-    expect(set.map((f) => [f.id, f.source?.phoneColorQuality])).toEqual([['tile.oak-look', 60]]);
-    for (const f of set) {
-      const q = the(f.source?.phoneColorQuality);
-      expect(Number.isInteger(q) && q >= 40 && q <= 90, f.id).toBe(true);
-    }
+    expect(set).toEqual([['tile.oak-look', 60]]);
+    for (const [id, q] of set) expect(Number.isInteger(q) && q >= 40 && q <= 90, id).toBe(true);
   });
 });

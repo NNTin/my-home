@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   assetManifest,
+  finishCuts,
   textureFiles,
   tileLayout,
   tilesProblem,
@@ -150,7 +151,7 @@ function turnedQuarterWithItsNormals(source, map) {
 }
 
 function cutTiles(finish, source, map) {
-  const { tiles } = finish.source;
+  const { tiles } = finishCuts[finish.id];
   const problem = tilesProblem(tiles, finish);
   if (problem) throw new Error(`${finish.id}: ${problem}`);
   const size = Number(execFileSync('identify', ['-format', '%w', source]));
@@ -199,11 +200,15 @@ async function fetchFinish(finish) {
     source.provider === 'Poly Haven'
       ? await polyHavenSources(source.assetId, texture.maps)
       : await ambientCgSources(source.assetId, texture.maps);
-  const sources = source.tiles
+  const cut = finishCuts[finish.id] ?? {};
+  const sources = cut.tiles
     ? Object.fromEntries(texture.maps.map((map) => [map, cutTiles(finish, downloaded[map], map)]))
     : downloaded;
   for (const file of textureFiles(finish)) {
-    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, source);
+    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, {
+      ...source,
+      ...cut,
+    });
   }
   console.log(`fetched ${finish.id} (${source.provider} ${source.assetId})`);
 }

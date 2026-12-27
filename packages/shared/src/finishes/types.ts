@@ -52,6 +52,9 @@ export interface FinishSource {
   fetched: string;
   crop?: number;
   tone?: FinishTone;
+}
+
+export interface FinishCut {
   tiles?: FinishTiles;
   phoneColorQuality?: number;
 }
