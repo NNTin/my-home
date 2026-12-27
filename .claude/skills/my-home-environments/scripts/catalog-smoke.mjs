@@ -111,11 +111,7 @@ async function whatThePageShows(page, errors, failed) {
   return `the page shows ${shown}; errors: ${list(errors)}; failed requests: ${list(failed)}`;
 }
 
-const viewSwitch = (p, name) =>
-  p
-    .getByRole('radio', { name, exact: true })
-    .or(p.getByRole('button', { name, exact: true }))
-    .first();
+const viewSwitch = (p, name) => p.getByRole('radio', { name, exact: true });
 
 async function smoke(out, homeId) {
   const base = siteBase();
