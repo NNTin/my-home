@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 const USAGE = `preview-tunnel.mjs <open|close|sweep>
 
-The Cloudflare tunnel of a pull request's preview (docs/deployment.md § The preview of a pull request): one
+The Cloudflare tunnel of develop's preview (docs/deployment.md § The preview of develop): one
 tunnel and one DNS record per run, on the host PREVIEW_HOST.
   open   creates the tunnel "my-home-preview-<host>", routes PREVIEW_HOST to PREVIEW_SERVICE (http://127.0.0.1:8081)
          and adds the proxied CNAME. Writes the ids to PREVIEW_STATE (preview-tunnel.json) and the tunnel's token,

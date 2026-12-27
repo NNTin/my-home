@@ -271,6 +271,7 @@ export function inputsOf(env: NodeJS.ProcessEnv): ResultInputs {
     stackNote: env.STACK_NOTE ?? '',
     preview: env.WHERE === 'preview',
     cloudflareSet: env.CLOUDFLARE_SET === 'true',
+    pullRequest: env.PULL_REQUEST === 'true',
   };
 }
 
@@ -281,14 +282,14 @@ export function stagingChecksResult(deps: () => CiDeps = processCiDeps): Command
 
 The one result of a CI run's browser checks (the job \`staging-checks-result\` of
 .github/workflows/environment-checks.yml), from the results of the jobs before it, in the environment:
-  CHANNEL   publish's channel (staging, main or empty)    PUBLISH, DEPLOY, CHECKS  their jobs' results
+  CHANNEL   publish's channel (staging, develop, main or empty)  PUBLISH, DEPLOY, CHECKS  their jobs' results
   FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
   DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
-  STACK_NOTE set for a pull request below the top of its stack (ci.yml's job changes): its browser checks run on
-            the top pull request's preview, so this one passes, saying so
+  STACK_NOTE set for a pull request below the top of its stack (ci.yml's job changes): it passes, saying so
+  PULL_REQUEST true for any pull request: none is deployed, develop's run checks it after the merge, so it passes
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
-  WHERE     preview for a pull request, whose checks run on its own cluster (DEPLOY is then the result of the
+  WHERE     preview for a push to develop, whose checks run on its own cluster (DEPLOY is then the result of the
             job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
             preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to

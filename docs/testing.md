@@ -5,7 +5,8 @@ it does not. When it finds one, fast-check shrinks it to a small counterexample.
 
 ## Before a push
 
-A push starts a run of about 35 minutes, and a failed `check` skips the browser checks. The commit hook lints the
+A push to a pull request starts a run of about 13 minutes without browser checks: `develop`'s run has them, after the
+merge ([ci.md](ci.md#from-develop-to-main)), and what fails there fails for everyone. The commit hook lints the
 staged files with the plain ESLint config only, so run what your change needs, heavy ones through `ao-heavy`. Each
 takes less than a minute on this machine:
 

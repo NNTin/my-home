@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const USAGE = `preview-up.sh
 
-The temporary cluster of a pull request's checks (docs/deployment.md § The preview of a pull request): a kind
+The temporary cluster of a pull request's checks (docs/deployment.md § The preview of develop): a kind
 cluster in the runner with a Postgres, and the project's chart with the images this run published, installed as
 Flux installs it on staging. The chart's own hook migrates the empty database and syncs the home and its seed
 from git; nothing else is in it (no photos).
