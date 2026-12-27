@@ -3,6 +3,7 @@ import { CatalogKind, ModelId, TypeId } from '@my-home/shared';
 export type Route =
   | { page: 'viewer' }
   | { page: 'catalog' }
+  | { page: 'agent-spots' }
   | { page: 'pet'; model: ModelId }
   | { page: 'piece'; kind: CatalogKind; typeId: TypeId }
   | { page: 'connect' }
@@ -28,6 +29,7 @@ export function parseRoute(pathname: string): Route {
     if (parts.length === 1) return { page: 'connect' };
     return parts.length === 2 && parts[1] === 'allow' ? { page: 'connect-allow' } : notFound;
   }
+  if (parts[0] === 'agent-spots') return parts.length === 1 ? { page: 'agent-spots' } : notFound;
   if (parts[0] !== 'catalog') return notFound;
   if (parts.length === 1) return { page: 'catalog' };
   if (parts.length !== 3) return notFound;
@@ -49,6 +51,8 @@ export function pathOf(route: Route): string {
       return '/';
     case 'catalog':
       return '/catalog';
+    case 'agent-spots':
+      return '/agent-spots';
     case 'connect':
       return '/connect';
     case 'connect-allow':

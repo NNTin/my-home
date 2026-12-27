@@ -112,7 +112,7 @@ import type { FurnitureHandlers } from '../scene/FurnitureLayer';
 import { furnitureViews } from '../scene/furnitureViews';
 import { houseOf } from '../scene/prepared';
 import type { PhotoMarkerView } from '../scene/PhotoMarkers';
-import { ActorOutlet } from '../scene/ActorSlots';
+import { ActorOutlet, movingOf } from '../scene/ActorSlots';
 import { Scene } from '../scene/Scene';
 import type { NamedView } from '../views/named';
 import { shownName, useNamedViews } from '../named-views/namedViews';
@@ -1240,7 +1240,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               )
             }
             onOrbit={leaveView}
-            moving={{ id: model.id, actors: model.actors, world }}
+            moving={movingOf(model, items, world)}
             busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
             walk={walkView && { figure: walk.figureRef, view: walkView, draw: shotDraw }}
             photoMarkers={photoMarkers}
