@@ -168,8 +168,8 @@ describe('photo gallery', () => {
     const marker = lastScene!.photoMarkers!.find((m) => m.id === 'hallway')!;
     expect(marker.position).toEqual([0.5, 0.4, 0]);
     expect(marker.corners).toHaveLength(4);
-    for (const corner of marker.corners) expect(corner[2]).toBeCloseTo(-1.2);
-    expect(marker.corners[1]![0] - marker.corners[0]![0]).toBeCloseTo(2 * 1.2 * Math.tan(0.6));
+    for (const corner of marker.corners) expect(corner[2]).toBeCloseTo(-0.8);
+    expect(marker.corners[1]![0] - marker.corners[0]![0]).toBeCloseTo(2 * 0.8 * Math.tan(0.6));
   });
 
   it('shows only markers of the levels in view, and outdoor ones always', async () => {
@@ -210,8 +210,8 @@ describe('photo gallery', () => {
       '/api/photos/kitchen/image',
     );
     expect(detail.getByText(/Souterrain/)).toBeInTheDocument();
-    expect(detail.getByText(/x 3.00, z -2.00, eye height 0.40 m/)).toHaveTextContent(
-      'heading 270° · pitch -6° · view 55° (assumed)',
+    expect(detail.getByLabelText('Pose')).toHaveTextContent(
+      /^Taken in the Kitchen, 1\.6 m above the floor, looking west and slightly down\.$/,
     );
     expect(detail.getByText('Where is the radiator?')).toBeInTheDocument();
     expect(lastScene!.photoMarkers!.find((m) => m.selected)?.id).toBe('kitchen');
@@ -221,7 +221,10 @@ describe('photo gallery', () => {
     const { panel } = await openGallery();
     fireEvent.click(panel.getByRole('tab', { name: /Trash/ }));
     act(() => lastScene!.onSelectPhoto!('hallway'));
-    expect(panel.getByRole('tab', { name: /Photos/ })).toHaveAttribute('aria-selected', 'true');
+    expect(panel.getByRole('tab', { name: /Photos/, hidden: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(
       within(panel.getByRole('group', { name: 'Photo details' })).getByLabelText('Note'),
     ).toHaveValue('Coat rack');
@@ -263,8 +266,10 @@ describe('photo gallery', () => {
     expect(source()).toHaveTextContent(
       'Heading measured by the phone: true bearing 84° · ±12° · declination +3° · calibration -7° · screen turned 90°.',
     );
+    fireEvent.click(panel.getByRole('button', { name: 'Close photo details' }));
     fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
     expect(source()).toHaveTextContent('Heading set by hand (compass off).');
+    fireEvent.click(panel.getByRole('button', { name: 'Close photo details' }));
     fireEvent.click(panel.getByRole('img', { name: /^Old room,/ }));
     expect(source()).toHaveTextContent('no sensor data');
 
@@ -366,7 +371,7 @@ describe('photo gallery', () => {
       });
       expect(overlay.style.opacity).toBe('0.8');
 
-      fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
+      fireEvent.click(panel.getByRole('button', { name: 'Close photo details' }));
       expect(lastScene!.viewpoint).toBeUndefined();
       expect(document.querySelector('.photo-overlay')).toBeNull();
     });
@@ -541,10 +546,15 @@ describe('photo gallery', () => {
       expect(asked?.getByRole('button', { name: 'Withdraw' })).toBeInTheDocument();
 
       fireEvent.click(within(items[1]!).getByRole('button', { name: 'Show photos' }));
-      expect(panel.getByRole('tab', { name: /Photos/ })).toHaveAttribute('aria-selected', 'true');
+      expect(panel.getByRole('tab', { name: /Photos/, hidden: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       expect(panel.getByLabelText('Request')).toHaveValue('request-done');
       expect(markerIds()).toEqual(['kitchen']);
       expect(panel.getByRole('group', { name: 'Photo details' })).toBeInTheDocument();
+      fireEvent.click(panel.getByRole('button', { name: 'Close photo details' }));
+      expect(panel.getByRole('group', { name: 'Filter · 1 set' })).toHaveAttribute('open');
     });
 
     it('cancels, reopens and deletes a request', async () => {

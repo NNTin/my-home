@@ -805,25 +805,25 @@
   },
   {
     "file": "full-sheet.mjs",
-    "name": "${held}: nothing is drawn over the full ${name} sheet",
+    "name": "${held}: nothing is drawn over ${what}",
     "home": ["browser"],
     "note": "layout at 390 px and across, and touch"
   },
   {
     "file": "full-sheet.mjs",
-    "name": "${held}: the full ${name} sheet cuts no control of the top bar in half",
+    "name": "${held}: ${what} cuts no control of the top bar in half",
     "home": ["browser"],
     "note": "layout at 390 px and across, and touch"
   },
   {
     "file": "full-sheet.mjs",
-    "name": "${held}: no label in the full ${name} sheet breaks inside a word",
+    "name": "${held}: no label in ${what} breaks inside a word",
     "home": ["browser"],
     "note": "layout at 390 px and across, and touch"
   },
   {
     "file": "full-sheet.mjs",
-    "name": "${held}: every field in the full ${name} sheet is 44 px high",
+    "name": "${held}: every field in ${what} is 44 px high",
     "home": ["browser"],
     "note": "layout at 390 px and across, and touch"
   },

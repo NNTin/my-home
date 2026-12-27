@@ -121,6 +121,16 @@ export function readFullSheet() {
   return { sheet: frame(box), samples, controls, words: count, split, fields };
 }
 
+async function openFilters(page) {
+  const fold = page
+    .getByRole('region', { name: 'Photos', exact: true })
+    .getByRole('group', { name: /^Filter/ });
+  const summary = fold.getByRole('button', { name: /^Filter/ }).first();
+  if ((await summary.getAttribute('aria-expanded')) !== 'true')
+    await summary.tap({ timeout: TIMEOUT.REACTS });
+  await fold.getByLabel('Room').waitFor({ timeout: TIMEOUT.REACTS });
+}
+
 async function openFirstPhoto(page) {
   const tile = page
     .getByRole('region', { name: 'Photos', exact: true })
@@ -150,32 +160,39 @@ export async function fullSheetChecks(page, check, held) {
     await page.getByRole('button', { name: 'Make the panel larger' }).tap();
     await quiet(sheetAt(page, 'full'));
     check(`${held}: the ${name} sheet opens to the full height`, (await snap()) === 'full');
-    if (photo) await quiet(openFirstPhoto(page));
-    const seen = await page.evaluate(readFullSheet);
-    const over = drawnOver(seen.samples);
-    check(
-      `${held}: nothing is drawn over the full ${name} sheet`,
-      over.length === 0,
-      over.slice(0, 3).join(' | '),
-    );
-    const cut = cutBy(seen.sheet, seen.controls);
-    check(
-      `${held}: the full ${name} sheet cuts no control of the top bar in half`,
-      cut.length === 0,
-      cut.join(' | '),
-    );
-    const broken = brokenWords(seen.split);
-    check(
-      `${held}: no label in the full ${name} sheet breaks inside a word`,
-      seen.words > 0 && broken.length === 0,
-      broken.length > 0 ? broken.slice(0, 6).join(' | ') : `${seen.words} words`,
-    );
-    const low = lowFields(seen.fields);
-    check(
-      `${held}: every field in the full ${name} sheet is 44 px high`,
-      low.length === 0,
-      low.length > 0 ? low.slice(0, 6).join(' | ') : `${seen.fields.length} fields`,
-    );
+    const inspect = async (what) => {
+      const seen = await page.evaluate(readFullSheet);
+      const over = drawnOver(seen.samples);
+      check(
+        `${held}: nothing is drawn over ${what}`,
+        over.length === 0,
+        over.slice(0, 3).join(' | '),
+      );
+      const cut = cutBy(seen.sheet, seen.controls);
+      check(
+        `${held}: ${what} cuts no control of the top bar in half`,
+        cut.length === 0,
+        cut.join(' | '),
+      );
+      const broken = brokenWords(seen.split);
+      check(
+        `${held}: no label in ${what} breaks inside a word`,
+        seen.words > 0 && broken.length === 0,
+        broken.length > 0 ? broken.slice(0, 6).join(' | ') : `${seen.words} words`,
+      );
+      const low = lowFields(seen.fields);
+      check(
+        `${held}: every field in ${what} is 44 px high`,
+        low.length === 0,
+        low.length > 0 ? low.slice(0, 6).join(' | ') : `${seen.fields.length} fields`,
+      );
+    };
+    if (photo) {
+      await quiet(openFilters(page));
+      await inspect(`the full ${name} sheet with the filters open`);
+      await quiet(openFirstPhoto(page));
+      await inspect(`the full ${name} sheet with a photo's details open`);
+    } else await inspect(`the full ${name} sheet`);
     if (photo) await quiet(closePhoto(page));
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await quiet(sheetAt(page, 'collapsed'));

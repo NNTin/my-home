@@ -327,8 +327,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture&sheet=full'`
 - `$S/screenshot.sh staging --viewport 844x390 --touch --path '/?panel=view'`
 
-`mobile-smoke.sh` opens the View, Photos and Furniture panels to the full height, upright and across, and checks
-that nothing is drawn over the sheet, that it cuts no control of the top bar in half and that no label in it
+`mobile-smoke.sh` opens the View, Photos and Furniture panels to the full height, upright and across (the Photos
+sheet once with its Filter fold open and once with a photo's details open), and checks that nothing is drawn over
+the sheet, that it cuts no control of the top bar in half and that no label in it
 breaks inside a word (`full-sheet.mjs`). In walk mode it opens the Requests list and the walk options, upright and
 across, and checks that the list has its title and its close control on the screen, covers no control of walk mode
 and has nothing drawn over it, that the movement pad is clear of the walk options, and that Escape closes one of

@@ -222,8 +222,8 @@ describe('markerTapRadius', () => {
   it('stops growing with the marker, but always covers the ball that is drawn', () => {
     expect(markerTapRadius(2, true)).toBe(0.8);
     expect(markerTapRadius(5, true)).toBe(0.8);
-    expect(markerTapRadius(5, false)).toBeCloseTo(0.66);
-    expect(markerTapRadius(5, false)).toBeGreaterThan(0.12 * 5);
+    expect(markerTapRadius(3, false)).toBeCloseTo(0.4);
+    expect(markerTapRadius(3, false)).toBeGreaterThan(0.07 * 3);
   });
 });
 
@@ -232,7 +232,7 @@ describe('markerScale', () => {
     expect(markerScale(2)).toBe(1);
     expect(markerScale(7)).toBe(1);
     expect(markerScale(14)).toBe(2);
-    expect(markerScale(500)).toBe(5);
+    expect(markerScale(500)).toBe(3);
   });
 });
 

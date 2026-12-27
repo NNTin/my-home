@@ -18,16 +18,17 @@ export interface PhotoMarkerView {
   measured?: boolean;
 }
 
-const MARKER_COLOR = '#1f6feb';
-const SELECTED_COLOR = '#ffd23f';
+const MARKER_COLOR = '#1d1a4a';
+const SELECTED_COLOR = '#ff5fa8';
+const CONE_OPACITY = 0.35;
 
 const MARKER_FULL_SIZE_DISTANCE = 7;
-const MARKER_MAX_SCALE = 5;
+const MARKER_MAX_SCALE = 3;
 
 export const markerScale = (distance: number) =>
   Math.min(MARKER_MAX_SCALE, Math.max(1, distance / MARKER_FULL_SIZE_DISTANCE));
 
-const MARKER_RADIUS = 0.12;
+const MARKER_RADIUS = 0.07;
 const TAP_RADIUS = 0.2;
 const TOUCH_TAP_RADIUS = 0.4;
 const TAP_MAX_SCALE = 2;
@@ -67,7 +68,7 @@ function PhotoMarker({
       <group ref={head} position={marker.position}>
         <mesh>
           <sphereGeometry args={[MARKER_RADIUS, 16, 12]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} />
         </mesh>
         <mesh
           ref={tap}
@@ -93,11 +94,16 @@ function PhotoMarker({
           </Billboard>
         )}
       </group>
-      <lineSegments>
+      <lineSegments renderOrder={marker.selected ? 1 : 0}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[lines, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial color={color} />
+        <lineBasicMaterial
+          color={color}
+          transparent={!marker.selected}
+          opacity={marker.selected ? 1 : CONE_OPACITY}
+          depthWrite={marker.selected}
+        />
       </lineSegments>
     </group>
   );
