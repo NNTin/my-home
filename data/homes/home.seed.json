@@ -372,6 +372,7 @@
         "corner": "right",
         "depth": 0.27,
         "height": 2.03,
+        "tiles": "joints",
         "width": 0.27
       }
     },
@@ -892,6 +893,81 @@
       "params": {}
     },
     {
+      "id": "souterrain-fitting-1",
+      "typeId": "bath.fitting",
+      "name": "Bath room · valve cover over the toilet, left",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.31,
+        "z": -9.94
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.57,
+      "params": {
+        "depth": 0.02,
+        "height": 0.08,
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-fitting-2",
+      "typeId": "bath.fitting",
+      "name": "Bath room · valve cover over the toilet, right",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.31,
+        "z": -9.79
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.57,
+      "params": {
+        "depth": 0.02,
+        "height": 0.08,
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-fitting-3",
+      "typeId": "bath.fitting",
+      "name": "Bath room · knob over the toilet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.295,
+        "z": -9.96
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.705,
+      "params": {
+        "depth": 0.05,
+        "height": 0.07,
+        "kind": "hook",
+        "width": 0.07
+      }
+    },
+    {
+      "id": "souterrain-fitting-4",
+      "typeId": "bath.fitting",
+      "name": "Bath room · towel hook",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.3,
+        "z": -8.74
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.445,
+      "params": {
+        "color": "#a88f6c",
+        "depth": 0.04,
+        "height": 0.05,
+        "kind": "hook",
+        "width": 0.05
+      }
+    },
+    {
       "id": "souterrain-floor-lamp-1",
       "typeId": "furniture.floor-lamp",
       "name": "Bed room · uplighter by the wardrobe",
@@ -1127,8 +1203,10 @@
       },
       "rotationY": 0,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.2,
         "height": 1.1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 2.04
       }
@@ -1144,8 +1222,10 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.22,
         "height": 1.1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 1.985
       }
@@ -1161,9 +1241,11 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.22,
         "ends": "right",
         "height": 2.15,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 0.9
       }
@@ -1179,9 +1261,14 @@
       },
       "rotationY": 0,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.2,
         "ends": "left",
         "height": 2.03,
+        "holder": "left",
+        "holderFrom": 0.05,
+        "holderHeight": 1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 0.71
       }
@@ -1602,6 +1689,8 @@
         "entry": "corner",
         "mixer": "side",
         "mixerHeight": 1.25,
+        "rail": "side",
+        "railFrom": 0.25,
         "step": 0.18,
         "width": 0.98
       }
