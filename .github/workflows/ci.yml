@@ -1057,6 +1057,8 @@ jobs:
       - name: Set the baseline from them by a pull request into develop
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          RUN_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
           SLUG: ${{ steps.app.outputs.app-slug }}
           REVISION: ${{ needs.publish.outputs.revision }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

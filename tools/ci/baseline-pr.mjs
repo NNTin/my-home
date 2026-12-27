@@ -15,6 +15,8 @@ On a push to develop, after its visual-diff shards shot the views (docs/ci.md §
 views). <shots> is where the run's visual-diff artifacts were downloaded: every directory "first" in it that holds
 a manifest.json is one shard's first shoot. The checkout is develop's head, with the GitHub App's credentials
 (docs/deployment.md § The preview of develop, "The App"), so that the pull request starts CI.
+Only a shard whose job passed counts (its two shoots matched and the data stayed the same; the job list of RUN_ID
+in GITHUB_REPOSITORY, read with RUN_TOKEN): a first shoot of a shard that failed or did not finish is left out.
 It writes those hashes into ${BASELINE} with visual-diff.sh baseline. When views changed, it commits that to
 ${BRANCH}, pushes it (replacing what it held) and opens the pull request into develop, or updates the open one,
 naming each changed view in backticks. When none changed, it closes an open one: develop already matches.
@@ -25,6 +27,7 @@ Exit 0 done or nothing to do, 1 a step failed, 2 on usage errors.`;
  * @typedef {{
  *   run: (command: string, args: string[]) => Ran,
  *   shoots: (dir: string) => string[],
+ *   passed: () => string[] | null,
  *   write: (name: string, text: string) => string,
  *   out: (line: string) => void,
  *   summary: (text: string) => void,
@@ -42,6 +45,23 @@ export function firstShoots(dir) {
       found.push(at);
   }
   return found.sort();
+}
+
+/** @param {string} name */
+export function shardOf(name) {
+  const match = /\(visual-diff (\d+)\/(\d+)\)$/.exec(name);
+  return match ? `${match[1]}-of-${match[2]}` : null;
+}
+
+/**
+ * @param {readonly string[]} dirs
+ * @param {readonly string[]} passed
+ */
+export function passedShoots(dirs, passed) {
+  return dirs.filter((dir) => {
+    const part = /-shard-(\d+-of-\d+)\/first$/.exec(dir.replaceAll(path.sep, '/'))?.[1];
+    return part !== undefined && passed.includes(part);
+  });
 }
 
 /** @param {string} said */
@@ -74,17 +94,36 @@ export function body(views, revision, url) {
 }
 
 /**
+ * @param {string} shots
+ * @param {Pick<Deps, 'shoots' | 'passed' | 'out'>} deps
+ * @returns {string[] | number}
+ */
+function shootsToSet(shots, { shoots, passed, out }) {
+  const parts = passed();
+  if (parts === null) {
+    out("::error::the run's visual-diff jobs could not be listed: nothing was set");
+    return 1;
+  }
+  const found = shoots(shots);
+  const dirs = passedShoots(found, parts);
+  for (const dir of found.filter((dir) => !dirs.includes(dir)))
+    out(`::warning::${dir} is left out: its visual-diff shard did not pass`);
+  return dirs;
+}
+
+/**
  * @param {string[]} args
  * @param {Deps} deps
  */
-export function main(args, { run, shoots, write, out, summary }) {
+export function main(args, { run, shoots, passed, write, out, summary }) {
   const [shots, revision, url, ...rest] = args;
   if (!shots || !revision || !url || rest.length || !/^[0-9a-f]{40}$/.test(revision)) {
     out(`::error::usage: ${USAGE}`);
     return 2;
   }
   const short = revision.slice(0, 7);
-  const dirs = shoots(shots);
+  const dirs = shootsToSet(shots, { shoots, passed, out });
+  if (typeof dirs === 'number') return dirs;
   if (!dirs.length) {
     out(`no visual-diff shoot of ${short} in ${shots}: nothing to set`);
     return 0;
@@ -177,6 +216,28 @@ export const realDeps = () => ({
     return { status: ran.status, stdout: ran.stdout ?? '' };
   },
   shoots: firstShoots,
+  passed: () => {
+    const ran = spawnSync(
+      'gh',
+      [
+        'api',
+        '--paginate',
+        `repos/${process.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${process.env.RUN_ID ?? ''}/jobs?filter=latest&per_page=100`,
+        '--jq',
+        '.jobs[] | select(.conclusion == "success") | .name',
+      ],
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+        env: { ...process.env, GH_TOKEN: process.env.RUN_TOKEN ?? '' },
+      },
+    );
+    if (ran.status !== 0) return null;
+    return (ran.stdout ?? '')
+      .split('\n')
+      .map(shardOf)
+      .filter((part) => part !== null);
+  },
   write: (name, text) => {
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'baseline-pr-')), name);
     writeFileSync(file, text);

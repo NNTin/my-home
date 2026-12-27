@@ -5,19 +5,28 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { unnamedViews } from '../goldens/check-named.mjs';
-import { BRANCH, body, changedViews, firstShoots, main } from './baseline-pr.mjs';
+import {
+  BRANCH,
+  body,
+  changedViews,
+  firstShoots,
+  main,
+  passedShoots,
+  shardOf,
+} from './baseline-pr.mjs';
 
 const REVISION = 'b'.repeat(40);
 const URL = 'https://github.com/o/r/actions/runs/1';
 
 /**
- * @param {{ said?: string, status?: number, open?: string, dirs?: string[], fail?: string }} given
+ * @param {{ said?: string, status?: number, open?: string, dirs?: string[], passed?: string[] | null, fail?: string }} given
  */
 function run({
   said = 'baseline /r/visual-baseline.json: chromium 1; changed: phone, steep\n',
   status = 0,
   open = '',
-  dirs = ['/shots/a/first', '/shots/b/first'],
+  dirs = ['/shots/a-shard-1-of-3/first', '/shots/a-shard-2-of-3/first'],
+  passed = ['1-of-3', '2-of-3', '3-of-3'],
   fail = '',
 } = {}) {
   /** @type {string[][]} */
@@ -37,6 +46,7 @@ function run({
       return { status: 0, stdout: '' };
     },
     shoots: () => dirs,
+    passed: () => passed,
     write: (name, text) => {
       written[name] = text;
       return `/tmp/${name}`;
@@ -51,7 +61,11 @@ describe('baseline-pr.mjs', () => {
   it('sets the changed views on its branch and opens the pull request into develop', () => {
     const ran = run();
     assert.equal(ran.code, 0);
-    assert.ok(ran.calls[0]?.endsWith('visual-diff.sh baseline /shots/a/first /shots/b/first'));
+    assert.ok(
+      ran.calls[0]?.endsWith(
+        'visual-diff.sh baseline /shots/a-shard-1-of-3/first /shots/a-shard-2-of-3/first',
+      ),
+    );
     assert.ok(ran.calls.includes(`git switch -C ${BRANCH}`));
     assert.ok(ran.calls.includes(`git push --force origin HEAD:refs/heads/${BRANCH}`));
     assert.ok(
@@ -62,6 +76,32 @@ describe('baseline-pr.mjs', () => {
     assert.match(
       ran.lines,
       /2 view\(s\) changed: phone, steep; opened https:\/\/github.com\/o\/r\/pull\/9/,
+    );
+  });
+
+  it('takes only the shoots of shards whose job passed, and none when the jobs cannot be listed', () => {
+    const ran = run({ passed: ['2-of-3'] });
+    assert.ok(ran.calls[0]?.endsWith('visual-diff.sh baseline /shots/a-shard-2-of-3/first'));
+    assert.match(ran.lines, /::warning::\/shots\/a-shard-1-of-3\/first is left out/);
+    assert.deepEqual(run({ passed: [] }).calls, []);
+    const unlisted = run({ passed: null });
+    assert.equal(unlisted.code, 1);
+    assert.deepEqual(unlisted.calls, []);
+  });
+
+  it('reads the shard from the job name and from the shoot directory', () => {
+    assert.equal(shardOf('environment-checks / staging-checks (visual-diff 2/3)'), '2-of-3');
+    assert.equal(shardOf('environment-checks / staging-checks (mobile 2/3)'), null);
+    assert.deepEqual(
+      passedShoots(
+        [
+          '/s/visual-diff-x/visual-diff-x-shard-1-of-3/first',
+          '/s/visual-diff-x-shard-3-of-3/first',
+          '/s/other/first',
+        ],
+        ['1-of-3'],
+      ),
+      ['/s/visual-diff-x/visual-diff-x-shard-1-of-3/first'],
     );
   });
 
