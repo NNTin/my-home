@@ -4,7 +4,7 @@ import { FABRIC, GLASS, LACQUER } from '../cabinet';
 import { box, shade } from '../parts';
 import type { Part, PieceContext } from '../types';
 import { fittingCount, framedDimensions } from './frame';
-import { curtainParts, shutterParts } from './windowCoverings';
+import { blindParts, curtainParts, shutterParts, type SashPane } from './windowCoverings';
 import { windowLayout, type PartFn } from './windowLayout';
 
 const rounded = (part: Part, radius: number): Part => ({
@@ -41,6 +41,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
   for (let i = 1; i < n; i++) parts.push(part(mullion(i), 0, fo, fi, [f, innerH], frame, 'frame'));
 
   const [so, si] = [L.sashOuter, L.sashInner];
+  const panes: SashPane[] = [];
   for (let i = 0; i < n; i++) {
     const a = i === 0 ? -w / 2 + f : mullion(i) + f / 2;
     const b = i === n - 1 ? w / 2 - f : mullion(i + 1) - f / 2;
@@ -53,6 +54,13 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
     parts.push(part(cx, -innerH / 2 + sw / 2, so, si, [bw - 2 * sw, sw], frame, 'sash'));
     const gm = (so + si) / 2;
     const gd = Math.min(o.glassDepth, so - si);
+    panes.push({
+      x: cx,
+      width: bw - 2 * sw,
+      height: innerH - 2 * sw,
+      sashHeight: innerH,
+      sashFace: si,
+    });
     parts.push(
       part(cx, 0, gm - gd / 2, gm + gd / 2, [bw - 2 * sw, innerH - 2 * sw], o.glassColor, 'glass', {
         ...GLASS,
@@ -115,6 +123,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   if (o.shutter !== 'none') parts.push(...shutterParts(L, ctx, part));
   if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx, part));
+  if (o.blind !== 'none') for (const pane of panes) parts.push(...blindParts(L, pane, s, part));
   return parts;
 }
 

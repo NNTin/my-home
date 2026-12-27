@@ -105,7 +105,7 @@
         "depth": 0.54,
         "leg": "steel",
         "legAt": 0.1,
-        "legInset": 0.27,
+        "legInset": 0.18,
         "open": 0.2,
         "width": 0.2
       }
@@ -372,6 +372,7 @@
         "corner": "right",
         "depth": 0.27,
         "height": 2.03,
+        "tiles": "joints",
         "width": 0.27
       }
     },
@@ -892,6 +893,81 @@
       "params": {}
     },
     {
+      "id": "souterrain-fitting-1",
+      "typeId": "bath.fitting",
+      "name": "Bath room · valve cover over the toilet, left",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.31,
+        "z": -9.94
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.57,
+      "params": {
+        "depth": 0.02,
+        "height": 0.08,
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-fitting-2",
+      "typeId": "bath.fitting",
+      "name": "Bath room · valve cover over the toilet, right",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.31,
+        "z": -9.79
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.57,
+      "params": {
+        "depth": 0.02,
+        "height": 0.08,
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-fitting-3",
+      "typeId": "bath.fitting",
+      "name": "Bath room · knob over the toilet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.295,
+        "z": -9.96
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.705,
+      "params": {
+        "depth": 0.05,
+        "height": 0.07,
+        "kind": "hook",
+        "width": 0.07
+      }
+    },
+    {
+      "id": "souterrain-fitting-4",
+      "typeId": "bath.fitting",
+      "name": "Bath room · towel hook",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.3,
+        "z": -8.74
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.445,
+      "params": {
+        "color": "#a88f6c",
+        "depth": 0.04,
+        "height": 0.05,
+        "kind": "hook",
+        "width": 0.05
+      }
+    },
+    {
       "id": "souterrain-floor-lamp-1",
       "typeId": "furniture.floor-lamp",
       "name": "Bed room · uplighter by the wardrobe",
@@ -932,7 +1008,9 @@
         "z": -9.34
       },
       "rotationY": -1.5707963267948966,
-      "params": {}
+      "params": {
+        "color": "#a4a29d"
+      }
     },
     {
       "id": "souterrain-fridge-freezer-2",
@@ -1317,8 +1395,10 @@
       },
       "rotationY": 0,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.2,
         "height": 1.1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 2.04
       }
@@ -1334,8 +1414,10 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.22,
         "height": 1.1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 1.985
       }
@@ -1351,9 +1433,11 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.22,
         "ends": "right",
         "height": 2.15,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 0.9
       }
@@ -1369,9 +1453,14 @@
       },
       "rotationY": 0,
       "params": {
+        "color": "#e8dfcc",
         "depth": 0.2,
         "ends": "left",
         "height": 2.03,
+        "holder": "left",
+        "holderFrom": 0.05,
+        "holderHeight": 1,
+        "tiles": "joints",
         "topColor": "#91877a",
         "width": 0.71
       }
@@ -1683,15 +1772,15 @@
       "name": "Kitchen · mat at the patio door",
       "levelId": "souterrain",
       "position": {
-        "x": 12.68,
-        "z": -7.4
+        "x": 12.64,
+        "z": -7.39
       },
       "rotationY": 1.5707963267948966,
       "params": {
-        "borderColor": "#202c3b",
-        "color": "#2a3a4e",
-        "depth": 0.5,
-        "width": 0.75
+        "borderColor": "#222d3c",
+        "color": "#2e3c50",
+        "depth": 0.6,
+        "width": 1
       }
     },
     {
@@ -1792,6 +1881,8 @@
         "entry": "corner",
         "mixer": "side",
         "mixerHeight": 1.25,
+        "rail": "side",
+        "railFrom": 0.25,
         "step": 0.18,
         "width": 0.98
       }
@@ -1971,6 +2062,24 @@
       "params": {}
     },
     {
+      "id": "souterrain-wall-art-1",
+      "typeId": "decor.wall-art",
+      "name": "Living room · framed print",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.69,
+        "z": -0.49
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.24,
+      "params": {
+        "color": "#9ea8a6",
+        "secondColor": "#6f7d7a",
+        "secondShare": 0.5
+      }
+    },
+    {
       "id": "souterrain-wall-cabinet-2",
       "typeId": "kitchen.wall-cabinet",
       "name": "Kitchen · wall cabinet left",
@@ -2041,6 +2150,120 @@
         "height": 0.81,
         "shelf": 0.18,
         "width": 0.77
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-1",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · light switch by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.98,
+        "z": -5.784
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 1.26,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-2",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · socket by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.98,
+        "z": -5.784
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 0.14,
+      "params": {
+        "fitting": "socket"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-3",
+      "typeId": "electric.wall-fitting",
+      "name": "Living room · double socket by the lowboard",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.914,
+        "z": -2.53
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 0.21,
+      "params": {
+        "fitting": "double",
+        "width": 0.15
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-4",
+      "typeId": "electric.wall-fitting",
+      "name": "Work room · light switch by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.735,
+        "z": -7.391
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.25,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-5",
+      "typeId": "electric.wall-fitting",
+      "name": "Kitchen · light switch by the patio door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.934,
+        "z": -7.96
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.26,
+      "params": {
+        "fitting": "switch"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-6",
+      "typeId": "electric.wall-fitting",
+      "name": "Corridor · socket by the patio door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.934,
+        "z": -6.77
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.24,
+      "params": {
+        "fitting": "socket"
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-7",
+      "typeId": "electric.wall-fitting",
+      "name": "Kitchen · double socket over the worktop",
+      "levelId": "souterrain",
+      "position": {
+        "x": 9.578,
+        "z": -8.7
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.08,
+      "params": {
+        "fitting": "double",
+        "width": 0.15
       }
     },
     {
@@ -2228,8 +2451,21 @@
       "useId": "window-souterrain-bed-room-east",
       "typeId": "window.tilt-turn",
       "params": {
+        "blind": "roller",
+        "blindClosed": 0,
+        "blindColor": "#a89e8a",
         "boardColor": "#d8d8d6",
         "sashes": 2
+      }
+    },
+    {
+      "useId": "window-souterrain-kitchen-north",
+      "typeId": "window.tilt-turn",
+      "params": {
+        "blind": "pleated",
+        "blindClosed": 0.7,
+        "blindColor": "#a9b1b8",
+        "boardColor": "#d8d8d6"
       }
     },
     {
@@ -2257,6 +2493,10 @@
       "useId": "window-souterrain-work-room-north",
       "typeId": "window.tilt-turn",
       "params": {
+        "blind": "pleated",
+        "blindClosed": 0.95,
+        "blindColor": "#a9b1b8",
+        "boardColor": "#d8d8d6",
         "handleSide": "left"
       }
     }

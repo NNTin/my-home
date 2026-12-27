@@ -668,10 +668,10 @@
       "count": 1
     },
     "escapes/no-non-null": {
-      "count": 3
+      "count": 1
     },
     "size/max-lines": {
-      "count": 177
+      "count": 137
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
