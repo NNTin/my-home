@@ -1,4 +1,4 @@
-import { catalog, CatalogKind, ModelId, TypeId } from '@my-home/shared';
+import { CatalogKind, ModelId, TypeId } from '@my-home/shared';
 
 export type Route =
   | { page: 'viewer' }
@@ -39,8 +39,6 @@ export function parseRoute(pathname: string): Route {
   const k = CatalogKind.safeParse(kind);
   const t = TypeId.safeParse(typeId);
   if (!k.success || !t.success) return notFound;
-  const type = catalog.get(t.data);
-  if (!type || type.kind !== k.data) return notFound;
   return { page: 'piece', kind: k.data, typeId: t.data };
 }
 

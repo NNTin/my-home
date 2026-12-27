@@ -4,14 +4,14 @@
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
   "main": {
-    "baseline": "zod without its JSON Schema conversion, only the schemas a page uses",
-    "baselineGzipBytes": 129500,
+    "baseline": "no catalogue, home model or finishes: the pages load them",
+    "baselineGzipBytes": 101600,
     "maxGrowthGzipBytes": 12000
   },
   "initial": {
     "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 46000 }
+    "index": { "maxGzipBytes": 15000 }
   },
   "packages": {
     "viewer-vendor": { "maxGzipBytes": 233000 }
