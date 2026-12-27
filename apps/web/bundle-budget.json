@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 478500,
+      "maxGzipBytes": 477000,
       "fromThePage": true
     },
     "/catalog": {
@@ -33,11 +33,11 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 425500
+      "maxGzipBytes": 424000
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
-      "maxGzipBytes": 142500,
+      "maxGzipBytes": 141000,
       "without": ["viewer-vendor"]
     }
   },
@@ -58,8 +58,9 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
-      "maxGzipBytes": 52500,
+      "maxGzipBytes": 40000,
       "required": true,
       "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
     },
