@@ -554,13 +554,14 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   commit can never show green without its staging checks.
 - **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
   is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
-- **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left
-  after the cluster is up (22 minutes) and fails when they need longer: the slowest check is then made faster
-  or split into more shards (§ Changing the shards), never given more time. A hold that timed out says so, in
-  its error and in the job's last step, and names the checks that were still open: the preview is destroyed
-  under them, so what they report afterwards is the missing preview. With `perf`'s shards one after the other
-  the hold took 1033 to 1315 s of its 1320 s on 14 runs, and timed out on a fifteenth; with both at once it
-  waits for the slower shard only.
+- **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` holds until that limit, less 2
+  minutes to take the preview down, counted from the job's own start as GitHub lists it. The checks start only
+  after `perf`'s shards, so their wait and a quicker build leave the checks more time, never the job. The hold
+  fails when the checks need longer: the slowest check is then made faster or split into more shards (§ Changing
+  the shards), never given more time. A hold that timed out says so, in its error and in the job's last step, and
+  names the checks that were still open: the preview is destroyed under them, so what they report afterwards is
+  the missing preview. The cluster is up about 2.5 minutes after the job starts, `perf`'s slower shard takes 10
+  to 12 minutes, and the slowest check after it up to 10.
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
   real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D
   pictures there); the database is new and holds no photo, no generated image and no history; the
