@@ -2,7 +2,7 @@
 name: my-home-stacks
 description: >-
   Work with stacked pull requests in my-home through the gh stack extension: how a GitHub stack works, who owns
-  one, creating one, adding a layer to your own stack (such as github.com/NNTin/my-home/stack/676), updating the
+  one, creating one, adding a layer to your own stack (such as github.com/NNTin/my-home/stack/676), when and how to update the
   whole stack by one rebase and push, fixing a layer in the middle, conflicts, which review approvals a rebase
   keeps, merging a whole or partial stack, and what CI runs for each pull request of a stack. Use when a pull
   request is based on another one, when told to add to or fix a stack, or when a stacked pull request's checks
@@ -115,18 +115,29 @@ shows the pull request if you have nothing more to push.
 
 ## Update the stack: rebase every layer, push once
 
-When `develop` moves or a lower layer changes, the owning session rebases the whole stack and pushes it once:
+Rebase a stack only when:
+
+1. it conflicts with `develop`;
+2. a lower layer of the same stack changed; or
+3. it needs a change that just landed on `develop`, such as a CI fix or code it builds on.
+
+Never rebase just because `develop` moved, and don't treat a ⚠ in `gh stack view` as a reason on its own.
+`develop`'s ruleset doesn't require a branch to be up to date, so a pull request behind `develop` still merges, and
+`develop`'s own full run tests the combination after the merge. Every rebase gives every layer a new head and a new
+CI run. After a partial merge GitHub rebases the remaining layers itself (Merge a stack).
+
+When one of these holds, the owning session rebases the whole stack and pushes it once:
 
 ```sh
-gh stack view                  # the layers, bottom first; ⚠ marks one that needs a rebase
+gh stack view                  # the layers, bottom first
 gh stack rebase                # fetches, rebases the bottom onto develop and each layer onto the one below
 gh stack push                  # every branch at once, atomic, --force-with-lease per branch
 ```
 
 Every layer gets its new head together and CI runs on all of them at once: light below the top, full on the top.
 Never update layer by layer, never wait for one layer's CI before updating the next, and never merge `develop` or
-a lower branch into a layer. `gh stack rebase --no-trunk` rebases the layers onto each other without taking
-`develop`.
+a lower branch into a layer. For case 2, `gh stack rebase --no-trunk` rebases the layers onto each other without
+taking `develop`.
 
 Before `gh stack push`, `origin/<branch>` still holds each layer's old head. Compare each layer's own commits, old
 against new, with `git range-diff`; for the bottom the old base is where it left `develop`:
