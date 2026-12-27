@@ -279,19 +279,25 @@ A position comes from photos, and no rule can say where a sofa belongs. What can
 CI, the commit hook, `seed.sh export`, the api and the editor. Each finding names the placement, its type, the
 rule and what it hits (`describeGeometryIssue`).
 
-| Rule            | A placement fails when                                                                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `room`          | an indoor piece's footprint, turned as it is, is not wholly inside the rooms of its level (a wall piece on the outer face of the facade is in none)            |
-| `wall`          | its footprint overlaps a wall by more than 5 mm (`COLLISION_TOLERANCE`); a doorway is no wall, a parapet is                                                    |
-| `overlap`       | two pieces overlap in plan and in height, unless the catalogue lets the two types share space                                                                  |
-| `wall-mount`    | a wall piece's back is not against a wall's face (`wallBehind`: within 3 cm, turned to it); the message gives the nearest wall within 1 m (`WALL_MOUNT_REACH`) |
-| `ceiling-mount` | a ceiling piece is outside every room, so under no ceiling                                                                                                     |
-| `support`       | a piece on the floor at a height has nothing under it: no piece and no stair step or landing whose top is at its bottom, within 3 cm                           |
-| `ceiling`       | a piece reaches above the ceiling over it (`heightFitIssues`)                                                                                                  |
-| `ground`        | an outdoor piece is not wholly on the home's outdoor areas (a road is ground too: a kerb stands on its edge)                                                   |
-| `building`      | an outdoor piece reaches into the footprint of the building or of an outbuilding                                                                               |
-| `opening`       | **warning**: a piece stands in a door's opening                                                                                                                |
-| `door-swing`    | **warning**: a piece stands where a hinged door's leaf swings (the quarter circle of its width, on the side and the hinge of the door's parameters)            |
+| Rule            | A placement fails when                                                                                                                                                                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room`          | an indoor piece's footprint, turned as it is, is not wholly inside the rooms of its level (a wall piece on the outer face of the facade is in none); a raised piece at a window board's height may stand on that board, in the window's niche |
+| `wall`          | its footprint overlaps a wall by more than 5 mm (`COLLISION_TOLERANCE`); a doorway is no wall, a parapet is                                                                                                                                   |
+| `overlap`       | two pieces overlap in plan and in height, unless the catalogue lets the two types share space                                                                                                                                                 |
+| `wall-mount`    | a wall piece's back is not against a wall's face (`wallBehind`: within 3 cm, turned to it); the message gives the nearest wall within 1 m (`WALL_MOUNT_REACH`)                                                                                |
+| `ceiling-mount` | a ceiling piece is outside every room, so under no ceiling                                                                                                                                                                                    |
+| `support`       | a piece on the floor at a height has nothing under it: no piece, no window board and no stair step or landing whose top is at its bottom, within 3 cm                                                                                         |
+| `ceiling`       | a piece reaches above the ceiling over it (`heightFitIssues`)                                                                                                                                                                                 |
+| `ground`        | an outdoor piece is not wholly on the home's outdoor areas (a road is ground too: a kerb stands on its edge)                                                                                                                                  |
+| `building`      | an outdoor piece reaches into the footprint of the building or of an outbuilding                                                                                                                                                              |
+| `opening`       | **warning**: a piece stands in a door's opening                                                                                                                                                                                               |
+| `door-swing`    | **warning**: a piece stands where a hinged door's leaf swings (the quarter circle of its width, on the side and the hinge of the door's parameters)                                                                                           |
+
+A window board is part of its window, not a piece: `windowBoards`
+([`window-boards.ts`](../packages/shared/src/model/window-boards.ts)) gives each wall window's board in plan as its
+piece draws it, from the frame to 3 cm past the wall's room face, its top 2 cm over the sill. A pot on it stands in
+the window's niche, outside the room's outline, and passes `room` and `support` at that height; the editor offers
+the height (`restingHeights`) to a piece whose centre is on the board, not to one that only reaches its edge.
 
 A piece cannot sink under its floor: the schema refuses a negative `elevation`. A piece without a footprint (a
 rug, a pergola, a kerb) overlaps nothing, as in the editor.

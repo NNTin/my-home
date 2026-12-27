@@ -42,7 +42,6 @@ const WALL: Colour = [0.82, 0.83, 0.86];
 const OUTER: Colour = [0.7, 0.72, 0.78];
 const ITEM: Colour = [0.62, 0.5, 0.36];
 const EDGE: Colour = [0.16, 0.17, 0.2];
-const types = new Map(catalog.types.map((type) => [type.id, type]));
 
 function rectangle(start: Vec2, end: Vec2, thickness: number): Vec2[] {
   const length = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
@@ -58,7 +57,7 @@ function rectangle(start: Vec2, end: Vec2, thickness: number): Vec2[] {
 
 function itemsOf(placements: readonly Placed[], levelId: string): Solid[] {
   return placements.flatMap((placement) => {
-    const type = types.get(placement.typeId);
+    const type = catalog.get(placement.typeId);
     if (!type || placement.levelId !== levelId || placement.removedAt) return [];
     if (type.footprint === 'none' || isOutdoorKind(type) || placement.mounting === 'ceiling')
       return [];

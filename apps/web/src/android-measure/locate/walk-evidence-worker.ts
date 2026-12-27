@@ -1,8 +1,11 @@
-import type { HomeModel, SeedPlacement } from '@my-home/shared';
+import { provideCatalog, type HomeModel, type SeedPlacement } from '@my-home/shared';
+import { allTypes } from '@my-home/shared/all-types';
 import type { EvidencePass } from './walk-evidence';
 import { featuresOf, furnitureOf } from './walk-evidence-features';
 import { gate, type GateResult } from './walk-evidence-gate';
 import { readPass, type PassReading } from './walk-evidence-pass';
+
+provideCatalog(allTypes);
 
 export interface EvidenceRequest {
   home: HomeModel;

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { catalog, createCatalog, defaultParams, type CatalogType } from '../index';
+import {
+  basicOverridesSchema,
+  catalog,
+  createCatalog,
+  defaultParams,
+  type CatalogType,
+} from '../index';
 import { catalogListing } from './listing';
 
 const type = (id: string): CatalogType => {
@@ -9,7 +15,7 @@ const type = (id: string): CatalogType => {
 };
 
 describe('the wall windows', () => {
-  it('gives the wall windows a shutter and a curtain, both off by default', () => {
+  it('gives the wall windows a shutter, a curtain and a blind, all off by default', () => {
     for (const id of ['window.casement', 'window.tilt-turn']) {
       const defaults = defaultParams(type(id));
       expect(defaults).toMatchObject({
@@ -17,8 +23,24 @@ describe('the wall windows', () => {
         shutterClosed: 0,
         curtain: 'none',
         curtainClosed: 0,
+        blind: 'none',
+        blindClosed: 0,
         handleSide: 'right',
       });
+      expect(catalogListing.get(id)?.params.blind).toMatchObject({
+        type: 'choice',
+        tier: 'basic',
+        options: [
+          { value: 'none', label: 'None' },
+          { value: 'pleated', label: 'Pleated' },
+          { value: 'roller', label: 'Roller' },
+        ],
+      });
+      expect(type(id).params.blindClosed).toMatchObject({ type: 'fraction', tier: 'basic' });
+      const schema = basicOverridesSchema(type(id));
+      expect(schema.safeParse({ blind: 'venetian' }).success).toBe(false);
+      expect(schema.safeParse({ blindClosed: 1.5 }).success).toBe(false);
+      expect(schema.safeParse({ blind: 'roller', blindClosed: 0.5 }).success).toBe(true);
       expect(catalogListing.get(id)?.params.shutter).toMatchObject({
         type: 'choice',
         options: [

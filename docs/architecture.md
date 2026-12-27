@@ -86,6 +86,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | ------------------------------------------- | -------------------------------------------------------------------- |
 | `beautiful/render-beautiful`                | `scene/Frame.tsx`                                                    |
 | `catalog-pieces/catalog-pieces`             | `catalog/load.ts`                                                    |
+| `catalog-pieces/catalog-types`              | `catalog/load.ts`                                                    |
 | `views/render-views`                        | `home-viewer/Viewer.tsx`                                             |
 | `photos-panel/PhotosPanel`                  | `home-viewer/Viewer.tsx`                                             |
 | `capture/capture`                           | `walk/WalkHud.tsx`                                                   |
@@ -98,6 +99,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `catalog-page/CatalogPage`                  | `App.tsx`                                                            |
 | `catalog-page/type-thumbnail`               | `panels/AddFurniturePanel.tsx`                                       |
 | `catalog-page/thumbnail-on-page`            | `catalog-page/thumbnails.ts`                                         |
+| `catalog-page/thumbnail-renderer`           | `catalog-page/thumbnail-worker.ts`                                   |
 | `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                             |
 | `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                             |
 | `piece-page/PiecePage`                      | `App.tsx`                                                            |

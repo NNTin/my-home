@@ -14,6 +14,8 @@ export type CatalogFamily =
   | 'kitchen'
   | 'appliance'
   | 'bath'
+  | 'decor'
+  | 'electric'
   | 'fixture'
   | 'garden';
 

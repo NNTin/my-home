@@ -3,18 +3,21 @@ import {
   isOutdoorKind,
   isPlacedKind,
   openingFitIssues,
+  type CatalogKind,
   type ListedType,
   type ParamValues,
   type TypeId,
 } from '@my-home/shared';
 import { catalogListing } from '@my-home/shared/catalog-listing';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { previewContext } from '../catalog-page/preview';
 import { TypeThumbnail } from '../catalog-page/TypeThumbnail';
 import { pieces } from '../catalog/registry';
+import { loadPiece } from './load-piece';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, navigate, useDocumentTitle, useRestoredScroll } from '../routing';
+import { NotFound } from '../overlay/NotFound';
 import { Inspector } from './Inspector';
 import { Notes } from './Notes';
 import { PhotoList } from './Photos';
@@ -57,6 +60,8 @@ const FAMILY_NAMES = {
   kitchen: 'Kitchen',
   appliance: 'Appliance',
   bath: 'Bath room',
+  decor: 'Decor',
+  electric: 'Electrical',
   fixture: 'Fixtures',
   garden: 'Garden',
 } as const;
@@ -131,11 +136,13 @@ function TypePhotosNotes({ type, homes }: { type: ListedType; homes: HomeData[] 
 
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
-export default function PiecePage({ typeId }: { typeId: TypeId }) {
-  const type = catalogListing.get(typeId);
+export default function PiecePage({ kind, typeId }: { kind: CatalogKind; typeId: TypeId }) {
+  const found = catalogListing.get(typeId);
+  const type = found?.kind === kind ? found : undefined;
   useDocumentTitle(type?.name);
   const layout = useLayoutMode();
-  if (!type) return null;
+  if (!type) return <NotFound />;
+  use(loadPiece(typeId));
   return <Piece type={type} layout={layout} />;
 }
 

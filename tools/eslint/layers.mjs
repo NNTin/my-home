@@ -32,6 +32,7 @@ export const packages = [
     lazy: [
       'beautiful/render-beautiful',
       'catalog-pieces/catalog-pieces',
+      'catalog-pieces/catalog-types',
       'views/render-views',
       'photos-panel/PhotosPanel',
       'capture/capture',
@@ -44,6 +45,7 @@ export const packages = [
       'catalog-page/CatalogPage',
       'catalog-page/type-thumbnail',
       'catalog-page/thumbnail-on-page',
+      'catalog-page/thumbnail-renderer',
       'hud-measure/hud-measure',
       'perf-measure/perf-measure',
       'piece-page/PiecePage',
@@ -93,6 +95,7 @@ export const packages = [
 
 export const sharedEntries = [
   '@my-home/shared',
+  '@my-home/shared/all-types',
   '@my-home/shared/access',
   '@my-home/shared/access-status',
   '@my-home/shared/catalog-listing',
@@ -109,6 +112,7 @@ export const sharedEntries = [
 ];
 
 export const lazySharedEntries = [
+  '@my-home/shared/all-types',
   '@my-home/shared/hud-measure',
   '@my-home/shared/locate',
   '@my-home/shared/locate-kept',

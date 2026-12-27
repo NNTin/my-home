@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "browser": "./src/index.ts",
+      "default": "./src/with-all-types.ts"
+    },
+    "./all-types": "./src/catalog/all-types.ts",
     "./access": "./src/access/index.ts",
     "./access-status": "./src/access/status.ts",
     "./catalog-listing": "./src/catalog/listing.ts",

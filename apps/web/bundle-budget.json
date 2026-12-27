@@ -4,14 +4,14 @@
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
   "main": {
-    "baseline": "zod without its JSON Schema conversion, only the schemas a page uses",
-    "baselineGzipBytes": 129500,
+    "baseline": "no catalogue, home model or finishes: the pages load them",
+    "baselineGzipBytes": 101600,
     "maxGrowthGzipBytes": 12000
   },
   "initial": {
     "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 46000 }
+    "index": { "maxGzipBytes": 15000 }
   },
   "packages": {
     "viewer-vendor": { "maxGzipBytes": 233000 }
@@ -19,25 +19,25 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 491000,
+      "maxGzipBytes": 477000,
       "fromThePage": true
     },
     "/catalog": {
-      "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
-      "maxGzipBytes": 183000,
+      "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
+      "maxGzipBytes": 148000,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
-      "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
-      "maxGzipBytes": 467000
+      "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-types.ts"],
+      "maxGzipBytes": 446000
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 438000
+      "maxGzipBytes": 424000
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
-      "maxGzipBytes": 155000,
+      "maxGzipBytes": 141000,
       "without": ["viewer-vendor"]
     }
   },
@@ -58,6 +58,7 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
       "maxGzipBytes": 40000,
       "required": true,
@@ -68,7 +69,8 @@
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
     "perf-measure": { "maxGzipBytes": 10000, "required": true },
-    "thumbnail-worker": { "maxGzipBytes": 190000, "required": true },
+    "thumbnail-worker": { "maxGzipBytes": 100000, "required": true },
+    "thumbnail-renderer": { "maxGzipBytes": 165000, "required": true },
     "android-locate": { "maxGzipBytes": 35000, "required": true },
     "xr-objects": { "maxGzipBytes": 13000, "required": true },
     "xr-doors": { "maxGzipBytes": 4000, "required": true },

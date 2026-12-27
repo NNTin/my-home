@@ -168,7 +168,7 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
           ...room!,
           finishes: {
             floor: {
-              finish: 'wood.oak-laminate',
+              finish: 'tile.oak-look',
               tint: '#aabbcc',
               rotation: 90 as const,
               textureImageId: GeneratedImageId.parse('ai-00000000-0000-4000-8000-000000000000'),
@@ -183,7 +183,7 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
       ],
     };
     expect(viewerHome(withTexture).rooms[0]!.finishes).toEqual({
-      floor: { finish: 'wood.oak-laminate', tint: '#aabbcc', rotation: 90 },
+      floor: { finish: 'tile.oak-look', tint: '#aabbcc', rotation: 90 },
     });
   });
 });

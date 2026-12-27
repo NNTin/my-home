@@ -2,9 +2,13 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { resetSessionForTests } from './api/session';
+import { provideCatalog } from '@my-home/shared';
+import { allTypes } from '@my-home/shared/all-types';
 import './catalog-pieces/builders';
 import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
+
+provideCatalog(allTypes);
 
 const STATE_WAIT_MS = 4000;
 

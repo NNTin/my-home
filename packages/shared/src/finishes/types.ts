@@ -7,7 +7,7 @@ export const FinishId = z
     'Finish ids look like "material.name" (a-z, 0-9, "-")',
   )
   .max(64)
-  .meta({ id: 'FinishId', description: 'A finish in the library, e.g. "wood.oak-laminate".' });
+  .meta({ id: 'FinishId', description: 'A finish in the library, e.g. "tile.oak-look".' });
 export type FinishId = z.infer<typeof FinishId>;
 
 export const FINISH_SURFACES = [
@@ -34,6 +34,16 @@ export interface FinishTone {
   saturation: number;
 }
 
+export interface FinishTiles {
+  sourceMetres: number;
+  length: number;
+  width: number;
+  joint: number;
+  perRow: number;
+  rows: number;
+  jointColor: string;
+}
+
 export interface FinishSource {
   provider: TextureProvider;
   assetId: string;
@@ -42,6 +52,11 @@ export interface FinishSource {
   fetched: string;
   crop?: number;
   tone?: FinishTone;
+}
+
+export interface FinishCut {
+  tiles?: FinishTiles;
+  phoneColorQuality?: number;
 }
 
 export interface FinishTexture {
