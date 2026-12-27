@@ -181,6 +181,13 @@ printf '%s\\n' "$STUB_HEAD"`,
     assert.match(promote, /node tools\/ci\/promote\.mjs "\$REVISION"$/m);
   });
 
+  it("lists develop's changed files for the catalogue from git, which has no cap", () => {
+    const action = readFileSync(new URL('../actions/staging-check/action.yml', workflows), 'utf8');
+    assert.match(action, /node tools\/ci\/fetch\.mjs "\$REVISION" "\$CATALOG_SINCE"/);
+    assert.match(action, /git diff --name-only "origin\/\$CATALOG_SINCE\.\.\.\$REVISION"/);
+    assert.doesNotMatch(action, /\/compare\//);
+  });
+
   it('reports the visual baseline on develop, and gates it everywhere else', () => {
     const checks = environmentJob('staging-checks');
     assert.match(

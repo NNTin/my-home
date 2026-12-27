@@ -134,8 +134,8 @@ flowchart TD
 - **No second build.** The run on `main` skips `check`, `test-postgres`, `docker` and `chart`: `develop`'s run
   checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
   them only when no run of `develop` published that commit.
-- **The catalogue** checks the piece pages that the commits since `main` touched (`CATALOG_SINCE`, GitHub's
-  comparison of the two, which lists at most 300 files).
+- **The catalogue** checks the piece pages that the commits since `main` touched (`CATALOG_SINCE`: the job
+  fetches both with `tools/ci/fetch.mjs` and lists the files with `git diff --name-only origin/main...<sha>`).
 
 ## Why the staging checks use a preview
 

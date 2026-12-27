@@ -58,7 +58,8 @@ runs:
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed-files"
           export CATALOG_CHANGED="$RUNNER_TEMP/changed-files"
         elif [ "$CHECK" = catalog ] && [ -n "${CATALOG_SINCE:-}" ]; then
-          gh api "repos/$GITHUB_REPOSITORY/compare/$CATALOG_SINCE...$REVISION" --jq '.files[].filename' > "$RUNNER_TEMP/changed-files"
+          node tools/ci/fetch.mjs "$REVISION" "$CATALOG_SINCE"
+          git diff --name-only "origin/$CATALOG_SINCE...$REVISION" > "$RUNNER_TEMP/changed-files"
           export CATALOG_CHANGED="$RUNNER_TEMP/changed-files"
         fi
         [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
