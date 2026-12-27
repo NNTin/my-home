@@ -25,7 +25,7 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
   },
   'bath.shower': {
     description:
-      'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail with a head and a hand shower at the back wall. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
+      'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail at the back wall: in its middle with a head and a hand shower, or near the side wall as a plain riser with a slider. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
     labels: {
       width: 'Width',
       depth: 'Depth',
@@ -37,6 +37,8 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
       drain: 'Drain',
       mixer: 'Mixer',
       mixerHeight: 'Mixer above the shower floor',
+      rail: 'Rail',
+      railFrom: 'Riser from the side wall',
       glassColor: 'Glass colour',
       metalColor: 'Fittings colour',
     },
@@ -45,6 +47,10 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
       entry: { side: 'A door in the side', corner: 'Two doors that meet at the free corner' },
       drain: { back: 'A channel along the back wall', side: 'A channel along the side wall' },
       mixer: { none: 'None', side: 'A thermostat on the side wall, with the hand shower' },
+      rail: {
+        middle: 'In the middle of the back wall, with an arm and a head',
+        side: 'Near the side wall, a riser with a slider and no head',
+      },
     },
     allowance: 'The door handles: on the side, and on the front door of a corner entry.',
   },
@@ -74,7 +80,7 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
   },
   'bath.ledge': {
     description:
-      'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top.',
+      'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top. Its front is one colour or shows the joints of 20 x 50 cm tiles laid flat, the courses counted from the floor, and a toilet-roll holder may hang on it.',
     labels: {
       color: 'Tile colour',
       topColor: 'Top colour',
@@ -83,23 +89,41 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
       height: 'Height',
       ends: 'Ends in the tile of the top (seen from the front)',
       top: 'Top thickness',
+      tiles: 'Tiles',
+      holder: 'Toilet-roll holder on the front',
+      holderFrom: 'Holder from that end',
+      holderHeight: 'Holder above the floor',
+      metalColor: 'Holder colour',
     },
     options: {
       ends: { none: 'None', left: 'The left end', right: 'The right end', both: 'Both ends' },
+      tiles: {
+        plain: 'One colour, no joints',
+        joints:
+          'The joints of 20 x 50 cm tiles on the front, of 60 cm tiles on the top and the ends',
+      },
+      holder: {
+        none: 'None',
+        left: 'Measured from the left end',
+        right: 'Measured from the right end',
+      },
     },
+    allowance: 'The toilet-roll holder and its roll, when the front carries one.',
   },
   'bath.corner-panel': {
     description:
-      'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe.',
+      'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe. It is one colour or shows the joints of 60 cm tiles, counted from the floor.',
     labels: {
       color: 'Tile colour',
       width: 'Width along the back',
       depth: 'Depth along the side',
       height: 'Height',
       corner: 'Corner',
+      tiles: 'Tiles',
     },
     options: {
       corner: { left: 'Wall on the left', right: 'Wall on the right' },
+      tiles: { plain: 'One colour, no joints', joints: 'The joints of 60 cm tiles' },
     },
   },
   'bath.trolley': {
@@ -133,6 +157,20 @@ export const bathAbout: Readonly<Record<string, TypeAbout>> = {
       width: 'Width',
       depth: 'Depth',
       height: 'Height',
+    },
+  },
+  'bath.fitting': {
+    description:
+      'A small chrome fitting on a tiled wall: a round or oval cover over a valve or a pipe, or a hook: a rose with a peg that turns up at its tip.',
+    labels: {
+      kind: 'Kind',
+      color: 'Colour',
+      width: 'Width',
+      height: 'Height',
+      depth: 'Depth',
+    },
+    options: {
+      kind: { round: 'A round cover', hook: 'A towel hook' },
     },
   },
 };
