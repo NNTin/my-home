@@ -8,6 +8,7 @@ import {
   assetManifest,
   textureFiles,
   tileLayout,
+  tilesProblem,
 } from '../../packages/shared/src/finishes/index.ts';
 import { finishListing } from '../../packages/shared/src/finishes/listing.ts';
 
@@ -92,7 +93,7 @@ async function ambientCgSources(assetId, maps) {
   );
 }
 
-function convert(source, target, map, size, { crop, tone }) {
+function convert(source, target, map, size, { crop, tone, phoneColorQuality }) {
   mkdirSync(dirname(target), { recursive: true });
   const percent = crop === undefined ? [] : [`${crop * 100}%x${crop * 100}%+0+0`];
   execFileSync('convert', [
@@ -108,7 +109,11 @@ function convert(source, target, map, size, { crop, tone }) {
     `${size}x${size}!`,
     '-strip',
     '-quality',
-    String(QUALITY[map][size]),
+    String(
+      map === 'color' && size === 512
+        ? (phoneColorQuality ?? QUALITY[map][size])
+        : QUALITY[map][size],
+    ),
     '-define',
     'webp:method=6',
     target,
@@ -146,6 +151,8 @@ function turnedQuarterWithItsNormals(source, map) {
 
 function cutTiles(finish, source, map) {
   const { tiles } = finish.source;
+  const problem = tilesProblem(tiles, finish);
+  if (problem) throw new Error(`${finish.id}: ${problem}`);
   const size = Number(execFileSync('identify', ['-format', '%w', source]));
   const perMetre = size / tiles.sourceMetres;
   const px = (metres) => Math.round(metres * perMetre);

@@ -506,7 +506,8 @@ with WebP and `unzip`), and a note of which photo ids called for it. A tiled flo
 texture: the source's `tiles` (tile length and width, joint and its colour, tiles per row and rows) has the
 fetch tool cut every tile from its own patch of the source, its grain along the tile, set each row shifted
 by its own amount with the joints between, and the finish's `tileSize` and `tileHeight` are that repeat
-(`tile.oak-look`). `pnpm test` checks the files against the
+(`tile.oak-look`). A source's `phoneColorQuality` lowers the WebP quality of its 512 px colour map, the map a
+phone fetches and the MCP App inlines, where its detail costs more than it shows. `pnpm test` checks the files against the
 manifest and the texture budgets. **No texture made from a photo is ever committed:** a texture cut from one of
 the owner's photos would put the photo into git.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { finishListing } from './listing';
-import { LEAST_STAGGER, rowPitch, stagger, tileLayout, tilePitch } from './tiles';
+import { LEAST_STAGGER, rowPitch, stagger, tileLayout, tilePitch, tilesProblem } from './tiles';
 import type { FinishTiles } from './types';
 
 function the<T>(value: T | undefined): T {
@@ -72,5 +72,52 @@ describe('the oak-look tile', () => {
     expect(finish.source).toMatchObject({ assetId: 'oak_veneer_01', tiles: TILES });
     expect(finish.tileSize).toBeCloseTo(TILES.perRow * tilePitch(TILES), 9);
     expect(finish.tileHeight).toBeCloseTo(TILES.rows * rowPitch(TILES), 9);
+  });
+});
+
+describe('the checks of a tiled source', () => {
+  const tiles: FinishTiles = {
+    sourceMetres: 1,
+    length: 0.6,
+    width: 0.2,
+    joint: 0.004,
+    perRow: 1,
+    rows: 2,
+    jointColor: '#cccccc',
+  };
+  const repeat = { tileSize: 0.604, tileHeight: 0.408 };
+  const problem = (rest: Partial<FinishTiles>, finish = repeat) =>
+    tilesProblem({ ...tiles, ...rest }, finish);
+
+  it('passes tiles that fit the source and a repeat that is their own', () => {
+    expect(problem({})).toBeUndefined();
+    for (const finish of finishListing) {
+      if (finish.source?.tiles)
+        expect(tilesProblem(finish.source.tiles, finish), finish.id).toBeUndefined();
+    }
+  });
+
+  it('names what is wrong', () => {
+    expect(problem({ width: 0.7 })).toMatch('no wider than long and fits the source');
+    expect(problem({ length: 1.2 })).toMatch('no wider than long and fits the source');
+    expect(problem({ joint: 0 })).toMatch('at most 1 cm');
+    expect(problem({ rows: 1.5 })).toMatch('are counts');
+    expect(problem({ length: 0.25, width: 0.1 })).toMatch('long enough to stagger');
+    expect(problem({ jointColor: 'grey' })).toMatch('#rrggbb');
+    expect(problem({}, { ...repeat, tileSize: 1 })).toMatch('the tiles and joints of one row');
+    expect(problem({}, { tileSize: 0.604, tileHeight: 0.5 })).toMatch('the rows and their joints');
+  });
+});
+
+describe('a phone colour quality', () => {
+  it('is a WebP quality from 40 to 90 where a source sets one', () => {
+    const set = finishListing.flatMap((f) =>
+      f.source?.phoneColorQuality === undefined ? [] : [f],
+    );
+    expect(set.map((f) => [f.id, f.source?.phoneColorQuality])).toEqual([['tile.oak-look', 60]]);
+    for (const f of set) {
+      const q = the(f.source?.phoneColorQuality);
+      expect(Number.isInteger(q) && q >= 40 && q <= 90, f.id).toBe(true);
+    }
   });
 });

@@ -258,31 +258,6 @@ describe('the finish library', () => {
       expect(broken({ 'wood.test': { description: 'x', source: { ...source, tone } } })).toThrow(
         'factors from 0.5 to 1.5',
       );
-    const tiles = {
-      sourceMetres: 1,
-      length: 0.6,
-      width: 0.2,
-      joint: 0.004,
-      perRow: 1,
-      rows: 2,
-      jointColor: '#cccccc',
-    };
-    const tiled = { ...textured, tileSize: 0.604, tileHeight: 0.408 };
-    const withTiles =
-      (rest: Partial<typeof tiles>, finish: Finish = tiled) =>
-      () =>
-        createFinishListing(createFinishLibrary([finish]), {
-          'wood.test': { description: 'x', source: { ...source, tiles: { ...tiles, ...rest } } },
-        });
-    expect(withTiles({})()).toHaveLength(1);
-    expect(withTiles({ width: 0.7 })).toThrow('no wider than long and fits the source');
-    expect(withTiles({ length: 1.2 })).toThrow('no wider than long and fits the source');
-    expect(withTiles({ joint: 0 })).toThrow('at most 1 cm');
-    expect(withTiles({ rows: 1.5 })).toThrow('are counts');
-    expect(withTiles({ length: 0.25, width: 0.1 })).toThrow('long enough to stagger');
-    expect(withTiles({ jointColor: 'grey' })).toThrow('#rrggbb');
-    expect(withTiles({}, { ...tiled, tileSize: 1 })).toThrow('the tiles and joints of one row');
-    expect(withTiles({}, { ...textured, tileSize: 0.604 })).toThrow('the rows and their joints');
     expect(broken({ 'tile.gone': { description: 'x' } })).toThrow('described, but not defined');
     expect(
       joinAbout([{ 'paint.test': said['paint.test'] }, { 'wood.test': said['wood.test'] }]),

@@ -4,7 +4,7 @@ import { ambientCg, polyHaven } from './source';
 export const floorsAbout: Record<string, FinishAbout> = {
   'tile.oak-look': {
     description:
-      'Wood-look porcelain tiles of 22.5 by 90 cm, laid lengthwise along the floor’s x with each row shifted by its own amount, and 3.5 mm joints that are light grey under a warm oak tint such as #edd5b0. One repeat is two tiles along and eight rows across.',
+      'Wood-look porcelain tiles, 22.5 by 90 cm, each row shifted by its own amount, with light grey joints.',
     source: polyHaven('oak_veneer_01', '2026-12-27', {
       tiles: {
         sourceMetres: 1.83,
@@ -15,6 +15,7 @@ export const floorsAbout: Record<string, FinishAbout> = {
         rows: 8,
         jointColor: '#d1e3ff',
       },
+      phoneColorQuality: 60,
     }),
   },
   'tile.light-60': {

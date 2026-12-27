@@ -1,4 +1,4 @@
-import type { FinishTiles } from './types';
+import type { Finish, FinishTiles } from './types';
 
 export interface PlacedTile {
   x: number;
@@ -68,4 +68,25 @@ export function tileLayout(tiles: FinishTiles, seed: string): TileLayout {
     })),
   );
   return { width, height: rowPitch(tiles) * tiles.rows, tiles: placed };
+}
+
+const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) < 1e-6;
+const isCount = (n: number) => Number.isInteger(n) && n >= 1;
+
+export function tilesProblem(
+  tiles: FinishTiles,
+  finish: Pick<Finish, 'tileSize' | 'tileHeight'>,
+): string | undefined {
+  const { sourceMetres, length, width, joint, perRow, rows, jointColor } = tiles;
+  if (!(width > 0 && width <= length && length <= sourceMetres))
+    return 'a tile is no wider than long and fits the source';
+  if (!(joint > 0 && joint <= 0.01)) return 'a joint is more than 0 and at most 1 cm';
+  if (!isCount(perRow) || !isCount(rows)) return 'the tiles per row and the rows are counts';
+  if (tilePitch(tiles) < 2 * LEAST_STAGGER) return 'a tile is long enough to stagger the rows';
+  if (!/^#[0-9a-f]{6}$/.test(jointColor)) return 'the joint colour is #rrggbb';
+  if (!near(finish.tileSize, perRow * tilePitch(tiles)))
+    return 'the tile size is the tiles and joints of one row';
+  if (!near(finish.tileHeight, rows * rowPitch(tiles)))
+    return 'the tile height is the rows and their joints';
+  return undefined;
 }

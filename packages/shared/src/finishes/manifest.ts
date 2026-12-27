@@ -75,7 +75,10 @@ export function assetManifest(finishes: readonly ListedFinish[], files: FileFact
         (source.tone === undefined
           ? ''
           : ` Its colour map is toned: brightness × ${source.tone.brightness}, saturation × ${source.tone.saturation}.`) +
-        (source.tiles === undefined ? '' : ` ${tilesText(source.tiles)}`),
+        (source.tiles === undefined ? '' : ` ${tilesText(source.tiles)}`) +
+        (source.phoneColorQuality === undefined
+          ? ''
+          : ` Its 512 px colour map is WebP quality ${source.phoneColorQuality}.`),
       '',
       '| File | Size | SHA-256 |',
       '| --- | --- | --- |',

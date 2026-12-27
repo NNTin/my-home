@@ -5,7 +5,7 @@ const STARTING_LIBRARY_FETCHED = '2026-11-23';
 export const polyHaven = (
   assetId: string,
   fetched = STARTING_LIBRARY_FETCHED,
-  rest: Pick<FinishSource, 'tiles'> = {},
+  rest: Pick<FinishSource, 'tiles' | 'phoneColorQuality'> = {},
 ): FinishSource => ({
   provider: 'Poly Haven',
   assetId,

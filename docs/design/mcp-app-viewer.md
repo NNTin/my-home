@@ -446,10 +446,10 @@ Measured, as text inlined in the HTML and gzipped:
 
 | What is inlined                                                | More, gzipped | Inlined |
 | -------------------------------------------------------------- | ------------- | ------- |
-| **the colour maps of the apartment's three floor finishes**    | 36.0 kB       | **yes** |
-| those, and the colour maps of the furniture's wood (veneer)    | 56.7 kB       | no      |
-| all 512 px maps of the apartment's finishes (with normal maps) | 64.0 kB       | no      |
-| all 512 px maps of every indoor finish                         | 108.1 kB      | no      |
+| **the colour maps of the apartment's three floor finishes**    | 28.1 kB       | **yes** |
+| those, and the colour maps of the furniture's wood (veneer)    | 48.8 kB       | no      |
+| all 512 px maps of the apartment's finishes (with normal maps) | 56.2 kB       | no      |
+| all 512 px maps of every indoor finish                         | 100.3 kB      | no      |
 | every texture file of the web app                              | 5,656 kB      | no      |
 
 The walls' plaster has a normal map only and paint has none, so walls stay tints either way. The budget is

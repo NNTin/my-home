@@ -53,6 +53,7 @@ export interface FinishSource {
   crop?: number;
   tone?: FinishTone;
   tiles?: FinishTiles;
+  phoneColorQuality?: number;
 }
 
 export interface FinishTexture {

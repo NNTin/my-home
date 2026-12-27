@@ -9,18 +9,18 @@ from one of the owner's photos.
 
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
 | ------- | ---------------------------------- | ----- | -------- | ----------------- |
-| phone   | 512 px: colour, normal             | 27    | 1.21 MB  | 37.65 MB          |
+| phone   | 512 px: colour, normal             | 27    | 1.20 MB  | 37.65 MB          |
 | desktop | 1024 px: colour, normal, roughness | 34    | 4.94 MB  | 189.67 MB         |
 
-In the repository: 61 files, 6.15 MB.
+In the repository: 61 files, 6.14 MB.
 
 ## tile.oak-look
 
-Oak-look tile, 22.5 × 90 cm. Source: [Poly Haven · oak_veneer_01](https://polyhaven.com/a/oak_veneer_01), licence CC0-1.0, fetched 2026-12-27. One repeat covers 1.807 m across and 1.828 m up. Cut by `pnpm finishes:fetch` into tiles of 22.5 cm by 90 cm, 2 to a row and 8 rows, each row shifted by its own amount, with joints of 0.35 cm in `#d1e3ff`.
+Oak-look tile, 22.5 × 90 cm. Source: [Poly Haven · oak_veneer_01](https://polyhaven.com/a/oak_veneer_01), licence CC0-1.0, fetched 2026-12-27. One repeat covers 1.807 m across and 1.828 m up. Cut by `pnpm finishes:fetch` into tiles of 22.5 cm by 90 cm, 2 to a row and 8 rows, each row shifted by its own amount, with joints of 0.35 cm in `#d1e3ff`. Its 512 px colour map is WebP quality 60.
 
 | File                                | Size     | SHA-256                                                            |
 | ----------------------------------- | -------- | ------------------------------------------------------------------ |
-| `tile-oak-look/color-512.webp`      | 24.4 kB  | `3ab95496b806287f27f58bd986ab3ee0592c8cad56486b5018a24b8f70296ae1` |
+| `tile-oak-look/color-512.webp`      | 16.6 kB  | `8969ba6d1810328f1cd981495638aa2f6ef3dfc522588b568da1668421e15543` |
 | `tile-oak-look/normal-512.webp`     | 2.5 kB   | `10232530dd2f0dc843f8b53cca86d4b778da7524155d258f250aec17831284e4` |
 | `tile-oak-look/color-1024.webp`     | 68.1 kB  | `7eeea6ec26bc54ae2116dce352d25b4ba3f49314f9ad0d9f7d9f4ab82298eb1c` |
 | `tile-oak-look/normal-1024.webp`    | 7.0 kB   | `f21f902158d40d6c220a258fd892ee7e62f3c45892bceb674c225a83a0318209` |
