@@ -475,5 +475,5 @@ export const LABEL_TYPES: Readonly<Record<string, readonly CatalogTypeName[]>> =
   Countertop: ['kitchen.base-cabinet'],
   Sink: ['bath.vanity'],
   Bench: ['garden.bench'],
-  Flowerpot: ['garden.planter'],
+  Flowerpot: ['furniture.house-plant', 'garden.planter'],
 };

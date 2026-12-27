@@ -229,8 +229,8 @@ describe('the stair in the draw list', () => {
   });
 
   it('draws the treads as the hall’s floor, the risers white, the railing in wood and steel', () => {
-    expect(of('tread')[0]).toMatchObject({ finish: 'wood.oak-laminate', tint: '#edd5b0' });
-    expect(of('landing')[0]).toMatchObject({ finish: 'wood.oak-laminate', tint: '#edd5b0' });
+    expect(of('tread')[0]).toMatchObject({ finish: 'tile.oak-look', tint: '#edd5b0' });
+    expect(of('landing')[0]).toMatchObject({ finish: 'tile.oak-look', tint: '#edd5b0' });
     expect(of('flight:')[0]!.finish).toBe('paint.plain');
     expect(of('post:')[0]!.finish).toBe('wood.veneer');
     expect(of('stringer:')[0]!.finish).toBe('wood.veneer');

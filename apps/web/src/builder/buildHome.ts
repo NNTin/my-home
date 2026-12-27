@@ -28,7 +28,7 @@ import { numberParam } from '../catalog/parts';
 import type { Part, PieceContext } from '../catalog/types';
 import { fenceLine, fenceSlats, fenceSpec, type FenceSlat } from '../catalog/fence';
 import {
-  doorReveal,
+  floorDoorReveals,
   gableChimneys,
   gableRoofTrim,
   wallSkirting,
@@ -546,19 +546,6 @@ export function buildHome(
     };
     const inside = wall.levelId === interiorLevel;
     if (inside) skirting.push(...wallSkirting(detail, roomRuns, ends, cuts, SURFACE_OFFSET));
-    wallOpenings.forEach((o, i) => {
-      if ((o.type !== 'door' && o.type !== 'french-door') || o.sill.value > EPS) return;
-      const frame = pieceUse(o.typeId, o.id, overrides).values.frameColor;
-      const lining = inside && wall.kind === 'interior';
-      doorReveals.push(
-        doorReveal(
-          detail,
-          cuts[i]!,
-          SURFACE_OFFSET,
-          lining ? { color: typeof frame === 'string' ? frame : '#ffffff' } : undefined,
-        ),
-      );
-    });
 
     const outsideOf = (along: number): 1 | -1 => {
       const [cx, cz] = [sx + dx * along, sz + dz * along];
@@ -566,13 +553,23 @@ export function buildHome(
       return pointInPolygon([cx - dz * reach, cz + dx * reach], plan) ? -1 : 1;
     };
     const clearInside = ceilingInside(model, wall.levelId, [sx, sz], [dx, dz], thickness);
-    for (const o of wallOpenings) {
+    for (const [i, o] of wallOpenings.entries()) {
       const width = o.width.value;
       const height = o.height.value;
       const { piece, values } = pieceUse(o.typeId, o.id, overrides);
       const mid = o.offset.value + width / 2;
       const out = outsideOf(mid);
       const context = openingContext(o, thickness, out, clearInside(mid, out), wallOpenings);
+      doorReveals.push(
+        ...floorDoorReveals(detail, cuts[i]!, SURFACE_OFFSET, o, {
+          inside,
+          wallKind: wall.kind,
+          frameColor: values.frameColor,
+          closedParts: () => piece.parts({ ...values, openAmount: 0 }, context),
+          rooms,
+          levelFinishes,
+        }),
+      );
       openings.push({
         ...common,
         id: o.id,

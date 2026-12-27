@@ -168,7 +168,7 @@ describe('placements', () => {
           .sort(),
       ).toEqual(['params', 'params.width']);
       const shelf = { typeId: 'kitchen.wall-shelf', position: { x: 3, z: -3.675 }, elevation: 1.4 };
-      for (const finish of ['wood.oak-laminate', 'wood.mahogany', 'cut.dark']) {
+      for (const finish of ['tile.oak-look', 'wood.mahogany', 'cut.dark']) {
         const refused = await post({ ...shelf, params: { finish } });
         expect(refused.statusCode, finish).toBe(400);
         expect(refused.json().issues.map((i: { path: string }) => i.path)).toEqual([
