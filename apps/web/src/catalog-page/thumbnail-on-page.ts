@@ -1,8 +1,8 @@
 import { loadPieces } from '../catalog/load';
 import { chunkLoaded } from '../published/states';
-import { typeThumbnailParts } from './preview';
 import { renderThumbnail } from './renderThumbnail';
-import { createThumbnails, thumbnailStore } from './thumbnail-cache';
+import { thumbnailStore } from './thumbnail-cache';
+import { createThumbnails, typeThumbnailParts } from './thumbnail-keys';
 
 chunkLoaded('thumbnail-on-page');
 

@@ -1,5 +1,4 @@
 import {
-  catalog,
   defaultParams,
   furnitureSize,
   isPlacedKind,
@@ -39,10 +38,4 @@ export function thumbnailParts(type: CatalogType): Part[] {
     }));
   }
   return parts;
-}
-
-export function typeThumbnailParts(typeId: string): Part[] {
-  const type = catalog.get(typeId);
-  if (!type) throw new Error(`The catalogue has no type ${typeId}`);
-  return thumbnailParts(type);
 }

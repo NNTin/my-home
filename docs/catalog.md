@@ -158,7 +158,7 @@ git. `apps/web/src/catalog-page/thumbnails.ts`:
 - **In a worker.** A module worker (`thumbnail-worker.ts`) answers the page: the page sends a type's id and
   gets a PNG back (`workerRender.ts`), so the page's thread neither builds a part nor draws, and the catalogue
   page loads without the piece modules (`catalog-pieces`) and without three.js. The worker holds the piece
-  modules and `thumbnail-cache.ts`: it builds the type's parts, hashes them and answers from the cache; only
+  modules, `thumbnail-keys.ts` and `thumbnail-cache.ts`: it builds the type's parts, hashes them and answers from the cache; only
   for a thumbnail that is not cached does it import its renderer, the lazy chunk `thumbnail-renderer`
   (three.js, the finishes, an `OffscreenCanvas`), which tells the page it has loaded
   (`chunkLoadedInWorker`). The catalogue page starts the worker as soon as its chunk runs, so the worker

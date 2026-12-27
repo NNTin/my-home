@@ -4,14 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { box } from '../catalog/parts';
 import { pass, fakeTime } from '../test/time';
 import { partBatches } from '../scene/PartsMesh';
-import { previewParts, thumbnailParts, typeThumbnailParts } from './preview';
-import {
-  cacheStorageStore,
-  createThumbnails,
-  hashParts,
-  memoryStore,
-  thumbnailKey,
-} from './thumbnail-cache';
+import { previewParts, thumbnailParts } from './preview';
+import { cacheStorageStore, memoryStore } from './thumbnail-cache';
+import { createThumbnails, hashParts, thumbnailKey, typeThumbnailParts } from './thumbnail-keys';
 import { createThumbnailer } from './thumbnails';
 
 fakeTime();

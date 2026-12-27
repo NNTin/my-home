@@ -1,6 +1,6 @@
 import '../catalog-pieces/builders';
-import { typeThumbnailParts } from './preview';
-import { createThumbnails, thumbnailStore } from './thumbnail-cache';
+import { thumbnailStore } from './thumbnail-cache';
+import { createThumbnails, typeThumbnailParts } from './thumbnail-keys';
 import type { FromThumbnailWorker, ToThumbnailWorker } from './workerRender';
 
 const tell = (answer: FromThumbnailWorker) => self.postMessage(answer);
