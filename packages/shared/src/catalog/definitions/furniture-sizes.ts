@@ -2,6 +2,9 @@ import type { ParamValues } from '../params';
 
 export const CHAIR_SEAT = 0.46;
 
+export const SCREEN_WALL_DEPTH = 0.08;
+export const AUTOMATION_BOARD_DEPTH = 0.03;
+
 const num = (values: ParamValues, key: string) => Number(values[key]);
 
 export const CORNER_SOFA = {

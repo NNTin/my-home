@@ -1,6 +1,7 @@
 import { catalog } from '../catalog/catalog';
 import { effectiveParams } from '../catalog/effective';
 import { statusId, type StatusKind } from '../catalog/status';
+import { statusOf } from '../catalog/status-of';
 import type { SpotPlacement } from './agent-spots';
 import { rotate } from './plan-maths';
 
@@ -19,10 +20,11 @@ export function placementStatus(
   placement: SpotPlacement & { elevation?: number | undefined },
 ): PlacedStatus[] {
   const type = catalog.get(placement.typeId);
-  if (!type?.status) return [];
+  const status = statusOf[placement.typeId];
+  if (!type || !status) return [];
   const { values } = effectiveParams(type, placement.params);
   const base = placement.elevation ?? type.elevation ?? 0;
-  return type.status(values).map((element) => {
+  return status(values).map((element) => {
     const [x, z] = rotate([element.at[0], element.at[2]], placement.rotationY);
     return {
       id: statusId(placement.id, element.id),

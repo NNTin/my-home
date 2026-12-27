@@ -6,8 +6,6 @@ export const LED = { size: 0.012, depth: 0.006, inset: 0.03 } as const;
 export const ROUTER = { width: 0.22, depth: 0.15, height: 0.04 } as const;
 export const BOARD_THICKNESS = 0.025;
 export const SHELF_POST = 0.025;
-export const SCREEN_WALL_DEPTH = 0.08;
-export const AUTOMATION_BOARD_DEPTH = 0.03;
 export const NODE_DEPTH = 0.012;
 
 const numberOf = (values: ParamValues, key: string, fallback = 0) => {

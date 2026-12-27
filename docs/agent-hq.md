@@ -107,10 +107,11 @@ world's nav grid for an agent 0.25 m in radius, with no step over 0.2 m and no j
 
 ## Status ids
 
-A status element is a part of a piece that will show live state, once a service is mapped to it: a rack unit, a switch, a screen, a board
-node. A catalogue type declares them as `status(values)` (`packages/shared/src/catalog/status.ts`), each with an
-`id` unique in the piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the
-point `at` of its lit part in the piece's frame, so it moves and turns with the piece and follows its size.
+A status element is a part of a piece that will show live state, once a service is mapped to it: a rack unit, a
+switch, a screen, a board node. `statusOf` (`packages/shared/src/catalog/status-of.ts`) gives them for a type id and
+its values, apart from the type definitions, so the catalogue pages load none of it. Each has an `id` unique in the
+piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the point `at` of its
+lit part in the piece's frame, so it moves and turns with the piece and follows its size.
 
 Its **status id** is `<placement id>/<element id>` (`statusId`), for example
 `first-floor-server-rack-2/unit-14` or `first-floor-screen-wall-1/screen-2-3`. An element id is lower case words and

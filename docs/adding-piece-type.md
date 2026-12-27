@@ -74,9 +74,11 @@ export const lamp = defineType({
 - `spots: (values) => AgentSpot[]` gives a piece an agent can use its agent spots, in the piece's own frame from
   the effective values; the helpers in `packages/shared/src/catalog/spots.ts` (`inFront`, `onTheSeat`,
   `seatsAround`, `seatsOnIt`) cover most pieces ([agent-hq.md](agent-hq.md#agent-spots)).
-- `status: (values) => StatusElement[]` names the parts of a piece that will show live state, each an `id`
+- A piece with parts that will show live state gets a `(values) => StatusElement[]` in its group's
+  `*.status.ts`, joined in `statusOf` (`packages/shared/src/catalog/status-of.ts`): each element an `id`
   (`unit-7`, `screen-1-2`), a `kind` and the point `at` of its lit part in the piece's frame
-  ([agent-hq.md](agent-hq.md#status-ids)); the piece draws a glowing part there.
+  ([agent-hq.md](agent-hq.md#status-ids)); the piece draws a glowing part there. It stays out of the type's
+  definition, so the catalogue pages load none of it.
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).
