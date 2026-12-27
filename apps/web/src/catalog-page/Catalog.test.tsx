@@ -1,4 +1,5 @@
 import { catalog, finishes } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { finishListing } from '@my-home/shared/finish-listing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,7 +28,7 @@ afterEach(() => {
 
 describe('catalogSections', () => {
   it('groups by kind, openings in catalogue order, the placed kinds by category, then name', () => {
-    const sections = catalogSections(catalog.types);
+    const sections = catalogSections(catalogListing.types);
     expect(sections.map((s) => s.title)).toEqual([
       'Windows & doors',
       'Furniture',
@@ -47,6 +48,7 @@ describe('catalogSections', () => {
           'Tiled corner',
           'Tiled ledge',
           'Walk-in shower',
+          'Wall fitting',
           'Wall-hung toilet',
           'Washbasin cabinet',
           'Washing machine',
@@ -84,6 +86,19 @@ describe('catalogSections', () => {
         ],
       ],
       [
+        'Pets',
+        [
+          'Cat tree',
+          'Drinking fountain',
+          'Food bowls',
+          'Litter box',
+          'Radiator bed',
+          'Wall scratching mat',
+        ],
+      ],
+      ['Plants', ['House plant']],
+      ['Walls', ['Picture', 'Switch or socket']],
+      [
         'Work room',
         [
           '3D printer',
@@ -114,7 +129,7 @@ describe('catalogSections', () => {
 
   it('searches names, descriptions, type ids and categories, in any case', () => {
     const ids = (q: string) =>
-      catalogSections(catalog.types, q).flatMap((s) =>
+      catalogSections(catalogListing.types, q).flatMap((s) =>
         s.groups.flatMap((g) => g.types.map((t) => t.id)),
       );
     expect(ids('CASEMENT')).toEqual(['window.casement']);
@@ -122,7 +137,7 @@ describe('catalogSections', () => {
     expect(ids('dining')).toEqual(['furniture.chair', 'furniture.dining-table', 'furniture.table']);
     expect(ids('  ')).toHaveLength(catalog.types.length);
     expect(ids('nothing like this')).toEqual([]);
-    const described = catalog.types.find((t) => t.id === 'furniture.desk')!;
+    const described = catalogListing.get('furniture.desk')!;
     const word = described.description.split(' ').at(-1)!.replace(/\W/g, '');
     expect(ids(word.toUpperCase())).toContain('furniture.desk');
   });
@@ -145,7 +160,9 @@ describe('CatalogPage', () => {
     expect(section('Windows & doors').getAllByText('…').length).toBeGreaterThan(0);
     const casement = await screen.findByRole('link', { name: 'Casement window, 14 uses' });
     expect(casement).toHaveAttribute('href', '/catalog/openings/window.casement?home=mock-home');
-    expect(casement).toHaveAccessibleDescription(catalog.get('window.casement')!.description);
+    expect(casement).toHaveAccessibleDescription(
+      catalogListing.get('window.casement')!.description,
+    );
     expect(section('Furniture').getByRole('link', { name: 'Bed, 1 use' })).toHaveAttribute(
       'href',
       '/catalog/furniture/furniture.bed?home=mock-home',
@@ -166,6 +183,9 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Pets',
+      'Plants',
+      'Walls',
       'Work room',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
@@ -193,6 +213,8 @@ describe('CatalogPage', () => {
       'furniture.chest-of-drawers',
       'furniture.wardrobe',
       'furniture.corner-sofa',
+      'furniture.cat-tree',
+      'furniture.radiator-bed',
     ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
@@ -248,10 +270,10 @@ describe('CatalogPage', () => {
     const { unmount } = render(<CatalogPage />);
     const swatch = (id: string) =>
       document.querySelector<HTMLElement>(`[data-finish-id="${id}"] .finish-swatch`)!;
-    expect(swatch('wood.oak-laminate').querySelector('img')!.getAttribute('src')).toMatch(
-      /wood-oak-laminate\/color-1024\.webp$/,
+    expect(swatch('tile.oak-look').querySelector('img')!.getAttribute('src')).toMatch(
+      /tile-oak-look\/color-1024\.webp$/,
     );
-    expect(swatch('wood.oak-laminate').querySelector('img')).toHaveAttribute('loading', 'lazy');
+    expect(swatch('tile.oak-look').querySelector('img')).toHaveAttribute('loading', 'lazy');
     expect(swatch('paint.plain').querySelector('img')).toBeNull();
     expect(swatch('paint.plain').style.background).toBe('rgb(242, 239, 232)');
     expect(swatch('render.facade').querySelector('img')).toBeNull();
@@ -280,7 +302,9 @@ describe('CatalogPage', () => {
     expect(listedFinishes('PAINT.').map((f) => f.id)).toEqual(['paint.plain']);
     expect(surfacesText(finishes.get('cut.dark')!)).toBe('Drawn by the viewer only');
     expect(surfacesText(finishes.get('grass.lawn')!)).toBe('For the ground');
-    expect(surfacesText(finishes.get('tile.light-60')!)).toBe('For floors and walls');
+    expect(surfacesText(finishes.get('tile.light-60')!)).toBe(
+      'For floors, walls and catalogue parts',
+    );
   });
 
   it('is one column with the phone layout', () => {

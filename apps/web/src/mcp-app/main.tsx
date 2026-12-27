@@ -1,5 +1,7 @@
 import { extend } from '@react-three/fiber';
 import { createRoot } from 'react-dom/client';
+import { provideCatalog } from '@my-home/shared';
+import { allTypes } from '@my-home/shared/all-types';
 import '../catalog-pieces/builders';
 import { chunkLoaded } from '../published/states';
 import { createBridge, windowPort } from './bridge';
@@ -10,6 +12,8 @@ import { PicturesApp } from './PicturesApp';
 import { ViewerApp } from './ViewerApp';
 import '../hud/tokens.css';
 import './viewer.css';
+
+provideCatalog(allTypes);
 
 extend(VIEWER_THREE);
 

@@ -28,6 +28,7 @@ export const LAZY_CHUNKS = [
   'catalog-page',
   'type-thumbnail',
   'thumbnail-on-page',
+  'thumbnail-renderer',
   'hud-measure',
   'perf-measure',
   'piece-page',
@@ -43,6 +44,7 @@ export const LAZY_CHUNKS = [
   'live-share',
   'model-layer',
   'catalog-pieces',
+  'catalog-types',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];
@@ -86,6 +88,15 @@ export function chunkLoaded(chunk: LazyChunk): void {
   if (chunks.has(chunk)) return;
   chunks.add(chunk);
   element.setAttribute(CHUNKS_ATTRIBUTE, [...chunks].sort().join(' '));
+}
+
+export interface ChunkLoadedInWorker {
+  chunkLoaded: LazyChunk;
+}
+
+export function chunkLoadedInWorker(chunk: LazyChunk): void {
+  const message: ChunkLoadedInWorker = { chunkLoaded: chunk };
+  self.postMessage(message);
 }
 
 export function publishedStates(): Partial<AppStates> & { chunks: LazyChunk[] } {

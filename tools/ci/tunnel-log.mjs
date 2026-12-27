@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 const USAGE = `tunnel-log.mjs <cloudflared debug log> <stand-in arrivals> <out>
 
-Reads cloudflared's debug log of a pull request's preview and the edge stand-in's arrivals (EDGE_ARRIVALS) and prints,
+Reads cloudflared's debug log of develop's preview and the edge stand-in's arrivals (EDGE_ARRIVALS) and prints,
 per tunnel connection, the requests, the answers and the most waiting at once; every window in which a connection
 took 2 or more requests and answered nothing for 5 s or more; the requests that reached cloudflared but not the
 stand-in; the shapes of cloudflared's debug lines (first word and field names, no value); and its own lines that

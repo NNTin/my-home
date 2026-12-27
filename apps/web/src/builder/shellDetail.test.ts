@@ -11,6 +11,10 @@ import {
   SURFACE_OFFSET,
 } from './buildHome';
 import { groupShown, shellItems } from './drawList';
+import { pieceUse } from './pieces';
+import { closedLeafAt } from './shellDetail';
+import type { Part } from '../catalog/types';
+import type { Vec3 } from '../geom/types';
 import { defaultVisibility, visibleScene, wholeVisibility } from './visibility';
 
 const model = HomeModel.parse(structuredClone(realHomeJson));
@@ -18,6 +22,10 @@ const home = buildHome(model);
 const mock = buildHome(HomeModel.parse(structuredClone(mockHomeJson)));
 const items = shellItems(home);
 const item = (id: string) => items.find((i) => i.id === id)!;
+function the<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error('missing');
+  return value;
+}
 const wallOf = (id: string) => model.walls.find((w) => w.id === id)!;
 
 describe('skirting', () => {
@@ -97,7 +105,7 @@ describe('skirting', () => {
   });
 });
 
-describe('door reveals and thresholds', () => {
+describe('door reveals, strips and thresholds', () => {
   it('every door at floor level has a reveal: nineteen inner doors, the three outer ones, the French door', () => {
     expect(home.doorReveals.map((d) => d.openingId).sort()).toEqual(
       model.openings
@@ -108,17 +116,25 @@ describe('door reveals and thresholds', () => {
     expect(home.doorReveals).toHaveLength(23);
   });
 
+  const inner = home.doorReveals.filter(
+    (d) => wallOf(d.wallId).kind === 'interior' && d.levelId === 'souterrain',
+  );
+  const outer = home.doorReveals.filter((d) => wallOf(d.wallId).kind === 'exterior');
+  const baseOf = (levelId: string) => the(home.levels.find((l) => l.id === levelId)).elevation;
+  const acrossTheWallOf = (d: (typeof home.doorReveals)[number], [x, , z]: readonly number[]) => {
+    const opening = the(home.openings.find((o) => o.id === d.openingId));
+    const r = opening.rotationY;
+    return (the(x) - opening.center[0]) * Math.sin(r) + (the(z) - opening.center[2]) * Math.cos(r);
+  };
+
   it('an inner door of the souterrain is lined through the wall’s depth, in the colour of its frame', () => {
-    const inner = home.doorReveals.filter(
-      (d) => wallOf(d.wallId).kind === 'interior' && d.levelId === 'souterrain',
-    );
     expect(inner).toHaveLength(6);
     const t = SHELL_DETAIL.lining.thickness;
     for (const d of inner) {
       const door = model.openings.find((o) => o.id === d.openingId)!;
       const depth = wallOf(d.wallId).thickness.value;
-      expect(d.parts.map((p) => p.part)).toEqual(['jamb', 'jamb', 'head', 'threshold']);
-      const [left, right, head, threshold] = d.parts;
+      expect(d.parts.map((p) => p.part)).toEqual(['jamb', 'jamb', 'head', 'strip']);
+      const [left, right, head] = d.parts;
       for (const jamb of [left!, right!]) expect(jamb.size).toEqual([t, door.height.value, depth]);
       expect(head!.size[0]).toBeCloseTo(door.width.value - 2 * t, 9);
       expect(head!.size.slice(1)).toEqual([t, depth]);
@@ -130,7 +146,7 @@ describe('door reveals and thresholds', () => {
       );
       expect(span).toBeCloseTo(door.width.value - t, 9);
       expect(left!.center[1]).toBeCloseTo(frame.center[1], 9);
-      for (const p of d.parts) {
+      for (const p of d.parts.slice(0, 3)) {
         expect(p.finish).toEqual({
           finish: 'paint.plain',
           tint: frame.values.frameColor,
@@ -138,27 +154,86 @@ describe('door reveals and thresholds', () => {
         });
         expect(p.rotationY).toBe(frame.rotationY);
       }
-      expect(threshold!.size[0]).toBeCloseTo(door.width.value, 9);
-      expect(threshold!.size[2]).toBe(depth);
     }
   });
 
-  it('a threshold lies across the doorway through the whole wall, a centimetre over the floor', () => {
-    for (const d of home.doorReveals) {
-      const threshold = d.parts.at(-1)!;
-      const base = home.levels.find((l) => l.id === d.levelId)!.elevation;
+  it('an inner door has a brass strip 3.5 cm wide under its closed leaf, flush with the floor', () => {
+    const { width, rise, finish } = SHELL_DETAIL.strip;
+    expect([width, finish.finish, finish.tint]).toEqual([0.035, 'metal.brushed', '#b0975c']);
+    for (const d of inner) {
+      const strip = the(d.parts.at(-1));
+      const door = model.openings.find((o) => o.id === d.openingId)!;
+      const depth = wallOf(d.wallId).thickness.value;
+      expect(strip.size[0]).toBeCloseTo(door.width.value - 2 * SHELL_DETAIL.lining.thickness, 9);
+      expect(strip.size[1]).toBeCloseTo(SURFACE_OFFSET + rise, 9);
+      expect(strip.size[2]).toBe(width);
+      expect(strip.center[1] - strip.size[1] / 2).toBeCloseTo(baseOf(d.levelId), 9);
+      expect(strip.finish).toBe(finish);
+      expect(Math.abs(acrossTheWallOf(d, strip.center))).toBeLessThanOrEqual(
+        depth / 2 - width / 2 + 1e-9,
+      );
+    }
+  });
+
+  it('the strip lies under the leaf as it closes: the middle of its leaf parts, across the wall', () => {
+    expect(closedLeafAt([])).toBe(0);
+    const leaf = (z: number) => ({ center: [0, 0, z] as Vec3, role: 'leaf' as const });
+    const frame = { center: [0, 0, 0.3] as Vec3, role: 'frame' as const };
+    expect(closedLeafAt([leaf(0.02), leaf(0.04), frame] as Part[])).toBeCloseTo(0.03, 9);
+    for (const d of inner) {
+      const opening = the(home.openings.find((o) => o.id === d.openingId));
+      const { piece } = pieceUse(opening.typeId, opening.id, undefined);
+      const closed = closedLeafAt(
+        piece.parts({ ...opening.values, openAmount: 0 }, opening.context),
+      );
+      expect(acrossTheWallOf(d, the(d.parts.at(-1)).center)).toBeCloseTo(closed, 9);
+    }
+  });
+
+  it('the floors of the rooms on both sides run through the doorway up to the strip', () => {
+    const floorOf = (id: string) => the(home.roomFloors.find((r) => r.roomId === id)).finish;
+    for (const d of inner) {
+      const depth = wallOf(d.wallId).thickness.value;
+      const strip = acrossTheWallOf(d, the(d.parts.at(-1)).center);
+      const half = SHELL_DETAIL.strip.width / 2;
+      expect(d.floors.map((f) => f.id)).toEqual([
+        `${d.openingId}/floor-back`,
+        `${d.openingId}/floor-front`,
+      ]);
+      const spans = d.floors.map((f) => {
+        expect(f.y).toBeCloseTo(baseOf(d.levelId) + SURFACE_OFFSET, 9);
+        expect(f.outline).toHaveLength(4);
+        const across = f.outline.map(([x, z]) => acrossTheWallOf(d, [x, 0, z]));
+        return [Math.min(...across), Math.max(...across)];
+      });
+      expect(the(spans[0])[0]).toBeCloseTo(-depth / 2, 9);
+      expect(the(spans[0])[1]).toBeCloseTo(strip - half, 9);
+      expect(the(spans[1])[0]).toBeCloseTo(strip + half, 9);
+      expect(the(spans[1])[1]).toBeCloseTo(depth / 2, 9);
+    }
+    const bath = the(inner.find((d) => d.openingId === 'door-souterrain-corridor-bath-room'));
+    expect(new Set(bath.floors.map((f) => f.finish))).toEqual(
+      new Set([floorOf('souterrain-corridor'), floorOf('souterrain-bath-room')]),
+    );
+    const bed = the(inner.find((d) => d.openingId === 'door-souterrain-corridor-bed-room'));
+    expect(bed.floors.map((f) => f.finish.finish)).toEqual(['tile.oak-look', 'tile.oak-look']);
+  });
+
+  it('an outer door has a threshold across the doorway through the whole wall, a centimetre over the floor', () => {
+    for (const d of outer) {
+      const threshold = the(d.parts.at(-1));
       expect(threshold.part).toBe('threshold');
       expect(threshold.size[1]).toBeCloseTo(SURFACE_OFFSET + SHELL_DETAIL.threshold.height, 9);
-      expect(threshold.center[1] - threshold.size[1] / 2).toBeCloseTo(base, 9);
+      expect(threshold.center[1] - threshold.size[1] / 2).toBeCloseTo(baseOf(d.levelId), 9);
       expect(threshold.size[2]).toBe(wallOf(d.wallId).thickness.value);
-      const opening = home.openings.find((o) => o.id === d.openingId)!;
+      const opening = the(home.openings.find((o) => o.id === d.openingId));
       expect(threshold.center[0]).toBeCloseTo(opening.center[0], 9);
       expect(threshold.center[2]).toBeCloseTo(opening.center[2], 9);
+      expect(d.floors).toEqual([]);
     }
   });
 
   it('an outer door has a threshold and no lining: its reveal is the wall’s own', () => {
-    const outer = home.doorReveals.filter((d) => wallOf(d.wallId).kind === 'exterior');
     expect(outer).toHaveLength(4);
     for (const d of outer) {
       expect(d.parts.map((p) => p.part)).toEqual(['threshold']);
@@ -186,12 +261,21 @@ describe('door reveals and thresholds', () => {
     ]);
   });
 
-  it('is drawn with its level, as closed boxes', () => {
+  it('is drawn with its level: the parts as closed boxes, the floors as surfaces', () => {
     for (const d of home.doorReveals) {
       for (const p of d.parts) {
         expect(item(p.id)).toMatchObject({
           shape: { kind: 'box', size: p.size },
           closed: true,
+          group: { kind: 'level', levelId: d.levelId },
+        });
+      }
+      for (const f of d.floors) {
+        expect(item(f.id)).toMatchObject({
+          shape: { kind: 'surface', outline: f.outline, y: f.y },
+          finish: f.finish.finish,
+          tint: f.finish.tint,
+          castShadow: false,
           group: { kind: 'level', levelId: d.levelId },
         });
       }

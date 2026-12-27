@@ -1,15 +1,5 @@
 import type { z } from 'zod';
-import { appliances } from './definitions/appliances';
-import { bath } from './definitions/bath';
-import { doors } from './definitions/doors';
-import { fixtures } from './definitions/fixtures';
-import { furniture } from './definitions/furniture';
-import { garden } from './definitions/garden';
-import { gates } from './definitions/gates';
-import { kitchen } from './definitions/kitchen';
-import { windows } from './definitions/windows';
-import { devices } from './definitions/devices';
-import { workRoom } from './definitions/work-room';
+import type { definitions } from './definitions/all';
 import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
 import { partFinishProblem } from '../finishes/library';
 import { brandTypeId, isTypeId, type TypeId } from './ids';
@@ -71,7 +61,6 @@ function footprintProblem(type: TypeDefinition<string>): string | undefined {
 }
 
 function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | undefined {
-  if (allowance.why.trim() === '') return 'an allowance says why';
   const reaches = ALLOWANCE_LENGTHS.filter((side) => allowance[side] !== undefined);
   if (
     reaches.length === 0 &&
@@ -146,25 +135,10 @@ export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog
       const other = byId.get(shared.with);
       if (!other) fail(`"${shared.with}" is not in the catalogue`);
       else if (!isPlacedKind(type) || !isPlacedKind(other)) fail('only placed pieces share space');
-      if (shared.why.trim() === '') fail(`says why it may overlap "${shared.with}"`);
     }
   }
   return { types: [...byId.values()], get: (id) => byId.get(id) };
 }
-
-const definitions = [
-  ...windows,
-  ...doors,
-  ...gates,
-  ...furniture,
-  ...workRoom,
-  ...devices,
-  ...kitchen,
-  ...appliances,
-  ...bath,
-  ...fixtures,
-  ...garden,
-];
 
 export type CatalogTypeId = (typeof definitions)[number]['id'];
 type Unbranded<Id> = Id extends infer Name & z.$brand<'TypeId'> ? Name : never;
@@ -174,4 +148,23 @@ export const typeId = <const Id extends string>(
   id: Id & (Id & TypeId extends CatalogTypeId ? unknown : never),
 ): Id & TypeId => brandTypeId(id);
 
-export const catalog = createCatalog(definitions);
+let provided: Catalog | undefined;
+
+export function provideCatalog(types: Catalog) {
+  provided = types;
+}
+
+function loaded(): Catalog {
+  if (!provided)
+    throw new Error(
+      'The catalogue is not loaded: import @my-home/shared/all-types, or in the web app await loadPieces() (catalog/load.ts) first',
+    );
+  return provided;
+}
+
+export const catalog: Catalog = {
+  get types() {
+    return loaded().types;
+  },
+  get: (id) => loaded().get(id),
+};

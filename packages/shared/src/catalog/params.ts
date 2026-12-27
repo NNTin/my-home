@@ -3,11 +3,10 @@ import { z } from 'zod';
 export type ParamTier = 'basic' | 'design';
 
 export type ParamSpec =
-  | { type: 'color'; tier: ParamTier; label: string; default: string }
+  | { type: 'color'; tier: ParamTier; default: string }
   | {
       type: 'length';
       tier: ParamTier;
-      label: string;
       default: number;
       min: number;
       max: number;
@@ -16,18 +15,16 @@ export type ParamSpec =
   | {
       type: 'count';
       tier: ParamTier;
-      label: string;
       default: number;
       min: number;
       max: number;
       each?: { minWidth: number; one: string; other: string };
     }
-  | { type: 'number'; tier: 'design'; label: string; default: number; unit?: string }
-  | { type: 'fraction'; tier: ParamTier; label: string; default: number; step: number }
+  | { type: 'number'; tier: 'design'; default: number; unit?: string }
+  | { type: 'fraction'; tier: ParamTier; default: number; step: number }
   | {
       type: 'angle';
       tier: ParamTier;
-      label: string;
       default: number;
       min: number;
       max: number;
@@ -36,11 +33,16 @@ export type ParamSpec =
   | {
       type: 'choice';
       tier: ParamTier;
-      label: string;
       default: string;
-      options: { value: string; label: string }[];
+      options: { value: string }[];
       finish?: true;
     };
+
+type Labelled<S> = S extends { type: 'choice' }
+  ? Omit<S, 'options'> & { label: string; options: { value: string; label: string }[] }
+  : S & { label: string };
+
+export type ListedParamSpec = Labelled<ParamSpec>;
 
 export type ParamValues = Record<string, string | number>;
 export const ParamValues = z.record(z.string(), z.union([z.string(), z.number()]));

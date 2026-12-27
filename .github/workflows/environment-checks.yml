@@ -50,6 +50,10 @@ jobs:
           REVISION: ${{ inputs.revision }}
         run: |
           set -euo pipefail
+          if [ -z "$PR_NUMBER" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
           if [[ ! $head =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::GitHub did not return a commit for pull request #$PR_NUMBER"
@@ -98,7 +102,7 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             list=$(IFS=,; echo "${missing[*]}" | sed 's/,/, /g')
-            echo "::warning::Not set: $list. The preview has no public address and nothing was checked on it (docs/deployment.md § The preview of a pull request)."
+            echo "::warning::Not set: $list. The preview has no public address and nothing was checked on it (docs/deployment.md § The preview of develop)."
             echo "### The preview has no public address: $list not set" >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -304,7 +308,7 @@ jobs:
         run: |
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
-            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
+            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of develop)."
             echo "### $NAME on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           elif [ -n "$NNTIN_BOT_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -361,6 +365,8 @@ jobs:
       CHECK_ENV: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
       PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
+      CATALOG_SINCE: ${{ github.ref == 'refs/heads/develop' && 'main' || '' }}
+      VISUAL_BASELINE: ${{ github.ref == 'refs/heads/develop' && 'report' || 'gate' }}
     steps:
       - name: Are the tokens there?
         id: token
@@ -372,7 +378,7 @@ jobs:
         run: |
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
-            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
+            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of develop)."
             echo "### $NAME on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           elif [ -n "$NNTIN_BOT_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -461,6 +467,7 @@ jobs:
           CHECKS: ${{ contains(fromJSON('["failure","cancelled"]'), needs.perf.result) && needs.perf.result || needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
           DOCS_ONLY: ${{ inputs.docs-only }}
           DOCS_FILES: ${{ inputs.docs-files }}
           STACK_NOTE: ${{ inputs.stack-note }}

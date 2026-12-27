@@ -5,7 +5,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 const USAGE = `Stands in for the sign-on in front of my-home, for the temporary cluster of a pull request's checks
-(docs/deployment.md § The preview of a pull request). It keeps the edge's contract, so the checks run as on staging:
+(docs/deployment.md § The preview of develop). It keeps the edge's contract, so the checks run as on staging:
 - POST /agent-auth/token with a GitHub token of an agent account answers a site token (GitHub is asked whose it is);
 - a request with that site token goes to the app as that account (x-authentik-username), without the token;
 - the public paths go to the app untouched: /api/health/live, /api/mcp, the OAuth discovery, register and token;

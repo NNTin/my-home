@@ -366,6 +366,21 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     );
   });
 
+  it("a pull request passes without a deploy: develop's run checks it after the merge", async () => {
+    const r = await verdict({
+      PULL_REQUEST: 'true',
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: 'staging',
+    });
+    expect([r.code, r.first]).toEqual([
+      EXIT.ok,
+      '### browser checks skipped: a pull request runs none',
+    ]);
+    expect(r.summary).toContain("develop's run checks it on its preview");
+  });
+
   it("a fork's pull request and a push to main pass without running", async () => {
     const fork = await verdict({
       FORK: 'true',
@@ -377,7 +392,7 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     expect([fork.code, fork.first]).toEqual([EXIT.ok, '### Browser checks on staging: not run']);
     const main = await verdict({ CHANNEL: 'main', CHECKS: 'skipped' });
     expect(main.code).toBe(EXIT.ok);
-    expect(main.summary).toContain("the browser checks ran on the pull request's preview");
+    expect(main.summary).toContain("the browser checks ran on develop's preview of this commit");
   });
 
   it('on the preview: passes when every shard passed; fails without the Cloudflare token, saying where to read how', async () => {
@@ -391,7 +406,7 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
       EXIT.error,
       '### Browser checks on the preview: FAILED, the secret CLOUDFLARE_API_TOKEN is not set',
     ]);
-    expect(unset.summary).toContain('§ The preview of a pull request');
+    expect(unset.summary).toContain('§ The preview of develop');
     expect(
       (
         await verdict({

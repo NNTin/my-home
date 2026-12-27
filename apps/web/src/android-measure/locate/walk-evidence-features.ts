@@ -112,14 +112,13 @@ export function featuresOf(model: HomeModel, levelId: string): Feature[] {
 }
 
 type Footprint = (readonly [number, number])[];
-const types = new Map(catalog.types.map((type) => [type.id, type]));
 
 export function furnitureOf(
   placements: readonly (SeedPlacement & { removedAt?: string | null })[],
   levelId: string,
 ): Footprint[] {
   return placements.flatMap((placement) => {
-    const type = types.get(placement.typeId);
+    const type = catalog.get(placement.typeId);
     if (!type || placement.levelId !== levelId || placement.removedAt) return [];
     const { values } = effectiveParams(type, placement.params);
     const { x, z } = placement.position;

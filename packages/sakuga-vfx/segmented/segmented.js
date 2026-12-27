@@ -1,6 +1,6 @@
 // Sakuga Segmented: one choice of a few short values, as a row. The chosen one is a raised piece filled with the primary tone; pick
 // another and the piece slides there, stretching with its speed, lands with wedges above it, a puff on the side it came from and
-// speed lines, and a small カチッ. Made here for my-home (#168, docs/design/hud.md §5.2), from upstream's tabs; not from upstream.
+// speed lines, and a small カチッ. Made here for my-home (docs/design/hud.md §5.2), from upstream's tabs; not from upstream.
 //
 // One file, no dependencies. Load it with a script tag and list the choices as <option>s inside it:
 //   <sakuga-segmented label="Quality"><option value="fast">Fast</option><option value="auto" selected>Auto</option></sakuga-segmented>

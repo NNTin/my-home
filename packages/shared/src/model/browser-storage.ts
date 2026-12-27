@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PhotoPose, PhotoSensors } from './photos';
+import { PhotoPose, PhotoSensors } from './photo-pose';
 
 export const versioned = <V extends number, T extends z.ZodType>(v: V, value: T) =>
   z.object({ v: z.literal(v), value });

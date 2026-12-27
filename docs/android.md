@@ -1,8 +1,9 @@
 # Android apps
 
 Two Android apps open the hosted viewer in Chrome as a Trusted Web Activity: one for production and
-one for staging. The design, with everything not built yet, is
-[design/android-integration.md](design/android-integration.md). This page says what exists.
+one for staging. This page says what exists; what is not built yet is the design,
+[design/android-integration.md](design/android-integration.md). The reference phone is a Samsung Galaxy
+S23 with Android 15; the apps need Android 15 (`minSdk` 35).
 
 | App             | Package                    | Opens                            | Release tag             |
 | --------------- | -------------------------- | -------------------------------- | ----------------------- |
@@ -44,6 +45,35 @@ link's query, and `android=measure` on the viewer (`LaunchRoute`, with its tests
 other path or origin opens the viewer.
 
 The app is excluded from Android's cloud backup and device transfer.
+
+## Why the apps are built so
+
+- **The viewer runs in Chrome.** A Trusted Web Activity renders with the browser, so the sign-in
+  stays Chrome's: Authentik through GitHub, with every password, passkey and consent screen in
+  Chrome. The app holds no credential, collects none, copies no cookie and is no second OIDC
+  client. A WebView-hosted viewer would need a session and WebXR of its own, and Capacitor's
+  remote `server.url` is not meant for production. The app's one WebView is the camera's control
+  surface, which calls no api.
+- **The app makes no request to the api.** The page uploads with its own same-origin session; the
+  app only keeps what the page hands it. That is why it needs a principal signed by the api
+  (next sections) instead of asking who is signed in.
+- **What the binding protects.** It keeps one signed-in account's drafts from another account on
+  the same phone. It does not protect against code served by the environment's own origin, which
+  already acts with the signed-in user's session and can use that principal's methods. The
+  staging app therefore trusts whichever branch was deployed to staging last: only the owner
+  installs it, and the production app binds only production's origin and key.
+- **The asset-link statements come from the distribution service, not the website's chart.**
+  Staging runs whichever branch was dispatched last; an older one could drop the file or name an
+  old fingerprint, and Chrome would stop verifying the staging app in the middle of a device run.
+- **What needs a new APK:**
+
+| Change                                                                                   | Delivered by          |
+| ---------------------------------------------------------------------------------------- | --------------------- |
+| The viewer, its AR code, catalogue, finishes, the camera surface's HTML, CSS and scripts | a web deployment      |
+| The suggestion categories, thresholds, the label tables and the outlines                 | a web deployment      |
+| A bridge or surface method, camera behaviour, a permission, an SDK or library fix        | a new APK             |
+| An ML Kit library or a model                                                             | a new APK             |
+| The house and the seed                                                                   | a pull request to git |
 
 ## The feasibility slice
 
@@ -335,8 +365,8 @@ shows it comes next.
   one wrong file, leaves the working bundle as it is. `surfaces.current` says which one the app
   holds.
 - **What the surface asks of the camera** is a fixed list, `camera.capabilities`,
-  `camera.capture`, `camera.zoom`, `camera.torch`, `camera.close`, `vision.stream.start` and
-  `vision.stream.stop`, over a message port the camera activity gives it. A test fails when the surface's script calls anything else. A new
+  `camera.capture`, `camera.zoom`, `camera.torch`, `camera.close`, `vision.stream.start`,
+  `vision.stream.stop` and `vision.names`, over a message port the camera activity gives it. A test fails when the surface's script calls anything else. A new
   camera method still needs a new APK; the controls and their look do not.
 - The surface asks for `camera.capabilities` as soon as it has its port, which can be before the
   camera has started: the permission dialog of a first open is still up, or CameraX is still
@@ -363,8 +393,8 @@ CameraX preview with the control surface above it in a WebView:
   bundle or, on a phone that was never handed one, from the factory surface in the APK: plain
   controls running the same script and layout as the web's surface, which a test holds identical.
   The WebView has no file or content access, no JavaScript interface, blocks every navigation and
-  network load, and speaks only over a message port to `SurfaceProtocol`, which accepts the five
-  `camera.*` methods with exact parameters and nothing else.
+  network load, and speaks only over a message port to `SurfaceProtocol`, which accepts the eight
+  methods of the surface's list with exact parameters and nothing else.
 - `camera.capture` is answered when the photo is kept, not when the shutter is pressed: the image
   is written to the draft's file, made upright and re-encoded without any EXIF tag (no location,
   device or date), hashed, and published by the states above. A prepare made while a principal was
@@ -376,6 +406,8 @@ CameraX preview with the control surface above it in a WebView:
   deletes what an interrupted one left there, and only capture files of that directory: never
   drafts, transfers or anything else.
 - Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
+- The screen stays on while the camera activity is shown (`FLAG_KEEP_SCREEN_ON` on its window),
+  and only then: there is no wake lock and no background camera.
 - Not built yet, and listed in the design: tap to focus and exposure (and with it selecting an
   outline), the orientation preference, the page's review, export and share, haptics, and the
   suggestions from a photo. What the phone itself must show is unchanged: the
@@ -407,13 +439,29 @@ tracks has an outline with its coarse class (home good, fashion good, food, plac
   then shows no toggle. The toggle and the outlines are part of the web's surface, so they change
   with a web deployment; the methods needed this APK.
 
+**Why ML Kit runs in the app, with bundled models.** ML Kit is an Android library, and its input is
+a camera frame or a file the app already holds, so it runs in the app, never in the page; the page
+and the surface ask for results only, and never send pixels. It does not analyse an AR session:
+WebXR owns the camera then, CameraX cannot deliver frames beside it, and 96 KiB chunks over the
+channel cannot hold a frame rate. The page's own models analyse what WebXR hands it (Hands, Locate).
+
+- The models are in the APK (`com.google.mlkit:image-labeling`, `object-detection`,
+  `object-detection-custom`), not the Play services form that downloads its model: they work at
+  first launch and without a connection, a result names one analyser version, and a web rollback
+  or a Play services update never changes what the phone detects. A new model is a new APK.
+- ML Kit ordinarily reports usage metrics to Google. The app has no network permission (the
+  libraries' `INTERNET` and `ACCESS_NETWORK_STATE` are removed from the merged manifest, and
+  `check-apk` refuses any permission but the camera and vibration), so nothing in its process can
+  send a frame, a result or a metric.
+
 ### Names: which name an outline shows
 
 Beside Objects the camera has a **Names** button that cycles through three ways of naming an
-outline, remembered for the next camera like Objects
-([design](design/android-integration.md#specific-names-for-live-objects)). The owner's run on fixed
-scenes on release 0.7.0 found all three working; **Classifier** is the default (a phone keeps the
-Names it was last set to), and Coarse and Words stay selectable.
+outline, remembered for the next camera like Objects. The bundled detector knows five coarse
+classes, and nearly all furniture is the same one, home good; the names exist for that. The owner's
+run on fixed scenes on release 0.7.0 found all three working; **Classifier** is the default, the
+only one with names for tables, wardrobes and appliances (a phone keeps the Names it was last set
+to), and Coarse and Words stay selectable.
 
 | Names      | What runs on a frame                                                       | An outline shows                                                                                        |
 | ---------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -424,8 +472,13 @@ Names it was last set to), and Coarse and Words stay selectable.
 - **Words** names a newly tracked object first, then each object at most once a second; a crop is
   the object's box padded by a tenth, at least 64 px a side, from the analysis frame in memory
   (`WordsSchedule`, `CropBox`, with their tests).
-- **The classifier** is fetched by the build at one commit and checked by its SHA-256
-  (`tools/android/fetch-classifier.sh`); it is not in git. The app adds the dependency
+- **The classifier** is ML Kit's own object labeler from its Android samples (`googlesamples/mlkit`,
+  Apache 2.0): 631 everyday classes with English names in its metadata, 8-bit, about 3.8 MB. It
+  names the home with plain names, where an ImageNet model names kinds (a "folding chair"). The two
+  classes named "Mouse", the animal and the device, both count as other. It is fetched by the build
+  at one commit and checked by its SHA-256 (`tools/android/fetch-classifier.sh`); it is not in git.
+  With it, an object's names come from that model only: the coarse classes are not computed on the
+  same frame, since a second detector would double the stream's cost and track with other ids. The app adds the dependency
   `com.google.mlkit:object-detection-custom`.
 - **Categories.** The page sends the categories that are on (`vision.show`) before it prepares the
   camera; the app keeps them and hands them to the surface with the camera's capabilities. The
@@ -437,8 +490,9 @@ Names it was last set to), and Coarse and Words stay selectable.
 
 ## Suggestions from a photo
 
-The app analyses a photo it holds, and the page decides what to suggest from it
-([design](design/android-integration.md#what-the-app-does-with-labels-and-objects)).
+The app analyses a photo it holds, and the page decides what to suggest from it. A label is the
+model's general name for what it sees, the same for everyone: the app never recognises a face or
+a person, and includes no text or barcode API.
 
 - **`vision.analyze`** takes the `captureId` of one of the bound principal's drafts that holds its
   image, and answers its `VisionResult` (`@my-home/shared/android`): the analyser's versions, the
@@ -464,13 +518,15 @@ The app analyses a photo it holds, and the page decides what to suggest from it
   the bound account and lists its suggestions under the toggles. Its Markdown says how long the
   analysis took and how many labels, objects and suggestions there were, never a label's name.
 - Not built yet: the review sheet with Suggestions, and accepting a suggestion as a tag or a
-  subject of the photo.
+  subject of the photo ([design](design/android-integration.md#suggestions-in-the-review)).
 
 ## Hands in AR: the measurement
 
 The measurement page has two steps that measure hands in AR on the phone before anything is built
-into the viewer ([design](design/android-integration.md#9b-hands-in-ar)). Both run in the page, in
-Chrome; the app is asked only for its thermal status.
+into the viewer ([design](design/android-integration.md#hands-in-the-ar-view)). Both run in the page, in
+Chrome; the app is asked only for its thermal status. Phones have no hand input in WebXR (Chrome
+offers the Hand Input module on headsets only), so the hand comes from the camera image that
+WebXR's raw camera access hands the page.
 
 - **6. Hands in AR** opens an `immersive-ar` session with `camera-access`, draws an opaque room
   (floor grid, four walls, three cubes, placed by a hit test on the floor or, after four seconds,
@@ -496,11 +552,32 @@ Chrome; the app is asked only for its thermal status.
   pinned address and checks against its SHA-256 (`apps/web/hand-landmarker-plugin.ts`, cached in
   `apps/web/node_modules/.cache`); it is not in git. They are assets of the lazy chunk
   `android-hands`, loaded only when a step starts, about 23 MB in all.
+- **What the S23 runs found** (staging app 0.7.0, Chrome 158, channel bound). GPU at every frame
+  kept AR at 29 to 30 frames a second (31.0 with hands off), with inference at 18 to 20 ms
+  (median) and readback at about 7.5 ms; the hand was found in 54 to 90 % of the frames; 11 and 10 of
+  10 pinches were detected with no false pinch while still; the ray picked the intended cube 8 and 9
+  times of 10. Only 4 of 10 drops landed within 10 cm of the mark: the still hand moved 75.7 px in
+  the 886 × 1920 px image (about 17 cm on the floor through the ray), and the pinch point shifts as
+  the fingers open. The owner's words: CPU works, a little less smooth; GPU at every second frame
+  grabs about as well as at every frame; the phone was not warm. The heat gate was not measured.
+  The owner accepted the open gates: hands work on the S23 and need no further measurement.
+- **Depth is off by default.** It was granted CPU-optimised at 160 × 90 px for under 0.1 ms a read,
+  but at the hand it read the room behind it (about 2 m median at arm's length) in one run, and the
+  skeleton was shakier with it on (141.0 px against 75.7 px). Nothing in the grab needs it.
 
 ## Locate: the measurement
 
 Step 8 of the measurement page measures locating in the home before the AR view is built
-([design](design/android-integration.md#locating-in-the-home)). It runs in the page, in Chrome.
+([design](design/android-integration.md#the-ar-view)). It runs in the page, in Chrome.
+
+Locating finds where the user is in the model by itself: a rough start from walk mode, a first fix
+that matches the walls the phone sees against the model's walls, and checks that correct the
+drift of tracking. There is no manual alignment and no fallback such as printed markers: the
+owner decided so, and a phone where locating does not work is a case for deciding again. It
+covers the whole house from outside and the souterrain apartment inside; the other floors are
+modelled only as seen from outside, so it cannot locate inside them. The alignment is a rigid
+transform from home to session coordinates: a turn about the vertical, a horizontal shift and a
+height offset, scale 1, no geographic position and no compass.
 
 Locate is the developer's view of locating. Walk's **Automatic** ([walking.md](walking.md#sharing-and-moving))
 runs the same session quietly (`quiet` in `LocateOptions`): the same home view, cats and doors, walking position
@@ -1062,7 +1139,8 @@ can miss a parent BOM that a library's metadata names; the next build then names
 entry is added by hand with the SHA-256 of the file from the repository it comes from.
 
 ktlint, the Android build-tools used for signing and cosign are downloaded by the scripts of
-`tools/android`, each at one version with its SHA-256 in the script.
+`tools/android`, each at one version with its SHA-256 in the script. Every action the workflow uses
+is pinned by its full commit SHA.
 
 ## A release
 
@@ -1078,6 +1156,9 @@ git tag android-staging-v0.1.0 <commit on main> && git push origin android-stagi
   the owner has authorized that release.
 - The signed APK and its `release.json` are the artifact `my-home-<environment>-<version>` of the
   run, and they go into the distribution image, which Tools reads (next section).
+- A rollback is a roll-forward: the older source, released again under a new tag, gets a higher
+  version code. Android installs nothing over a newer version, and uninstalling deletes the
+  drafts on the phone.
 
 ## The download in Tools
 
@@ -1105,7 +1186,7 @@ The distribution image of a release holds the new APK and the two releases befor
   each release is one a browser or its download list can remember wrongly. Inside the app it shows the installed version, and offers the download only when
   the release is newer. When the metadata cannot be read it says so and offers to read again; it
   never shows a version it did not read.
-- **Where no distribution service answers** (a pull request's preview, a local run, an
+- **Where no distribution service answers** (develop's preview, a local run, an
   environment whose edge does not route the path yet), the website's own nginx answers
   `release.json` with `{"status":"unavailable"}` and every other download path with 404, and
   Tools shows nothing.
@@ -1119,9 +1200,22 @@ secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` of the app's G
 git, a pull request, an issue or a log; `pnpm lint` fails on a keystore in the tree. A lost key ends
 in-place updates of its app: the installed app can then only be replaced, with its data.
 
-These environments also run the website's `deploy` job and have no reviewer or branch rule, so the
-keys are as protected as the right to push to this repository. The design says what that means and
-which rules the owner can add ([design](design/android-integration.md#signing-secrets-and-ci)).
+These environments also run the website's `deploy` job and have no reviewer or branch rule. A
+workflow run that names an environment gets its secrets, and a pull request from a branch of this
+repository runs that branch's workflow files, so the keys are as protected as the right to push to
+this repository, which the owner and the bot account have; a fork's pull request and Dependabot
+get no secret. The owner accepted this. A key lets its holder sign an update that a phone with the
+app would accept if its user installed it; it holds no credential of the site, since the APK has
+none.
+
+Hardening the owner can add at any time, which nothing waits for:
+
+- a tag ruleset under which only the owner creates, moves or deletes an `android-production-v*`
+  tag, which makes the tag itself the authorization;
+- deployment branch and tag rules on both environments (`main`, the `v*` tags and the Android
+  release tags), so a pull request's branch can no longer name them;
+- a `main` ruleset with code-owner review for `.github/workflows/**`, `apps/android/**`, the
+  statement source, the accepted context keys and the distribution image's sources.
 
 ## What the infrastructure provides
 

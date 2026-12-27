@@ -1,11 +1,12 @@
-import { catalog, effectiveParams, type CatalogType, type ParamValues } from '@my-home/shared';
+import { effectiveParams, type ListedType, type ParamValues } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { decodeOverrides, encodeOverrides, lengthInput, normalizeHex } from './playground';
 import { DesignParams, Playground } from './Playground';
 
-function Harness({ type, initial = {} }: { type: CatalogType; initial?: ParamValues }) {
+function Harness({ type, initial = {} }: { type: ListedType; initial?: ParamValues }) {
   const [overrides, setOverrides] = useState(initial);
   const values = effectiveParams(type, overrides).values;
   return (
@@ -35,7 +36,7 @@ const design = () =>
   within(screen.getByRole('region', { name: 'Design (changed only by a pull request)' }));
 
 describe('Playground controls, generated from the specs', () => {
-  it.each(catalog.types.map((t) => [t.id, t] as const))(
+  it.each(catalogListing.types.map((t) => [t.id, t] as const))(
     '%s: basic parameters are editable, design ones read-only',
     (_id, type) => {
       render(<Harness type={type} />);
@@ -101,7 +102,7 @@ describe('Playground controls, generated from the specs', () => {
   );
 
   it('shows design lengths in cm and colours as hex', () => {
-    render(<Harness type={catalog.get('window.casement')!} />);
+    render(<Harness type={catalogListing.get('window.casement')!} />);
     expect(design().getByText('Frame width').nextElementSibling).toHaveTextContent('6.5 cm');
     expect(design().getByText('Glass colour').nextElementSibling).toHaveTextContent('#a8d4ff');
     expect(design().getByText('Glass opacity').nextElementSibling).toHaveTextContent('0.35');
@@ -110,7 +111,7 @@ describe('Playground controls, generated from the specs', () => {
 
 describe('choices and fractions', () => {
   it('picks a roller shutter box and closes it in 5 % steps', () => {
-    render(<Harness type={catalog.get('window.tilt-turn')!} />);
+    render(<Harness type={catalogListing.get('window.tilt-turn')!} />);
     fireEvent.change(playground().getByRole('combobox', { name: 'Roller shutter' }), {
       target: { value: 'outside' },
     });
@@ -127,7 +128,7 @@ describe('choices and fractions', () => {
 });
 
 describe('lengths in cm', () => {
-  const bed = catalog.get('furniture.bed')!;
+  const bed = catalogListing.get('furniture.bed')!;
   const width = () => playground().getByRole('textbox', { name: 'Width' });
 
   it.each([
@@ -176,7 +177,6 @@ describe('lengths in cm', () => {
     const spec = {
       type: 'length',
       tier: 'basic',
-      label: 'W',
       default: 1,
       min: 0.8,
       max: 2.2,
@@ -198,7 +198,7 @@ describe('colours', () => {
   });
 
   it('applies a typed hex colour, and a picked one', () => {
-    render(<Harness type={catalog.get('furniture.bed')!} />);
+    render(<Harness type={catalogListing.get('furniture.bed')!} />);
     const hex = playground().getByRole('textbox', { name: 'Colour, hex' });
     fireEvent.change(hex, { target: { value: '#ABC' } });
     expect(overrides()).toEqual({ color: '#aabbcc' });
@@ -214,7 +214,7 @@ describe('colours', () => {
 
 describe('counts', () => {
   it('steps within the limits', () => {
-    render(<Harness type={catalog.get('window.casement')!} />);
+    render(<Harness type={catalogListing.get('window.casement')!} />);
     const more = playground().getByRole('button', { name: 'More sashes' });
     const fewer = playground().getByRole('button', { name: 'Fewer sashes' });
     for (let i = 0; i < 5; i++) fireEvent.click(more);
@@ -228,7 +228,10 @@ describe('counts', () => {
 describe('Reset to defaults', () => {
   it('drops every override', () => {
     render(
-      <Harness type={catalog.get('furniture.bed')!} initial={{ width: 1.8, color: '#000000' }} />,
+      <Harness
+        type={catalogListing.get('furniture.bed')!}
+        initial={{ width: 1.8, color: '#000000' }}
+      />,
     );
     const reset = playground().getByRole('button', { name: 'Reset to defaults' });
     fireEvent.click(reset);
@@ -239,7 +242,7 @@ describe('Reset to defaults', () => {
 });
 
 describe('?p= (a shared playground state)', () => {
-  const bed = catalog.get('furniture.bed')!;
+  const bed = catalogListing.get('furniture.bed')!;
 
   it('round-trips valid overrides, base64url', () => {
     const p = encodeOverrides({ width: 1.8, color: '#336699' });

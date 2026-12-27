@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 export const USAGE = `preview-wait.sh <host> [<commit> <release>]
 
-Waits until a pull request's preview answers on its public host, so that no check starts before it does:
+Waits until develop's preview answers on its public host, so that no check starts before it does:
 1. the host has its DNS record. The zone's own nameservers are asked, found through Cloudflare's resolver over
    HTTPS: a resolver asked before the record exists remembers that the name is missing for the zone's negative
    TTL (30 minutes), longer than the deadline, and the runner's own resolver must not be asked before it exists;

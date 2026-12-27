@@ -3,8 +3,8 @@ import {
   formatCm,
   formatDegrees,
   formatPercent,
-  type CatalogType,
-  type ParamSpec,
+  type ListedType,
+  type ListedParamSpec,
   type ParamValues,
 } from '@my-home/shared';
 import { lazy, Suspense, useId, useState } from 'react';
@@ -13,13 +13,13 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSlider } from '../hud/SkSlider';
 
-type Spec<T extends ParamSpec['type']> = Extract<ParamSpec, { type: T }>;
+type Spec<T extends ListedParamSpec['type']> = Extract<ListedParamSpec, { type: T }>;
 
 const ColourWheel = lazy(async () => ({
   default: (await import('../colour-wheel/colour-wheel')).ColourWheel,
 }));
 
-interface ControlProps<T extends ParamSpec['type'], V> {
+interface ControlProps<T extends ListedParamSpec['type'], V> {
   spec: Spec<T>;
   value: V;
   onChange(value: V): void;
@@ -254,7 +254,7 @@ export function BasicControl({
   rgb = false,
   onChange,
 }: {
-  spec: ParamSpec;
+  spec: ListedParamSpec;
   value: string | number;
   rgb?: boolean;
   onChange(value: string | number): void;
@@ -281,7 +281,7 @@ export function BasicControl({
   }
 }
 
-export function designText(spec: ParamSpec, value: string | number): string {
+export function designText(spec: ListedParamSpec, value: string | number): string {
   if (spec.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec.type === 'number' && spec.unit) return `${value} ${spec.unit}`;
   if (spec.type === 'fraction' && typeof value === 'number') return formatPercent(value);
@@ -298,7 +298,7 @@ export function Playground({
   issues,
   onChange,
 }: {
-  type: CatalogType;
+  type: ListedType;
   values: ParamValues;
   overrides: ParamValues;
   issues: string[];
@@ -341,7 +341,7 @@ export function Playground({
   );
 }
 
-export function DesignParams({ type, values }: { type: CatalogType; values: ParamValues }) {
+export function DesignParams({ type, values }: { type: ListedType; values: ParamValues }) {
   const design = Object.entries(type.params).filter(([, spec]) => spec.tier === 'design');
   return (
     <section className="piece-section design" aria-labelledby="design-title">
