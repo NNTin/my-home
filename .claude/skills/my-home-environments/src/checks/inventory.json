@@ -2382,6 +2382,18 @@
   },
   {
     "file": "walk-requests.mjs",
+    "name": "${held}: each reason shows in at most two lines, with a more beside it",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "${held}: more shows the whole reason and less shortens it again",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, touch and a real key"
+  },
+  {
+    "file": "walk-requests.mjs",
     "name": "${held}: the close control stays in reach when the Requests list is scrolled",
     "home": ["browser"],
     "note": "layout at 390 px and across, touch and a real key"

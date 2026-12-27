@@ -5,10 +5,14 @@ import { buildHome } from '../builder/buildHome';
 import { createContext } from '../editor/operations';
 import { furniture } from '../catalog/furniture';
 import { mockHome } from '../test/fixtures';
+import type { Vec2 } from '../geom/types';
 import {
+  fitView,
   fromMap,
   groundLevelId,
+  MAP_MARGIN,
   MAP_SIZE,
+  mapBox,
   mapRotation,
   minimapLevels,
   screenToMap,
@@ -76,6 +80,32 @@ describe('minimap maths', () => {
     const [nu, nv] = toMap(north, [Math.sin(rad), -Math.cos(rad)]);
     expect(nu).toBeCloseTo(0);
     expect(nv).toBeCloseTo(-10);
+  });
+
+  it('fits a level into a wide box, turned as the map is, with a margin', () => {
+    expect(mapBox(2)).toEqual([2 * MAP_SIZE, MAP_SIZE]);
+    expect(mapBox(0.5)).toEqual([MAP_SIZE, 2 * MAP_SIZE]);
+    expect(mapBox(0)).toEqual([MAP_SIZE, MAP_SIZE]);
+    const house: Vec2[] = [
+      [0, 0],
+      [10, 0],
+      [10, 4],
+      [0, 4],
+    ];
+    const flat = fitView(house, 0, [200, 100]);
+    expect(flat.center).toEqual([5, 2]);
+    expect(flat.scale).toBeCloseTo(
+      Math.min((200 - 2 * MAP_MARGIN) / 10, (100 - 2 * MAP_MARGIN) / 4),
+    );
+    const upright = fitView(house, 90, [200, 100]);
+    expect(upright.center[0]).toBeCloseTo(5);
+    expect(upright.center[1]).toBeCloseTo(2);
+    expect(upright.scale).toBeCloseTo((100 - 2 * MAP_MARGIN) / 10);
+    for (const corner of house) {
+      const [u, v] = toMap(upright, corner);
+      expect(Math.abs(u)).toBeLessThanOrEqual(100);
+      expect(Math.abs(v)).toBeLessThanOrEqual(50 - MAP_MARGIN + 1e-9);
+    }
   });
 
   it('finds the plan point of a tap', () => {

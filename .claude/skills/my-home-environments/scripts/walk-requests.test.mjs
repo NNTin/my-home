@@ -57,7 +57,7 @@ describe('a box on the screen', () => {
 });
 
 describe('the requests the smoke answers with', () => {
-  it('are open, of the home asked for, and more than one screen of text', () => {
+  it('are open, of the home asked for, and each reason seven lines on a phone', () => {
     const items = requestFixtures('a-home');
     assert.ok(items.length >= 5);
     assert.equal(new Set(items.map(({ id }) => id)).size, items.length);
@@ -67,7 +67,7 @@ describe('the requests the smoke answers with', () => {
       assert.equal(item.closedAt, null);
       assert.equal(item.deletedAt, null);
       assert.equal(item.position, null);
-      assert.ok(item.reason.length > 40);
+      assert.ok(item.reason.length >= 280);
     }
   });
 });

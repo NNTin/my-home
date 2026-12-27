@@ -17,6 +17,7 @@ interface Props {
   tone?: 'dark' | 'light' | undefined;
   onPad(x: number, y: number): void;
   requests: number;
+  requestsHidden: boolean;
   listed: boolean;
   onListed(): void;
   list: ReactNode;
@@ -35,6 +36,7 @@ export function WalkControls({
   tone,
   onPad,
   requests,
+  requestsHidden,
   listed,
   onListed,
   list,
@@ -73,14 +75,19 @@ export function WalkControls({
           onClick={() => void changeView()}
         />
         {requests > 0 && (
-          <span className="walk-requests-trigger">
+          <span
+            className={
+              requestsHidden ? 'walk-requests-trigger requests-hidden' : 'walk-requests-trigger'
+            }
+          >
             <SkIconButton
               size="compact"
               appearance="clear"
               backing
               tone={tone}
               icon="requests"
-              label={`Requests (${requests})`}
+              label={`Requests (${requests})${requestsHidden ? ', hidden' : ''}`}
+              {...(requestsHidden && { title: 'Photo requests hidden: the list still opens' })}
               className="walk-requests-toggle"
               pressed={listed}
               onClick={onListed}
@@ -130,6 +137,15 @@ interface FileInputProps {
   icon?: IconName;
   onOpen(): void;
   onPick(photo: File | undefined): void;
+}
+
+export function Tilt({ pitch }: { pitch: number }) {
+  const degrees = Math.round((pitch * 180) / Math.PI);
+  return (
+    <p className="walk-tilt" role="status" aria-label="View tilt">
+      Tilt {degrees === 0 ? 'level' : `${Math.abs(degrees)}° ${degrees > 0 ? 'up' : 'down'}`}
+    </p>
+  );
 }
 
 export function WalkOptions({ onClose, children }: { onClose(): void; children: ReactNode }) {

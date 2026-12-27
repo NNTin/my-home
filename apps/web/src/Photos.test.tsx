@@ -635,7 +635,7 @@ describe('photo gallery', () => {
       const options = () => fireEvent.click(screen.getByRole('button', { name: 'Walk options' }));
       const toggle = () => screen.getByRole('switch', { name: 'Photo requests' });
       const list = () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Requests \(1\)/ }));
         return within(screen.getByRole('list', { name: 'Open photo requests' }));
       };
       const ghosts = () => lastScene?.requestGhosts?.map((g) => g.id);
@@ -663,10 +663,10 @@ describe('photo gallery', () => {
       expectShown(false);
 
       fireEvent.click(list().getByRole('button', { name: 'Answer this' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Requests \(1\)/ }));
       expectShown(true);
       fireEvent.click(list().getByRole('button', { name: 'Answering this' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Requests (1)' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Requests \(1\)/ }));
       expectShown(false);
       fireEvent.click(list().getByRole('button', { name: 'Go there' }));
       expectShown(true);
@@ -674,7 +674,7 @@ describe('photo gallery', () => {
       view.unmount();
       render(<App />);
       await walk();
-      await screen.findByRole('button', { name: 'Requests (1)' });
+      await screen.findByRole('button', { name: /^Requests \(1\)/ });
       expectShown(false);
       options();
       expect(toggle()).not.toBeChecked();

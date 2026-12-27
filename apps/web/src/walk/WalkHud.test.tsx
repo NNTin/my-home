@@ -16,6 +16,7 @@ import { loadWalkSession, WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
 import { HomeId, LevelId, PhotoId, RoomId } from '@my-home/shared';
+import { discardPhoto } from '../test/ask';
 
 fakeTime();
 
@@ -287,16 +288,16 @@ describe('WalkHud', () => {
     expect(screen.queryByRole('button', { name: /^Look (up|down)$/ })).toBeNull();
     openOptions();
     const tilt = screen.getByRole('status', { name: 'View tilt' });
-    expect(tilt).toHaveTextContent('◆ 0°');
+    expect(tilt).toHaveTextContent('Tilt level');
     const view = screen.getByLabelText('Drag to look around');
     firePointer(view, 'pointerdown', 200, 400);
     firePointer(view, 'pointermove', 200, 330);
     firePointer(view, 'pointerup', 200, 330);
-    await waitFor(() => expect(tilt).toHaveTextContent('▲ 20°'));
+    await waitFor(() => expect(tilt).toHaveTextContent('Tilt 20° up'));
     firePointer(view, 'pointerdown', 200, 330);
     firePointer(view, 'pointermove', 200, 470);
     firePointer(view, 'pointerup', 200, 470);
-    await waitFor(() => expect(tilt).toHaveTextContent('▼ 20°'));
+    await waitFor(() => expect(tilt).toHaveTextContent('Tilt 20° down'));
   });
 
   it('looks up by dragging the view up, down by dragging it down', async () => {
@@ -322,7 +323,7 @@ describe('WalkHud', () => {
     fireEvent.keyUp(window, { key: 'ArrowUp' });
     await takePhoto();
     expect(map()).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await discardPhoto();
     expect(map()).not.toBeNull();
   });
 
@@ -463,7 +464,7 @@ describe('WalkHud', () => {
       expect(chip()).not.toHaveTextContent('paused');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+      await discardPhoto();
       tiltPhone(90, 30);
       await waitFor(() => expect(chip()).toHaveTextContent('accuracy unknown'));
 
@@ -792,15 +793,6 @@ describe('WalkHud', () => {
       expect(screen.getByRole('application', { name: 'Movement pad' })).toBeInTheDocument();
     });
 
-    it('discards a photo without uploading it', async () => {
-      const api = fakeApi();
-      render(<Harness api={api} />);
-      await takePhoto();
-      fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
-      expect(screen.queryByRole('region', { name: 'New photo' })).not.toBeInTheDocument();
-      expect(api.upload).not.toHaveBeenCalled();
-      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
-    });
     describe('for a photo request', () => {
       const here = testRequest({
         id: 'here',

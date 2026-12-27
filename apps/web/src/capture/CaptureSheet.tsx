@@ -10,6 +10,7 @@ import {
   type PreparedImage,
 } from '../walk/prepareImage';
 import { attempt } from '../save';
+import { onYes } from '../hud/ask';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
@@ -19,6 +20,13 @@ import { Nudges } from './Nudges';
 import type { ModelPictures } from '../walk/useModelPicture';
 import { failed, type Problem } from '../problem/problem';
 import { ProblemNote } from '../problem/ProblemNote';
+
+const DISCARD = {
+  title: 'Discard this photo?',
+  detail: 'It is not saved: once discarded, it is gone.',
+  confirm: 'Discard',
+  cancel: 'Keep it',
+};
 
 const NOT_UPLOADED =
   'The photo was not uploaded. The photo stays here: try again, or save a copy on the phone first.';
@@ -236,9 +244,7 @@ export function CaptureSheet({
             Save a copy on the phone
           </a>
           <div className="capture-actions">
-            <SkButton size="compact" variant="secondary" onClick={onClose} disabled={busy}>
-              Discard
-            </SkButton>
+            <Discard busy={busy} onDiscard={onClose} />
             <SkButton size="compact" onClick={() => void save()} disabled={busy}>
               {phase.step === 'failed' ? 'Try again' : busy ? 'Saving…' : 'Save photo'}
             </SkButton>
@@ -246,5 +252,18 @@ export function CaptureSheet({
         </Fragment>
       )}
     </section>
+  );
+}
+
+function Discard({ busy, onDiscard }: { busy: boolean; onDiscard(): void }) {
+  return (
+    <SkButton
+      size="compact"
+      variant="secondary"
+      onClick={() => onYes(DISCARD, onDiscard)}
+      disabled={busy}
+    >
+      Discard
+    </SkButton>
   );
 }
