@@ -134,6 +134,9 @@ describe('tunnel-settle', () => {
       /tools\/ci\/preview-wait\.sh "\$PREVIEW_HOST" "\$REVISION" "\$PREVIEW_RELEASE"/,
     );
     assert.ok(connects < connectedAt && connectedAt < clusterUp, 'connected before the cluster');
+    const settleStep =
+      job.split('\n      - ').find((step) => step.includes('tunnel-settle.sh')) ?? '';
+    assert.match(settleStep, /^ {8}if: steps\.token\.outputs\.present == 'true'$/m);
     assert.ok(
       clusterUp < settles && settles < standIn && standIn < answers,
       'settled before the stand-in',

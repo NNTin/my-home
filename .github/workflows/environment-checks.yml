@@ -150,7 +150,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: tools/ci/preview-up.sh
       - name: Wait until the tunnel has settled, before anything answers through it
-        if: steps.token.outputs.cluster == 'true'
+        if: steps.token.outputs.present == 'true'
         run: |
           set -euo pipefail
           tools/ci/preview-wait.sh "$PREVIEW_HOST"
