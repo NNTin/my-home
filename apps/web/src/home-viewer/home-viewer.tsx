@@ -2,7 +2,7 @@ import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { failureOf, fetchBootstrap } from '../api';
 import { session } from '../api/session';
-import { loadPieces } from '../catalog/load';
+import { loadPieces, loadTypes } from '../catalog/load';
 import { beginLoading, loadingProgress, stopLoading } from '../loading/loading';
 import { knownOverrides } from '../placements/useOpeningOverrides';
 import { chunkLoaded } from '../published/states';
@@ -31,7 +31,10 @@ const signedOutNow = () => session.signedOut;
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
 async function homeOf(homeId: string | null, scope: Scope) {
-  const { homes: items, home } = await fetchBootstrap(homeId, scope.signal);
+  const { homes: items, home } = await fetchBootstrap(homeId, {
+    signal: scope.signal,
+    catalogue: loadTypes(),
+  });
   if (scope.ended) return undefined;
   loadingProgress('homes');
   if (!home) return { items };

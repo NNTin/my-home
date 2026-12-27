@@ -14,6 +14,7 @@ import {
   type StoredUseState,
   type UseKind,
 } from '@my-home/shared';
+import { listed } from '@my-home/shared/catalog-listing';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
@@ -251,7 +252,7 @@ export function toHistoryEntry<K extends UseKind>(
     at: row.at.toISOString(),
     before,
     after,
-    changes: describeChanges(ctx.type, before, after, {
+    changes: describeChanges(ctx.type && listed(ctx.type), before, after, {
       ...(after?.roomId && { roomName: ctx.roomName?.(after.roomId) }),
       ...(after?.levelId && { levelName: ctx.levelName?.(after.levelId) }),
     }),

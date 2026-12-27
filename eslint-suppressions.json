@@ -207,7 +207,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 113
+      "count": 96
     }
   },
   "apps/api/src/read/plan-drawing.ts": {
@@ -1743,7 +1743,7 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 15
+      "count": 14
     }
   },
   "packages/shared/src/catalog/definitions/specs.ts": {

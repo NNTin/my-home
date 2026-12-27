@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { finishes } from '../finishes/library';
+import { catalogListing } from './listing';
 import {
   basicOverridesSchema,
   catalog,
@@ -378,7 +379,6 @@ describe('catalog', () => {
     expect(type('furniture.bed').params.width).toEqual({
       type: 'length',
       tier: 'basic',
-      label: 'Width',
       default: 1.6,
       min: 0.8,
       max: 2.2,
@@ -456,33 +456,25 @@ describe('catalog', () => {
     );
   });
 
-  it('takes an allowance that says why and what, and refuses any other', () => {
+  it('takes an allowance that says what, and refuses any other', () => {
     const bed = type('furniture.bed');
     const window = type('window.casement');
-    expect(bed.allowance).toEqual({
-      above: 0.4,
-      why: 'The headboard and the pillows are above the mattress.',
-    });
+    expect(bed.allowance).toEqual({ above: 0.4 });
     expect(window.allowance?.toFloor).toBe(true);
     const allowed =
       (allowance: object, of = bed) =>
       () =>
-        createCatalog([{ ...of, allowance: allowance as never }]);
-    expect(allowed({ above: 0.4, why: ' ' })).toThrow(
-      /Invalid catalogue type "furniture.bed".*why/,
-    );
-    expect(allowed({ why: 'Nothing.' })).toThrow(/allows something/);
-    expect(allowed({ above: 0, why: 'None.' })).toThrow(/"above" must be a positive length/);
-    expect(allowed({ front: Number.NaN, why: 'None.' })).toThrow(/"front" must be a positive/);
-    expect(allowed({ nominal: 1, why: 'All of it.' })).toThrow(/"nominal" is a fraction/);
-    expect(allowed({ clearance: -0.01, why: 'A gap.' })).toThrow(/"clearance" must be a positive/);
-    expect(allowed({ toFloor: true, why: 'A drape.' })).toThrow(/only a piece in a wall opening/);
-    expect(allowed({ toFloor: true, why: 'A drape.' }, window)).not.toThrow();
-    expect(allowed({ swing: true, why: 'A leaf.' })).toThrow(
-      /only a piece in a wall opening swings/,
-    );
+        createCatalog([{ ...of, allowance }]);
+    expect(allowed({})).toThrow(/allows something/);
+    expect(allowed({ above: 0 })).toThrow(/"above" must be a positive length/);
+    expect(allowed({ front: Number.NaN })).toThrow(/"front" must be a positive/);
+    expect(allowed({ nominal: 1 })).toThrow(/"nominal" is a fraction/);
+    expect(allowed({ clearance: -0.01 })).toThrow(/"clearance" must be a positive/);
+    expect(allowed({ toFloor: true })).toThrow(/only a piece in a wall opening/);
+    expect(allowed({ toFloor: true }, window)).not.toThrow();
+    expect(allowed({ swing: true })).toThrow(/only a piece in a wall opening swings/);
     expect(type('door.interior').allowance?.swing).toBe(true);
-    expect(allowed({ nominal: 0.05, why: 'A grown shape.' })).not.toThrow();
+    expect(allowed({ nominal: 0.05 })).not.toThrow();
   });
 
   it('throws on duplicate ids, min above max and defaults outside their limits', () => {
@@ -499,18 +491,15 @@ describe('catalog', () => {
       createCatalog([
         {
           ...bed,
-          params: { color: { type: 'color', tier: 'basic', label: 'C', default: '#ABC' } },
+          params: { color: { type: 'color', tier: 'basic', default: '#ABC' } },
         },
       ]),
     ).toThrow(/#rrggbb/);
     const withParam = (spec: object) =>
-      createCatalog([{ ...bed, params: { x: { tier: 'basic', label: 'X', ...spec } as never } }]);
+      createCatalog([{ ...bed, params: { x: { tier: 'basic', ...spec } as never } }]);
     expect(() => withParam({ type: 'fraction', default: 1.5, step: 0.05 })).toThrow(/from 0 to 1/);
     expect(() => withParam({ type: 'fraction', default: 0, step: 0 })).toThrow(/step 0/);
-    const options = [
-      { value: 'a', label: 'A' },
-      { value: 'b', label: 'B' },
-    ];
+    const options = [{ value: 'a' }, { value: 'b' }];
     expect(() => withParam({ type: 'choice', default: 'c', options })).toThrow(/not an option/);
     expect(() =>
       withParam({ type: 'choice', default: 'a', options: [options[0], options[0]] }),
@@ -529,9 +518,8 @@ describe('catalog', () => {
             finish: {
               type: 'choice',
               tier: 'basic',
-              label: 'Finish',
               default: ids[0]!,
-              options: ids.map((id) => ({ value: id, label: id })),
+              options: ids.map((id) => ({ value: id })),
               finish: true,
             },
           },
@@ -553,12 +541,8 @@ describe('catalog', () => {
             x: {
               type: 'choice',
               tier: 'basic',
-              label: 'X',
               default: 'wood.mahogany',
-              options: [
-                { value: 'wood.mahogany', label: 'A' },
-                { value: 'b', label: 'B' },
-              ],
+              options: [{ value: 'wood.mahogany' }, { value: 'b' }],
             },
           },
         },
@@ -567,7 +551,7 @@ describe('catalog', () => {
   });
 
   it('every choice of finish in the catalogue names its options as the library does', () => {
-    const choices = catalog.types.flatMap((t) =>
+    const choices = catalogListing.types.flatMap((t) =>
       Object.values(t.params).filter((spec) => spec.type === 'choice' && spec.finish),
     );
     expect(choices.length).toBeGreaterThan(0);
@@ -576,7 +560,7 @@ describe('catalog', () => {
       expect(spec.tier).toBe('basic');
       for (const o of spec.options) expect(o.label).toBe(finishes.get(o.value)?.name);
     }
-    expect(type('kitchen.wall-shelf').params.finish).toMatchObject({
+    expect(catalogListing.get('kitchen.wall-shelf')?.params.finish).toMatchObject({
       default: 'plastic.matt',
       options: [
         { value: 'plastic.matt', label: 'Matt plastic' },

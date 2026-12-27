@@ -46,22 +46,38 @@ export function createPieces(
   return { get: (id) => byId.get(id), all: types.map((t) => byId.get(t.id)!) };
 }
 
+let make: (() => PieceRegistry) | undefined;
 let loaded: PieceRegistry | undefined;
+const single = new Map<string, PieceModule>();
 
-export function providePieces(registry: PieceRegistry) {
-  loaded = registry;
+export function providePieces(registry: () => PieceRegistry) {
+  make = registry;
+  loaded = undefined;
+}
+
+const made = () => (loaded ??= make?.());
+
+export const hasPiece = (id: string) => {
+  const registry = made();
+  return registry ? registry.get(id) !== undefined : single.has(id);
+};
+
+export function providePiece(path: string, file: unknown) {
+  const piece = check(path, file);
+  single.set(piece.id, piece);
 }
 
 function built(): PieceRegistry {
-  if (!loaded)
+  const registry = made();
+  if (!registry)
     throw new Error(
       'The piece builders are not loaded: await loadPieces() (catalog/load.ts) first',
     );
-  return loaded;
+  return registry;
 }
 
 export const pieces: PieceRegistry = {
-  get: (id) => built().get(id),
+  get: (id) => made()?.get(id) ?? single.get(id) ?? built().get(id),
   get all() {
     return built().all;
   },

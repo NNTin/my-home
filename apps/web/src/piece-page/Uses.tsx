@@ -1,5 +1,5 @@
 import { SavingTag } from '../hud/SavingTag';
-import type { CatalogType, ParamValues, Placement } from '@my-home/shared';
+import type { ListedType, ParamValues, Placement } from '@my-home/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { placementsApi } from '../api';
 import { attempt } from '../save';
@@ -31,7 +31,7 @@ export interface OpenUse {
 }
 
 interface RowProps {
-  type: CatalogType;
+  type: ListedType;
   row: UseRow;
   data: HomeData;
   attention: boolean;
@@ -236,7 +236,7 @@ export function Uses({
   draft,
   onDraft,
 }: {
-  type: CatalogType;
+  type: ListedType;
   state: WhereUsedState;
   reload(homeId: string): Promise<boolean>;
   open: OpenUse | undefined;

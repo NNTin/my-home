@@ -51,7 +51,7 @@ function panel(editing: boolean, onLightColour = vi.fn()) {
 describe('the light colour of a selected RGB light', () => {
   it('is known only for a type marked as an RGB light, with its placement value', () => {
     expect(lightOf(resolved('furniture.hutch', { lightColor: '#06f6ad' }))).toEqual({
-      light: { key: 'lightColor', label: 'LED strip colour', colour: '#06f6ad' },
+      light: { key: 'lightColor', typeId: 'furniture.hutch', colour: '#06f6ad' },
     });
     expect(lightOf(resolved('furniture.printer-cabinet')).light?.colour).toBe('#ffffff');
     expect(lightOf(resolved('fixture.downlight'))).toEqual({});

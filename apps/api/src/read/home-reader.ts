@@ -6,7 +6,6 @@ import {
   modelUses,
   mountingOf,
   isPlacedKind,
-  type CatalogType,
   type HomeModel,
   type Note,
   type ParamValues,
@@ -14,6 +13,8 @@ import {
   type Use,
   HomeId,
 } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
+import { parametersOf } from './catalog-parameters';
 import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
 import { found, gone, notFound, refused } from '../core/errors';
 import { homeStore } from '../db/homes';
@@ -26,7 +27,6 @@ import { pageOf } from './paging';
 import { degrees, metres, openingKind, planOf, type Plan } from './plan';
 import { planDrawing, type PlanDrawing, type PlanWidth } from './plan-drawing';
 import type {
-  CatalogParameter,
   CatalogTypeAnswer,
   CatalogTypeDetail,
   CatalogTypeFilter,
@@ -118,27 +118,9 @@ function sizeOf(values: ParamValues) {
   return { width: metres(size.width), depth: metres(size.depth), height: metres(size.height) };
 }
 
-function defaultSize(type: CatalogType) {
+function defaultSize(type: Parameters<typeof defaultParams>[0]) {
   const size = sizeOf(defaultParams(type));
   return size.width === 0 && size.depth === 0 && size.height === 0 ? null : size;
-}
-
-function parametersOf(type: CatalogType): CatalogParameter[] {
-  const parameters: CatalogParameter[] = [];
-  for (const [key, spec] of Object.entries(type.params)) {
-    if (spec.tier !== 'basic') continue;
-    parameters.push({
-      key,
-      label: spec.label,
-      type: spec.type,
-      default: spec.default,
-      min: 'min' in spec ? spec.min : spec.type === 'fraction' ? 0 : null,
-      max: 'max' in spec ? spec.max : spec.type === 'fraction' ? 1 : null,
-      step: 'step' in spec ? spec.step : null,
-      options: spec.type === 'choice' ? spec.options.map((o) => ({ ...o })) : null,
-    });
-  }
-  return parameters;
 }
 
 export function homeReader(db: Db, options: ReadOptions): HomeReader {
@@ -408,7 +390,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
 
     async catalogType(homeId, typeId) {
       const home = await load(homeId);
-      const type = found(catalog.get(typeId), 'Catalogue type', typeId);
+      const type = found(catalogListing.get(typeId), 'Catalogue type', typeId);
       return {
         id: type.id,
         kind: type.kind,

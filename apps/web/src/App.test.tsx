@@ -557,16 +557,18 @@ describe('App', () => {
       await waitFor(() => expect(document.title).toBe('Bed · my-home'));
     });
 
-    it.each(['/nope', '/catalog/furniture/furniture.throne', '/catalog/openings/furniture.bed'])(
-      'shows not-found on %s, with a link home',
-      async (path) => {
-        window.history.replaceState(null, '', `${path}?home=tiny`);
-        stubApi();
-        render(<App />);
-        expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: '← Home' })).toHaveAttribute('href', '/?home=tiny');
-      },
-    );
+    it.each([
+      '/nope',
+      '/catalog/furniture/furniture.throne',
+      '/catalog/openings/furniture.bed',
+      '/catalog/outdoor/furniture.bed',
+    ])('shows not-found on %s, with a link home', async (path) => {
+      window.history.replaceState(null, '', `${path}?home=tiny`);
+      stubApi();
+      render(<App />);
+      expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '← Home' })).toHaveAttribute('href', '/?home=tiny');
+    });
 
     it('leaving the viewer mid-load for a page already loaded takes the loading screen away at once', async () => {
       window.history.replaceState(null, '', '/catalog');
