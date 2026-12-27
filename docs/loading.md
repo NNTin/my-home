@@ -89,7 +89,9 @@ The main chunk holds no page. Each one is a lazy entry that `App.tsx` imports fo
   beside `catalog-pieces`, whose registry is built on its first use. The viewer asks for the bootstrap and the definitions at
   once and validates the bootstrap, whose home model names catalogue types, once both are in
   (`fetchBootstrap` in `api/index.ts`). The thumbnail worker and the walk's evidence worker load the
-  definitions themselves.
+  definitions themselves. The catalogue's texts hold no definition: a page that shows them reads them once the
+  definitions are in. The catalogue page loads the descriptions alone (`@my-home/shared/catalog-descriptions`),
+  the piece page every text (`@my-home/shared/catalog-listing`).
 - **The catalogue without three.js and without the piece modules.** Its thumbnails come from the worker, which
   builds, hashes and looks up each type's parts itself and imports three.js (`thumbnail-renderer`) only to draw
   one that is not cached. Only where a worker cannot draw does the page import `catalog-page/thumbnail-on-page`,

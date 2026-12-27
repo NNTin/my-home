@@ -61,7 +61,6 @@ function footprintProblem(type: TypeDefinition<string>): string | undefined {
 }
 
 function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | undefined {
-  if (allowance.why.trim() === '') return 'an allowance says why';
   const reaches = ALLOWANCE_LENGTHS.filter((side) => allowance[side] !== undefined);
   if (
     reaches.length === 0 &&
@@ -136,7 +135,6 @@ export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog
       const other = byId.get(shared.with);
       if (!other) fail(`"${shared.with}" is not in the catalogue`);
       else if (!isPlacedKind(type) || !isPlacedKind(other)) fail('only placed pieces share space');
-      if (shared.why.trim() === '') fail(`says why it may overlap "${shared.with}"`);
     }
   }
   return { types: [...byId.values()], get: (id) => byId.get(id) };

@@ -1,5 +1,4 @@
 import {
-  catalog,
   describeChanges,
   HistoryEntry,
   LevelId,
@@ -9,6 +8,7 @@ import {
   UndoResponse,
   UseConflict,
 } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedHomes } from '../src/db/seed';
@@ -21,8 +21,8 @@ const home = '/api/homes/mock-home';
 const agent = { 'X-My-Home-Actor': 'agent' };
 
 describe('describeChanges', () => {
-  const bed = catalog.get('furniture.bed')!;
-  const window = catalog.get('window.casement')!;
+  const bed = catalogListing.get('furniture.bed')!;
+  const window = catalogListing.get('window.casement')!;
   const state = {
     name: 'Bed',
     params: {},

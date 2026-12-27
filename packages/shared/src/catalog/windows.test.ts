@@ -6,6 +6,7 @@ import {
   defaultParams,
   type CatalogType,
 } from '../index';
+import { catalogListing } from './listing';
 
 const type = (id: string): CatalogType => {
   const t = catalog.get(id);
@@ -26,7 +27,7 @@ describe('the wall windows', () => {
         blindClosed: 0,
         handleSide: 'right',
       });
-      expect(type(id).params.blind).toMatchObject({
+      expect(catalogListing.get(id)?.params.blind).toMatchObject({
         type: 'choice',
         tier: 'basic',
         options: [
@@ -40,7 +41,7 @@ describe('the wall windows', () => {
       expect(schema.safeParse({ blind: 'venetian' }).success).toBe(false);
       expect(schema.safeParse({ blindClosed: 1.5 }).success).toBe(false);
       expect(schema.safeParse({ blind: 'roller', blindClosed: 0.5 }).success).toBe(true);
-      expect(type(id).params.shutter).toMatchObject({
+      expect(catalogListing.get(id)?.params.shutter).toMatchObject({
         type: 'choice',
         options: [
           { value: 'none', label: 'None' },
@@ -48,7 +49,7 @@ describe('the wall windows', () => {
           { value: 'inside', label: 'Box inside' },
         ],
       });
-      expect(type(id).params.curtainClosed).toEqual({
+      expect(catalogListing.get(id)?.params.curtainClosed).toEqual({
         type: 'fraction',
         tier: 'basic',
         label: 'Curtain closed',
