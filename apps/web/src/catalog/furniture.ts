@@ -135,4 +135,13 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
   };
 }
 
-export const furniture = createFurniture();
+let made: FurnitureRegistry | undefined;
+const built = () => (made ??= createFurniture());
+
+export const furniture: FurnitureRegistry = {
+  get categories() {
+    return built().categories;
+  },
+  get: (id) => built().get(id),
+  resolve: (id, props) => built().resolve(id, props),
+};

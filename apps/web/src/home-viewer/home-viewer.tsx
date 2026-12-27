@@ -31,7 +31,10 @@ const signedOutNow = () => session.signedOut;
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
 async function homeOf(homeId: string | null, scope: Scope) {
-  const { homes: items, home } = await fetchBootstrap(homeId, scope.signal);
+  const { homes: items, home } = await fetchBootstrap(homeId, {
+    signal: scope.signal,
+    catalogue: loadPieces(),
+  });
   if (scope.ended) return undefined;
   loadingProgress('homes');
   if (!home) return { items };
@@ -69,7 +72,7 @@ export default function HomeViewer() {
       beginLoading('viewer');
       scope.onEnd(() => stopLoading('viewer'));
       try {
-        const [found] = await Promise.all([homeOf(homeId, scope), loadPieces()]);
+        const found = await homeOf(homeId, scope);
         if (scope.ended || !found) return;
         if (!found.model) {
           stopLoading();

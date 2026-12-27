@@ -59,11 +59,18 @@ export async function deployedCommit(signal?: AbortSignal): Promise<string | und
   }
 }
 
-export const fetchBootstrap = (
+const unread = { parse: (value: unknown) => value };
+
+export async function fetchBootstrap(
   homeId: string | null,
-  signal?: AbortSignal,
-): Promise<BootstrapResponse> =>
-  request('GET', bootstrapUrl(homeId), BootstrapResponse, { signal });
+  { signal, catalogue }: { signal?: AbortSignal; catalogue?: Promise<void> } = {},
+): Promise<BootstrapResponse> {
+  const [body] = await Promise.all([
+    request('GET', bootstrapUrl(homeId), unread, { signal }),
+    catalogue,
+  ]);
+  return BootstrapResponse.parse(body);
+}
 
 export const fetchHomes = (signal?: AbortSignal): Promise<ListHomesResponse> =>
   request('GET', '/api/homes', ListHomesResponse, { signal });

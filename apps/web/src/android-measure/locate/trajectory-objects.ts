@@ -9,10 +9,9 @@ import type { LocateMap, Segment } from './map';
 
 type PlacementCue = SeedPlacement & { removedAt?: string | null };
 const FIXED_FAMILIES = new Set(['kitchen', 'bath']);
-const byId = new Map(catalog.types.map((type) => [type.id, type]));
 
 function objectEdges(placement: PlacementCue, levelId: string): Segment[] {
-  const type = byId.get(placement.typeId);
+  const type = catalog.get(placement.typeId);
   if (
     !type ||
     placement.levelId !== levelId ||
