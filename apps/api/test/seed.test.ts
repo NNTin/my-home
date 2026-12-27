@@ -16,7 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runRelease, type ReleaseLog } from '../src/db/release';
 import { homes } from '../src/db/schema';
 import { readHomeFile, seedHomes } from '../src/db/seed';
-import { history, issuedIds, notes, placements } from '../src/db/userdata-schema';
+import { history, imports, issuedIds, notes, placements } from '../src/db/userdata-schema';
 import { homesFolder } from '../src/paths';
 import { mockHomeFile, testSeedFiles } from './fixtures';
 import { clearUserdata, createTestApp, injector } from './helpers';
@@ -99,6 +99,13 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       removed: [],
     });
     expect((await historyRows()).length).toBe(before.length);
+  });
+
+  it('writes the placements, overrides and their history, and no import record', async () => {
+    await release();
+    expect(await ctx.database.db.select().from(placements)).toHaveLength(gitSeed.placements.length);
+    expect(await historyRows()).not.toHaveLength(0);
+    expect(await ctx.database.db.select().from(imports)).toEqual([]);
   });
 
   it('marks every seed id as issued, so the app never hands one out again', async () => {

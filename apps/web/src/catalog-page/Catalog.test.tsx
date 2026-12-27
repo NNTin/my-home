@@ -47,6 +47,7 @@ describe('catalogSections', () => {
           'Tiled corner',
           'Tiled ledge',
           'Walk-in shower',
+          'Wall fitting',
           'Wall-hung toilet',
           'Washbasin cabinet',
           'Washing machine',
@@ -83,6 +84,19 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      [
+        'Pets',
+        [
+          'Cat tree',
+          'Drinking fountain',
+          'Food bowls',
+          'Litter box',
+          'Radiator bed',
+          'Wall scratching mat',
+        ],
+      ],
+      ['Plants', ['House plant']],
+      ['Walls', ['Picture', 'Switch or socket']],
       [
         'Work room',
         [
@@ -166,6 +180,9 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Pets',
+      'Plants',
+      'Walls',
       'Work room',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
@@ -193,6 +210,8 @@ describe('CatalogPage', () => {
       'furniture.chest-of-drawers',
       'furniture.wardrobe',
       'furniture.corner-sofa',
+      'furniture.cat-tree',
+      'furniture.radiator-bed',
     ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
@@ -280,7 +299,9 @@ describe('CatalogPage', () => {
     expect(listedFinishes('PAINT.').map((f) => f.id)).toEqual(['paint.plain']);
     expect(surfacesText(finishes.get('cut.dark')!)).toBe('Drawn by the viewer only');
     expect(surfacesText(finishes.get('grass.lawn')!)).toBe('For the ground');
-    expect(surfacesText(finishes.get('tile.light-60')!)).toBe('For floors and walls');
+    expect(surfacesText(finishes.get('tile.light-60')!)).toBe(
+      'For floors, walls and catalogue parts',
+    );
   });
 
   it('is one column with the phone layout', () => {

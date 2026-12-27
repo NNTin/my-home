@@ -1,5 +1,5 @@
-import { LACQUER } from '../cabinet';
-import { shade } from '../parts';
+import { FABRIC, LACQUER } from '../cabinet';
+import { extrude, shade } from '../parts';
 import type { Part, PieceContext } from '../types';
 import type { PartFn, WindowLayout } from './windowLayout';
 
@@ -10,6 +10,36 @@ const UNDER_CEILING = 0.03;
 const OVER_FLOOR = 0.015;
 const SHORTEST_PANEL = 0.05;
 const THINNEST = 0.001;
+
+const RAIL = 0.02;
+const RAIL_DEPTH = 0.018;
+const PLEAT = 0.02;
+const PLEAT_DEPTH = 0.006;
+const CLOTH = 0.0015;
+const CORD = 0.003;
+const CORD_IN = 0.09;
+const CASSETTE = 0.045;
+const CASSETTE_DEPTH = 0.04;
+const PAST_GLASS = 0.005;
+const ROLLER_OFF_SASH = 0.012;
+const BAR = 0.02;
+const PLEATED_OPACITY = 0.85;
+const ROLLER_OPACITY = 0.95;
+
+export interface SashPane {
+  x: number;
+  width: number;
+  height: number;
+  sashHeight: number;
+  sashFace: number;
+}
+
+const cloth = (opacity: number) => ({
+  ...FABRIC,
+  transparent: true,
+  opacity,
+  depthWrite: false,
+});
 
 export function shutterParts(L: WindowLayout, ctx: PieceContext, part: PartFn): Part[] {
   const { o, w, h, d } = L;
@@ -103,5 +133,113 @@ export function curtainParts(L: WindowLayout, s: number, ctx: PieceContext, part
   const leftEnd = s > 0 ? 1 : -1;
   if (o.curtain === 'both') parts.push(panel(1, span / 2), panel(-1, span / 2));
   else parts.push(panel(o.curtain === 'left' ? leftEnd : (-leftEnd as 1 | -1), span));
+  return parts;
+}
+
+export function blindParts(L: WindowLayout, pane: SashPane, s: number, part: PartFn): Part[] {
+  return L.o.blind === 'roller' ? rollerParts(L, pane, part) : pleatedParts(L, pane, s, part);
+}
+
+function pleatedParts(L: WindowLayout, pane: SashPane, s: number, part: PartFn): Part[] {
+  const { o } = L;
+  const { x, height, sashFace } = pane;
+  const width = pane.width + 2 * PAST_GLASS;
+  const back = sashFace;
+  const front = sashFace - RAIL_DEPTH;
+  const rail = Math.min(RAIL, height / 4);
+  const top = height / 2;
+  const drop = o.blindClosed * (height - rail);
+  const railColor = shade(o.blindColor, -0.1);
+  const parts = [
+    part(x, top, back, front, [width, rail], railColor, 'blind', LACQUER),
+    part(x, top - rail - drop, back, front, [width, rail], railColor, 'blind', LACQUER),
+  ];
+  if (drop < 1e-3) return parts;
+  const mid = (back + front) / 2;
+  const folds = Math.max(1, Math.round(drop / PLEAT));
+  const upper = top - rail / 2;
+  const zig = Array.from({ length: 2 * folds + 1 }, (_, k) => {
+    const t = mid + ((k % 2 === 0 ? 1 : -1) * PLEAT_DEPTH) / 2;
+    return [t, upper - (k * drop) / (2 * folds)] as const;
+  });
+  const outline = [
+    ...zig.map(([t, y]): [number, number] => [-s * t, y]),
+    ...zig.reverse().map(([t, y]): [number, number] => [-s * (t - CLOTH), y]),
+  ];
+  parts.push(
+    extrude(
+      [x, 0, 0],
+      outline,
+      width - 2 * PAST_GLASS,
+      o.blindColor,
+      'blind',
+      Math.PI / 2,
+      cloth(PLEATED_OPACITY),
+    ),
+  );
+  const cordIn = Math.min(CORD_IN, width / 4);
+  for (const side of [-1, 1]) {
+    parts.push(
+      part(
+        x + side * (width / 2 - cordIn),
+        upper - drop / 2,
+        mid - CORD / 2,
+        mid + CORD / 2,
+        [CORD, drop],
+        railColor,
+        'blind',
+        LACQUER,
+      ),
+    );
+  }
+  return parts;
+}
+
+function rollerParts(L: WindowLayout, pane: SashPane, part: PartFn): Part[] {
+  const { o } = L;
+  const { x, sashHeight, sashFace } = pane;
+  const width = pane.width + 2 * PAST_GLASS;
+  const cassette = Math.min(CASSETTE, sashHeight / 4);
+  const top = sashHeight / 2 - cassette;
+  const bar = Math.min(BAR, sashHeight / 4);
+  const drop = o.blindClosed * (sashHeight - cassette - bar);
+  const casing = shade(o.blindColor, -0.1);
+  const clothFace = sashFace - ROLLER_OFF_SASH;
+  const parts = [
+    part(
+      x,
+      sashHeight / 2 - cassette / 2,
+      sashFace,
+      sashFace - CASSETTE_DEPTH,
+      [width + 0.02, cassette],
+      o.frameColor,
+      'blind',
+      LACQUER,
+    ),
+    part(
+      x,
+      top - drop - bar / 2,
+      clothFace + 0.006,
+      clothFace - 0.008,
+      [width, bar],
+      casing,
+      'blind',
+      LACQUER,
+    ),
+  ];
+  if (drop > 1e-3) {
+    parts.push(
+      part(
+        x,
+        top - drop / 2,
+        clothFace,
+        clothFace - CLOTH,
+        [width, drop],
+        o.blindColor,
+        'blind',
+        cloth(ROLLER_OPACITY),
+      ),
+    );
+  }
   return parts;
 }

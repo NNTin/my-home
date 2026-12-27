@@ -57,6 +57,8 @@ const FAMILY_NAMES = {
   kitchen: 'Kitchen',
   appliance: 'Appliance',
   bath: 'Bath room',
+  decor: 'Decor',
+  electric: 'Electrical',
   fixture: 'Fixtures',
   garden: 'Garden',
 } as const;
