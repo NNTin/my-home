@@ -531,7 +531,7 @@ jobs:
           curl -fsS "$base/homes/home/placements" \
             | jq -e --arg id "$id" '.items | map(select(.id == $id))[0].params == {finish: "wood.veneer"}'
           curl -fsS "$base/homes/home/seed" | cmp - seed.json
-          for finish in wood.oak-laminate wood.mahogany; do
+          for finish in tile.oak-look wood.mahogany; do
             test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/homes/home/placements" "${json[@]}" \
               -d "${shelf/wood.veneer/$finish}")" = 400
           done

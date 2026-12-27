@@ -42,7 +42,7 @@ export const shower = defineType({
   family: 'bath',
   name: 'Walk-in shower',
   description:
-    'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail with a head and a hand shower at the back wall. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
+    'A shower in a corner, level with the floor or on a tiled step with a metal edge trim: glass in front and on one side, entered by a door in the side or by two doors that meet at the free corner, and a rail at the back wall: in its middle with a head and a hand shower, or near the side wall as a plain riser with a slider. The drain is a channel along the back or the side wall, and a thermostat mixer on the side wall may hold the hand shower.',
   icon: '🚿',
   category: 'Bath room',
   placement: 'floor',
@@ -67,6 +67,11 @@ export const shower = defineType({
       side: 'A thermostat on the side wall, with the hand shower',
     }),
     mixerHeight: length('Mixer above the shower floor', 1.1, 0.8, 1.5),
+    rail: choice('Rail', {
+      middle: 'In the middle of the back wall, with an arm and a head',
+      side: 'Near the side wall, a riser with a slider and no head',
+    }),
+    railFrom: length('Riser from the side wall', 0.25, 0.15, 0.6),
     glassColor: color('Glass colour', '#dfeaf0', 'design'),
     metalColor: color('Fittings colour', '#c3c7cb', 'design'),
   },
@@ -133,7 +138,7 @@ export const ledge = defineType({
   family: 'bath',
   name: 'Tiled ledge',
   description:
-    'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top.',
+    'A tiled wall in front of a wall, with a shelf on top: behind a bathtub, under a window, around pipes. Up to the ceiling it is a pre-wall, and an end that shows may take the tile of the top. Its front is one colour or shows the joints of 20 x 50 cm tiles laid flat, the courses counted from the floor, and a toilet-roll holder may hang on it.',
   icon: '🧱',
   category: 'Bath room',
   placement: 'floor',
@@ -151,9 +156,25 @@ export const ledge = defineType({
       both: 'Both ends',
     }),
     top: fixedLength('Top thickness', 0.012),
+    tiles: choice('Tiles', {
+      plain: 'One colour, no joints',
+      joints: 'The joints of 20 x 50 cm tiles on the front, of 60 cm tiles on the top and the ends',
+    }),
+    holder: choice('Toilet-roll holder on the front', {
+      none: 'None',
+      left: 'Measured from the left end',
+      right: 'Measured from the right end',
+    }),
+    holderFrom: length('Holder from that end', 0.05, 0.03, 2.0),
+    holderHeight: length('Holder above the floor', 1.0, 0.3, 1.4),
+    metalColor: color('Holder colour', '#c3c7cb', 'design'),
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    front: 0.13,
+    why: 'The toilet-roll holder and its roll, when the front carries one.',
+  },
 });
 
 export const cornerPanel = defineType({
@@ -162,7 +183,7 @@ export const cornerPanel = defineType({
   family: 'bath',
   name: 'Tiled corner',
   description:
-    'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe.',
+    'A tiled panel across a corner, from the floor up, its back and one side at the walls: the boxing in front of a pipe. It is one colour or shows the joints of 60 cm tiles, counted from the floor.',
   icon: '📐',
   category: 'Bath room',
   placement: 'floor',
@@ -173,6 +194,10 @@ export const cornerPanel = defineType({
     depth: length('Depth along the side', 0.3, 0.1, 1.0),
     height: length('Height', 2.15, 0.2, 2.6),
     corner,
+    tiles: choice('Tiles', {
+      plain: 'One colour, no joints',
+      joints: 'The joints of 60 cm tiles',
+    }),
   },
   snapping: { wall: 'back' },
   footprint: 'chamfer',
@@ -244,6 +269,29 @@ export const laundryHamper = defineType({
   footprint: 'rectangle',
 });
 
+export const fitting = defineType({
+  id: 'bath.fitting',
+  kind: 'furniture',
+  family: 'bath',
+  name: 'Wall fitting',
+  description:
+    'A small chrome fitting on a tiled wall: a round or oval cover over a valve or a pipe, or a hook: a rose with a peg that turns up at its tip.',
+  icon: '🔘',
+  category: 'Bath room',
+  placement: 'floor',
+  mounting: 'wall',
+  elevation: 1.5,
+  params: {
+    kind: choice('Kind', { round: 'A round cover', hook: 'A towel hook' }),
+    color: color('Colour', '#c3c7cb'),
+    width: length('Width', 0.08, 0.03, 0.2),
+    height: length('Height', 0.08, 0.03, 0.2),
+    depth: length('Depth', 0.02, 0.01, 0.1),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+});
+
 export const bath = [
   cornerTub,
   shower,
@@ -254,4 +302,5 @@ export const bath = [
   trolley,
   mirrorCabinet,
   laundryHamper,
+  fitting,
 ];

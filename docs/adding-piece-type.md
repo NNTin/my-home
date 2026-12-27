@@ -20,12 +20,12 @@ the editor and the furniture catalogue panel pick the new type up. Openings refe
 `typeId` in the home model ([home-model.md](home-model.md)); furniture and fixtures are placements, versioned in
 the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).
 
-| Kind        | Families                                                                                               | Placed                               |
-| ----------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| `openings`  | `window`, `door`, `gate` (`definitions/windows.ts`, `doors.ts`, `gates.ts`)                            | in the home model: wall, roof, fence |
-| `furniture` | `furniture`, `kitchen`, `appliance`, `bath` (`furniture.ts`, `kitchen.ts`, `appliances.ts`, `bath.ts`) | in a room (`placement: 'floor'`)     |
-| `fixtures`  | `fixture` (`fixtures.ts`): lights, the radiator                                                        | in a room (`placement: 'floor'`)     |
-| `outdoor`   | `garden` (`garden.ts`): patio and garden pieces                                                        | on the ground outside (`'floor'`)    |
+| Kind        | Families                                                                                                                                | Placed                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `openings`  | `window`, `door`, `gate` (`definitions/windows.ts`, `doors.ts`, `gates.ts`)                                                             | in the home model: wall, roof, fence |
+| `furniture` | `furniture`, `kitchen`, `appliance`, `bath`, `decor`, `electric` (`furniture.ts`, `kitchen.ts`, `appliances.ts`, `bath.ts`, `walls.ts`) | in a room (`placement: 'floor'`)     |
+| `fixtures`  | `fixture` (`fixtures.ts`): lights, the radiator                                                                                         | in a room (`placement: 'floor'`)     |
+| `outdoor`   | `garden` (`garden.ts`): patio and garden pieces                                                                                         | on the ground outside (`'floor'`)    |
 
 ## 1. Define the type
 

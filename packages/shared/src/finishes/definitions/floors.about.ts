@@ -2,9 +2,9 @@ import type { FinishAbout } from '../types';
 import { ambientCg, polyHaven } from './source';
 
 export const floorsAbout: Record<string, FinishAbout> = {
-  'wood.oak-laminate': {
-    description: 'Light oak planks, as laminate or parquet flooring. Also the default of stairs.',
-    source: polyHaven('laminate_floor_02'),
+  'tile.oak-look': {
+    description: 'Wood-look porcelain tiles of 22.5 by 90 cm with light grey joints.',
+    source: polyHaven('oak_veneer_01', '2026-12-27'),
   },
   'tile.light-60': {
     description:

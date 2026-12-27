@@ -223,4 +223,130 @@ describe('windowParts', () => {
     expect([Math.min(...panels), Math.max(...panels)]).toEqual(near([-0.75, 0.6]));
     expect(xs(rodOf(drawn({ before: 0, after: 1 })))).toEqual(near([-0.5, 0.75]));
   });
+
+  describe('blinds', () => {
+    const blind = (over: ParamValues, hole = ctx()) =>
+      of(windowParts(ID, values(over), hole), 'blind');
+    const glassOf = (over: ParamValues = {}, hole = ctx()) =>
+      of(windowParts(ID, values(over), hole), 'glass');
+    const turned = (p: Part) => Math.abs(Math.sin(p.rotationY)) > 0.5;
+    const worldZ = (p: Part) => {
+      const half = (turned(p) ? p.size[0] : p.size[2]) / 2;
+      return [p.center[2] - half, p.center[2] + half] as const;
+    };
+    const worldX = (p: Part) => {
+      const half = (turned(p) ? p.size[2] : p.size[0]) / 2;
+      return [p.center[0] - half, p.center[0] + half] as const;
+    };
+    const sashFace = (outside: 1 | -1) =>
+      Math.min(
+        ...of(windowParts(ID, values(), ctx(outside)), 'sash').flatMap((p) =>
+          zs(p).map((z) => z * outside),
+        ),
+      );
+    const across = (p: Part) => [p.center[0] - p.size[0] / 2, p.center[0] + p.size[0] / 2] as const;
+    const ys = (p: Part) => [p.center[1] - p.size[1] / 2, p.center[1] + p.size[1] / 2] as const;
+    const cloth = (parts: Part[]) => parts.filter((p) => p.material?.finish === 'fabric.weave');
+
+    it('draws none by default, and leaves every other part as it was', () => {
+      expect(blind({})).toEqual([]);
+      const without = windowParts(ID, values(), ctx()).filter((p) => p.role !== 'blind');
+      expect(
+        windowParts(ID, values({ blind: 'pleated', blindClosed: 0.5 }), ctx()).filter(
+          (p) => p.role !== 'blind',
+        ),
+      ).toEqual(without);
+    });
+
+    it.each([1, -1] as const)(
+      'clamps a pleated blind on the sash, in front of its face and over its glass (outdoors at %i z)',
+      (outside) => {
+        const hole = ctx(outside);
+        const parts = blind({ blind: 'pleated', blindClosed: 0.95 }, hole);
+        const pane = found(glassOf({}, hole)[0]);
+        const room = (z: number) => z * outside;
+        expect(parts.some(turned)).toBe(true);
+        for (const p of parts) {
+          expect(Math.max(...worldZ(p).map(room))).toBeLessThanOrEqual(sashFace(outside) + 1e-9);
+          expect(Math.min(...worldZ(p).map(room))).toBeGreaterThan(sashFace(outside) - 0.02);
+          expect(worldX(p)[0]).toBeGreaterThanOrEqual(across(pane)[0] - 0.005 - 1e-9);
+          expect(worldX(p)[1]).toBeLessThanOrEqual(across(pane)[1] + 0.005 + 1e-9);
+        }
+      },
+    );
+
+    it('closes a pleated blind from the top of the glass to its bottom, in folds of about 2 cm', () => {
+      const pane = found(glassOf()[0]);
+      const [low, high] = ys(pane);
+      const height = high - low;
+      const middle = (p: Part) => p.center[1];
+      const fabric = (closed: number) => cloth(blind({ blind: 'pleated', blindClosed: closed }));
+      const rails = (closed: number) =>
+        blind({ blind: 'pleated', blindClosed: closed }).filter((p) => p.size[1] === 0.02);
+      expect(fabric(0)).toEqual([]);
+      expect(rails(0)).toHaveLength(2);
+      expect(middle(found(rails(0)[0]))).toBeCloseTo(high, 9);
+      expect(ys(found(rails(0)[1]))[1]).toBeCloseTo(ys(found(rails(0)[0]))[0], 9);
+      expect(middle(found(rails(1)[1]))).toBeCloseTo(low, 9);
+      const half = found(fabric(0.5)[0]);
+      expect(half.shape).toBe('extrude');
+      expect(half.size[1]).toBeCloseTo(0.5 * (height - 0.02), 9);
+      expect(ys(half)[1]).toBeCloseTo(high - 0.01, 9);
+      const profile = half.shape === 'extrude' ? half.profile : [];
+      const folds = (profile.length / 2 - 1) / 2;
+      expect(half.size[1] / folds).toBeGreaterThan(0.015);
+      expect(half.size[1] / folds).toBeLessThan(0.025);
+      expect(half.material).toMatchObject({ transparent: true, opacity: 0.85 });
+      expect(half.color).toBe(values().blindColor);
+      const cords = blind({ blind: 'pleated', blindClosed: 0.5 }).filter(
+        (p) => p.size[0] === 0.003,
+      );
+      expect(cords.map((p) => p.center[0])).toEqual([
+        expect.closeTo(across(pane)[0] - 0.005 + 0.09, 9),
+        expect.closeTo(across(pane)[1] + 0.005 - 0.09, 9),
+      ]);
+    });
+
+    it('turns the pleats across the sash whichever side is outdoors', () => {
+      for (const outside of [1, -1] as const) {
+        const fabric = found(cloth(blind({ blind: 'pleated', blindClosed: 1 }, ctx(outside)))[0]);
+        expect(fabric.rotationY).toBeCloseTo(Math.PI / 2, 9);
+        const pane = found(glassOf({}, ctx(outside))[0]);
+        expect(Math.sign(fabric.center[2] - pane.center[2])).toBe(-outside);
+      }
+    });
+
+    it('rolls a roller blind down from a cassette on the sash, in front of its face', () => {
+      const parts = (closed: number) => blind({ blind: 'roller', blindClosed: closed });
+      expect(cloth(parts(0))).toEqual([]);
+      expect(parts(0)).toHaveLength(2);
+      const sheet = found(cloth(parts(1))[0]);
+      const sash = of(windowParts(ID, values(), ctx()), 'sash');
+      const [sashLow, sashHigh] = [
+        Math.min(...sash.map((p) => ys(p)[0])),
+        Math.max(...sash.map((p) => ys(p)[1])),
+      ];
+      expect(ys(sheet)[1]).toBeCloseTo(sashHigh - 0.045, 9);
+      expect(ys(sheet)[0]).toBeCloseTo(sashLow + 0.02, 9);
+      expect(zs(sheet)[1]).toBeLessThan(sashFace(1));
+      expect(sheet.material).toMatchObject({ transparent: true, opacity: 0.95 });
+      const handle = of(windowParts(ID, values(), ctx()), 'handle');
+      for (const h of handle)
+        expect(across(h)[1] < across(sheet)[0] || across(h)[0] > across(sheet)[1]).toBe(true);
+    });
+
+    it('gives each sash its own blind', () => {
+      const two = { ...ctx(), width: 1.6 };
+      const parts = of(
+        windowParts(ID, values({ sashes: 2, blind: 'roller', blindClosed: 0.5 }), two),
+        'blind',
+      );
+      expect(cloth(parts)).toHaveLength(2);
+      expect(
+        cloth(parts)
+          .map((p) => Math.sign(p.center[0]))
+          .sort(),
+      ).toEqual([-1, 1]);
+    });
+  });
 });
