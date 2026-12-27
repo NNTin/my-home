@@ -236,16 +236,17 @@ The fields a page of the version before reads are still in the body, beside `kin
 `message`, `issues`, and `currentVersion` and `conflicts` of a `409` on a use (the `UseConflict` schema). They
 stay until no deployed page reads them.
 
-| Route                                              | Notes                                                                                 |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET /api/catalog/types`, `GET /api/catalog/usage` | the catalogue; per type, the git uses of every stored home plus the active placements |
-| `GET /api/homes/:homeId/uses[?typeId=&status=]`    | where-used: git uses with their overrides, active placements, orphans                 |
-| `GET/POST /api/homes/:homeId/placements`           | `?include=removed` lists the trash too                                                |
-| `PATCH/DELETE /api/homes/:homeId/placements/:id`   | `DELETE ?version=` moves it to the trash; `POST …/:id/restore` brings it back         |
-| `GET /api/homes/:homeId/opening-overrides`         |                                                                                       |
-| `PUT /api/homes/:homeId/opening-overrides/:useId`  | `{ version, params }`; `version: 0` creates; an empty `params` keeps the row          |
-| `GET /api/homes/:homeId/uses/:useId/history`       | newest first, with `changes` texts, `undoneById` and `canUndo`                        |
-| `POST …/uses/:useId/history/:entryId/undo`         | `{ entry, use }`                                                                      |
+| Route                                              | Notes                                                                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /api/catalog/types`, `GET /api/catalog/usage` | the catalogue; per type, the git uses of every stored home plus the active placements                       |
+| `GET /api/homes/:homeId/uses[?typeId=&status=]`    | where-used: git uses with their overrides, active placements, orphans                                       |
+| `GET/POST /api/homes/:homeId/placements`           | `?include=removed` lists the trash too                                                                      |
+| `PATCH/DELETE /api/homes/:homeId/placements/:id`   | `DELETE ?version=` moves it to the trash; `POST …/:id/restore` brings it back                               |
+| `GET /api/homes/:homeId/agent-spots`               | `{ spots, agents }` of the Agent HQ, from the active placements ([agent-hq.md](agent-hq.md#activity-spots)) |
+| `GET /api/homes/:homeId/opening-overrides`         |                                                                                                             |
+| `PUT /api/homes/:homeId/opening-overrides/:useId`  | `{ version, params }`; `version: 0` creates; an empty `params` keeps the row                                |
+| `GET /api/homes/:homeId/uses/:useId/history`       | newest first, with `changes` texts, `undoneById` and `canUndo`                                              |
+| `POST …/uses/:useId/history/:entryId/undo`         | `{ entry, use }`                                                                                            |
 
 - **Placements**: the type must be a furniture or fixture type (kinds `furniture` and `fixtures`: lights,
   the radiator) and the level must exist; params are validated with the
