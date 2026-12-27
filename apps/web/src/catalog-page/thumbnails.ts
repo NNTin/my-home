@@ -1,5 +1,6 @@
 import { catalog, type CatalogType } from '@my-home/shared';
 import { useEffect, useState } from 'react';
+import { loadTypes } from '../catalog/load';
 import { inScope } from '../scope/scope';
 import { publish } from '../published/states';
 import { orNothing, thumbnailStore } from './thumbnail-cache';
@@ -33,10 +34,15 @@ export function createThumbnailer({
 const onPage: Render = async (typeId) =>
   (await import('./thumbnail-on-page')).thumbnailOnPage(typeId);
 
+async function pruned() {
+  await loadTypes();
+  await thumbnailStore().prune?.(new Set(catalog.types.map((t) => t.id)));
+}
+
 let shared: (Thumbnailer & { warm(): void }) | undefined;
 const thumbnailer = () => {
   if (shared) return shared;
-  void orNothing(thumbnailStore().prune?.(new Set(catalog.types.map((t) => t.id))));
+  void orNothing(pruned());
   let page = false;
   const rendered = (by: RenderedBy) => {
     page ||= by === 'page';
