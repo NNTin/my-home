@@ -4,6 +4,7 @@ import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import { isOutdoorKind, isPlacedKind, type CatalogType } from '../catalog/types';
 import { findCollisions, wallsHit, type PlacedFootprint } from './collision';
+import { fixedSupports } from './fixed-supports';
 import { doorZones, zonesBlocked, type DoorZone } from './door-zones';
 import { footprintsOf, furnitureSize } from './fit';
 import { floorPlan, type FloorPlan, type PlanWall } from './floor-plan';
@@ -24,7 +25,6 @@ import {
   transform,
   type Vec2,
 } from './plan-maths';
-import { stairLayout } from './stair-layout';
 import type { PlacementMounting } from './userdata';
 
 export const WALL_MOUNT_REACH = 1;
@@ -170,18 +170,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
     ...(model.outbuildings ?? []).map((o) => ({ id: o.id, outline: o.footprint })),
   ].map((b) => ({ id: b.id, outline: b.outline.map((p): Vec2 => [p.x.value, p.z.value]) }));
   const ground = model.outdoorAreas.map((a) => a.outline.map((p): Vec2 => [p.x.value, p.z.value]));
-  const elevationOf = (levelId: string) =>
-    model.levels.find((l) => l.id === levelId)?.elevation.value;
-  const steps = (model.stairs ?? []).flatMap((stair) => {
-    const [from, to] = [elevationOf(stair.levelId), elevationOf(stair.toLevelId)];
-    if (from === undefined || to === undefined) return [];
-    return stairLayout(stair, to - from).steps.map((s) => ({
-      id: stair.id,
-      levelId: stair.levelId,
-      top: s.top,
-      polygon: [s.corners[0]!, s.corners[1]!, s.corners[3]!, s.corners[2]!],
-    }));
-  });
+  const supports = fixedSupports(model);
   const zoneCache = new WeakMap<readonly CheckedOverride[], Map<string, DoorZone[]>>();
   const zonesOf = (levelId: string, overrides: readonly CheckedOverride[]) => {
     let byLevel = zoneCache.get(overrides);
@@ -246,11 +235,14 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           .filter((p) => p.id !== piece.id && p.levelId === piece.levelId)
           .flatMap((p) => resolve(p) ?? [])
           .filter((s) => !s.open),
-        ...steps.filter((s) => s.levelId === piece.levelId),
+        ...supports.steps(piece.levelId),
       ];
-      return under
-        .filter((s) => overlapsAny('parts' in s ? s.parts : [s.polygon], r.parts))
-        .map((s) => s.top);
+      return [
+        ...under
+          .filter((s) => overlapsAny('parts' in s ? s.parts : [s.polygon], r.parts))
+          .map((s) => s.top),
+        ...supports.boardTopsAt(piece.levelId, r.center),
+      ];
     },
     issues(pieces, options = {}) {
       const { overrides = NO_OVERRIDES } = options;
@@ -316,8 +308,10 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
               const onFacade =
                 r.mounting === 'wall' &&
                 !pointInPolygon(r.center, plan.footprint, INSIDE_TOLERANCE);
-              const area =
-                plan.rooms.length > 0 ? plan.rooms.map((x) => x.outline) : [plan.footprint];
+              const area = [
+                ...(plan.rooms.length > 0 ? plan.rooms.map((x) => x.outline) : [plan.footprint]),
+                ...supports.boardsAt(levelId, r.piece, SUPPORT_TOLERANCE),
+              ];
               if (!onFacade && !r.parts.every((part) => isInside(area, part))) {
                 const room = planRoomAt(plan, r.center);
                 const out = Math.max(
@@ -383,14 +377,13 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
               Math.abs(s.top - r.bottom) <= SUPPORT_TOLERANCE &&
               overlapsAny(s.parts ?? [s.polygon], r.parts);
             const stands =
-              solid.some((s) => s !== r && carries(s)) ||
-              steps.some((s) => s.levelId === levelId && carries(s));
+              solid.some((s) => s !== r && carries(s)) || supports.carriers(levelId).some(carries);
             if (!stands) {
               report(
                 r,
                 'support',
                 [],
-                `The ${name} floats ${formatCm(r.elevation)} above the floor: a raised piece stands on a worktop, another piece or a stair whose top is at its bottom (within ${formatCm(SUPPORT_TOLERANCE)})`,
+                `The ${name} floats ${formatCm(r.elevation)} above the floor: a raised piece stands on a worktop, another piece, a window board or a stair whose top is at its bottom (within ${formatCm(SUPPORT_TOLERANCE)})`,
               );
             }
           }

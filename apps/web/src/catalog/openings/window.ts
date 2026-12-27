@@ -1,4 +1,4 @@
-import type { ParamValues } from '@my-home/shared';
+import { WINDOW_BOARD_BEYOND, WINDOW_BOARD_RISE, type ParamValues } from '@my-home/shared';
 import type { Vec3 } from '../../geom/types';
 import { FABRIC, GLASS, LACQUER } from '../cabinet';
 import { box, shade } from '../parts';
@@ -12,8 +12,6 @@ const rounded = (part: Part, radius: number): Part => ({
   shape: 'roundedBox',
   radius: Math.min(radius, ...part.size.map((n) => n / 2)),
 });
-
-const BOARD_RISE = 0.02;
 
 export function windowParts(typeId: string, values: ParamValues, ctx: PieceContext): Part[] {
   const L = windowLayout(ctx, values);
@@ -93,8 +91,8 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   const boardOuter = fi;
   const boardInner = -d / 2 - o.boardOverhang;
-  const top = -h / 2 + BOARD_RISE;
-  const overFloor = ctx.sill === undefined || ctx.sill >= o.boardThickness - BOARD_RISE;
+  const top = -h / 2 + WINDOW_BOARD_RISE;
+  const overFloor = ctx.sill === undefined || ctx.sill >= o.boardThickness - WINDOW_BOARD_RISE;
   if (boardOuter > boardInner && overFloor) {
     parts.push(
       rounded(
@@ -103,7 +101,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
           top - o.boardThickness / 2,
           boardOuter,
           boardInner,
-          [w + 0.06, o.boardThickness],
+          [w + 2 * WINDOW_BOARD_BEYOND, o.boardThickness],
           o.boardColor,
           'board',
         ),

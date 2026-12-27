@@ -83,6 +83,7 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      ['Plants', ['House plant']],
       [
         'Work room',
         [
@@ -166,6 +167,7 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Plants',
       'Work room',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(

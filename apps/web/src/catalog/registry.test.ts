@@ -140,6 +140,7 @@ describe('furniture types', () => {
       'Kitchen',
       'Lighting',
       'Living room',
+      'Plants',
       'Work room',
     ]);
     const types = furniture.categories.flatMap((c) => c.types);
@@ -181,6 +182,7 @@ describe('furniture types', () => {
       'furniture.screen',
       'furniture.sofa',
       'furniture.tv-lowboard',
+      'furniture.house-plant',
       'furniture.printer-3d',
       'furniture.cube-tower-doors',
       'furniture.desk',
