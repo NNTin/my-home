@@ -105,7 +105,7 @@
         "depth": 0.54,
         "leg": "steel",
         "legAt": 0.1,
-        "legInset": 0.27,
+        "legInset": 0.18,
         "open": 0.2,
         "width": 0.2
       }
@@ -932,7 +932,9 @@
         "z": -9.34
       },
       "rotationY": -1.5707963267948966,
-      "params": {}
+      "params": {
+        "color": "#a4a29d"
+      }
     },
     {
       "id": "souterrain-fridge-freezer-2",
@@ -1493,15 +1495,15 @@
       "name": "Kitchen · mat at the patio door",
       "levelId": "souterrain",
       "position": {
-        "x": 12.68,
-        "z": -7.4
+        "x": 12.64,
+        "z": -7.39
       },
       "rotationY": 1.5707963267948966,
       "params": {
-        "borderColor": "#202c3b",
-        "color": "#2a3a4e",
-        "depth": 0.5,
-        "width": 0.75
+        "borderColor": "#222d3c",
+        "color": "#2e3c50",
+        "depth": 0.6,
+        "width": 1
       }
     },
     {
