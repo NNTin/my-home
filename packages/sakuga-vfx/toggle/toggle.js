@@ -2,7 +2,7 @@
 // Turn it on and the knob smears across with a torn tail, slams into the end and throws up a splash crown, and the track floods,
 // sloshes and settles with a glint. Turn it off and the dash plays back. 43 frames, painted with GPT Image from a sheet of keyframes,
 // played at 30 a second. The frames are inside this file as one sprite sheet (about 350 KB), so there is nothing else to fetch.
-// Made here (my-home, #168): size=compact (the drawing at 0.6, a 44 px hit area), frames from URLs (SakugaToggle.frames), the flip
+// Made here (my-home): size=compact (the drawing at 0.6, a 44 px hit area), frames from URLs (SakugaToggle.frames), the flip
 // drawn on the page's effects canvas, a CSS switch until the frames are there, and a 15 px margin above instead of 89.
 //
 // One file, no dependencies. Load it with a script tag and use <sakuga-toggle label="Notifications"></sakuga-toggle>.
@@ -11,14 +11,14 @@
 function component(fx) {
 const N = 43, FPS = 30, FW = 300, FH = 325, COLS = 8;
 const ON = Array.from({ length: N }, (_, i) => i), OFF = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
-// Made here (my-home, #168, docs/design/hud.md §5.13): the frames can come from two URLs the page gives
+// Made here (my-home, docs/design/hud.md §5.13): the frames can come from two URLs the page gives
 // (SakugaToggle.frames = { rest, all }): the two rest frames first, small, and all 43 only when a flip may play
 // (warm(), or the first press), never while effects are calm. Without them, the sheet inside this file, as upstream.
 const toggles = new Set();
 let sheet = null, rest = null;   // one decoded image each, for every toggle on the page
 const ready = (img) => !!img && img.width > 0 && img.complete !== false;   // a decoded bitmap, or an image that has loaded
 const repaint = () => { for (const t of toggles) t.rest_(); };
-// Made here (my-home, #832): the page may give a decoder (SakugaToggle.decode = (url) => a promise of a decoded bitmap), so a
+// Made here (my-home): the page may give a decoder (SakugaToggle.decode = (url) => a promise of a decoded bitmap), so a
 // sheet of 43 frames costs the page no decode when it is first drawn; until it is there, WAITING stands in (nothing to
 // draw). This file asks a network for nothing itself: without a decoder the file is loaded with an <img>.
 const WAITING = {};

@@ -53,7 +53,7 @@ describe('the levels above the one modelled inside', () => {
   it('take no finishes in the model: the schema rejects them', () => {
     const json = structuredClone(realHomeJson) as { rooms: Record<string, unknown>[] };
     const room = json.rooms.find((r) => r.id === 'ground-floor-interior')!;
-    room.finishes = { floor: { finish: 'wood.oak-laminate', source: 'mock' } };
+    room.finishes = { floor: { finish: 'tile.oak-look', source: 'mock' } };
     const result = HomeModel.safeParse(json);
     expect(result.success).toBe(false);
     expect(JSON.stringify(result.error?.issues)).toContain('not modelled inside');

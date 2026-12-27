@@ -72,7 +72,7 @@ describe('default finishes of a home that names none', () => {
       rotation: 0,
     });
     expect(home.stairs[0]!.finishes).toMatchObject({
-      treads: { finish: 'wood.oak-laminate' },
+      treads: { finish: 'tile.oak-look' },
       risers: { finish: 'paint.plain' },
       railing: { finish: 'wood.veneer' },
       balusters: { finish: 'metal.brushed' },
@@ -216,7 +216,7 @@ describe('finishes of the home model', () => {
   const finished = (): HomeScene => {
     const model = realModel();
     model.rooms.find((r) => r.id === 'souterrain-living-room')!.finishes = {
-      floor: chosen('wood.oak-laminate', { tint: '#d9c2a0', rotation: 90 }),
+      floor: chosen('tile.oak-look', { tint: '#d9c2a0', rotation: 90 }),
       ceiling: chosen('plaster.fine'),
     };
     model.building.finishes = { facade: chosen('render.facade', { tint: '#e8e0d0' }) };
@@ -234,7 +234,7 @@ describe('finishes of the home model', () => {
     const items = shellItems(finished());
     const item = (id: string) => items.find((i) => i.id === id)!;
     expect(item('souterrain-living-room:floor')).toMatchObject({
-      finish: 'wood.oak-laminate',
+      finish: 'tile.oak-look',
       tint: '#d9c2a0',
     });
     expect(item('souterrain-living-room:ceiling').finish).toBe('plaster.fine');
@@ -401,7 +401,7 @@ describe('the finishes of the real home', () => {
   it('draws the oak floor in the rooms, tiles in the bath room and concrete in the boiler room', () => {
     for (const room of ['corridor', 'kitchen', 'living-room', 'bed-room', 'work-room']) {
       expect(item(`souterrain-${room}:floor`), room).toMatchObject({
-        finish: 'wood.oak-laminate',
+        finish: 'tile.oak-look',
         tint: '#edd5b0',
       });
       expect(item(`souterrain-${room}:floor`).uv, room).toBeUndefined();
@@ -415,7 +415,7 @@ describe('the finishes of the real home', () => {
     expect(walls('corridor')).toEqual(new Set(['plaster.fine']));
     expect(walls('kitchen')).toEqual(new Set(['paint.plain']));
     expect(item('souterrain-stair-hall:floor')).toMatchObject({
-      finish: 'wood.oak-laminate',
+      finish: 'tile.oak-look',
       tint: '#edd5b0',
     });
     expect(walls('stair-hall')).toEqual(new Set(['plaster.fine']));
@@ -459,25 +459,34 @@ describe('the finishes of the real home', () => {
 
 describe('"Plan colours"', () => {
   it('restores the room colours of the viewer before finishes, in the order of the rooms', () => {
-    const floors = shellItems(home, { planColours: true }).filter(
-      (i) => i.shape.kind === 'surface' && i.group.kind === 'level',
-    );
+    const coloured = shellItems(home, { planColours: true });
+    const floors = coloured.filter((i) => i.id.endsWith(':floor') && i.group.kind === 'level');
     expect(floors).toHaveLength(home.roomFloors.length);
     expect(PLAN_COLORS).toEqual(['#e9d8b4', '#d7e3c8', '#cfdbe6', '#ead0cc', '#ddd3e8', '#e6e0c4']);
     floors.forEach((floor, i) => {
       expect(floor.tint).toBe(PLAN_COLORS[i % PLAN_COLORS.length]);
       expect(floor.finish).toBe('floor.neutral');
     });
+    const tintOf = (id: string) => coloured.find((i) => i.id === id)?.tint;
+    for (const d of home.doorReveals) {
+      for (const f of d.floors) {
+        const room = home.roomFloors[f.roomIndex ?? -1];
+        expect(tintOf(f.id)).toBe(room && tintOf(room.id));
+      }
+    }
   });
 
-  it('is off by default, and changes nothing but the room floors', () => {
+  it('is off by default, and changes nothing but the room floors and their doorways', () => {
     const plain = shellItems(home);
     const coloured = shellItems(home, { planColours: true });
     expect(shellItems(home, {})).toEqual(plain);
     expect(coloured.map((i) => i.id)).toEqual(plain.map((i) => i.id));
     const changed = coloured.filter((item, i) => item.tint !== plain[i]!.tint);
-    expect(changed.every((i) => i.id.endsWith(':floor') && i.group.kind === 'level')).toBe(true);
-    expect(changed).toHaveLength(home.roomFloors.length);
+    const doorways = home.doorReveals.flatMap((d) => d.floors.map((f) => f.id));
+    expect(doorways).toHaveLength(12);
+    expect(changed.map((i) => i.id).sort()).toEqual(
+      [...home.roomFloors.map((r) => r.id), ...doorways].sort(),
+    );
   });
 
   it('overrides a room’s own floor finish too', () => {

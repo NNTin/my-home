@@ -2,7 +2,7 @@ import { Texture } from 'three';
 import type { LoadCustomTexture, LoadTexture } from '../finishes/load';
 
 const files = import.meta.glob<string>(
-  '../finishes/textures/{concrete-screed,tile-light-60,wood-oak-laminate}/color-512.webp',
+  '../finishes/textures/{concrete-screed,tile-light-60,tile-oak-look}/color-512.webp',
   { eager: true, query: '?inline', import: 'default' },
 );
 
