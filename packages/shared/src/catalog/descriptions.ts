@@ -11,6 +11,7 @@ import { furnitureDescriptions } from './definitions/furniture.descriptions';
 import { gardenDescriptions } from './definitions/garden.descriptions';
 import { gatesDescriptions } from './definitions/gates.descriptions';
 import { housePlantsDescriptions } from './definitions/house-plants.descriptions';
+import { infrastructureDescriptions } from './definitions/infrastructure.descriptions';
 import { kitchenDescriptions } from './definitions/kitchen.descriptions';
 import { petsDescriptions } from './definitions/pets.descriptions';
 import { wallsDescriptions } from './definitions/walls.descriptions';
@@ -43,6 +44,7 @@ export const catalogDescriptions: Readonly<Record<string, string>> = joinDescrip
   gardenDescriptions,
   gatesDescriptions,
   housePlantsDescriptions,
+  infrastructureDescriptions,
   kitchenDescriptions,
   petsDescriptions,
   wallsDescriptions,

@@ -14,6 +14,7 @@ import { furnitureAbout } from './definitions/furniture.about';
 import { gardenAbout } from './definitions/garden.about';
 import { gatesAbout } from './definitions/gates.about';
 import { housePlantsAbout } from './definitions/house-plants.about';
+import { infrastructureAbout } from './definitions/infrastructure.about';
 import { kitchenAbout } from './definitions/kitchen.about';
 import { petsAbout } from './definitions/pets.about';
 import { wallsAbout } from './definitions/walls.about';
@@ -168,6 +169,7 @@ export const catalogAbout = joinAbout([
   fixturesAbout,
   gardenAbout,
   housePlantsAbout,
+  infrastructureAbout,
   wallsAbout,
   petsAbout,
 ]);

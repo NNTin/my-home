@@ -5,6 +5,7 @@ export * from './ids';
 export * from './opening-type';
 export * from './params';
 export * from './spots';
+export * from './status';
 export * from './types';
 export {
   CHAIR_SEAT,
@@ -14,3 +15,27 @@ export {
   cornerSofaLayout,
   PEGBOARD,
 } from './definitions/furniture-sizes';
+export {
+  AUTOMATION_BOARD_DEPTH,
+  automationLayout,
+  backupLayout,
+  BOARD_THICKNESS,
+  cabinetLayout,
+  LED,
+  ledY,
+  NODE_DEPTH,
+  RACK,
+  RACK_UNIT,
+  rackFront,
+  rackLayout,
+  rackUnits,
+  ROUTER,
+  routerShelfLayout,
+  SCREEN_WALL_DEPTH,
+  SHELF_POST,
+  screenWallLayout,
+  shelfBoards,
+  storageLayout,
+  upsLayout,
+} from './definitions/infrastructure-layout';
+export type { RackSlot } from './definitions/infrastructure-layout';

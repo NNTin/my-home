@@ -60,6 +60,20 @@ describe('catalogSections', () => {
       ['Dining', ['Chair', 'Dining table', 'Round table']],
       ['Facade', ['Satellite dish']],
       [
+        'Infrastructure',
+        [
+          'Automation board',
+          'Backup shelf',
+          'Cable tray',
+          'Network cabinet',
+          'Router shelf',
+          'Screen wall',
+          'Server rack',
+          'Storage array',
+          'UPS',
+        ],
+      ],
+      [
         'Kitchen',
         [
           'Base cabinet run',
@@ -186,6 +200,7 @@ describe('CatalogPage', () => {
       'Corridor',
       'Dining',
       'Facade',
+      'Infrastructure',
       'Kitchen',
       'Library',
       'Living room',

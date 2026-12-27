@@ -11,6 +11,7 @@ import { windows } from './windows';
 import { devices } from './devices';
 import { workRoom } from './work-room';
 import { agentHq } from './agent-hq';
+import { infrastructureTypes } from './infrastructure';
 import { walls } from './walls';
 
 export const definitions = [
@@ -21,6 +22,7 @@ export const definitions = [
   ...workRoom,
   ...devices,
   ...agentHq,
+  ...infrastructureTypes,
   ...pets,
   ...kitchen,
   ...appliances,

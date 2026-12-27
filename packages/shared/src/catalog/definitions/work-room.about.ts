@@ -11,6 +11,7 @@ export const workRoomAbout: Readonly<Record<string, TypeAbout>> = {
     options: {
       base: { panels: 'Panel sides', 'sit-stand': 'Sit/stand T-base' },
       pedestal: { right: 'On the right', left: 'On the left' },
+      use: { console: 'Operator console' },
     },
     allowance: 'The privacy panel sits above the worktop.',
   },
