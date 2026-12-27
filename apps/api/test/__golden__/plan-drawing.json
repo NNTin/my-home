@@ -1946,6 +1946,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-wall-art-1",
+   "polygon": [
+    [
+     4.95,
+     -0.48
+    ],
+    [
+     4.43,
+     -0.48
+    ],
+    [
+     4.43,
+     -0.5
+    ],
+    [
+     4.95,
+     -0.5
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-wall-cabinet-2",
    "polygon": [
     [
@@ -2029,6 +2051,160 @@
     [
      6.75,
      -8.345
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-1",
+   "polygon": [
+    [
+     3.94,
+     -5.79
+    ],
+    [
+     4.02,
+     -5.79
+    ],
+    [
+     4.02,
+     -5.778
+    ],
+    [
+     3.94,
+     -5.778
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-2",
+   "polygon": [
+    [
+     3.94,
+     -5.79
+    ],
+    [
+     4.02,
+     -5.79
+    ],
+    [
+     4.02,
+     -5.778
+    ],
+    [
+     3.94,
+     -5.778
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-3",
+   "polygon": [
+    [
+     5.92,
+     -2.605
+    ],
+    [
+     5.92,
+     -2.455
+    ],
+    [
+     5.908,
+     -2.455
+    ],
+    [
+     5.908,
+     -2.605
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-4",
+   "polygon": [
+    [
+     4.775,
+     -7.385
+    ],
+    [
+     4.695,
+     -7.385
+    ],
+    [
+     4.695,
+     -7.397
+    ],
+    [
+     4.775,
+     -7.397
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-5",
+   "polygon": [
+    [
+     12.94,
+     -8
+    ],
+    [
+     12.94,
+     -7.92
+    ],
+    [
+     12.928,
+     -7.92
+    ],
+    [
+     12.928,
+     -8
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-6",
+   "polygon": [
+    [
+     12.94,
+     -6.81
+    ],
+    [
+     12.94,
+     -6.73
+    ],
+    [
+     12.928,
+     -6.73
+    ],
+    [
+     12.928,
+     -6.81
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-wall-fitting-7",
+   "polygon": [
+    [
+     9.572,
+     -8.625
+    ],
+    [
+     9.572,
+     -8.775
+    ],
+    [
+     9.584,
+     -8.775
+    ],
+    [
+     9.584,
+     -8.625
     ]
    ]
   },
