@@ -366,6 +366,18 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.summary()).toContain(`"default": "${'b'.repeat(64)}",`);
   });
 
+  it('with VISUAL_BASELINE=report a changed view is reported, not failed; the shots against each other still gate', async () => {
+    const changed = { views: { default: 'b'.repeat(64) } };
+    const env = { VISUAL_BASELINE: 'report' };
+    const w = world({ table: TABLE_SAME, shot: changed, env });
+    expect((await w.run('visual-diff', 'abc')).code).toBe(EXIT.ok);
+    expect(w.summary()).toMatch(/^\| default \| CHANGED \|/m);
+    expect(w.log('visual-diff')).toContain('against the baseline, reported only');
+    expect(
+      (await world({ table: TABLE_ORBIT, shot: changed, env }).run('visual-diff', 'abc')).code,
+    ).toBe(EXIT.error);
+  });
+
   it('a failed visual-diff names the part that failed, for the night to tell the baseline from the shots', async () => {
     const parts = async (given: Parameters<typeof world>[0]) => {
       const w = world(given);

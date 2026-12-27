@@ -29,12 +29,12 @@ The magnetic declination is a home setting that deploys keep:
 
 The scripts do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run them from the repository root.
 
-**A pull request's browser checks run in CI,** on a cluster of its own in the runner, not on staging
-(`docs/deployment.md` § The preview of a pull request). The job `staging-checks` runs
+**The browser checks run in CI on every push to `develop`,** not on a pull request: on a cluster of its own in the
+runner, not on staging (`docs/deployment.md` § The preview of develop). The job `staging-checks` runs
 `walk-smoke.sh`, `mobile-smoke.sh`, `catalog-smoke.sh` and `visual-diff.sh` (shot twice) through `staging-checks.sh`
 (`docs/deployment.md` § Checks on staging). `mobile`, `catalog` and `visual-diff` run in shards, one job each
 (`staging-checks (mobile 2/3)`); `staging-checks-result` is the one result. Do not run these four from your own
-machine to verify a pull request: read the job instead.
+machine to verify a pull request: read the job of `develop`'s run instead.
 
 - `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light), (mobile 1/3) … (visual-diff 3/3), staging-checks-result
 - `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
@@ -43,8 +43,7 @@ machine to verify a pull request: read the job instead.
 - `gh run rerun <run-id> --repo NNTin/my-home --failed`: after "another deploy came first"
 
 - "FAILED, the secret NNTIN_BOT_TOKEN is not set" (`staging-checks-result`; each shard says "skipped"): nothing
-  was checked; tell the owner (`docs/deployment.md` § The secret `NNTIN_BOT_TOKEN` says how to set it). A
-  Dependabot pull request, which gets no secrets, says "skipped" and passes.
+  was checked; tell the owner (`docs/deployment.md` § The secret `NNTIN_BOT_TOKEN` says how to set it).
 - "answered 504 for the page" (or another status of 400 and above): staging itself failed that request; the
   view was not looked at. It is a matter for `env-status.sh`, not for the pull request's code.
 - Cloudflare's own requests on the environment's host (`/cdn-cgi/*`, its analytics beacon, which GitHub's
@@ -65,7 +64,7 @@ machine to verify a pull request: read the job instead.
 - "the placements, overrides or notes on staging were changed while the views were shot" (exit 6, `visual-diff`):
   someone edited them on staging between the two shoots (the owner works there). Not the code: run it again,
   and never "fix" it by importing the seed over their draft.
-- For a before/after of a renderer change, download the artifact of the pull request's run and of a run on
+- For a before/after of a renderer change, download the artifact of `develop`'s run with the change and of a run on
   `main`'s tree and `visual-diff.sh compare` the two folders (it reads files only).
 - By hand, the scripts are for debugging one failing check, and `screenshot.sh` for a render to show.
 

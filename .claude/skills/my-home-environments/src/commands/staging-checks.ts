@@ -74,12 +74,13 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
   perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
                medians, reported only; CI runs its two shards, the desktop and the phone, alone, before the
-               other checks start: both at once on a pull request's preview, one after the other on staging.
+               other checks start: both at once on develop's preview, one after the other on staging.
                PERF_ONLY=drag runs the drag profile alone, as CI does on staging after a merge)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times, and
                its sha256 must equal the baseline's (${BASELINE_FILE}; a view the nightly alone shoots
-               is reported). A baseline for another browser is named and not judged, never failed. It counts only
+               is reported). A baseline for another browser is named and not judged, never failed. With
+               VISUAL_BASELINE=report (CI on develop) a view unlike its baseline is reported, not failed. It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog, visual-diff or perf (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
@@ -364,9 +365,15 @@ async function visualDiffTwice(
         log,
         '::warning::visual-diff: the baseline is for another browser, update it\n',
       );
+    const reportOnly = env.VISUAL_BASELINE === 'report';
+    if (judged.fails && reportOnly)
+      await appendFile(
+        log,
+        'visual-diff: against the baseline, reported only (VISUAL_BASELINE=report): on develop the job visual-baseline opens the pull request that sets it\n',
+      );
     const parts = [
       ...(compareFails(shots) ? [SHOT_AGAINST_SHOT] : []),
-      ...(judged.fails ? [AGAINST_BASELINE] : []),
+      ...(judged.fails && !reportOnly ? [AGAINST_BASELINE] : []),
     ];
     return {
       status: parts.length ? 1 : 0,
