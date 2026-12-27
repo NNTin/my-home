@@ -529,17 +529,29 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 
 ## Pets
 
-From the owner's photos of the Work room's cat tree (`bad29b49`, `f98a456f`, `7e112a2d`, `925491bb`). Kind
-`furniture`, category "Pets".
+From the owner's photos of the cat tree, the litter boxes, the feeding place and the scratching mat (`bad29b49`,
+`f98a456f`, `7e112a2d`, `925491bb`, `685c4d87`, `5423ff89`, `90d68fcd`, `31ca7d51`, `8a0bef5d`, `29c96017`).
+Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 
-| Type                 | Mounting | Defaults                                                                                                | Basic besides colours and sizes      |
-| -------------------- | -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `furniture.cat-tree` | floor    | 76 × 62 × 82 cm, a plywood base with a sisal mat, a sisal post, a 52 cm top bed, a 40 cm cave beside it | top bed diameter, cave (round, none) |
+| Type                       | Mounting              | Defaults                                                                                                | Basic besides colours and sizes      |
+| -------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `furniture.cat-tree`       | floor                 | 76 × 62 × 82 cm, a plywood base with a sisal mat, a sisal post, a 52 cm top bed, a 40 cm cave beside it | top bed diameter, cave (round, none) |
+| `furniture.litter-box`     | floor                 | 55 × 42 × 40 cm, a dark tray 15 cm high under a pale rim                                                | style (open, covered)                |
+| `furniture.cat-bowls`      | floor                 | two white bowls of 13 cm across, 5.5 cm high, in a row 29 cm wide                                       | bowls (1–3)                          |
+| `furniture.cat-fountain`   | floor                 | 20 × 20 × 15 cm, a steel-grey tank under a brushed lid, the pump on the lid                             |                                      |
+| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall            |                                      |
+| `furniture.scratching-mat` | wall, bottom at 20 cm | 25 × 55 cm sisal with a bound edge, 1.2 cm thick                                                        |                                      |
 
 - The **cat tree**'s post stands at the back left corner seen from the front, under the centre of the top bed: a
   plywood disc with a fabric rim around a plush cushion. The cave hangs from the post on a bracket at about half
   the height, its round entrance to the front and a cushion on its lid; it is left out when it does not fit
   beside the post, or with `cave: none`. The sisal mat lies on the base plate in front of the post.
+- An **open litter box**'s rim is lower at the front, where the cat steps in, over a layer of litter; a
+  **covered** one has a rounded hood with a round entrance at the front and a filter on top.
+- The **food bowls** share the width; one bowl stands in the middle and draws no width line.
+- The **radiator bed** hangs on the wall over a radiator, which it may overlap: its cradle is at the front of its
+  depth, and two hooks run along its top back to the wall.
+- The **scratching mat** takes no floor space, like a rug: a piece may stand in front of it.
 
 ## A texture from the image store
 

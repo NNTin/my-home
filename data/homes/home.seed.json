@@ -208,6 +208,30 @@
       "params": {}
     },
     {
+      "id": "souterrain-cat-bowls-1",
+      "typeId": "furniture.cat-bowls",
+      "name": "Living room · food bowls",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.6,
+        "z": -1.9
+      },
+      "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "souterrain-cat-fountain-1",
+      "typeId": "furniture.cat-fountain",
+      "name": "Living room · drinking fountain",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.73,
+        "z": -5.69
+      },
+      "rotationY": 0,
+      "params": {}
+    },
+    {
       "id": "souterrain-cat-tree-1",
       "typeId": "furniture.cat-tree",
       "name": "Work room · cat tree",
@@ -218,6 +242,26 @@
       },
       "rotationY": -1.5707963267948966,
       "params": {}
+    },
+    {
+      "id": "souterrain-cat-tree-2",
+      "typeId": "furniture.cat-tree",
+      "name": "Living room · cat tree",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.5,
+        "z": -0.9
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "bed": 0.45,
+        "cave": "none",
+        "depth": 0.5,
+        "fabricColor": "#e4d9c3",
+        "height": 1,
+        "width": 0.5,
+        "woodColor": "#d8ccb2"
+      }
     },
     {
       "id": "souterrain-chair-1",
@@ -1478,6 +1522,36 @@
       }
     },
     {
+      "id": "souterrain-litter-box-1",
+      "typeId": "furniture.litter-box",
+      "name": "Living room · litter box",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.16,
+        "z": -5.515
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {}
+    },
+    {
+      "id": "souterrain-litter-box-2",
+      "typeId": "furniture.litter-box",
+      "name": "Work room · covered litter box",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4,
+        "z": -10.08
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#c9cbc8",
+        "depth": 0.5,
+        "height": 0.45,
+        "style": "covered",
+        "topColor": "#e3e4e1"
+      }
+    },
+    {
       "id": "souterrain-log-1",
       "typeId": "garden.log",
       "name": "Garden · log",
@@ -1679,6 +1753,20 @@
       }
     },
     {
+      "id": "souterrain-radiator-bed-1",
+      "typeId": "furniture.radiator-bed",
+      "name": "Work room · radiator bed",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.93,
+        "z": -10.25
+      },
+      "rotationY": 0,
+      "mounting": "wall",
+      "elevation": 0.4,
+      "params": {}
+    },
+    {
       "id": "souterrain-rock-pile-1",
       "typeId": "garden.rock-pile",
       "name": "Patio · dry-stone pile",
@@ -1794,6 +1882,71 @@
         "depth": 0.6,
         "width": 1
       }
+    },
+    {
+      "id": "souterrain-rug-6",
+      "typeId": "furniture.rug",
+      "name": "Living room · litter box mat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.07,
+        "z": -5.34
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "borderColor": "#1d1f22",
+        "color": "#1d1f22",
+        "depth": 0.6,
+        "width": 0.9
+      }
+    },
+    {
+      "id": "souterrain-rug-7",
+      "typeId": "furniture.rug",
+      "name": "Living room · fountain mat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.78,
+        "z": -5.615
+      },
+      "rotationY": 0,
+      "params": {
+        "borderColor": "#5a5d60",
+        "color": "#5a5d60",
+        "depth": 0.35,
+        "width": 0.5
+      }
+    },
+    {
+      "id": "souterrain-rug-8",
+      "typeId": "furniture.rug",
+      "name": "Living room · food bowl mat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.6,
+        "z": -1.9
+      },
+      "rotationY": 0,
+      "params": {
+        "borderColor": "#3c4046",
+        "color": "#3c4046",
+        "depth": 0.3,
+        "width": 0.45
+      }
+    },
+    {
+      "id": "souterrain-scratching-mat-1",
+      "typeId": "furniture.scratching-mat",
+      "name": "Kitchen · scratching mat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 12.934,
+        "z": -8.075
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 0.2,
+      "params": {}
     },
     {
       "id": "souterrain-screen-1",
