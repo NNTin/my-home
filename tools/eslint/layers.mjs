@@ -32,6 +32,7 @@ export const packages = [
     lazy: [
       'beautiful/render-beautiful',
       'catalog-pieces/catalog-pieces',
+      'catalog-pieces/catalog-types',
       'views/render-views',
       'photos-panel/PhotosPanel',
       'capture/capture',
@@ -44,6 +45,7 @@ export const packages = [
       'catalog-page/CatalogPage',
       'catalog-page/type-thumbnail',
       'catalog-page/thumbnail-on-page',
+      'catalog-page/thumbnail-renderer',
       'hud-measure/hud-measure',
       'perf-measure/perf-measure',
       'piece-page/PiecePage',

@@ -2,7 +2,7 @@ import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { failureOf, fetchBootstrap } from '../api';
 import { session } from '../api/session';
-import { loadPieces } from '../catalog/load';
+import { loadPieces, loadTypes } from '../catalog/load';
 import { beginLoading, loadingProgress, stopLoading } from '../loading/loading';
 import { knownOverrides } from '../placements/useOpeningOverrides';
 import { chunkLoaded } from '../published/states';
@@ -33,7 +33,7 @@ const homeFromUrl = () => new URLSearchParams(window.location.search).get('home'
 async function homeOf(homeId: string | null, scope: Scope) {
   const { homes: items, home } = await fetchBootstrap(homeId, {
     signal: scope.signal,
-    catalogue: loadPieces(),
+    catalogue: loadTypes(),
   });
   if (scope.ended) return undefined;
   loadingProgress('homes');
@@ -72,7 +72,7 @@ export default function HomeViewer() {
       beginLoading('viewer');
       scope.onEnd(() => stopLoading('viewer'));
       try {
-        const found = await homeOf(homeId, scope);
+        const [found] = await Promise.all([homeOf(homeId, scope), loadPieces()]);
         if (scope.ended || !found) return;
         if (!found.model) {
           stopLoading();
