@@ -83,6 +83,13 @@ change name with what a PR touches. It always runs. It passes when every planned
 was planned, which it says instead of "passed". It fails when a target failed, was cancelled or did not finish.
 See [testing](testing.md#mutation-testing) for the property seeds, the targets and the selection rules.
 
+Every checkout is one commit deep. A job that compares commits, such as the change classification, `check`'s
+pull request rules and `mutation-plan`, then fetches only the history of the commits and branches it names, without
+file contents and without tags, through `tools/ci/fetch.mjs`. Git fetches a file's contents when a command reads
+it. Each attempt has a minute; a stalled fetch is stopped and tried again, three times, so a job's
+`timeout-minutes` holds the fetch's worst case. Git also gives up on a transfer that is silent for a minute
+(`GIT_HTTP_LOW_SPEED_*` in the workflows' env), and the checkout then retries it.
+
 ## A pull request that changes views
 
 A change of what a view shows (the house, the seed, a piece, a HUD colour) fails `visual-diff` once on purpose:
