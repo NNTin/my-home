@@ -1,10 +1,10 @@
-import type { ParamValues } from '@my-home/shared';
+import { WINDOW_BOARD_BEYOND, WINDOW_BOARD_RISE, type ParamValues } from '@my-home/shared';
 import type { Vec3 } from '../../geom/types';
 import { FABRIC, GLASS, LACQUER } from '../cabinet';
 import { box, shade } from '../parts';
 import type { Part, PieceContext } from '../types';
 import { fittingCount, framedDimensions } from './frame';
-import { curtainParts, shutterParts } from './windowCoverings';
+import { blindParts, curtainParts, shutterParts, type SashPane } from './windowCoverings';
 import { windowLayout, type PartFn } from './windowLayout';
 
 const rounded = (part: Part, radius: number): Part => ({
@@ -12,8 +12,6 @@ const rounded = (part: Part, radius: number): Part => ({
   shape: 'roundedBox',
   radius: Math.min(radius, ...part.size.map((n) => n / 2)),
 });
-
-const BOARD_RISE = 0.02;
 
 export function windowParts(typeId: string, values: ParamValues, ctx: PieceContext): Part[] {
   const L = windowLayout(ctx, values);
@@ -43,6 +41,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
   for (let i = 1; i < n; i++) parts.push(part(mullion(i), 0, fo, fi, [f, innerH], frame, 'frame'));
 
   const [so, si] = [L.sashOuter, L.sashInner];
+  const panes: SashPane[] = [];
   for (let i = 0; i < n; i++) {
     const a = i === 0 ? -w / 2 + f : mullion(i) + f / 2;
     const b = i === n - 1 ? w / 2 - f : mullion(i + 1) - f / 2;
@@ -55,6 +54,13 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
     parts.push(part(cx, -innerH / 2 + sw / 2, so, si, [bw - 2 * sw, sw], frame, 'sash'));
     const gm = (so + si) / 2;
     const gd = Math.min(o.glassDepth, so - si);
+    panes.push({
+      x: cx,
+      width: bw - 2 * sw,
+      height: innerH - 2 * sw,
+      sashHeight: innerH,
+      sashFace: si,
+    });
     parts.push(
       part(cx, 0, gm - gd / 2, gm + gd / 2, [bw - 2 * sw, innerH - 2 * sw], o.glassColor, 'glass', {
         ...GLASS,
@@ -93,8 +99,8 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   const boardOuter = fi;
   const boardInner = -d / 2 - o.boardOverhang;
-  const top = -h / 2 + BOARD_RISE;
-  const overFloor = ctx.sill === undefined || ctx.sill >= o.boardThickness - BOARD_RISE;
+  const top = -h / 2 + WINDOW_BOARD_RISE;
+  const overFloor = ctx.sill === undefined || ctx.sill >= o.boardThickness - WINDOW_BOARD_RISE;
   if (boardOuter > boardInner && overFloor) {
     parts.push(
       rounded(
@@ -103,7 +109,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
           top - o.boardThickness / 2,
           boardOuter,
           boardInner,
-          [w + 0.06, o.boardThickness],
+          [w + 2 * WINDOW_BOARD_BEYOND, o.boardThickness],
           o.boardColor,
           'board',
         ),
@@ -117,6 +123,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   if (o.shutter !== 'none') parts.push(...shutterParts(L, ctx, part));
   if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx, part));
+  if (o.blind !== 'none') for (const pane of panes) parts.push(...blindParts(L, pane, s, part));
   return parts;
 }
 

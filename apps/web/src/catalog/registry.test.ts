@@ -141,6 +141,8 @@ describe('furniture types', () => {
       'Lighting',
       'Living room',
       'Pets',
+      'Plants',
+      'Walls',
       'Work room',
     ]);
     const types = furniture.categories.flatMap((c) => c.types);
@@ -151,6 +153,7 @@ describe('furniture types', () => {
       'bath.corner-panel',
       'bath.ledge',
       'bath.shower',
+      'bath.fitting',
       'bath.toilet',
       'bath.vanity',
       'appliance.washing-machine',
@@ -188,6 +191,9 @@ describe('furniture types', () => {
       'furniture.litter-box',
       'furniture.radiator-bed',
       'furniture.scratching-mat',
+      'furniture.house-plant',
+      'decor.wall-art',
+      'electric.wall-fitting',
       'furniture.printer-3d',
       'furniture.cube-tower-doors',
       'furniture.desk',

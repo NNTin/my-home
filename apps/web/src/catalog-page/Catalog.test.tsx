@@ -47,6 +47,7 @@ describe('catalogSections', () => {
           'Tiled corner',
           'Tiled ledge',
           'Walk-in shower',
+          'Wall fitting',
           'Wall-hung toilet',
           'Washbasin cabinet',
           'Washing machine',
@@ -94,6 +95,8 @@ describe('catalogSections', () => {
           'Wall scratching mat',
         ],
       ],
+      ['Plants', ['House plant']],
+      ['Walls', ['Picture', 'Switch or socket']],
       [
         'Work room',
         [
@@ -178,6 +181,8 @@ describe('CatalogPage', () => {
       'Kitchen',
       'Living room',
       'Pets',
+      'Plants',
+      'Walls',
       'Work room',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
@@ -294,7 +299,9 @@ describe('CatalogPage', () => {
     expect(listedFinishes('PAINT.').map((f) => f.id)).toEqual(['paint.plain']);
     expect(surfacesText(finishes.get('cut.dark')!)).toBe('Drawn by the viewer only');
     expect(surfacesText(finishes.get('grass.lawn')!)).toBe('For the ground');
-    expect(surfacesText(finishes.get('tile.light-60')!)).toBe('For floors and walls');
+    expect(surfacesText(finishes.get('tile.light-60')!)).toBe(
+      'For floors, walls and catalogue parts',
+    );
   });
 
   it('is one column with the phone layout', () => {

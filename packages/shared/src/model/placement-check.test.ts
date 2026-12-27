@@ -12,8 +12,9 @@ import {
   type CheckedOverride,
   type CheckedPiece,
 } from './placement-check';
-import { rectangle, transform } from './plan-maths';
+import { centroid, rectangle, transform } from './plan-maths';
 import { stairLayout } from './stair-layout';
+import { windowBoards } from './window-boards';
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const mock = HomeModel.parse(json('../../test-fixtures/mock-home.json'));
@@ -193,6 +194,19 @@ describe('the geometry check on the fixture home', () => {
     expect(rulesOf([base, { ...microwave, elevation: top + 0.2 }])).toEqual([
       `error support ${microwave.id}`,
     ]);
+  });
+
+  it('support: a pot stands on a window board, in the window niche', () => {
+    const [board] = windowBoards(home, 'souterrain');
+    if (!board) throw new Error('the fixture home has a window board');
+    const [x, z] = centroid(board.polygon);
+    const pot = piece('furniture.house-plant', x, z, {
+      elevation: board.top,
+      params: { diameter: 0.1 },
+    });
+    expect(rulesOf([pot])).toEqual([]);
+    expect(rulesOf([{ ...pot, elevation: board.top + 0.1 }])).toEqual([`error support ${pot.id}`]);
+    expect(check.restingHeights([], pot)).toContain(board.top);
   });
 
   it('support: a piece on the stair landing stands at the landing height', () => {
