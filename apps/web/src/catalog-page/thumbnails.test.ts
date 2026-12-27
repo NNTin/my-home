@@ -5,13 +5,9 @@ import { box } from '../catalog/parts';
 import { pass, fakeTime } from '../test/time';
 import { partBatches } from '../scene/PartsMesh';
 import { previewParts, thumbnailParts } from './preview';
-import {
-  cacheStorageStore,
-  createThumbnailer,
-  hashParts,
-  memoryStore,
-  thumbnailKey,
-} from './thumbnails';
+import { cacheStorageStore, memoryStore } from './thumbnail-cache';
+import { createThumbnails, hashParts, thumbnailKey, typeThumbnailParts } from './thumbnail-keys';
+import { createThumbnailer } from './thumbnails';
 
 fakeTime();
 
@@ -44,11 +40,12 @@ describe('thumbnail cache key', () => {
   });
 });
 
-describe('createThumbnailer', () => {
+describe('createThumbnails', () => {
   const parts = [box([0, 0.5, 0], [1, 1, 1], '#ffffff', 'body')];
   const other = [box([0, 0.5, 0], [2, 1, 1], '#ffffff', 'body')];
+  const partsOf = (typeId: string) => Promise.resolve(typeId === 'b.x' ? other : parts);
 
-  it('renders one at a time, and never the same design twice', async () => {
+  it('renders one at a time, and answers a design it has kept from the store', async () => {
     let running = 0;
     let most = 0;
     const render = vi.fn(async () => {
@@ -59,23 +56,17 @@ describe('createThumbnailer', () => {
     });
     const store = memoryStore();
     const put = vi.spyOn(store, 'put');
-    let n = 0;
-    const thumbs = createThumbnailer({ store, render, toUrl: () => `blob:${++n}` });
-    const urls = await Promise.all([
-      thumbs.get('a.x', parts),
-      thumbs.get('b.x', other),
-      thumbs.get('a.x', parts),
-    ]);
+    const thumbs = createThumbnails({ store, partsOf, render });
+    await Promise.all([thumbs.get('a.x'), thumbs.get('b.x')]);
     expect(most).toBe(1);
     expect(render).toHaveBeenCalledTimes(2);
-    expect(urls[0]).toBe(urls[2]);
     expect(put.mock.calls.map(([key]) => key)).toEqual([
       thumbnailKey('a.x', parts),
       thumbnailKey('b.x', other),
     ]);
 
-    const again = createThumbnailer({ store, render, toUrl: () => 'blob:cached' });
-    expect(await again.get('a.x', parts)).toBe('blob:cached');
+    const again = createThumbnails({ store, partsOf, render });
+    expect(await (await again.get('a.x')).text()).toBe('x');
     expect(render).toHaveBeenCalledTimes(2);
   });
 
@@ -84,9 +75,31 @@ describe('createThumbnailer', () => {
       .fn()
       .mockRejectedValueOnce(new Error('no WebGL'))
       .mockResolvedValue(new Blob(['x']));
-    const thumbs = createThumbnailer({ store: memoryStore(), render, toUrl: () => 'blob:ok' });
-    await expect(thumbs.get('a.x', parts)).rejects.toThrow('no WebGL');
-    await expect(thumbs.get('b.x', other)).resolves.toBe('blob:ok');
+    const thumbs = createThumbnails({ store: memoryStore(), partsOf, render });
+    await expect(thumbs.get('a.x')).rejects.toThrow('no WebGL');
+    await expect(thumbs.get('b.x')).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('fails for a type the catalogue does not have, and renders nothing', async () => {
+    const render = vi.fn();
+    const thumbs = createThumbnails({
+      store: memoryStore(),
+      partsOf: (typeId) => Promise.resolve(typeThumbnailParts(typeId)),
+      render,
+    });
+    await expect(thumbs.get('furniture.throne')).rejects.toThrow('furniture.throne');
+    expect(render).not.toHaveBeenCalled();
+  });
+});
+
+describe('createThumbnailer', () => {
+  it('asks for each type once, and gives every card of it the same picture', async () => {
+    const thumbnail = vi.fn((typeId: string) => Promise.resolve(new Blob([typeId])));
+    let n = 0;
+    const thumbs = createThumbnailer({ thumbnail, toUrl: () => `blob:${++n}` });
+    const urls = await Promise.all([thumbs.get('a.x'), thumbs.get('b.x'), thumbs.get('a.x')]);
+    expect(urls).toEqual(['blob:1', 'blob:2', 'blob:1']);
+    expect(thumbnail.mock.calls).toEqual([['a.x'], ['b.x']]);
   });
 });
 
@@ -158,6 +171,7 @@ describe('cacheStorageStore', () => {
 describe('thumbnail parts', () => {
   it('are the preview, a ceiling piece turned over to show its room side to the camera above', () => {
     expect(thumbnailParts(bed)).toEqual(previewParts(bed));
+    expect(typeThumbnailParts(bed.id)).toEqual(thumbnailParts(bed));
     const light = catalog.get('fixture.downlight')!;
     const [housing, trim, lens] = previewParts(light);
     const [housingUp, trimUp, lensUp] = thumbnailParts(light);

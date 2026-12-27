@@ -98,6 +98,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `catalog-page/CatalogPage`                  | `App.tsx`                                                            |
 | `catalog-page/type-thumbnail`               | `panels/AddFurniturePanel.tsx`                                       |
 | `catalog-page/thumbnail-on-page`            | `catalog-page/thumbnails.ts`                                         |
+| `catalog-page/thumbnail-renderer`           | `catalog-page/thumbnail-worker.ts`                                   |
 | `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                             |
 | `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                             |
 | `piece-page/PiecePage`                      | `App.tsx`                                                            |

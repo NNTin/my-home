@@ -1,0 +1,72 @@
+export const THUMBNAIL_CACHE = 'my-home-thumbnails';
+
+export interface ThumbnailStore {
+  get(key: string): Promise<Blob | undefined>;
+  put(key: string, blob: Blob): Promise<void>;
+  prune?(typeIds: ReadonlySet<string>): Promise<void>;
+}
+
+const typeOfKey = (key: string) => key.split(':')[1];
+
+export function cacheStorageStore(name = THUMBNAIL_CACHE): ThumbnailStore {
+  const url = (key: string) =>
+    new URL(`/__thumbnails/${encodeURIComponent(key)}`, self.location.origin).href;
+  let ofType: Promise<Map<string, Request[]>> | undefined;
+  const listed = async (cache: Cache) => {
+    const prefix = url('');
+    const kept = new Map<string, Request[]>();
+    for (const request of await cache.keys()) {
+      if (!request.url.startsWith(prefix)) continue;
+      const typeId = typeOfKey(decodeURIComponent(request.url.slice(prefix.length))) ?? '';
+      kept.set(typeId, [...(kept.get(typeId) ?? []), request]);
+    }
+    return kept;
+  };
+  return {
+    async get(key) {
+      const response = await (await caches.open(name)).match(url(key));
+      return response ? response.blob() : undefined;
+    },
+    async put(key, blob) {
+      const cache = await caches.open(name);
+      await cache.put(url(key), new Response(blob, { headers: { 'content-type': blob.type } }));
+      const kept = await (ofType ??= listed(cache));
+      const typeId = typeOfKey(key) ?? '';
+      for (const older of kept.get(typeId) ?? []) {
+        if (older.url !== url(key)) await cache.delete(older);
+      }
+      kept.set(typeId, [new Request(url(key))]);
+    },
+    async prune(typeIds) {
+      const cache = await caches.open(name);
+      const kept = await (ofType = listed(cache));
+      for (const [typeId, requests] of kept) {
+        if (typeId && typeIds.has(typeId)) continue;
+        for (const stale of requests) await cache.delete(stale);
+        kept.delete(typeId);
+      }
+    },
+  };
+}
+
+export function memoryStore(): ThumbnailStore {
+  const blobs = new Map<string, Blob>();
+  return {
+    get: (key) => Promise.resolve(blobs.get(key)),
+    put: (key, blob) => {
+      blobs.set(key, blob);
+      return Promise.resolve();
+    },
+  };
+}
+
+export const thumbnailStore = (): ThumbnailStore =>
+  typeof caches === 'undefined' ? memoryStore() : cacheStorageStore();
+
+export async function orNothing<T>(work: Promise<T> | undefined): Promise<T | undefined> {
+  try {
+    return await work;
+  } catch {
+    return undefined;
+  }
+}

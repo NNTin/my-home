@@ -56,7 +56,7 @@ All of these are real links (`<a href>`): a long press, open in a new tab and co
 ## The piece page
 
 `/catalog/<kind>/<typeId>` (`apps/web/src/piece-page/`, a lazy chunk with its own CSS) shows one type on its
-own. The preview and the **playground save nothing**: they send no request but GETs, whatever is changed.
+own, and loads that type's piece module alone (`piece-page/load-piece.ts`), not the whole `catalog-pieces`. The preview and the **playground save nothing**: they send no request but GETs, whatever is changed.
 What the page writes is in [its uses](#uses-on-the-piece-page), below the playground.
 
 - **Header**: **← Catalogue**, the name, the kind and family (and the category); the description below, and for
@@ -155,14 +155,18 @@ The viewer picks up edits made here when it is opened again (it remounts) or whe
 Thumbnails are drawn in the browser from the type's own geometry, so they always show the design as it is in
 git. `apps/web/src/catalog-page/thumbnails.ts`:
 
-- **In a worker.** The renderer runs in a module worker (`thumbnail-worker.ts`) on an `OffscreenCanvas`: the
-  page sends a type's parts and gets a PNG back (`workerRender.ts`), so the page's thread draws nothing and
-  stays free to scroll. The worker starts with the first thumbnail that is not cached, and loads three.js and
-  the finishes for itself. The page renders instead, with the same code on a canvas of its own (the lazy chunk
-  `thumbnail-on-page`, which brings three.js to the page only then), where the
-  browser has no worker or no `OffscreenCanvas`, once the worker has stopped, and for the one thumbnail the
-  worker could not draw (a finish texture it could not load, no WebGL). `data-app-thumbnails` says which
-  (`docs/published-states.md`).
+- **In a worker.** A module worker (`thumbnail-worker.ts`) answers the page: the page sends a type's id and
+  gets a PNG back (`workerRender.ts`), so the page's thread neither builds a part nor draws, and the catalogue
+  page loads without the piece modules (`catalog-pieces`) and without three.js. The worker holds the piece
+  modules, `thumbnail-keys.ts` and `thumbnail-cache.ts`: it builds the type's parts, hashes them and answers from the cache; only
+  for a thumbnail that is not cached does it import its renderer, the lazy chunk `thumbnail-renderer`
+  (three.js, the finishes, an `OffscreenCanvas`), which tells the page it has loaded
+  (`chunkLoadedInWorker`). The catalogue page starts the worker as soon as its chunk runs, so the worker
+  loads while the page draws its cards. The page renders instead, with the same code on a canvas of its own
+  (the lazy chunk `thumbnail-on-page`, which loads the piece modules and brings three.js to the page only
+  then), where the browser has no worker or no `OffscreenCanvas`, once the worker has stopped, and for the one
+  thumbnail the worker could not draw (a finish texture it could not load, no WebGL). `data-app-thumbnails`
+  says which (`docs/published-states.md`).
 - **One renderer.** A single offscreen three.js `WebGLRenderer` (256×256, transparent; `renderThumbnail.ts`)
   draws each type's `parts(defaultParams(type), preview)` with a fixed light and a three-quarter camera, **one
   at a time**. There is never a canvas per card: phones allow only a few WebGL contexts per page. Furniture is
@@ -171,13 +175,14 @@ git. `apps/web/src/catalog-page/thumbnails.ts`:
   material; the thumbnail waits up to 10 s for its texture (the 512 px files) and draws the tint if none comes.
 - **Lazy.** A card asks for its thumbnail when it comes near the screen (an `IntersectionObserver` per card),
   and shows the type's icon until it is ready, or for good where WebGL is missing.
-- **Cached.** Each image is kept in the Cache Storage API (cache `my-home-thumbnails`) under
+- **Cached.** Each image is kept in the Cache Storage API (cache `my-home-thumbnails`, by the worker or by
+  `thumbnail-on-page`, with the same keys) under
   `thumb:<typeId>:<hash>` (stored as a request to `/__thumbnails/<key>`, never fetched), where `hash` is a short
   hash (FNV-1a) of `JSON.stringify(parts)`. A ceiling piece is drawn turned over (`thumbnailParts`), so the camera
   from above sees its room side. A design change gives new parts and so a new key: the old image is
   never shown again, and is deleted when the new one is stored: the store lists the cache once and keeps each
   type's entries in memory, so storing a thumbnail lists nothing. An unchanged design is never drawn twice. Where
-  the Cache Storage API is missing (not a secure context), thumbnails are kept for the page only.
+  the Cache Storage API is missing (not a secure context), thumbnails are kept in memory while the page is open.
 - **Pruned.** Once per page load, the cached thumbnails of types no longer in the catalogue are deleted.
 
 In jsdom tests the renderer module is mocked and the worker is a fake; no test needs WebGL.

@@ -12,7 +12,8 @@ Every window, door, roof window, gate, furniture and fixture type is a **piece t
 The registry ([`catalog/registry.ts`](../apps/web/src/catalog/registry.ts)) checks every module against the
 shared catalogue: exactly one module per type, the folder `window/casement` for the id `window.casement`.
 [`catalog-pieces/builders.ts`](../apps/web/src/catalog-pieces/builders.ts) finds the modules with
-`import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk
+`import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk;
+the piece page loads its type's module alone (`piece-page/load-piece.ts`)
 (`docs/design/hud.md` §9.4): import a piece module from nowhere else, and put what the house itself needs of
 a type beside `catalog/fence.ts` and `catalog/gate.ts`. There is no other list to update: the viewer,
 the editor and the furniture catalogue panel pick the new type up. Openings refer to their type by
