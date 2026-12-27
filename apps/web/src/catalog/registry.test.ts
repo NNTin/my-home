@@ -150,6 +150,7 @@ describe('furniture types', () => {
       'bath.corner-panel',
       'bath.ledge',
       'bath.shower',
+      'bath.fitting',
       'bath.toilet',
       'bath.vanity',
       'appliance.washing-machine',

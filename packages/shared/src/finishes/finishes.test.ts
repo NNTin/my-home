@@ -115,14 +115,14 @@ describe('the finish library', () => {
   it('draws a tile of 60 cm: four tiles each way in one repeat of 2.4 m', () => {
     expect(finishes.get('tile.light-60')).toMatchObject({
       tileSize: 2.4,
-      surfaces: ['floor', 'wall'],
+      surfaces: ['floor', 'wall', 'part'],
     });
   });
 
   it('draws a wall tile of 20 by 50 cm with the files of the 60 cm tile: four tiles each way in 2 m by 0.8 m', () => {
     const [square, flat] = [finishes.get('tile.light-60'), finishes.get('tile.light-20x50')];
     if (!square || !flat) throw new Error('the library has both tiles');
-    expect(flat).toMatchObject({ tileSize: 2, tileHeight: 0.8, surfaces: ['wall'] });
+    expect(flat).toMatchObject({ tileSize: 2, tileHeight: 0.8, surfaces: ['wall', 'part'] });
     expect(flat.texture).toEqual({ ...square.texture, sharedWith: 'tile.light-60' });
     expect(textureFiles(flat)).toEqual(textureFiles(square));
     expect(square.tileHeight).toBeUndefined();

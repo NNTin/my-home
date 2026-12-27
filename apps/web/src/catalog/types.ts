@@ -46,6 +46,12 @@ export interface PartMaterial {
   glow?: number;
 }
 
+export interface PartUv {
+  origin: Vec3;
+  u: Vec3;
+  v: Vec3;
+}
+
 interface PartBase {
   center: Vec3;
   size: Vec3;
@@ -55,6 +61,7 @@ interface PartBase {
   material?: PartMaterial;
   role: PartRole;
   loose?: true;
+  uv?: PartUv;
 }
 
 export type PartShape =
