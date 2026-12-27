@@ -369,6 +369,8 @@ export function shellItems(scene: HomeScene, options: ShellOptions = {}): DrawIt
     levelId: c.levelId,
     ...(c.apartmentId !== undefined && { apartmentId: c.apartmentId }),
   });
+  const floorOf = (f: { finish: ResolvedFinish; roomIndex?: number }, room = f.roomIndex) =>
+    options.planColours && room !== undefined ? planColor(room) : f.finish;
   return [
     ...scene.terrain.map((t) => prismItem({ id: t.id, group: terrain }, t, TERRAIN_FINISH)),
     ...scene.outdoorAreas.map((a) =>
@@ -386,17 +388,14 @@ export function shellItems(scene: HomeScene, options: ShellOptions = {}): DrawIt
       surfaceItem({ id: c.id, group: ceilingGroup(c) }, c, c.finish),
     ),
     ...scene.roomFloors.map((r, i) =>
-      surfaceItem(
-        { id: r.id, group: levelGroup(r) },
-        r,
-        options.planColours ? planColor(i) : r.finish,
-      ),
+      surfaceItem({ id: r.id, group: levelGroup(r) }, r, floorOf(r, i)),
     ),
     ...scene.wallFaces.map(wallFaceItem),
     ...scene.skirting.map((b) => boxItem({ id: b.id, group: levelGroup(b) }, b, b.finish)),
-    ...scene.doorReveals.flatMap((d) =>
-      d.parts.map((part) => boxItem({ id: part.id, group: levelGroup(d) }, part, part.finish)),
-    ),
+    ...scene.doorReveals.flatMap((d) => [
+      ...d.parts.map((part) => boxItem({ id: part.id, group: levelGroup(d) }, part, part.finish)),
+      ...d.floors.map((f) => surfaceItem({ id: f.id, group: levelGroup(d) }, f, floorOf(f))),
+    ]),
     ...scene.roofPlanes.map((r) =>
       profileItem({ id: r.id, group: { kind: 'roof', levelId: r.levelId } }, r, r.finish, {
         uv: r.uv,

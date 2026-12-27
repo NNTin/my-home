@@ -4,7 +4,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assetManifest, textureFiles } from '../../packages/shared/src/finishes/index.ts';
+import {
+  assetManifest,
+  finishCuts,
+  textureFiles,
+  tileLayout,
+  tilesProblem,
+} from '../../packages/shared/src/finishes/index.ts';
 import { finishListing } from '../../packages/shared/src/finishes/listing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -88,7 +94,7 @@ async function ambientCgSources(assetId, maps) {
   );
 }
 
-function convert(source, target, map, size, { crop, tone }) {
+function convert(source, target, map, size, { crop, tone, phoneColorQuality }) {
   mkdirSync(dirname(target), { recursive: true });
   const percent = crop === undefined ? [] : [`${crop * 100}%x${crop * 100}%+0+0`];
   execFileSync('convert', [
@@ -104,21 +110,106 @@ function convert(source, target, map, size, { crop, tone }) {
     `${size}x${size}!`,
     '-strip',
     '-quality',
-    String(QUALITY[map][size]),
+    String(
+      map === 'color' && size === 512
+        ? (phoneColorQuality ?? QUALITY[map][size])
+        : QUALITY[map][size],
+    ),
     '-define',
     'webp:method=6',
     target,
   ]);
 }
 
+const BETWEEN_TILES = { normal: '#8080ff', roughness: '#e6e6e6' };
+
+function turnedQuarterWithItsNormals(source, map) {
+  if (map !== 'normal') return ['(', source, '-rotate', '90', ')'];
+  const channel = (name, ...rest) => [
+    '(',
+    '-clone',
+    '0',
+    '-channel',
+    name,
+    '-separate',
+    '+channel',
+    ...rest,
+    ')',
+  ];
+  return [
+    '(',
+    source,
+    '-rotate',
+    '90',
+    ...channel('G'),
+    ...channel('R', '-negate'),
+    ...channel('B'),
+    '-delete',
+    '0',
+    '-combine',
+    ')',
+  ];
+}
+
+function cutTiles(finish, source, map) {
+  const { tiles } = finishCuts[finish.id];
+  const problem = tilesProblem(tiles, finish);
+  if (problem) throw new Error(`${finish.id}: ${problem}`);
+  const size = Number(execFileSync('identify', ['-format', '%w', source]));
+  const perMetre = size / tiles.sourceMetres;
+  const px = (metres) => Math.round(metres * perMetre);
+  const layout = tileLayout(tiles, finish.id);
+  const [width, height] = [px(layout.width), px(layout.height)];
+  const [long, short] = [px(tiles.length), px(tiles.width)];
+  const place = layout.tiles.flatMap(({ x, y, from }) => {
+    const cut = [
+      'mpr:source',
+      '-crop',
+      `${long}x${short}+${px(from[1])}+${px(from[0])}`,
+      '+repage',
+    ];
+    return [px(x), px(x) - width]
+      .filter((left) => left < width && left + long > 0)
+      .flatMap((left) => [
+        '(',
+        ...cut,
+        ')',
+        '-geometry',
+        `+${left}+${px(y)}`.replace('+-', '-'),
+        '-composite',
+      ]);
+  });
+  const target = join(cache, 'tiles', finish.texture.id, `${map}.png`);
+  mkdirSync(dirname(target), { recursive: true });
+  execFileSync('convert', [
+    ...turnedQuarterWithItsNormals(source, map),
+    '-write',
+    'mpr:source',
+    '+delete',
+    '-size',
+    `${width}x${height}`,
+    `xc:${map === 'color' ? tiles.jointColor : BETWEEN_TILES[map]}`,
+    ...place,
+    target,
+  ]);
+  return target;
+}
+
 async function fetchFinish(finish) {
   const { texture, source } = finish;
-  const sources =
+  const downloaded =
     source.provider === 'Poly Haven'
       ? await polyHavenSources(source.assetId, texture.maps)
       : await ambientCgSources(source.assetId, texture.maps);
+  const cut = finishCuts[finish.id] ?? {};
+  const sources = cut.tiles
+    ? Object.fromEntries(texture.maps.map((map) => [map, cutTiles(finish, downloaded[map], map)]))
+    : downloaded;
   for (const file of textureFiles(finish)) {
-    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, source);
+    convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, {
+      ...source,
+      ...cut,
+    });
   }
   console.log(`fetched ${finish.id} (${source.provider} ${source.assetId})`);
 }

@@ -155,7 +155,11 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       floorArea: 11.22,
       bounds: { width: 3.5, depth: 3.21 },
       ceilingHeight: { lowest: 2.03, highest: 2.15 },
-      finishes: { floor: 'Oak laminate', walls: 'Plain paint', ceiling: 'Plain paint' },
+      finishes: {
+        floor: 'Oak-look tile, 22.5 × 90 cm',
+        walls: 'Plain paint',
+        ceiling: 'Plain paint',
+      },
     });
     const corridor = rooms.items.find((r) => r.id === 'souterrain-corridor')!;
     expect(corridor.ceilingHeight).toEqual({ lowest: 2, highest: 2.15 });

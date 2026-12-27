@@ -168,7 +168,7 @@ describe('the finishes the catalogue’s pieces name', () => {
   it('says why a finish may not be on a part', () => {
     expect(partFinishProblem('wood.veneer')).toBeUndefined();
     expect(partFinishProblem('wood.mahogany')).toMatch(/not a finish of the library/);
-    expect(partFinishProblem('wood.oak-laminate')).toMatch(/not for parts/);
+    expect(partFinishProblem('tile.oak-look')).toMatch(/not for parts/);
     expect(partFinishProblem('cut.dark')).toMatch(/not for parts/);
   });
 

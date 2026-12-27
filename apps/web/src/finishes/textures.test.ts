@@ -102,19 +102,19 @@ describe('the texture loader', () => {
 
   it('sets a file up to repeat every `tileSize` metres, in its colour space', async () => {
     const { textures, arrive, events } = fake('desktop');
-    textures.request('wood.oak-laminate');
+    textures.request('tile.oak-look');
     expect(textures.pending).toBe(3);
-    const color = await arrive('wood-oak-laminate/color-1024.webp');
-    const normal = await arrive('wood-oak-laminate/normal-1024.webp');
+    const color = await arrive('tile-oak-look/color-1024.webp');
+    const normal = await arrive('tile-oak-look/normal-1024.webp');
     expect(color.colorSpace).toBe(SRGBColorSpace);
     expect(normal.colorSpace).toBe(NoColorSpace);
     for (const texture of [color, normal]) {
       expect(texture.wrapS).toBe(RepeatWrapping);
       expect(texture.wrapT).toBe(RepeatWrapping);
-      expect(texture.repeat.x).toBeCloseTo(1 / 1.7, 12);
-      expect(texture.repeat.y).toBeCloseTo(-1 / 1.7, 12);
+      expect(texture.repeat.x).toBeCloseTo(1 / 1.807, 12);
+      expect(texture.repeat.y).toBeCloseTo(-1 / 1.828, 12);
     }
-    expect(textures.maps('wood.oak-laminate')).toEqual({ color, normal });
+    expect(textures.maps('tile.oak-look')).toEqual({ color, normal });
     expect(events.map((e) => 'map' in e && e.map)).toEqual(['color', 'normal']);
     expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 1 });
   });
@@ -220,7 +220,7 @@ describe('the materials of finishes', () => {
 
   it('a textured finish holds a 1 x 1 placeholder in every map slot until its files arrive', () => {
     const { materials } = make('desktop');
-    const material = materials.material('wood.oak-laminate');
+    const material = materials.material('tile.oak-look');
     expect(material.map).toBe(PLACEHOLDERS.color);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     expect(material.roughnessMap).toBe(PLACEHOLDERS.roughness);
@@ -233,13 +233,13 @@ describe('the materials of finishes', () => {
 
   it('an arriving file swaps the texture and nothing a shader program depends on', async () => {
     const { materials, textures, arrive } = make('desktop');
-    const single = materials.material('wood.oak-laminate');
-    const double = materials.material('wood.oak-laminate', { doubleSided: true });
+    const single = materials.material('tile.oak-look');
+    const double = materials.material('tile.oak-look', { doubleSided: true });
     expect(double).not.toBe(single);
-    textures.request('wood.oak-laminate');
+    textures.request('tile.oak-look');
     const versions = [single.version, double.version];
-    const color = await arrive('wood-oak-laminate/color-1024.webp');
-    const roughness = await arrive('wood-oak-laminate/roughness-1024.webp');
+    const color = await arrive('tile-oak-look/color-1024.webp');
+    const roughness = await arrive('tile-oak-look/roughness-1024.webp');
     for (const material of [single, double]) {
       expect(material.map).toBe(color);
       expect(material.roughnessMap).toBe(roughness);
@@ -304,16 +304,16 @@ describe('the materials of finishes', () => {
 
   it('frees the other device class when the layout changes, and a file that arrives after', async () => {
     const { materials, textures, arrive } = make('desktop');
-    const material = materials.material('wood.oak-laminate');
-    textures.request('wood.oak-laminate');
-    const color = await arrive('wood-oak-laminate/color-1024.webp');
+    const material = materials.material('tile.oak-look');
+    textures.request('tile.oak-look');
+    const color = await arrive('tile-oak-look/color-1024.webp');
     const freed: string[] = [];
     color.addEventListener('dispose', () => freed.push('color'));
     material.addEventListener('dispose', () => freed.push('material'));
     materials.dispose();
     expect(freed.sort()).toEqual(['color', 'material']);
-    const late = await arrive('wood-oak-laminate/normal-1024.webp');
-    expect(textures.maps('wood.oak-laminate')).toEqual({});
+    const late = await arrive('tile-oak-look/normal-1024.webp');
+    expect(textures.maps('tile.oak-look')).toEqual({});
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     expect(late.version).toBe(0);
 
