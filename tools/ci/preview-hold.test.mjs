@@ -3,8 +3,18 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { finished, main, stateOf, UNKNOWN, waitingFor } from './preview-hold.mjs';
+import { jobs } from './check-timeouts.mjs';
+import {
+  AFTER_HOLD_SECONDS,
+  finished,
+  JOB_SECONDS,
+  main,
+  stateOf,
+  UNKNOWN,
+  waitingFor,
+} from './preview-hold.mjs';
 
 const SINCE = '2026-12-02T10:00:00Z';
 /**
@@ -33,6 +43,9 @@ const before = (n, conclusion = 'success') =>
 /** @param {string} status @param {string | null} [conclusion] @param {string} [startedAt] */
 const gate = (status, conclusion, startedAt) =>
   job('environment-checks / preview-ready', status, conclusion, startedAt);
+/** @param {number} seconds */
+const ownJob = (seconds) =>
+  job('environment-checks / preview', 'in_progress', null, new Date(seconds * 1000).toISOString());
 /** @param {ReturnType<typeof job>[]} list */
 const listed = (...list) =>
   JSON.stringify({ jobs: [job('check', 'completed', 'success'), ...list] });
@@ -48,7 +61,7 @@ async function hold(answers, env = {}) {
   const out = [];
   /** @type {Record<string, string>} */
   const outputs = {};
-  let clock = 1000;
+  let clock = Number(env.CLOCK ?? 1000);
   let polls = 0;
   const code = await main(
     [],
@@ -281,6 +294,45 @@ describe('preview-hold', () => {
       seconds: '60',
       open: 'staging-checks (mobile 1/4)',
     });
+  });
+
+  it('holds until the time of its own job ends, not a fixed time after it started, so the wait for perf costs the checks nothing', async () => {
+    const open = listed(ownJob(1000), gate('completed', 'success'), check(1, 'in_progress'));
+    const held = await hold([open], { CLOCK: '1140' });
+    assert.equal(held.code, 1);
+    assert.equal(1000 + JOB_SECONDS - AFTER_HOLD_SECONDS, 2680);
+    assert.match(
+      held.out,
+      /^::error::The hold timed out after 1545 s, where its job's 1680 s end: 1 of 1 checks/m,
+    );
+    assert.equal(held.outputs.seconds, '1545');
+    const late = Array.from({ length: 95 }, () => open);
+    late.push(listed(ownJob(1000), gate('completed', 'success'), check(1, 'completed', 'success')));
+    const passed = await hold(late, { CLOCK: '1140' });
+    assert.equal(passed.code, 0);
+    assert.match(passed.out, /have finished after 1425 s/);
+  });
+
+  it('holds less after a slow build, so the job still has its time to take the preview down', async () => {
+    const held = await hold(
+      [listed(ownJob(1000), gate('completed', 'success'), check(1, 'in_progress'))],
+      { CLOCK: '1600' },
+    );
+    assert.match(held.out, /timed out after 1080 s, where its job's 1680 s end/);
+  });
+
+  it('counts with the timeout the workflow gives its job preview', () => {
+    const workflow = readFileSync(
+      fileURLToPath(new URL('../../.github/workflows/environment-checks.yml', import.meta.url)),
+      'utf8',
+    );
+    const preview = jobs(workflow).find(({ name }) => name === 'preview');
+    assert.equal(Number(preview?.timeout) * 60, JOB_SECONDS);
+    const listing = JSON.parse(
+      listed(ownJob(1000), job('environment-checks / preview-ready', 'in_progress')),
+    );
+    assert.equal(stateOf(listing, SINCE).jobStarted, 1000);
+    assert.equal(stateOf(JSON.parse(listed(gate('in_progress'))), SINCE).jobStarted, null);
   });
 
   it('writes no output when the checks finish, passed or not', async () => {
