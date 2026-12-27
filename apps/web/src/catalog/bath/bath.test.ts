@@ -59,7 +59,11 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.ledge', { width: 0.3, depth: 0.08, height: 0.2 }, 1],
   ['bath.ledge', { width: 4, depth: 0.6, height: 2.6, ends: 'both' }, 1],
   ['bath.ledge', { width: 0.9, depth: 0.22, height: 2.35, ends: 'right' }, 1],
+  ['bath.ledge', { tiles: 'joints' }, 2],
+  ['bath.ledge', { tiles: 'joints', ends: 'left', height: 2.03, width: 0.71, holder: 'left' }, 3],
+  ['bath.ledge', { holder: 'right', holderFrom: 2, width: 0.3, height: 0.2 }, 1],
   ['bath.corner-panel', {}, 1],
+  ['bath.corner-panel', { tiles: 'joints', corner: 'right' }, 1],
   ['bath.corner-panel', { width: 0.1, depth: 1, height: 0.2, corner: 'right' }, 1],
   ['bath.trolley', {}, 2],
   ['bath.trolley', { width: 0.3, depth: 0.2, height: 0.5, shelves: 4 }, 2],
@@ -67,6 +71,9 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.mirror-cabinet', {}, 2],
   ['bath.mirror-cabinet', { width: 0.4, height: 0.4, depth: 0.1, doors: 3 }, 2],
   ['bath.mirror-cabinet', { width: 1.2, height: 0.9, depth: 0.22, doors: 1 }, 2],
+  ['bath.fitting', {}, 1],
+  ['bath.fitting', { kind: 'hook', width: 0.03, height: 0.2, depth: 0.1 }, 1],
+  ['bath.shower', { rail: 'side', railFrom: 0.6, width: 0.7, mixer: 'side', drain: 'side' }, 2],
   ['bath.laundry-hamper', {}, 1],
   ['bath.laundry-hamper', { width: 0.25, depth: 0.24, height: 0.35 }, 1],
   ['appliance.washing-machine', {}, 2],
@@ -101,7 +108,8 @@ describe('the bath room pieces', () => {
     expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - off - 1e-6);
     expect(max[0]).toBeLessThanOrEqual(size.width / 2 + off + 1e-6);
     expect(min[2]).toBeGreaterThanOrEqual(-size.depth / 2 - 1e-6);
-    expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + Math.max(off, 0.015) + 1e-6);
+    const front = (catalog.get(id)?.allowance?.front ?? 0) * Number(overrides.holder !== undefined);
+    expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + Math.max(off, 0.015, front) + 1e-6);
   });
 
   it.each(['bath.corner-tub', 'bath.ledge', 'appliance.washing-machine'])(
@@ -163,6 +171,91 @@ describe('the bath room pieces', () => {
       expect(b.min[0]).toBeCloseTo(-size.width / 2 + (sides.includes(-1) ? t : 0));
       expect(b.max[0]).toBeCloseTo(size.width / 2 - (sides.includes(1) ? t : 0));
     }
+  });
+
+  it('a ledge with joints lays 20 x 50 cm tiles on its front from the floor and its left end, and the dark 60 cm tile on its top and ends', () => {
+    const plain = draw('bath.ledge', { ends: 'both' }).parts;
+    expect(plain.every((p) => p.material?.finish === 'plastic.matt' && !p.uv)).toBe(true);
+    const { parts, size } = draw('bath.ledge', { tiles: 'joints', ends: 'both' });
+    const [body, top, ...ends] = parts;
+    expect(body?.material?.finish).toBe('tile.light-20x50');
+    expect(body?.uv).toEqual({ origin: [-size.width / 2, 0, 0], u: [1, 0, 0], v: [0, 1, 0] });
+    expect(top?.material?.finish).toBe('tile.light-60');
+    expect(ends.map((p) => p.material?.finish)).toEqual(['tile.light-60', 'tile.light-60']);
+    for (const end of ends) expect(end.uv).toMatchObject({ u: [0, 0, 1], v: [0, 1, 0] });
+  });
+
+  it('the toilet-roll holder hangs on the front, its mount where it is told, the roll under its arm towards the middle', () => {
+    for (const [holder, side] of [
+      ['left', -1],
+      ['right', 1],
+    ] as const) {
+      const { parts, size } = draw('bath.ledge', {
+        holder,
+        holderFrom: 0.05,
+        holderHeight: 1,
+        height: 2.03,
+        width: 0.71,
+      });
+      const [plate, , , , roll] = each(parts.slice(-5));
+      if (!plate || !roll) throw new Error('the holder has a plate and a roll');
+      expect((plate.min[0] + plate.max[0]) / 2).toBeCloseTo(side * (size.width / 2 - 0.05));
+      expect((plate.min[1] + plate.max[1]) / 2).toBeCloseTo(1);
+      expect(plate.min[2]).toBeCloseTo(size.depth / 2);
+      expect((roll.min[1] + roll.max[1]) / 2).toBeCloseTo(0.88);
+      expect(
+        side * ((roll.min[0] + roll.max[0]) / 2 - (plate.min[0] + plate.max[0]) / 2),
+      ).toBeCloseTo(-0.08);
+      expect(roll.max[2]).toBeLessThanOrEqual(size.depth / 2 + 0.13);
+    }
+    expect(draw('bath.ledge', { holder: 'left', height: 0.2 }).parts).toHaveLength(2);
+  });
+
+  it('a tiled corner with joints counts its 60 cm tiles from the floor along its face', () => {
+    for (const corner of ['left', 'right']) {
+      const { parts, size } = draw('bath.corner-panel', { tiles: 'joints', corner });
+      const [panel] = parts;
+      expect(panel?.material?.finish).toBe('tile.light-60');
+      const uv = the(panel?.uv);
+      const side = corner === 'right' ? 1 : -1;
+      expect(uv.origin).toEqual([(-side * size.width) / 2, 0, -size.depth / 2]);
+      const reach = Math.hypot(size.width, size.depth);
+      const end = uv.origin.map((o, i) => o + (uv.u[i] ?? 0) * reach);
+      expect(end[0]).toBeCloseTo((side * size.width) / 2);
+      expect(end[2]).toBeCloseTo(size.depth / 2);
+      expect(uv.v).toEqual([0, 1, 0]);
+    }
+  });
+
+  it('a wall fitting is a round cover, or a hook whose peg stands out of its rose and turns up at the tip', () => {
+    const round = draw('bath.fitting');
+    expect(round.parts).toHaveLength(1);
+    const cover = the(each(round.parts)[0]);
+    expect(cover.max[0] - cover.min[0]).toBeCloseTo(0.08);
+    expect(cover.max[2] - cover.min[2]).toBeCloseTo(round.size.depth);
+    const hook = draw('bath.fitting', { kind: 'hook', depth: 0.05 });
+    const [rose, peg, tip] = each(hook.parts);
+    if (!rose || !peg || !tip) throw new Error('a hook has a rose, a peg and a tip');
+    expect(rose.min[2]).toBeCloseTo(-hook.size.depth / 2);
+    expect(peg.max[2]).toBeCloseTo(hook.size.depth / 2);
+    expect(tip.min[1]).toBeGreaterThan(peg.min[1]);
+    expect(tip.max[2]).toBeLessThanOrEqual(hook.size.depth / 2 + 1e-9);
+  });
+
+  it('the shower’s riser stands near the side wall, carries a slider and no arm or head', () => {
+    const middle = draw('bath.shower', { step: 0.18 });
+    const { parts, size } = draw('bath.shower', { step: 0.18, rail: 'side', railFrom: 0.25 });
+    expect(parts.length).toBe(middle.parts.length - 1);
+    const [rail, , slider] = each(parts.slice(1, 4));
+    if (!rail || !slider) throw new Error('the riser has a rail and a slider');
+    const sideWall = size.width / 2;
+    expect((rail.min[0] + rail.max[0]) / 2).toBeCloseTo(-sideWall + 0.25);
+    expect((slider.min[0] + slider.max[0]) / 2).toBeCloseTo(-sideWall + 0.25);
+    expect(slider.min[1]).toBeGreaterThan(rail.min[1]);
+    expect(slider.max[1]).toBeLessThan(rail.max[1]);
+    const right = draw('bath.shower', { rail: 'side', railFrom: 0.25, corner: 'right' });
+    const riser = the(each(right.parts.slice(1, 2))[0]);
+    expect((riser.min[0] + riser.max[0]) / 2).toBeCloseTo(right.size.width / 2 - 0.25);
   });
 
   it('the tub fills its corner: the rim along both walls, the front a quarter round, the apron under the lip', () => {

@@ -313,15 +313,16 @@ in its colour (D81).
 | Type                        | Mounting             | Defaults                                                           | Basic besides colours and sizes                                              |
 | --------------------------- | -------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | `bath.corner-tub`           | floor                | 140 × 140 cm, rim at 58, a quarter-round apron                     | corner (the second wall left or right), a mixer with a hand shower on a wall |
-| `bath.shower`               | floor                | 90 × 90 cm, glass to 200 on the front and one side, a rail, level  | corner, step height, entry, the drain's wall, a thermostat on the side wall  |
+| `bath.shower`               | floor                | 90 × 90 cm, glass to 200 on the front and one side, a rail, level  | corner, step height, entry, the drain's wall, a thermostat, the rail's place |
 | `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                                                              |
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                                                             |
-| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top                                                  |
-| `bath.corner-panel`         | floor                | 30 × 30 cm, 215 high: a tiled panel across a corner                | corner (the second wall left or right)                                       |
+| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             | ends in the tile of the top, tile joints, a toilet-roll holder               |
+| `bath.corner-panel`         | floor                | 30 × 30 cm, 215 high: a tiled panel across a corner                | corner (the second wall left or right), tile joints                          |
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                                                              |
 | `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)                                                    |
 | `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                                                               |
 | `bath.laundry-hamper`       | floor                | 33 × 32 × 56 cm, tapered off-white basket with a lid and handhold  | colour and size                                                              |
+| `bath.fitting`              | wall, bottom at 150  | 8 × 8 × 2 cm, a chrome cover                                       | kind (a round cover or a hook)                                               |
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
@@ -335,14 +336,28 @@ in its colour (D81).
   `drain` is the wall its channel runs along: the back wall (70 % of the width), or the side wall from the back
   wall to 13 cm before the glass. `mixer: side` hangs a thermostat on the middle of the side wall,
   `mixerHeight` above the shower's floor (at most 10 cm under the top of the glass), with the hand shower and its
-  hose under it; the rail at the back then carries no hand shower.
+  hose under it; the rail at the back then carries no hand shower. `rail` is `middle` (in the middle of the
+  back wall, with an arm and a head) or `side`: a plain riser `railFrom` from the side wall (kept 15 cm clear of
+  both sides), with a slider and no head.
 - The **tub**'s `mixer` hangs on the back or the side wall, 17 cm over the rim and `mixerFrom` from the corner
   (kept 12 cm inside the tub's far end): a body with a spout, the hand shower lying on it, and the hand shower's
   holder 50 cm nearer the corner when there is room for it.
 - The **tiled corner** is a triangle in plan, from the corner to a panel across it (`width` along the back,
   `depth` along the side): the boxing of a pipe. Its footprint is that triangle, so the floor in front is free.
-- The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
-  parts. The tub's apron is plain for the same reason (the real one is a mosaic).
+- The **ledge**'s `tiles` are `plain` (lacquer in the tile's colour) or `joints`: the front takes
+  `tile.light-20x50` and the top and the ends `tile.light-60`, tinted by `color` and `topColor`. The front's
+  courses count from the floor and its joints from its left end, so the top course is cut under the top, as
+  the real ones are; the ends count from the floor and the back. A part names that texture frame (`uv` on
+  the part: an origin and two directions in the piece's own space), and the viewer projects the finish's
+  repeat from it instead of from the part's middle. `holder` hangs a toilet-roll holder on the front,
+  `holderFrom` from the end it names and `holderHeight` above the floor: a plate, an arm, a drop and a bar
+  that turns towards the middle of the ledge, the roll on the bar. The tub's apron is plain (the real one is
+  a mosaic).
+- The **tiled corner** with `tiles: joints` takes `tile.light-60` on its faces, the courses from the floor and
+  the joints from the panel's end at the back wall.
+- A **wall fitting** is a small piece on a tiled wall: `kind: round` is a cover over a valve or a pipe, its rose
+  as wide and high as the piece; `kind: hook` is a thin rose with a peg out of its middle that turns up at
+  the tip.
 - The **mirror cabinet**'s doors are `glass.clear`, opaque, in a pale grey: no finish mirrors, and bright metal
   reads dark. The library has no gloss lacquer either: the gloss wall cabinet beside the window is
   `kitchen.wall-cabinet` in white lacquer, with its open shelf and its band.
