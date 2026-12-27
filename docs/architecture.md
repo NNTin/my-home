@@ -115,6 +115,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-measure/locate/doors/xr-doors`     | `android-measure/locate/xr-cube.ts`                                  |
 | `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                           |
 | `live/live-share`                           | `walk/WalkMoving.tsx`                                                |
+| `agents/agent-layer`                        | `scene/AgentSlots.tsx`                                               |
 | `models/model-layer`                        | `scene/ActorSlots.tsx`                                               |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views

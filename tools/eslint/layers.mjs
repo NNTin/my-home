@@ -62,6 +62,7 @@ export const packages = [
       'android-measure/locate/doors/xr-doors',
       'live/live-layer',
       'live/live-share',
+      'agents/agent-layer',
       'models/model-layer',
     ],
   },

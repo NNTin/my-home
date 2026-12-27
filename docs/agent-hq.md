@@ -169,8 +169,10 @@ level and its agents at a spot it has, or at a derived id.
 
 The home model's `agents` place the HQ's agents: an `id`, a `name` and the `spot` each is at. The viewer draws each
 as a placeholder figure (`apps/web/src/agents/AgentFigures.tsx`): a body, a head and a visor towards its yaw,
-standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The home
-has no agents yet; their models and animations come later.
+standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The
+figures and the spots they stand at are the lazy chunk `agents/agent-layer`, which `scene/AgentSlots.tsx` loads only
+for a home with agents, so the viewer and the piece page carry none of it. The home has no agents yet; their models
+and animations come later.
 
 ### Navigation
 

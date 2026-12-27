@@ -1,12 +1,6 @@
-import {
-  type HomeActor,
-  type HomeModel,
-  type SpotPlacement,
-  type SpotPosture,
-} from '@my-home/shared';
+import { type HomeModel, type SpotPlacement, type SpotPosture } from '@my-home/shared';
 import { activitySpots } from '@my-home/shared/activity-spots';
 import { actorLevel, type LevelView } from '../actors/levels';
-import type { WalkWorld } from '../walk/world';
 
 export interface PlacedAgent {
   id: string;
@@ -75,18 +69,3 @@ export const FIGURE = {
   sit: { lift: -0.35, tilt: 0 },
   lie: { lift: 0.62, tilt: -Math.PI / 2 },
 } as const;
-
-export function movingOf(
-  model: Pick<HomeModel, 'id' | 'apartments' | 'levels' | 'rooms' | 'spots' | 'agents'> & {
-    actors?: readonly HomeActor[] | undefined;
-  },
-  placements: readonly SpotPlacement[],
-  world: WalkWorld | undefined,
-) {
-  return {
-    id: model.id,
-    actors: model.actors,
-    agents: placedAgents(model, placements),
-    ...(world && { world }),
-  };
-}

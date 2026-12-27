@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { AgentFigures } from './AgentFigures';
-import { agentPose, movingOf, placedAgents, type PlacedAgent } from './figure';
+import { agentPose, placedAgents, type PlacedAgent } from './figure';
 
 const placements = HomeSeed.parse(realSeedJson).placements;
 const home = HomeModel.parse(structuredClone(realHomeJson));
@@ -34,11 +34,6 @@ const view = {
 describe('agents at their spots', () => {
   it('places none in a home without agents, at no cost', () => {
     expect(placedAgents(home, placements)).toEqual([]);
-    expect(movingOf(home, placements, undefined)).toEqual({
-      id: 'home',
-      actors: home.actors,
-      agents: [],
-    });
   });
 
   it('places each agent at its spot, derived or explicit, and leaves out one at no spot', () => {

@@ -42,6 +42,7 @@ export const LAZY_CHUNKS = [
   'panels',
   'LayoutWorkbench',
   'live-layer',
+  'agent-layer',
   'live-share',
   'model-layer',
   'catalog-pieces',

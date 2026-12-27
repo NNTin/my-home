@@ -58,6 +58,7 @@
     "panels": { "maxGzipBytes": 10000, "required": true },
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
+    "agent-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
