@@ -2342,9 +2342,19 @@
     },
     {
       "id": "apt-first-floor",
-      "name": "Attic apartment",
+      "name": "Services and Infrastructure (designed)",
+      "kind": "digital",
       "levelIds": ["first-floor"],
-      "description": "Under the gable roof."
+      "description": "A designed digital space for the owner's hosted services, infrastructure and automation, not a real flat: the rooms, inner walls and doors under the gable roof are invented on purpose inside the real exterior walls, windows and roof, and describe nobody's home. Arrival up the stair from the Agent Headquarters' reception onto the landing (docs/agent-hq.md).",
+      "entrances": [
+        {
+          "id": "entrance-first-floor-landing",
+          "name": "Stair from the HQ reception",
+          "roomId": "first-floor-landing",
+          "viaId": "stair-ground-floor-reception-first-floor",
+          "description": "Up the straight stair from the Agent Headquarters reception, arriving northwards on the landing beside the west windows."
+        }
+      ]
     }
   ],
   "rooms": [
@@ -3621,72 +3631,498 @@
       }
     },
     {
-      "id": "first-floor-interior",
-      "name": "Attic apartment (layout not modelled yet)",
+      "id": "first-floor-landing",
+      "name": "Infra landing",
       "levelId": "first-floor",
       "apartmentId": "apt-first-floor",
       "outline": [
         {
           "x": {
             "value": 0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
           },
           "z": {
             "value": -10.59,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 13.06,
-            "source": "estimated-from-photo"
+            "value": 2.6,
+            "source": "designed"
           },
           "z": {
             "value": -10.59,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 13.06,
-            "source": "estimated-from-photo"
+            "value": 2.6,
+            "source": "designed"
           },
           "z": {
-            "value": -1.56,
-            "source": "estimated-from-photo"
+            "value": -5.2,
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 6.04,
-            "source": "estimated-from-photo"
+            "value": 10.6,
+            "source": "designed"
           },
           "z": {
-            "value": -1.56,
-            "source": "estimated-from-photo"
+            "value": -5.2,
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 6.04,
-            "source": "estimated-from-photo"
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
           },
           "z": {
             "value": -0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
             "value": 0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
           },
           "z": {
             "value": -0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         }
-      ]
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "concrete.screed",
+          "tint": "#9aa0a6",
+          "source": "designed",
+          "note": "Sealed screed, cool grey"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#d9dde1",
+          "source": "designed",
+          "note": "Pale cool grey"
+        }
+      }
+    },
+    {
+      "id": "first-floor-server-room",
+      "name": "Infra server room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.2,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.2,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.light-60",
+          "tint": "#8f969d",
+          "source": "designed",
+          "note": "A raised access floor of 60 cm panels"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#c5cbd1",
+          "source": "designed",
+          "note": "Cool grey"
+        }
+      }
+    },
+    {
+      "id": "first-floor-operations-room",
+      "name": "Infra operations room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 7.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.2,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.2,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.light-60",
+          "tint": "#b5bcc3",
+          "source": "designed",
+          "note": "Light grey panels"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#3d4650",
+          "source": "designed",
+          "note": "Dark slate, so the screens stand out"
+        }
+      }
+    },
+    {
+      "id": "first-floor-control-room",
+      "name": "Infra control room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "wood.oak-laminate",
+          "tint": "#8c8f93",
+          "source": "designed",
+          "note": "Grey-washed oak"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#34404c",
+          "source": "designed",
+          "note": "Deep blue-grey"
+        }
+      }
+    },
+    {
+      "id": "first-floor-network-room",
+      "name": "Infra network room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "concrete.screed",
+          "tint": "#a3a8ad",
+          "source": "designed",
+          "note": "Sealed screed"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#cfd8dc",
+          "source": "designed",
+          "note": "Blue-grey"
+        }
+      }
+    },
+    {
+      "id": "first-floor-automation-room",
+      "name": "Infra automation room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 6.04,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 6.04,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.light-60",
+          "tint": "#c9ced3",
+          "source": "designed",
+          "note": "Pale grey panels"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#9fb3b8",
+          "source": "designed",
+          "note": "Cool teal grey"
+        }
+      }
+    },
+    {
+      "id": "first-floor-storage-room",
+      "name": "Infra storage room",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 7.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.0,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 10.6,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "concrete.screed",
+          "tint": "#8a9096",
+          "source": "designed",
+          "note": "Sealed screed, darker grey"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#d0d4d8",
+          "source": "designed",
+          "note": "Light cool grey"
+        }
+      }
     }
   ],
   "walls": [
@@ -5154,6 +5590,544 @@
         "source": "estimated-from-photo",
         "note": "Gable end, trimmed to the roof"
       }
+    },
+    {
+      "id": "first-floor-wall-landing-server",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-server",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 7.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-server-operations",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 7.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 7.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-operations",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 7.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-operations-control",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-control",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.2,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-storage-control",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-landing-network",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -0.36,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-network",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-network-automation",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -0.36,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-automation",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 7.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-automation-storage",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 7.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 7.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-hallway-storage",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 7.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 10.6,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.0,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-landing-stairwell-east",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 1.45,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.89,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 1.45,
+          "source": "designed"
+        },
+        "z": {
+          "value": -2.71,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A balustrade on the east edge of the stair from the HQ reception"
+      },
+      "height": {
+        "value": 1.0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "first-floor-wall-landing-stairwell-south",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "designed"
+        },
+        "z": {
+          "value": -2.71,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 1.51,
+          "source": "designed"
+        },
+        "z": {
+          "value": -2.71,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A balustrade on the south edge of the stair from the HQ reception"
+      },
+      "height": {
+        "value": 1.0,
+        "source": "designed"
+      }
     }
   ],
   "openings": [
@@ -5853,6 +6827,167 @@
       "type": "door",
       "offset": {
         "value": 0.15,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-server",
+      "name": "Infra server room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-server",
+      "type": "door",
+      "offset": {
+        "value": 1.0,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-operations",
+      "name": "Infra operations room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-operations",
+      "type": "door",
+      "offset": {
+        "value": 1.2,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-control",
+      "name": "Infra control room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-control",
+      "type": "door",
+      "offset": {
+        "value": 0.15,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-operations-control",
+      "name": "Infra control room door from operations",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-operations-control",
+      "type": "door",
+      "offset": {
+        "value": 3.0,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-network",
+      "name": "Infra network room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-network",
+      "type": "door",
+      "offset": {
+        "value": 1.0,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-automation",
+      "name": "Infra automation room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-automation",
+      "type": "door",
+      "offset": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-first-floor-hallway-storage",
+      "name": "Infra storage room door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-hallway-storage",
+      "type": "door",
+      "offset": {
+        "value": 0.9,
         "source": "designed"
       },
       "width": {

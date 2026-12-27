@@ -8,7 +8,8 @@ floor is someone else's home: none of its layout, furniture or photos is used, a
 - Apartment `apt-ground-floor`, "Agent Headquarters (designed)", `kind: "digital"`.
 - The souterrain below is the one real apartment, modelled from photos; the HQ changes nothing in it
   (`apps/web/src/catalog/__golden__/souterrain.json` guards it).
-- The attic above is the next designed floor; the HQ's stair already leads up to it.
+- The attic above is the second designed floor, [Services and Infrastructure](#the-attic-services-and-infrastructure),
+  up the HQ's stair.
 - `packages/shared/src/model/agent-hq.test.ts` holds the plan to its rules: every room reachable through a door,
   no room under 6 m², the office the largest, doors at least 0.8 m wide, no inner wall across a window or door.
 
@@ -55,3 +56,74 @@ doors are 0.9 m wide.
   south side, so the well is entered only from the stair.
 - `stair-ground-floor-reception-first-floor` climbs from the reception's south-west corner northwards to the attic,
   one straight flight 1 m wide; the attic floor has its well.
+
+## The attic: Services and Infrastructure
+
+The attic under the gable roof is **Services and Infrastructure**, the second designed digital space: a technical
+floor for the owner's hosted services, infrastructure and automation. Apartment `apt-first-floor`, "Services and
+Infrastructure (designed)", `kind: "digital"`; every room, inner wall and door has `source: "designed"`. The real
+attic is someone else's home: none of its layout, furniture or photos is used, and no photo request is made for it.
+The exterior walls, their windows, the roof and its roof window stay as they are.
+
+`packages/shared/src/model/agent-hq-attic.test.ts` holds the plan to its rules: the stair lands on the landing,
+every room is reachable through a door from it, no room under 6 m², doors at least 0.8 m wide with standing
+headroom on both sides, the walking path from the stair to the control room under at least 2.1 m of roof, no inner
+wall across a window or under the roof window.
+
+### Floor plan
+
+North (`-z`) is up; the stair arrives on the left, the ridge runs along the hallway.
+
+```text
+ +----------+--------------------+-------------+-----------+
+ |  (low)   |      (low)         |   (low)     |   (low)   |
+ | ........ | .................. | ........... | ......... |
+ | landing  |    Server room     | Operations  D  Control  |
+ | arrival  |                    |             |   room    |
+ |   ^  |   +-------D------------+------D------+           |
+ |   |  |       hallway, under the ridge       D           |
+ | stair|   +-----D---+----D-----+----D--------+           |
+ | well |   | Network |Automation| Storage     |           |
+ | ===== .. | ....... | ........ | ........... | ......... |
+ |  (low)   |  (low)  |  (low)   |  (low)      |   (low)   |
+ |          |         |  +-------+-------------+-----------+
+ +----------+---------+--+
+```
+
+`D` is a door; `|` and `=====` beside the well are the balustrades; `....` is where the roof is 2.1 m above the
+floor. Between the two dotted lines is the standing band; outside it the roof comes down to the knee walls.
+
+### Rooms
+
+| Room                  | Id                            | Area  | Purpose                                                                                     | Floor                       |
+| --------------------- | ----------------------------- | ----- | ------------------------------------------------------------------------------------------- | --------------------------- |
+| Infra landing         | `first-floor-landing`         | 33 m² | the stair's arrival and the hallway under the ridge to every room; low storage at both ends | screed                      |
+| Infra server room     | `first-floor-server-room`     | 26 m² | racks of the hosted services, in the standing band                                          | raised floor of 60 cm tiles |
+| Infra operations room | `first-floor-operations-room` | 17 m² | monitoring: a wall of screens and consoles, dark slate walls                                | light grey tiles            |
+| Infra control room    | `first-floor-control-room`    | 22 m² | the central console and the overview, at both east windows; a door from operations          | grey-washed oak             |
+| Infra network room    | `first-floor-network-room`    | 10 m² | the network cabinet and the routers                                                         | screed                      |
+| Infra automation room | `first-floor-automation-room` | 7 m²  | the automation board, on the hallway wall                                                   | pale grey tiles             |
+| Infra storage room    | `first-floor-storage-room`    | 7 m²  | storage and databases: arrays and the backup shelf, under the south roof window             | darker screed               |
+
+Walls are cool greys and blue-greys; the attic has no ceiling of its own, the roof is its ceiling. The inner walls
+are light partitions, 0.12 m thick, drawn taller than the ridge so the builder cuts them to the roof planes; the
+doors are 0.9 m wide and 2.1 m high.
+
+### Headroom
+
+The roof's underside is 0.65 m above the attic floor at the knee walls and 3.59 m at the ridge (z −5.475). It is
+2.1 m or more in the **standing band**, z −8.15 to −2.80, across the whole attic:
+
+- the hallway (z −5.2 to −4.0), the landing's arrival and every door lie in it;
+- racks and other tall equipment, about 2.0 m, stand in it: the server and operations rooms have 2.95 m of it, from
+  their hallway wall north;
+- the low zones under the eaves, north of the band and south of it, take low furniture and storage.
+
+`headroomAt(model, levelId, x, z)` (`@my-home/shared`) gives the height at a point; the builder draws the roof the
+same way (`apps/web/src/builder/buildHome.attic.test.ts`).
+
+### Stair
+
+`stair-ground-floor-reception-first-floor` arrives northwards on the landing beside the west windows, at z −5.89. A
+balustrade 1 m high closes its well on the east and south sides, so the well is entered only from the stair; the
+walk from the stair turns east past the balustrade into the hallway.

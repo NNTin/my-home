@@ -98,14 +98,14 @@ describe('skirting', () => {
 });
 
 describe('door reveals and thresholds', () => {
-  it('every door at floor level has a reveal: twelve inner doors, the three outer ones, the French door', () => {
+  it('every door at floor level has a reveal: nineteen inner doors, the three outer ones, the French door', () => {
     expect(home.doorReveals.map((d) => d.openingId).sort()).toEqual(
       model.openings
         .filter((o) => o.type === 'door' || o.type === 'french-door')
         .map((o) => o.id)
         .sort(),
     );
-    expect(home.doorReveals).toHaveLength(16);
+    expect(home.doorReveals).toHaveLength(23);
   });
 
   it('an inner door of the souterrain is lined through the wall’s depth, in the colour of its frame', () => {
