@@ -450,6 +450,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-cat-tree-1",
+   "polygon": [
+    [
+     4.63,
+     -9.71
+    ],
+    [
+     4.63,
+     -8.95
+    ],
+    [
+     4.01,
+     -8.95
+    ],
+    [
+     4.01,
+     -9.71
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-chair-5",
    "polygon": [
     [

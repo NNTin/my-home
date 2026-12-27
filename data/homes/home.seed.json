@@ -208,6 +208,18 @@
       "params": {}
     },
     {
+      "id": "souterrain-cat-tree-1",
+      "typeId": "furniture.cat-tree",
+      "name": "Work room · cat tree",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.32,
+        "z": -9.33
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {}
+    },
+    {
       "id": "souterrain-chair-1",
       "typeId": "garden.chair",
       "name": "Patio · chair 1",

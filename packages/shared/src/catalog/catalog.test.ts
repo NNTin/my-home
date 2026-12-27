@@ -60,6 +60,7 @@ describe('catalog', () => {
       'furniture.pc-tower',
       'furniture.printer-3d',
       'furniture.monitor-riser',
+      'furniture.cat-tree',
       'kitchen.base-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
@@ -246,6 +247,7 @@ describe('catalog', () => {
       'furniture.pc-tower': ['color', 'width', 'height', 'depth', 'glassSide'],
       'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'furniture.monitor-riser': ['color', 'width', 'height', 'depth'],
+      'furniture.cat-tree': ['width', 'depth', 'height', 'bed', 'cave', 'woodColor', 'fabricColor'],
       'kitchen.base-cabinet': [
         'frontColor',
         'worktopColor',

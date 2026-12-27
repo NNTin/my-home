@@ -84,6 +84,7 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      ['Pets', ['Cat tree']],
       ['Plants', ['House plant']],
       ['Walls', ['Picture', 'Switch or socket']],
       [
@@ -169,6 +170,7 @@ describe('CatalogPage', () => {
       'Facade',
       'Kitchen',
       'Living room',
+      'Pets',
       'Plants',
       'Walls',
       'Work room',
@@ -198,6 +200,7 @@ describe('CatalogPage', () => {
       'furniture.chest-of-drawers',
       'furniture.wardrobe',
       'furniture.corner-sofa',
+      'furniture.cat-tree',
     ]);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
