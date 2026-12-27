@@ -10,6 +10,7 @@ import type { PictureSource } from './useModelPicture';
 import { useWalk, type Walk } from './useWalk';
 import { WalkHud, type WalkView } from './WalkHud';
 import { buildWalkWorld } from './world';
+import { discardPhoto } from '../test/ask';
 
 fakeTime();
 
@@ -249,7 +250,7 @@ describe("the model's picture of a walk photo", () => {
     await takePhoto();
     save();
     await screen.findByRole('alert');
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await discardPhoto();
     expect(model.renderModel).not.toHaveBeenCalled();
     expect(model.upload).not.toHaveBeenCalled();
   });

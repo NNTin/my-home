@@ -732,7 +732,7 @@
       "count": 1
     },
     "size/max-component-lines": {
-      "count": 47
+      "count": 45
     }
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
@@ -1638,7 +1638,7 @@
       "count": 30
     },
     "size/max-lines": {
-      "count": 254
+      "count": 246
     }
   },
   "apps/web/src/walk/WalkHud.tsx": {
@@ -1646,13 +1646,13 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 29
+      "count": 27
     },
     "size/max-component-lines": {
-      "count": 368
+      "count": 363
     },
     "size/max-lines": {
-      "count": 191
+      "count": 187
     },
     "size/max-state": {
       "count": 7

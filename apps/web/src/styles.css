@@ -393,10 +393,12 @@ body {
 
 .walk-options {
   display: grid;
+  box-sizing: border-box;
   justify-items: start;
   gap: 0.75rem;
   grid-template-columns: minmax(0, 1fr) auto;
   width: min(18rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.75rem;
   pointer-events: auto;
 }
 
@@ -412,6 +414,10 @@ body {
 .walk-options > .sk-close + * {
   grid-row: 1;
   grid-column: 1;
+}
+
+.walk-tilt {
+  margin: 0;
 }
 
 .walk-mode-pick sakuga-segmented {
@@ -468,6 +474,19 @@ body {
 .walk-requests-trigger {
   position: relative;
   display: inline-flex;
+}
+
+.walk-requests-trigger.requests-hidden::after {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  left: 0.3rem;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--hud-clear-ink);
+  transform: rotate(-45deg);
+  pointer-events: none;
+  content: '';
 }
 
 .walk-requests-count {
@@ -1335,6 +1354,35 @@ body {
 
 .walk-requests p {
   margin: 0;
+}
+
+.walk-request-reason {
+  display: flex;
+  gap: 0.25rem 0.5rem;
+  align-items: end;
+}
+
+.walk-request-reason .reason {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.walk-request-reason .reason::first-line {
+  font-weight: 700;
+}
+
+.walk-request-reason .reason.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.walk-request-more {
+  flex: none;
 }
 
 .capture-request {

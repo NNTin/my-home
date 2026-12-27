@@ -10,7 +10,8 @@ import type { RequestSwitch } from './requestSettings';
 import { useWalkRequests } from './walkRequests';
 import { WalkRequests } from './WalkRequests';
 import { useWalkLayers } from './walkLayers';
-import { CAMERA_APP, FileInput, WalkControls, WalkOptions } from './WalkControls';
+import { CAMERA_APP, FileInput, Tilt, WalkControls, WalkOptions } from './WalkControls';
+import { useCameraShown } from './useCameraShown';
 import { useMoving, WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
 
@@ -174,10 +175,7 @@ export function WalkHud({
   );
   const listing = layers.open.requests;
   const cameraOpen = viewfinder || away;
-  useEffect(() => {
-    onCamera?.(cameraOpen);
-  }, [cameraOpen, onCamera]);
-  useEffect(() => () => onCamera?.(false), [onCamera]);
+  useCameraShown(cameraOpen, viewfinder, onCamera);
   useEffect(() => {
     if (!away) return;
     let left = false;
@@ -247,7 +245,6 @@ export function WalkHud({
   const accuracy = accuracyLabel(compass.accuracy);
   const offset = `${compass.calibration > 0 ? '+' : ''}${compass.calibration}°`;
   const statusText = compassStatusText(compass);
-  const pitchDegrees = Math.round((figure.pitch * 180) / Math.PI);
   const saveDeclination = async () => {
     const value = Number(declinationText);
     if (
@@ -379,9 +376,7 @@ export function WalkHud({
               </div>
             )}
             <RequestsSwitch {...switched} />
-            <span className="walk-compass" role="status" aria-label="View tilt">
-              {pitchDegrees > 0 ? '▲' : pitchDegrees < 0 ? '▼' : '◆'} {Math.abs(pitchDegrees)}°
-            </span>
+            <Tilt pitch={figure.pitch} />
             {sensorMode ? (
               <>
                 <span
@@ -577,6 +572,7 @@ export function WalkHud({
           tone={tone}
           onPad={onPad}
           requests={open.length}
+          requestsHidden={!switched.shown}
           listed={listing}
           onListed={() => {
             setListed(!listing);

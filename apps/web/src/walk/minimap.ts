@@ -130,6 +130,63 @@ export function fromMap(view: MapView, [u, v]: Vec2): Vec2 {
   return [view.center[0] + dx / view.scale, view.center[1] + dz / view.scale];
 }
 
+export const MAP_MARGIN = 6;
+const SMALL_SPAN = 12;
+
+export function mapBox(aspect: number): Vec2 {
+  const wide = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  return wide >= 1 ? [MAP_SIZE * wide, MAP_SIZE] : [MAP_SIZE, MAP_SIZE / wide];
+}
+
+export const levelPoints = (level: MinimapLevel): Vec2[] => {
+  const points = [
+    ...level.footprint,
+    ...level.rooms.flatMap((r) => r.outline),
+    ...level.walls.flat(),
+    ...level.stairs.flatMap((s) => s.steps.flat()),
+    ...level.fences.flat(),
+    ...level.gates.flat(),
+  ];
+  const { min, max } = level.bounds;
+  return points.length > 0 ? points : [min, max];
+};
+
+export function fitView(points: readonly Vec2[], rotation: number, [width, height]: Vec2): MapView {
+  const turned = { center: [0, 0] as Vec2, scale: 1, rotation };
+  const mapped = points.map((p) => toMap(turned, p));
+  const us = mapped.map(([u]) => u);
+  const vs = mapped.map(([, v]) => v);
+  const [minU, maxU, minV, maxV] = [
+    Math.min(...us),
+    Math.max(...us),
+    Math.min(...vs),
+    Math.max(...vs),
+  ];
+  const spanU = Math.max(maxU - minU, 1);
+  const spanV = Math.max(maxV - minV, 1);
+  return {
+    center: fromMap(turned, [(minU + maxU) / 2, (minV + maxV) / 2]),
+    scale: Math.min((width - 2 * MAP_MARGIN) / spanU, (height - 2 * MAP_MARGIN) / spanV),
+    rotation,
+  };
+}
+
+export function levelView(
+  level: MinimapLevel,
+  rotation: number,
+  { box, outdoor }: { box: Vec2 | undefined; outdoor: Vec2 | undefined },
+): MapView {
+  if (box) return fitView(levelPoints(level), rotation, box);
+  if (outdoor) return { center: outdoor, scale: MAP_SIZE / SMALL_SPAN, rotation };
+  const { min, max } = level.bounds;
+  const diagonal = Math.max(4, Math.hypot(max[0] - min[0], max[1] - min[1]) + 1);
+  return {
+    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2],
+    scale: MAP_SIZE / diagonal,
+    rotation,
+  };
+}
+
 export function screenToMap(
   box: { left: number; top: number; width: number; height: number },
   clientX: number,

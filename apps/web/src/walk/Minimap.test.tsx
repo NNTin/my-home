@@ -36,6 +36,11 @@ function setup(props: Partial<Parameters<typeof Minimap>[0]> = {}): ReturnType<t
     rerenderWith: (next) => result.rerender(<Minimap {...all} {...next} />),
   };
 }
+const mapLevel = (id: string) => {
+  const level = levels.get(id);
+  if (!level) throw new Error(`No level ${id}`);
+  return level;
+};
 const svg = () => document.querySelector('.walk-map-svg') as SVGSVGElement;
 const figureMark = () => svg().querySelector('.map-figure') as SVGGElement;
 
@@ -109,6 +114,34 @@ describe('Minimap', () => {
     expect(svg().querySelector('.map-photo')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Photos on the map' }));
     expect(svg().querySelector('[data-photo="p-1"]')).not.toBeNull();
+  });
+
+  it('fills a wide sheet with the level, enlarged, and draws the room names over every mark', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 360, 180),
+    );
+    setup({
+      northBearing: 0,
+      requests: [{ id: 'r-here', x: 3, z: -2, levelId: 'souterrain' }],
+      photos: [{ id: 'p-1', x: 2, z: 2, yaw: 0, levelId: 'souterrain' }],
+    });
+    const small = Number(svg().dataset.scale);
+    fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Photos on the map' }));
+    expect(svg().getAttribute('viewBox')).toBe('-100 -50 200 100');
+    const { min, max } = mapLevel('souterrain').bounds;
+    const scale = Number(svg().dataset.scale);
+    expect(scale).toBeGreaterThan(small);
+    const filled = Math.max(((max[0] - min[0]) * scale) / 200, ((max[1] - min[1]) * scale) / 100);
+    expect(filled).toBeGreaterThan(0.85);
+    expect(filled).toBeLessThanOrEqual(1);
+    const marks = [...svg().querySelectorAll('.map-label, .map-request, .map-photo')];
+    const lastMark = Math.max(
+      ...marks.flatMap((m, i) => (m.classList.contains('map-label') ? [] : [i])),
+    );
+    const firstLabel = marks.findIndex((m) => m.classList.contains('map-label'));
+    expect(lastMark).toBeGreaterThanOrEqual(0);
+    expect(firstLabel).toBeGreaterThan(lastMark);
   });
 
   it('enlarges with a tap and shrinks with a tap or Close', () => {

@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useClockOutlet } from '../hud/clockOutlet';
+import { useClockHidden, useClockOutlet } from '../hud/clockOutlet';
 import { SkIconButton } from '../hud/SkIconButton';
 import { useHost } from '../hud/useElement';
 import { clockMinute, clockText, wrapMinute } from '../lighting/sceneTime';
@@ -89,8 +89,10 @@ export interface SceneClockProps {
 
 export function SceneClock(props: SceneClockProps) {
   const outlet = useClockOutlet();
+  const hidden = useClockHidden();
   const shown = useRef<Element>(null);
-  useCloseLayer(props.onToggle, shown, props.open);
+  useCloseLayer(props.onToggle, shown, props.open && !hidden);
+  if (hidden) return null;
   const clock = <Clock {...props} />;
   return outlet ? createPortal(clock, outlet) : clock;
 }

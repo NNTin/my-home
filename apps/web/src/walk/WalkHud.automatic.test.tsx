@@ -17,6 +17,7 @@ import { minimapLevels } from './minimap';
 import { useWalk, type Walk } from './useWalk';
 import { WalkHud, type WalkView } from './WalkHud';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
+import { discardPhoto } from '../test/ask';
 
 const locate = vi.hoisted(() => vi.fn<(options: LocateOptions) => Promise<unknown>>());
 
@@ -285,7 +286,7 @@ describe('WalkHud in Automatic', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take photo' }));
     act(() => options.photos?.frame(() => ({ image: picture(640, 480), fovH: 1.1 })));
     await screen.findByLabelText('Note');
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await discardPhoto();
     await follow({ ...tracked, x: 3 }, options);
     expect(hud()).toHaveAttribute('data-x', '3.00');
     expect(screen.getByRole('button', { name: 'Take photo' })).toBeEnabled();

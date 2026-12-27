@@ -5,14 +5,8 @@ import { useHost } from '../hud/useElement';
 import type { Vec2 } from '../geom/types';
 import type { Figure } from './figure';
 import { MapMoving, MapPhotos, MapRequests } from './MapMarks';
-import {
-  fromMap,
-  MAP_SIZE,
-  mapRotation,
-  screenToMap,
-  type MapView,
-  type MinimapLevel,
-} from './minimap';
+import { fromMap, levelView, mapRotation, screenToMap, type MinimapLevel } from './minimap';
+import { useMapBox } from './useMapBox';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
@@ -46,8 +40,6 @@ interface Props {
   onExpand?(): void;
 }
 
-const SMALL_SPAN = 12;
-
 const path = (polygons: Vec2[][]) =>
   polygons
     .filter((p) => p.length > 1)
@@ -77,6 +69,7 @@ export function Minimap({
   const [placing, setPlacing] = useState(false);
   const [refused, setRefused] = useState(false);
   const [frame, setFrame] = useHost<HTMLElement>();
+  const [[boxWidth, boxHeight], setArea] = useMapBox(large);
   const wasEnlarged = useRef(false);
   const [mapState] = useState(() => publisher('map'));
   useLayoutEffect(() => mapState.set(large ? 'open' : 'closed'), [mapState, large]);
@@ -95,21 +88,18 @@ export function Minimap({
     (figure
       ? mapRotation(settings.orientation, figure.yaw, northBearing)
       : mapRotation('north', 0, northBearing));
-  const outdoorCenter = !large && figure?.levelId === undefined ? figure : undefined;
-  const [outdoorX, outdoorZ] = [outdoorCenter?.x, outdoorCenter?.z];
-  const view: MapView | undefined = useMemo(() => {
-    if (!level) return undefined;
-    if (outdoorX !== undefined && outdoorZ !== undefined) {
-      return { center: [outdoorX, outdoorZ], scale: MAP_SIZE / SMALL_SPAN, rotation };
-    }
-    const { min, max } = level.bounds;
-    const diagonal = Math.max(4, Math.hypot(max[0] - min[0], max[1] - min[1]) + 1);
-    return {
-      center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2],
-      scale: MAP_SIZE / diagonal,
-      rotation,
-    };
-  }, [level, outdoorX, outdoorZ, rotation]);
+  const outdoors = !large && figure?.levelId === undefined ? figure : undefined;
+  const [outdoorX, outdoorZ] = [outdoors?.x, outdoors?.z];
+  const view = useMemo(
+    () =>
+      level &&
+      levelView(level, rotation, {
+        box: large ? [boxWidth, boxHeight] : undefined,
+        outdoor:
+          outdoorX === undefined || outdoorZ === undefined ? undefined : [outdoorX, outdoorZ],
+      }),
+    [level, large, boxWidth, boxHeight, outdoorX, outdoorZ, rotation],
+  );
 
   const shapes = useMemo(
     () =>
@@ -137,10 +127,11 @@ export function Minimap({
   const map = (
     <svg
       className="walk-map-svg"
-      viewBox={`${-MAP_SIZE / 2} ${-MAP_SIZE / 2} ${MAP_SIZE} ${MAP_SIZE}`}
+      viewBox={`${-boxWidth / 2} ${-boxHeight / 2} ${boxWidth} ${boxHeight}`}
       data-level={level.levelId}
       data-orientation={settings.orientation}
       data-rotation={rotation.toFixed(1)}
+      data-scale={view.scale.toFixed(3)}
       aria-hidden="true"
     >
       <g
@@ -175,6 +166,9 @@ export function Minimap({
             <path className="map-gate" d={shapes.gates} />
           </>
         )}
+        <MapPhotos photos={shownPhotos} />
+        <MapRequests requests={shownRequests} metre={0.55 * metre} />
+        <MapMoving level={level} ground={groundLevelId} metre={metre} turn={rotation} />
         {large &&
           level.rooms.map((r) => (
             <text
@@ -189,9 +183,6 @@ export function Minimap({
               {r.name}
             </text>
           ))}
-        <MapPhotos photos={shownPhotos} />
-        <MapRequests requests={shownRequests} metre={0.55 * metre} />
-        <MapMoving level={level} ground={groundLevelId} metre={metre} turn={rotation} />
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>
             <path
@@ -202,7 +193,7 @@ export function Minimap({
           </g>
         )}
       </g>
-      <g className="map-north" transform={`translate(${MAP_SIZE / 2 - 11} ${-MAP_SIZE / 2 + 11})`}>
+      <g className="map-north" transform={`translate(${boxWidth / 2 - 11} ${-boxHeight / 2 + 11})`}>
         <path d="M0 -6L3 3L0 1L-3 3Z" transform={`rotate(${northAngle.toFixed(1)})`} />
         <text
           x={(Math.sin((northAngle * Math.PI) / 180) * 8.5).toFixed(2)}
@@ -306,6 +297,7 @@ export function Minimap({
               : 'Tap the map to make it small again.'}
       </p>
       <div
+        ref={setArea}
         className="walk-map-area"
         role="application"
         aria-label={placing ? 'Map: tap where the figure should stand' : `${label}. Tap to shrink`}

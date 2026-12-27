@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildHome } from '../builder/buildHome';
 import { mockHome, testPhoto, testRequest } from '../test/fixtures';
+import { nth } from '../test/nth';
 import { fakeTime } from '../test/time';
 import type { Figure } from './figure';
 import type { RequestSwitch } from './requestSettings';
@@ -139,9 +140,39 @@ describe('the Requests list in Walk', () => {
     expect(top()).toBeUndefined();
   });
 
-  it('still lists every open request with the Photo requests switch off', () => {
-    render(<Harness shown={false} />);
+  it('shows each reason in two lines, in normal weight, with more and less where it is longer', () => {
+    const long = testRequest({ id: 'long', position: null, reason: 'A reason of seven lines' });
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.textContent === long.reason && this.classList.contains('clamped') ? 140 : 40;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(40);
+    render(<Harness requests={[rack, long]} />);
     fireEvent.click(trigger());
+    const items = within(openList()).getAllByRole('listitem');
+    const reason = (item: HTMLElement) => within(item).getByText(/coat rack|seven lines/);
+    expect(reason(nth(items, 0))).toHaveClass('clamped');
+    expect(reason(nth(items, 0)).closest('strong')).toBeNull();
+    expect(within(nth(items, 0)).queryByRole('button', { name: 'more' })).toBeNull();
+    const more = within(nth(items, 1)).getByRole('button', { name: 'more' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(reason(nth(items, 1))).not.toHaveClass('clamped');
+    const less = within(nth(items, 1)).getByRole('button', { name: 'less' });
+    expect(less).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(less);
+    expect(reason(nth(items, 1))).toHaveClass('clamped');
+    vi.restoreAllMocks();
+  });
+
+  it('still lists every open request with the Photo requests switch off, and says so on its button', () => {
+    render(<Harness shown={false} />);
+    expect(options()).toBeNull();
+    const crossed = screen.getByRole('button', { name: 'Requests (2), hidden' });
+    expect(crossed).toHaveAttribute('title', 'Photo requests hidden: the list still opens');
+    expect(crossed.parentElement).toHaveClass('requests-hidden');
+    fireEvent.click(crossed);
     expect(within(openList()).getAllByRole('listitem')).toHaveLength(2);
     fireEvent.click(within(openList()).getByRole('button', { name: 'Close photo requests' }));
     fireEvent.click(optionsToggle());
@@ -153,6 +184,7 @@ describe('the Requests list in Walk', () => {
       'true',
     );
     expect(trigger()).toBeInTheDocument();
+    expect(trigger().parentElement).not.toHaveClass('requests-hidden');
   });
 });
 

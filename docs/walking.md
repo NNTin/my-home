@@ -14,7 +14,7 @@ or open the viewer with `?walk=first` or `?walk=third`.
 | Walk         | movement pad: push up or down                  | the same                 | `W` `S` or `↑` `↓`                         |
 | Turn         | movement pad: push left or right               | turn the phone           | `Q` `E` or `←` `→`                         |
 | Sidestep     |                                                | movement pad: left/right | `A` `D`                                    |
-| Look around  | drag on the view (first person), or **▲ ▼**    | tilt and turn the phone  | drag on the view with the mouse            |
+| Look around  | drag on the view (first person)                | tilt and turn the phone  | drag on the view with the mouse            |
 | Switch view  | **Overview** / **First person**                | the same                 | the same                                   |
 | Take a photo | the camera button (the camera inside the page) | the same                 | the camera button (webcam or file chooser) |
 
@@ -24,9 +24,9 @@ figure (drag and pinch as usual) and the **cutaway follows the figure's level**,
 on; outdoors the whole building shows.
 
 On a phone, one switch in the bar, **📱 Sensors** ⟷ **✋ By hand**, says who sets the view's angle; see
-[Camera modes](#camera-modes-sensors-and-by-hand). In By hand **▲ ▼** next to the camera button look up and
-down in steps of 10°, and the bar shows the current tilt. A [minimap](#minimap) in the bottom right corner shows
-where the figure is and which way it looks.
+[Camera modes](#camera-modes-sensors-and-by-hand). The walk options show the current tilt as plain text,
+"Tilt level", "Tilt 20° up" or "Tilt 20° down". A [minimap](#minimap) in the bottom right corner shows where the
+figure is and which way it looks.
 
 ## Camera modes: Sensors and By hand
 
@@ -34,11 +34,11 @@ Two exclusive modes, chosen with one switch in the bar. The switch is there on p
 orientation sensors; a desktop is always in By hand (keys and mouse) and shows no switch.
 
 - **✋ By hand** (the default): the phone's motion sensors are **not listened to at all** (no listeners, no
-  battery cost). The view is turned and tilted by hand: drag on the view, **▲ ▼**, and the pad's left and right
+  battery cost). The view is turned and tilted by hand: drag on the view and the pad's left and right
   turn; up and down walk.
 - **📱 Sensors**: the phone's orientation sets **heading and tilt**, so facing a wall in the real room faces it
   in the model, and tipping the phone up looks up. Touch can **only walk**: dragging the view changes nothing
-  (sideways or up and down), **▲ ▼** are hidden, the pad's up and down walk where the phone points and its left
+  (sideways or up and down), the pad's up and down walk where the phone points and its left
   and right **sidestep**; nothing turns the figure by hand (not the turn keys either). Calibration is in the
   **Calibrate** sheet only.
 
@@ -112,7 +112,7 @@ the home:
 
 1. **Switch and permission.** Is there one **📱 Sensors / ✋ By hand** switch, on By hand? Tap **Sensors**.
    iPhone: a permission prompt must appear; allow it. Android: note whether one appears. Is Sensors lit?
-2. **Tilt.** Hold the phone upright: the bar should show about 0°. Tip it down towards the floor and up
+2. **Tilt.** Hold the phone upright: the walk options should show "Tilt level" or a few degrees. Tip it down towards the floor and up
    towards the ceiling. Does the view follow, the right way round, and stop near straight up and down?
 3. **At rest.** Hold it still for ten seconds. Does the view tremble?
 4. **Heading.** Turn slowly through a full circle. Does the view turn with you, the same way, without jumps,
@@ -122,13 +122,13 @@ the home:
 6. **Calibrate.** Open **Calibrate**, point at that door, tap its name. Is it centred now? Walk to a second
    room and check another door: how far off is it there?
 7. **Touch only walks.** In Sensor mode, drag on the view sideways and up and down: does the view stay put?
-   Are **▲ ▼** gone? Push the pad up: do you walk where the phone points? Left and right: do you sidestep,
+   Push the pad up: do you walk where the phone points? Left and right: do you sidestep,
    without turning?
 8. **Landscape.** Turn the phone to landscape, both ways. Does the view still face where the camera points,
    and does tilting still work? Does nothing overlap (bar, switch, minimap, pad, camera button)?
 9. **Compass rose and minimap.** Do the compass rose and the minimap turn as you turn?
-10. **By hand.** Tap **By hand**. Move and turn the phone: does the view stay still? Do dragging,
-    **▲ ▼** and the pad's left and right turn and tilt the view?
+10. **By hand.** Tap **By hand**. Move and turn the phone: does the view stay still? Do dragging and
+    the pad's left and right turn and tilt the view?
 11. **Accuracy.** iPhone, Sensor mode: is "±N°" shown, and does it change when you wave the phone in a figure
     of eight?
 12. **Away and back.** Switch to another app and back, and lock and unlock the phone. Does Sensor mode
@@ -136,7 +136,7 @@ the home:
 13. **Capture.** In Sensor mode, take a photo and save it. In the gallery, does its detail say "Heading
     measured by the phone", and does its view cone (with a ring) point the way you faced?
 14. **Refused.** iPhone, in a fresh tab: tap **Sensors** and refuse the permission. Is there a clear message,
-    is the switch back on By hand, and do dragging and **▲ ▼** work?
+    is the switch back on By hand, and does dragging work?
 15. **Remembered.** Leave walk mode and enter it again, and close and reopen the tab: Android should come back
     in Sensor mode by itself; an iPhone in By hand until **Sensors** is tapped.
 16. **Minimap.** Walk through two rooms and up or down the stair: does the map show the right level, room
@@ -183,7 +183,8 @@ How it works:
   hides the rest of the page. That element is the HUD's own root (`.walk-hud`, `root` in `LocateOptions`); the
   session's guidance goes into `.walk-ar` inside it. The scene clock is the viewer's, so while walking it is
   drawn into the HUD's `.walk-clock` (`hud/clockOutlet.ts`, a portal): it keeps its place below the minimap and
-  is inside that root too.
+  is inside that root too. It is not drawn while the camera inside the page is open (`hideClock`), and it is
+  hidden under the enlarged map and, on a phone held upright, under the Requests list.
 - **The figure follows the phone.** Every frame with a tracked position, the session calls `onPose` with the
   figure there: position and heading from the tracking, the tilt from the phone. `walk.track()` puts the figure
   there and tells the HUD at most every 100 ms, by itself (`walk/figureFeed.ts`): it does not wait for a page
@@ -219,12 +220,14 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
   photo should look (the one being answered filled).
 - **Which level:** the figure's level; it changes half-way up the stair, together with the cutaway. Outdoors it
   shows the level nearest to the ground.
-- **Tap it** to enlarge it to the whole level. There: **Heading up** (the map turns so the figure always looks
+- **Tap it** to enlarge it to the whole level. The enlarged map fills its sheet: the level is fitted to the
+  sheet's own width and height as the map is turned, with a small margin, and the room names are drawn over the
+  request marks, the photos' cameras and the pets, never under them. There: **Heading up** (the map turns so the figure always looks
   up) or **North up** (true north up, from `building.northBearing`; the arrow in the corner always points
   north), remembered per device; the **Photos on the map** button shows the cameras of the level's photos; **Move** then a tap on the
   map puts the figure there, only on a free spot of a floor (the same rules as walking; a wall or a void is
   refused). A tap on the map or **✕** makes it small again.
-- **Placement:** above the camera button and the **▲ ▼** column, so it never covers the pad, the camera button,
+- **Placement:** above the camera button, so it never covers the pad, the camera button,
   the bar with the mode switch, or the compass rose, in portrait and landscape and within the safe areas. It
   steps aside while the capture, calibration and request sheets are open; the request hint moves above it.
 
@@ -233,13 +236,17 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
 The **Photo requests** switch in the walk options (Pad and Automatic; on by default, remembered per device) shows
 or hides the request cameras and their cones, the request marks on the minimap and the request hint. The list of open
 requests stays in the HUD; with the switch off, the request chosen there (**Go there**, **Answer this**) is shown
-again, and the capture sheet offers only that one.
+again, and the capture sheet offers only that one. Switched off, the **Requests** button stays and is crossed
+out, named "Requests (n), hidden", with the tooltip "Photo requests hidden: the list still opens", so the state
+shows without opening the walk options.
 
 The **Requests** button beside the camera button carries the number of open requests as a badge. It opens the
 list, titled **Photo requests (n)**, with an ✕ named "Close photo requests" at its upper right; the ✕, the
 button pressed again and **Go there** close it. The list lies beside the controls and never on them: above the
 movement pad and the buttons upright and on a desktop, between the pad and the buttons on a phone held across.
-A long list scrolls under its title, and the ✕ stays in reach. The list and the walk options are open one at a
+Each request shows its reason in normal weight with its first line bold, shortened to two lines; **more**
+beside a longer one shows it whole and **less** shortens it again. A long list scrolls under its title, and the ✕
+stays in reach. The list and the walk options are open one at a
 time; held across, the walk options open beside the movement pad.
 
 ## Escape while walking
@@ -248,7 +255,9 @@ Escape closes one layer of walk mode at a time, the top one first, and gives the
 opened it: the camera inside the page, then the compass calibration, then the Requests list, then the walk
 options (and the enlarged map, which is never open with one of these). Only with none of them open does Escape
 leave walk mode. A photo just taken is a task, not a layer: while its sheet is open Escape neither discards the
-photo nor leaves walk mode; **Save photo** and **Discard** end it. The order is `topWalkLayer` in
+photo nor leaves walk mode; **Save photo** and **Discard** end it. **Discard** of a photo not yet saved asks
+first, with the paper question "Discard this photo?" (`hud/ask.tsx`): **Keep it**, the button with the focus,
+keeps the sheet, and only **Discard** in the question drops the photo. The order is `topWalkLayer` in
 [`apps/web/src/walk/walkLayers.ts`](../apps/web/src/walk/walkLayers.ts); its place among the viewer's other
 layers is `escapeLayer` in [`apps/web/src/keys/escape.ts`](../apps/web/src/keys/escape.ts).
 

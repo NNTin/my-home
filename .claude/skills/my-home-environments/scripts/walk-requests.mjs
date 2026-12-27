@@ -10,12 +10,12 @@ const HELD = [
 ];
 
 const REASONS = [
-  'How far is the window from the east wall? A photo straight at the wall, with the corner in it.',
-  'Is the door hinged on the left or on the right, and does it open into the room?',
-  'The height of the shelf above the desk: a photo from the side, with the floor in the picture.',
-  'Which way do the floor boards run in here, and where does the threshold lie?',
-  'The radiator under the window: how wide is it, and how far does it stand off the wall?',
-  'The lamp above the table: where on the ceiling does it hang?',
+  'How far is the window from the east wall? A photo straight at the wall, with the corner in it, taken from the middle of the room at the height of the eyes, so that the whole window, its sill and the corner of the room are in the picture, and the floor below the window is in it too.',
+  'Is the door hinged on the left or on the right, and does it open into the room? A photo from the hallway with the door half open, so that both hinges, the handle and the edge of the floor where the door swings are in the picture, and one more from inside the room with the door closed.',
+  'The height of the shelf above the desk: a photo from the side, with the floor in the picture, the desk top and the underside of the shelf, and a second one from the front with the whole wall, so that the brackets of the shelf and the sockets under the desk can be measured from it.',
+  'Which way do the floor boards run in here, and where does the threshold lie? A photo along the boards from the doorway, low down, with the threshold and the skirting on both sides in the picture, and one straight down at the threshold, so that its width and its height above the floor show.',
+  'The radiator under the window: how wide is it, and how far does it stand off the wall? A photo from the side at the height of the radiator, with the wall, the pipes and the floor in the picture, and one from the front from far enough back that the window above it is whole in the picture.',
+  'The lamp above the table: where on the ceiling does it hang? A photo straight up from below the lamp, with two walls of the room at the edge of the picture, and one from the doorway with the table, the lamp and the ceiling in it, so that its height above the table top can be read from it.',
 ];
 
 export const requestFixtures = (homeId) =>
@@ -109,6 +109,11 @@ export function readWalkSurface(selector) {
     controls,
     title: surface.querySelector('.walk-requests-head strong')?.textContent ?? null,
     close: boxOf('.walk-requests-head sakuga-icon-button'),
+    reasons: [...surface.querySelectorAll('.walk-request-reason .reason')].map((reason) => {
+      const lineHeight = Number.parseFloat(window.getComputedStyle(reason).lineHeight);
+      return Math.round(reason.getBoundingClientRect().height / lineHeight);
+    }),
+    mores: surface.querySelectorAll('.walk-request-more').length,
     badge: boxOf('.walk-requests-count'),
     count: document.querySelector('.walk-requests-count')?.getAttribute('count') ?? null,
     scrolls: surface.scrollHeight > surface.clientHeight + 1,
@@ -244,6 +249,27 @@ export async function walkRequestsChecks(context, check, { base, host, homeId, r
           open.close !== null &&
           inside(open.surface, open.close),
         `${Math.round(open.surface.left)},${Math.round(open.surface.top)} to ${Math.round(open.surface.right)},${Math.round(open.surface.bottom)}`,
+      );
+      check(
+        `${held}: each reason shows in at most two lines, with a more beside it`,
+        open.reasons.length === count &&
+          open.reasons.every((lines) => lines <= 2) &&
+          open.mores === count,
+        `lines ${open.reasons.join(' ')}, ${open.mores} more`,
+      );
+      const first = list.getByRole('listitem').first();
+      await first
+        .getByRole('button', { name: 'more', exact: true })
+        .tap({ timeout: TIMEOUT.REACTS });
+      const opened = await page.evaluate(readWalkSurface, '.walk-requests');
+      await first
+        .getByRole('button', { name: 'less', exact: true })
+        .tap({ timeout: TIMEOUT.REACTS });
+      const closed = await page.evaluate(readWalkSurface, '.walk-requests');
+      check(
+        `${held}: more shows the whole reason and less shortens it again`,
+        (opened.reasons[0] ?? 0) > 2 && (closed.reasons[0] ?? 3) <= 2,
+        `${opened.reasons[0]} lines, then ${closed.reasons[0]}`,
       );
       await page.locator('.walk-requests').evaluate((element) => {
         element.scrollTop = element.scrollHeight;
