@@ -1,7 +1,8 @@
 import type { Grant, PendingRequest } from '@my-home/shared/access';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api';
+import { answer, asked } from '../test/ask';
 import { accessLabel, ConnectAiButton } from '../overlay/ConnectAi';
 import { parseRoute, pathOf } from '../routing';
 import type { AccessApi, ConsentApi } from '../api/access';
@@ -528,9 +529,11 @@ describe('the AI access tab', () => {
       })),
     });
     render(<AccessTab api={api} />);
-    const rows = await screen.findAllByRole('row');
-    expect(rows).toHaveLength(3);
-    const connection = within(rows[1]!);
+    const live = within(await screen.findByRole('table', { name: 'Live access' }));
+    const ended = within(screen.getByRole('table', { name: 'Revoked access' }));
+    expect(live.getAllByRole('row')).toHaveLength(2);
+    expect(ended.getAllByRole('row')).toHaveLength(2);
+    const connection = within(live.getAllByRole('row')[1]!);
     expect(connection.getByText('Connection')).toBeInTheDocument();
     expect(connection.getByText('Claude')).toBeInTheDocument();
     expect(connection.getByText('Stated by the program, not verified')).toBeInTheDocument();
@@ -539,7 +542,7 @@ describe('the AI access tab', () => {
     expect(connection.getByText('Read the home')).toBeInTheDocument();
     expect(connection.getByText('4 min ago · get_home')).toBeInTheDocument();
     expect(connection.getByText('active')).toBeInTheDocument();
-    const key = within(rows[2]!);
+    const key = within(ended.getAllByRole('row')[1]!);
     expect(key.getByText('Access key')).toBeInTheDocument();
     expect(key.getByText('mhk_AbCd…')).toBeInTheDocument();
     expect(key.getByText(/nntin-bot \(agent\)/)).toBeInTheDocument();
@@ -577,6 +580,83 @@ describe('the AI access tab', () => {
     expect(grants).toHaveBeenCalledTimes(2);
     fireEvent.click(button('Delete Claude'));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(grant().id));
+  });
+
+  const many = (live: number, ended: number) => [
+    ...Array.from({ length: live }, (_, n) =>
+      grant({ id: `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name: `Live ${n}` }),
+    ),
+    ...Array.from({ length: ended }, (_, n) =>
+      keyGrant('mhk_mcp_', {
+        id: `30000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        name: `mcp.sh ${n}`,
+        state: n % 10 === 9 ? 'expired' : 'revoked',
+      }),
+    ),
+  ];
+
+  it('shows the live grants first and folds the revoked and expired ones away', async () => {
+    const api = stubApi({ list: vi.fn(async () => ({ items: many(3, 40) })) });
+    render(<AccessTab api={api} />);
+    const live = await screen.findByRole('table', { name: 'Live access' });
+    expect(within(live).getAllByRole('row')).toHaveLength(1 + 3);
+    expect(within(live).queryByText('revoked')).not.toBeInTheDocument();
+    const fold = screen.getByRole('group', { name: 'Show 40 revoked' });
+    expect(fold).not.toHaveAttribute('open');
+    expect(fold.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    const summary = within(fold).getByRole('button', { name: 'Show 40 revoked' });
+    fireEvent.click(summary);
+    expect(fold).toHaveAttribute('open');
+    const ended = within(fold).getByRole('table', { name: 'Revoked access' });
+    expect(within(ended).getAllByRole('row')).toHaveLength(1 + 40);
+  });
+
+  it('says when nothing is live, and has no fold without a revoked grant', async () => {
+    render(<AccessTab api={stubApi({ list: vi.fn(async () => ({ items: many(0, 2) })) })} />);
+    expect(await screen.findByText('No connection or key is live.')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Show 2 revoked' })).toBeInTheDocument();
+    cleanup();
+    render(<AccessTab api={stubApi({ list: vi.fn(async () => ({ items: many(2, 0) })) })} />);
+    await screen.findByRole('table', { name: 'Live access' });
+    expect(screen.queryByRole('group', { name: /revoked/ })).not.toBeInTheDocument();
+  });
+
+  it('asks before it deletes all revoked, and deletes only those', async () => {
+    const items = many(3, 40);
+    const grants = vi
+      .fn<AccessApi['list']>()
+      .mockResolvedValueOnce({ items })
+      .mockResolvedValue({ items: items.slice(0, 3) });
+    const api = stubApi({ list: grants });
+    render(<AccessTab api={api} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete all revoked' }));
+    expect(within(asked()).getByText('Delete all 40 revoked?')).toBeInTheDocument();
+    answer('Cancel');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(button('Delete all revoked'));
+    answer('Delete all');
+    await waitFor(() => expect(api.remove).toHaveBeenCalledTimes(40));
+    const removed = vi.mocked(api.remove).mock.calls.map(([id]) => id);
+    expect(new Set(removed)).toEqual(new Set(items.slice(3).map((g) => g.id)));
+    expect(api.revoke).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: /revoked/ })).not.toBeInTheDocument(),
+    );
+    expect(grants).toHaveBeenCalledTimes(2);
+  });
+
+  it('says how many were not deleted when some fail', async () => {
+    const items = many(0, 3);
+    const remove = vi
+      .fn<AccessApi['remove']>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValue(new Error('offline'));
+    render(<AccessTab api={stubApi({ list: vi.fn(async () => ({ items })), remove })} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete all revoked' }));
+    answer('Delete all');
+    expect(await screen.findByText(/^2 entries were not deleted\./)).toBeInTheDocument();
   });
 
   it('creates a key with a name, a scope and an expiry, and shows it once', async () => {

@@ -286,6 +286,11 @@
   vertical-align: top;
 }
 
+.connect-ended {
+  display: block;
+  margin-top: 1rem;
+}
+
 .connect-table th {
   border-top: 0;
   color: var(--sk-dim);

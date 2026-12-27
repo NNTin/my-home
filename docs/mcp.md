@@ -251,9 +251,12 @@ same content is the page `/connect`, for a direct link:
   that a connection made before the viewer existed gets it by refreshing the server in the program. Claude
   Code (a terminal) and Gemini (not known to have MCP Apps) get no such line. Where the app is off, nothing
   of it is shown.
-- **AI access**: every grant of the environment (kind, name, who granted, scopes, created, expires, last access
-  and tool, state), **Revoke** (asks first) and **Delete**, and **Create access key** (name, scopes, expiry); the
-  key is shown once.
+- **AI access**: the live grants of the environment in a table (kind, name, who granted, scopes, created,
+  expires, last access and tool, state) with **Revoke** (asks first); the revoked and expired ones below, folded
+  away under "Show N revoked", each with **Delete**, and **Delete all revoked** (asks first, then deletes each
+  of them); and **Create access key** (name, scopes, expiry); the key is shown once.
+- **The Connect AI dialog** keeps one height on every tab and step, so its buttons stay where they are; what
+  does not fit scrolls inside it.
 - **`/connect/allow?request=<id>`**, the consent page of the authorization flow: the program's name ("Stated by
   the program, not verified"), where it returns to, a warning when that host is not a known one, the scopes as
   checkboxes, the lifetime, **Deny** and **Allow**. A rejected request (`?error=<reason>`) shows its reason and

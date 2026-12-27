@@ -1,6 +1,8 @@
 import { KEY_LIFETIMES, type Grant, type ScopeName } from '@my-home/shared/access';
 import { useCallback, useEffect, useState } from 'react';
+import { ask, NO_UNDO } from '../hud/ask';
 import { SkButton } from '../hud/SkButton';
+import { SkFold } from '../hud/SkFold';
 import { SkInput } from '../hud/SkInput';
 import { inScope } from '../scope/scope';
 import { accessApi, type AccessApi } from '../api/access';
@@ -15,6 +17,18 @@ const NOT_DONE = {
   revoke: 'The access was not revoked.',
   remove: 'The entry was not deleted.',
 } as const;
+
+const HEADINGS = [
+  'Kind',
+  'Name',
+  'Granted by',
+  'Scopes',
+  'Created',
+  'Expires',
+  'Last access',
+  'State',
+  'Actions',
+] as const;
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -165,6 +179,100 @@ function CreateKey({ api, onCreated }: { api: AccessApi; onCreated(): void }) {
   );
 }
 
+type Act = (id: string, action: 'revoke' | 'remove') => Promise<void>;
+
+const DELETING_ALL = 'all';
+
+function GrantTable({
+  grants,
+  now,
+  busy,
+  act,
+  label,
+}: {
+  grants: Grant[];
+  now: number;
+  busy: string | undefined;
+  act: Act;
+  label: string;
+}) {
+  return (
+    <div className="connect-table">
+      <table aria-label={label}>
+        <thead>
+          <tr>
+            {HEADINGS.map((heading) => (
+              <th key={heading} scope="col">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {grants.map((grant) => (
+            <GrantRow
+              key={grant.id}
+              grant={grant}
+              now={now}
+              busy={busy === grant.id || busy === DELETING_ALL}
+              onRevoke={() => void act(grant.id, 'revoke')}
+              onDelete={() => void act(grant.id, 'remove')}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Grants({
+  grants,
+  now,
+  busy,
+  act,
+}: {
+  grants: Grant[];
+  now: number;
+  busy: string | undefined;
+  act: Act;
+}) {
+  const live = grants.filter((grant) => grant.state === 'active');
+  if (live.length === 0) return <p role="status">No connection or key is live.</p>;
+  return <GrantTable grants={live} now={now} busy={busy} act={act} label="Live access" />;
+}
+
+function Ended({
+  grants,
+  now,
+  busy,
+  act,
+  removeAll,
+}: {
+  grants: Grant[];
+  now: number;
+  busy: string | undefined;
+  act: Act;
+  removeAll(ended: Grant[]): Promise<void>;
+}) {
+  if (grants.length === 0) return null;
+  return (
+    <SkFold className="connect-ended" title={`Show ${grants.length} revoked`}>
+      <p>Revoked and expired connections and keys: none of them reaches this environment.</p>
+      <p>
+        <SkButton
+          size="compact"
+          variant="secondary"
+          disabled={busy !== undefined}
+          onClick={() => void removeAll(grants)}
+        >
+          Delete all revoked
+        </SkButton>
+      </p>
+      <GrantTable grants={grants} now={now} busy={busy} act={act} label="Revoked access" />
+    </SkFold>
+  );
+}
+
 type Listed =
   | { status: 'loading' }
   | { status: 'ready'; grants: Grant[]; at: number }
@@ -191,7 +299,7 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
     [api, round],
   );
 
-  const act = async (id: string, action: 'revoke' | 'remove') => {
+  const act: Act = async (id, action) => {
     setBusy(id);
     setError(undefined);
     const { failure } = await attempt(async () => {
@@ -202,13 +310,39 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
     reload();
   };
 
+  const removeAll = async (ended: Grant[]) => {
+    const yes = await ask({
+      title: `Delete all ${ended.length} revoked?`,
+      detail: `Each revoked or expired connection and key leaves the list. ${NO_UNDO}`,
+      confirm: 'Delete all',
+    });
+    if (!yes) return;
+    setBusy(DELETING_ALL);
+    setError(undefined);
+    const outcomes = await Promise.all(
+      ended.map((grant) =>
+        attempt(async () => {
+          await api.remove(grant.id);
+        }),
+      ),
+    );
+    const missed = outcomes.flatMap(({ failure }) => (failure ? [failure] : []));
+    if (missed[0]) {
+      const what =
+        missed.length === 1 ? NOT_DONE.remove : `${missed.length} entries were not deleted.`;
+      setError(failed(what, missed[0]));
+    }
+    setBusy(undefined);
+    reload();
+  };
+
   return (
     <div className="connect-access">
       <section aria-labelledby="connect-access-title">
         <h2 id="connect-access-title">AI access to this environment</h2>
         <p>
-          Every connection and key of this environment. Anyone who can sign in here may revoke or
-          delete any of them.
+          Every live connection and key of this environment first; the revoked and expired ones are
+          folded away below them. Anyone who can sign in here may revoke or delete any of them.
         </p>
         {error && <ProblemNote problem={error} className="connect-warning" />}
         {listed.status === 'loading' && <p role="status">Loading…</p>}
@@ -219,41 +353,16 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
           <p role="status">Nothing is connected, and there is no key.</p>
         )}
         {listed.status === 'ready' && listed.grants.length > 0 && (
-          <div className="connect-table">
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    'Kind',
-                    'Name',
-                    'Granted by',
-                    'Scopes',
-                    'Created',
-                    'Expires',
-                    'Last access',
-                    'State',
-                    'Actions',
-                  ].map((heading) => (
-                    <th key={heading} scope="col">
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {listed.grants.map((grant) => (
-                  <GrantRow
-                    key={grant.id}
-                    grant={grant}
-                    now={listed.at}
-                    busy={busy === grant.id}
-                    onRevoke={() => void act(grant.id, 'revoke')}
-                    onDelete={() => void act(grant.id, 'remove')}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Grants grants={listed.grants} now={listed.at} busy={busy} act={act} />
+        )}
+        {listed.status === 'ready' && (
+          <Ended
+            grants={listed.grants.filter((grant) => grant.state !== 'active')}
+            now={listed.at}
+            busy={busy}
+            act={act}
+            removeAll={removeAll}
+          />
         )}
       </section>
       <CreateKey api={api} onCreated={reload} />
