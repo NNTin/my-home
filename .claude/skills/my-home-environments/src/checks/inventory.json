@@ -2672,6 +2672,12 @@
     "note": "counted: without an actor the two actor budgets would not be measured"
   },
   {
+    "file": "front-paint.mjs",
+    "name": "${FRONT_PAINT}: the trace has the front layer's paints",
+    "home": ["perf"],
+    "note": "counted: the phone's cold start at 4x CPU, traced, has Paint events on canvas.sakuga-fx, so its timed Paint line is never a zero from a renamed node"
+  },
+  {
     "file": "perf-walk.mjs",
     "name": "on a ${device}: the viewer offers its walk probe in perf mode, and a pet at rest takes the short walk",
     "home": ["perf"],
