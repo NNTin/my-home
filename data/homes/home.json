@@ -2335,9 +2335,10 @@
     },
     {
       "id": "apt-ground-floor",
-      "name": "Ground-floor apartment",
+      "name": "Agent Headquarters (designed)",
+      "kind": "digital",
       "levelIds": ["ground-floor"],
-      "description": "Garden and covered terrace on the south (street) side."
+      "description": "A designed digital space for the owner's AI agents, not a real flat: the rooms, inner walls, doors and the stair to the attic are invented on purpose inside the real exterior walls, windows and doors, and describe nobody's home. Arrival through the west entrance or up the stair from the souterrain into the Reception (docs/agent-hq.md)."
     },
     {
       "id": "apt-first-floor",
@@ -3088,72 +3089,550 @@
       }
     },
     {
-      "id": "ground-floor-interior",
-      "name": "Ground-floor apartment (layout not modelled yet)",
+      "id": "ground-floor-reception",
+      "name": "HQ reception",
       "levelId": "ground-floor",
       "apartmentId": "apt-ground-floor",
       "outline": [
         {
           "x": {
             "value": 0.36,
-            "source": "estimated-from-photo"
+            "source": "designed",
+            "note": "Designed for Agent Headquarters (#809): a digital space, not surveyed"
           },
           "z": {
             "value": -10.59,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 13.06,
-            "source": "estimated-from-photo"
+            "value": 2.75,
+            "source": "designed"
           },
           "z": {
             "value": -10.59,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
-            "value": 13.06,
-            "source": "estimated-from-photo"
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
           },
           "z": {
             "value": -1.56,
-            "source": "estimated-from-photo"
-          }
-        },
-        {
-          "x": {
-            "value": 6.04,
-            "source": "estimated-from-photo"
-          },
-          "z": {
-            "value": -1.56,
-            "source": "estimated-from-photo"
-          }
-        },
-        {
-          "x": {
-            "value": 6.04,
-            "source": "estimated-from-photo"
-          },
-          "z": {
-            "value": -0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
           }
         },
         {
           "x": {
             "value": 0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.light-60",
+          "tint": "#e6dfd3",
+          "source": "designed",
+          "note": "Large warm-grey stone-look tiles: arrival, the stairs and the hallway"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#efe8dc",
+          "source": "designed"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f7f4ee",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-office",
+      "name": "HQ office",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 11.0,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 11.0,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.oak-look",
+          "tint": "#dcbf94",
+          "source": "designed",
+          "note": "Light oak, along the room"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#f2ede4",
+          "source": "designed"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f9f7f2",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-library",
+      "name": "HQ library",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 11.0,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 11.0,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.oak-look",
+          "tint": "#b4855a",
+          "source": "designed",
+          "note": "Dark oak"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#7d8a72",
+          "source": "designed",
+          "note": "Deep sage green"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f3efe6",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-meeting-room",
+      "name": "HQ meeting room",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 13.06,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.oak-look",
+          "tint": "#cfa97c",
+          "source": "designed"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#dde3e6",
+          "source": "designed",
+          "note": "Cool light blue-grey"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f7f7f4",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-kitchen",
+      "name": "HQ kitchen",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 7.2,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 9.9,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.2,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.light-60",
+          "tint": "#f1ede5",
+          "source": "designed"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#f4ecdc",
+          "source": "designed",
+          "note": "Warm cream"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f9f7f2",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-workshop",
+      "name": "HQ workshop",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.2,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 7.2,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 6.04,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 6.04,
+            "source": "designed"
           },
           "z": {
             "value": -0.36,
-            "source": "estimated-from-photo"
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
           }
         }
-      ]
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "concrete.screed",
+          "tint": "#c4bfb6",
+          "source": "designed",
+          "note": "Sealed screed"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#dcdad4",
+          "source": "designed",
+          "note": "Light workshop grey"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#eceae5",
+          "source": "designed"
+        }
+      }
+    },
+    {
+      "id": "ground-floor-lounge",
+      "name": "HQ lounge",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 5.4,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 0.36,
+            "source": "designed"
+          },
+          "z": {
+            "value": -0.36,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 0.36,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -1.56,
+            "source": "designed"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.oak-look",
+          "tint": "#c79b6c",
+          "source": "designed",
+          "note": "Warm oak"
+        },
+        "walls": {
+          "finish": "paint.plain",
+          "tint": "#ead8c2",
+          "source": "designed",
+          "note": "Soft terracotta"
+        },
+        "ceiling": {
+          "finish": "paint.plain",
+          "tint": "#f8f4ed",
+          "source": "designed"
+        }
+      }
     },
     {
       "id": "first-floor-interior",
@@ -4090,6 +4569,391 @@
       }
     },
     {
+      "id": "ground-floor-wall-reception-office",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-office-south",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 11.0,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-library-meeting-room",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 11.0,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 13.06,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-office-library",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 11.0,
+          "source": "designed"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 11.0,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-hallway-south",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 9.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-lounge",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-lounge-south",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-lounge-workshop",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 5.4,
+          "source": "designed"
+        },
+        "z": {
+          "value": -0.36,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-workshop-kitchen",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 7.2,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 7.2,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-kitchen-meeting-room",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 9.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 9.9,
+          "source": "designed"
+        },
+        "z": {
+          "value": -1.56,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-stairwell",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "designed"
+        },
+        "z": {
+          "value": -8.105,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 1.54,
+          "source": "designed"
+        },
+        "z": {
+          "value": -8.105,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A balustrade on the south edge of the stairwell over the souterrain stair's lower flight"
+      },
+      "height": {
+        "value": 1.0,
+        "source": "designed"
+      }
+    },
+    {
       "id": "first-floor-wall-south-west",
       "levelId": "first-floor",
       "apartmentId": "apt-first-floor",
@@ -4878,6 +5742,144 @@
       "sill": {
         "value": 0,
         "source": "estimated-from-photo"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-office",
+      "name": "HQ office door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-reception-office-south",
+      "type": "door",
+      "offset": {
+        "value": 2.25,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-ground-floor-office-library",
+      "name": "HQ office / HQ library door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-office-library",
+      "type": "door",
+      "offset": {
+        "value": 1.69,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-lounge",
+      "name": "HQ lounge door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-reception-hallway-south",
+      "type": "door",
+      "offset": {
+        "value": 0.85,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-workshop",
+      "name": "HQ workshop door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-reception-hallway-south",
+      "type": "door",
+      "offset": {
+        "value": 3.35,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-kitchen",
+      "name": "HQ kitchen door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-reception-hallway-south",
+      "type": "door",
+      "offset": {
+        "value": 5.65,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-meeting-room",
+      "name": "HQ meeting room door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-kitchen-meeting-room",
+      "type": "door",
+      "offset": {
+        "value": 0.15,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
       }
     },
     {
@@ -7964,6 +8966,55 @@
         "source": "estimated-from-photo",
         "photos": ["0b683b6f-eb25-4f6c-ba3c-c521f852b929", "bc0cfc94-bf36-49eb-b327-fca34f49543e"],
         "note": "Posts, handrail and the board under the balusters are a light wood (beech or maple), lighter than this oak veneer, which cannot be tinted lighter; the balusters are round steel bars"
+      }
+    },
+    {
+      "id": "stair-ground-floor-reception-first-floor",
+      "name": "Stair from the HQ reception up to the attic",
+      "levelId": "ground-floor",
+      "toLevelId": "first-floor",
+      "apartmentId": "apt-ground-floor",
+      "path": [
+        {
+          "x": {
+            "value": 0.89,
+            "source": "designed",
+            "note": "One straight flight north along the Reception's west wall, 15 risers and 14 treads of 0.26; it arrives in the attic near the ridge"
+          },
+          "z": {
+            "value": -2.25,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 0.89,
+            "source": "designed"
+          },
+          "z": {
+            "value": -5.89,
+            "source": "designed"
+          }
+        }
+      ],
+      "width": {
+        "value": 1.0,
+        "source": "designed"
+      },
+      "finish": {
+        "finish": "tile.oak-look",
+        "tint": "#cfa97c",
+        "source": "designed"
+      },
+      "risers": {
+        "finish": "paint.plain",
+        "tint": "#f2ede4",
+        "source": "designed"
+      },
+      "railing": {
+        "finish": "wood.veneer",
+        "tint": "#3a3a3a",
+        "source": "designed"
       }
     }
   ],

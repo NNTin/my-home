@@ -15,9 +15,9 @@ description: >-
 
 Builds on [my-home-environments](../my-home-environments/SKILL.md): its `photos.sh`, `photo-requests.sh`,
 `uses.sh` and Playwright set-up. Follow the [AGENTS.md](../../../AGENTS.md) rules, the **House and data** section
-above all: the exterior is fixed, only the souterrain interior is in scope, furniture and fixtures are catalogue
-types, and placements, overrides and notes come from the seed in git (`data/homes/home.seed.json`): what you set on
-staging is a draft until it is exported into a PR, and the next deploy overwrites it.
+above all: the exterior is fixed, only the souterrain interior is modelled from photos, furniture and fixtures are
+catalogue types, and placements, overrides and notes come from the seed in git (`data/homes/home.seed.json`): what
+you set on staging is a draft until it is exported into a PR, and the next deploy overwrites it.
 
 With `P=.claude/skills/my-home-photo-modelling/scripts`:
 
@@ -111,7 +111,7 @@ Write `None` for a checklist entry when it has no findings. Cite images by id on
 A **finish** is a named surface material from the library in git (`docs/home-model.md` § Finishes; the list is on
 `/catalog`, section "Finishes"). A room of the souterrain names one for its floor, its walls and its ceiling; the
 building for its facade and roof; an outdoor area for its ground. Choosing one changes appearance only: the
-geometry rules are untouched. Upper floors take no finishes.
+geometry rules are untouched. Upper floors take no finishes from photos: the ground floor's are designed.
 
 1. **Collect** the photos of the room or surface, as for any refinement (`fetch.sh … -- --room <id>`, and
    `--near` for photos taken from next door). Outside, only photos taken from the owner's garden, patio or the street.
@@ -155,7 +155,8 @@ store and is named by its `ai-` id (`docs/home-model.md` § A texture from the i
 - **Privacy:** photo ids only in issues, PRs and reports. Never upload, commit or describe images (no personal
   items, no location). Keep files in `mktemp -d` dirs; the scripts refuse paths inside the repository.
 - **The exterior is fixed:** a mismatch with the footprint, outer walls, roof or their openings is reported as
-  a conflict, never changed. The ground floor and attic interiors are out of scope.
+  a conflict, never changed. The ground floor and attic interiors are designed digital spaces (`docs/agent-hq.md`):
+  no photo, photo request or neighbour's layout ever goes into them.
 - **Heavy work** (Chromium, installs) runs in `ao-heavy`, one job at a time. The scripts do this themselves.
   Shoot overlays a few poses at a time. `screenshot.sh --check` installs Chromium when it is missing.
 

@@ -657,14 +657,15 @@ describe('optional structures', () => {
     cramped.id = 'cramped';
     cramped.path[2]!.x.value = cramped.path[1]!.x.value - cramped.width.value;
     cramped.path[3]!.x.value = cramped.path[2]!.x.value;
+    const at = home.stairs!.length;
     home.stairs!.push(down, lost, askew, cramped);
     expect(issuesOf(home).map((i) => i.path)).toEqual([
-      'stairs[1].toLevelId',
-      'stairs[2].toLevelId',
-      'stairs[2].apartmentId',
-      'stairs[3].path[1]',
-      'stairs[3].path[2]',
-      'stairs[4].path[2]',
+      `stairs[${at}].toLevelId`,
+      `stairs[${at + 1}].toLevelId`,
+      `stairs[${at + 1}].apartmentId`,
+      `stairs[${at + 2}].path[1]`,
+      `stairs[${at + 2}].path[2]`,
+      `stairs[${at + 3}].path[2]`,
     ]);
   });
 
@@ -693,7 +694,7 @@ describe('optional structures', () => {
   it('rejects entrances into a room of another apartment or through nothing', () => {
     const home = realHome();
     const [at, apartment] = byId(home.apartments, 'apt-souterrain');
-    apartment.entrances![0]!.roomId = 'ground-floor-interior';
+    apartment.entrances![0]!.roomId = 'ground-floor-reception';
     apartment.entrances![1]!.viaId = 'souterrain-corridor';
     apartment.entrances!.push({
       id: 'souterrain',
@@ -978,7 +979,7 @@ describe('piece types and names', () => {
 
   it('lists the roof window, outbuilding openings and gate of the real home', () => {
     const uses = modelUses(HomeModel.parse(realHome()));
-    expect(uses).toHaveLength(32);
+    expect(uses).toHaveLength(38);
     expect(uses.slice(-5).map((u) => [u.id, u.placement, u.typeId, u.levelId])).toEqual([
       ['garage-door', 'outbuilding', 'door.garage', null],
       ['passage-arch', 'outbuilding', 'door.exterior', null],
@@ -1020,6 +1021,7 @@ describe('finishes', () => {
     ];
     expect(uses.length).toBeGreaterThan(40);
     for (const use of uses) {
+      if (use.source === 'designed') continue;
       if (use.source === 'mock') {
         expect(use.photos, use.note).toBeUndefined();
         expect(use.tint, use.note).toBeUndefined();
@@ -1197,24 +1199,6 @@ describe('finishes', () => {
       souterrainRoom(home).finishes = { floor: use('tile.oak-look', bad) };
       expect(issuesOf(home), JSON.stringify(bad)).toHaveLength(1);
     }
-  });
-
-  it('rejects finishes on rooms of the ground floor and the attic', () => {
-    const home = realHome();
-    for (const id of ['ground-floor-interior', 'first-floor-interior']) {
-      home.rooms.find((r) => r.id === id)!.finishes = { floor: use('tile.oak-look') };
-    }
-    expect(issuesOf(home)).toEqual(
-      ['ground-floor', 'first-floor'].map((level) => ({
-        path: `rooms[${home.rooms.findIndex((r) => r.id === `${level}-interior`)}].finishes`,
-        message:
-          `Room "${level}-interior" is on level "${level}", which is not modelled inside: ` +
-          'only rooms of the lowest level ("souterrain") take finishes',
-      })),
-    );
-    home.rooms.find((r) => r.id === 'first-floor-interior')!.finishes = {};
-    delete home.rooms.find((r) => r.id === 'ground-floor-interior')!.finishes;
-    expect(issuesOf(home)).toHaveLength(1);
   });
 
   it('needs a provenance and takes no unknown field or photo that is not an id', () => {

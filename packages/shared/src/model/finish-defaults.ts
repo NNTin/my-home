@@ -87,6 +87,14 @@ export function interiorLevelId(model: Pick<HomeModel, 'levels'>): LevelId | und
   )?.id;
 }
 
+export function modelledInside(
+  model: Pick<HomeModel, 'levels' | 'apartments'>,
+  room: Pick<Room, 'levelId' | 'apartmentId'>,
+): boolean {
+  if (room.levelId === interiorLevelId(model)) return true;
+  return model.apartments.some((a) => a.id === room.apartmentId && a.kind === 'digital');
+}
+
 export interface RoomFinishes {
   floor: ResolvedFinish;
   walls: ResolvedFinish;
@@ -100,10 +108,10 @@ export const SHELL_FINISHES: RoomFinishes = {
 };
 
 export function roomFinishes(
-  model: Pick<HomeModel, 'levels'>,
-  room: Pick<Room, 'levelId' | 'finishes'>,
+  model: Pick<HomeModel, 'levels' | 'apartments'>,
+  room: Pick<Room, 'levelId' | 'apartmentId' | 'finishes'>,
 ): RoomFinishes {
-  if (room.levelId !== interiorLevelId(model)) return SHELL_FINISHES;
+  if (!modelledInside(model, room)) return SHELL_FINISHES;
   return {
     floor: resolveFinish(room.finishes?.floor, { finish: DEFAULT_FINISHES.floor }),
     walls: resolveFinish(room.finishes?.walls, { finish: DEFAULT_FINISHES.walls }),
@@ -120,10 +128,10 @@ export interface ResolvedWallFace {
 }
 
 export function roomWallFaces(
-  model: Pick<HomeModel, 'levels'>,
-  room: Pick<Room, 'levelId' | 'finishes'>,
+  model: Pick<HomeModel, 'levels' | 'apartments'>,
+  room: Pick<Room, 'levelId' | 'apartmentId' | 'finishes'>,
 ): ResolvedWallFace[] {
-  if (room.levelId !== interiorLevelId(model)) return [];
+  if (!modelledInside(model, room)) return [];
   const walls = { finish: DEFAULT_FINISHES.walls };
   return (room.finishes?.faces ?? []).map((face) => ({
     wallId: face.wallId,

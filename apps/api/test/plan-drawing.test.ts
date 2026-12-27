@@ -84,7 +84,7 @@ describe('the drawn plan of the level modelled inside', () => {
     expect(kitchen.rectangle.minZ).toBeCloseTo(Math.min(...zs) - 0.6, 3);
     expect(kitchen.metresPerPixel).toBeLessThan(whole.metresPerPixel);
     expect(Math.max(kitchen.width, kitchen.height)).toBe(768);
-    expect(() => planDrawing(scene, { roomId: 'ground-floor-interior' })).toThrow(HttpProblem);
+    expect(() => planDrawing(scene, { roomId: 'ground-floor-reception' })).toThrow(HttpProblem);
     expect(() => planDrawing(scene, { roomId: 'no-such-room' })).toThrow('not found');
   });
 

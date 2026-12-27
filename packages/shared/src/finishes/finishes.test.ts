@@ -20,6 +20,7 @@ import {
   CUT_FINISH,
   DEFAULT_FINISHES,
   interiorLevelId,
+  modelledInside,
   outbuildingFinishes,
   outdoorAreaFinish,
   resolveFinish,
@@ -318,9 +319,12 @@ describe('default finishes', () => {
     const home = withoutFinishes(realHome());
     expect(JSON.stringify(home)).not.toContain('"finish');
     expect(interiorLevelId(home)).toBe('souterrain');
+    expect(home.rooms.filter((r) => modelledInside(home, r)).map((r) => r.levelId)).toContain(
+      'ground-floor',
+    );
     for (const room of home.rooms) {
       const f = roomFinishes(home, room);
-      if (room.levelId === 'souterrain') {
+      if (modelledInside(home, room)) {
         expect(f.floor.finish, room.id).toBe('floor.neutral');
         expect(f.walls.finish, room.id).toBe('paint.plain');
         expect(f.ceiling.finish, room.id).toBe('paint.plain');
@@ -354,7 +358,7 @@ describe('default finishes', () => {
     const home = realHome();
     for (const room of home.rooms) {
       const f = roomFinishes(home, room);
-      if (room.levelId !== 'souterrain') expect(f, room.id).toBe(SHELL_FINISHES);
+      if (!modelledInside(home, room)) expect(f, room.id).toBe(SHELL_FINISHES);
       expectFits(f.floor, 'floor', room.id);
       expectFits(f.walls, 'wall', room.id);
       expectFits(f.ceiling, 'ceiling', room.id);

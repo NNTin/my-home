@@ -17,7 +17,7 @@ const onLevel = (list: readonly { levelId: string }[]) =>
 describe("the builder on the viewer's reduced home model", () => {
   it('builds the stair of the stair hall as from the whole model', () => {
     expect(fromReduced.stairs).toHaveLength(1);
-    expect(fromReduced.stairs).toEqual(fromWhole.stairs);
+    expect(fromReduced.stairs).toEqual(onLevel(fromWhole.stairs));
   });
 
   it('builds the level modelled inside as from the whole model', () => {

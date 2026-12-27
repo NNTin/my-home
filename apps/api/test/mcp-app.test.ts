@@ -321,10 +321,10 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       code: 'not-found',
       message: 'Room "no-such-room" not found',
     });
-    expect(await failure('show_home', { roomId: 'ground-floor-interior' })).toEqual({
+    expect(await failure('show_home', { roomId: 'ground-floor-reception' })).toEqual({
       code: 'invalid',
       message:
-        'Room "ground-floor-interior" is not modelled inside: the viewer shows the Souterrain only',
+        'Room "ground-floor-reception" is not modelled inside: the viewer shows the Souterrain only',
     });
     expect((await failure('show_home', { roomId: 'Kitchen' })).code).toBe('not-found');
     expect((await failure('show_home', { room: 'Kitchen' })).code).toBe('invalid');
@@ -383,7 +383,7 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     });
     expect(Math.max(plan.images[0]!.width, plan.images[0]!.height)).toBe(512);
     expect((await failure('capture_top_down', { roomId: 'no-such-room' })).code).toBe('not-found');
-    expect((await failure('capture_top_down', { roomId: 'ground-floor-interior' })).code).toBe(
+    expect((await failure('capture_top_down', { roomId: 'ground-floor-reception' })).code).toBe(
       'not-found',
     );
     expect((await failure('capture_top_down', { width: 2048 })).code).toBe('invalid');

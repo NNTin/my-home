@@ -27,7 +27,7 @@
       },
       "DimensionSourceInput": {
         "type": "string",
-        "enum": ["mock", "estimated-from-photo", "measured", "geodata"],
+        "enum": ["mock", "estimated-from-photo", "measured", "geodata", "designed"],
         "description": "Where a dimension value comes from."
       },
       "DimensionInput": {
@@ -182,6 +182,36 @@
         "required": ["finish", "source"],
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+      },
+      "EntranceInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "roomId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "viaId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["id", "name", "roomId", "viaId"],
+        "additionalProperties": false
+      },
+      "ApartmentKindInput": {
+        "type": "string",
+        "enum": ["digital"],
+        "description": "A designed digital space: rooms invented on purpose, not a real flat. Leave it out for a real one."
       },
       "WallFaceFinishInput": {
         "type": "object",
@@ -428,31 +458,6 @@
         "required": ["towards", "lowElevation"],
         "additionalProperties": false,
         "description": "A surface falling linearly across its bounding box."
-      },
-      "EntranceInput": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/IdInput"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "roomId": {
-            "$ref": "#/components/schemas/IdInput"
-          },
-          "viaId": {
-            "$ref": "#/components/schemas/IdInput"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": ["id", "name", "roomId", "viaId"],
-        "additionalProperties": false
       },
       "OutbuildingOpeningInput": {
         "type": "object",
@@ -812,6 +817,9 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 200
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/ApartmentKindInput"
                 },
                 "levelIds": {
                   "minItems": 1,
@@ -1822,7 +1830,7 @@
       },
       "DimensionSource": {
         "type": "string",
-        "enum": ["mock", "estimated-from-photo", "measured", "geodata"],
+        "enum": ["mock", "estimated-from-photo", "measured", "geodata", "designed"],
         "description": "Where a dimension value comes from."
       },
       "Dimension": {
@@ -1977,6 +1985,36 @@
         "required": ["finish", "source"],
         "additionalProperties": false,
         "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+      },
+      "Entrance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "roomId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "viaId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": ["id", "name", "roomId", "viaId"],
+        "additionalProperties": false
+      },
+      "ApartmentKind": {
+        "type": "string",
+        "enum": ["digital"],
+        "description": "A designed digital space: rooms invented on purpose, not a real flat. Leave it out for a real one."
       },
       "WallFaceFinish": {
         "type": "object",
@@ -2223,31 +2261,6 @@
         "required": ["towards", "lowElevation"],
         "additionalProperties": false,
         "description": "A surface falling linearly across its bounding box."
-      },
-      "Entrance": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "roomId": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "viaId": {
-            "$ref": "#/components/schemas/Id"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": ["id", "name", "roomId", "viaId"],
-        "additionalProperties": false
       },
       "OutbuildingOpening": {
         "type": "object",
@@ -2607,6 +2620,9 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 200
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/ApartmentKind"
                 },
                 "levelIds": {
                   "minItems": 1,
@@ -5981,7 +5997,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6009,7 +6025,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6040,7 +6056,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6087,7 +6103,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6118,7 +6134,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6176,7 +6192,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6279,7 +6295,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6745,7 +6761,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6773,7 +6789,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6804,7 +6820,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6851,7 +6867,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6882,7 +6898,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -6940,7 +6956,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7043,7 +7059,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7525,7 +7541,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7553,7 +7569,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7584,7 +7600,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7631,7 +7647,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7662,7 +7678,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7720,7 +7736,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -7823,7 +7839,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -8564,7 +8580,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8592,7 +8608,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8623,7 +8639,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8670,7 +8686,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8701,7 +8717,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8759,7 +8775,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -8862,7 +8878,7 @@
                             },
                             "source": {
                               "type": "string",
-                              "enum": ["mock", "estimated-from-photo", "measured"]
+                              "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                             },
                             "note": {
                               "type": "string",
@@ -9299,7 +9315,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9327,7 +9343,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9358,7 +9374,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9405,7 +9421,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9436,7 +9452,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9494,7 +9510,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -9597,7 +9613,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10063,7 +10079,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10091,7 +10107,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10122,7 +10138,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10169,7 +10185,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10200,7 +10216,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10258,7 +10274,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10361,7 +10377,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10843,7 +10859,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10871,7 +10887,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10902,7 +10918,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10949,7 +10965,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -10980,7 +10996,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -11038,7 +11054,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -11141,7 +11157,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -11962,7 +11978,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -11990,7 +12006,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12021,7 +12037,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12068,7 +12084,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12099,7 +12115,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12157,7 +12173,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12260,7 +12276,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12726,7 +12742,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12754,7 +12770,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12785,7 +12801,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12832,7 +12848,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12863,7 +12879,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -12921,7 +12937,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13024,7 +13040,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13506,7 +13522,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13534,7 +13550,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13565,7 +13581,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13612,7 +13628,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13643,7 +13659,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13701,7 +13717,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",
@@ -13804,7 +13820,7 @@
                                   },
                                   "source": {
                                     "type": "string",
-                                    "enum": ["mock", "estimated-from-photo", "measured"]
+                                    "enum": ["mock", "estimated-from-photo", "measured", "designed"]
                                   },
                                   "note": {
                                     "type": "string",

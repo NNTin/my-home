@@ -39,10 +39,9 @@ describe('the tops of cut walls', () => {
   });
 });
 
-describe('the levels above the one modelled inside', () => {
-  it('are neutral shells: every inner surface draws shell.neutral', () => {
-    const upper = new Set(home.levels.filter((l) => l.index > 0).map((l) => l.id));
-    expect(upper.size).toBe(2);
+describe('the attic, a level not modelled inside', () => {
+  it('is a neutral shell: every inner surface draws shell.neutral', () => {
+    const upper = new Set(['first-floor']);
     for (const f of [...home.roomFloors, ...home.roomCeilings, ...home.ceilings])
       if (upper.has(f.levelId)) expect(f.finish.finish, f.id).toBe('shell.neutral');
     const inner = home.wallFaces.filter((f) => upper.has(f.levelId) && f.roomId !== undefined);
@@ -50,9 +49,9 @@ describe('the levels above the one modelled inside', () => {
     for (const face of inner) expect(face.finish.finish, face.id).toBe('shell.neutral');
   });
 
-  it('take no finishes in the model: the schema rejects them', () => {
+  it('takes no finishes in the model: the schema rejects them', () => {
     const json = structuredClone(realHomeJson) as { rooms: Record<string, unknown>[] };
-    const room = json.rooms.find((r) => r.id === 'ground-floor-interior')!;
+    const room = json.rooms.find((r) => r.id === 'first-floor-interior')!;
     room.finishes = { floor: { finish: 'tile.oak-look', source: 'mock' } };
     const result = HomeModel.safeParse(json);
     expect(result.success).toBe(false);

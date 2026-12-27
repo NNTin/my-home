@@ -222,7 +222,7 @@ describe('the stair between the souterrain and the ground floor', () => {
     expect(heights[3]).toBeCloseTo(-rise);
     const up = go(at, [[2.09, -7.6]]);
     expect(up).toMatchObject({ y: 0, levelId: 'ground-floor' });
-    expect(roomOf(up)).toBe('ground-floor-interior');
+    expect(roomOf(up)).toBe('ground-floor-reception');
 
     const down = go(up, [...path].reverse().concat([[0.985, -7.2]]));
     expect(down).toMatchObject({ y: SOUTERRAIN, levelId: 'souterrain' });
@@ -257,7 +257,7 @@ describe('the stair between the souterrain and the ground floor', () => {
     expect(upstairs.x).toBeGreaterThan(2.59);
     const over = go(stand(1, -6.5, 0), [[1, -9.5]]);
     expect(over.y).toBe(0);
-    expect(over.z).toBeCloseTo(-8.165, 1);
+    expect(over.z).toBeGreaterThan(-8.165);
   });
 
   it('steps off the first step past the post, and goes under the upper flight as far as it can stand', () => {

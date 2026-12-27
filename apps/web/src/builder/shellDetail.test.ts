@@ -106,17 +106,19 @@ describe('skirting', () => {
 });
 
 describe('door reveals, strips and thresholds', () => {
-  it('every door at floor level has a reveal: the six inner doors, the three outer ones, the French door', () => {
+  it('every door at floor level has a reveal: twelve inner doors, the three outer ones, the French door', () => {
     expect(home.doorReveals.map((d) => d.openingId).sort()).toEqual(
       model.openings
         .filter((o) => o.type === 'door' || o.type === 'french-door')
         .map((o) => o.id)
         .sort(),
     );
-    expect(home.doorReveals).toHaveLength(10);
+    expect(home.doorReveals).toHaveLength(16);
   });
 
-  const inner = home.doorReveals.filter((d) => wallOf(d.wallId).kind === 'interior');
+  const inner = home.doorReveals.filter(
+    (d) => wallOf(d.wallId).kind === 'interior' && d.levelId === 'souterrain',
+  );
   const outer = home.doorReveals.filter((d) => wallOf(d.wallId).kind === 'exterior');
   const baseOf = (levelId: string) => the(home.levels.find((l) => l.id === levelId)).elevation;
   const acrossTheWallOf = (d: (typeof home.doorReveals)[number], [x, , z]: readonly number[]) => {
@@ -125,7 +127,7 @@ describe('door reveals, strips and thresholds', () => {
     return (the(x) - opening.center[0]) * Math.sin(r) + (the(z) - opening.center[2]) * Math.cos(r);
   };
 
-  it('an inner door is lined through the wall’s depth, in the colour of its frame', () => {
+  it('an inner door of the souterrain is lined through the wall’s depth, in the colour of its frame', () => {
     expect(inner).toHaveLength(6);
     const t = SHELL_DETAIL.lining.thickness;
     for (const d of inner) {

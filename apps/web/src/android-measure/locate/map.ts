@@ -41,6 +41,7 @@ export const SOURCE_WEIGHT: Readonly<Record<DimensionSource, number>> = {
   geodata: 0.8,
   'estimated-from-photo': 0.5,
   mock: 0.5,
+  designed: 0,
 };
 
 const SEE_THROUGH_FENCES = new Set(['chain-link', 'trellis']);

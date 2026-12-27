@@ -287,7 +287,7 @@ describe('photo-requests.sh (photos.test.sh)', () => {
   const levels = async (room: string) =>
     ({
       'souterrain-kitchen': 'souterrain',
-      'ground-floor-interior': 'ground',
+      'ground-floor-reception': 'ground',
       'first-floor-interior': 'first',
     })[room] ?? null;
 
@@ -330,7 +330,7 @@ describe('photo-requests.sh (photos.test.sh)', () => {
       '--reason',
       'x',
       '--room',
-      'ground-floor-interior',
+      'ground-floor-reception',
     ]);
     expect(refused.code).toBe(EXIT.usage);
     const told = await run(photoRequests(fake.connect, levels), [

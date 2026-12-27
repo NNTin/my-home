@@ -39,13 +39,13 @@ describe('default finishes of a home that names none', () => {
     }
   });
 
-  it('draws the souterrain plain and the levels above as neutral shells', () => {
+  it('draws the souterrain and the designed ground floor plain and the attic as a neutral shell', () => {
     const floors = Object.fromEntries(home.roomFloors.map((r) => [r.roomId, r.finish.finish]));
     expect(floors['souterrain-kitchen']).toBe('floor.neutral');
-    expect(floors['ground-floor-interior']).toBe('shell.neutral');
+    expect(floors['ground-floor-office']).toBe('floor.neutral');
     expect(floors['first-floor-interior']).toBe('shell.neutral');
     for (const c of home.roomCeilings) {
-      expect(c.finish.finish).toBe(c.levelId === 'souterrain' ? 'paint.plain' : 'shell.neutral');
+      expect(c.finish.finish).toBe(c.levelId === 'first-floor' ? 'shell.neutral' : 'paint.plain');
     }
     for (const c of home.ceilings) expect(c.finish.finish).toBe('paint.plain');
     for (const s of home.slabs) expect(s.finish.finish).toBe('shell.neutral');
@@ -450,9 +450,9 @@ describe('the finishes of the real home', () => {
     expect(item('garden-souterrain').finish).toBe('grass.lawn');
   });
 
-  it('leaves the levels above as neutral shells', () => {
-    expect(item('ground-floor-interior:floor').finish).toBe('shell.neutral');
-    expect(item('ground-floor-interior:ceiling').finish).toBe('shell.neutral');
+  it('draws the designed ground floor in its finishes and leaves the attic a neutral shell', () => {
+    expect(item('ground-floor-office:floor').finish).toBe('tile.oak-look');
+    expect(item('ground-floor-office:ceiling').finish).toBe('paint.plain');
     expect(item('first-floor-interior:floor').finish).toBe('shell.neutral');
   });
 });

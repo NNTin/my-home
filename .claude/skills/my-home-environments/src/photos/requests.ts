@@ -40,7 +40,7 @@ export function checkTarget(input: RequestInput): void {
 export function refuseUpperRoom(room: string, levelOfRoom: string | null): void {
   if (levelOfRoom && levelOfRoom !== INSIDE_LEVEL) {
     throw new UsageError(
-      `${room} is on ${levelOfRoom}: only the souterrain apartment is modelled inside. Ask for the other floors' windows from the garden, the patio or the street: --at X,Z without --room`,
+      `${room} is on ${levelOfRoom}: only the souterrain apartment is modelled inside from photos; the ground floor and the attic are designed digital spaces. Ask for the other floors' windows from the garden, the patio or the street: --at X,Z without --room`,
     );
   }
 }

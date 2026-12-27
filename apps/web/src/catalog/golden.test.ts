@@ -27,6 +27,14 @@ describe('golden draw lists', () => {
     await expect(goldenJson(items)).toMatchFileSnapshot(`./__golden__/${name}.json`);
   });
 
+  it('draws the souterrain as recorded, whatever the floors above it hold', async () => {
+    const items = drawList(buildHome(HomeModel.parse(structuredClone(realHomeJson)))).filter(
+      (item) => 'levelId' in item.group && item.group.levelId === 'souterrain',
+    );
+    expect(items.length).toBeGreaterThan(400);
+    await expect(goldenJson(items)).toMatchFileSnapshot('./__golden__/souterrain.json');
+  });
+
   it('draws every furniture type as recorded', async () => {
     await expect(goldenJson(typeItems())).toMatchFileSnapshot('./__golden__/furniture.json');
   });
