@@ -2980,6 +2980,7 @@ body:has(.app-plain) {
 }
 
 .connect-panel {
+  height: min(46rem, 100%);
   min-height: 0;
   max-height: 100%;
   padding: 0 1.25rem 1.25rem;
