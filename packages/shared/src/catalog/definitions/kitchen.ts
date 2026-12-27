@@ -1,3 +1,4 @@
+import { inFront } from '../spots';
 import { defineType } from '../types';
 import { choice, color, count, finishChoice, fixedLength, length, number } from './specs';
 
@@ -61,6 +62,7 @@ export const baseCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: inFront('stand', 'cook', 0.3),
   allowance: {
     above: 0.362,
     front: 0.016,

@@ -1,3 +1,4 @@
+import { inFront } from '../spots';
 import { defineType, type TypeDefinition } from '../types';
 import { choice, color, count, length } from './specs';
 
@@ -73,6 +74,7 @@ export const desk = defineType({
     base: choice('Base', { panels: 'Panel sides', 'sit-stand': 'Sit/stand T-base' }),
     baseColor: color('T-base colour', '#858889'),
     screenWidth: length('Privacy panel width', 0, 0, 1.8),
+    use: choice('Use', { work: 'Work', reading: 'Reading' }),
     pedestal: choice('Drawer pedestal (seen from the front)', {
       right: 'On the right',
       left: 'On the left',
@@ -81,6 +83,7 @@ export const desk = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: (values) => inFront('sit', values.use === 'reading' ? 'read' : 'code')(values),
   allowance: { above: 0.34, why: 'The privacy panel sits above the worktop.' },
 });
 

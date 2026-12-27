@@ -1,3 +1,4 @@
+import { inFront } from '../spots';
 import { defineType } from '../types';
 import { choice, color, length } from './specs';
 
@@ -85,6 +86,7 @@ export const printer3d = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: inFront('stand', 'operate'),
   allowance: { sides: 0.07, why: 'The spools hang on a holder on the side.' },
 });
 

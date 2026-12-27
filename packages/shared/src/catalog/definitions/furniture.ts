@@ -1,4 +1,5 @@
 import type { ParamValues } from '../params';
+import { inFront, seatsAround, seatsOnIt } from '../spots';
 import { defineType, type PlanPiece } from '../types';
 import { armchair, bed, chestOfDrawers, floorLamp, wardrobe } from './bed-room';
 import { displayCabinet } from './display-cabinet';
@@ -26,6 +27,7 @@ export const sofa = defineType({
   texture: 'The upholstery',
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: seatsOnIt('idle'),
 });
 
 export const table = defineType({
@@ -76,6 +78,7 @@ export const chair = defineType({
     { with: 'furniture.dining-table', why: 'A chair is pushed in under the table top.' },
     { with: 'furniture.table', why: 'A chair is pushed in under the table top.' },
     { with: 'furniture.desk', why: 'A chair is pushed in under the desk.' },
+    { with: 'furniture.conference-table', why: 'A chair is pushed in under the table top.' },
   ],
 });
 
@@ -124,6 +127,7 @@ export const storageShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: inFront('stand', 'browse'),
   allowance: {
     clearance: 0.0125,
     why: 'A bin hangs on its runners, clear of the board over it.',
@@ -150,6 +154,7 @@ export const diningTable = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  spots: seatsAround('eat'),
 });
 
 export const shoeRack = defineType({

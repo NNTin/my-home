@@ -4,5 +4,7 @@ export * from './format';
 export * from './ids';
 export * from './opening-type';
 export * from './params';
+export * from './spots';
 export * from './types';
 export { CHAIR_SEAT, COFFEE_TABLES, CORNER_SOFA, cornerSofaLayout } from './definitions/furniture';
+export { COUNTER_DESK, PEGBOARD } from './definitions/agent-hq';
