@@ -7,6 +7,12 @@ limits.
 
 Performance budgets and how to measure them are in [deployment.md](deployment.md#measuring-a-performance-change).
 
+What a page downloads is cut into chunks, each with a budget in `apps/web/bundle-budget.json`: the main chunk
+of every page (`vendor` with React and zod, `index` with the app's shell), `viewer-vendor` with three.js and
+react-three-fiber for a page that draws in 3D, one lazy chunk per page and per feature opened on demand, and a
+budget for each address's first load. [loading.md](loading.md#the-main-chunk-is-three-files) says what each
+holds and what keeps it small.
+
 ## The rules
 
 `tools/eslint/size/`: one file and one test per rule, errors in `pnpm lint` (the commit hook and CI's `check`

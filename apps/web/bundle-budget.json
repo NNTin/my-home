@@ -4,40 +4,40 @@
     "sakuga-hud": { "maxGzipBytes": 50000, "required": true }
   },
   "main": {
-    "baseline": "the route split",
-    "baselineGzipBytes": 143900,
+    "baseline": "zod without its JSON Schema conversion, only the schemas a page uses",
+    "baselineGzipBytes": 129500,
     "maxGrowthGzipBytes": 12000
   },
   "initial": {
-    "vendor": { "maxGzipBytes": 100000, "packagesOnly": true },
+    "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 55000 }
+    "index": { "maxGzipBytes": 46000 }
   },
   "packages": {
-    "viewer-vendor": { "maxGzipBytes": 260000 }
+    "viewer-vendor": { "maxGzipBytes": 233000 }
   },
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 523000,
+      "maxGzipBytes": 491000,
       "fromThePage": true
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
-      "maxGzipBytes": 195000,
+      "maxGzipBytes": 183000,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
       "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
-      "maxGzipBytes": 500000
+      "maxGzipBytes": 467000
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 475000
+      "maxGzipBytes": 438000
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
-      "maxGzipBytes": 168000,
+      "maxGzipBytes": 155000,
       "without": ["viewer-vendor"]
     }
   },
@@ -68,7 +68,7 @@
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
     "perf-measure": { "maxGzipBytes": 10000, "required": true },
-    "thumbnail-worker": { "maxGzipBytes": 215000, "required": true },
+    "thumbnail-worker": { "maxGzipBytes": 190000, "required": true },
     "android-locate": { "maxGzipBytes": 35000, "required": true },
     "xr-objects": { "maxGzipBytes": 13000, "required": true },
     "xr-doors": { "maxGzipBytes": 4000, "required": true },

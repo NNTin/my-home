@@ -1,10 +1,7 @@
-import { createRoot, extend, type ConstructorRepresentation } from '@react-three/fiber';
-import * as THREE from 'three';
-
-const isClass = (entry: [string, unknown]): entry is [string, ConstructorRepresentation] =>
-  typeof entry[1] === 'function';
+import { createRoot, extend } from '@react-three/fiber';
+import { WEB_THREE } from '../../controls/elements';
 
 export function arRoot(canvas: HTMLCanvasElement) {
-  extend(Object.fromEntries(Object.entries(THREE).filter(isClass)));
+  extend(WEB_THREE);
   return createRoot(canvas);
 }

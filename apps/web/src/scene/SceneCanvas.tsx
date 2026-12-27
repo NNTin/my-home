@@ -1,5 +1,6 @@
 import { OrbitControls } from '@react-three/drei';
-import { Canvas, useThree, type RootState } from '@react-three/fiber';
+import { useThree, type RootState } from '@react-three/fiber';
+import { Canvas } from '../controls/Canvas';
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';

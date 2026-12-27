@@ -1,4 +1,4 @@
-import { LiveResponse } from '@my-home/shared';
+import { deployedCommit } from '../api';
 import { KEPT_PERF_VERSION, KeptPerf, type PerfKept } from '@my-home/shared/perf-measure';
 import { shortUserAgent } from '../quality/perfReport';
 import type { Scope } from '../scope/scope';
@@ -16,15 +16,6 @@ const READY_MOST_MS = 90_000;
 const NOT_READY = 'The beautiful view did not load: its runs are left out.';
 
 const long = watchLongFrames();
-
-async function commit(): Promise<string | undefined> {
-  try {
-    const live = LiveResponse.safeParse(await (await fetch('/api/health/live')).json());
-    return live.success ? (live.data.commit ?? undefined) : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const kept = (step: number): PerfKept | undefined =>
   step === 0
@@ -57,7 +48,7 @@ async function measure(phase: Phase, ask: Asked, into: PerfKept, say: (text: str
 }
 
 const context = async (ask: Asked): Promise<PerfContext> => ({
-  commit: await commit(),
+  commit: await deployedCommit(),
   time: new Date(),
   device: shortUserAgent(navigator.userAgent),
   gpu: bridge.gpu,

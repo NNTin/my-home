@@ -1,5 +1,6 @@
 import { Line, OrbitControls } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Canvas } from '../controls/Canvas';
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
 import { useOrbitControls } from '../controls/orbit';
 import { Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three';

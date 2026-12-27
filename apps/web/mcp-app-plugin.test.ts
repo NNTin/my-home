@@ -15,6 +15,7 @@ import {
   viewerHudSource,
   withoutAllOfThree,
 } from './mcp-app-plugin';
+import { WEB_THREE } from './src/controls/elements';
 import { VIEWER_THREE } from './src/mcp-app/elements';
 import { COMPONENT_END } from './sakuga-plugin';
 
@@ -112,8 +113,15 @@ describe("three's classes in the viewer", () => {
     ]);
   });
 
+  it('names the list of the build it checks', () => {
+    expect(elementFindings(['Mesh'], ['Points'], 'src/controls/elements.ts')).toEqual([
+      'src/controls/elements.ts lists Points, which the viewer draws nowhere',
+      'the viewer draws <Mesh>, which src/controls/elements.ts does not list',
+    ]);
+  });
+
   it('lists each class under the name fiber looks it up by', () => {
-    for (const [name, value] of Object.entries(VIEWER_THREE))
+    for (const [name, value] of Object.entries({ ...VIEWER_THREE, ...WEB_THREE }))
       expect(value).toBe(THREE[name as keyof typeof THREE]);
   });
 });
