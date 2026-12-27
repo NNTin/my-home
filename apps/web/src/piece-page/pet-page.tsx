@@ -19,6 +19,7 @@ import { useWhereUsed } from './useWhereUsed';
 import './piece.css';
 import './pet.css';
 import { ProblemNote } from '../problem/ProblemNote';
+import { EditBadge, EditToggle } from '../editMode/EditToggle';
 
 chunkLoaded('pet-page');
 
@@ -249,6 +250,10 @@ export default function PetPage({ model }: { model: ModelId }) {
         <SkButton size="compact" variant="secondary" href={href({ page: 'viewer' }, home)}>
           Home
         </SkButton>
+        <div className="page-edit-line">
+          <EditToggle className="page-edit" />
+          <EditBadge />
+        </div>
       </header>
       <main className="page-main">
         <p className="piece-description">

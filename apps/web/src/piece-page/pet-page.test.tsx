@@ -104,6 +104,18 @@ it('links and unlinks a gallery photo without dropping other subjects, and saves
   expect(lastBody(api, 'POST', /api\/notes$/)).toEqual({ subject, body: 'Loves the window seat' });
 });
 
+it('starts in view mode and offers notes and photo links once Edit in its header is on', async () => {
+  openPiece(path, { photos: [testPhoto({ id: 'living' })] }, { editing: false });
+  expect(await screen.findByText('Press Edit to add a note.')).toBeInTheDocument();
+  expect(screen.getByText('Press Edit to link a photo.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add note' })).toBeNull();
+  const header = within(document.querySelector('.page-header') as HTMLElement);
+  fireEvent.click(header.getByRole('switch', { name: 'Edit' }));
+  expect(await screen.findByRole('button', { name: 'Link a photo…' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add note' })).toBeInTheDocument();
+  expect(header.getByRole('status', { name: 'Edit mode' })).toBeInTheDocument();
+});
+
 it('keeps notes and linked photos available after a model load failure', async () => {
   vi.mocked(loadModel).mockRejectedValueOnce(new Error('offline'));
   openPiece(path, {
