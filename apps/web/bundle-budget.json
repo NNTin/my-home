@@ -28,8 +28,8 @@
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
-      "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-pieces.ts"],
-      "maxGzipBytes": 467000
+      "modules": ["src/piece-page/PiecePage.tsx"],
+      "maxGzipBytes": 446000
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],

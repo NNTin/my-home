@@ -17,6 +17,8 @@ import { zodWithoutJsonSchema } from './zod-plugin';
 const VIEWER_PACKAGES =
   /[\\/]node_modules[\\/](?:three[\\/]build[\\/]three\.(?:core|module)\.js$|(?:@react-three|three-stdlib|its-fine|react-use-measure|suspend-react|zustand|use-sync-external-store|react-reconciler)[\\/])/;
 
+const PIECE_HELPERS = /[\\/]src[\\/]catalog[\\/][^\\/]+[\\/](?!size\.ts$)[^\\/]+\.ts$/;
+
 const SHARED_IS_PURE = {
   moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
   manualPureFunctions: ['z'],
@@ -60,6 +62,12 @@ export default defineConfig(({ mode }) => {
               { name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'], priority: 4 },
               { name: 'main', tags: ['$initial'], priority: 3 },
               { name: 'viewer-vendor', test: VIEWER_PACKAGES, priority: 2 },
+              {
+                name: 'catalog-pieces-helpers',
+                test: PIECE_HELPERS,
+                priority: 1,
+                includeDependenciesRecursively: false,
+              },
             ],
           },
         },

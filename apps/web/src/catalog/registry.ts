@@ -47,9 +47,17 @@ export function createPieces(
 }
 
 let loaded: PieceRegistry | undefined;
+const single = new Map<string, PieceModule>();
 
 export function providePieces(registry: PieceRegistry) {
   loaded = registry;
+}
+
+export const hasPiece = (id: string) => (loaded ? loaded.get(id) !== undefined : single.has(id));
+
+export function providePiece(path: string, file: unknown) {
+  const piece = check(path, file);
+  single.set(piece.id, piece);
 }
 
 function built(): PieceRegistry {
@@ -61,7 +69,7 @@ function built(): PieceRegistry {
 }
 
 export const pieces: PieceRegistry = {
-  get: (id) => built().get(id),
+  get: (id) => (loaded ? loaded.get(id) : (single.get(id) ?? built().get(id))),
   get all() {
     return built().all;
   },
