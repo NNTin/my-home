@@ -86,5 +86,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 465000 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 455000 }
 }
