@@ -6,9 +6,9 @@ import { main } from './promote.mjs';
 const REVISION = 'a'.repeat(40);
 
 /**
- * @param {{ held?: number, behind?: number, fetches?: number[], push?: number }} given
+ * @param {{ held?: number, behind?: number, push?: number }} given
  */
-function run({ held = 1, behind = 0, fetches = [0], push = 0 } = {}) {
+function run({ held = 1, behind = 0, push = 0 } = {}) {
   /** @type {string[][]} */
   const calls = [];
   /** @type {string[]} */
@@ -17,7 +17,6 @@ function run({ held = 1, behind = 0, fetches = [0], push = 0 } = {}) {
   const code = main([REVISION], {
     git: (args) => {
       calls.push(args);
-      if (args.includes('fetch')) return { status: fetches.shift() ?? 0, stdout: '' };
       if (args[0] === 'merge-base')
         return { status: args[2] === REVISION ? held : behind, stdout: '' };
       if (args[0] === 'log') return { status: 0, stdout: 'bbbbbbb a hotfix\ncccccccc another\n' };
@@ -58,14 +57,6 @@ describe('promote.mjs', () => {
       ran.lines,
       /::error::main has commits that develop's aaaaaaa lacks.*bbbbbbb a hotfix; cccccccc another/,
     );
-  });
-
-  it('fetches once more after a failed fetch, and pushes nothing when both fail', () => {
-    assert.equal(run({ fetches: [128, 0] }).code, 0);
-    const ran = run({ fetches: [128, 128] });
-    assert.equal(ran.code, 1);
-    assert.deepEqual(ran.pushes, []);
-    assert.match(ran.lines, /main could not be fetched/);
   });
 
   it('fails when git cannot compare or the push is refused', () => {

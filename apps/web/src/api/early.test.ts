@@ -46,6 +46,29 @@ describe('the bootstrap asked for before the app ran', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('is validated once the catalogue it checks the types against is in', async () => {
+    const body = new Response(JSON.stringify({ homes: 'none' }));
+    const read = vi.spyOn(body, 'json');
+    early(null, Promise.resolve(body));
+    let settled = false;
+    let resolve = () => {};
+    const catalogue = new Promise<void>((done) => (resolve = done));
+    const refused = refusal(async () => {
+      try {
+        await fetchBootstrap(null, { catalogue });
+      } finally {
+        settled = true;
+      }
+    });
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    await read.mock.results[0]?.value;
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    expect(settled).toBe(false);
+    resolve();
+    expect(await refused).toBeInstanceOf(Error);
+    expect(settled).toBe(true);
+  });
+
   it('refuses an answer of the wrong shape like any other', async () => {
     early(null, answer({ homes: 'none' }));
     await expect(fetchBootstrap(null)).rejects.toThrow();

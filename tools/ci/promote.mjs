@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 export const USAGE = `promote.mjs <revision>
 
 Fast-forwards main to <revision>, a commit of develop whose run passed every check, the preview's included.
-It fetches main, then:
+The job fetches the history of <revision> and of main first (tools/ci/fetch.mjs). Then:
 - main holds <revision> already (a later run promoted a newer commit first): it says so and pushes nothing;
 - main is an ancestor of <revision>: it pushes <revision> to main, which deploys production and staging;
 - main has commits that <revision> lacks: it names them and pushes nothing. Only this job pushes main
@@ -16,16 +16,6 @@ GITHUB_TOKEN cannot push past main's ruleset, and its push would start no run on
 Exit 0 pushed or nothing to push, 1 main has diverged or git failed, 2 on usage errors.`;
 
 const SHA = /^[0-9a-f]{40}$/;
-const FETCH = [
-  '-c',
-  'http.lowSpeedLimit=1000',
-  '-c',
-  'http.lowSpeedTime=30',
-  'fetch',
-  '--no-tags',
-  'origin',
-  '+refs/heads/main:refs/remotes/origin/main',
-];
 
 /**
  * @typedef {{ status: number | null, stdout: string }} Ran
@@ -43,15 +33,6 @@ export function main(args, { git, out, summary }) {
     return 2;
   }
   const short = revision.slice(0, 7);
-  let fetched = git(FETCH);
-  if (fetched.status !== 0) {
-    out('the fetch of main failed, once more');
-    fetched = git(FETCH);
-  }
-  if (fetched.status !== 0) {
-    out('::error::main could not be fetched: nothing was pushed');
-    return 1;
-  }
   const ancestor = (/** @type {string} */ a, /** @type {string} */ b) =>
     git(['merge-base', '--is-ancestor', a, b]).status;
   const held = ancestor(revision, 'origin/main');

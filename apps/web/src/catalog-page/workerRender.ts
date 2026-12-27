@@ -1,13 +1,14 @@
-import type { Part } from '../catalog/types';
+import { chunkLoaded, type ChunkLoadedInWorker } from '../published/states';
 
 export interface ToThumbnailWorker {
   id: number;
-  parts: readonly Part[];
+  typeId: string;
 }
 
-export type FromThumbnailWorker = { id: number; blob: Blob } | { id: number; error: string };
+export type FromThumbnailWorker =
+  { id: number; blob: Blob } | { id: number; error: string } | ChunkLoadedInWorker;
 
-export type Render = (parts: readonly Part[]) => Promise<Blob>;
+export type Render = (typeId: string) => Promise<Blob>;
 
 export interface RenderWorker {
   postMessage(message: ToThumbnailWorker): void;
@@ -26,11 +27,15 @@ export const workersRender = () =>
 
 export type RenderedBy = 'worker' | 'page';
 
+export interface WorkerRender extends Render {
+  warm(): void;
+}
+
 export function workerRender(
   start: () => RenderWorker,
   onPage: Render,
   rendered: (by: RenderedBy) => void = () => {},
-): Render {
+): WorkerRender {
   const waiting = new Map<number, Waiting>();
   let worker: RenderWorker | undefined;
   let gone = false;
@@ -48,6 +53,7 @@ export function workerRender(
     if (worker) return worker;
     const made = start();
     made.onmessage = ({ data }) => {
+      if ('chunkLoaded' in data) return chunkLoaded(data.chunkLoaded);
       const asked = waiting.get(data.id);
       if (!asked) return;
       waiting.delete(data.id);
@@ -59,12 +65,12 @@ export function workerRender(
     return made;
   };
 
-  const asked = (parts: readonly Part[]) =>
+  const asked = (typeId: string) =>
     new Promise<Blob>((resolve, reject) => {
       const id = ++last;
       waiting.set(id, { resolve, reject });
       try {
-        started().postMessage({ id, parts });
+        started().postMessage({ id, typeId });
       } catch (error) {
         waiting.delete(id);
         stop(error instanceof Error ? error.message : String(error));
@@ -72,20 +78,31 @@ export function workerRender(
       }
     });
 
-  const page = (parts: readonly Part[]) => {
+  const page = (typeId: string) => {
     rendered('page');
-    return onPage(parts);
+    return onPage(typeId);
   };
 
-  return async (parts) => {
-    if (gone) return page(parts);
+  const render: Render = async (typeId) => {
+    if (gone) return page(typeId);
     let blob: Blob;
     try {
-      blob = await asked(parts);
+      blob = await asked(typeId);
     } catch {
-      return page(parts);
+      return page(typeId);
     }
     rendered('worker');
     return blob;
   };
+
+  const warm = () => {
+    if (gone) return;
+    try {
+      started();
+    } catch (error) {
+      stop(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  return Object.assign(render, { warm });
 }

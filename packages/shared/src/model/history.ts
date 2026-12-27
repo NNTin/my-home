@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatCm, formatDegrees, formatPercent, ParamValues, type CatalogType } from '../catalog';
+import { formatCm, formatDegrees, formatPercent, ParamValues, type ListedType } from '../catalog';
 import { Bearing, HomeId, Id, LevelId, RoomId } from './home-model';
 import {
   Actor,
@@ -162,7 +162,7 @@ export type UndoHistoryEntryResponse = z.infer<typeof UndoHistoryEntryResponse>;
 
 const DEG = 180 / Math.PI;
 
-const formatValue = (type: CatalogType | undefined, key: string, value: string | number) => {
+const formatValue = (type: ListedType | undefined, key: string, value: string | number) => {
   const spec = type?.params[key];
   if (spec?.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec?.type === 'fraction' && typeof value === 'number') return formatPercent(value);
@@ -173,11 +173,11 @@ const formatValue = (type: CatalogType | undefined, key: string, value: string |
   return String(value);
 };
 
-const paramValue = (type: CatalogType | undefined, params: ParamValues, key: string) =>
+const paramValue = (type: ListedType | undefined, params: ParamValues, key: string) =>
   params[key] ?? type?.params[key]?.default;
 
 export function describeChanges(
-  type: CatalogType | undefined,
+  type: ListedType | undefined,
   before: StoredUseState | null,
   after: StoredUseState | null,
   names: { roomName?: string | undefined; levelName?: string | undefined } = {},

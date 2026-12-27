@@ -1,28 +1,29 @@
 # CI and failure response
 
-**Investigate every CI failure immediately. Fix shared failures, including flaky tests, in a separate
-pull request from `develop`.** Give that fix priority over the feature that exposed it.
+**Fix a failure your pull request caused in that pull request. A shared failure, a flaky test or a regression
+on `develop` gets a separate pull request into `develop`,** and the work that met it goes on (AGENTS.md § Merge
+strategy): integrate early, stabilize collectively, promote deliberately.
 
-Every agent relies on the same pipeline. A flake can send several people through the same investigation
-and tie up the preview queue with reruns. A small fix merged independently reaches everyone, even if the
-feature takes days to review or never lands. That is what lets us ship many small PRs with confidence.
+Every agent relies on the same pipeline. A flake can send several people through the same investigation. A small
+fix merged independently reaches everyone, even if the feature takes days to review or never lands, and `main`
+moves again once `develop`'s run passes.
 
 ## When a check fails
 
-The agent who encounters the failure starts the investigation, even when it falls outside the assigned
-work. Check whether another agent is already fixing the same cause. Share the evidence and coordinate
-one fix.
+The agent who encounters a failure outside its assigned work reads enough to tell it from its own, checks whether
+another agent is already fixing the same cause, and shares the evidence for one fix instead of widening its own
+pull request.
 
 ```mermaid
 flowchart TD
   red[CI failure or intermittent failure] --> logs[Read the failing jobs and related logs]
   logs --> cause{What caused it?}
   cause -->|This PR introduced it| feature[Fix and test it in this PR]
-  cause -->|Shared defect or flake| repair[Pause feature work and open a separate fix PR from develop]
+  cause -->|Shared defect or flake| repair[A separate fix PR into develop; the feature goes on]
   cause -->|Confirmed provider incident| wait[Record the incident and wait for recovery]
   cause -->|Unknown| trace[Collect evidence or add focused diagnostics]
   trace --> logs
-  repair --> land[Verify and land the shared fix first]
+  repair --> land[Verify and land the shared fix]
   land --> verify[Update affected branches and verify in CI]
   feature --> verify
   wait --> verify
@@ -36,8 +37,8 @@ flowchart TD
    state and preview logs across shards. Several red jobs can describe one incident. A timeout alone
    cannot establish a provider outage.
 3. **Put the fix where it helps everyone.** A new regression in the proposed change belongs in that
-   PR. If an unrelated change exposes a defect already on `develop`, a flaky test or broken CI tooling,
-   open the separate repair PR immediately. Include the failing run and job, the cause, a regression
+   PR. A defect already on `develop`, a flaky test or broken CI tooling gets its own repair PR, by whoever is
+   assigned it. Include the failing run and job, the cause, a regression
    test where possible and the verification result. Keep the feature out of the repair.
 4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed. Use reruns
    for diagnosis or after a named external incident clears: name the incident, build no workaround, and work
@@ -80,6 +81,13 @@ target's floor. The nightly runs them all, so a nightly score below a floor poin
 change name with what a PR touches. It always runs. It passes when every planned target passed, and when nothing
 was planned, which it says instead of "passed". It fails when a target failed, was cancelled or did not finish.
 See [testing](testing.md#mutation-testing) for the property seeds, the targets and the selection rules.
+
+Every checkout is one commit deep. A job that compares commits, such as the change classification, `check`'s
+pull request rules and `mutation-plan`, then fetches only the history of the commits and branches it names, without
+file contents and without tags, through `tools/ci/fetch.mjs`. Git fetches a file's contents when a command reads
+it. Each attempt has a minute; a stalled fetch is stopped and tried again, three times, so a job's
+`timeout-minutes` holds the fetch's worst case. Git also gives up on a transfer that is silent for a minute
+(`GIT_HTTP_LOW_SPEED_*` in the workflows' env), and the checkout then retries it.
 
 ## A pull request that changes views
 
