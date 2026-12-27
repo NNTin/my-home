@@ -12,7 +12,7 @@ import {
   outdoorRoomIssue,
   mountingIssue,
   mountingsFor,
-  roomAt,
+  placementRoomAt,
   type CatalogType,
   type HomeModel,
   type ParamValues,
@@ -133,7 +133,7 @@ const levelOf = (model: HomeModel, levelId: string) => {
 };
 
 const roomOf = (model: HomeModel, levelId: string, position: { x: number; z: number }) => {
-  const ref = roomAt(model, levelId, position);
+  const ref = placementRoomAt(model, levelId, position);
   return ref ? model.rooms.find((r) => r.id === ref.id) : undefined;
 };
 
