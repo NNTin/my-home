@@ -311,15 +311,24 @@ the custom format; a plain-text dump doubles it). Requirements for the databases
 ([`apps/web/src/photos/`](../apps/web/src/photos/)). [On a phone](mobile.md) the photos and the requests are
 two tabs of the sheet, and the trash is behind **Trash** at the end of either.
 
-- **Photos**: thumbnails, newest first, with filters for level (or outside), room, tag, request and date. A
-  click opens the detail view: the photo, where and when it was taken, the pose (position, heading in degrees
-  clockwise from plan north, pitch, field of view), the note and tags (both editable) and the request it
-  answers. A photo whose room is gone shows its captured room name with "room not in this model". While viewing
-  from its pose, **Correct the pose** adjusts heading, pitch and field of view against the model
-  ([Correcting a pose](#correcting-a-pose)).
+- **Photos**: thumbnails, newest first, right under the tabs. The filters (level or outside, room, tag,
+  request, date, and the generated images' kind) are behind one **Filter** fold whose summary counts what is
+  set ("Filter · 2 set"), with **Clear filters** inside it. The fold is closed, and open when the gallery opens
+  with filters set, such as by a request's **Show photos**. A thumbnail is named by its room and time to the
+  minute; photos of one room and minute add their seconds, and "photo 2 of 3" when those are the same too.
+- **A photo's details** are a layer over the list, with the panel's whole height (on a phone, the whole sheet):
+  the photo, where and when it was taken, the pose in words ("Taken in the Kitchen, 1.6 m above the floor,
+  looking west and slightly down": the height above the level's floor and the way it looks by the plan's eight
+  winds; the numbers are in **Correct the pose**), the note and tags (both editable) and the request it
+  answers. **View from here** is its main action; **Delete** stands apart at its end. Its ✕, or one Escape,
+  closes it and gives the focus back to the thumbnail. A photo whose room is gone shows its captured room name
+  with "room not in this model". While viewing from its pose, **Correct the pose** adjusts heading, pitch and
+  field of view against the model ([Correcting a pose](#correcting-a-pose)).
 - **Camera markers**: while the gallery is open, every listed photo on a visible level (the cutaway decides;
-  outdoor photos always show) is drawn in 3D as a camera with its view cone. Clicking a marker opens the photo.
-  The markers follow the gallery's filters. They also show in the walking overview.
+  outdoor photos always show) is drawn in 3D as a small camera with a short view cone, in the HUD's ink; the
+  open photo's is in its accent, and the other cones are faint, so where they overlap they do not merge into
+  one shape. Clicking a marker opens the photo. The markers follow the gallery's filters. They also show in the
+  walking overview.
 - **Photo and model side by side:** a photo that has a [model render](#the-models-picture-of-a-walk-photo) shows
   it next to the photo at the top of its details, the photo on the left and the model on the right, in the same
   shape, also at phone width. Each opens at full size. The caption names the render's commit, and says "from the
@@ -329,8 +338,8 @@ two tabs of the sheet, and the trash is behind **Trash** at the end of either.
   the 3D view** draws the photo semi-transparently on top (opacity slider) to compare model and reality: where
   walls, doors and windows do not line up, the model or the pose is off. The photo is scaled to fit the view and
   the camera's field of view is chosen to match (`matchingVerticalFov`), so it lines up at any window size.
-- **Requests**: all photo requests with their state; cancel, reopen or delete them, or jump to the photos that
-  answer one.
+- **Requests**: all photo requests with their state, the reason's first line (or sentence) in bold and the rest
+  in the normal weight; cancel, reopen or delete them, or jump to the photos that answer one.
 - **Trash**: deleted photos and requests with the date they will be gone for good; restore them, delete one for
   good or empty the trash (both ask first).
 

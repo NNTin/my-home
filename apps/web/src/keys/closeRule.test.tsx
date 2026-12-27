@@ -163,7 +163,10 @@ describe('every surface that opens', () => {
     expect(escape()).toBe(true);
     expect(surface.shown()).toBeNull();
     expect(lastScene?.walk !== undefined).toBe(walking);
-    if (surface.close === 'Close photo details') expect(region('Photos')).not.toBeNull();
+    if (surface.close === 'Close photo details') {
+      expect(region('Photos')).not.toBeNull();
+      expect(document.activeElement).toBe(document.querySelector('.thumbnail'));
+    }
   });
 
   it('closes a picker opened after a layer first, then the layer', async () => {

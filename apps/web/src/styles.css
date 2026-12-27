@@ -814,6 +814,27 @@ body {
   border-top: 2px dashed var(--sk-soft);
 }
 
+.photos-panel.detail-open {
+  height: 100%;
+}
+
+.detail-open > .photo-detail {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+}
+
+.photo-delete {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: var(--hud-rule);
+}
+
+.photo-filters {
+  margin-top: 0.25rem;
+}
+
 .pose-editor {
   margin-top: 0.5rem;
 }
@@ -1000,6 +1021,8 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.request-list li.cancelled .request-reason,
+.request-list li.fulfilled .request-reason,
 .request-list li.cancelled strong,
 .request-list li.fulfilled strong {
   color: var(--sk-dim);

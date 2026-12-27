@@ -157,7 +157,7 @@ function initialPanel(): { panel: PanelId | undefined; snap: SheetSnap } {
   return { panel, snap: snap ?? (panel ? 'half' : 'collapsed') };
 }
 
-const VIEW_CONE_LENGTH = 1.2;
+const VIEW_CONE_LENGTH = 0.8;
 
 const newId = () => `new-${crypto.randomUUID()}`;
 
