@@ -17,7 +17,7 @@ import { zodWithoutJsonSchema } from './zod-plugin';
 const VIEWER_PACKAGES =
   /[\\/]node_modules[\\/](?:three[\\/]build[\\/]three\.(?:core|module)\.js$|(?:@react-three|three-stdlib|its-fine|react-use-measure|suspend-react|zustand|use-sync-external-store|react-reconciler)[\\/])/;
 
-const PIECE_HELPERS = /[\\/]src[\\/]catalog[\\/][^\\/]+[\\/](?!size\.ts$)[^\\/]+\.ts$/;
+const PIECE_HELPERS = /[\\/]web[\\/]src[\\/]catalog[\\/][^\\/]+[\\/](?!size\.ts$)[^\\/]+\.ts$/;
 
 const SHARED_IS_PURE = {
   moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
