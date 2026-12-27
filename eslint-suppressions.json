@@ -655,7 +655,7 @@
       "count": 13
     },
     "size/max-lines": {
-      "count": 527
+      "count": 524
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -671,7 +671,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 177
+      "count": 176
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
@@ -691,7 +691,7 @@
   },
   "apps/web/src/builder/shellDetail.test.ts": {
     "escapes/no-non-null": {
-      "count": 42
+      "count": 38
     }
   },
   "apps/web/src/builder/stair.test.ts": {

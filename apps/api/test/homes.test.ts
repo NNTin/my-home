@@ -300,7 +300,7 @@ describe('homes API', () => {
         name: 'Attic room',
         levelId: LevelId.parse('first-floor'),
         apartmentId: 'apt-first-floor',
-        finishes: { floor: { finish: 'wood.oak-laminate', source: 'mock' } },
+        finishes: { floor: { finish: 'tile.oak-look', source: 'mock' } },
       });
       const rejected = await inject('PUT', '/api/homes/mock-home', attic);
       expect(rejected.statusCode).toBe(400);
@@ -313,7 +313,7 @@ describe('homes API', () => {
       await seed(ctx.database.db, { file: mockHomeFile });
       const home = clone();
       home.rooms.find((r) => r.levelId === 'souterrain')!.finishes = {
-        floor: { finish: 'wood.oak-laminate', tint: '#d9c2a0', rotation: 90, source: 'measured' },
+        floor: { finish: 'tile.oak-look', tint: '#d9c2a0', rotation: 90, source: 'measured' },
       };
       home.building.finishes = {
         facade: { finish: 'render.facade', source: 'estimated-from-photo' },

@@ -2,11 +2,12 @@ import type { Finish } from '../types';
 
 export const floors: Finish[] = [
   {
-    id: 'wood.oak-laminate',
-    name: 'Oak laminate',
+    id: 'tile.oak-look',
+    name: 'Oak-look tile, 22.5 × 90 cm',
     surfaces: ['floor'],
-    texture: { id: 'wood-oak-laminate', maps: ['color', 'normal', 'roughness'] },
-    tileSize: 1.7,
+    texture: { id: 'tile-oak-look', maps: ['color', 'normal', 'roughness'] },
+    tileSize: 1.807,
+    tileHeight: 1.828,
     tint: '#ffffff',
     tintable: true,
     roughness: 1,

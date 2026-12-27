@@ -119,10 +119,10 @@ describe('a texture from the image store', () => {
 describe('a material with a texture from the image store', () => {
   it('shows the finish until the texture arrives, then the texture untinted', async () => {
     const { materials, textures, arrive, file } = make();
-    const material = materials.material('wood.oak-laminate', undefined, undefined, OAK);
-    textures.request('wood.oak-laminate');
+    const material = materials.material('tile.oak-look', undefined, undefined, OAK);
+    textures.request('tile.oak-look');
     textures.requestCustom(OAK);
-    const color = await file('wood-oak-laminate/color-1024.webp');
+    const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
     expect(material.vertexColors).toBe(true);
     const texture = await arrive(OAK);
@@ -130,16 +130,16 @@ describe('a material with a texture from the image store', () => {
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     expect(material.roughnessMap).toBe(PLACEHOLDERS.roughness);
     expect(material.vertexColors).toBe(false);
-    await file('wood-oak-laminate/normal-1024.webp');
+    await file('tile-oak-look/normal-1024.webp');
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
   });
 
   it('leaves the same finish without the texture alone', async () => {
     const { materials, textures, arrive } = make();
-    const plain = materials.material('wood.oak-laminate');
-    const custom = materials.material('wood.oak-laminate', undefined, undefined, OAK);
-    const other = materials.material('wood.oak-laminate', undefined, undefined, WEAVE);
+    const plain = materials.material('tile.oak-look');
+    const custom = materials.material('tile.oak-look', undefined, undefined, OAK);
+    const other = materials.material('tile.oak-look', undefined, undefined, WEAVE);
     expect(new Set([plain, custom, other]).size).toBe(3);
     textures.requestCustom(OAK);
     const texture = await arrive(OAK);
@@ -151,11 +151,11 @@ describe('a material with a texture from the image store', () => {
 
   it('keeps the finish when the store does not serve the texture', async () => {
     const { materials, textures, unavailable, file } = make();
-    const material = materials.material('wood.oak-laminate', undefined, undefined, OAK);
-    textures.request('wood.oak-laminate');
+    const material = materials.material('tile.oak-look', undefined, undefined, OAK);
+    textures.request('tile.oak-look');
     textures.requestCustom(OAK);
     await unavailable(OAK);
-    const color = await file('wood-oak-laminate/color-1024.webp');
+    const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
     expect(material.vertexColors).toBe(true);
   });
@@ -224,7 +224,7 @@ describe('a drawn thing with a texture from the image store', () => {
   it('a surface takes it from its finish use', () => {
     const finish = resolveFinish(
       {
-        finish: 'wood.oak-laminate',
+        finish: 'tile.oak-look',
         textureImageId: GeneratedImageId.parse(OAK.imageId),
         textureMetres: OAK.metres,
         source: 'estimated-from-photo',

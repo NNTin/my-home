@@ -433,7 +433,7 @@ Textures:
 
 How the build gets its textures: two modules of `finishes` are swapped for the view's build
 (`mcp-app-plugin.ts`, for `apps/web/src/mcp-app/inlinedTextures.ts`). The list of texture files (`urls.ts`)
-becomes the colour maps of the three floor finishes of the apartment (oak laminate, light tile, screed) at
+becomes the colour maps of the three floor finishes of the apartment (oak-look tile, light tile, screed) at
 512 px, inlined in the code as `data:` text; a device that would ask for 1024 px gets the same file. The
 loaders that fetch (`load.ts`, with the api client they import) become one that decodes those bytes with
 `createImageBitmap`: no request, so the policy of a resource that declares nothing holds. A map that is not
@@ -446,10 +446,10 @@ Measured, as text inlined in the HTML and gzipped:
 
 | What is inlined                                                | More, gzipped | Inlined |
 | -------------------------------------------------------------- | ------------- | ------- |
-| **the colour maps of the apartment's three floor finishes**    | 27.5 kB       | **yes** |
-| those, and the colour maps of the furniture's wood (veneer)    | 48.3 kB       | no      |
-| all 512 px maps of the apartment's finishes (with normal maps) | 55.6 kB       | no      |
-| all 512 px maps of every indoor finish                         | 99.7 kB       | no      |
+| **the colour maps of the apartment's three floor finishes**    | 36.0 kB       | **yes** |
+| those, and the colour maps of the furniture's wood (veneer)    | 56.7 kB       | no      |
+| all 512 px maps of the apartment's finishes (with normal maps) | 64.0 kB       | no      |
+| all 512 px maps of every indoor finish                         | 108.1 kB      | no      |
 | every texture file of the web app                              | 5,656 kB      | no      |
 
 The walls' plaster has a normal map only and paint has none, so walls stay tints either way. The budget is

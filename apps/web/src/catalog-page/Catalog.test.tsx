@@ -248,10 +248,10 @@ describe('CatalogPage', () => {
     const { unmount } = render(<CatalogPage />);
     const swatch = (id: string) =>
       document.querySelector<HTMLElement>(`[data-finish-id="${id}"] .finish-swatch`)!;
-    expect(swatch('wood.oak-laminate').querySelector('img')!.getAttribute('src')).toMatch(
-      /wood-oak-laminate\/color-1024\.webp$/,
+    expect(swatch('tile.oak-look').querySelector('img')!.getAttribute('src')).toMatch(
+      /tile-oak-look\/color-1024\.webp$/,
     );
-    expect(swatch('wood.oak-laminate').querySelector('img')).toHaveAttribute('loading', 'lazy');
+    expect(swatch('tile.oak-look').querySelector('img')).toHaveAttribute('loading', 'lazy');
     expect(swatch('paint.plain').querySelector('img')).toBeNull();
     expect(swatch('paint.plain').style.background).toBe('rgb(242, 239, 232)');
     expect(swatch('render.facade').querySelector('img')).toBeNull();

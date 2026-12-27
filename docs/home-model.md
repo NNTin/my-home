@@ -394,7 +394,7 @@ centre by half the change, so the side at the wall stays.
 
 ### Finishes
 
-A **finish** is a named surface material: oak laminate, plain paint, clay roof tiles. Finishes are a library in
+A **finish** is a named surface material: oak-look tile, plain paint, clay roof tiles. Finishes are a library in
 git, like the piece types: [`packages/shared/src/finishes/`](../packages/shared/src/finishes/) (definitions in
 `definitions/`, validated at import: what a finish is drawn with in `<group>.ts`, its description and the source of
 its texture in `<group>.about.ts`, which only the catalogue page, the asset manifest and the fetch tool read). A home refers to a finish by id. A home may leave out every finish: a surface without
@@ -404,14 +404,14 @@ A **finish use** is:
 
 ```json
 {
-  "finish": "wood.oak-laminate",
+  "finish": "tile.oak-look",
   "tint": "#d9c2a0",
   "rotation": 90,
   "textureImageId": "ai-<uuid>",
   "textureMetres": 0.6,
   "source": "estimated-from-photo",
   "photos": ["<photo id>"],
-  "note": "Planks run along the long side of the room"
+  "note": "Tiles run along the long side of the room"
 }
 ```
 
@@ -433,7 +433,7 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
 | The building    | `building.finishes.facade`, `.roof`                    | `facade`, `roof`           | `render.facade`, `roof.clay-tile`                                                                                                                       |
 | An outdoor area | `finish`                                               | `ground`                   | By kind: garden `grass.lawn`; patio, path and driveway `paving.concrete-slab`; road `asphalt.plain`; gravel `gravel.fine`; embankment `concrete.screed` |
 | An outbuilding  | `finish` (its walls)                                   | `facade`                   | By kind, with the colours they have always had: garage, carport and porch `render.facade`; shed and compost `paint.plain`                               |
-| A stair         | `finish` (treads and landings), `risers`, `railing`    | `floor`, `wall`, `part`    | `wood.oak-laminate`, `paint.plain`, `wood.veneer`                                                                                                       |
+| A stair         | `finish` (treads and landings), `risers`, `railing`    | `floor`, `wall`, `part`    | `tile.oak-look`, `paint.plain`, `wood.veneer`                                                                                                           |
 | A pillar        | `finish` (every face that shows)                       | `wall`                     | The `walls` finish of the room it stands in                                                                                                             |
 
 - **Finishes are appearance.** They may be refined from photos like windows and furniture. They never move,
@@ -502,7 +502,11 @@ file is fetched and held on the GPU once, so such a finish costs no download and
 
 **Adding a finish** is its own pull request: the definition and its entry in the group's `.about.ts`, then `pnpm finishes:fetch <finish id>` (downloads
 from the CC0 library, checks the provider's checksum, writes the WebP files and the manifest; needs ImageMagick
-with WebP and `unzip`), and a note of which photo ids called for it. `pnpm test` checks the files against the
+with WebP and `unzip`), and a note of which photo ids called for it. A tiled floor may be cut from a plain CC0
+texture: the source's `tiles` (tile length and width, joint and its colour, tiles per row and rows) has the
+fetch tool cut every tile from its own patch of the source, its grain along the tile, set each row shifted
+by its own amount with the joints between, and the finish's `tileSize` and `tileHeight` are that repeat
+(`tile.oak-look`). `pnpm test` checks the files against the
 manifest and the texture budgets. **No texture made from a photo is ever committed:** a texture cut from one of
 the owner's photos would put the photo into git.
 
@@ -714,11 +718,14 @@ Every descriptor carries its **finish**, resolved from the model or its default 
   (`walls`) are what a section caps; they are not drawn.
 - **Shell detail** is derived by the builder from the walls, openings and roof (`builder/shellDetail.ts`); the
   sizes are its defaults (`SHELL_DETAIL`), not measurements, and nothing of the model moves:
-  - `skirting`: boards 7 cm high and 1.2 cm deep at the foot of every wall face of a room of the level modelled
-    inside, broken at doors, around a wall's free end.
-  - `doorReveals`: a threshold in every doorway, through the wall's depth and 1 cm over the floor; a door through
-    an inner wall of that level is also lined (jambs and head, 1.5 cm) in the colour of its frame. The frame
-    stays the door piece's.
+  - `skirting`: tiles 7 cm high and 1.2 cm deep, a plain light grey-beige, at the foot of every wall face of a
+    room of the level modelled inside, broken at doors, around a wall's free end.
+  - `doorReveals`: a door through an inner wall of that level is lined (jambs and head, 1.5 cm) in the colour of
+    its frame, and the floors of the rooms on its two sides run on through the wall's depth (`floors`, each in
+    its room's floor finish, so the pattern carries on) up to a brass strip 3.5 cm wide and flush with the
+    floor, under where the leaf stands when closed (the middle of the wall for a door without a leaf). Every
+    other doorway has a threshold through the wall's depth, 1 cm over the floor. The frame stays the door
+    piece's.
   - `roofTrim`: on a gable roof an eaves board on each eave's edge, a half-round gutter in front of it and a cap
     over the ridge, shown and hidden with the roof.
   - `stairs`: treads and landings (`steps`, what walk mode stands on), the flights as solids seen from their

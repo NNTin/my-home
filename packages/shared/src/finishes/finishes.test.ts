@@ -65,7 +65,7 @@ const source: FinishSource = {
 describe('the finish library', () => {
   it('has the finishes of the design and those added from photos, in library order', () => {
     expect(finishes.finishes.map((f) => f.id)).toEqual([
-      'wood.oak-laminate',
+      'tile.oak-look',
       'tile.light-60',
       'concrete.screed',
       'floor.neutral',
@@ -258,6 +258,31 @@ describe('the finish library', () => {
       expect(broken({ 'wood.test': { description: 'x', source: { ...source, tone } } })).toThrow(
         'factors from 0.5 to 1.5',
       );
+    const tiles = {
+      sourceMetres: 1,
+      length: 0.6,
+      width: 0.2,
+      joint: 0.004,
+      perRow: 1,
+      rows: 2,
+      jointColor: '#cccccc',
+    };
+    const tiled = { ...textured, tileSize: 0.604, tileHeight: 0.408 };
+    const withTiles =
+      (rest: Partial<typeof tiles>, finish: Finish = tiled) =>
+      () =>
+        createFinishListing(createFinishLibrary([finish]), {
+          'wood.test': { description: 'x', source: { ...source, tiles: { ...tiles, ...rest } } },
+        });
+    expect(withTiles({})()).toHaveLength(1);
+    expect(withTiles({ width: 0.7 })).toThrow('no wider than long and fits the source');
+    expect(withTiles({ length: 1.2 })).toThrow('no wider than long and fits the source');
+    expect(withTiles({ joint: 0 })).toThrow('at most 1 cm');
+    expect(withTiles({ rows: 1.5 })).toThrow('are counts');
+    expect(withTiles({ length: 0.25, width: 0.1 })).toThrow('long enough to stagger');
+    expect(withTiles({ jointColor: 'grey' })).toThrow('#rrggbb');
+    expect(withTiles({}, { ...tiled, tileSize: 1 })).toThrow('the tiles and joints of one row');
+    expect(withTiles({}, { ...textured, tileSize: 0.604 })).toThrow('the rows and their joints');
     expect(broken({ 'tile.gone': { description: 'x' } })).toThrow('described, but not defined');
     expect(
       joinAbout([{ 'paint.test': said['paint.test'] }, { 'wood.test': said['wood.test'] }]),
@@ -276,17 +301,17 @@ describe('texture files per device', () => {
     deviceTextureFiles(finishes.get(id)!, device).map((f) => f.path);
 
   it('gives a phone the 512 px colour and normal maps and nothing else', () => {
-    expect(paths('wood.oak-laminate', 'phone')).toEqual([
-      'wood-oak-laminate/color-512.webp',
-      'wood-oak-laminate/normal-512.webp',
+    expect(paths('tile.oak-look', 'phone')).toEqual([
+      'tile-oak-look/color-512.webp',
+      'tile-oak-look/normal-512.webp',
     ]);
   });
 
   it('gives a desktop the 1024 px maps with the roughness map', () => {
-    expect(paths('wood.oak-laminate', 'desktop')).toEqual([
-      'wood-oak-laminate/color-1024.webp',
-      'wood-oak-laminate/normal-1024.webp',
-      'wood-oak-laminate/roughness-1024.webp',
+    expect(paths('tile.oak-look', 'desktop')).toEqual([
+      'tile-oak-look/color-1024.webp',
+      'tile-oak-look/normal-1024.webp',
+      'tile-oak-look/roughness-1024.webp',
     ]);
   });
 
@@ -365,7 +390,7 @@ describe('default finishes', () => {
         home.rooms.find((r) => r.id === 'souterrain-kitchen')!,
       ),
     ).toEqual({
-      floor: { finish: 'wood.oak-laminate', tint: '#edd5b0', rotation: 0 },
+      floor: { finish: 'tile.oak-look', tint: '#edd5b0', rotation: 0 },
       walls: { finish: 'paint.plain', tint: '#f2efe8', rotation: 0 },
       ceiling: { finish: 'paint.plain', tint: '#f2efe8', rotation: 0 },
     });
@@ -410,10 +435,10 @@ describe('default finishes', () => {
   it('takes the finish, tint and turn of a use, and the finish’s own colour without a tint', () => {
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', tint: '#d9c2a0', rotation: 90, source: 'measured' },
+        { finish: 'tile.oak-look', tint: '#d9c2a0', rotation: 90, source: 'measured' },
         { finish: 'floor.neutral' },
       ),
-    ).toEqual({ finish: 'wood.oak-laminate', tint: '#d9c2a0', rotation: 90 });
+    ).toEqual({ finish: 'tile.oak-look', tint: '#d9c2a0', rotation: 90 });
     expect(
       resolveFinish({ finish: 'tile.light-60', source: 'mock' }, { finish: 'floor.neutral' }),
     ).toEqual({ finish: 'tile.light-60', tint: '#ffffff', rotation: 0 });
@@ -423,18 +448,18 @@ describe('default finishes', () => {
     const textureImageId = GeneratedImageId.parse('ai-11111111-1111-4111-8111-111111111111');
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', textureImageId, textureMetres: 0.6, source: 'measured' },
+        { finish: 'tile.oak-look', textureImageId, textureMetres: 0.6, source: 'measured' },
         { finish: 'floor.neutral' },
       ),
     ).toEqual({
-      finish: 'wood.oak-laminate',
-      tint: finishes.get('wood.oak-laminate')!.tint,
+      finish: 'tile.oak-look',
+      tint: finishes.get('tile.oak-look')!.tint,
       rotation: 0,
       texture: { imageId: textureImageId, metres: 0.6 },
     });
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', textureImageId, source: 'measured' },
+        { finish: 'tile.oak-look', textureImageId, source: 'measured' },
         { finish: 'floor.neutral' },
       ).texture,
     ).toBeUndefined();

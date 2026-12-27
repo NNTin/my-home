@@ -470,7 +470,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(report.homes[0]!.placements.updated).toEqual([id]);
       expect(await exported('mock-home')).toBe(first);
 
-      for (const finish of ['wood.oak-laminate', 'wood.mahogany']) {
+      for (const finish of ['tile.oak-look', 'wood.mahogany']) {
         const bad = structuredClone(seed);
         bad.placements[0]!.params = { finish };
         const refused = await inject('PUT', '/api/homes/mock-home/seed', bad, agent);

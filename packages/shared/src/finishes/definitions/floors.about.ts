@@ -2,9 +2,20 @@ import type { FinishAbout } from '../types';
 import { ambientCg, polyHaven } from './source';
 
 export const floorsAbout: Record<string, FinishAbout> = {
-  'wood.oak-laminate': {
-    description: 'Light oak planks, as laminate or parquet flooring. Also the default of stairs.',
-    source: polyHaven('laminate_floor_02'),
+  'tile.oak-look': {
+    description:
+      'Wood-look porcelain tiles of 22.5 by 90 cm, laid lengthwise along the floor’s x with each row shifted by its own amount, and 3.5 mm joints that are light grey under a warm oak tint such as #edd5b0. One repeat is two tiles along and eight rows across.',
+    source: polyHaven('oak_veneer_01', '2026-12-27', {
+      tiles: {
+        sourceMetres: 1.83,
+        length: 0.9,
+        width: 0.225,
+        joint: 0.0035,
+        perRow: 2,
+        rows: 8,
+        jointColor: '#d1e3ff',
+      },
+    }),
   },
   'tile.light-60': {
     description:

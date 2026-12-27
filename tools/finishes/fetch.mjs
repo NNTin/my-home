@@ -4,7 +4,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assetManifest, textureFiles } from '../../packages/shared/src/finishes/index.ts';
+import {
+  assetManifest,
+  textureFiles,
+  tileLayout,
+} from '../../packages/shared/src/finishes/index.ts';
 import { finishListing } from '../../packages/shared/src/finishes/listing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -111,12 +115,86 @@ function convert(source, target, map, size, { crop, tone }) {
   ]);
 }
 
+const BETWEEN_TILES = { normal: '#8080ff', roughness: '#e6e6e6' };
+
+function turnedQuarterWithItsNormals(source, map) {
+  if (map !== 'normal') return ['(', source, '-rotate', '90', ')'];
+  const channel = (name, ...rest) => [
+    '(',
+    '+clone',
+    '-channel',
+    name,
+    '-separate',
+    '+channel',
+    ...rest,
+    ')',
+  ];
+  return [
+    '(',
+    source,
+    '-rotate',
+    '90',
+    ...channel('G'),
+    ...channel('R', '-negate'),
+    ...channel('B'),
+    '-delete',
+    '0',
+    '-combine',
+    ')',
+  ];
+}
+
+function cutTiles(finish, source, map) {
+  const { tiles } = finish.source;
+  const size = Number(execFileSync('identify', ['-format', '%w', source]));
+  const perMetre = size / tiles.sourceMetres;
+  const px = (metres) => Math.round(metres * perMetre);
+  const layout = tileLayout(tiles, finish.id);
+  const [width, height] = [px(layout.width), px(layout.height)];
+  const [long, short] = [px(tiles.length), px(tiles.width)];
+  const place = layout.tiles.flatMap(({ x, y, from }) => {
+    const cut = [
+      'mpr:source',
+      '-crop',
+      `${long}x${short}+${px(from[1])}+${px(from[0])}`,
+      '+repage',
+    ];
+    return [px(x), px(x) - width]
+      .filter((left) => left < width && left + long > 0)
+      .flatMap((left) => [
+        '(',
+        ...cut,
+        ')',
+        '-geometry',
+        `+${left}+${px(y)}`.replace('+-', '-'),
+        '-composite',
+      ]);
+  });
+  const target = join(cache, 'tiles', finish.texture.id, `${map}.png`);
+  mkdirSync(dirname(target), { recursive: true });
+  execFileSync('convert', [
+    ...turnedQuarterWithItsNormals(source, map),
+    '-write',
+    'mpr:source',
+    '+delete',
+    '-size',
+    `${width}x${height}`,
+    `xc:${map === 'color' ? tiles.jointColor : BETWEEN_TILES[map]}`,
+    ...place,
+    target,
+  ]);
+  return target;
+}
+
 async function fetchFinish(finish) {
   const { texture, source } = finish;
-  const sources =
+  const downloaded =
     source.provider === 'Poly Haven'
       ? await polyHavenSources(source.assetId, texture.maps)
       : await ambientCgSources(source.assetId, texture.maps);
+  const sources = source.tiles
+    ? Object.fromEntries(texture.maps.map((map) => [map, cutTiles(finish, downloaded[map], map)]))
+    : downloaded;
   for (const file of textureFiles(finish)) {
     convert(sources[file.map], join(texturesDir, file.path), file.map, file.size, source);
   }

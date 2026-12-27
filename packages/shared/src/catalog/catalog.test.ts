@@ -536,8 +536,8 @@ describe('catalog', () => {
     expect(() => finishChoice('wood.veneer', 'wood.mahogany')).toThrow(
       /parameter "finish": "wood.mahogany" is not a finish of the library/,
     );
-    expect(() => finishChoice('wood.oak-laminate', 'wood.veneer')).toThrow(
-      /parameter "finish": the finish "wood.oak-laminate" is not for parts/,
+    expect(() => finishChoice('tile.oak-look', 'wood.veneer')).toThrow(
+      /parameter "finish": the finish "tile.oak-look" is not for parts/,
     );
     expect(() => finishChoice('wood.veneer', 'cut.dark')).toThrow(/"cut.dark" is not for parts/);
     expect(() =>
@@ -580,7 +580,7 @@ describe('catalog', () => {
     });
     const shelf = type('kitchen.wall-shelf');
     expect(effectiveParams(shelf, { finish: 'wood.veneer' }).values.finish).toBe('wood.veneer');
-    expect(effectiveParams(shelf, { finish: 'wood.oak-laminate' })).toMatchObject({
+    expect(effectiveParams(shelf, { finish: 'tile.oak-look' })).toMatchObject({
       values: { finish: 'plastic.matt' },
       ignored: ['finish'],
     });

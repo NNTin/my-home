@@ -1,5 +1,5 @@
 import { deviceTextureFiles, textureFiles, textureMemoryBytes, type DeviceClass } from './textures';
-import type { Finish, ListedFinish } from './types';
+import type { Finish, FinishTiles, ListedFinish } from './types';
 
 export type FileFacts = ReadonlyMap<string, { bytes: number; sha256: string }>;
 
@@ -14,6 +14,11 @@ export const repeatText = (finish: Pick<Finish, 'tileSize' | 'tileHeight'>) =>
   finish.tileHeight === undefined
     ? `${finish.tileSize} m`
     : `${finish.tileSize} m across and ${finish.tileHeight} m up`;
+
+const cm = (metres: number) => `${Number((metres * 100).toFixed(2))} cm`;
+
+const tilesText = (tiles: FinishTiles) =>
+  `Cut by \`pnpm finishes:fetch\` into tiles of ${cm(tiles.width)} by ${cm(tiles.length)}, ${tiles.perRow} to a row and ${tiles.rows} rows, each row shifted by its own amount, with joints of ${cm(tiles.joint)} in \`${tiles.jointColor}\`.`;
 
 export function deviceTotals(finishes: readonly Finish[], device: DeviceClass, files: FileFacts) {
   const fetched = distinct(finishes.flatMap((f) => deviceTextureFiles(f, device)));
@@ -69,7 +74,8 @@ export function assetManifest(finishes: readonly ListedFinish[], files: FileFact
         ` One repeat covers ${repeatText(finish)}${source.crop === undefined ? '' : `, cut from ${source.crop * 100} % of the source's width`}.` +
         (source.tone === undefined
           ? ''
-          : ` Its colour map is toned: brightness × ${source.tone.brightness}, saturation × ${source.tone.saturation}.`),
+          : ` Its colour map is toned: brightness × ${source.tone.brightness}, saturation × ${source.tone.saturation}.`) +
+        (source.tiles === undefined ? '' : ` ${tilesText(source.tiles)}`),
       '',
       '| File | Size | SHA-256 |',
       '| --- | --- | --- |',
