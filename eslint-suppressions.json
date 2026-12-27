@@ -668,10 +668,10 @@
       "count": 1
     },
     "escapes/no-non-null": {
-      "count": 3
+      "count": 1
     },
     "size/max-lines": {
-      "count": 177
+      "count": 137
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
@@ -1858,7 +1858,7 @@
   },
   "packages/shared/src/model/placement-check.ts": {
     "escapes/no-non-null": {
-      "count": 9
+      "count": 5
     },
     "size/complexity": {
       "count": 21
@@ -1867,7 +1867,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 12
+      "count": 5
     }
   },
   "packages/shared/src/model/plan-maths.test.ts": {

@@ -7,7 +7,8 @@ import { sizeOf } from '../../furniture/size';
 
 const PROFILE = 0.03;
 const PANE = 0.008;
-const RAIL = { bottom: 1.0, under: 0.05, off: 0.05 };
+const RAIL = { bottom: 1.0, under: 0.05, off: 0.05, room: 0.15, near: 0.15 };
+const SLIDER = { across: 0.04, high: 0.06, up: 0.35 };
 const HANDLE = { height: 1.05, off: 0.045, fromEdge: 0.08 };
 const BORDER = 0.08;
 const TRIM = 0.012;
@@ -195,11 +196,39 @@ export default definePiece({
           sheet(side, PROFILE, side.length - PROFILE),
         ];
 
+    const riser = String(values.rail) === 'side';
+    const from = Math.max(
+      RAIL.near,
+      Math.min(numberParam(values, 'railFrom'), w - border - RAIL.room),
+    );
+    const railX = riser ? sideWall + open * from : 0;
+    const carried: Part[] = riser
+      ? [
+          box(
+            [railX, rail.bottom + SLIDER.up, wall],
+            [SLIDER.across, SLIDER.high, SLIDER.across],
+            metal,
+            'detail',
+            LACQUER,
+          ),
+        ]
+      : [
+          rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
+          slab(
+            [0, rail.top - 0.03, wall + 0.3],
+            [0.22, 0.016, 0.22],
+            0.03,
+            metal,
+            'detail',
+            LACQUER,
+          ),
+        ];
+
     return [
       drain,
       {
         ...cylinder(
-          [0, (rail.bottom + rail.top) / 2, wall],
+          [railX, (rail.bottom + rail.top) / 2, wall],
           0.022,
           rail.top - rail.bottom,
           metal,
@@ -209,11 +238,10 @@ export default definePiece({
       },
       ...(onSide
         ? []
-        : [rod([0, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER)]),
-      rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
-      slab([0, rail.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', LACQUER),
+        : [rod([railX, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER)]),
+      ...carried,
       ...[rail.bottom + 0.03, rail.top - 0.08].map((y) =>
-        rod([0, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
+        rod([railX, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
       ),
       ...mixer,
       ...raised,

@@ -144,6 +144,8 @@ export const CatalogTypeSummary = z.object({
     'kitchen',
     'appliance',
     'bath',
+    'decor',
+    'electric',
     'fixture',
     'garden',
   ]),

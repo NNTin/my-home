@@ -28096,6 +28096,8 @@
                               "kitchen",
                               "appliance",
                               "bath",
+                              "decor",
+                              "electric",
                               "fixture",
                               "garden"
                             ]
