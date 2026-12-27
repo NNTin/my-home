@@ -2129,8 +2129,21 @@
       "useId": "window-souterrain-bed-room-east",
       "typeId": "window.tilt-turn",
       "params": {
+        "blind": "roller",
+        "blindClosed": 0,
+        "blindColor": "#a89e8a",
         "boardColor": "#d8d8d6",
         "sashes": 2
+      }
+    },
+    {
+      "useId": "window-souterrain-kitchen-north",
+      "typeId": "window.tilt-turn",
+      "params": {
+        "blind": "pleated",
+        "blindClosed": 0.7,
+        "blindColor": "#a9b1b8",
+        "boardColor": "#d8d8d6"
       }
     },
     {
@@ -2158,6 +2171,10 @@
       "useId": "window-souterrain-work-room-north",
       "typeId": "window.tilt-turn",
       "params": {
+        "blind": "pleated",
+        "blindClosed": 0.95,
+        "blindColor": "#a9b1b8",
+        "boardColor": "#d8d8d6",
         "handleSide": "left"
       }
     }

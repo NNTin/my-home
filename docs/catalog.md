@@ -260,9 +260,13 @@ the floor, 0 = down to the floor) on a black rod 15 cm above the
 opening (but at least 3 cm under the ceiling: `headroom`), reaching 25 cm past it, the panels down to the floor.
 Where a lowered box over the window leaves the rod no room (`ceilingStep`), the rod hangs on the box's face, 6 cm
 in front of it at half its height, and the panels in front of the box. Beside another opening the rod ends in
-the middle of the pier (`pier`), so two windows side by side read as one rod. The shutter and the curtain are
-drawn in [`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Fabric roller blinds, pleated blinds and
-privacy film (seen on several souterrain windows) are not modelled. Per-window values are overrides in
+the middle of the pier (`pier`), so two windows side by side read as one rod. A **blind** (`blind`: `none`,
+`pleated`, `roller`; `blindClosed` 0–100 %; `blindColor`) is clamped onto each sash, in front of its room face: a
+pleated blind (Plissee) between a rail at the top of the glass and one that closing moves down to its bottom, in
+2 cm folds of slightly translucent cloth with a cord 9 cm inside each edge; a roller blind from a cassette on the
+sash's top down to a bar, its cloth nearly opaque. The shutter, the curtain and the blind are drawn in
+[`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Privacy film is not
+modelled. Per-window values are overrides in
 the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
 change from one to the other keeps a use's overrides.
 
