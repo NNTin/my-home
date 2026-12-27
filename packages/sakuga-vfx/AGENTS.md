@@ -164,9 +164,9 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
   effect layers (0, the default: every frame); `<html data-sk-pace="…">` sets it before the first frame. With a
   pace the clock still runs every frame: timers, every component's `frame(dt)` and so every spring and DOM
   transform keep the display's rate, and only `tick()` waits, then draws with the time it was owed. What was
-  held back is drawn before the clock sleeps, so the last picture is never a stale one. The app sets it on twos
-  (1/12 s) while it loads and while the 3D view moves: a CPU canvas costs a paint each time it changes, whatever
-  its size. `SakugaFX.stats.held` counts the frames whose drawing waited, `unpaced` the front layer's paints made
+  held back is drawn before the clock sleeps, so the last picture is never a stale one. The app sets it to four
+  drawings a second (1/4 s) while the loading screen shows and on twos (1/12 s) while the 3D view moves: a CPU
+  canvas costs a paint each time it changes, whatever its size. `SakugaFX.stats.held` counts the frames whose drawing waited, `unpaced` the front layer's paints made
   without a pace. `test/pace.test.mjs`.
   - **For a component:** move nothing a hand follows inside a layer's draw function; a spring stepped in
     `paint()` (the progress bar's cloud) advances by the owed time, at the pace.

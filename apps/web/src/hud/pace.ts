@@ -2,12 +2,15 @@ import { STATE_PREFIX } from '../published/states';
 import { sakuga } from './sakuga';
 
 export const ON_TWOS = 1 / 12;
+export const LOADING = 1 / 4;
 
 const BOOT = `${STATE_PREFIX}boot`;
 const VIEW = `${STATE_PREFIX}view`;
 
-export const paceFor = (boot: string | null, view: string | null): number =>
-  boot !== 'gone' || view === 'moving' ? ON_TWOS : 0;
+export const paceFor = (boot: string | null, view: string | null): number => {
+  if (boot !== 'gone') return LOADING;
+  return view === 'moving' ? ON_TWOS : 0;
+};
 
 export function paceEffects(): void {
   const fx = sakuga();
