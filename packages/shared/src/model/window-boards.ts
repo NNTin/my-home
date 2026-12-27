@@ -1,6 +1,7 @@
 import { catalog } from '../catalog/catalog';
 import { defaultParams } from '../catalog/effective';
 import { wallLength, type HomeModel, type Opening, type Wall } from './home-model';
+import { roomAt, type RoomRef } from './photos';
 import { add, pointInPolygon, scale, type Vec2 } from './plan-maths';
 
 export const WINDOW_BOARD_RISE = 0.02;
@@ -100,4 +101,20 @@ export function windowBoards(model: HomeModel, levelId: string): WindowBoard[] {
         .filter((o) => o.wallId === wall.id)
         .flatMap((o) => boardOf(o, line, footprint, levelId) ?? []);
     });
+}
+
+export function placementRoomAt(
+  model: HomeModel,
+  levelId: string | null | undefined,
+  point: { x: number; z: number },
+): RoomRef | null {
+  const inside = roomAt(model, levelId, point);
+  if (inside || !levelId) return inside;
+  const board = windowBoards(model, levelId).find((b) =>
+    pointInPolygon([point.x, point.z], b.polygon),
+  );
+  const [a, b] = board?.polygon ?? [];
+  if (!a || !b) return null;
+  const [x, z] = scale(add(a, b), 0.5);
+  return roomAt(model, levelId, { x, z });
 }

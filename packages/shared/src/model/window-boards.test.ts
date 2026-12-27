@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HomeModel } from './home-model';
 import { createGeometryCheck, type CheckedPiece } from './placement-check';
 import { boundsOf } from './plan-maths';
-import { WINDOW_BOARD_RISE, windowBoards } from './window-boards';
+import { placementRoomAt, WINDOW_BOARD_RISE, windowBoards } from './window-boards';
 
 const home = HomeModel.parse(
   JSON.parse(readFileSync(new URL('../../../../data/homes/home.json', import.meta.url), 'utf8')),
@@ -54,5 +54,12 @@ describe('window boards', () => {
     expect(check.restingHeights([], pot)).toEqual([board.top]);
     const inRoom = { ...pot, position: { x: 10.9, z: ROOM_FACE + 0.05 } };
     expect(check.restingHeights([], inRoom)).toEqual([]);
+  });
+
+  it('puts a piece on a window board into the room in front of the window', () => {
+    const inNiche = { x: 10.9, z: ROOM_FACE - 0.15 };
+    expect(placementRoomAt(home, 'souterrain', inNiche)?.id).toBe('souterrain-kitchen');
+    expect(placementRoomAt(home, 'souterrain', { x: 10, z: ROOM_FACE - 0.15 })).toBeNull();
+    expect(placementRoomAt(home, null, inNiche)).toBeNull();
   });
 });
