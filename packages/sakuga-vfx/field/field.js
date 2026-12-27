@@ -2,7 +2,7 @@
 // date, color or file, a <textarea>. The control stays real and in the page (its value, its form, the phone's own pickers, a screen
 // reader's), slotted; the element draws the frame and reacts. Focus: three wedges off the corner. A change of a select, colour or date:
 // the frame gives a little, two wedges and a small カチッ. Typing: the frame gives a little, nothing drawn. Invalid: a pink shadow and !.
-// Made here for my-home (#168, docs/design/hud.md §5.3); not from upstream.
+// Made here for my-home (docs/design/hud.md §5.3); not from upstream.
 //
 // One file, no dependencies. Load it with a script tag and put the control inside:
 //   <sakuga-field label="Backdrop"><select>…</select></sakuga-field>
