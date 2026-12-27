@@ -2,6 +2,7 @@ import { RoomId, subjectOf, type Photo, type SubjectRef } from '@my-home/shared'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testPhoto, testRequest } from '../test/fixtures';
+import { enterEditMode, leaveEditMode } from '../test/editMode';
 import { lastBody, openPiece, rowOf, writes } from '../test/piecePage';
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
@@ -157,6 +158,39 @@ describe('photos and notes on the piece page', () => {
     );
     expect(rowOf('mock-home', kitchen).getByText('1 photo request')).toBeInTheDocument();
     expect(deleteControls()).toEqual([]);
+  });
+
+  it('offers no note or photo-link control in view mode, and says Edit adds one', async () => {
+    const api = openPiece('/catalog/openings/window.casement', { photos }, { editing: false });
+    const group = await openRow();
+    expect(group.getByRole('list', { name: 'Photos of Kitchen · back window' })).toBeTruthy();
+    expect(group.getByText('Press Edit to link a photo.')).toBeInTheDocument();
+    const typeNotes = within(typeSection().getByRole('group', { name: 'Notes' }));
+    expect(await typeNotes.findByText('Press Edit to add a note.')).toBeInTheDocument();
+    const writing = /^(Add note|Edit note|Save note|Delete note|Link a photo…|Unlink .*|Link .*)$/;
+    const controls = [
+      ...screen.queryAllByRole('button', { name: writing }),
+      ...screen.queryAllByRole('textbox', { name: /note/i }),
+    ];
+    expect(controls).toEqual([]);
+    expect(screen.queryByText('Saved at once, with no undo')).toBeNull();
+    expect(writes(api)).toEqual([]);
+  });
+
+  it('keeps an existing note readable in view mode, without Edit note or Delete note', async () => {
+    openPiece('/catalog/openings/window.casement', {}, { editing: false });
+    await screen.findByText(/uses in this environment/);
+    const typeNotes = within(typeSection().getByRole('group', { name: 'Notes' }));
+    await typeNotes.findByText('Press Edit to add a note.');
+    enterEditMode();
+    fireEvent.change(typeNotes.getByRole('textbox', { name: 'New note' }), {
+      target: { value: 'Same frames everywhere' },
+    });
+    fireEvent.click(typeNotes.getByRole('button', { name: 'Add note' }));
+    await typeNotes.findByRole('button', { name: 'Delete note' });
+    leaveEditMode();
+    expect(typeNotes.getByText('Same frames everywhere', { selector: 'p' })).toBeInTheDocument();
+    expect(typeNotes.queryByRole('button')).toBeNull();
   });
 
   it('adds, edits and deletes notes on the type and on a use', async () => {

@@ -9,6 +9,7 @@ import {
 } from '@my-home/shared';
 import { lazy, Suspense, useId, useState } from 'react';
 import { cmText, lengthInput, normalizeHex, rangeText, withOverride } from './playground';
+import { SavingTag } from '../hud/SavingTag';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSlider } from '../hud/SkSlider';
@@ -308,9 +309,12 @@ export function Playground({
   const set = (key: string, value: string | number) =>
     onChange(withOverride(type, overrides, key, value));
   return (
-    <section className="piece-section playground" aria-labelledby="playground-title">
-      <h2 id="playground-title">Playground</h2>
-      <p className="piece-note">Try the basic parameters on the preview. Nothing here is saved.</p>
+    <section className="piece-section playground try-out" aria-labelledby="playground-title">
+      <h2 id="playground-title">Try it out</h2>
+      <SavingTag way="never" />
+      <p className="piece-note">
+        Try the basic parameters on the preview. Place… below starts from these values.
+      </p>
       {basic.length === 0 && <p>This type has no basic parameters.</p>}
       {basic.map(([key, spec]) => (
         <BasicControl
@@ -345,7 +349,7 @@ export function DesignParams({ type, values }: { type: ListedType; values: Param
   const design = Object.entries(type.params).filter(([, spec]) => spec.tier === 'design');
   return (
     <section className="piece-section design" aria-labelledby="design-title">
-      <h2 id="design-title">Design (changed only by a pull request)</h2>
+      <h2 id="design-title">Fixed by the design</h2>
       {design.length === 0 ? (
         <p>Every parameter of this type is basic.</p>
       ) : (

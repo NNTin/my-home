@@ -14,6 +14,7 @@ import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkPanel } from '../hud/SkPanel';
 import { failed, type Problem } from '../problem/problem';
 import { ProblemNote } from '../problem/ProblemNote';
+import { useEditMode } from '../editMode/editMode';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -117,6 +118,7 @@ export function SubjectPhotos({
   roomName?(id: string): string | undefined;
   onChanged(): Promise<unknown>;
 }) {
+  const [editing] = useEditMode();
   const [picking, setPicking] = useState(false);
   const [onlyRoom, setOnlyRoom] = useState(roomIds.length > 0);
   const [error, setError] = useState<Problem>();
@@ -149,7 +151,7 @@ export function SubjectPhotos({
   return (
     <div className="use-photos" role="group" aria-label="Photos">
       <h4>Photos</h4>
-      <SavingTag way="once" />
+      {editing && <SavingTag way="once" />}
       {linked.length === 0 ? (
         <p className="piece-note">No photos linked yet.</p>
       ) : (
@@ -163,30 +165,36 @@ export function SubjectPhotos({
               >
                 <img src={photosApi.thumbnailUrl(photo.id)} alt={photoName(photo)} loading="lazy" />
               </SkCard>
-              <SkButton
-                size="compact"
-                variant="secondary"
-                className="link-button"
-                aria-label={`Unlink ${photoName(photo)}`}
-                onClick={() => void unlink(photo)}
-              >
-                Unlink
-              </SkButton>
+              {editing && (
+                <SkButton
+                  size="compact"
+                  variant="secondary"
+                  className="link-button"
+                  aria-label={`Unlink ${photoName(photo)}`}
+                  onClick={() => void unlink(photo)}
+                >
+                  Unlink
+                </SkButton>
+              )}
             </li>
           ))}
         </ul>
       )}
       {viewing && <PhotoViewer photo={viewing} onClose={() => setViewing(undefined)} />}
       {error && <ProblemNote problem={error} className="error" />}
-      <SkButton
-        size="compact"
-        variant="secondary"
-        expanded={picking}
-        onClick={() => setPicking((p) => !p)}
-      >
-        Link a photo…
-      </SkButton>
-      {picking && (
+      {!editing ? (
+        <p className="piece-note">Press Edit to link a photo.</p>
+      ) : (
+        <SkButton
+          size="compact"
+          variant="secondary"
+          expanded={picking}
+          onClick={() => setPicking((p) => !p)}
+        >
+          Link a photo…
+        </SkButton>
+      )}
+      {editing && picking && (
         <div className="photo-picker" role="group" aria-label="Link a photo">
           {roomIds.length > 0 && (
             <SkCheckbox

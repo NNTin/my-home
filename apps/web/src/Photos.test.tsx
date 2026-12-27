@@ -9,6 +9,7 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';
 
+import { enterEditMode } from './test/editMode';
 import { useLoadingScreenGone } from './test/shownScene';
 
 let lastScene: SceneProps | undefined;
@@ -128,7 +129,7 @@ describe('photo gallery', () => {
     fireEvent.click(panel.getByRole('button', { name: 'Show photos' }));
     expect(
       within(panel.getByRole('group', { name: 'Photo details' })).getByLabelText('Note'),
-    ).toHaveValue('The very first photo');
+    ).toHaveTextContent('The very first photo');
   }, 20_000);
 
   it('does not count a deleted request as open', async () => {
@@ -227,7 +228,7 @@ describe('photo gallery', () => {
     );
     expect(
       within(panel.getByRole('group', { name: 'Photo details' })).getByLabelText('Note'),
-    ).toHaveValue('Coat rack');
+    ).toHaveTextContent('Coat rack');
   });
 
   it('says where each heading came from and marks measured ones in 3D', async () => {
@@ -294,8 +295,23 @@ describe('photo gallery', () => {
     ).toBeInTheDocument();
   });
 
-  it('edits the note and the tags', async () => {
+  it('shows the note and the tags read-only in view mode, and writes nothing', async () => {
     const { api, panel } = await openGallery();
+    fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
+    const detail = within(panel.getByRole('group', { name: 'Photo details' }));
+    expect(detail.getByLabelText('Note')).toHaveTextContent('Coat rack');
+    expect(within(detail.getByRole('list', { name: 'Tags' })).getByText('wall')).toBeVisible();
+    expect(detail.getByText('Press Edit to change the note or the tags.')).toBeInTheDocument();
+    expect(detail.queryByRole('textbox')).toBeNull();
+    expect(detail.queryByRole('checkbox')).toBeNull();
+    expect(detail.queryByRole('button', { name: 'Save note' })).toBeNull();
+    expect(detail.queryByText('Saved at once, with no undo')).toBeNull();
+    expect(api.calls('PATCH', /\/api\/photos\//)).toEqual([]);
+  });
+
+  it('edits the note and the tags in edit mode', async () => {
+    const { api, panel } = await openGallery();
+    enterEditMode();
     fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
     const detail = within(panel.getByRole('group', { name: 'Photo details' }));
 
@@ -339,6 +355,7 @@ describe('photo gallery', () => {
 
     it('keeps the same view when the lists are reloaded', async () => {
       const { api, panel } = await openGallery();
+      enterEditMode();
       fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
       const before = lastScene!.viewpoint;

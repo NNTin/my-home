@@ -484,7 +484,9 @@ sticks"). Type notes are environment-wide (`homeId` null); use notes belong to o
 - POST checks the subject: a type must be in the catalogue (400), a type note has no `homeId` (400), a use note
   needs one (400), and the use must be in that home's model or placements, trashed ones included (404). Listing
   never checks it, so the notes of a use that left the model can still be read.
-- The owner and agents may edit and delete any note. Notes have **no history and no undo** (they are not part of
+- The owner and agents may edit and delete any note. In the web app that takes edit mode: in view mode a piece
+  page lists the notes read-only, with "Press Edit to add a note." (`docs/furniture.md` § View mode and edit
+  mode); the api does not know the mode. Notes have **no history and no undo** (they are not part of
   the per-use history): an edit keeps only `updatedBy` and `updatedAt`. Deleted notes keep their row and are never
   listed, edited or deleted again (404); nothing purges them.
 

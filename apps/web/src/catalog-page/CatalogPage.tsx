@@ -8,7 +8,7 @@ import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, useDocumentTitle, useRestoredScroll } from '../routing';
 import './catalog.css';
 import { FinishesSection, listedFinishes } from './Finishes';
-import { catalogSections, usesText, type CatalogGroup } from './sections';
+import { catalogSections, usesText, type CatalogGroup, type CatalogSection } from './sections';
 import { useThumbnail, warmThumbnails } from './thumbnails';
 import { useUsage, type Usage } from './useUsage';
 import { chunkLoaded } from '../published/states';
@@ -86,6 +86,22 @@ export default function CatalogPage() {
     ),
   );
 
+  const kindSection = (section: CatalogSection) => (
+    <section key={section.kind} aria-labelledby={`kind-${section.kind}`}>
+      <h2 id={`kind-${section.kind}`}>{section.title}</h2>
+      {section.groups.map((group) =>
+        group.name ? (
+          <div key={group.name} className="catalog-group">
+            <h3>{group.name}</h3>
+            <Cards group={group} usage={usage} home={home} />
+          </div>
+        ) : (
+          <Cards key="all" group={group} usage={usage} home={home} />
+        ),
+      )}
+    </section>
+  );
+
   return (
     <div className={`page catalog-page ${layout === 'desktop' ? 'desktop' : `mobile ${layout}`}`}>
       <header className="page-header">
@@ -108,21 +124,7 @@ export default function CatalogPage() {
             The number of uses is not available right now.
           </p>
         )}
-        {sections.map((section) => (
-          <section key={section.kind} aria-labelledby={`kind-${section.kind}`}>
-            <h2 id={`kind-${section.kind}`}>{section.title}</h2>
-            {section.groups.map((group) =>
-              group.name ? (
-                <div key={group.name} className="catalog-group">
-                  <h3>{group.name}</h3>
-                  <Cards group={group} usage={usage} home={home} />
-                </div>
-              ) : (
-                <Cards key="all" group={group} usage={usage} home={home} />
-              ),
-            )}
-          </section>
-        ))}
+        {sections.filter((s) => s.kind !== 'described').map(kindSection)}
         {pets.length > 0 && (
           <section aria-labelledby="kind-pets">
             <h2 id="kind-pets">Pets</h2>
@@ -156,6 +158,7 @@ export default function CatalogPage() {
           </section>
         )}
         <FinishesSection query={query} device={layout === 'desktop' ? 'desktop' : 'phone'} />
+        {sections.filter((s) => s.kind === 'described').map(kindSection)}
         {sections.length === 0 && pets.length === 0 && listedFinishes(query).length === 0 && (
           <p role="status">Nothing matches “{query.trim()}”.</p>
         )}

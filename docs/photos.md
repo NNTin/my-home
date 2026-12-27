@@ -45,7 +45,8 @@ silently drop such a constraint. A photo names its home, level, room and request
 ### Subjects: links to types and uses
 
 A photo can be linked to catalogue **types** and **uses** (an opening of the home model, or a furniture placement),
-so a piece page can show "photos of this window" and agents can ask for "the bed-room east window". A subject is
+so a piece page can show "photos of this window" and agents can ask for "the bed-room east window". The piece
+page links and unlinks photos in edit mode only; the api does not know the mode. A subject is
 `{ kind: 'type' | 'use', id }` (`packages/shared/src/model/subjects.ts`), the same as for notes (`docs/userdata.md`).
 
 - `Photo.subjects` lists them, each resolved on read: `name` (the type's or use's current name) and `status`
@@ -319,8 +320,9 @@ two tabs of the sheet, and the trash is behind **Trash** at the end of either.
 - **A photo's details** are a layer over the list, with the panel's whole height (on a phone, the whole sheet):
   the photo, where and when it was taken, the pose in words ("Taken in the Kitchen, 1.6 m above the floor,
   looking west and slightly down": the height above the level's floor and the way it looks by the plan's eight
-  winds; the numbers are in **Correct the pose**), the note and tags (both editable) and the request it
-  answers. **View from here** is its main action; **Delete** stands apart at its end. Its ✕, or one Escape,
+  winds; the numbers are in **Correct the pose**), the note and tags and the request it answers. The note and
+  tags are editable in edit mode only; in view mode they are read-only ("Press Edit to change the note or the
+  tags.", `docs/furniture.md` § View mode and edit mode). **View from here** is its main action; **Delete** stands apart at its end. Its ✕, or one Escape,
   closes it and gives the focus back to the thumbnail. A photo whose room is gone shows its captured room name
   with "room not in this model". While viewing from its pose, **Correct the pose** adjusts heading, pitch and
   field of view against the model ([Correcting a pose](#correcting-a-pose)).

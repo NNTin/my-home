@@ -13,22 +13,27 @@ export interface CatalogGroup {
 }
 
 export interface CatalogSection {
-  kind: CatalogKind;
+  kind: CatalogKind | 'described';
   title: string;
   groups: CatalogGroup[];
 }
 
-export function matches(type: DescribedType, query: string): boolean {
+export const DESCRIBED_TITLE = 'Mentioned in the description';
+
+export function matchOf(type: DescribedType, query: string): 'named' | 'described' | undefined {
   const q = query.trim().toLowerCase();
-  if (q === '') return true;
-  return [type.name, type.description, type.id, type.category ?? ''].some((text) =>
-    text.toLowerCase().includes(q),
-  );
+  if (q === '') return 'named';
+  const has = (text: string) => text.toLowerCase().includes(q);
+  if ([type.name, type.id, type.category ?? ''].some(has)) return 'named';
+  return has(type.description) ? 'described' : undefined;
 }
 
 export function catalogSections(types: readonly DescribedType[], query = ''): CatalogSection[] {
-  const found = types.filter((t) => matches(t, query));
-  return (Object.keys(KIND_TITLES) as CatalogKind[]).flatMap((kind): CatalogSection[] => {
+  const found = types.filter((t) => matchOf(t, query) === 'named');
+  const described = types
+    .filter((t) => matchOf(t, query) === 'described')
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const sections = (Object.keys(KIND_TITLES) as CatalogKind[]).flatMap((kind): CatalogSection[] => {
     const ofKind = found.filter((t) => t.kind === kind);
     if (ofKind.length === 0) return [];
     if (kind === 'openings')
@@ -47,6 +52,9 @@ export function catalogSections(types: readonly DescribedType[], query = ''): Ca
     }
     return [{ kind, title: KIND_TITLES[kind], groups }];
   });
+  return described.length === 0
+    ? sections
+    : [...sections, { kind: 'described', title: DESCRIBED_TITLE, groups: [{ types: described }] }];
 }
 
 export const usesText = (n: number) => `${n} ${n === 1 ? 'use' : 'uses'}`;

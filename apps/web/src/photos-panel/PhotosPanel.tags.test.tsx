@@ -2,6 +2,7 @@ import type { Photo, UpdatePhotoBody } from '@my-home/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { enterEditMode } from '../test/editMode';
 import { fakePhotosApi } from '../test/fakePhotosApi';
 import { testPhoto } from '../test/fixtures';
 import { NO_FILTERS } from '../photos/filters';
@@ -19,6 +20,7 @@ function deferred<T>() {
 }
 
 async function gallery() {
+  enterEditMode();
   let stored = testPhoto({ tags: ['wall'] });
   const api = {
     list: vi.fn(async () => ({ items: [stored], total: 1 })),

@@ -143,7 +143,8 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
       {isOpen && (
         <div className="use-body">
           {panel === 'edit' ? (
-            <>
+            <div className="use-edit">
+              <h4>Change this use</h4>
               <SavingTag way="undo" />
               <UseEditor
                 key={use.id}
@@ -155,7 +156,7 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
                 onDraft={onDraft}
                 onReload={() => reload(homeId)}
               />
-            </>
+            </div>
           ) : (
             <History
               homeId={homeId}

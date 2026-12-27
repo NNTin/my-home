@@ -29,7 +29,7 @@ function open(path: string) {
   return api;
 }
 
-const panel = () => within(screen.getByRole('region', { name: 'Playground' }));
+const panel = () => within(screen.getByRole('region', { name: 'Try it out' }));
 const dimensions = () =>
   [...document.querySelectorAll('.piece-dimensions div')].map((d) => d.textContent);
 const nonGet = (api: ReturnType<typeof fakeApi>) =>

@@ -13,8 +13,6 @@
 
 .page-edit-line .page-edit {
   margin-left: auto;
-  font-style: italic;
-  font-weight: 800;
 }
 
 .piece-kind {
@@ -46,9 +44,11 @@
   gap: 0.5rem;
 }
 
-.piece-page.desktop .piece-stage {
+.piece-page.desktop .piece-left {
   position: sticky;
   top: 5.5rem;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
 }
 
 .piece-viewport {
@@ -241,6 +241,25 @@ svg.section rect {
 
 .piece-panel .piece-section:first-child h2 {
   margin-top: 0;
+}
+
+.try-out {
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--sk-dim);
+  border-radius: var(--sk-r);
+}
+
+.piece-panel .try-out h2 {
+  margin-top: 0;
+}
+
+.use-edit {
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  border-left: 3px solid var(--sk-acc);
+}
+
+.use-body .use-edit h4 {
+  margin-top: 0.25rem;
 }
 
 .playground-row {

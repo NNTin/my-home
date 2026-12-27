@@ -1200,10 +1200,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 218
+      "count": 182
     },
     "size/max-lines": {
-      "count": 247
+      "count": 179
     }
   },
   "apps/web/src/photos/generated.ts": {
