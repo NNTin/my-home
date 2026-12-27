@@ -512,22 +512,30 @@ through teardown and runs up to 14 shards at once. The preview can use up to 15 
 including the runner hosting kind. Each pull request keeps its own preview and results.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
-   `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
+   `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record. `cloudflared`
+   connects the tunnel right away over HTTP/2 (`--protocol http2`, not its default QUIC: under the load of all
+   shards, requests piled up on one QUIC connection and never reached the stand-in), and the job waits for its
+   `/ready` and writes down when it connected. The DNS record is a proxied CNAME to
+   `<tunnel id>.cfargotunnel.com`, so there is nothing to propagate.
 2. `tools/ci/preview-up.sh` creates a [kind](https://kind.sigs.k8s.io/) cluster, a Postgres in it, and installs
    `charts/my-home` with the images the run published, stamped as `deploy` stamps it for staging (environment
    `staging`, its public origin the run's host, the release `0.1.0-preview.<run>.<attempt>`). The chart's own
    hook migrates the database and syncs `home.json` and its seed. There is no Flux: Helm installs the chart.
-3. `tools/ci/edge-stand-in.mjs` runs in the runner in front of the web service and keeps the contract of the
+3. **The tunnel settles before anything answers through it** (`tools/ci/tunnel-settle.sh`). For a minute or two
+   after `cloudflared` registers, Cloudflare's locations may still answer the host with 530 now and then, also
+   after many good answers in a row: three runs had a check's request answered 530 there, 65 to 190 s after
+   the tunnel connected. The job asks the host every 2 s until the tunnel is at least 180 s old and no request
+   had a 530 or no answer for 30 s (at 420 s it goes on with a warning). Until then `cloudflared` answers 502
+   itself, so `preview-ready` and every check keep waiting. The tunnel ages while the cluster comes up, so the
+   wait adds about a minute and a half to a run. Its log states the answers it had and the age of the tunnel
+   at the last 530.
+4. `tools/ci/edge-stand-in.mjs` runs in the runner in front of the web service and keeps the contract of the
    real edge: `POST /agent-auth/token` exchanges the **nntin-bot** GitHub token for a site token (it asks GitHub
    whose token it is), a request with the site token reaches the app as that account, the public paths
    (`/api/health/live`, `/api/mcp`, the OAuth discovery, `register` and `token`) go through untouched, and every
    other request without a sign-in is redirected to the sign-on. It keeps no cookie. The job then asks it what a
    check would: the commit, the release, a redirect without a sign-in, the home with one.
-4. `cloudflared` connects the tunnel to the stand-in over HTTP/2 (`--protocol http2`, not its default QUIC:
-   under the load of all shards, requests piled up on one QUIC connection and never reached the stand-in),
-   and the job waits for its `/ready` to say it is connected. The DNS record is a proxied CNAME to `<tunnel id>.cfargotunnel.com`, so there is nothing to
-   propagate: the host answers as soon as the tunnel is connected. The job then sees it answer as this commit
-   and release (`preview-wait.sh`) and writes how long that took after the cluster was ready
+5. The job then sees the host answer as this commit and release (`preview-wait.sh`) and writes how long that took after the cluster was ready
    (`preview/cluster-ready-to-public`, in its log and summary).
    **No check starts before the preview answers.** The shards (`staging-checks`, with `CHECK_ENV=preview` and
    `PREVIEW_HOST`) need the job `preview-ready`, which runs the same `preview-wait.sh`: the DNS record (asked of
@@ -537,7 +545,7 @@ including the runner hosting kind. Each pull request keeps its own preview and r
    Cloudflare's locations while another still answers 530), then the page's in `/commit.txt` and `/release.txt`, each a poll
    under one deadline. Each shard runs the same wait once more from its own runner, the one whose browser loads
    the pages, and then reads the commit and the release before and after itself, as on staging.
-5. `preview-hold.sh` keeps the job until the last shard of this run attempt has finished, then the tunnel, its
+6. `preview-hold.sh` keeps the job until the last shard of this run attempt has finished, then the tunnel, its
    DNS record and the cluster are destroyed, also when the job failed or was cancelled.
 
 - **Re-run failed jobs works.** When a shard does not pass, the `preview` job fails with it (the hold's exit 3),
@@ -560,7 +568,7 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   fails when the checks need longer: the slowest check is then made faster or split into more shards (§ Changing
   the shards), never given more time. A hold that timed out says so, in its error and in the job's last step, and
   names the checks that were still open: the preview is destroyed under them, so what they report afterwards is
-  the missing preview. The cluster is up about 2.5 minutes after the job starts, `perf`'s slower shard takes 10
+  the missing preview. The preview answers about 4 minutes after the job starts (the tunnel settling included), `perf`'s slower shard takes 10
   to 12 minutes, and the slowest check after it up to 10.
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
   real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D

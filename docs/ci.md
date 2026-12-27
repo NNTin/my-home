@@ -39,9 +39,9 @@ flowchart TD
    PR. If an unrelated change exposes a defect already on `main`, a flaky test or broken CI tooling,
    open the separate repair PR immediately. Include the failing run and job, the cause, a regression
    test where possible and the verification result. Keep the feature out of the repair.
-4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed. Use reruns
-   for diagnosis or after a named external incident clears: name the incident, build no workaround, and work
-   elsewhere meanwhile. Avoid automatic retries, quarantine,
+4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed, so a rerun never
+   closes a failure. Use reruns for diagnosis. Name an external cause (GitHub, Cloudflare) with its evidence:
+   one that recurs still gets a fix in CI. Avoid automatic retries, quarantine,
    relaxed assertions and longer timeouts that hide the failure. If evidence is missing, add the
    necessary diagnostics to CI with an offline test and continue the investigation.
 

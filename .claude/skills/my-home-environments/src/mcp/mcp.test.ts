@@ -432,7 +432,9 @@ describe('mcp.sh (mcp.test.sh)', () => {
     expect(code).not.toBe(EXIT.ok);
     expect(err).toContain('connect ETIMEDOUT 192.0.2.1:443');
     expect(err).toContain("this machine's Cloudflare location: not known");
-    expect(err).toContain('name it, wait or run the job again, and build no workaround');
+    expect(err).toContain(
+      'name it; one that recurs still gets a fix in CI, since a re-run never closes it',
+    );
     expect(`${err}${out}`).not.toMatch(/mhk_|authorization/i);
     w.env.SITE_EDGE_LOCATION = 'DFW';
     expect((await w.run('staging', 'check', '--golden', golden)).err).toContain(

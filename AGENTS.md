@@ -37,6 +37,8 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Read CI, never repeat it: `gh pr checks`, `gh run view --job <id> --log-failed`. Find the cause in the log
   before a change or a re-run.
 - Fix a shared failure, a flake or a failed night first, in a separate PR (`docs/ci.md`).
+- Name a cause at GitHub or Cloudflare with its evidence; one that recurs still gets a fix in CI: a re-run
+  never closes it.
 - Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and
   fixed, never deferred.
 - Add a check you need to CI, with an offline test, instead of running it by hand.

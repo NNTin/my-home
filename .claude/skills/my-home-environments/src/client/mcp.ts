@@ -59,7 +59,7 @@ export async function mcpRequest(
     });
   } catch (error) {
     throw new CheckError(
-      `request to ${new URL(base).host} failed (network error): ${causeOf(error)}\nthis machine's Cloudflare location: ${location || 'not known'}\nwhen the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it, wait or run the job again, and build no workaround`,
+      `request to ${new URL(base).host} failed (network error): ${causeOf(error)}\nthis machine's Cloudflare location: ${location || 'not known'}\nwhen the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it; one that recurs still gets a fix in CI, since a re-run never closes it`,
     );
   }
   const text = await response.text();

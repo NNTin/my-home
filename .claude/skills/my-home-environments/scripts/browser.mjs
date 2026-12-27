@@ -13,7 +13,7 @@ const SHOWN = 20;
 export const TEACHES =
   'a deployment shows no browser error: find the root cause of each and fix it in the app, or in the check if the check is wrong; never hide or defer one';
 export const OUTSIDE =
-  "when the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it, wait or run the job again, and build no workaround";
+  "when the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it; one that recurs still gets a fix in CI, since a re-run never closes it";
 const ANSWERED_FAILURE = /^Failed to load resource: the server responded with a status of \d+/;
 
 export function playwright() {

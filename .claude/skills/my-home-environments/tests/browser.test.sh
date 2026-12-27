@@ -159,7 +159,7 @@ await check('a request the network never answered is reported with where it stop
   unknown.report((line) => said.push(line));
   assert.match(said.at(-2), /this machine's Cloudflare location: not known$/);
   assert.equal(said.at(-1), `      ${OUTSIDE}`);
-  assert.match(OUTSIDE, /GitHub's or Cloudflare's .* name it, wait or run the job again, and build no workaround$/);
+  assert.match(OUTSIDE, /GitHub's or Cloudflare's .* name it; one that recurs still gets a fix in CI, since a re-run never closes it$/);
 });
 
 await check('which failures count as never answered, and what the probe says when curl fails or cannot start', () => {
