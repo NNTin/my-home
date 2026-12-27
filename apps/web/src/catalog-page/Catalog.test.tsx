@@ -1,4 +1,5 @@
 import { catalog, finishes } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { finishListing } from '@my-home/shared/finish-listing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,7 +28,7 @@ afterEach(() => {
 
 describe('catalogSections', () => {
   it('groups by kind, openings in catalogue order, the placed kinds by category, then name', () => {
-    const sections = catalogSections(catalog.types);
+    const sections = catalogSections(catalogListing.types);
     expect(sections.map((s) => s.title)).toEqual([
       'Windows & doors',
       'Furniture',
@@ -114,7 +115,7 @@ describe('catalogSections', () => {
 
   it('searches names, descriptions, type ids and categories, in any case', () => {
     const ids = (q: string) =>
-      catalogSections(catalog.types, q).flatMap((s) =>
+      catalogSections(catalogListing.types, q).flatMap((s) =>
         s.groups.flatMap((g) => g.types.map((t) => t.id)),
       );
     expect(ids('CASEMENT')).toEqual(['window.casement']);
@@ -122,7 +123,7 @@ describe('catalogSections', () => {
     expect(ids('dining')).toEqual(['furniture.chair', 'furniture.dining-table', 'furniture.table']);
     expect(ids('  ')).toHaveLength(catalog.types.length);
     expect(ids('nothing like this')).toEqual([]);
-    const described = catalog.types.find((t) => t.id === 'furniture.desk')!;
+    const described = catalogListing.get('furniture.desk')!;
     const word = described.description.split(' ').at(-1)!.replace(/\W/g, '');
     expect(ids(word.toUpperCase())).toContain('furniture.desk');
   });
@@ -145,7 +146,9 @@ describe('CatalogPage', () => {
     expect(section('Windows & doors').getAllByText('…').length).toBeGreaterThan(0);
     const casement = await screen.findByRole('link', { name: 'Casement window, 14 uses' });
     expect(casement).toHaveAttribute('href', '/catalog/openings/window.casement?home=mock-home');
-    expect(casement).toHaveAccessibleDescription(catalog.get('window.casement')!.description);
+    expect(casement).toHaveAccessibleDescription(
+      catalogListing.get('window.casement')!.description,
+    );
     expect(section('Furniture').getByRole('link', { name: 'Bed, 1 use' })).toHaveAttribute(
       'href',
       '/catalog/furniture/furniture.bed?home=mock-home',

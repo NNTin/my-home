@@ -1,4 +1,5 @@
-import { catalog, MODEL_IDS, MODEL_NAMES, type CatalogType } from '@my-home/shared';
+import { MODEL_IDS, MODEL_NAMES, type ListedType } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { useMemo, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
@@ -14,7 +15,7 @@ import { chunkLoaded } from '../published/states';
 
 chunkLoaded('catalog-page');
 
-function countOf(usage: Usage, type: CatalogType): number | undefined {
+function countOf(usage: Usage, type: ListedType): number | undefined {
   return usage.status === 'ready' ? (usage.counts[type.id] ?? 0) : undefined;
 }
 
@@ -23,7 +24,7 @@ function Card({
   usage,
   home,
 }: {
-  type: CatalogType;
+  type: ListedType;
   usage: Usage;
   home: Record<string, string>;
 }) {
@@ -76,7 +77,7 @@ export default function CatalogPage() {
   const layout = useLayoutMode();
   const [query, setQuery] = useState('');
   const usage = useUsage();
-  const sections = useMemo(() => catalogSections(catalog.types, query), [query]);
+  const sections = useMemo(() => catalogSections(catalogListing.types, query), [query]);
   const home = keptQuery();
   const pets = MODEL_IDS.filter((id) =>
     [MODEL_NAMES[id], id, 'Pets', 'Cat', 'Animations'].some((value) =>

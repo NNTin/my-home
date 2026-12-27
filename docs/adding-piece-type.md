@@ -3,8 +3,11 @@
 Every window, door, roof window, gate, furniture and fixture type is a **piece type** in two parts:
 
 1. a **shared definition** in [`packages/shared/src/catalog/definitions/`](../packages/shared/src/catalog/definitions/):
-   its id, kind, family, name, icon, description, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
-   `design`, with limits). Both the api and the web app read it from `@my-home/shared` `catalog`.
+   its id, kind, family, name, icon, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
+   `design`, with limits). Both the api and the web app read it from `@my-home/shared` `catalog`. Its **texts**
+   (the description, the parameters' and options' labels, the reasons of an allowance and of a shared space) are
+   in the family's `<family>.about.ts` beside it, read from `@my-home/shared/catalog-listing` only where they are
+   shown ([§ The texts](#the-texts)).
 2. a **piece module** in [`apps/web/src/catalog/<family>/<variant>/index.ts`](../apps/web/src/catalog/):
    how the type is drawn, as plain data (boxes, cylinders, rounded boxes, extruded outlines and lathed
    profiles), from its parameter values.
@@ -37,15 +40,14 @@ export const lamp = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Floor lamp',
-  description: 'Shown as the catalogue tooltip.',
   icon: '💡',
   category: 'Lighting',
   placement: 'floor',
   mounting: 'floor',
   params: {
-    color: color('Colour', '#e8d9a8'),
-    diameter: length('Diameter', 0.4, 0.3, 0.6),
-    height: fixedLength('Height', 1.6),
+    color: color('#e8d9a8'),
+    diameter: length(0.4, 0.3, 0.6),
+    height: fixedLength(1.6),
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
@@ -57,12 +59,12 @@ export const lamp = defineType({
   room. `snapping.wall` is `'back'`, `'any'` or `'none'`; `footprint` is `'rectangle'` (the default, from the
   effective width and depth), `'ellipse'`, `'corner'` (a quarter round about the back corner that the type's
   `corner` choice, `left` or `right`, names), `'chamfer'` (the triangle between that corner and the piece's
-  front, for a panel across a corner) or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
+  front, for a panel across a corner) or `'none'`. Lengths are metres: `length(0.4, 0.3, 0.6)`
   is a basic parameter with its limits, `fixedLength` a design one.
-- `sharesSpaceWith: [{ with: '<type id>', why: '…' }]` names a type this one may overlap in plan and height (a
+- `sharesSpaceWith: [{ with: '<type id>' }]` names a type this one may overlap in plan and height (a
   chair under a table): the only exception to the geometry check's overlap rule
-  ([furniture.md](furniture.md#the-geometry-check)), both ways, with its reason.
-- A piece one sits on has a design parameter `seat` (`fixedLength('Seat height', 0.46)`): the walk world, and so a
+  ([furniture.md](furniture.md#the-geometry-check)), both ways; its reason is in the texts.
+- A piece one sits on has a design parameter `seat` (`fixedLength(0.46)`): the walk world, and so a
   cat, stands on it at that height rather than on its top (`seatOf`).
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
@@ -70,13 +72,12 @@ export const lamp = defineType({
 - Openings name the home model's `Opening.type` values they may carry (`openingTypes`) and a
   `preview` hole for the piece page. A count with a minimum width per part (`sashes`, `leaves`)
   gets `each: { minWidth, one, other }`; `openingFitIssues` reports a count that does not fit.
-- Besides colours, lengths, counts and design numbers there are **angles** (`angle('Turn', 0)`: whole degrees,
-  shown with a slider), **fractions** (`fraction('Shutter
-closed', 0)`: 0 to 1 in 5 % steps, shown in %) and **choices** (`choice('Curtain', { none: 'None',
-both: 'Both sides' })`: one of a fixed list, the first the default). Both are basic; the playground
+- Besides colours, lengths, counts and design numbers there are **angles** (`angle(0)`: whole degrees,
+  shown with a slider), **fractions** (`fraction(0)`: 0 to 1 in 5 % steps, shown in %) and **choices**
+  (`choice(['none', 'both'])`: one of a fixed list, the first the default). Both are basic; the playground
   and the per-use editor give them a slider and a drop-down list.
-- A **choice of finish** (`finishChoice('Finish', ['plastic.matt', 'wood.veneer'])`) is a choice whose values are
-  finish ids, labelled with the finishes' names, the first the default. `catalog` refuses, at import, an id the
+- A **choice of finish** (`finishChoice(['plastic.matt', 'wood.veneer'])`) is a choice whose values are
+  finish ids, labelled in the listing with the finishes' names, the first the default. `catalog` refuses, at import, an id the
   finish library does not have and a finish that is not for parts (its `surfaces` lack `part`). Like every basic
   parameter it is stored per use, in the seed, only where a use changes it; the api takes the type's options and
   nothing else. The piece module passes the value to its parts as `material.finish` (`kitchen.wall-shelf`).
@@ -92,7 +93,7 @@ both: 'Both sides' })`: one of a fixed list, the first the default). Both are ba
   piece stays inside the size, as before.
 - **A loose piece** (`loose: { piece, x, z, turn }`): one plan piece moves on its own in the editor, like a
   table of a set. `x` and `z` name the two `length` parameters that hold its centre and `turn` the `angle`
-  parameter (`angle('Turn', 0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's
+  parameter (`angle(0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's
   origin. The module marks that piece's parts `loose: true`; the property test holds them inside that plan
   piece instead of the size ([furniture.md](furniture.md#a-loose-piece)).
 - **Footprint** `none`: the piece takes no floor space, so it collides with nothing and never blocks the walking
@@ -102,6 +103,27 @@ both: 'Both sides' })`: one of a fixed list, the first the default). Both are ba
   placed, the terrain's surface there (`groundAt` in the builder), not on their level's floor: the patio, a
   step of the sunken entry, a slope. They have no ceiling over them, show whatever the cutaway, and move within
   the outdoor areas (not on the roads) in edit mode ([furniture.md](furniture.md#outdoor-pieces)).
+
+### The texts
+
+A type's words are in its family's `definitions/<family>.about.ts`, under its id:
+
+```ts
+'furniture.lamp': {
+  description: 'Shown as the catalogue tooltip.',
+  labels: { color: 'Colour', diameter: 'Diameter', height: 'Height' },
+  options: { shade: { cone: 'Cone', globe: 'Globe' } },
+  allowance: 'The switch on the cord.',
+  shares: { 'furniture.side-table': 'The lamp stands over the table.' },
+},
+```
+
+- `labels` names every parameter, `options` every value of a choice (a finish choice takes the finishes' names);
+  `allowance` is the allowance's reason, in a sentence, and `shares` the reason of each `sharesSpaceWith`.
+- `@my-home/shared/catalog-listing` joins them to the catalogue as `catalogListing` (`ListedType`s) and
+  refuses, at import, a type without its texts, a text for a parameter, option, allowance or shared space the
+  type does not have, and an empty one. The catalogue page, the piece page, the editor's panels, the api and its
+  MCP tools read it; the viewer and the MCP App, which show none, never load it.
 
 ## 2. Draw it
 
@@ -298,7 +320,7 @@ A part that is meant to reach past the size (a handle, a tap, a headboard, a cur
 beside its parameters**, never in the test:
 
 ```ts
-allowance: { front: 0.03, why: 'The door handles.' },
+allowance: { front: 0.03 },
 ```
 
 | Field            | Allows                                                                                                                       |
@@ -312,9 +334,8 @@ allowance: { front: 0.03, why: 'The door handles.' },
 | `emitter`        | metres a light may be outside the size (a downlight's light hangs under the ceiling)                                         |
 | `clearance`      | metres: a gap of exactly this height between one part and the part over it is meant (a bin hangs clear of the board over it) |
 | `nominal`        | a grown or piled shape: the fraction of a measure by which the drawn outline may fall short of it (a shrub)                  |
-| `why`            | the reason, in a sentence. `catalog` refuses an allowance without one                                                        |
 
-Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
+Its reason, in a sentence, is the type's `allowance` text ([§ The texts](#the-texts)). Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
 way to pass: no type can be left out of the test.
 
 ### The lint rules

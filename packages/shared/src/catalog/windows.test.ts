@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, createCatalog, defaultParams, type CatalogType } from '../index';
+import { catalogListing } from './listing';
 
 const type = (id: string): CatalogType => {
   const t = catalog.get(id);
@@ -18,7 +19,7 @@ describe('the wall windows', () => {
         curtainClosed: 0,
         handleSide: 'right',
       });
-      expect(type(id).params.shutter).toMatchObject({
+      expect(catalogListing.get(id)?.params.shutter).toMatchObject({
         type: 'choice',
         options: [
           { value: 'none', label: 'None' },
@@ -26,7 +27,7 @@ describe('the wall windows', () => {
           { value: 'inside', label: 'Box inside' },
         ],
       });
-      expect(type(id).params.curtainClosed).toEqual({
+      expect(catalogListing.get(id)?.params.curtainClosed).toEqual({
         type: 'fraction',
         tier: 'basic',
         label: 'Curtain closed',

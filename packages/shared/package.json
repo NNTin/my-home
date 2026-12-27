@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./access": "./src/access/index.ts",
     "./access-status": "./src/access/status.ts",
+    "./catalog-listing": "./src/catalog/listing.ts",
     "./android": "./src/android/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
     "./hud-measure": "./src/hud-measure.ts",

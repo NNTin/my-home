@@ -1,4 +1,5 @@
 import { SurfaceHead } from '../hud/SurfaceHead';
+import { listed } from '@my-home/shared/catalog-listing';
 import {
   rgbLightParam,
   type CatalogType,
@@ -45,7 +46,7 @@ export function lightOf(resolved: { type: CatalogType; values: ParamValues } | u
   light?: LightInfo;
 } {
   const key = resolved && rgbLightParam(resolved.type);
-  const spec = key === undefined ? undefined : resolved?.type.params[key];
+  const spec = resolved && key !== undefined ? listed(resolved.type)?.params[key] : undefined;
   if (!resolved || key === undefined || !spec) return {};
   return { light: { key, label: spec.label, colour: String(resolved.values[key]) } };
 }

@@ -1,3 +1,4 @@
+import { listed } from '@my-home/shared/catalog-listing';
 import { SurfaceHead } from '../hud/SurfaceHead';
 import { lazy, Suspense } from 'react';
 import type { FurnitureCategory } from '../catalog/furniture';
@@ -62,7 +63,7 @@ export function AddFurniturePanel(props: AddProps) {
                 key={t.id}
                 className="catalog-item"
                 label={t.name}
-                description={t.description}
+                description={listed(t.type)?.description ?? ''}
                 onClick={() => props.onPlace(t.id)}
                 disabled={props.loading || props.error !== undefined}
               >

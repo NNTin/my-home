@@ -296,8 +296,9 @@ rule and what it hits (`describeGeometryIssue`).
 A piece cannot sink under its floor: the schema refuses a negative `elevation`. A piece without a footprint (a
 rug, a pergola, a kerb) overlaps nothing, as in the editor.
 
-- **Two types that share space** are declared on the catalogue type, with the reason, and reviewed like any
-  type: `sharesSpaceWith: [{ with: 'furniture.dining-table', why: 'A chair is pushed in under the table top.' }]`.
+- **Two types that share space** are declared on the catalogue type, `sharesSpaceWith: [{ with:
+'furniture.dining-table' }]`, with the reason in its texts (`shares`, [adding-piece-type.md](adding-piece-type.md#the-texts)),
+  and reviewed like any type.
   It holds both ways. There is no list of placement ids anywhere: a placement that fails is moved, or the rule
   is wrong and is changed for every placement.
 - **CI**: `home-seed.test.ts` runs the check over every `data/homes/*.seed.json` and fails on an error;

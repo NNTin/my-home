@@ -1,13 +1,13 @@
 import {
-  catalog,
   effectiveParams,
   isOutdoorKind,
   isPlacedKind,
   openingFitIssues,
-  type CatalogType,
+  type ListedType,
   type ParamValues,
   type TypeId,
 } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { previewContext } from '../catalog-page/preview';
@@ -61,7 +61,7 @@ const FAMILY_NAMES = {
   garden: 'Garden',
 } as const;
 
-const kindLine = (type: CatalogType) =>
+const kindLine = (type: ListedType) =>
   [
     KIND_NAMES[type.kind],
     FAMILY_NAMES[type.family] === KIND_NAMES[type.kind] ? undefined : FAMILY_NAMES[type.family],
@@ -70,12 +70,12 @@ const kindLine = (type: CatalogType) =>
     .filter(Boolean)
     .join(' · ');
 
-const sharedOverrides = (type: CatalogType) =>
+const sharedOverrides = (type: ListedType) =>
   decodeOverrides(type, new URLSearchParams(window.location.search).get('p'));
 
 const ADDRESS_DELAY = 400;
 
-function useSharedOverrides(type: CatalogType, overrides: ParamValues) {
+function useSharedOverrides(type: ListedType, overrides: ParamValues) {
   useEffect(
     () =>
       inScope(
@@ -114,7 +114,7 @@ const writeHash = (useId: string | undefined) =>
     replace: true,
   });
 
-function TypePhotosNotes({ type, homes }: { type: CatalogType; homes: HomeData[] | undefined }) {
+function TypePhotosNotes({ type, homes }: { type: ListedType; homes: HomeData[] | undefined }) {
   return (
     <section className="piece-section photos-notes" aria-labelledby="photos-notes-title">
       <h2 id="photos-notes-title">Photos &amp; notes</h2>
@@ -132,14 +132,14 @@ function TypePhotosNotes({ type, homes }: { type: CatalogType; homes: HomeData[]
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 export default function PiecePage({ typeId }: { typeId: TypeId }) {
-  const type = catalog.get(typeId);
+  const type = catalogListing.get(typeId);
   useDocumentTitle(type?.name);
   const layout = useLayoutMode();
   if (!type) return null;
   return <Piece type={type} layout={layout} />;
 }
 
-function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof useLayoutMode> }) {
+function Piece({ type, layout }: { type: ListedType; layout: ReturnType<typeof useLayoutMode> }) {
   const piece = pieces.get(type.id)!;
   const [overrides, setOverrides] = useState(() => sharedOverrides(type));
   const [view, setView] = useState<'3d' | 'section'>('3d');

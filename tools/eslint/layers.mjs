@@ -95,6 +95,7 @@ export const sharedEntries = [
   '@my-home/shared',
   '@my-home/shared/access',
   '@my-home/shared/access-status',
+  '@my-home/shared/catalog-listing',
   '@my-home/shared/android',
   '@my-home/shared/finish-listing',
   '@my-home/shared/hud-measure',

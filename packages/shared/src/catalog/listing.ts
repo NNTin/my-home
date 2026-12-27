@@ -1,0 +1,147 @@
+import { finishes } from '../finishes/library';
+import type { TypeAbout } from './about';
+import { catalog, type Catalog } from './catalog';
+import { appliancesAbout } from './definitions/appliances.about';
+import { bathAbout } from './definitions/bath.about';
+import { bedRoomAbout } from './definitions/bed-room.about';
+import { devicesAbout } from './definitions/devices.about';
+import { displayCabinetAbout } from './definitions/display-cabinet.about';
+import { doorsAbout } from './definitions/doors.about';
+import { fixturesAbout } from './definitions/fixtures.about';
+import { furnitureAbout } from './definitions/furniture.about';
+import { gardenAbout } from './definitions/garden.about';
+import { gatesAbout } from './definitions/gates.about';
+import { kitchenAbout } from './definitions/kitchen.about';
+import { windowsAbout } from './definitions/windows.about';
+import { workRoomAbout } from './definitions/work-room.about';
+import type { ListedParamSpec, ParamSpec } from './params';
+import type { CatalogType, ListedType } from './types';
+
+export type { TypeAbout } from './about';
+
+export interface CatalogListing {
+  types: readonly ListedType[];
+  get(id: string): ListedType | undefined;
+}
+
+const said = (text: string | undefined): text is string => text !== undefined && text.trim() !== '';
+
+const sameKeys = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
+
+function listedSpec(
+  key: string,
+  spec: ParamSpec,
+  about: TypeAbout,
+  fail: (message: string) => never,
+): ListedParamSpec {
+  const label = about.labels[key];
+  if (!said(label)) fail(`parameter "${key}" needs a label`);
+  if (spec.type !== 'choice') {
+    if (about.options?.[key]) fail(`parameter "${key}" is no choice and has no option labels`);
+    return { ...spec, label };
+  }
+  if (spec.finish) {
+    if (about.options?.[key]) fail(`parameter "${key}" takes its option labels from the finishes`);
+    const options = spec.options.map(({ value }) => ({
+      value,
+      label: finishes.get(value)?.name ?? value,
+    }));
+    return { ...spec, label, options };
+  }
+  const named = about.options?.[key] ?? {};
+  const values = spec.options.map((o) => o.value);
+  if (!sameKeys(Object.keys(named), values))
+    fail(`parameter "${key}" needs a label for each of its options, and only for them`);
+  const options = spec.options.map(({ value }) => {
+    const text = named[value];
+    if (!said(text)) fail(`option "${value}" of "${key}" needs a label`);
+    return { value, label: text };
+  });
+  return { ...spec, label, options };
+}
+
+export function listedTypeOf(type: CatalogType, about: TypeAbout | undefined): ListedType {
+  const fail = (message: string): never => {
+    throw new Error(`Invalid catalogue type "${type.id}": ${message}`);
+  };
+  if (!about) return fail('a type needs its texts');
+  if (!said(about.description)) fail('a type needs a description');
+  const keys = Object.keys(type.params);
+  const extra = Object.keys(about.labels).find((key) => !keys.includes(key));
+  if (extra) fail(`label for "${extra}", which is no parameter`);
+  const params = Object.fromEntries(
+    keys.map((key) => [key, listedSpec(key, type.params[key] as ParamSpec, about, fail)]),
+  );
+  const { allowance, sharesSpaceWith, ...rest } = type;
+  if (Boolean(allowance) !== (about.allowance !== undefined))
+    fail(allowance ? 'an allowance says why' : 'a why for an allowance it does not have');
+  if (about.allowance !== undefined && !said(about.allowance)) fail('an allowance says why');
+  const shared = (sharesSpaceWith ?? []).map((space) => {
+    const why = about.shares?.[space.with];
+    if (!said(why)) return fail(`sharesSpaceWith: says why it may overlap "${space.with}"`);
+    return { ...space, why };
+  });
+  if (
+    !sameKeys(
+      Object.keys(about.shares ?? {}),
+      shared.map((s) => s.with),
+    )
+  )
+    fail('a why for each space it shares, and only for them');
+  return {
+    ...rest,
+    description: about.description,
+    params,
+    ...(allowance &&
+      about.allowance !== undefined && {
+        allowance: { ...allowance, why: about.allowance },
+      }),
+    ...(sharesSpaceWith && { sharesSpaceWith: shared }),
+  };
+}
+
+export function joinAbout(
+  groups: readonly Readonly<Record<string, TypeAbout>>[],
+): Record<string, TypeAbout> {
+  const joined: Record<string, TypeAbout> = {};
+  for (const group of groups)
+    for (const [id, about] of Object.entries(group)) {
+      if (id in joined) throw new Error(`Invalid catalogue type "${id}": described twice`);
+      joined[id] = about;
+    }
+  return joined;
+}
+
+export function createCatalogListing(
+  from: Catalog,
+  about: Readonly<Record<string, TypeAbout>>,
+): CatalogListing {
+  for (const id of Object.keys(about))
+    if (!from.get(id))
+      throw new Error(`Invalid catalogue type "${id}": described, but not in the catalogue`);
+  const types = from.types.map((type) => listedTypeOf(type, about[type.id]));
+  const byId = new Map(types.map((type) => [type.id as string, type]));
+  return { types, get: (id) => byId.get(id) };
+}
+
+export const catalogAbout = joinAbout([
+  windowsAbout,
+  doorsAbout,
+  gatesAbout,
+  furnitureAbout,
+  bedRoomAbout,
+  displayCabinetAbout,
+  workRoomAbout,
+  devicesAbout,
+  kitchenAbout,
+  appliancesAbout,
+  bathAbout,
+  fixturesAbout,
+  gardenAbout,
+]);
+
+export const catalogListing: CatalogListing = createCatalogListing(catalog, catalogAbout);
+
+export const listed = (type: Pick<CatalogType, 'id'>): ListedType | undefined =>
+  catalogListing.get(type.id);
