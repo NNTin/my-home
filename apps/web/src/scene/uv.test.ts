@@ -216,7 +216,10 @@ describe('the faces of a wall', () => {
     const ids = new Set(scene.wallFaces.filter((f) => f.part !== 'top').map((f) => f.id));
     const faces = items.filter((i) => ids.has(i.id) && i.finish === 'paint.plain');
     const keys = new Set(faces.map(batchKey));
+    const levelOf = new Map(scene.wallFaces.map((f) => [f.id, f.levelId]));
+    const levels = new Set(faces.map((f) => levelOf.get(f.id)));
     expect(faces.length).toBeGreaterThan(50);
-    expect(keys.size).toBeLessThanOrEqual(2);
+    expect(levels.size).toBe(3);
+    expect(keys.size).toBeLessThanOrEqual(levels.size);
   });
 });

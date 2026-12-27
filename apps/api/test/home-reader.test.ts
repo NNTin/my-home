@@ -127,8 +127,8 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     expect(home.id).toBe('home');
     expect(home.levels.map((l) => l.id)).toEqual(['souterrain', 'ground-floor', 'first-floor']);
     expect(home.counts).toEqual({
-      rooms: 16,
-      openings: 33,
+      rooms: 22,
+      openings: 40,
       furniture: seed.placements.length,
     });
     const apartment = home.apartments.find((a) => a.id === 'apt-souterrain')!;
@@ -149,7 +149,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('lists the rooms with their sizes, ceilings and finishes', async () => {
     const rooms = valid(RoomList, await read((r) => r.rooms(undefined, {})));
-    expect(rooms.total).toBe(16);
+    expect(rooms.total).toBe(22);
     expect(rooms.nextCursor).toBeNull();
     const inApartment = valid(
       RoomList,
@@ -223,9 +223,9 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('lists the openings with their effective parameters, by room, level and kind', async () => {
     const all = valid(OpeningList, await read((r) => r.openings(undefined, {})));
-    expect(all.total).toBe(33);
+    expect(all.total).toBe(40);
     const doors = valid(OpeningList, await read((r) => r.openings(undefined, { kind: 'door' })));
-    expect(doors.total).toBe(16);
+    expect(doors.total).toBe(23);
     expect(new Set(doors.items.map((o) => o.openingType))).toEqual(
       new Set(['door', 'french-door']),
     );
@@ -257,13 +257,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     let pages = 0;
     do {
       const page = await read((r) => r.openings(undefined, { limit: 10, cursor }));
-      expect(page.total).toBe(33);
+      expect(page.total).toBe(40);
       seen.push(...page.items.map((o) => o.id));
       cursor = page.nextCursor ?? undefined;
       pages++;
     } while (cursor !== undefined);
     expect(pages).toBe(4);
-    expect(new Set(seen).size).toBe(33);
+    expect(new Set(seen).size).toBe(40);
     expect(await problem((r) => r.openings(undefined, { cursor: 'nonsense' }))).toMatchObject({
       kind: 'refused',
       reason: 'invalid',

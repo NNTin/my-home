@@ -63,8 +63,8 @@ Older ids that predate a pattern stay as they are (ids never change), for exampl
 - A door or gate id names the two things it connects, so the id alone tells which rooms it joins.
   Two rooms that are open to each other have **no wall and no opening** between them (the
   souterrain kitchen and corridor): their outlines simply share an edge.
-- Levels that are not laid out yet keep one placeholder room (`first-floor-interior`); it is
-  replaced, not renamed, when the rooms are added.
+- A level that is not laid out yet keeps one placeholder room covering its floor; it is replaced, not
+  renamed, when the rooms are added.
 - The rooms of a digital apartment ([below](#digital-apartments)) are named freely, with the apartment's prefix
   (`HQ office`), so no name is shared with a room of the real flat.
 
@@ -347,8 +347,11 @@ The roof spans the bounding rectangle of the footprint, with the ridge over its 
 trims every wall of the attic level to the roof underside, so model the attic walls **at least as
 high as the roof**: a gable-end wall (across the ridge) as tall as the ridge becomes the gable, and
 an eave wall a little higher than the knee wall closes flush against the roof. Openings must still
-fit under the roof slope (this is not validated). The attic floor is an ordinary level, so rooms,
-the cutaway and furniture placement work unchanged.
+fit under the roof slope (this is not validated). Inner walls are trimmed the same way: one taller than the ridge
+meets both roof planes and never pokes through. The attic floor is an ordinary level, so rooms, the cutaway and
+furniture placement work unchanged. `headroomAt` (`packages/shared/src/model/headroom.ts`) gives the roof
+underside's height above the attic floor at a point, as the builder draws it; `ceilingHeightAt` gives the level's
+height there and does not know the roof.
 
 ### Orientation
 
@@ -611,9 +614,9 @@ roof) is derived from geodata and fixed; refinements change only the inside (rul
   side.
 - **mock**: the ground-floor and attic wall thicknesses, slab and roof thicknesses, the position of
   the interior doors along their walls and the stair's position in the stair hall.
-- **designed**: the ground floor's inside, the Agent Headquarters, a digital apartment
-  ([`agent-hq.md`](agent-hq.md)). The real ground floor is someone else's flat: none of its layout, furniture or
-  photos is used.
+- **designed**: the insides of the ground floor (the Agent Headquarters) and the attic (Services and
+  Infrastructure), two digital apartments ([`agent-hq.md`](agent-hq.md)). The real ground floor and attic are
+  other people's flats: none of their layout, furniture or photos is used.
 
 The plan origin is the house's south-west outside corner, `x` runs along the south wall and `z`
 towards the street. Heights are relative to the ground-floor finished floor (`y = 0`), not to sea
@@ -680,8 +683,8 @@ There are exactly **two ways into the apartment** (`apartments[].entrances`):
 
 The stair in the stair hall climbs clockwise (from the owner's photos): eight risers north along
 the west wall, a landing across the north end under the window, and six back south along the east wall,
-with the railing between the two flights and a storage space under the upper one. The ground floor and the attic are not laid out yet: each has
-one placeholder room covering its floor. The corridor, the kitchen, the Bath room, the Work room, the Living room and the Bed room have a
+with the railing between the two flights and a storage space under the upper one. The ground floor and the attic
+are designed digital floors ([`agent-hq.md`](agent-hq.md)). The corridor, the kitchen, the Bath room, the Work room, the Living room and the Bed room have a
 suspended ceiling at 2.15, with a box down to 2.00 at the east end of the corridor's north wall; the level's
 clear height stays 2.35, and the Stair hall and the Boiler room keep it. A box 0.30 deep hangs 0.12 lower, at
 2.03, along the outer walls over the windows and the patio door (the Bath room and the Work room's north wall,

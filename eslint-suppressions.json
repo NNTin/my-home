@@ -1563,7 +1563,7 @@
   },
   "apps/web/src/views/cutaway.test.ts": {
     "escapes/no-non-null": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/views/exportImage.test.ts": {

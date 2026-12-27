@@ -432,7 +432,7 @@ describe('the MCP endpoint', () => {
         expect(listed.tools.map((t) => t.name)).toEqual(TOOLS.map((t) => t.name));
         const home = await client.callTool({ name: 'get_home', arguments: {} });
         expect(home.isError).toBeFalsy();
-        expect(home.structuredContent).toMatchObject({ id: 'home', counts: { rooms: 16 } });
+        expect(home.structuredContent).toMatchObject({ id: 'home', counts: { rooms: 22 } });
         const missing = await client.callTool({
           name: 'get_room',
           arguments: { roomId: 'nowhere' },
@@ -578,7 +578,7 @@ describe('the MCP endpoint', () => {
         apartments: { id: string; floorArea: number }[];
         counts: Record<string, number>;
       }>('get_home');
-      expect(home.counts).toEqual({ rooms: 16, openings: 33, furniture: seed.placements.length });
+      expect(home.counts).toEqual({ rooms: 22, openings: 40, furniture: seed.placements.length });
       expect(home.apartments.find((a) => a.id === 'apt-souterrain')!.floorArea).toBe(115.54);
       expect(await answer('get_home', { homeId: 'home' })).toEqual(home);
     });
@@ -610,7 +610,7 @@ describe('the MCP endpoint', () => {
       expect(openings.items).toMatchObject([
         { id: 'door-souterrain-corridor-bed-room', width: 0.82 },
       ]);
-      expect((await answer<{ total: number }>('list_openings')).total).toBe(33);
+      expect((await answer<{ total: number }>('list_openings')).total).toBe(40);
     });
 
     it('list_furniture: "Where is the fridge?"', async () => {

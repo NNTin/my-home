@@ -3,6 +3,7 @@ export * from './failures';
 export * from './finish-defaults';
 export * from './fit';
 export * from './floor-plan';
+export * from './headroom';
 export * from './health';
 export * from './actors';
 export * from './home-model';
