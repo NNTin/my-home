@@ -74,6 +74,7 @@ export interface ResultInputs {
   readonly stackNote: string;
   readonly preview: boolean;
   readonly cloudflareSet: boolean;
+  readonly pullRequest: boolean;
 }
 
 export type Shards =
@@ -106,7 +107,18 @@ export function lowerInStackResult(note: string): Result {
   };
 }
 
+export function pullRequestResult(): Result {
+  return {
+    passed: true,
+    summary:
+      "### browser checks skipped: a pull request runs none\n\nNot deployed, nothing checked here: after the merge, develop's run checks it on its preview (docs/ci.md § From develop to main).\n",
+    annotation:
+      "::notice::browser checks skipped: develop's run checks this pull request after the merge",
+  };
+}
+
 export function needsShards(inputs: ResultInputs): boolean {
+  if (inputs.pullRequest) return false;
   if (inputs.stackNote !== '') return false;
   if (inputs.docsOnly || inputs.fork || inputs.channel === 'main') return false;
   if (inputs.publish !== 'success' || inputs.deploy !== 'success') return false;
@@ -114,9 +126,16 @@ export function needsShards(inputs: ResultInputs): boolean {
   return !(inputs.preview && !inputs.cloudflareSet);
 }
 
-export function result(inputs: ResultInputs, shards: Shards | null): Result {
+function skippedResult(inputs: ResultInputs): Result | null {
   if (inputs.docsOnly) return docsOnlyResult(inputs.docsFiles);
   if (inputs.stackNote !== '') return lowerInStackResult(inputs.stackNote);
+  if (inputs.pullRequest && !inputs.fork) return pullRequestResult();
+  return null;
+}
+
+export function result(inputs: ResultInputs, shards: Shards | null): Result {
+  const skipped = skippedResult(inputs);
+  if (skipped) return skipped;
   const where = inputs.preview ? 'the preview' : 'staging';
   let table = '';
   const verdict = (passed: boolean, text: string, detail: string, notice = ''): Result => ({
@@ -134,7 +153,7 @@ export function result(inputs: ResultInputs, shards: Shards | null): Result {
     return verdict(
       true,
       'not run',
-      "A push to main deploys production and staging; the browser checks ran on the pull request's preview.",
+      "A push to main deploys production and staging; the browser checks ran on develop's preview of this commit.",
     );
   }
   if (inputs.publish !== 'success' || inputs.deploy !== 'success') {
@@ -163,7 +182,7 @@ export function result(inputs: ResultInputs, shards: Shards | null): Result {
     return verdict(
       false,
       'FAILED, the secret CLOUDFLARE_API_TOKEN is not set',
-      'Nothing was checked: the preview has no public address. Set it (docs/deployment.md § The preview of a pull request), then re-run the failed jobs.',
+      'Nothing was checked: the preview has no public address. Set it (docs/deployment.md § The preview of develop), then re-run the failed jobs.',
     );
   }
   let everyPassed = false;

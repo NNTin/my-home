@@ -5,24 +5,25 @@ my-home runs on the home Kubernetes cluster (RKE2 on the NUC, Flux GitOps in
 
 | Environment | URL                            | Deployed from                                    | Database                                                                                                                                       |
 | ----------- | ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| production  | https://home.nntin.xyz         | every push to `main`                             | persistent, backed up daily; homes and their seeds synced from git (`home.json`, `home.seed.json`) on every deploy                             |
+| production  | https://home.nntin.xyz         | every push to `main` (only `promote` pushes it)  | persistent, backed up daily; homes and their seeds synced from git (`home.json`, `home.seed.json`) on every deploy                             |
 | staging     | https://home-staging.nntin.xyz | every push to `main`, `v*` tags, manual dispatch | `public` reset, `home.json` and its seed synced from git on every deploy, the retired `mock-home` purged; photos, settings and history persist |
-| preview     | one address per CI run         | every push to a same-repo pull request           | a Postgres in the runner, empty until the chart's hook syncs `home.json` and its seed; gone with the run                                       |
+| preview     | one address per CI run         | every push to `develop`                          | a Postgres in the runner, empty until the chart's hook syncs `home.json` and its seed; gone with the run                                       |
 
-Staging is one shared environment: the latest deploy replaces whatever ran there before. A pull request is not
+Staging is one shared environment: the latest deploy replaces whatever ran there before. `develop` is not
 deployed there: its checks run on a cluster of its own, in the runner
-([§ The preview of a pull request](#the-preview-of-a-pull-request)). Both hosts are behind
+([§ The preview of develop](#the-preview-of-develop)), and a pull request is not deployed at all. Both hosts are behind
 Authentik single sign-on (`auth.nntin.xyz`); only `GET /api/health/live` is public, so CI can see which commit runs.
 
 ```mermaid
 flowchart LR
-  main[push to main] --> ci[CI: check, test, docker, chart]
-  pr[same-repo PR push] --> ci
+  dev[push to develop] --> ci[CI: check, test, docker, chart]
   tag[v* tag / dispatch] --> ci
-  ci --> pub[publish: images :sha-* :pr-* :v*]
-  pub -->|main| dep[deploy job<br/>one per environment]
+  ci --> pub[publish: images :sha-* :develop :v*]
+  main[push to main by promote] --> reuse[publish: develop's images tagged :main]
+  reuse --> dep[deploy job<br/>one per environment]
   pub -->|tag, dispatch| dep
-  pub -->|pull request| pre[preview job<br/>kind cluster in the runner]
+  pub -->|develop| pre[preview job<br/>kind cluster in the runner]
+  pre -->|every check passed| promote[promote: main fast-forwards]
   dep -->|chart 0.1.0-main.N| ghcr[(GHCR)]
   dep -->|chart 0.1.0-staging.N| ghcr
   ghcr -->|Flux, every 2 min| prod[production]
@@ -36,8 +37,8 @@ flowchart LR
 
 1. `publish` pushes the api, web, render and masks images (tags in [container-images.md](container-images.md#triggers-and-tags)).
 2. `deploy` runs once per environment, in the GitHub environment of that name: `production` and `staging` from
-   `main`, `staging` alone from a tag or a dispatch. A pull request has no `deploy`: the job `preview` installs
-   the same chart in its own cluster.
+   `main`, `staging` alone from a tag or a dispatch. `develop` has no `deploy`: the job `preview` installs the
+   same chart in its own cluster. A pull request publishes nothing.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
      `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
      differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`, `render.enabled`, `masks.enabled`), keyed by that name: a change to one of
@@ -232,17 +233,16 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 ## Checks on staging
 
 The CI job **`staging-checks`** runs the browser checks in headless Chromium, the long ones in shards on several
-runners (below). For a pull request it runs them on the pull request's preview (`CHECK_ENV=preview`, next
-section); after a tag or a dispatch is deployed to staging, on staging. The checks and their counting are the
+runners (below). For a push to `develop` it runs them on its preview (`CHECK_ENV=preview`, next section); after a tag or a dispatch is deployed to staging, on staging. The checks and their counting are the
 same on both; the table names them as on staging. After a push to `main` three things run on staging, in the
 job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate,
 `mcp-app`, whose 3D pictures staging's own render service draws on staging's own machine, and `perf`'s drag
 profile alone (`PERF_ONLY=drag`, both devices, in the browser the job already has), so every commit of `main`
-leaves a drag profile to compare a pull request's with.
+leaves a drag profile to compare a preview's with.
 
 ### What runs where, and what fails what
 
-A pull request is held by what it can state without luck: logic, counts, journeys. Times bound to a graphics card
+A run of `develop` is held by what it can state without luck: logic, counts, journeys. Times bound to a graphics card
 are only reported there, because software rendering on a shared runner cannot state them; the nightly holds them,
 against its own past.
 
@@ -288,8 +288,8 @@ with the home it runs in; a test fails on one that has none.
   and `perf` write only to the api's in-memory live feed, and every other check gets an empty feed in its browser.
 - **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
   phone), start once the preview answers, and the other checks wait for both and then run whatever their result,
-  so it never measures the load they make. On a pull request's preview the two run at once, each in its own
-  browser on its own runner: what gates a pull request is counted, and a count does not depend on load. Only
+  so it never measures the load they make. On a preview the two run at once, each in its own
+  browser on its own runner: what gates a run of `develop` is counted, and a count does not depend on load. Only
   the desktop's first viewer, which shares a marker, reads the real live feed; the phone's and both drag
   profiles get the empty feed of the other checks, so one shard's marker never draws into the other. On
   staging and in the night, whose timed budgets do, they run one after the other. Each part of a shard has its
@@ -348,7 +348,7 @@ with the home it runs in; a test fails on one that has none.
   was skipped though staging was deployed; its summary lists every shard with its conclusion. When one did not pass,
   the summary and the last lines of the log of `staging-checks-result` and of `preview` name each such shard and its
   FAIL lines, read from that shard's job log (`failed-checks.sh`); tokens and encoded data are cut out. It says "not run"
-  for a push to `main` or a fork's pull request and "skipped" for Dependabot's, never "passed"; without the secret
+  for a push to `main` or a fork's pull request and "skipped" for any other pull request, never "passed"; without the secret
   it fails (below).
 - **Results:** the run's summary page has a section per check (the smoke's failed checks, or the comparison
   table, the shard's parts and the time of each part); the full output is the job's log. `visual-diff` uploads
@@ -375,22 +375,23 @@ with the home it runs in; a test fails on one that has none.
   browser hold across runners and commits (the same 16 hashes on every pull request's run for a day, until a fix
   changed the phone's), but a new Chromium (a Playwright update) or its SwiftShader can change every one: a
   shoot in another browser is then named once ("the baseline is for another browser, update it", a warning) and no
-  view is judged, while the two shoots are still compared. A view that changes on purpose changes the baseline in
-  the same pull request: the failed job prints the lines to set, or `visual-diff.sh baseline <every shard's first/>`
-  writes them from the run's artifact; the pull request's description names each changed view in backticks with
-  its reason, which `check` holds (`tools/goldens/check-named.mjs`). A Dependabot pull request gets no browser
-  checks, so after a Playwright update the next pull request's run shows the new hashes; update the baseline from it.
+  view is judged, while the two shoots are still compared. On `develop` a view unlike its baseline is reported, not
+  failed (`VISUAL_BASELINE=report`), and the job `visual-baseline` writes the new hashes with
+  `visual-diff.sh baseline <every shard's first/>` into the pull request from `bot/visual-baseline`
+  ([ci.md](ci.md#a-pull-request-that-changes-views)), whose description names each changed view in backticks, which
+  `check` holds (`tools/goldens/check-named.mjs`). A new browser comes the same way, after the Playwright update
+  merges.
   A view only the nightly shoots (a fast view's beautiful twin) is reported, not judged.
 - **The data on staging is shared too.** `visual-diff` also counts only if the placements, overrides and notes
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
 - A pull request from a fork is not deployed and so not checked.
 - **Documentation only:** a pull request whose every changed file (all its commits, against its base; for the top
-  of a stack, every pull request of the stack, against `main`, as its merge brings them all; for a pull request
-  based on another branch without a stack in its event, such as a stack's first run, against `main` too) is on the
+  of a stack, every pull request of the stack, against `develop`, as its merge brings them all; for a pull request
+  based on another branch without a stack in its event, such as a stack's first run, against `develop` too) is on the
   allow-list of `docs-only.sh` (`docs/**`, `*.md` at the root, the skills' `.md` outside their `scripts/` and
-  `tests/`, `packages/sakuga-vfx/AGENTS.md`) is not published or deployed, and has no staging checks: staging
-  keeps the commit it has. `check`, `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
+  `tests/`, `packages/sakuga-vfx/AGENTS.md`), like every pull request, is not published or deployed. `check`,
+  `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
   `staging-checks-result` passes with the heading "browser checks skipped: this pull request changes
   documentation only" and the list of files. Not on the list, on purpose: `data/**` (what the views draw),
   `apps/web/src/finishes/ASSETS.md` (a test reads it), images, `.github/**`, `charts/**`, any `package.json`.
@@ -488,8 +489,7 @@ Staging is behind SSO, and the preview's stand-in asks for the same. The checks 
 at `POST /agent-auth/token` for a site token (the skill's `site-curl.sh`). CI needs that GitHub token as the
 repository secret `NNTIN_BOT_TOKEN`; the workflow's own `GITHUB_TOKEN` belongs to another account and is
 refused. Without the secret every staging-checks job passes with a warning and checks nothing, and
-`staging-checks-result` fails ("FAILED, the secret NNTIN_BOT_TOKEN is not set"). Only a Dependabot pull request,
-which gets no secrets, passes it as "skipped".
+`staging-checks-result` fails ("FAILED, the secret NNTIN_BOT_TOKEN is not set").
 
 To set it (the owner, once, and again when the token expires):
 
@@ -498,18 +498,17 @@ To set it (the owner, once, and again when the token expires):
    and the exchange only ask GitHub who the token belongs to.
 2. In NNTin/my-home: Settings → Secrets and variables → Actions → New repository secret, name
    `NNTIN_BOT_TOKEN`, value the token. Or `gh secret set NNTIN_BOT_TOKEN --repo NNTin/my-home` and paste it.
-3. Re-run the `staging-checks` jobs of an open pull request, or push to one.
+3. Re-run the failed jobs of the last run of `develop`.
 
 The token is given to the one step that runs the check, never printed (the scripts redact it), and is not
 available to pull requests from forks or from Dependabot.
 
-## The preview of a pull request
+## The preview of develop
 
-Every code push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
-the job **`preview`**. After publishing, the reusable workflow `environment-checks.yml` queues the whole preview
-phase across pull requests. A pending phase has no cluster or readiness job. The active phase holds its place
-through teardown and runs up to 14 shards at once. The preview can use up to 15 runners during those checks,
-including the runner hosting kind. Each pull request keeps its own preview and results.
+Every push to `develop` gets a Kubernetes cluster of its own for its checks, in the runner of the job
+**`preview`**. Runs of `develop` go one at a time ([ci.md](ci.md#from-develop-to-main)), so one preview runs at a
+time. It holds its place through teardown and runs up to 14 shards at once. The preview can use up to 15 runners
+during those checks, including the runner hosting kind.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
    `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
@@ -547,13 +546,11 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   ran in its own attempt: GitHub lists the others too, as finished. `staging-checks-result` judges the preview
   by whether it was built (the job's output `built`), not by the job's result, so a failed shard reads "FAILED"
   and not "the deploy did not happen".
-- **Only the pull request's head gets a preview, and an older commit never passes without one.** The job
-  `preview-head` asks GitHub for the pull request's head (`pulls/<n>`, `head.sha`, which the push itself sets;
-  not the ref `refs/pull/<n>/head`, which once lagged a push by more than 15 minutes and skipped every check of
-  the new head). A run whose commit is no longer the head skips the preview and **fails**, so a superseded
-  commit can never show green without its staging checks.
-- **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
-  is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
+- **Every run of `develop` gets its preview.** The job `preview-head` lets a push through. For a pull request's
+  run (`workflow_dispatch` of a branch has none either) it asks GitHub for the head (`pulls/<n>`, `head.sha`) and
+  fails a superseded commit, should a pull request ever publish again.
+- **A newer push to `develop` waits for the run before it** and replaces a push that waits already. The shards
+  run with `!cancelled()`, not `always()`, though `deploy` is skipped: a job that runs "always" ignores a cancel.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` holds until that limit, less 2
   minutes to take the preview down, counted from the job's own start as GitHub lists it. The checks start only
   after `perf`'s shards, so their wait and a quicker build leave the checks more time, never the job. The hold
@@ -588,9 +585,16 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   replaces `.nntin.xyz`; a suffix with a further level (`.ci.<domain>`) needs an advanced certificate.
   Without the secret the `preview` job still builds the cluster and asks it through the stand-in, but opens no
   tunnel; the shards pass with a warning and check nothing, and `staging-checks-result` fails ("the secret
-  CLOUDFLARE_API_TOKEN is not set"); Dependabot's pull requests, which get no secrets, pass as "skipped".
+  CLOUDFLARE_API_TOKEN is not set").
 - **Left behind:** a run that is killed before its last step leaves its tunnel and record. The next run's
   `preview-tunnel.mjs sweep` deletes every preview tunnel older than an hour with its record.
+- **The App** (the owner, once): a GitHub App of the owner's account, installed on this repository alone, with no
+  webhook and the repository permissions Contents, Pull requests and Workflows (read and write; Workflows because a
+  fast-forward can carry `.github/workflows/` changes). Its client ID is the variable `PROMOTE_APP_CLIENT_ID`, a
+  private key of it the secret `PROMOTE_APP_PRIVATE_KEY`; `promote` and `visual-baseline` take their token from
+  them, and fail without them, so `main` does not move. `develop` is the default branch, whose ruleset requires
+  `check`, `test-postgres`, `docker` and `chart`; the ruleset of `main` restricts updates and lets only the App
+  bypass it.
 - **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their
   environment while the run's `preview` job is alive; the host is in that job's summary.
 

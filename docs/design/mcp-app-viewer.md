@@ -839,7 +839,7 @@ from the view's update in the browser part and passes it to `capture_current_vie
 - **The contract.** The two tools with their `_meta` are a golden of their own (`mcp-app-tools.json`), and
   another holds `resources/list`; the golden of the nine tools stays as it is, since an environment with the
   app off lists exactly that. The staging check `mcp` compares with one or both, and where the app is
-  required (`MCP_APP: required`, staging and a pull request's preview) fails on a list without it. The rules
+  required (`MCP_APP: required`, staging and develop's preview) fails on a list without it. The rules
   of [../mcp.md](../mcp.md#the-contract) apply.
 - **The capture tools** (§ 13): four declarations, the drawing in `read` (pure, from the plan the read model
   already has), a client for the render service, the limits per grant, and two more error codes (`limited`,

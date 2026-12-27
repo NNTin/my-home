@@ -27,17 +27,19 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
   your change.
 - Leave the whole `pnpm test`, `pnpm build`, `pnpm check:bundle`, Docker, real Postgres and browser runs to CI.
 - Run one heavy command at a time, through `ao-heavy`.
-- Collect your commits and push once: every push starts a run of about 35 minutes.
+- Collect your commits and push once: every push starts a run of about 13 minutes.
 
 ## Pull requests and CI
 
-- Stack a pull request on an open one still in CI or review (`my-home-stacks`); start from `main` when none is.
-- Changing what a view shows costs a second run: plan it with `docs/ci.md` § A pull request that changes views.
+- Pull requests target `develop`; its run has the browser checks and fast-forwards `main` when all pass
+  (`docs/ci.md` § From develop to main). A red `develop` is fixed by the next pull request.
+- Stack a pull request on an open one still in CI or review (`my-home-stacks`); start from `develop` when none is.
+- Leave `visual-baseline.json` to the bot's pull request (`docs/ci.md` § A pull request that changes views).
 - Write `Part of` for an issue other pull requests serve too: `Fixes` and `Closes` close it.
 - Read CI, never repeat it: `gh pr checks`, `gh run view --job <id> --log-failed`. Find the cause in the log
   before a change or a re-run.
 - Fix a shared failure, a flake or a failed night first, in a separate PR (`docs/ci.md`).
-- Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and
+- Read the staging checks of `develop`'s run with `docs/deployment.md` § Checks on staging: a browser error is root-caused and
   fixed, never deferred.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
 

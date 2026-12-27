@@ -1,0 +1,124 @@
+// @ts-check
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { unnamedViews } from '../goldens/check-named.mjs';
+import { BRANCH, body, changedViews, firstShoots, main } from './baseline-pr.mjs';
+
+const REVISION = 'b'.repeat(40);
+const URL = 'https://github.com/o/r/actions/runs/1';
+
+/**
+ * @param {{ said?: string, status?: number, open?: string, dirs?: string[], fail?: string }} given
+ */
+function run({
+  said = 'baseline /r/visual-baseline.json: chromium 1; changed: phone, steep\n',
+  status = 0,
+  open = '',
+  dirs = ['/shots/a/first', '/shots/b/first'],
+  fail = '',
+} = {}) {
+  /** @type {string[][]} */
+  const calls = [];
+  /** @type {string[]} */
+  const lines = [];
+  /** @type {Record<string, string>} */
+  const written = {};
+  const code = main(['/shots', REVISION, URL], {
+    run: (command, args) => {
+      calls.push([command, ...args]);
+      if (fail && [command, ...args].join(' ').startsWith(fail)) return { status: 1, stdout: '' };
+      if (command.endsWith('visual-diff.sh')) return { status, stdout: said };
+      if (args[0] === 'pr' && args[1] === 'list') return { status: 0, stdout: `${open}\n` };
+      if (args[0] === 'pr' && args[1] === 'create')
+        return { status: 0, stdout: 'https://github.com/o/r/pull/9\n' };
+      return { status: 0, stdout: '' };
+    },
+    shoots: () => dirs,
+    write: (name, text) => {
+      written[name] = text;
+      return `/tmp/${name}`;
+    },
+    out: (line) => lines.push(line),
+    summary: () => {},
+  });
+  return { code, calls: calls.map((call) => call.join(' ')), lines: lines.join('\n'), written };
+}
+
+describe('baseline-pr.mjs', () => {
+  it('sets the changed views on its branch and opens the pull request into develop', () => {
+    const ran = run();
+    assert.equal(ran.code, 0);
+    assert.ok(ran.calls[0]?.endsWith('visual-diff.sh baseline /shots/a/first /shots/b/first'));
+    assert.ok(ran.calls.includes(`git switch -C ${BRANCH}`));
+    assert.ok(ran.calls.includes(`git push --force origin HEAD:refs/heads/${BRANCH}`));
+    assert.ok(
+      ran.calls.includes(
+        `gh pr create --base develop --head ${BRANCH} --title test(visual): the baseline from develop at bbbbbbb --body-file /tmp/body.md`,
+      ),
+    );
+    assert.match(
+      ran.lines,
+      /2 view\(s\) changed: phone, steep; opened https:\/\/github.com\/o\/r\/pull\/9/,
+    );
+  });
+
+  it("names every changed view as the check job's goldens rule wants", () => {
+    const text = body(['phone', 'orbit-180'], REVISION, URL);
+    const baselineDiff =
+      '+    "phone": "' + 'c'.repeat(64) + '",\n+    "orbit-180": "' + 'd'.repeat(64) + '",';
+    assert.deepEqual(unnamedViews({ baselineDiff, body: text }), []);
+    assert.match(text, new RegExp(`visual-diff-${REVISION}`));
+  });
+
+  it('updates the open pull request instead of opening another', () => {
+    const ran = run({ open: '12' });
+    assert.equal(ran.code, 0);
+    assert.ok(ran.calls.some((call) => call.startsWith('gh pr edit 12 --title')));
+    assert.ok(!ran.calls.some((call) => call.startsWith('gh pr create')));
+  });
+
+  it('closes an open pull request once develop matches its views, and pushes nothing', () => {
+    const said = 'baseline /r/visual-baseline.json: chromium 1; unchanged\n';
+    const ran = run({ said, open: '12' });
+    assert.equal(ran.code, 0);
+    assert.ok(ran.calls.some((call) => call.startsWith('gh pr close 12')));
+    assert.ok(!ran.calls.some((call) => call.startsWith('git ')));
+    assert.equal(run({ said }).calls.filter((call) => call.startsWith('gh pr close')).length, 0);
+  });
+
+  it('does nothing without shoots, and fails when the baseline or git fails', () => {
+    assert.deepEqual(run({ dirs: [] }).calls, []);
+    assert.equal(run({ status: 1 }).code, 1);
+    assert.equal(run({ said: 'something else' }).code, 1);
+    const push = run({ fail: 'git push' });
+    assert.equal(push.code, 1);
+    assert.ok(!push.calls.some((call) => call.startsWith('gh pr create')));
+  });
+
+  it('reads the baseline command what changed', () => {
+    assert.deepEqual(changedViews('baseline f: chromium 1; changed: a, b-c\n'), ['a', 'b-c']);
+    assert.deepEqual(changedViews('baseline f: chromium 1; unchanged\n'), []);
+    assert.equal(changedViews('nothing'), null);
+  });
+
+  it("finds each shard's first shoot that wrote a manifest, wherever the artifact put it", () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'baseline-pr-'));
+    for (const [dir, manifest] of [
+      ['visual-diff-x/visual-diff-x-shard-1-of-3/first', true],
+      ['visual-diff-x/visual-diff-x-shard-1-of-3/second', true],
+      ['visual-diff-x-shard-2-of-3/first', true],
+      ['visual-diff-x-shard-3-of-3/first', false],
+    ]) {
+      mkdirSync(path.join(root, String(dir)), { recursive: true });
+      if (manifest) writeFileSync(path.join(root, String(dir), 'manifest.json'), '{}');
+    }
+    assert.deepEqual(
+      firstShoots(root).map((dir) => path.relative(root, dir)),
+      ['visual-diff-x-shard-2-of-3/first', 'visual-diff-x/visual-diff-x-shard-1-of-3/first'],
+    );
+    assert.deepEqual(firstShoots(path.join(root, 'missing')), []);
+  });
+});

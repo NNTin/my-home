@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 export const USAGE = `preview-hold.sh
 
-Keeps the job that owns a pull request's preview alive while the checks of the same run attempt use it, and
+Keeps the job that owns develop's preview alive while the checks of the same run attempt use it, and
 returns as soon as the last one has finished, so the cluster and its tunnel are destroyed right away. The checks
 are the jobs whose name starts with "staging-checks (", and only those that ran in this attempt: after "Re-run
 failed jobs" GitHub lists the jobs it did not run again too, as finished, with the times of the attempt before,

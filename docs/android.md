@@ -1186,7 +1186,7 @@ The distribution image of a release holds the new APK and the two releases befor
   each release is one a browser or its download list can remember wrongly. Inside the app it shows the installed version, and offers the download only when
   the release is newer. When the metadata cannot be read it says so and offers to read again; it
   never shows a version it did not read.
-- **Where no distribution service answers** (a pull request's preview, a local run, an
+- **Where no distribution service answers** (develop's preview, a local run, an
   environment whose edge does not route the path yet), the website's own nginx answers
   `release.json` with `{"status":"unavailable"}` and every other download path with 404, and
   Tools shows nothing.

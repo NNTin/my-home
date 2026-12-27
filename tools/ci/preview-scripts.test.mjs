@@ -22,10 +22,7 @@ describe('the preview workflow', () => {
     const caller = ci.split('\n  environment-checks:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
     assert.match(caller, /^ {4}needs: \[changes, publish, deploy\]$/m);
     assert.match(caller, /^ {4}uses: \.\/\.github\/workflows\/environment-checks\.yml$/m);
-    assert.match(
-      caller,
-      /\n {4}concurrency:\n {6}group: .*'my-home-pr-preview'.*\n {6}queue: max\n/,
-    );
+    assert.match(caller, /\n {4}concurrency:\n {6}group: .*'my-home-preview'.*\n {6}queue: max\n/);
     for (const id of ['preview', 'preview-ready', 'staging-checks', 'staging-checks-result']) {
       const definition = new RegExp(`^ {2}${id}:$`, 'm');
       assert.match(environment, definition);
@@ -147,5 +144,48 @@ printf '%s\\n' "$STUB_HEAD"`,
     assert.match(outdated.summary, /Preview skipped/);
     assert.deepEqual(compareHead('null'), { code: 1, output: '', summary: '' });
     assert.deepEqual(compareHead('unavailable'), { code: 23, output: '', summary: '' });
+
+    writeFileSync(output, '');
+    const push = spawnSync('bash', ['-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        PR_NUMBER: '',
+        REVISION: revision,
+        GITHUB_OUTPUT: output,
+      },
+    });
+    assert.equal(push.status, 0, 'a push to develop has no pull request: its preview runs');
+    assert.equal(readFileSync(output, 'utf8').trim(), 'current=true');
+  });
+
+  it('publishes and previews pushes to develop only, never a pull request', () => {
+    const publish = ci.split('\n  publish:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    assert.match(
+      publish,
+      /github\.event_name != 'pull_request' && github\.event_name != 'merge_group'/,
+    );
+    assert.match(publish, /\[ "\$channel" = develop \] && target=preview/);
+    assert.match(ci, /^ {4}branches: \[main, develop\]$/m);
+  });
+
+  it('promotes to main only after every check of develop passed, the preview included', () => {
+    const promote = ci.split('\n  promote:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    assert.match(promote, /^ {4}needs: \[publish, environment-checks\]$/m);
+    assert.match(promote, /github\.ref == 'refs\/heads\/develop'/);
+    assert.match(
+      promote,
+      /needs\.publish\.result == 'success' && needs\.environment-checks\.result == 'success'/,
+    );
+    assert.match(promote, /node tools\/ci\/promote\.mjs "\$REVISION"$/m);
+  });
+
+  it('reports the visual baseline on develop, and gates it everywhere else', () => {
+    const checks = environmentJob('staging-checks');
+    assert.match(
+      checks,
+      /VISUAL_BASELINE: \$\{\{ github\.ref == 'refs\/heads\/develop' && 'report' \|\| 'gate' \}\}/,
+    );
   });
 });
