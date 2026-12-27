@@ -98,14 +98,13 @@ describe('spot validation', () => {
   const [first] = spots;
   if (!first) throw new Error('no spots');
 
-  it('rejects a duplicate spot and an agent at no spot in the response', () => {
+  it('rejects a duplicate spot in the response, and lets spotIssues name an agent at no spot', () => {
     expect(AgentSpotsResponse.safeParse({ spots: [first, first], agents: [] }).success).toBe(false);
     const agent = { id: 'ada', name: 'Ada', spot: 'nowhere' };
-    expect(AgentSpotsResponse.safeParse({ spots: [first], agents: [agent] }).success).toBe(false);
-    expect(
-      AgentSpotsResponse.safeParse({ spots: [first], agents: [{ ...agent, spot: first.id }] })
-        .success,
-    ).toBe(true);
+    const body = AgentSpotsResponse.parse({ spots: [first], agents: [agent] });
+    expect(spotIssues(home, placements, body)).toEqual([
+      { spotId: 'nowhere', message: 'Agent "ada" stands at no spot' },
+    ]);
   });
 
   it('reports an unknown placement, another level and the wrong room', () => {

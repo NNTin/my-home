@@ -29,7 +29,7 @@ export const AgentSpotsResponse = z
     spots: z.array(ActivitySpot),
     agents: z.array(HomeAgent),
   })
-  .superRefine(({ spots, agents }, ctx) => {
+  .superRefine(({ spots }, ctx) => {
     const seen = new Set<string>();
     spots.forEach((spot, i) => {
       if (seen.has(spot.id))
@@ -39,14 +39,6 @@ export const AgentSpotsResponse = z
           message: `Duplicate spot "${spot.id}"`,
         });
       seen.add(spot.id);
-    });
-    agents.forEach((agent, i) => {
-      if (!seen.has(agent.spot))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['agents', i, 'spot'],
-          message: `Unknown spot "${agent.spot}"`,
-        });
     });
   })
   .meta({ id: 'AgentSpotsResponse' });

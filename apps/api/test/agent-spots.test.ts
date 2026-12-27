@@ -1,10 +1,52 @@
 import { ListPlacementsResponse, type HomeModel } from '@my-home/shared';
 import { AgentSpotsResponse, spotIssues } from '@my-home/shared/activity-spots';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runRelease } from '../src/db/release';
+import { homesFolder } from '../src/paths';
 import { createTestApp, injector } from './helpers';
 
 const url = '/api/homes/home';
+
+const release = {
+  resetPublic: false,
+  allowDatabaseReset: false,
+  homeFiles: undefined,
+  purgeHomes: [],
+  userdataTrashRetentionDays: 30,
+};
+const quiet = { info: () => {}, warn: () => {} };
+
+const designed = (value: number) => ({ value, source: 'designed' as const });
+const stairHall = {
+  id: 'souterrain-stair-hall-wait',
+  levelId: 'souterrain',
+  at: { x: designed(1.5), z: designed(-8) },
+  yaw: designed(0),
+  posture: 'stand',
+  activity: 'wait',
+} as const;
+
+async function homeWithAgentAt(spot: string) {
+  const dir = await mkdtemp(join(tmpdir(), 'my-home-agent-spots-'));
+  const home = JSON.parse(await readFile(join(homesFolder, 'home.json'), 'utf8')) as {
+    spots?: unknown[];
+    agents?: unknown[];
+  };
+  home.spots = [...(home.spots ?? []), stairHall];
+  home.agents = [
+    { id: 'ada', name: 'Ada', spot },
+    { id: 'bea', name: 'Bea', spot: stairHall.id },
+  ];
+  await writeFile(join(dir, 'home.json'), JSON.stringify(home));
+  await writeFile(
+    join(dir, 'home.seed.json'),
+    await readFile(join(homesFolder, 'home.seed.json'), 'utf8'),
+  );
+  return dir;
+}
 
 describe('the agent spots of a home', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -13,17 +55,7 @@ describe('the agent spots of a home', () => {
   beforeAll(async () => {
     ctx = await createTestApp();
     inject = injector(ctx);
-    await runRelease(
-      ctx.database,
-      {
-        resetPublic: false,
-        allowDatabaseReset: false,
-        homeFiles: undefined,
-        purgeHomes: [],
-        userdataTrashRetentionDays: 30,
-      },
-      { info: () => {}, warn: () => {} },
-    );
+    await runRelease(ctx.database, release, quiet);
   });
   afterAll(() => ctx.app.close());
 
@@ -64,5 +96,44 @@ describe('the agent spots of a home', () => {
 
   it('answers 404 for a home that is not there', async () => {
     expect((await inject('GET', '/api/homes/no-such-home/agent-spots')).statusCode).toBe(404);
+  });
+});
+
+describe('an agent at a spot that is gone', () => {
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  let inject: ReturnType<typeof injector>;
+  const desk = 'first-floor-desk-1';
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    inject = injector(ctx);
+    await runRelease(ctx.database, release, quiet, await homeWithAgentAt(`${desk}:1`));
+  });
+  afterAll(() => ctx.app.close());
+
+  it('is still answered, and spotIssues names it', async () => {
+    const before = await inject('GET', `${url}/agent-spots`);
+    expect(before.statusCode, before.body).toBe(200);
+    const first = AgentSpotsResponse.parse(before.json());
+    expect(first.spots.map((s) => s.id)).toContain(`${desk}:1`);
+    expect(first.spots.map((s) => s.id)).not.toContain(stairHall.id);
+    const piece = ListPlacementsResponse.parse(
+      (await inject('GET', `${url}/placements`)).json(),
+    ).items.find((p) => p.id === desk);
+    if (!piece) throw new Error(`no ${desk} in the seed`);
+    const trashed = await inject('DELETE', `${url}/placements/${desk}?version=${piece.version}`);
+    expect(trashed.statusCode, trashed.body).toBe(200);
+    const res = await inject('GET', `${url}/agent-spots`);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = AgentSpotsResponse.parse(res.json());
+    expect(body.agents.map((a) => a.id)).toEqual(['ada', 'bea']);
+    const model = (await inject('GET', url)).json<HomeModel>();
+    const placed = ListPlacementsResponse.parse(
+      (await inject('GET', `${url}/placements`)).json(),
+    ).items;
+    expect(spotIssues(model, placed, body)).toEqual([
+      { spotId: `${desk}:1`, message: 'Agent "ada" stands at no spot' },
+      { spotId: stairHall.id, message: 'Agent "bea" stands at no spot' },
+    ]);
   });
 });

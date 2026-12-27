@@ -158,9 +158,11 @@ rack front and the reception counter has one (`packages/shared/src/model/activit
 ### Validation
 
 `GET /api/homes/:homeId/agent-spots` answers `{ spots, agents }` (`AgentSpotsResponse`) from the stored home and its
-active placements; the api and the page check it with the same schema: unique spot ids, and every agent at a spot.
+active placements; the api and the page check it with the same schema: unique spot ids.
 `spotIssues(model, placements, answer)` adds what needs the home: a level it has, a placement that exists on the
-same level, and the spot inside the room it names. The home model holds its explicit spots inside a room of their
+same level, the spot inside the room it names, and every agent at a spot. An agent whose spot is gone, as when its
+piece is trashed or its spot lies outside a digital apartment, is still answered: the page lists it among the issues
+and draws no figure for it. The home model holds its explicit spots inside a room of their
 level and its agents at a spot it has, or at a derived id.
 
 ### Agents
