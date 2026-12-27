@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spots';
 import { Bearing, LevelId, Point } from './dimensions';
 
 export const MODEL_IDS = ['cat.chili', 'cat.pepper'] as const;
@@ -37,3 +38,38 @@ export const HomeActor = z.strictObject({
   rest: ActorRest,
 });
 export type HomeActor = z.infer<typeof HomeActor>;
+
+export const SPOT_CAPACITY_MAX = 12;
+
+export const HomeSpotId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*$/)
+  .max(64);
+
+export const SpotId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$/)
+  .max(96);
+export type SpotId = z.infer<typeof SpotId>;
+
+export const HomeSpot = z
+  .strictObject({
+    id: HomeSpotId,
+    levelId: LevelId,
+    at: Point,
+    yaw: Bearing,
+    posture: z.enum(SPOT_POSTURES),
+    activity: z.enum(SPOT_ACTIVITIES),
+    capacity: z.number().int().min(1).max(SPOT_CAPACITY_MAX).optional(),
+  })
+  .meta({ id: 'HomeSpot', description: 'An activity spot with no piece to derive it from.' });
+export type HomeSpot = z.infer<typeof HomeSpot>;
+
+export const HomeAgent = z
+  .strictObject({
+    id: ActorId,
+    name: z.string().trim().min(1).max(80),
+    spot: SpotId,
+  })
+  .meta({ id: 'HomeAgent', description: 'An agent of the HQ, placed at an activity spot.' });
+export type HomeAgent = z.infer<typeof HomeAgent>;

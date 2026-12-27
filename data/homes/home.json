@@ -11355,5 +11355,50 @@
         "state": "lie"
       }
     }
+  ],
+  "spots": [
+    {
+      "id": "first-floor-stair-arrival",
+      "levelId": "first-floor",
+      "at": {
+        "x": {
+          "value": 0.9,
+          "source": "designed",
+          "note": "At the head of the stair, on the landing"
+        },
+        "z": {
+          "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "yaw": {
+        "value": 0,
+        "source": "designed"
+      },
+      "posture": "stand",
+      "activity": "arrive"
+    },
+    {
+      "id": "first-floor-hallway-wait",
+      "levelId": "first-floor",
+      "at": {
+        "x": {
+          "value": 6.0,
+          "source": "designed",
+          "note": "In the hallway under the ridge, between the server and network rooms"
+        },
+        "z": {
+          "value": -4.6,
+          "source": "designed"
+        }
+      },
+      "yaw": {
+        "value": -90,
+        "source": "designed"
+      },
+      "posture": "stand",
+      "activity": "wait",
+      "capacity": 3
+    }
   ]
 }
