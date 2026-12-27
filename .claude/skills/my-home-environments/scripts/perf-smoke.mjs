@@ -9,6 +9,7 @@ import {
   watchBoot,
 } from './cold-start.mjs';
 import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
+import { frontPaintCold } from './front-paint.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
 import { catalogueCold } from './perf-catalogue.mjs';
@@ -61,6 +62,9 @@ function counted(device, name, value) {
   );
 }
 
+const viewerQuery = (homeId) =>
+  new URLSearchParams({ quality: 'fast', perf: '1', hints: 'off', stepdown: 'off', home: homeId });
+
 async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
@@ -76,13 +80,7 @@ async function openViewer(browser, device, homeId, { open = frozenPage, live = f
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   const page = await open(context, REFERENCE_TIME);
-  const query = new URLSearchParams({
-    quality: 'fast',
-    perf: '1',
-    hints: 'off',
-    stepdown: 'off',
-    home: homeId,
-  });
+  const query = viewerQuery(homeId);
   const started = performance.now();
   await page.goto(new URL(`/?${query}`, base).href, {
     waitUntil: 'networkidle',
@@ -318,6 +316,13 @@ async function main() {
             homeId: home.id,
             site: { base, host, token },
             counted,
+          });
+          limits.doing('tracing the effects layer in a cold start at 4x CPU');
+          await frontPaintCold(browser, {
+            viewport: DEVICES[device],
+            path: `/?${viewerQuery(home.id)}`,
+            site: { base, host, token },
+            check,
           });
         }
       }
