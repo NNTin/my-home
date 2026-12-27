@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { chunkLoaded } from '../published/states';
+import { HomeBack } from '../overlay/HomeBack';
 import { inScope } from '../scope/scope';
 import { asked, seconds } from './plan';
 import { measured } from './session';
@@ -53,6 +54,7 @@ export function MeasurePage() {
       aria-label="Frame time measurement"
       data-measure={report ? 'done' : 'running'}
     >
+      <HomeBack />
       <h1>Frame time: measurement</h1>
       {!report && (
         <p>
@@ -76,9 +78,6 @@ export function MeasurePage() {
             aria-label="The measurement as a table"
             onFocus={(event) => event.currentTarget.select()}
           />
-          <p>
-            <a href="/">Back to the viewer</a>
-          </p>
         </>
       )}
     </section>

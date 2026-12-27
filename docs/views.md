@@ -1,8 +1,9 @@
 # Named views
 
 Three views of the home are one link away (design: `docs/design/realistic-render.md` §7). Each is a camera, what
-is shown, a light rig and a backdrop. They are in the **Views** control of the View panel (the desktop's left
-panel, the phone's View tab) and in the address.
+is shown, a light rig and a backdrop. They are in the **Views** control of the **Views** panel (the eye in the
+lower right corner of a desktop and in a phone's stage tools, or **Views** in Tools; the same name for its button,
+its title and its sheet) and in the address.
 
 | View              | URL                                                  | Camera                                                    | Shows                                              |
 | ----------------- | ---------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
@@ -19,7 +20,7 @@ panel, the phone's View tab) and in the address.
   the plot on a neutral ground that fades into the backdrop. Nothing beyond the plot is modelled.
 - **Leaving a view:** turning or zooming the camera, or changing what is shown, leaves the view: the address
   drops its parameters, and the letters and names return. Its light, backdrop, ground and cut stay until **Free**
-  in the Views control or **Reset view** on a phone, which also show again what was shown before.
+  in the Views control or **Reset view** beside Views, which also show again what was shown before.
 - `?view=` combines with `?quality=`. With `?focus=<useId>` the view gives its look and its field of view and
   the camera frames the use. With `?walk=` the walk comes first and the view opens when the walk is left.
 

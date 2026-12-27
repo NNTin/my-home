@@ -216,7 +216,8 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
 Made here with the workflow above, in `NAMES`, each with a README and an `index.html`; not from upstream.
 
 - `icon-button` (`docs/design/hud.md` §5.1): a square paper button with a named icon (`icons/icons.js`), `dir`
-  (wedges, or a crescent for `cw`/`ccw`), `hit="puff"`, `size="compact"`, `href`, `pressed`. No word.
+  (wedges, or a crescent for `cw`/`ccw`), `hit="puff"`, `size="compact"`, `href`, `pressed`, `tip` (a paper hint on
+  hover, keyboard focus and a long press; it pops out and leaves by shrinking, CSS only). No word.
 - `segmented` (§5.2): a radiogroup from `<option>`s (re-read when they change; an option's `label` names it),
   the raised piece in the primary tone slides and lands with a small カチッ; set from code it moves without effects.
 - `field` (§5.3): a paper frame around a slotted native control; wedges on focus, a give and カチッ on a

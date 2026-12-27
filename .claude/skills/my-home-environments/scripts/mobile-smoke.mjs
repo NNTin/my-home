@@ -306,7 +306,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
 async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
-    await openPhonePanel(page, 'View controls', { rest: false });
+    await openPhonePanel(page, 'Views', { rest: false });
     await sheetAt(page, 'half').catch((error) => console.log(`      (${error.message})`));
   } else {
     const button = page.getByRole('button', { name: 'Views', exact: true });
@@ -321,13 +321,12 @@ async function tierSwitch(page, { device, where, perf, settled }) {
     await withScreen(page, () => radio.scrollIntoViewIfNeeded());
     await (phone ? radio.tap() : radio.check());
   };
-  const [fast, beautiful] = phone ? ['Fast', 'Always beautiful'] : ['Fast', 'Beautiful'];
   const start = await perf();
   const seen = [];
   for (const [name, tier] of [
-    [fast, 'fast'],
-    [beautiful, 'beautiful'],
-    [fast, 'fast'],
+    ['Fast', 'fast'],
+    ['Beautiful', 'beautiful'],
+    ['Fast', 'fast'],
   ]) {
     await choose(name);
     seen.push((await settled(tier)) ? tier : `not ${tier}`);
@@ -1335,20 +1334,20 @@ async function smoke(out, homeId) {
       app.icons?.length >= 3 && app.icons.every((status) => status === 200),
     );
 
-    await openPhonePanel(page, 'View controls');
+    await openPhonePanel(page, 'Views');
     await snapped('half');
     check('a choice in Tools opens its panel', (await snap()) === 'half');
     check(
-      'the View panel shows',
+      'the Views panel shows',
       await page
-        .getByRole('region', { name: 'View controls' })
+        .getByRole('region', { name: 'Views' })
         .waitFor({ timeout: TIMEOUT.REACTS })
         .then(
           () => true,
           () => false,
         ),
     );
-    await named('of the View panel');
+    await named('of the Views panel');
     const quality = page.getByRole('group', { name: 'Quality' });
     if ((await quality.count()) === 0) {
       console.log('skip  the Quality control: a build before #110');
@@ -1361,17 +1360,17 @@ async function smoke(out, homeId) {
           ),
         );
       check(
-        'the View panel offers the quality setting in a phone\u2019s words',
-        names.join(', ') === 'Fast, Automatic, Always beautiful',
+        'the Views panel offers the quality setting in the same words as a desktop',
+        names.join(', ') === 'Fast, Auto, Beautiful',
         names.join(', '),
       );
-      check('a phone starts on "Automatic"', await quality.getByLabel('Automatic').isChecked());
+      check('a phone starts on "Auto"', await quality.getByLabel('Auto').isChecked());
       await quality.getByLabel('Fast', { exact: true }).tap();
       check(
         'a chosen quality is remembered on the device',
         (await page.evaluate(() => window.localStorage.getItem('my-home.quality'))) === 'fast',
       );
-      await quality.getByLabel('Automatic').tap();
+      await quality.getByLabel('Auto').tap();
     }
     const half = await box(SCENE);
     check(
@@ -1433,10 +1432,10 @@ async function smoke(out, homeId) {
     );
     await levelChip.tap();
     check('room names are off on a fresh visit', (await page.locator('.room-label').count()) === 0);
-    await openPhonePanel(page, 'View controls');
+    await openPhonePanel(page, 'Views');
     await snapped('half');
     const roomNames = page
-      .getByRole('region', { name: 'View controls' })
+      .getByRole('region', { name: 'Views' })
       .getByRole('switch', { name: 'Room names', exact: true });
     if ((await roomNames.getAttribute('aria-checked')) !== 'true') await roomNames.tap();
     await closePhonePanel(page);

@@ -43,7 +43,7 @@ export function EditActions({
       <SkIconButton
         icon="undo"
         label="Undo"
-        title={`Undo${hint('undo')}`}
+        tip={`Undo${hint('undo')}`}
         disabled={!canUndo}
         size="compact"
         appearance="clear"
@@ -54,7 +54,8 @@ export function EditActions({
       <SkIconButton
         icon="redo"
         label="Redo"
-        title={`Redo${hint('redo')}`}
+        tip={`Redo${hint('redo')}`}
+        tipAlign="end"
         disabled={!canRedo}
         size="compact"
         appearance="clear"

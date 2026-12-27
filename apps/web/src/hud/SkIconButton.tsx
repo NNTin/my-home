@@ -49,6 +49,9 @@ export interface SkIconButtonProps {
   pressed?: boolean;
   href?: string;
   title?: string;
+  tip?: string | undefined;
+  tipAt?: 'below' | undefined;
+  tipAlign?: 'start' | 'end' | undefined;
   className?: string;
   onClick?: (() => void) | undefined;
   hostRef?: RefObject<HTMLElement | null>;
@@ -67,6 +70,9 @@ export function SkIconButton({
   pressed,
   href,
   title,
+  tip,
+  tipAt,
+  tipAlign,
   className,
   onClick,
   hostRef,
@@ -89,7 +95,10 @@ export function SkIconButton({
     backing: backing || undefined,
     href,
     pressed,
-    title: title ?? label,
+    title: tip ? undefined : (title ?? label),
+    tip,
+    'tip-at': tipAt,
+    'tip-align': tipAlign,
     className,
     disabled: disabled || undefined,
   });

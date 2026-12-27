@@ -40,6 +40,9 @@ interface Props {
   onExpand?(): void;
 }
 
+export const pressWord = (): 'Tap' | 'Click' =>
+  (window.matchMedia?.('(pointer: coarse)').matches ?? false) ? 'Tap' : 'Click';
+
 const path = (polygons: Vec2[][]) =>
   polygons
     .filter((p) => p.length > 1)
@@ -293,7 +296,7 @@ export function Minimap({
           : placing
             ? 'Tap the spot to put the figure there.'
             : overview
-              ? 'The level from above, north up. Tap the map to close it.'
+              ? `The level from above, north up. ${pressWord()} the map to close it.`
               : 'Tap the map to make it small again.'}
       </p>
       <div

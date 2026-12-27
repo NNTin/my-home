@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { HomeBack } from '../overlay/HomeBack';
 import { inScope } from '../scope/scope';
 import {
   chunkSize,
@@ -121,6 +122,7 @@ export function Gate({ inputs }: { inputs: GateInputs }) {
       aria-label="Render mode measurement"
       data-gate={failure ? 'failed' : report ? 'done' : 'running'}
     >
+      <HomeBack />
       <h1>Render mode: measurement</h1>
       <p>
         This page traces{' '}
@@ -216,9 +218,6 @@ export function Gate({ inputs }: { inputs: GateInputs }) {
           />
         </>
       )}
-      <p>
-        <a href="/">Back to the viewer</a>
-      </p>
     </section>
   );
 }

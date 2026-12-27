@@ -23,12 +23,11 @@ export function resolveQuality(source: {
   );
 }
 
-export const qualityLabel = (quality: Quality, phone: boolean): string =>
-  ({
-    fast: 'Fast',
-    auto: phone ? 'Automatic' : 'Auto',
-    beautiful: phone ? 'Always beautiful' : 'Beautiful',
-  })[quality];
+export const QUALITY_LABEL: Record<Quality, string> = {
+  fast: 'Fast',
+  auto: 'Auto',
+  beautiful: 'Beautiful',
+};
 
 function stored(): string | null {
   try {

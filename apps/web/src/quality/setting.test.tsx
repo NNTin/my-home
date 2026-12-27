@@ -4,7 +4,8 @@ import {
   defaultQuality,
   parseQuality,
   QUALITY_KEY,
-  qualityLabel,
+  QUALITIES,
+  QUALITY_LABEL,
   resolveQuality,
   useQuality,
 } from './setting';
@@ -33,13 +34,8 @@ describe('the quality setting', () => {
     expect(resolveQuality({ search: '?quality=ultra', stored: 'x', phone: true })).toBe('auto');
   });
 
-  it('a phone’s labels say what happens', () => {
-    expect(['fast', 'auto', 'beautiful'].map((q) => qualityLabel(q as 'fast', true))).toEqual([
-      'Fast',
-      'Automatic',
-      'Always beautiful',
-    ]);
-    expect(qualityLabel('auto', false)).toBe('Auto');
+  it('has one word per quality, on a phone and a desktop', () => {
+    expect(QUALITIES.map((q) => QUALITY_LABEL[q])).toEqual(['Fast', 'Auto', 'Beautiful']);
   });
 });
 

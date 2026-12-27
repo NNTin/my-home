@@ -287,4 +287,27 @@ describe("Orbit's floor overview", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close the map' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    { pointer: 'a mouse', coarse: false, says: 'Click the map to close it.' },
+    { pointer: 'a touch screen', coarse: true, says: 'Tap the map to close it.' },
+  ])('says how to close it with $pointer', ({ coarse, says }) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      media: query,
+      matches: coarse && query === '(pointer: coarse)',
+    }));
+    render(
+      <Minimap
+        overview={{ levelId: 'souterrain', onClose: () => {} }}
+        levels={levels}
+        groundLevelId="souterrain"
+        northBearing={20}
+        roomId={undefined}
+        requests={[]}
+        photos={[]}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(says);
+    vi.unstubAllGlobals();
+  });
 });

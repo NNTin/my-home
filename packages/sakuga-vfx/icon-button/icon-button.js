@@ -6,6 +6,7 @@
 // One file, no dependencies. Load it with a script tag (and icons/icons.js for named icons) and use
 // <sakuga-icon-button label="Rotate left" icon="rotate-left" dir="ccw"></sakuga-icon-button>. label is required: it is the name.
 // It fires an ordinary click. With href it is a real link; pressed makes it a toggle button (aria-pressed, an ink fill).
+// tip="…" gives it a paper hint above it (tip-at="below", tip-align="start|end"): on hover with a mouse, on keyboard focus and on a long press.
 (() => {
 function component(fx) {
 const { at, squashy, ticks, slash, puff } = fx;
@@ -13,7 +14,7 @@ const DIRS = { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 };
 
 class SakugaIconButton extends fx.Base {
   static delegates = true;
-  static observedAttributes = ['disabled', 'pressed', 'href', 'label', 'icon'];
+  static observedAttributes = ['disabled', 'pressed', 'href', 'label', 'icon', 'tip'];
   static css = `
     :host { width: 44px; height: 44px; }
     .b { position: relative; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: var(--sk-bw) solid var(--sk-ink); border-radius: var(--sk-r); background: var(--sk-card); color: var(--sk-ink); box-shadow: var(--sk-sh); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; will-change: transform; text-decoration: none; }
@@ -38,7 +39,21 @@ class SakugaIconButton extends fx.Base {
     :host([appearance=clear][tone=light]) .b:not(.on) svg { --sk-card: var(--sk-ink); --sk-soft: color-mix(in srgb, var(--sk-ink) 60%, #000); }
     :host([appearance=clear][backing]) .b, :host([appearance=clear]) .b:hover:not(:disabled, .on) { background: var(--sk-clear-backing); }
     :host([appearance=clear]) .b:focus-visible { box-shadow: 0 0 0 2px var(--sk-clear-edge); }
-    :host([appearance=clear]) .b.on { border-color: var(--sk-card); background: var(--sk-ink); color: var(--sk-card); }`;
+    :host([appearance=clear]) .b.on { border-color: var(--sk-card); background: var(--sk-ink); color: var(--sk-card); }
+    /* made here (my-home, #905): a clear icon keeps a crisp edge of the other tone around its line, as clear text does, so a
+       dark scene (a cut wall, eye level) does not swallow it; four flat offsets, no blur */
+    :host([appearance=clear]) .b:not(.on) svg { filter: drop-shadow(1.5px 0 0 var(--sk-clear-edge)) drop-shadow(-1.5px 0 0 var(--sk-clear-edge)) drop-shadow(0 1.5px 0 var(--sk-clear-edge)) drop-shadow(0 -1.5px 0 var(--sk-clear-edge)); }
+    /* made here (my-home, #905): tip, a paper hint that names the icon; it pops out of the button's edge and leaves by shrinking */
+    :host([tip]) { position: relative; }
+    .tip { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 1; translate: -50% 0; scale: 0; transform-origin: 50% 100%; padding: 3px 8px; border: 2.5px solid var(--sk-ink); border-radius: 9px; background: var(--sk-card); color: var(--sk-ink); box-shadow: 3px 4px 0 var(--sk-soft); font-size: 13px; font-weight: 800; line-height: 1.25; white-space: nowrap; pointer-events: none; transition: scale .16s cubic-bezier(.3, 1.6, .5, 1); }
+    .tip:empty { display: none; }
+    .tip.on { scale: 1; }
+    :host([tip-at=below]) .tip { top: calc(100% + 8px); bottom: auto; transform-origin: 50% 0; }
+    :host([tip-align=end]) .tip { left: auto; right: 0; translate: none; transform-origin: 100% 100%; }
+    :host([tip-align=start]) .tip { left: 0; translate: none; transform-origin: 0 100%; }
+    :host([tip-at=below][tip-align=end]) .tip { transform-origin: 100% 0; }
+    :host([tip-at=below][tip-align=start]) .tip { transform-origin: 0 0; }
+    @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }`;
 
   get disabled() { return this.hasAttribute('disabled'); }
   set disabled(v) { this.toggleAttribute('disabled', !!v); }
@@ -54,6 +69,31 @@ class SakugaIconButton extends fx.Base {
     b.disabled = this.disabled;   // on a link, a plain property: squashy() and the effects read it
     if (this.hasAttribute('pressed')) b.setAttribute('aria-pressed', String(this.pressed)); else b.removeAttribute('aria-pressed');
     b.classList.toggle('on', this.pressed);
+    const tip = this.getAttribute('tip') || '';
+    this.$('.tip').textContent = tip;
+    if (tip) b.setAttribute('aria-describedby', 'tip'); else b.removeAttribute('aria-describedby');
+    if (!tip) this.hint(false);
+  }
+  // the tip: shown on a mouse's hover, on keyboard focus and on a long press; Escape, leaving or blur put it away
+  hint(on) { this.$('.tip')?.classList.toggle('on', !!on && this.hasAttribute('tip')); }
+  tips() {
+    const b = this.b; let held = 0, long = false;
+    const focused = () => { try { return b.matches(':focus-visible'); } catch { return false; } };
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.hint(true); });
+    b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !focused()) this.hint(false); });
+    b.addEventListener('focus', () => { if (focused()) this.hint(true); });
+    b.addEventListener('blur', () => this.hint(false));
+    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.hint(false); });
+    b.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || !this.hasAttribute('tip')) return;
+      const mine = ++held; long = false;
+      fx.later(450, () => { if (mine === held) { long = true; this.hint(true); } });
+    });
+    const up = () => { const mine = ++held; if (long) fx.later(1500, () => { if (mine === held) this.hint(false); }); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('contextmenu', (e) => { if (this.hasAttribute('tip')) e.preventDefault(); });
+    // a long press shows the tip and does not also press the button
+    b.addEventListener('click', (e) => { if (long) { long = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
   // the named icon (icons/icons.js), or what is slotted
   paint() {
@@ -63,10 +103,10 @@ class SakugaIconButton extends fx.Base {
   }
   render() {
     const link = this.hasAttribute('href'), tag = link ? 'a' : 'button';
-    return `<${tag} class="b"${link ? '' : ' type="button"'} part="button"${!link && this.disabled ? ' disabled' : ''}><span class="ic" aria-hidden="true"></span><slot></slot></${tag}>`;
+    return `<${tag} class="b"${link ? '' : ' type="button"'} part="button"${!link && this.disabled ? ' disabled' : ''}><span class="ic" aria-hidden="true"></span><slot></slot></${tag}><span class="tip" id="tip" role="tooltip" part="tip"></span>`;
   }
   setup() {
-    const b = this.b = this.$('.b'); this.paint(); this.sync();
+    const b = this.b = this.$('.b'); this.paint(); this.sync(); this.tips();
     this.sq = squashy(b, { low: 0.74, wide: 0.32 });
     b.addEventListener('click', () => { if (!b.disabled) this.strike(); });
   }

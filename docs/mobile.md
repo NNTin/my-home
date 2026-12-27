@@ -30,12 +30,18 @@ screen while the page is open (turning the phone, resizing a window), and what w
 
 ## Stage tools and Tools
 
-At the foot of the 3D view, within thumb reach: **Edit**, the painted switch that turns
-[edit mode](furniture.md#view-mode-and-edit-mode) on (an "Edit mode" badge shows while it is on), **Tools**, **Reset
-view** and the status chip. **Tools** opens a menu above them. Choose **View controls**, **Furniture controls**,
-**Photos** or **Requests** to open the corresponding sheet. The menu also has the home selector, **Catalogue**,
-**Effects**, gesture help, keyboard shortcuts, measurement and diagnostics. A choice closes the menu. Escape or
-Tools again closes the menu and returns focus to Tools.
+At the foot of the 3D view, within thumb reach, in the same order as a desktop's lower right corner
+(`STAGE_TOOLS` in `StageTools.tsx`): the status chip, **Reset view**, **Views**, **Edit** (the painted switch that
+turns [edit mode](furniture.md#view-mode-and-edit-mode) on; an "Edit mode" badge shows while it is on) and
+**Tools**. Views and Tools are icons with a HUD tooltip that names them (a long press shows it). **Tools** opens a
+menu above them: the home selector and the save status at its top, then four groups with small headings: **Go
+to** (**Photos**, **Catalogue**, **Connect AI**, **Furniture controls**, **Views**, **Requests**, and **Measure a
+distance** a step below them), **Settings** (the scene clock, **Effects**), **Help** (gestures, keyboard
+shortcuts, the Android app) and **Diagnostics** (the performance readout, the measuring pages). A choice of a
+panel opens its sheet and closes the menu. Escape or Tools again closes the menu and returns focus to Tools.
+
+Every measuring page (`?render=measure`, `?hud=measure`, `?perf=measure`, `?android=measure`) has the paper
+**← Home** of the other pages at its top (`overlay/HomeBack.tsx`).
 
 ## The desktop
 
@@ -43,10 +49,12 @@ The compass is at the upper right (the orientation area), as on a phone; the sur
 Under the compass, **Floor overview** opens the level in view from above, north up (the walking figure is never
 moved): on a desktop as the open surface, on a phone in the space at the foot of the view.
 
-Full-bleed at rest: the mode, **Walk** and the level switcher at the upper left; **Views**, **Edit** and **Tools**
-at the lower right, clear controls on the scene (`HudCorners.tsx`). The corners take no input themselves, so drags,
+Full-bleed at rest: the mode, **Walk** and the level switcher at the upper left; **Reset view**, **Views**,
+**Edit** and **Tools** at the lower right, in the phone's order, clear controls on the scene (`HudCorners.tsx`).
+Every icon without text in the corners (Reset view, Views, Tools, Floor overview, Undo, Redo) has a HUD tooltip
+that names it, with its key, on hover and on keyboard focus (`tip` of `sakuga-icon-button`, `docs/hud.md`). The corners take no input themselves, so drags,
 clicks and the wheel reach the 3D view between the controls. One surface opens at a time, at the right: **Views**
-(the View panel: named views, backdrop, Save image, Render, room names, plan colours, quality and Effects, the
+(the Views panel: named views, backdrop, Save image, Render, room names, plan colours, quality and Effects, the
 show/hide groups), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
@@ -60,7 +68,7 @@ pressed again, the surface's ✕, or Escape, closes the surface and gives the fo
 
 Tools opens one panel at a time.
 
-- **View controls** contains named views, plan colours, quality, and show/hide groups.
+- **Views** contains named views, plan colours, quality, and show/hide groups.
 - **Furniture controls** contains the [furniture settings and selection details](furniture.md). **Add** remains
   its own picker in Edit mode.
 - **Photos** opens the [gallery](photos.md#browsing-photos), with **Trash** at its end. **Requests** opens the photo
@@ -185,29 +193,29 @@ On a phone (the same condition as the phone layout) the 3D view also:
 - draws its frames **without multisampling** and smooths the edges with one **FXAA** step after the output pass
   (a desktop's frames have 4 samples).
 
-The **Views** control of the View tab opens the named views (the isometric cutaway with its **Apartment focus**
+The **Views** group of the Views panel opens the named views (the isometric cutaway with its **Apartment focus**
 switch, the cross-section with its slider, eye level in a room), chooses the backdrop and saves the view as an image; **Reset view** goes back to
 the free view (`docs/views.md`).
 
-The **Quality** control of the View tab (`fast`, `auto`, `beautiful`: "Fast", "Automatic", "Always beautiful")
-says which tier is drawn when; a phone starts on "Automatic". It is remembered on the device
+The **Quality** control of the Views panel (`fast`, `auto`, `beautiful`: "Fast", "Auto", "Beautiful", the same
+words on a phone and a desktop) says which tier is drawn when; a phone starts on "Auto". It is remembered on the device
 (`localStorage`, `my-home.quality`), and `?quality=` sets it for one visit (`docs/design/realistic-render.md` §3):
 
 - **Fast** draws fast frames always.
-- **Automatic** (a phone's default) draws fast frames while a finger moves the view, and **one beautiful frame**
+- **Auto** (a phone's default) draws fast frames while a finger moves the view, and **one beautiful frame**
   200 ms after the last frame, when nothing moves any more: ambient occlusion, 4 samples of anti-aliasing, a
   softer sun shadow, and grass tufts on the lawns (along their edges and within 6 m of the camera). Then it stops; at rest nothing is drawn.
-- **Always beautiful** (a desktop's default) draws every frame that way.
+- **Beautiful** (a desktop's default) draws every frame that way.
 
 The beautiful tier's code is a **lazy chunk** (`render-beautiful`), asked for after the first frame; until it
 has arrived every frame is a fast one, and if it does not arrive the viewer stays fast and says so. Fast and
 beautiful frames draw the same scene with the same lights and shader programs, so switching tier compiles
 nothing and a view does not change brightness when it settles.
 
-The viewer **steps down** by itself for the rest of a visit: from "Always beautiful" to "Automatic" when the
-median of 30 consecutive moving frames is above 40 ms, and from "Automatic" to "Fast" when a refined frame
+The viewer **steps down** by itself for the rest of a visit: from "Beautiful" to "Auto" when the
+median of 30 consecutive moving frames is above 40 ms, and from "Auto" to "Fast" when a refined frame
 takes longer than a second. It says so once ("Showing a faster view on this device"); choosing a value in the
-control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows what a frame costs on the
+control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows, at the top centre below the "Edit mode" badge, what a frame costs on the
 device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
 clipboard as a markdown table, with the commit, the mode, the viewport, this device's budgets and how often
@@ -299,8 +307,8 @@ inside the middle 80 %).
 | Top bar and level switcher             | `apps/web/src/overlay/TopBar.tsx`, `apps/web/src/overlay/LevelControl.tsx`                                                 |
 | Tools menu                             | `apps/web/src/overlay/ToolsMenu.tsx`                                                                                       |
 | The desktop's corners                  | `apps/web/src/overlay/HudCorners.tsx`                                                                                      |
-| View tab                               | `apps/web/src/overlay/ViewPanel.tsx`                                                                                       |
-| Edit, Tools, Reset view, status chip   | `apps/web/src/overlay/StageTools.tsx`                                                                                      |
+| Views panel                            | `apps/web/src/overlay/ViewPanel.tsx`                                                                                       |
+| Stage tools, their order, status chip  | `apps/web/src/overlay/StageTools.tsx`                                                                                      |
 | First-run hints                        | `apps/web/src/overlay/Hints.tsx`                                                                                           |
 | Furniture toolbar, long press          | `apps/web/src/overlay/FurnitureToolbar.tsx`, `apps/web/src/scene/ItemToolbar.tsx`, `apps/web/src/scene/FurnitureLayer.tsx` |
 | Keyboard                               | `apps/web/src/overlay/useKeyboardViewport.ts`                                                                              |
@@ -316,7 +324,8 @@ handler through a ref (its Escape). jsdom's `fireEvent` does not show the differ
 
 Tests: `apps/web/src/Mobile.test.tsx` (the furniture through the app, with `stubScreen()` from
 `src/test/screen.ts` standing in for `matchMedia`), `apps/web/src/overlay/Sheet.test.tsx` and
-`apps/web/src/overlay/Touch.test.tsx` (toolbar, long press, reset view, status chip, hints, keyboard).
+`apps/web/src/overlay/Touch.test.tsx` (toolbar, long press, reset view, status chip, hints, keyboard),
+`apps/web/src/overlay/StageTools.order.test.tsx` (one order of the stage tools, the corners' tooltips).
 
 ## Testing on an environment
 

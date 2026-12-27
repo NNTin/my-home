@@ -59,14 +59,13 @@ import {
   type Operation,
 } from '../editor/operations';
 import { chordOf, keptByTarget, type ActionId } from '../keys/actions';
-import { boundAction, hint, useBindings } from '../keys/bindings';
+import { boundAction, useBindings } from '../keys/bindings';
 import { escapeLayer, type EscapeLayer } from '../keys/escape';
 import { rotationFromDrag } from '../editor/snapping';
 import { useEditMode } from '../editMode/editMode';
 import { editToolsMode, ViewerEditTools } from '../scene/ViewerEditTools';
 import { HudCorners, type Surface } from '../overlay/HudCorners';
 import { SelectionLabel } from '../overlay/SelectionLabel';
-import { SkIconButton } from '../hud/SkIconButton';
 import { Minimap } from '../walk/Minimap';
 import { walkLayers } from '../walk/walkLayers';
 import { focusOnRoom, openingSides, roomFloorAt, roomToAddTo } from '../placements/rooms';
@@ -82,6 +81,7 @@ import { TopBar } from '../overlay/TopBar';
 import { useKeyboardViewport } from '../overlay/useKeyboardViewport';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { ViewPanel } from '../overlay/ViewPanel';
+import { MapEntry } from '../overlay/MapEntry';
 import { rigFor } from '../lighting/rig';
 import { clockText, solarDirection } from '../lighting/sceneTime';
 import { useSceneTime } from '../lighting/useSceneTime';
@@ -1155,7 +1155,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const panelTitle =
     addOpen || compactInspector
       ? undefined
-      : { view: 'View', furniture: 'Furniture', photos: 'Photos', requests: 'Requests' }[panel];
+      : { view: 'Views', furniture: 'Furniture', photos: 'Photos', requests: 'Requests' }[panel];
   const toolbar: FurnitureToolbarProps | undefined =
     mobile && !walking && editing && selectedItem
       ? {
@@ -1339,14 +1339,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             onAdd={toggleAdd}
           />
           {!walking && (
-            <SkIconButton
-              className="map-entry"
-              size="compact"
-              appearance="clear"
+            <MapEntry
               tone={hudTone}
-              icon="map"
-              label="Floor overview"
-              title={`Floor overview${hint('map')}`}
               pressed={overviewOpen}
               onClick={() =>
                 mobile

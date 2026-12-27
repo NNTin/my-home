@@ -97,80 +97,84 @@ export function ToolsMenu({
       ) : (
         <p className="home-name">{homes.find((h) => h.id === homeId)?.name}</p>
       )}
-      <div className="buttons">
-        {clock && (
-          <SkButton
-            size="compact"
-            variant="secondary"
-            aria-label={`Scene clock, ${clock.text}, ${clock.simulated ? 'Simulated' : 'Live'}`}
-            onClick={clock.open}
-          >
-            {clock.text} <ClockMode simulated={clock.simulated} />
-          </SkButton>
-        )}
-        <SkButton
-          size="compact"
-          variant="secondary"
-          pressed={photosOpen}
-          aria-label={`Photos (${photoCount})${openRequests > 0 ? `, ${openRequests} requested` : ''}`}
-          onClick={onPhotos}
-        >
-          <HudIcon name="photos" /> Photos ({photoCount})
-          <SkBadge className="topbar-count" shown={openRequests > 0} count={openRequests} />
-        </SkButton>
-        <SkButton size="compact" variant="secondary" href={href({ page: 'catalog' }, keptQuery())}>
-          <HudIcon name="catalogue" /> Catalogue
-        </SkButton>
-        <ConnectAiButton onOpen={onConnectAi} />
-        <SkButton size="compact" variant="secondary" onClick={onFurniture}>
-          <HudIcon name="furniture" /> Furniture controls
-        </SkButton>
-        {onViewPanel && (
-          <SkButton size="compact" variant="secondary" onClick={onViewPanel}>
-            <HudIcon name="view" /> View controls
-          </SkButton>
-        )}
-        {onRequests && (
-          <SkButton size="compact" variant="secondary" onClick={onRequests}>
-            <HudIcon name="requests" /> Requests ({openRequests})
-          </SkButton>
-        )}
-      </div>
       <p className={said?.warn ? 'tools-status warning' : 'tools-status'} role="status">
         {said?.text ?? ALL_SAVED}
       </p>
-      {generationLimit?.blocked && generationLimit.blockedUntil && (
-        <div className="tools-generation-limit" role="group" aria-label="AI image generation">
-          <p className="tools-status warning" role="status">
-            AI images: Codex is blocked until{' '}
-            {new Date(generationLimit.blockedUntil).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
-            {generationLimit.estimated && ' (estimated)'}. No request is sent until then.
-          </p>
-          {onClearGenerationLimit && (
-            <SkButton size="compact" variant="secondary" onClick={onClearGenerationLimit}>
-              Clear the block
+      <GenerationLimitNotice limit={generationLimit} onClear={onClearGenerationLimit} />
+      <fieldset className="tools-go">
+        <legend>Go to</legend>
+        <div className="buttons">
+          <SkButton
+            size="compact"
+            variant="secondary"
+            pressed={photosOpen}
+            aria-label={`Photos (${photoCount})${openRequests > 0 ? `, ${openRequests} requested` : ''}`}
+            onClick={onPhotos}
+          >
+            <HudIcon name="photos" /> Photos ({photoCount})
+            <SkBadge className="topbar-count" shown={openRequests > 0} count={openRequests} />
+          </SkButton>
+          <SkButton
+            size="compact"
+            variant="secondary"
+            href={href({ page: 'catalog' }, keptQuery())}
+          >
+            <HudIcon name="catalogue" /> Catalogue
+          </SkButton>
+          <ConnectAiButton onOpen={onConnectAi} />
+          <SkButton size="compact" variant="secondary" onClick={onFurniture}>
+            <HudIcon name="furniture" /> Furniture controls
+          </SkButton>
+          {onViewPanel && (
+            <SkButton size="compact" variant="secondary" onClick={onViewPanel}>
+              <HudIcon name="view" /> Views
+            </SkButton>
+          )}
+          {onRequests && (
+            <SkButton size="compact" variant="secondary" onClick={onRequests}>
+              <HudIcon name="requests" /> Requests ({openRequests})
             </SkButton>
           )}
         </div>
-      )}
-      <EffectsSwitch />
-      <Suspense fallback={null}>
-        <ToolsHelp touch={touch} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />
-      </Suspense>
-      {onMeasure && (
-        <SkButton className="tools-measure" size="compact" variant="secondary" onClick={onMeasure}>
-          Measure a distance{hint('measure')}
-        </SkButton>
-      )}
-      <Suspense fallback={null}>
-        <AndroidApp />
-      </Suspense>
+        {onMeasure && (
+          <SkButton
+            className="tools-measure"
+            size="compact"
+            variant="secondary"
+            onClick={onMeasure}
+          >
+            Measure a distance{hint('measure')}
+          </SkButton>
+        )}
+      </fieldset>
+      <fieldset className="tools-settings">
+        <legend>Settings</legend>
+        {clock && (
+          <div className="buttons">
+            <SkButton
+              size="compact"
+              variant="secondary"
+              aria-label={`Scene clock, ${clock.text}, ${clock.simulated ? 'Simulated' : 'Live'}`}
+              onClick={clock.open}
+            >
+              {clock.text} <ClockMode simulated={clock.simulated} />
+            </SkButton>
+          </div>
+        )}
+        <EffectsSwitch />
+      </fieldset>
+      <fieldset className="tools-help">
+        <legend>Help</legend>
+        <Suspense fallback={null}>
+          <ToolsHelp touch={touch} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AndroidApp />
+        </Suspense>
+      </fieldset>
       <fieldset className="tools-diagnostics">
         <legend>Diagnostics</legend>
         <SkToggle
@@ -185,5 +189,32 @@ export function ToolsMenu({
         <MeasureLinks />
       </fieldset>
     </SkPanel>
+  );
+}
+
+function GenerationLimitNotice({
+  limit,
+  onClear,
+}: {
+  limit: ImageGenerationLimit | undefined;
+  onClear: (() => void) | undefined;
+}) {
+  if (!limit?.blocked || !limit.blockedUntil) return null;
+  return (
+    <div className="tools-generation-limit" role="group" aria-label="AI image generation">
+      <p className="tools-status warning" role="status">
+        AI images: Codex is blocked until{' '}
+        {new Date(limit.blockedUntil).toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })}
+        {limit.estimated && ' (estimated)'}. No request is sent until then.
+      </p>
+      {onClear && (
+        <SkButton size="compact" variant="secondary" onClick={onClear}>
+          Clear the block
+        </SkButton>
+      )}
+    </div>
   );
 }

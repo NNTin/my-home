@@ -6,7 +6,7 @@ import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { hint, useBindings } from '../keys/bindings';
 import { LevelControl } from './LevelControl';
-import { StatusBadge, type StageStatus } from './StageTools';
+import { inStageOrder, StatusBadge, type StageStatus } from './StageTools';
 
 export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map' | 'clock';
 
@@ -69,39 +69,48 @@ export function HudCorners({
         aria-label="Views, Edit and Tools"
       >
         <StatusBadge status={status} />
-        {onResetView && (
-          <SkIconButton
-            className="reset-view"
-            size="compact"
-            appearance="clear"
-            tone={tone}
-            icon="reset"
-            label="Reset view"
-            onClick={onResetView}
-          />
-        )}
-        <SkIconButton
-          className="hud-views"
-          size="compact"
-          appearance="clear"
-          tone={tone}
-          icon="view"
-          label="Views"
-          title={`Views${hint('views')}`}
-          pressed={surface === 'views'}
-          onClick={() => onSurface('views')}
-        />
-        <EditToggle className="stage-edit" />
-        <SkIconButton
-          className="hud-tools"
-          size="compact"
-          appearance="clear"
-          tone={tone}
-          icon="tools"
-          label="Tools"
-          pressed={surface === 'tools' || surface === 'photos'}
-          onClick={() => onSurface('tools')}
-        />
+        {inStageOrder({
+          'reset-view': onResetView && (
+            <SkIconButton
+              className="reset-view"
+              size="compact"
+              appearance="clear"
+              tone={tone}
+              icon="reset"
+              label="Reset view"
+              tip="Reset view"
+              onClick={onResetView}
+            />
+          ),
+          'hud-views': (
+            <SkIconButton
+              className="hud-views"
+              size="compact"
+              appearance="clear"
+              tone={tone}
+              icon="view"
+              label="Views"
+              tip={`Views${hint('views')}`}
+              pressed={surface === 'views'}
+              onClick={() => onSurface('views')}
+            />
+          ),
+          'stage-edit': <EditToggle className="stage-edit" />,
+          'hud-tools': (
+            <SkIconButton
+              className="hud-tools"
+              size="compact"
+              appearance="clear"
+              tone={tone}
+              icon="tools"
+              label="Tools"
+              tip="Tools"
+              tipAlign="end"
+              pressed={surface === 'tools' || surface === 'photos'}
+              onClick={() => onSurface('tools')}
+            />
+          ),
+        })}
       </div>
     </>
   );

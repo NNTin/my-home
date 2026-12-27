@@ -53,9 +53,9 @@ interface Surface {
 const SURFACES: Surface[] = [
   {
     name: 'Views',
-    close: 'Close View',
+    close: 'Close Views',
     open: () => key('v'),
-    shown: () => region('View controls'),
+    shown: () => region('Views'),
   },
   { name: 'Tools', close: 'Close Tools', open: () => press('Tools'), shown: () => region('Tools') },
   { name: 'Photos', close: 'Close Photos', open: openPhotos, shown: () => region('Photos') },

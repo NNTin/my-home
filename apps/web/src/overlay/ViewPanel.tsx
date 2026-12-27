@@ -100,8 +100,8 @@ export function ViewPanel({
   ];
 
   return (
-    <SkPanel className="overlay panel view-panel" label="View controls">
-      <SurfaceHead title="View" thing="View" onClose={onClose} />
+    <SkPanel className="overlay panel view-panel" label="Views">
+      <SurfaceHead title="Views" thing="Views" onClose={onClose} />
       <SkToggle
         className="toggle"
         size="compact"
@@ -131,51 +131,53 @@ export function ViewPanel({
       </SkToggle>
       {views}
       <QualityControl quality={quality} onChange={onQuality} phone={phone} />
-      <h2>Show / hide…</h2>
-      {groups
-        .filter((g) => g.items.length > 0)
-        .map((g) => {
-          const count = g.items.filter((i) => i.shown).length;
-          return (
-            <SkFold
-              key={g.name}
-              className="toggle-group"
-              size="compact"
-              title={g.name}
-              note={`${count} of ${g.items.length} shown`}
-            >
-              <div className="buttons" role="group" aria-label={`All ${g.name.toLowerCase()}`}>
-                <SkButton
-                  size="compact"
-                  variant="secondary"
-                  onClick={() => g.setAll(true)}
-                  disabled={count === g.items.length}
-                >
-                  Show all
-                </SkButton>
-                <SkButton
-                  size="compact"
-                  variant="secondary"
-                  onClick={() => g.setAll(false)}
-                  disabled={count === 0}
-                >
-                  Hide all
-                </SkButton>
-              </div>
-              {g.items.map((i) => (
-                <SkCheckbox
-                  key={i.id}
-                  className="toggle"
-                  size="compact"
-                  checked={i.shown}
-                  onChange={i.toggle}
-                >
-                  {i.name}
-                </SkCheckbox>
-              ))}
-            </SkFold>
-          );
-        })}
+      <fieldset className="show-hide">
+        <legend>Show / hide</legend>
+        {groups
+          .filter((g) => g.items.length > 0)
+          .map((g) => {
+            const count = g.items.filter((i) => i.shown).length;
+            return (
+              <SkFold
+                key={g.name}
+                className="toggle-group"
+                size="compact"
+                title={g.name}
+                note={`${count} of ${g.items.length} shown`}
+              >
+                <div className="buttons" role="group" aria-label={`All ${g.name.toLowerCase()}`}>
+                  <SkButton
+                    size="compact"
+                    variant="secondary"
+                    onClick={() => g.setAll(true)}
+                    disabled={count === g.items.length}
+                  >
+                    Show all
+                  </SkButton>
+                  <SkButton
+                    size="compact"
+                    variant="secondary"
+                    onClick={() => g.setAll(false)}
+                    disabled={count === 0}
+                  >
+                    Hide all
+                  </SkButton>
+                </div>
+                {g.items.map((i) => (
+                  <SkCheckbox
+                    key={i.id}
+                    className="toggle"
+                    size="compact"
+                    checked={i.shown}
+                    onChange={i.toggle}
+                  >
+                    {i.name}
+                  </SkCheckbox>
+                ))}
+              </SkFold>
+            );
+          })}
+      </fieldset>
     </SkPanel>
   );
 }
