@@ -31,6 +31,7 @@ const KITCHEN = 'souterrain-kitchen';
 const BED_ROOM = 'souterrain-bed-room';
 const FRIDGE = 'souterrain-fridge-freezer-1';
 const SIDE_BY_SIDE = 'souterrain-fridge-freezer-2';
+const HQ_FRIDGE = 'ground-floor-fridge-freezer-1';
 const FORBIDDEN = [
   'lat',
   'lon',
@@ -276,6 +277,20 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     );
     expect(found.items).toEqual([
       {
+        id: HQ_FRIDGE,
+        name: 'HQ kitchen · fridge',
+        type: { id: 'appliance.fridge-freezer', name: 'Fridge-freezer' },
+        roomId: 'ground-floor-kitchen',
+        levelId: LevelId.parse('ground-floor'),
+        size: { width: 0.6, depth: 0.65, height: 1.85 },
+        position: { x: 9.54, z: -1.94 },
+        rotation: 180,
+        mounting: 'floor',
+        elevation: 0,
+        status: 'ok',
+        problems: [],
+      },
+      {
         id: FRIDGE,
         name: 'Kitchen · fridge-freezer',
         type: { id: 'appliance.fridge-freezer', name: 'Fridge-freezer' },
@@ -375,6 +390,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       await read((r) => r.search(undefined, { query: 'Fridge' })),
     );
     expect(fridge.items).toEqual([
+      {
+        kind: 'furniture',
+        id: HQ_FRIDGE,
+        name: 'HQ kitchen · fridge',
+        roomId: 'ground-floor-kitchen',
+        matched: { field: 'name', text: 'HQ kitchen · fridge' },
+      },
       {
         kind: 'furniture',
         id: FRIDGE,
@@ -486,6 +508,10 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       r.search(undefined, { query: 'appliance.fridge-freezer', kinds: ['furniture'] }),
     );
     expect(byType.items).toMatchObject([
+      {
+        id: HQ_FRIDGE,
+        matched: { field: 'type', text: 'Fridge-freezer (appliance.fridge-freezer)' },
+      },
       { id: FRIDGE, matched: { field: 'type', text: 'Fridge-freezer (appliance.fridge-freezer)' } },
       {
         id: SIDE_BY_SIDE,
