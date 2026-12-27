@@ -487,16 +487,16 @@ patio's).
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
 `f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
 
-| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                                                     |
-| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour                                |
-| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors                               |
-| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                                                       |
-| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour                                |
-| `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides, a drawer pedestal on the right                                | worktop height, sit/stand T-base, privacy panel width, pedestal (right, left, none) |
-| `furniture.pc-tower`         | floor    | 22 × 45 × 47 cm, black, three fans behind the front, standing at 75 cm                                   | glass side (left, right, none)                                                      |
-| `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                          |
-| `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                              |
+| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                                                                          |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour                                                     |
+| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors                                                    |
+| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                                                                            |
+| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour                                                     |
+| `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides, a drawer pedestal on the right                                | worktop height, sit/stand T-base, privacy panel width, pedestal (right, left, none), use (work, reading) |
+| `furniture.pc-tower`         | floor    | 22 × 45 × 47 cm, black, three fans behind the front, standing at 75 cm                                   | glass side (left, right, none)                                                                           |
+| `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                                               |
+| `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                                                   |
 
 - The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
   the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
@@ -531,6 +531,28 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
   upper cabinet's front edge and lights the back and the worktop.
 - The hutch's and the low cabinet's strips are **RGB lights** ([furniture.md](furniture.md#the-colour-of-an-rgb-light)):
   the strip glows in the placement's colour and casts a light of that colour.
+
+## Agent Headquarters set
+
+Designed for the Agent Headquarters on the ground floor ([agent-hq.md](agent-hq.md)), not modelled from photos.
+Kind `furniture`, each in the category of its room. Every type here has agent spots
+([agent-hq.md](agent-hq.md#agent-spots)).
+
+| Type                          | Category     | Defaults                                                                                   | Basic besides colours and sizes |
+| ----------------------------- | ------------ | ------------------------------------------------------------------------------------------ | ------------------------------- |
+| `furniture.laptop`            | Office       | 34 × 24 cm, open, 24 cm high with its screen leaning back, standing at 75 cm               | screen colour                   |
+| `furniture.conference-table`  | Meeting room | 240 × 110 cm top at 75 cm on two panel legs and a beam, seats all round                    | leg colour                      |
+| `furniture.workbench`         | Workshop     | 160 × 70 cm wooden top at 90 cm on a steel frame with a shelf, a 70 cm pegboard with tools | worktop height, pegboard        |
+| `furniture.tool-cabinet`      | Workshop     | 70 × 46 × 90 cm, red steel, six drawers with bar handles, on castors                       | drawers                         |
+| `furniture.coat-rack`         | Reception    | a 45 cm round foot, a pole 175 cm high, two pairs of crossed pegs                          | —                               |
+| `furniture.reception-counter` | Reception    | 180 × 70 cm, a front panel with a ledge at 110 cm, a worktop at 75 cm behind it            | ledge colour                    |
+| `furniture.bookshelf`         | Library      | 90 × 32 × 200 cm, open, five shelves with books in three groups each                       | shelves                         |
+
+- The **workbench**'s pegboard stands on the back edge of its top, 70 cm high, above the declared height: its
+  `allowance.above`. A 3D printer or another piece stands on the top by its `elevation`.
+- The **reception counter** has a visitor's spot in front of the ledge and a seat behind the worktop.
+- The **desk**'s `use` (work, reading) changes only its spot: an agent codes at a work desk and reads at a reading
+  desk.
 
 ## Pets
 

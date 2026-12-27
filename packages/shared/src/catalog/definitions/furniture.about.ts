@@ -24,6 +24,7 @@ export const furnitureAbout: Readonly<Record<string, TypeAbout>> = {
       'furniture.dining-table': 'A chair is pushed in under the table top.',
       'furniture.table': 'A chair is pushed in under the table top.',
       'furniture.desk': 'A chair is pushed in under the desk.',
+      'furniture.conference-table': 'A chair is pushed in under the table top.',
     },
   },
   'furniture.shoe-cabinet': {

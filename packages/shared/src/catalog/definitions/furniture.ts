@@ -1,4 +1,5 @@
 import type { ParamValues } from '../params';
+import { inFront, seatsAround, seatsOnIt } from '../spots';
 import { defineType, type PlanPiece } from '../types';
 import { armchair, bed, chestOfDrawers, floorLamp, wardrobe } from './bed-room';
 import { housePlant } from './house-plants';
@@ -27,6 +28,7 @@ export const sofa = defineType({
   texture: 'The upholstery',
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: seatsOnIt('idle'),
 });
 
 export const table = defineType({
@@ -70,6 +72,7 @@ export const chair = defineType({
     { with: 'furniture.dining-table' },
     { with: 'furniture.table' },
     { with: 'furniture.desk' },
+    { with: 'furniture.conference-table' },
   ],
 });
 
@@ -116,6 +119,7 @@ export const storageShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: inFront('stand', 'browse'),
   allowance: {
     clearance: 0.0125,
   },
@@ -140,6 +144,7 @@ export const diningTable = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  spots: seatsAround('eat'),
 });
 
 export const shoeRack = defineType({

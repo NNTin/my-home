@@ -71,6 +71,9 @@ export const lamp = defineType({
   ([furniture.md](furniture.md#the-geometry-check)), both ways; its reason is in the texts.
 - A piece one sits on has a design parameter `seat` (`fixedLength(0.46)`): the walk world, and so a
   cat, stands on it at that height rather than on its top (`seatOf`).
+- `spots: (values) => AgentSpot[]` gives a piece an agent can use its agent spots, in the piece's own frame from
+  the effective values; the helpers in `packages/shared/src/catalog/spots.ts` (`inFront`, `onTheSeat`,
+  `seatsAround`, `seatsOnIt`) cover most pieces ([agent-hq.md](agent-hq.md#agent-spots)).
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).

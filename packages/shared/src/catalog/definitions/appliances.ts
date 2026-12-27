@@ -1,3 +1,4 @@
+import { inFront } from '../spots';
 import { defineType } from '../types';
 import { choice, color, fixedLength, length } from './specs';
 
@@ -21,6 +22,7 @@ export const fridgeFreezer = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: inFront('stand', 'cook'),
   allowance: { front: 0.03 },
 });
 

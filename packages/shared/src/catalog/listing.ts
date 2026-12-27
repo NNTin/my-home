@@ -2,6 +2,7 @@ import { finishes } from '../finishes/library';
 import type { TypeAbout } from './about';
 import { catalog, type Catalog } from './catalog';
 import { catalogDescriptions } from './descriptions';
+import { agentHqAbout } from './definitions/agent-hq.about';
 import { appliancesAbout } from './definitions/appliances.about';
 import { bathAbout } from './definitions/bath.about';
 import { bedRoomAbout } from './definitions/bed-room.about';
@@ -152,6 +153,7 @@ export function createCatalogListing(
 }
 
 export const catalogAbout = joinAbout([
+  agentHqAbout,
   windowsAbout,
   doorsAbout,
   gatesAbout,

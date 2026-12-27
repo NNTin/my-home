@@ -1,3 +1,4 @@
+import { onTheSeat } from '../spots';
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, length } from './specs';
 
@@ -92,6 +93,7 @@ export const armchair = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  spots: (values) => (values.style === 'stool' ? [] : onTheSeat('read')(values)),
 });
 
 export const floorLamp = defineType({

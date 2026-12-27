@@ -138,12 +138,17 @@ describe('furniture types', () => {
       'Facade',
       'Heating',
       'Kitchen',
+      'Library',
       'Lighting',
       'Living room',
+      'Meeting room',
+      'Office',
       'Pets',
       'Plants',
+      'Reception',
       'Walls',
       'Work room',
+      'Workshop',
     ]);
     const types = furniture.categories.flatMap((c) => c.types);
     expect(types.map((t) => t.id)).toEqual([
@@ -175,6 +180,7 @@ describe('furniture types', () => {
       'kitchen.tall-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
+      'furniture.bookshelf',
       'fixture.downlight',
       'furniture.armchair',
       'furniture.corner-sofa',
@@ -185,6 +191,8 @@ describe('furniture types', () => {
       'furniture.screen',
       'furniture.sofa',
       'furniture.tv-lowboard',
+      'furniture.conference-table',
+      'furniture.laptop',
       'furniture.cat-tree',
       'furniture.cat-fountain',
       'furniture.cat-bowls',
@@ -192,6 +200,8 @@ describe('furniture types', () => {
       'furniture.radiator-bed',
       'furniture.scratching-mat',
       'furniture.house-plant',
+      'furniture.coat-rack',
+      'furniture.reception-counter',
       'decor.wall-art',
       'electric.wall-fitting',
       'furniture.printer-3d',
@@ -202,6 +212,8 @@ describe('furniture types', () => {
       'furniture.monitor-riser',
       'furniture.cube-tower-open',
       'furniture.pc-tower',
+      'furniture.tool-cabinet',
+      'furniture.workbench',
     ]);
     expect(furniture.get('furniture.bed')?.snapping).toBe('back');
     expect(furniture.get('bed')).toBeUndefined();

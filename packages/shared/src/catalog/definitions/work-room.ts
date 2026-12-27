@@ -1,3 +1,4 @@
+import { inFront } from '../spots';
 import { defineType, type TypeDefinition } from '../types';
 import { choice, color, count, length } from './specs';
 
@@ -68,10 +69,12 @@ export const desk = defineType({
     base: choice(['panels', 'sit-stand']),
     baseColor: color('#858889'),
     screenWidth: length(0, 0, 1.8),
+    use: choice(['work', 'reading']),
     pedestal: choice(['right', 'left', 'none']),
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  spots: (values) => inFront('sit', values.use === 'reading' ? 'read' : 'code')(values),
   allowance: { above: 0.34 },
 });
 

@@ -71,6 +71,7 @@ describe('catalogSections', () => {
           'Wall shelf',
         ],
       ],
+      ['Library', ['Bookshelf']],
       [
         'Living room',
         [
@@ -85,6 +86,8 @@ describe('catalogSections', () => {
           'TV lowboard',
         ],
       ],
+      ['Meeting room', ['Conference table']],
+      ['Office', ['Laptop']],
       [
         'Pets',
         [
@@ -97,6 +100,7 @@ describe('catalogSections', () => {
         ],
       ],
       ['Plants', ['House plant']],
+      ['Reception', ['Coat rack', 'Reception counter']],
       ['Walls', ['Picture', 'Switch or socket']],
       [
         'Work room',
@@ -111,6 +115,7 @@ describe('catalogSections', () => {
           'PC tower',
         ],
       ],
+      ['Workshop', ['Tool cabinet', 'Workbench']],
     ]);
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
       ['Heating', ['fixture.radiator']],
@@ -182,11 +187,16 @@ describe('CatalogPage', () => {
       'Dining',
       'Facade',
       'Kitchen',
+      'Library',
       'Living room',
+      'Meeting room',
+      'Office',
       'Pets',
       'Plants',
+      'Reception',
       'Walls',
       'Work room',
+      'Workshop',
     ]);
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
       'href',

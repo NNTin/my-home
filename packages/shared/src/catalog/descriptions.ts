@@ -1,4 +1,5 @@
 import { catalog } from './catalog';
+import { agentHqDescriptions } from './definitions/agent-hq.descriptions';
 import { appliancesDescriptions } from './definitions/appliances.descriptions';
 import { bathDescriptions } from './definitions/bath.descriptions';
 import { bedRoomDescriptions } from './definitions/bed-room.descriptions';
@@ -30,6 +31,7 @@ export function joinDescriptions(
 }
 
 export const catalogDescriptions: Readonly<Record<string, string>> = joinDescriptions([
+  agentHqDescriptions,
   appliancesDescriptions,
   bathDescriptions,
   bedRoomDescriptions,

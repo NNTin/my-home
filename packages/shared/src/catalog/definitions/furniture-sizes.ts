@@ -24,3 +24,7 @@ export function cornerSofaLayout(values: ParamValues) {
 export const COFFEE_TABLES = {
   shelf: 0.12,
 };
+
+export const PEGBOARD = 0.7;
+
+export const COUNTER_DESK = 0.75;

@@ -10,6 +10,7 @@ import { pets } from './pets';
 import { windows } from './windows';
 import { devices } from './devices';
 import { workRoom } from './work-room';
+import { agentHq } from './agent-hq';
 import { walls } from './walls';
 
 export const definitions = [
@@ -19,6 +20,7 @@ export const definitions = [
   ...furniture,
   ...workRoom,
   ...devices,
+  ...agentHq,
   ...pets,
   ...kitchen,
   ...appliances,
