@@ -6,5 +6,11 @@ export * from './opening-type';
 export * from './params';
 export * from './spots';
 export * from './types';
-export { CHAIR_SEAT, COFFEE_TABLES, CORNER_SOFA, cornerSofaLayout } from './definitions/furniture';
-export { COUNTER_DESK, PEGBOARD } from './definitions/agent-hq';
+export {
+  CHAIR_SEAT,
+  COFFEE_TABLES,
+  CORNER_SOFA,
+  COUNTER_DESK,
+  cornerSofaLayout,
+  PEGBOARD,
+} from './definitions/furniture-sizes';

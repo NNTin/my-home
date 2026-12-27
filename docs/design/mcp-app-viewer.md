@@ -433,7 +433,7 @@ Textures:
 
 How the build gets its textures: two modules of `finishes` are swapped for the view's build
 (`mcp-app-plugin.ts`, for `apps/web/src/mcp-app/inlinedTextures.ts`). The list of texture files (`urls.ts`)
-becomes the colour maps of the three floor finishes of the apartment (oak laminate, light tile, screed) at
+becomes the colour maps of the three floor finishes of the apartment (oak-look tile, light tile, screed) at
 512 px, inlined in the code as `data:` text; a device that would ask for 1024 px gets the same file. The
 loaders that fetch (`load.ts`, with the api client they import) become one that decodes those bytes with
 `createImageBitmap`: no request, so the policy of a resource that declares nothing holds. A map that is not
@@ -446,10 +446,10 @@ Measured, as text inlined in the HTML and gzipped:
 
 | What is inlined                                                | More, gzipped | Inlined |
 | -------------------------------------------------------------- | ------------- | ------- |
-| **the colour maps of the apartment's three floor finishes**    | 27.5 kB       | **yes** |
-| those, and the colour maps of the furniture's wood (veneer)    | 48.3 kB       | no      |
-| all 512 px maps of the apartment's finishes (with normal maps) | 55.6 kB       | no      |
-| all 512 px maps of every indoor finish                         | 99.7 kB       | no      |
+| **the colour maps of the apartment's three floor finishes**    | 28.1 kB       | **yes** |
+| those, and the colour maps of the furniture's wood (veneer)    | 48.8 kB       | no      |
+| all 512 px maps of the apartment's finishes (with normal maps) | 58.9 kB       | no      |
+| all 512 px maps of every indoor finish                         | 103.0 kB      | no      |
 | every texture file of the web app                              | 5,656 kB      | no      |
 
 The walls' plaster has a normal map only and paint has none, so walls stay tints either way. The budget is
@@ -458,11 +458,13 @@ with every picture.
 
 ## 10. Bundle size and performance
 
-- **Measured: 448.6 kB gzipped, 1,466.0 kB as text** (`tools/check-bundle.mjs`). The libraries are
+- **Measured: 454.3 kB gzipped, 1,479.8 kB as text** (`tools/check-bundle.mjs`). The libraries are
   nearly all of it: three.js, react-dom, react-three-fiber and zod make about nine tenths of the code before
   minification, and three.js's renderer does not shrink when less of the app uses it. The view's own code, the
-  catalogue and the builder are the rest. Of the HTML, the Sakuga button with its core is 55 kB as text.
-- **The budget is 465 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
+  catalogue and the builder are the rest; the catalogue's texts are not in it
+  (`@my-home/shared/catalog-listing`, [adding-piece-type.md](../adding-piece-type.md#the-texts)). Of the HTML,
+  the Sakuga button with its core is 55 kB as text.
+- **The budget is 463 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
 - **The build leaves out what the view never shows** (`vite.mcp-app.config.ts`, `mcp-app-plugin.ts`):
   - _three's classes it does not use._ fiber's `Canvas` registers the whole of three as elements, so a bundler
     can drop none of it. The view's build takes that one line out of fiber, and `mcp-app/main.tsx` registers
@@ -839,7 +841,7 @@ from the view's update in the browser part and passes it to `capture_current_vie
 - **The contract.** The two tools with their `_meta` are a golden of their own (`mcp-app-tools.json`), and
   another holds `resources/list`; the golden of the nine tools stays as it is, since an environment with the
   app off lists exactly that. The staging check `mcp` compares with one or both, and where the app is
-  required (`MCP_APP: required`, staging and a pull request's preview) fails on a list without it. The rules
+  required (`MCP_APP: required`, staging and develop's preview) fails on a list without it. The rules
   of [../mcp.md](../mcp.md#the-contract) apply.
 - **The capture tools** (§ 13): four declarations, the drawing in `read` (pure, from the plan the read model
   already has), a client for the render service, the limits per grant, and two more error codes (`limited`,

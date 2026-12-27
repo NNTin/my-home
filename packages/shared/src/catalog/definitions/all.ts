@@ -1,0 +1,31 @@
+import { appliances } from './appliances';
+import { bath } from './bath';
+import { doors } from './doors';
+import { fixtures } from './fixtures';
+import { furniture } from './furniture';
+import { garden } from './garden';
+import { gates } from './gates';
+import { kitchen } from './kitchen';
+import { pets } from './pets';
+import { windows } from './windows';
+import { devices } from './devices';
+import { workRoom } from './work-room';
+import { agentHq } from './agent-hq';
+import { walls } from './walls';
+
+export const definitions = [
+  ...windows,
+  ...doors,
+  ...gates,
+  ...furniture,
+  ...workRoom,
+  ...devices,
+  ...agentHq,
+  ...pets,
+  ...kitchen,
+  ...appliances,
+  ...bath,
+  ...walls,
+  ...fixtures,
+  ...garden,
+];

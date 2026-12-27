@@ -470,7 +470,7 @@ sequenceDiagram
 
 ### 5.1 The idea
 
-A **finish** is a named surface material: oak laminate, white wall paint, clay roof tiles. Finishes are
+A **finish** is a named surface material: oak-look tile, white wall paint, clay roof tiles. Finishes are
 catalogue entries in git, like piece types. A room, an exterior surface or a catalogue part refers to a finish
 by id and may tint it. The renderer never invents a material: anything without a finish gets the default for
 its kind of surface.
@@ -482,7 +482,7 @@ catalogue. The api and CI read them to check that a home refers only to finishes
 
 | Field                    | Meaning                                                                                                                                                                                                                                              |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | `<material>.<name>`, lower case, e.g. `wood.oak-laminate`, `paint.plain`, `tile.light-60`                                                                                                                                                            |
+| `id`                     | `<material>.<name>`, lower case, e.g. `tile.oak-look`, `paint.plain`, `tile.light-60`                                                                                                                                                                |
 | `name`, `description`    | For the catalogue page and for people choosing                                                                                                                                                                                                       |
 | `surfaces`               | Where it may be used: `floor`, `wall`, `ceiling`, `facade`, `roof`, `ground`, `part`. Empty for `cut.dark`: only the viewer draws it                                                                                                                 |
 | `texture`                | The id of its texture set, or none: a **plain** finish is a colour with roughness and has no files                                                                                                                                                   |
@@ -496,7 +496,7 @@ The library starts with these finishes. Textured ones count against the budget; 
 
 | Kind            | Textured                                                                                           | Plain                                                           |
 | --------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Floors          | `wood.oak-laminate`, `tile.light-60`, `concrete.screed`                                            | `floor.neutral`                                                 |
+| Floors          | `tile.oak-look`, `tile.light-60`, `concrete.screed`                                                | `floor.neutral`                                                 |
 | Walls, ceilings | `plaster.fine` (relief only)                                                                       | `paint.plain`, `shell.neutral`                                  |
 | Exterior        | `render.facade` (relief only), `roof.clay-tile`                                                    | `cut.dark`                                                      |
 | Ground          | `grass.lawn`, `paving.concrete-slab`, `gravel.fine`, `asphalt.plain`, `soil.plain`, `stone.rubble` |                                                                 |
@@ -552,7 +552,7 @@ A **finish use** is:
 
 ```json
 {
-  "finish": "wood.oak-laminate",
+  "finish": "tile.oak-look",
   "tint": "#d9c2a0",
   "rotation": 90,
   "source": "estimated-from-photo",
@@ -573,7 +573,7 @@ A **finish use** is:
 | The building                        | `building.finishes.facade`, `.roof`                    | `render.facade`, `roof.clay-tile`                                                                                                                                                          |
 | An outdoor area                     | `finish`                                               | By kind: garden → `grass.lawn`, patio and path → `paving.concrete-slab`, driveway → `paving.concrete-slab`, road → `asphalt.plain`, gravel → `gravel.fine`, embankment → `concrete.screed` |
 | An outbuilding                      | `finish` (its walls)                                   | By kind: garage, carport and porch `render.facade`, shed and compost `paint.plain`, each tinted with its colour                                                                            |
-| A stair                             | `finish`, `risers`, `railing`                          | `wood.oak-laminate`, `paint.plain`, `wood.veneer`                                                                                                                                          |
+| A stair                             | `finish`, `risers`, `railing`                          | `tile.oak-look`, `paint.plain`, `wood.veneer`                                                                                                                                              |
 | Terrain in section, cut faces       | (not in the model)                                     | `soil.plain`, `cut.dark`                                                                                                                                                                   |
 | Rooms of the ground floor and attic | (not allowed)                                          | `shell.neutral` everywhere (§7.5)                                                                                                                                                          |
 

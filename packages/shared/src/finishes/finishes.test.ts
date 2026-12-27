@@ -66,7 +66,7 @@ const source: FinishSource = {
 describe('the finish library', () => {
   it('has the finishes of the design and those added from photos, in library order', () => {
     expect(finishes.finishes.map((f) => f.id)).toEqual([
-      'wood.oak-laminate',
+      'tile.oak-look',
       'tile.light-60',
       'concrete.screed',
       'floor.neutral',
@@ -116,14 +116,14 @@ describe('the finish library', () => {
   it('draws a tile of 60 cm: four tiles each way in one repeat of 2.4 m', () => {
     expect(finishes.get('tile.light-60')).toMatchObject({
       tileSize: 2.4,
-      surfaces: ['floor', 'wall'],
+      surfaces: ['floor', 'wall', 'part'],
     });
   });
 
   it('draws a wall tile of 20 by 50 cm with the files of the 60 cm tile: four tiles each way in 2 m by 0.8 m', () => {
     const [square, flat] = [finishes.get('tile.light-60'), finishes.get('tile.light-20x50')];
     if (!square || !flat) throw new Error('the library has both tiles');
-    expect(flat).toMatchObject({ tileSize: 2, tileHeight: 0.8, surfaces: ['wall'] });
+    expect(flat).toMatchObject({ tileSize: 2, tileHeight: 0.8, surfaces: ['wall', 'part'] });
     expect(flat.texture).toEqual({ ...square.texture, sharedWith: 'tile.light-60' });
     expect(textureFiles(flat)).toEqual(textureFiles(square));
     expect(square.tileHeight).toBeUndefined();
@@ -277,17 +277,17 @@ describe('texture files per device', () => {
     deviceTextureFiles(finishes.get(id)!, device).map((f) => f.path);
 
   it('gives a phone the 512 px colour and normal maps and nothing else', () => {
-    expect(paths('wood.oak-laminate', 'phone')).toEqual([
-      'wood-oak-laminate/color-512.webp',
-      'wood-oak-laminate/normal-512.webp',
+    expect(paths('tile.oak-look', 'phone')).toEqual([
+      'tile-oak-look/color-512.webp',
+      'tile-oak-look/normal-512.webp',
     ]);
   });
 
   it('gives a desktop the 1024 px maps with the roughness map', () => {
-    expect(paths('wood.oak-laminate', 'desktop')).toEqual([
-      'wood-oak-laminate/color-1024.webp',
-      'wood-oak-laminate/normal-1024.webp',
-      'wood-oak-laminate/roughness-1024.webp',
+    expect(paths('tile.oak-look', 'desktop')).toEqual([
+      'tile-oak-look/color-1024.webp',
+      'tile-oak-look/normal-1024.webp',
+      'tile-oak-look/roughness-1024.webp',
     ]);
   });
 
@@ -369,7 +369,7 @@ describe('default finishes', () => {
         home.rooms.find((r) => r.id === 'souterrain-kitchen')!,
       ),
     ).toEqual({
-      floor: { finish: 'wood.oak-laminate', tint: '#edd5b0', rotation: 0 },
+      floor: { finish: 'tile.oak-look', tint: '#edd5b0', rotation: 0 },
       walls: { finish: 'paint.plain', tint: '#f2efe8', rotation: 0 },
       ceiling: { finish: 'paint.plain', tint: '#f2efe8', rotation: 0 },
     });
@@ -414,10 +414,10 @@ describe('default finishes', () => {
   it('takes the finish, tint and turn of a use, and the finish’s own colour without a tint', () => {
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', tint: '#d9c2a0', rotation: 90, source: 'measured' },
+        { finish: 'tile.oak-look', tint: '#d9c2a0', rotation: 90, source: 'measured' },
         { finish: 'floor.neutral' },
       ),
-    ).toEqual({ finish: 'wood.oak-laminate', tint: '#d9c2a0', rotation: 90 });
+    ).toEqual({ finish: 'tile.oak-look', tint: '#d9c2a0', rotation: 90 });
     expect(
       resolveFinish({ finish: 'tile.light-60', source: 'mock' }, { finish: 'floor.neutral' }),
     ).toEqual({ finish: 'tile.light-60', tint: '#ffffff', rotation: 0 });
@@ -427,18 +427,18 @@ describe('default finishes', () => {
     const textureImageId = GeneratedImageId.parse('ai-11111111-1111-4111-8111-111111111111');
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', textureImageId, textureMetres: 0.6, source: 'measured' },
+        { finish: 'tile.oak-look', textureImageId, textureMetres: 0.6, source: 'measured' },
         { finish: 'floor.neutral' },
       ),
     ).toEqual({
-      finish: 'wood.oak-laminate',
-      tint: finishes.get('wood.oak-laminate')!.tint,
+      finish: 'tile.oak-look',
+      tint: finishes.get('tile.oak-look')!.tint,
       rotation: 0,
       texture: { imageId: textureImageId, metres: 0.6 },
     });
     expect(
       resolveFinish(
-        { finish: 'wood.oak-laminate', textureImageId, source: 'measured' },
+        { finish: 'tile.oak-look', textureImageId, source: 'measured' },
         { finish: 'floor.neutral' },
       ).texture,
     ).toBeUndefined();

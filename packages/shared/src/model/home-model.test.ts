@@ -1044,7 +1044,7 @@ describe('finishes', () => {
   it('accepts finishes on a room, the building, an outdoor area, an outbuilding and a stair', () => {
     const home = realHome();
     souterrainRoom(home).finishes = {
-      floor: use('wood.oak-laminate', {
+      floor: use('tile.oak-look', {
         tint: '#d9c2a0',
         rotation: 90,
         photos: ['0b0f6f0e-7f0a-4a52-9f43-6f1c2f0f7a11'],
@@ -1059,7 +1059,7 @@ describe('finishes', () => {
     };
     home.outdoorAreas[0]!.finish = use('gravel.fine', { source: 'measured' });
     home.outbuildings![0]!.finish = use('paint.plain', { tint: '#ffffff' });
-    home.stairs![0]!.finish = use('wood.oak-laminate');
+    home.stairs![0]!.finish = use('tile.oak-look');
     home.stairs![0]!.risers = use('plaster.fine', { tint: '#e2d5c2' });
     home.stairs![0]!.railing = use('metal.brushed');
     const result = HomeModel.safeParse(home);
@@ -1084,7 +1084,7 @@ describe('finishes', () => {
   it('rejects a finish on the wrong kind of surface', () => {
     const home = realHome();
     const index = home.rooms.indexOf(souterrainRoom(home));
-    souterrainRoom(home).finishes = { floor: use('grass.lawn'), ceiling: use('wood.oak-laminate') };
+    souterrainRoom(home).finishes = { floor: use('grass.lawn'), ceiling: use('tile.oak-look') };
     home.building.finishes = { facade: use('roof.clay-tile'), roof: use('cut.dark') };
     home.outdoorAreas[0]!.finish = use('paint.plain');
     home.stairs![0]!.finish = use('wood.veneer');
@@ -1097,7 +1097,7 @@ describe('finishes', () => {
       },
       {
         path: `rooms[${index}].finishes.ceiling.finish`,
-        message: 'Finish "wood.oak-laminate" is not for a ceiling (it is for a floor)',
+        message: 'Finish "tile.oak-look" is not for a ceiling (it is for a floor)',
       },
       {
         path: 'building.finishes.facade.finish',
@@ -1158,7 +1158,7 @@ describe('finishes', () => {
         message: 'Only the finish of a room floor can be turned',
       },
     ]);
-    souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', { rotation: 45 }) };
+    souterrainRoom(home).finishes = { floor: use('tile.oak-look', { rotation: 45 }) };
     delete home.outdoorAreas[0]!.finish;
     expect(issuesOf(home).map((i) => i.path)).toEqual([`rooms[${index}].finishes.floor.rotation`]);
   });
@@ -1169,7 +1169,7 @@ describe('finishes', () => {
     const index = home.rooms.indexOf(souterrainRoom(home));
     const floor = `rooms[${index}].finishes.floor`;
     souterrainRoom(home).finishes = {
-      floor: use('wood.oak-laminate', { textureImageId, textureMetres: 0.6 }),
+      floor: use('tile.oak-look', { textureImageId, textureMetres: 0.6 }),
       walls: use('paint.plain', { textureImageId, textureMetres: 1.2 }),
     };
     home.outdoorAreas[0]!.finish = use('paving.concrete-slab', {
@@ -1178,7 +1178,7 @@ describe('finishes', () => {
     });
     expect(HomeModel.safeParse(home).success).toBe(true);
 
-    souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', { textureImageId }) };
+    souterrainRoom(home).finishes = { floor: use('tile.oak-look', { textureImageId }) };
     delete home.outdoorAreas[0]!.finish;
     expect(issuesOf(home)).toEqual([
       {
@@ -1187,7 +1187,7 @@ describe('finishes', () => {
           '"textureImageId" and "textureMetres" go together: the image and the metres one tile covers',
       },
     ]);
-    souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', { textureMetres: 0.6 }) };
+    souterrainRoom(home).finishes = { floor: use('tile.oak-look', { textureMetres: 0.6 }) };
     expect(issuesOf(home).map((i) => i.path)).toEqual([`${floor}.textureImageId`]);
 
     for (const bad of [
@@ -1196,7 +1196,7 @@ describe('finishes', () => {
       { textureImageId, textureMetres: 0 },
       { textureImageId, textureMetres: 50 },
     ]) {
-      souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', bad) };
+      souterrainRoom(home).finishes = { floor: use('tile.oak-look', bad) };
       expect(issuesOf(home), JSON.stringify(bad)).toHaveLength(1);
     }
   });
@@ -1205,7 +1205,7 @@ describe('finishes', () => {
     const home = realHome();
     const index = home.rooms.indexOf(souterrainRoom(home));
     souterrainRoom(home).finishes = {
-      floor: { finish: 'wood.oak-laminate' } as never,
+      floor: { finish: 'tile.oak-look' } as never,
       walls: use('paint.plain', { photos: ['IMG 1234.jpg'] }),
       ceiling: use('paint.plain', { gloss: 1 }),
     };

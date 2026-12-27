@@ -769,11 +769,15 @@ sequenceDiagram
 - **The piece modules (`lazy.catalog-pieces`): 40 kB** gzipped. Every
   `catalog/<family>/<variant>/index.ts` and the helpers only they use (the frames of windows and doors, the
   plants) are one chunk, `catalog-pieces/catalog-pieces`, so a room's new piece types grow this chunk and not
-  the main one. `App.tsx` asks for it with the list of homes and draws the viewer, the catalogue page, a
-  piece page or the measurement page only once it is in (`catalog/load.ts`): no frame shows a piece
+  the main one. `App.tsx` asks for it with the list of homes and draws the viewer or the measurement page
+  only once it is in (`catalog/load.ts`). A piece page loads only its own type's module instead
+  (`piece-page/load-piece.ts`: the same files through a glob with the query `?one`, so each is also a chunk of
+  its own and the viewer keeps its one chunk) and waits for it with `use()`; the helpers the modules share
+  (`catalog/<family>/<file>.ts`, the frames of windows and doors, the plants) are the chunk
+  `catalog-pieces-helpers`, counted in this budget, except `furniture/size.ts`, which the viewer imports too: no frame shows a piece
   without its builder, and no placeholder is drawn. The registry (`catalog/registry.ts`) refuses to answer
   before that, so a page that forgot to wait fails loudly. The MCP App's viewer is one file and imports
-  `catalog-pieces/builders` statically. The main chunk keeps what the house itself is built with
+  `catalog-pieces/builders` statically, and so does the thumbnail worker (`docs/catalog.md` § Thumbnails). The main chunk keeps what the house itself is built with
   (`catalog/parts.ts`, `cabinet.ts`, `fence.ts`, `gate.ts`) and the list of furniture types. The entry's
   `modules` is a pattern of module paths: `check:bundle` fails when the main chunk holds one of them (a
   static import of a piece module from outside the chunk), by the build's `bundle-report.json`; its offline
@@ -987,7 +991,7 @@ roles inside the elements' shadow roots too (Playwright reaches into open shadow
 | B39 | The pages: every button `sakuga-button` compact (the back links regular, 44 px for the touch check), 3D / Section `sakuga-segmented`, toggles `sakuga-checkbox`, the search `sakuga-input`, photo thumbnails `sakuga-card`, the homes and the trash of Uses `sakuga-fold` | §4.7                                                                                                                                      |
 | B40 | The playground's ranges are `sakuga-slider` (cm, %; the fraction's own % text goes, the bubble says it); its selects, colour, hex and cm fields, the notes, the place form and the use's name stay native in `sakuga-field` (invalid: the field's pink shadow)            | §4.7; the smoke fills Width and the hex fields                                                                                            |
 | B41 | The piece page's photo viewer is a `sakuga-panel` dialog shown at once (no landing): an arriving panel is hidden until its first effect, and the focus must land on Close when it opens                                                                                   | Found by its focus test                                                                                                                   |
-| B42 | The catalogue smoke presses 3D / Section as a radio, or as a button on an older build (`viewSwitch`)                                                                                                                                                                      | Staging may run an older build                                                                                                            |
+| B42 | The catalogue smoke presses 3D / Section as a radio (`viewSwitch`)                                                                                                                                                                                                        | The control is a segmented radio group on every build it checks                                                                           |
 | B43 | Walk family: buttons `sakuga-button` compact (Overview, Calibrate, Requests, map toggles pressed), Look up/down `sakuga-icon-button`, camera mode and map orientation `sakuga-segmented`, capture tags `sakuga-checkbox`, note and declination in `sakuga-field`          | §4.5                                                                                                                                      |
 | B44 | Camera mode passes on a tap on the mode already shown (the owner's choice beats a quiet permission answer): the switch's click names the option (`data-value` in its composed path)                                                                                       | `sakuga-segmented` fires only on a change                                                                                                 |
 | B45 | `SkSegmented` puts back the app's value after a pick the app does not take (a refused permission)                                                                                                                                                                         | The element moved alone; React had nothing new to set                                                                                     |

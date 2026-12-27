@@ -1,6 +1,6 @@
 import type { OpeningType } from './opening-type';
 import { brandTypeId, type CatalogKind, type TypeId } from './ids';
-import type { ParamSpec, ParamValues } from './params';
+import type { ListedParamSpec, ParamSpec, ParamValues } from './params';
 import type { SpotsOf } from './spots';
 
 export type PlacementKind = 'wall' | 'roof' | 'fence' | 'floor';
@@ -15,6 +15,8 @@ export type CatalogFamily =
   | 'kitchen'
   | 'appliance'
   | 'bath'
+  | 'decor'
+  | 'electric'
   | 'fixture'
   | 'garden';
 
@@ -30,7 +32,6 @@ export interface Allowance {
   emitter?: number;
   nominal?: number;
   clearance?: number;
-  why: string;
 }
 
 export const ALLOWANCE_LENGTHS = [
@@ -45,7 +46,6 @@ export const ALLOWANCE_LENGTHS = [
 
 export interface SharedSpace {
   with: string;
-  why: string;
 }
 
 export interface PlanPiece {
@@ -72,7 +72,6 @@ export interface CatalogType {
   kind: CatalogKind;
   family: CatalogFamily;
   name: string;
-  description: string;
   icon: string;
   category?: string;
   placement: PlacementKind;
@@ -90,6 +89,17 @@ export interface CatalogType {
   sharesSpaceWith?: readonly SharedSpace[];
   light?: LightSpec;
   spots?: SpotsOf;
+}
+
+export interface DescribedType extends CatalogType {
+  description: string;
+}
+
+export interface ListedType extends Omit<CatalogType, 'params' | 'allowance' | 'sharesSpaceWith'> {
+  description: string;
+  params: Readonly<Record<string, ListedParamSpec>>;
+  allowance?: Allowance & { why: string };
+  sharesSpaceWith?: readonly (SharedSpace & { why: string })[];
 }
 
 export const rgbLightParam = (type: Pick<CatalogType, 'light'>): string | undefined =>

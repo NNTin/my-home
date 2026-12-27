@@ -1,7 +1,7 @@
 # Recording and replaying locating: design
 
 Built: [android.md](../android.md) says how to record and replay. The numbers the measure page reports about
-locating in the home ([android-integration.md](android-integration.md) § 8, Locating in the home) cannot tell why
+locating in the home ([android.md](../android.md#locate-the-measurement)) cannot tell why
 a match fails. So the owner records a locating session on the phone and hands the file over, and a worker replays
 the matcher on it offline, as often as needed, with other parameters.
 
@@ -18,8 +18,8 @@ Step 8 "Locate" of the measure page has a switch **Record this session**, off by
   session** on, it also requests `camera-access`, as an optional feature (the browser may ask for the
   camera's permission once); the recording notes whether it was granted, and without it the file has no
   video and says so. On recorded frames only, 10 a second, the camera image is read back with the readback
-  of the hands (`hands/readback.ts`, § 9b of the Android design), drawn scaled into a 2D canvas of 360 px on
-  its short side, and the canvas's `captureStream(10)` is recorded by `MediaRecorder` as WebM (VP9, or VP8
+  of the hands (`hands/readback.ts`, [android.md](../android.md#hands-in-ar-the-measurement)), drawn
+  scaled into a 2D canvas of 360 px on its short side, and the canvas's `captureStream(10)` is recorded by `MediaRecorder` as WebM (VP9, or VP8
   where VP9 is missing) at about 800 kbit/s. The picture is what the camera saw, without the model's lines.
 - **A recorded session is not the plain one.** The readback, the video encoding and the depth between
   checks cost time in every frame. The report marks a recorded session, and its frame times and check

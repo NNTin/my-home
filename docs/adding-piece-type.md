@@ -3,8 +3,11 @@
 Every window, door, roof window, gate, furniture and fixture type is a **piece type** in two parts:
 
 1. a **shared definition** in [`packages/shared/src/catalog/definitions/`](../packages/shared/src/catalog/definitions/):
-   its id, kind, family, name, icon, description, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
-   `design`, with limits). Both the api and the web app read it from `@my-home/shared` `catalog`.
+   its id, kind, family, name, icon, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
+   `design`, with limits). Both the api and the web app read it from `@my-home/shared` `catalog`. Its **texts**
+   (the description, the parameters' and options' labels, the reasons of an allowance and of a shared space) are
+   in the family's `<family>.about.ts` beside it, read from `@my-home/shared/catalog-listing` only where they are
+   shown ([§ The texts](#the-texts)).
 2. a **piece module** in [`apps/web/src/catalog/<family>/<variant>/index.ts`](../apps/web/src/catalog/):
    how the type is drawn, as plain data (boxes, cylinders, rounded boxes, extruded outlines and lathed
    profiles), from its parameter values.
@@ -12,24 +15,29 @@ Every window, door, roof window, gate, furniture and fixture type is a **piece t
 The registry ([`catalog/registry.ts`](../apps/web/src/catalog/registry.ts)) checks every module against the
 shared catalogue: exactly one module per type, the folder `window/casement` for the id `window.casement`.
 [`catalog-pieces/builders.ts`](../apps/web/src/catalog-pieces/builders.ts) finds the modules with
-`import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk
-(`docs/design/hud.md` §9.4): import a piece module from nowhere else, and put what the house itself needs of
+`import.meta.glob`, so every piece module is in the lazy chunk `catalog-pieces` and none in the main chunk;
+the piece page loads its type's module alone (`piece-page/load-piece.ts`) (`docs/design/hud.md` §9.4). The
+definitions are in a lazy chunk of their own: the shared `catalog` is a registry that `catalog/all-types.ts`
+provides, in the web app through `catalog-pieces/catalog-types.ts`, so a page reads `catalog` after
+`loadTypes()` or `loadPieces()` (`catalog/load.ts`, [loading.md](loading.md)). The api, the scripts and the
+tests have every type from the start: `@my-home/shared` outside a browser is `src/with-all-types.ts`. Import a
+piece module from nowhere else, and put what the house itself needs of
 a type beside `catalog/fence.ts` and `catalog/gate.ts`. There is no other list to update: the viewer,
 the editor and the furniture catalogue panel pick the new type up. Openings refer to their type by
 `typeId` in the home model ([home-model.md](home-model.md)); furniture and fixtures are placements, versioned in
 the home's seed (`data/homes/home.seed.json`, [userdata.md](userdata.md)).
 
-| Kind        | Families                                                                                               | Placed                               |
-| ----------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| `openings`  | `window`, `door`, `gate` (`definitions/windows.ts`, `doors.ts`, `gates.ts`)                            | in the home model: wall, roof, fence |
-| `furniture` | `furniture`, `kitchen`, `appliance`, `bath` (`furniture.ts`, `kitchen.ts`, `appliances.ts`, `bath.ts`) | in a room (`placement: 'floor'`)     |
-| `fixtures`  | `fixture` (`fixtures.ts`): lights, the radiator                                                        | in a room (`placement: 'floor'`)     |
-| `outdoor`   | `garden` (`garden.ts`): patio and garden pieces                                                        | on the ground outside (`'floor'`)    |
+| Kind        | Families                                                                                                                                | Placed                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `openings`  | `window`, `door`, `gate` (`definitions/windows.ts`, `doors.ts`, `gates.ts`)                                                             | in the home model: wall, roof, fence |
+| `furniture` | `furniture`, `kitchen`, `appliance`, `bath`, `decor`, `electric` (`furniture.ts`, `kitchen.ts`, `appliances.ts`, `bath.ts`, `walls.ts`) | in a room (`placement: 'floor'`)     |
+| `fixtures`  | `fixture` (`fixtures.ts`): lights, the radiator                                                                                         | in a room (`placement: 'floor'`)     |
+| `outdoor`   | `garden` (`garden.ts`): patio and garden pieces                                                                                         | on the ground outside (`'floor'`)    |
 
 ## 1. Define the type
 
 Add it to the family's file in `packages/shared/src/catalog/definitions/` (a new family needs a new
-file and an entry in `catalog.ts`). The spec shorthands are in `definitions/specs.ts`:
+file, an entry in `definitions/all.ts` and its texts in `catalog/descriptions.ts` and `catalog/listing.ts`). The spec shorthands are in `definitions/specs.ts`:
 
 ```ts
 export const lamp = defineType({
@@ -37,15 +45,14 @@ export const lamp = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Floor lamp',
-  description: 'Shown as the catalogue tooltip.',
   icon: '💡',
   category: 'Lighting',
   placement: 'floor',
   mounting: 'floor',
   params: {
-    color: color('Colour', '#e8d9a8'),
-    diameter: length('Diameter', 0.4, 0.3, 0.6),
-    height: fixedLength('Height', 1.6),
+    color: color('#e8d9a8'),
+    diameter: length(0.4, 0.3, 0.6),
+    height: fixedLength(1.6),
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
@@ -57,12 +64,12 @@ export const lamp = defineType({
   room. `snapping.wall` is `'back'`, `'any'` or `'none'`; `footprint` is `'rectangle'` (the default, from the
   effective width and depth), `'ellipse'`, `'corner'` (a quarter round about the back corner that the type's
   `corner` choice, `left` or `right`, names), `'chamfer'` (the triangle between that corner and the piece's
-  front, for a panel across a corner) or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
+  front, for a panel across a corner) or `'none'`. Lengths are metres: `length(0.4, 0.3, 0.6)`
   is a basic parameter with its limits, `fixedLength` a design one.
-- `sharesSpaceWith: [{ with: '<type id>', why: '…' }]` names a type this one may overlap in plan and height (a
+- `sharesSpaceWith: [{ with: '<type id>' }]` names a type this one may overlap in plan and height (a
   chair under a table): the only exception to the geometry check's overlap rule
-  ([furniture.md](furniture.md#the-geometry-check)), both ways, with its reason.
-- A piece one sits on has a design parameter `seat` (`fixedLength('Seat height', 0.46)`): the walk world, and so a
+  ([furniture.md](furniture.md#the-geometry-check)), both ways; its reason is in the texts.
+- A piece one sits on has a design parameter `seat` (`fixedLength(0.46)`): the walk world, and so a
   cat, stands on it at that height rather than on its top (`seatOf`).
 - `spots: (values) => AgentSpot[]` gives a piece an agent can use its agent spots, in the piece's own frame from
   the effective values; the helpers in `packages/shared/src/catalog/spots.ts` (`inFront`, `onTheSeat`,
@@ -73,13 +80,12 @@ export const lamp = defineType({
 - Openings name the home model's `Opening.type` values they may carry (`openingTypes`) and a
   `preview` hole for the piece page. A count with a minimum width per part (`sashes`, `leaves`)
   gets `each: { minWidth, one, other }`; `openingFitIssues` reports a count that does not fit.
-- Besides colours, lengths, counts and design numbers there are **angles** (`angle('Turn', 0)`: whole degrees,
-  shown with a slider), **fractions** (`fraction('Shutter
-closed', 0)`: 0 to 1 in 5 % steps, shown in %) and **choices** (`choice('Curtain', { none: 'None',
-both: 'Both sides' })`: one of a fixed list, the first the default). Both are basic; the playground
+- Besides colours, lengths, counts and design numbers there are **angles** (`angle(0)`: whole degrees,
+  shown with a slider), **fractions** (`fraction(0)`: 0 to 1 in 5 % steps, shown in %) and **choices**
+  (`choice(['none', 'both'])`: one of a fixed list, the first the default). Both are basic; the playground
   and the per-use editor give them a slider and a drop-down list.
-- A **choice of finish** (`finishChoice('Finish', ['plastic.matt', 'wood.veneer'])`) is a choice whose values are
-  finish ids, labelled with the finishes' names, the first the default. `catalog` refuses, at import, an id the
+- A **choice of finish** (`finishChoice(['plastic.matt', 'wood.veneer'])`) is a choice whose values are
+  finish ids, labelled in the listing with the finishes' names, the first the default. `catalog` refuses, at import, an id the
   finish library does not have and a finish that is not for parts (its `surfaces` lack `part`). Like every basic
   parameter it is stored per use, in the seed, only where a use changes it; the api takes the type's options and
   nothing else. The piece module passes the value to its parts as `material.finish` (`kitchen.wall-shelf`).
@@ -95,7 +101,7 @@ both: 'Both sides' })`: one of a fixed list, the first the default). Both are ba
   piece stays inside the size, as before.
 - **A loose piece** (`loose: { piece, x, z, turn }`): one plan piece moves on its own in the editor, like a
   table of a set. `x` and `z` name the two `length` parameters that hold its centre and `turn` the `angle`
-  parameter (`angle('Turn', 0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's
+  parameter (`angle(0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's
   origin. The module marks that piece's parts `loose: true`; the property test holds them inside that plan
   piece instead of the size ([furniture.md](furniture.md#a-loose-piece)).
 - **Footprint** `none`: the piece takes no floor space, so it collides with nothing and never blocks the walking
@@ -105,6 +111,34 @@ both: 'Both sides' })`: one of a fixed list, the first the default). Both are ba
   placed, the terrain's surface there (`groundAt` in the builder), not on their level's floor: the patio, a
   step of the sunken entry, a slope. They have no ceiling over them, show whatever the cutaway, and move within
   the outdoor areas (not on the roads) in edit mode ([furniture.md](furniture.md#outdoor-pieces)).
+
+### The texts
+
+A type's description is in its family's `definitions/<family>.descriptions.ts`, its other words in
+`definitions/<family>.about.ts`, each under its id:
+
+```ts
+'furniture.lamp': 'Shown as the catalogue tooltip.',
+```
+
+```ts
+'furniture.lamp': {
+  labels: { height: 'Height to the shade' },
+  options: { shade: { globe: 'Paper globe' } },
+  allowance: 'The switch on the cord.',
+  shares: { 'furniture.side-table': 'The lamp stands over the table.' },
+},
+```
+
+- A parameter is labelled by its key, `glassColor` "Glass colour", and an option by its value, `walk-in` "Walk
+  in"; `labels` and `options` name only those that read otherwise, and a label the key already gives is refused.
+  A finish choice takes the finishes' names. `allowance` is the allowance's reason, in a sentence, and `shares`
+  the reason of each `sharesSpaceWith`.
+- `@my-home/shared/catalog-descriptions` gives the descriptions alone (`describedTypes()`, `descriptionOf`), for
+  the catalogue page and the furniture panel. `@my-home/shared/catalog-listing` joins every text to the catalogue
+  as `catalogListing` (`ListedType`s) and refuses, on its first use, a type without its description, a text for a parameter, option, allowance or shared space the
+  type does not have, and an empty one. The piece page, the light colour, the api and its MCP tools read it; the viewer's own chunk and the MCP App, which show none, never load it; a test reads it whole, so CI refuses what it
+  would refuse.
 
 ## 2. Draw it
 
@@ -301,7 +335,7 @@ A part that is meant to reach past the size (a handle, a tap, a headboard, a cur
 beside its parameters**, never in the test:
 
 ```ts
-allowance: { front: 0.03, why: 'The door handles.' },
+allowance: { front: 0.03 },
 ```
 
 | Field            | Allows                                                                                                                       |
@@ -315,9 +349,8 @@ allowance: { front: 0.03, why: 'The door handles.' },
 | `emitter`        | metres a light may be outside the size (a downlight's light hangs under the ceiling)                                         |
 | `clearance`      | metres: a gap of exactly this height between one part and the part over it is meant (a bin hangs clear of the board over it) |
 | `nominal`        | a grown or piled shape: the fraction of a measure by which the drawn outline may fall short of it (a shrub)                  |
-| `why`            | the reason, in a sentence. `catalog` refuses an allowance without one                                                        |
 
-Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
+Its reason, in a sentence, is the type's `allowance` text ([§ The texts](#the-texts)). Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
 way to pass: no type can be left out of the test.
 
 ### The lint rules

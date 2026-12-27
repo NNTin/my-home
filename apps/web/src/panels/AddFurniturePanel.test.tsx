@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { descriptionOf } from '@my-home/shared/catalog-descriptions';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { furniture } from '../catalog/furniture';
 import { stubScreen } from '../test/screen';
@@ -39,6 +40,14 @@ function open(mode: LayoutMode) {
 
 describe('the Add furniture picker', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('describes each piece once the descriptions are in', async () => {
+    open('desktop');
+    const bed = document.querySelector('sakuga-card[label="Bed"]');
+    await waitFor(() =>
+      expect(bed?.getAttribute('description')).toBe(descriptionOf('furniture.bed')),
+    );
+  });
 
   it('opens in place in a phone sheet, so a tap on a card is not moved onto its neighbour', () => {
     const onPlace = open('portrait');

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ['v*']
   pull_request:
   merge_group:
@@ -17,6 +17,8 @@ concurrency:
 
 env:
   HUSKY: '0'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 
 jobs:
   changes:
@@ -25,9 +27,15 @@ jobs:
     outputs:
       docs-only: ${{ steps.docs.outputs.docs-only }}
       files: ${{ steps.docs.outputs.files }}
-      scope: ${{ steps.stack.outputs.scope || 'full' }}
+      scope: ${{ steps.stack.outputs.scope || steps.promoted.outputs.scope || 'full' }}
       stack-note: ${{ steps.stack.outputs.note }}
     steps:
+      - name: A push to main is a commit develop's run checked
+        id: promoted
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "scope=promoted" >> "$GITHUB_OUTPUT"
+          echo "### A push to main: develop's run checked this commit, so only publish and deploy run" >> "$GITHUB_STEP_SUMMARY"
       - name: Where the pull request sits in its stack
         id: stack
         if: github.event_name == 'pull_request' && github.event.pull_request.stack != null
@@ -51,13 +59,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: github.event_name == 'pull_request'
         continue-on-error: true
         with:
           node-version-file: .nvmrc
+      - name: Fetch the history the judge compares
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          STACK_BASE: ${{ github.event.pull_request.stack.base.sha }}
+          OWN_BASE: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node tools/ci/fetch.mjs "$HEAD_SHA" "$STACK_BASE" "$OWN_BASE" "$DEFAULT_BRANCH"
       - name: Documentation only?
         id: docs
         if: github.event_name == 'pull_request'
@@ -95,7 +110,7 @@ jobs:
 
   check:
     needs: changes
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'promoted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -103,8 +118,12 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
+      - name: Fetch the history the pull request's checks compare
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node tools/ci/fetch.mjs "$BASE" "$HEAD"
       - name: No location data in the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -164,7 +183,7 @@ jobs:
 
   test-postgres:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' }}
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' && needs.changes.outputs.scope != 'promoted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -197,16 +216,21 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.scope != 'light' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     outputs:
       targets: ${{ steps.plan.outputs.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - name: Fetch the history the plan compares
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          STACK_BASE: ${{ github.event.pull_request.stack.base.sha }}
+          OWN_BASE: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node tools/ci/fetch.mjs "$HEAD_SHA" "$STACK_BASE" "$OWN_BASE" "$DEFAULT_BRANCH"
       - name: The mutation targets this pull request changes
         id: plan
         run: |
@@ -287,7 +311,7 @@ jobs:
 
   docker:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' }}
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' && needs.changes.outputs.scope != 'promoted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -531,7 +555,7 @@ jobs:
           curl -fsS "$base/homes/home/placements" \
             | jq -e --arg id "$id" '.items | map(select(.id == $id))[0].params == {finish: "wood.veneer"}'
           curl -fsS "$base/homes/home/seed" | cmp - seed.json
-          for finish in wood.oak-laminate wood.mahogany; do
+          for finish in tile.oak-look wood.mahogany; do
             test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/homes/home/placements" "${json[@]}" \
               -d "${shelf/wood.veneer/$finish}")" = 400
           done
@@ -645,6 +669,8 @@ jobs:
         run: docker compose down -v
 
   chart:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'promoted' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -656,9 +682,10 @@ jobs:
 
   publish:
     if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && github.event_name != 'merge_group'
-      && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.scope != 'light'
+      !cancelled() && github.event_name != 'pull_request' && github.event_name != 'merge_group'
+      && (needs.changes.outputs.scope == 'promoted'
+      || (needs.check.result == 'success' && needs.test-postgres.result == 'success'
+      && needs.docker.result == 'success' && needs.chart.result == 'success'))
     needs: [changes, check, test-postgres, docker, chart]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -670,16 +697,18 @@ jobs:
       channel: ${{ steps.ref.outputs.channel }}
       target: ${{ steps.ref.outputs.target }}
       environments: ${{ steps.ref.outputs.environments }}
-      api-digest: ${{ steps.api.outputs.digest }}
-      web-digest: ${{ steps.web.outputs.digest }}
-      render-digest: ${{ steps.render.outputs.digest }}
-      masks-digest: ${{ steps.masks.outputs.digest }}
+      api-digest: ${{ steps.api.outputs.digest || steps.reuse.outputs.api }}
+      web-digest: ${{ steps.web.outputs.digest || steps.reuse.outputs.web }}
+      render-digest: ${{ steps.render.outputs.digest || steps.reuse.outputs.render }}
+      masks-digest: ${{ steps.masks.outputs.digest || steps.reuse.outputs.masks }}
       mcp-app-smoke: ${{ steps.ref.outputs.mcp-app-smoke }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
+      - name: Fetch main, which a release tag is checked against
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node tools/ci/fetch.mjs "$GITHUB_SHA" main
       - name: Resolve revision, channel and tags
         id: ref
         env:
@@ -690,18 +719,19 @@ jobs:
           short=${revision:0:7}
           channel=staging
           [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && channel=main
+          [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/develop ] && channel=develop
           tags=(sha-$short)
           if [ -n "$PR" ]; then
             tags+=(pr-$PR)
-          elif [ "$channel" = main ]; then
-            tags+=(main)
+          elif [ "$channel" = main ] || [ "$channel" = develop ]; then
+            tags+=("$channel")
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tags=("${GITHUB_REF#refs/tags/}")
             git merge-base --is-ancestor "$revision" origin/main && tags+=(latest)
           fi
           target=$channel environments='["staging"]'
           [ "$channel" = main ] && environments='["production","staging"]'
-          [ "$GITHUB_EVENT_NAME" = pull_request ] && target=preview
+          [ "$channel" = develop ] && target=preview
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
@@ -727,8 +757,34 @@ jobs:
             for tag in $TAGS; do echo "ghcr.io/nntin/my-home-$app:$tag" >> "$GITHUB_OUTPUT"; done
             echo "EOF" >> "$GITHUB_OUTPUT"
           done
+      - name: On main, the images develop's run built and checked
+        id: reuse
+        if: steps.ref.outputs.channel == 'main'
+        env:
+          REVISION: ${{ steps.ref.outputs.revision }}
+          TAGS: ${{ steps.ref.outputs.tags }}
+        run: |
+          set -euo pipefail
+          short=${REVISION:0:7}
+          declare -A digests
+          for app in api web render masks; do
+            if ! manifest=$(docker buildx imagetools inspect "ghcr.io/nntin/my-home-$app:sha-$short" --format '{{json .Manifest}}' 2>/dev/null); then
+              echo "::notice::ghcr.io/nntin/my-home-$app:sha-$short does not exist, no run of develop built $short: the images are built here"
+              exit 0
+            fi
+            digests[$app]=$(jq -r .digest <<<"$manifest")
+          done
+          for app in api web render masks; do
+            for tag in $TAGS; do
+              docker buildx imagetools create --tag "ghcr.io/nntin/my-home-$app:$tag" "ghcr.io/nntin/my-home-$app@${digests[$app]}"
+            done
+            echo "$app=${digests[$app]}" >> "$GITHUB_OUTPUT"
+          done
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+          echo "### The images of develop's run at $short, tagged $TAGS: nothing built again" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish api image
         id: api
+        if: steps.reuse.outputs.reused != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -742,6 +798,7 @@ jobs:
           cache-to: type=gha,scope=api,mode=max
       - name: Publish web image
         id: web
+        if: steps.reuse.outputs.reused != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -756,6 +813,7 @@ jobs:
           cache-to: type=gha,scope=web,mode=max
       - name: Publish render image
         id: render
+        if: steps.reuse.outputs.reused != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -769,6 +827,7 @@ jobs:
           cache-to: type=gha,scope=render,mode=max
       - name: Publish masks image
         id: masks
+        if: steps.reuse.outputs.reused != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -909,7 +968,7 @@ jobs:
     if: always() && github.event_name != 'merge_group'
     uses: ./.github/workflows/environment-checks.yml
     concurrency:
-      group: ${{ needs.publish.result == 'success' && needs.publish.outputs.target == 'preview' && 'my-home-pr-preview' || format('my-home-environment-checks-{0}', github.run_id) }}
+      group: ${{ needs.publish.result == 'success' && needs.publish.outputs.target == 'preview' && 'my-home-preview' || format('my-home-environment-checks-{0}', github.run_id) }}
       queue: max
     permissions:
       contents: read
@@ -931,3 +990,81 @@ jobs:
       docs-only: ${{ needs.changes.outputs.docs-only }}
       docs-files: ${{ needs.changes.outputs.files }}
       stack-note: ${{ needs.changes.outputs.stack-note }}
+
+  promote:
+    needs: [publish, environment-checks]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+      && needs.publish.result == 'success' && needs.environment-checks.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: The GitHub App's token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PROMOTE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+          token: ${{ steps.app.outputs.token }}
+      - name: Fetch the history of this commit and of main
+        env:
+          REVISION: ${{ needs.publish.outputs.revision }}
+        run: node tools/ci/fetch.mjs "$REVISION" main
+      - name: Fast-forward main to this commit
+        env:
+          REVISION: ${{ needs.publish.outputs.revision }}
+        run: node tools/ci/promote.mjs "$REVISION"
+
+  visual-baseline:
+    needs: [publish, environment-checks]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+      && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: The GitHub App's token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PROMOTE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          token: ${{ steps.app.outputs.token }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - name: This run's visual-diff shoots
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: visual-diff-${{ needs.publish.outputs.revision }}*
+          path: ${{ runner.temp }}/shots
+      - name: Set the baseline from them by a pull request into develop
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          RUN_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+          node tools/ci/baseline-pr.mjs "$RUNNER_TEMP/shots" "$REVISION" "$RUN_URL"

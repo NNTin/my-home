@@ -31,7 +31,7 @@
       "count": 8
     },
     "size/max-lines": {
-      "count": 823
+      "count": 819
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
@@ -207,7 +207,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 113
+      "count": 96
     }
   },
   "apps/api/src/read/plan-drawing.ts": {
@@ -655,7 +655,7 @@
       "count": 13
     },
     "size/max-lines": {
-      "count": 527
+      "count": 524
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -668,10 +668,10 @@
       "count": 1
     },
     "escapes/no-non-null": {
-      "count": 3
+      "count": 1
     },
     "size/max-lines": {
-      "count": 177
+      "count": 136
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
@@ -691,7 +691,7 @@
   },
   "apps/web/src/builder/shellDetail.test.ts": {
     "escapes/no-non-null": {
-      "count": 42
+      "count": 38
     }
   },
   "apps/web/src/builder/stair.test.ts": {
@@ -1743,7 +1743,7 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 15
+      "count": 14
     }
   },
   "packages/shared/src/catalog/definitions/specs.ts": {
@@ -1858,7 +1858,7 @@
   },
   "packages/shared/src/model/placement-check.ts": {
     "escapes/no-non-null": {
-      "count": 9
+      "count": 5
     },
     "size/complexity": {
       "count": 21
@@ -1867,7 +1867,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 12
+      "count": 5
     }
   },
   "packages/shared/src/model/plan-maths.test.ts": {

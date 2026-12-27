@@ -120,7 +120,6 @@ const cube = (allowance?: Allowance): CatalogType =>
     kind: 'furniture',
     family: 'furniture',
     name: 'Cube',
-    description: 'A cube.',
     icon: '◻',
     placement: 'floor',
     mounting: 'floor',
@@ -134,7 +133,6 @@ const hole = (allowance?: Allowance): CatalogType =>
     kind: 'openings',
     family: 'window',
     name: 'Plain window',
-    description: 'A pane.',
     icon: '◻',
     placement: 'wall',
     openingTypes: ['window'],
@@ -203,8 +201,8 @@ describe('the properties of a piece', () => {
     expect(said(cube(), module)).toEqual([
       'inside: part 1 (handle, box) is 30.0 mm in front of the declared size: z 0.5300 past 0.5000',
     ]);
-    expect(said(cube({ front: 0.03, why: 'The handle.' }), module)).toEqual([]);
-    expect(said(cube({ front: 0.02, why: 'The handle.' }), module)).toHaveLength(1);
+    expect(said(cube({ front: 0.03 }), module)).toEqual([]);
+    expect(said(cube({ front: 0.02 }), module)).toHaveLength(1);
   });
 
   it('inside: a turned part is measured as it is drawn', () => {
@@ -246,7 +244,7 @@ describe('the properties of a piece', () => {
   it('dimensions: the centre line of a round bar counts, the middle of a board does not', () => {
     const drop = (rail: ReturnType<typeof box>) =>
       said(
-        cube({ below: 0.2, why: 'A rail.' }),
+        cube({ below: 0.2 }),
         piece({
           parts: () => [solid, box([0, -0.047, 0], [0.02, 0.094, 0.02], '#000000', 'detail'), rail],
           dimensions: () => [dimension([0, -0.1, 0], [0, 0, 0], 0.1, 'Rail below')],
@@ -261,7 +259,7 @@ describe('the properties of a piece', () => {
   it('dimensions: a grown shape may fall short of its measure by its nominal fraction', () => {
     const bush = piece({ parts: () => [box([0, 0.48, 0], [1, 0.96, 1], '#000000', 'body')] });
     expect(said(cube(), bush)).toHaveLength(1);
-    expect(said(cube({ nominal: 0.05, why: 'A grown shape.' }), bush)).toEqual([]);
+    expect(said(cube({ nominal: 0.05 }), bush)).toEqual([]);
   });
 
   it('attached: a part that nothing leads to the floor from, however near', () => {
@@ -297,13 +295,13 @@ describe('the properties of a piece', () => {
     const rail = piece({
       parts: () => [solid, box([0, 1.5, -0.45], [0.1, 0.4, 0.1], '#000000', 'detail')],
     });
-    const tall = { above: 1, why: 'A rail on the wall.' };
+    const tall = { above: 1 };
     expect(said(cube(tall), rail).map((line) => line.slice(0, 8))).toEqual(['attached']);
     expect(said({ ...cube(tall), snapping: { wall: 'back' } }, rail)).toEqual([]);
   });
 
   it('attached: a piece for a corner hangs a fitting on its side wall too, the one its corner names', () => {
-    const tall = { above: 1, why: 'A fitting on the wall.' };
+    const tall = { above: 1 };
     const atWall = { ...cube(tall), snapping: { wall: 'back' as const } };
     const corner = catalog.get('bath.shower')?.params.corner;
     if (!corner) throw new Error('the shower has a corner');
@@ -338,7 +336,7 @@ describe('the properties of a piece', () => {
     expect(slits(cube(), [base, side, lid(0.008, 'leaf')])).toHaveLength(1);
     const filler = box([0, 0.404, 0], [0.5, 0.008, 0.5], '#000000', 'detail');
     expect(slits(cube(), [base, side, lid(0.008), filler])).toEqual([]);
-    const hanging = { clearance: 0.0125, why: 'A bin hangs clear.' };
+    const hanging = { clearance: 0.0125 };
     expect(slits(cube(hanging), [base, side, lid(0.0125)])).toEqual([]);
     expect(slits(cube(hanging), [base, side, lid(0.008)])).toHaveLength(1);
   });
@@ -350,7 +348,7 @@ describe('the properties of a piece', () => {
     expect(said(cube(), lamp)).toEqual([
       'emitters: emitter 0 is 250.0 mm outside the declared size',
     ]);
-    expect(said(cube({ emitter: 0.25, why: 'The light hangs low.' }), lamp)).toEqual([]);
+    expect(said(cube({ emitter: 0.25 }), lamp)).toEqual([]);
   });
 
   it('sections: a shape outside the outline', () => {
@@ -370,7 +368,6 @@ describe('a size that grows', () => {
       width: {
         type: 'length',
         tier: 'basic',
-        label: 'Width',
         default: 1,
         min: 0.5,
         max: 2,
@@ -379,7 +376,6 @@ describe('a size that grows', () => {
       height: {
         type: 'length',
         tier: 'basic',
-        label: 'Height',
         default: 1,
         min: 1,
         max: 1,
@@ -388,7 +384,6 @@ describe('a size that grows', () => {
       depth: {
         type: 'length',
         tier: 'basic',
-        label: 'Depth',
         default: 1,
         min: 1,
         max: 1,
@@ -438,14 +433,12 @@ describe('a piece in a wall opening', () => {
     values: {},
     ctx: { width: 1, height: 1, wallDepth: 0.4, ...ctx },
   });
-  const drapes: Allowance = { front: 0.1, above: 0.2, toFloor: true, why: 'The curtain.' };
+  const drapes: Allowance = { front: 0.1, above: 0.2, toFloor: true };
 
   it('reaches the floor only when the type says so', () => {
     const toFloor = window([pane, curtain(-1.4, 0.6)]);
     expect(said(hole(drapes), toFloor, inWall({ sill: 0.9 }))).toEqual([]);
-    expect(
-      said(hole({ front: 0.1, above: 0.2, why: 'A blind.' }), toFloor, inWall({ sill: 0.9 })),
-    ).toEqual([
+    expect(said(hole({ front: 0.1, above: 0.2 }), toFloor, inWall({ sill: 0.9 }))).toEqual([
       'inside: part 1 (curtain, box) is 900.0 mm below the declared size: y -1.4000 past -0.5000',
     ]);
   });

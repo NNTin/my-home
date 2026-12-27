@@ -138,7 +138,7 @@ describe('the finish of a wall face', () => {
       issuesOf([
         {
           wallId: EAST,
-          finish: use('wood.oak-laminate'),
+          finish: use('tile.oak-look'),
           upTo: d(1),
           above: use('tile.light-60', { rotation: 90 }),
         },
@@ -146,7 +146,7 @@ describe('the finish of a wall face', () => {
     ).toEqual([
       {
         path: '[0].finish.finish',
-        message: 'Finish "wood.oak-laminate" is not for a wall (it is for a floor)',
+        message: 'Finish "tile.oak-look" is not for a wall (it is for a floor)',
       },
       {
         path: '[0].above.rotation',

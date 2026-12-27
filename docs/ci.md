@@ -1,28 +1,29 @@
 # CI and failure response
 
-**Investigate every CI failure immediately. Fix shared failures, including flaky tests, in a separate
-pull request from `main`.** Give that fix priority over the feature that exposed it.
+**Fix a failure your pull request caused in that pull request. A shared failure, a flaky test or a regression
+on `develop` gets a separate pull request into `develop`,** and the work that met it goes on (AGENTS.md § Merge
+strategy): integrate early, stabilize collectively, promote deliberately.
 
-Every agent relies on the same pipeline. A flake can send several people through the same investigation
-and tie up the preview queue with reruns. A small fix merged independently reaches everyone, even if the
-feature takes days to review or never lands. That is what lets us ship many small PRs with confidence.
+Every agent relies on the same pipeline. A flake can send several people through the same investigation. A small
+fix merged independently reaches everyone, even if the feature takes days to review or never lands, and `main`
+moves again once `develop`'s run passes.
 
 ## When a check fails
 
-The agent who encounters the failure starts the investigation, even when it falls outside the assigned
-work. Check whether another agent is already fixing the same cause. Share the evidence and coordinate
-one fix.
+The agent who encounters a failure outside its assigned work reads enough to tell it from its own, checks whether
+another agent is already fixing the same cause, and shares the evidence for one fix instead of widening its own
+pull request.
 
 ```mermaid
 flowchart TD
   red[CI failure or intermittent failure] --> logs[Read the failing jobs and related logs]
   logs --> cause{What caused it?}
   cause -->|This PR introduced it| feature[Fix and test it in this PR]
-  cause -->|Shared defect or flake| repair[Pause feature work and open a separate fix PR from main]
+  cause -->|Shared defect or flake| repair[A separate fix PR into develop; the feature goes on]
   cause -->|Confirmed provider incident| wait[Record the incident and wait for recovery]
   cause -->|Unknown| trace[Collect evidence or add focused diagnostics]
   trace --> logs
-  repair --> land[Verify and land the shared fix first]
+  repair --> land[Verify and land the shared fix]
   land --> verify[Update affected branches and verify in CI]
   feature --> verify
   wait --> verify
@@ -36,8 +37,8 @@ flowchart TD
    state and preview logs across shards. Several red jobs can describe one incident. A timeout alone
    cannot establish a provider outage.
 3. **Put the fix where it helps everyone.** A new regression in the proposed change belongs in that
-   PR. If an unrelated change exposes a defect already on `main`, a flaky test or broken CI tooling,
-   open the separate repair PR immediately. Include the failing run and job, the cause, a regression
+   PR. A defect already on `develop`, a flaky test or broken CI tooling gets its own repair PR, by whoever is
+   assigned it. Include the failing run and job, the cause, a regression
    test where possible and the verification result. Keep the feature out of the repair.
 4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed. Use reruns
    for diagnosis or after a named external incident clears: name the incident, build no workaround, and work
@@ -56,8 +57,8 @@ Keep house location, photos, recordings and smoke screenshots out of public repo
 
 ## What a pull request runs
 
-The [CI workflow](../.github/workflows/ci.yml) starts with independent jobs. Publication waits for
-the change classification and the four checks below.
+Pull requests target `develop`, the default branch. The [CI workflow](../.github/workflows/ci.yml) runs these
+independent jobs on them, and `develop`'s ruleset requires them:
 
 | Job             | What it establishes                                                                                                               |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,14 +67,12 @@ the change classification and the four checks below.
 | `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                                        |
 | `chart`         | The Helm chart passes lint and the deployment contract checks                                                                     |
 
-Documentation-only PRs still run these jobs. The base branch's allow-list skips publishing and the
-preview only when every changed path qualifies. Forks are excluded from publication. Missing credentials
-can also prevent a public preview, including on Dependabot PRs. Read the job summary.
+A pull request publishes no images and builds no preview: its browser checks pass as skipped, and `develop`'s run
+checks it after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
-targets every layer's lines from `main`. A pull request below the top runs light: `check` up to the type check,
-and `chart`; `test-postgres`, `docker`, mutation and the preview are skipped. A merge queue's `merge_group` runs
-the four jobs in full on what lands, without a preview. The `my-home-stacks` skill has the commands.
+targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
+and `chart`; `test-postgres`, `docker` and mutation are skipped. The `my-home-stacks` skill has the commands.
 
 The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. The
 `mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
@@ -83,31 +82,64 @@ change name with what a PR touches. It always runs. It passes when every planned
 was planned, which it says instead of "passed". It fails when a target failed, was cancelled or did not finish.
 See [testing](testing.md#mutation-testing) for the property seeds, the targets and the selection rules.
 
+Every checkout is one commit deep. A job that compares commits, such as the change classification, `check`'s
+pull request rules and `mutation-plan`, then fetches only the history of the commits and branches it names, without
+file contents and without tags, through `tools/ci/fetch.mjs`. Git fetches a file's contents when a command reads
+it. Each attempt has a minute; a stalled fetch is stopped and tried again, three times, so a job's
+`timeout-minutes` holds the fetch's worst case. Git also gives up on a transfer that is silent for a minute
+(`GIT_HTTP_LOW_SPEED_*` in the workflows' env), and the checkout then retries it.
+
 ## A pull request that changes views
 
-A change of what a view shows (the house, the seed, a piece, a HUD colour) fails `visual-diff` once on purpose:
-the baseline of hashes can only come from CI's browser.
+A change of what a view shows (the house, the seed, a piece, a HUD colour) needs new hashes in
+`visual-baseline.json` ([deployment.md](deployment.md#checks-on-staging), "The visual baseline"), and only CI's
+browser can shoot them. A pull request leaves the baseline alone; say in its description which views it changes
+and why.
 
-1. Push once, with everything of [Before a push](testing.md#before-a-push) done. Only a run whose `check`,
-   `test-postgres`, `docker` and `chart` pass builds the preview and shoots the views.
-2. `visual-diff` fails and prints the lines to set. Set them in `visual-baseline.json`
-   ([deployment.md](deployment.md#checks-on-staging), "The visual baseline"), name each changed view in backticks
-   with its reason in the description, and push once more. Nothing else failed? Then change nothing else.
-3. `main`'s baseline moved meanwhile, for a view of yours: merge `main`, take its baseline, and take your hashes
-   from the next run. Hashes shot before that merge are wrong.
-
-Two open pull requests that change the same views cannot both be right, so they go into one stack
-(`my-home-stacks`): only the top carries the hashes, for every layer. Standalone, the orchestrator names the merge
-order, and a pull request sets its hashes when it is next.
+On `develop`, `visual-diff` compares each view with the baseline and reports it (`VISUAL_BASELINE=report`); the two
+shoots of one build must still match. When a view changed, the job `visual-baseline` of that run opens the pull
+request from `bot/visual-baseline` into `develop`, or updates the open one, with the new hashes and each changed
+view in backticks. It takes only the shoots of visual-diff shards whose job passed. The owner looks at the run's pictures (the artifact `visual-diff-<sha>`) and merges it. Until
+then every run of `develop` reports the same views, and a view that changes again updates that pull request.
 
 ## Closing an issue
 
 `Fixes #<issue>` and `Closes #<issue>` close the issue on merge, also as "Fixes #<issue> finding 2". An issue
 that other pull requests serve too gets `Part of #<issue>`.
 
+## From develop to main
+
+`develop` takes a pull request as soon as its own checks pass, and may be red: the pull request that fixes it is
+the next one to merge, as with any [shared failure](#when-a-check-fails), and merges go on meanwhile. `main` is
+what production runs, and only a commit whose whole run on `develop` passed gets there.
+
+```mermaid
+flowchart TD
+  pr[Pull request: check, test-postgres, docker, chart, mutation] --> merge[Squash-merge into develop]
+  merge --> run[Run on develop: the same jobs, publish, the preview and its checks]
+  run -->|All passed| promote[promote: main fast-forwards to this commit]
+  run -->|A check failed| fix[Fix by the next pull request into develop]
+  fix --> merge
+  promote --> deploy[Run on main: the same images, deployed to production and staging]
+```
+
+- **One run at a time.** Runs on `develop` queue by their branch (`ci-refs/heads/develop`): while one runs, only
+  the newest push waits, and a newer one replaces it. So one run checks every pull request merged meanwhile, and
+  a failure names the commits since `main` (`git log --oneline origin/main..<sha>`).
+- **The fast-forward.** The job `promote` ([`tools/ci/promote.mjs`](../tools/ci/promote.mjs)) pushes the commit to
+  `main` with the GitHub App's token: `main`'s ruleset lets only that App update it, and a push with `GITHUB_TOKEN`
+  would start no run. A `main` that holds the commit already is left alone; a `main` with commits that `develop`
+  lacks is refused, because nothing but `promote` may push it. [deployment.md](deployment.md#the-preview-of-develop)
+  says how the App is set up.
+- **No second build.** The run on `main` skips `check`, `test-postgres`, `docker` and `chart`: `develop`'s run
+  checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
+  them only when no run of `develop` published that commit.
+- **The catalogue** checks the piece pages that the commits since `main` touched (`CATALOG_SINCE`: the job
+  fetches both with `tools/ci/fetch.mjs` and lists the files with `git diff --name-only origin/main...<sha>`).
+
 ## Why the staging checks use a preview
 
-On a PR, the jobs named `staging-checks` exercise a temporary deployment of that PR. Free GitHub-hosted
+On `develop`, the jobs named `staging-checks` exercise a temporary deployment of the pushed commit. Free GitHub-hosted
 runners do the work so concurrent development leaves the home server available. A public Cloudflare
 tunnel lets browser jobs on separate runners reach one authenticated preview. The cluster uses the
 real chart, a fresh Postgres database and the home and seed from Git. A stand-in implements the edge
@@ -115,34 +147,33 @@ authentication contract. The preview has no copy of staging's private media or h
 
 ```mermaid
 flowchart TD
-  push[Eligible PR push] --> checks[Check, Postgres, Docker and chart]
+  push[Push to develop] --> checks[Check, Postgres, Docker and chart]
   checks --> publish[Publish images pinned by digest]
-  publish --> queue[Wait for the shared preview slot]
-  queue --> host[GitHub runner starts kind, Postgres and Helm]
+  publish --> host[GitHub runner starts kind, Postgres and Helm]
   host --> tunnel[Open the tunnel to the edge stand-in]
   tunnel --> ready[Verify the public commit and release]
   ready --> perf[Run perf's two shards alone]
   perf -->|After success or failure| matrix[Run the staging checks on separate runners]
   matrix --> hold[Wait for all shards in this attempt]
   hold --> cleanup[Remove the tunnel, DNS record and cluster]
-  cleanup --> result[Collect results and report the PR status]
+  cleanup --> result[Collect results: promote main when every check passed]
 ```
 
-The [environment workflow](../.github/workflows/environment-checks.yml) queues the preview phase
-across PRs. A newer push cancels the previous run on that PR. Up to 14 shards run concurrently
-against the active preview. Collect commits before pushing to avoid rebuilding it unnecessarily.
+The [environment workflow](../.github/workflows/environment-checks.yml) holds the preview phase. One run of
+`develop` builds a preview at a time ([From develop to main](#from-develop-to-main)). Up to 14 shards run
+concurrently against the active preview.
 
-- **Measure first.** `perf` runs alone, so the other browsers cannot distort its measurements. On a PR
+- **Measure first.** `perf` runs alone, so the other browsers cannot distort its measurements. On a preview
   its desktop and phone shards run at the same time, each on its own runner. Exact
-  counts such as shader links, requests and samples per pixel gate the PR, and a count does not depend
+  counts such as shader links, requests and samples per pixel gate the run, and a count does not depend
   on load. Free runners use Chromium with SwiftShader, so elapsed times vary with CPU load. CI reports
-  those measurements on PRs. The nightly enforces timed budgets, so it runs the shards one after the other.
+  those measurements on previews. The nightly enforces timed budgets, so it runs the shards one after the other.
   Browser timeouts still catch stalled journeys. Each part of a shard has its own time limit, so a slow
   runner names the part that was slow.
 - **Exercise the application.** Walk, camera, compass, lighting, mobile, catalogue, live sharing,
   MCP and the MCP App check the deployed system. The catalogue selects affected piece pages.
-  Visual diffs compare two captures of the same revision, and each view with the committed baseline
-  ([below](#a-pull-request-that-changes-views)).
+  Visual diffs compare two captures of the same revision, and report each view against the committed
+  baseline ([above](#a-pull-request-that-changes-views)).
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
   `staging-checks-result` names the failed shard and repeats its FAIL lines. The hold must account for the gap
@@ -157,14 +188,14 @@ The browser checks are not selected by the files a pull request changes. A chang
 another: a change of the Android Locate page can expose a missed stair transition in the live viewer, a repeated
 shader compilation, or a race in a check. A rule that selects only the checks near the edited files loses those
 signals, and it saves little: removing parallel jobs saves compute, but shortens a pull request only when the last
-required job finishes earlier. The browser checks are skipped as a whole, never by area: for a pull request that
-changes documentation alone ([deployment.md](deployment.md)), for one below the top of a stack, from a fork, and
-in the merge queue ([What a pull request runs](#what-a-pull-request-runs)).
+required job finishes earlier. The browser checks run as a whole, never by area, on every run of `develop`, and on
+no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 
 ## After merge and overnight
 
 | Trigger                                     | Destination and purpose                                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push to `develop`                           | Run every check, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                  |
 | Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.  |
 | Version tag or manual CI dispatch           | Deploy to staging and run the staging checks there.                                                                                                             |
 | [Nightly](../.github/workflows/nightly.yml) | Run random-seed properties and mutation testing on GitHub runners. Exercise the full catalogue, live timing, performance and both visual tiers against staging. |
@@ -278,4 +309,4 @@ the visual diff shot against shot, the live budgets and the mutation floors. Two
 The property search is new as well, and needs no entry: it is a finder and fails no night.
 
 See [checks on staging](deployment.md#checks-on-staging) for each assertion and
-[the preview lifecycle](deployment.md#the-preview-of-a-pull-request) for readiness, diagnostics and teardown.
+[the preview lifecycle](deployment.md#the-preview-of-develop) for readiness, diagnostics and teardown.

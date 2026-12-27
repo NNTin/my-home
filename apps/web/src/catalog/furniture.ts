@@ -28,7 +28,6 @@ export interface FurnitureType {
   id: string;
   type: CatalogType;
   name: string;
-  description: string;
   category: string;
   snapping: WallSnap;
   outdoor: boolean;
@@ -74,7 +73,6 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
       id: type.id,
       type,
       name: type.name,
-      description: type.description,
       category: type.category ?? 'Other',
       snapping: type.snapping?.wall ?? 'none',
       outdoor: isOutdoorKind(type),
@@ -135,4 +133,13 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
   };
 }
 
-export const furniture = createFurniture();
+let made: FurnitureRegistry | undefined;
+const built = () => (made ??= createFurniture());
+
+export const furniture: FurnitureRegistry = {
+  get categories() {
+    return built().categories;
+  },
+  get: (id) => built().get(id),
+  resolve: (id, props) => built().resolve(id, props),
+};

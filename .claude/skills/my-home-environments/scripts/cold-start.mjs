@@ -25,6 +25,31 @@ export function catalogueLoad({ resources }) {
   };
 }
 
+export const FIRST_THUMBNAIL = {
+  cold: "from the catalogue's start to its first thumbnail, cold",
+  cached: "from the catalogue's start to its first thumbnail, its scripts and thumbnails cached",
+};
+
+export const firstThumbnailTimed = (device, slowdown, load) =>
+  `on a ${device}, CPU ${slowdown}x slower: ${FIRST_THUMBNAIL[load]}`;
+
+export function watchThumbnails() {
+  const seen = { firstAt: undefined };
+  const clock = performance;
+  window.__firstThumbnail = seen;
+  document.addEventListener(
+    'load',
+    ({ target }) => {
+      if (seen.firstAt !== undefined || target?.tagName !== 'IMG') return;
+      if (!target.src.startsWith('blob:') || !target.closest('.catalog-thumb')) return;
+      seen.firstAt = clock.now();
+    },
+    true,
+  );
+}
+
+export const firstThumbnailAt = () => window.__firstThumbnail?.firstAt;
+
 export function watchBoot() {
   const seen = { resources: [], bootGoneAt: undefined };
   const clock = performance;

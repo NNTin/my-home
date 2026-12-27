@@ -34,7 +34,6 @@ import {
 } from './seed-rows';
 import { checkSeedNotes, noteTaken, ownsNote } from './seed-note-owners';
 import {
-  imports,
   issuedIds,
   notes,
   openingOverrides,
@@ -43,8 +42,6 @@ import {
   type PlacementRow,
 } from './userdata-schema';
 import { codeOf, messageOf } from '../core/errors';
-
-const LAYOUTS_SOURCE = 'layouts';
 
 export const SEED_ACTOR: HistoryActor = {
   actor: 'system',
@@ -364,11 +361,6 @@ export async function syncSeeds(
         seed.placements.map((p) => p.id),
       );
       await syncNotes(tx, model.id, useNotes, actor, changes.notes, scope);
-      await insertIfAbsent(tx, imports, {
-        homeId: model.id,
-        source: LAYOUTS_SOURCE,
-        detail: { status: 'skipped', reason: 'seeded from git' },
-      });
       const geometry = seedGeometryIssues(seed, model);
       if (geometry.length > 0) changes.geometry = geometry;
       report.homes.push(changes);

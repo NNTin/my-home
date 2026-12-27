@@ -188,7 +188,7 @@ describe('texture coordinates', () => {
   });
 
   it('are a box projection in the item’s own frame for a box without a frame', () => {
-    const tread = items.find((i) => i.finish === 'wood.oak-laminate' && i.shape.kind === 'box')!;
+    const tread = items.find((i) => i.finish === 'tile.oak-look' && i.shape.kind === 'box')!;
     expect(tread.uv).toBeUndefined();
     const size = (tread.shape as { size: [number, number, number] }).size;
     const us = drawn(tread).map((x) => x.uv[0]);

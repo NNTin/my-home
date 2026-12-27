@@ -28,6 +28,7 @@ import {
   UseId,
 } from '@my-home/shared';
 import type { AccessStatus } from '@my-home/shared/access-status';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { vi } from 'vitest';
 import { fakeGeneratedImage } from './fakeGenerated';
 import { fakeLayout } from './fakeLayout';
@@ -178,7 +179,7 @@ export function fakeApi({
     const p = placements.get(useId);
     const typeId =
       p?.typeId ?? modelUses(modelOf(homeId) ?? mockHome).find((u) => u.id === useId)?.typeId;
-    return typeId === undefined ? undefined : catalog.get(typeId);
+    return typeId === undefined ? undefined : catalogListing.get(typeId);
   };
   const changed = (e: Pick<FakeHistoryEntry, 'before' | 'after'>) => {
     const before = e.before ?? { ...e.after!, removed: true };
