@@ -4,9 +4,11 @@ import { catalog } from './catalog';
 import { defaultParams } from './effective';
 import type { ParamValues } from './params';
 import { STATUS_ELEMENT_ID, STATUS_KINDS, statusId } from './status';
+import { statusOf } from './status-of';
 import type { CatalogType } from './types';
 
-const withStatus = catalog.types.filter((t) => t.status);
+const withStatus = catalog.types.filter((t) => statusOf[t.id]);
+const elementsOf = (type: CatalogType, values: ParamValues) => statusOf[type.id]?.(values) ?? [];
 const extreme = (type: CatalogType, end: 'min' | 'max'): ParamValues =>
   Object.fromEntries(
     Object.entries(type.params).map(([key, spec]) => [
@@ -15,7 +17,7 @@ const extreme = (type: CatalogType, end: 'min' | 'max'): ParamValues =>
     ]),
   );
 const ids = (type: CatalogType, values = defaultParams(type)) =>
-  (type.status?.(values) ?? []).map((e) => e.id);
+  elementsOf(type, values).map((e) => e.id);
 
 describe('status elements of a catalogue type', () => {
   it('are declared by the infrastructure types and the screen', () => {
@@ -32,11 +34,15 @@ describe('status elements of a catalogue type', () => {
     ]);
   });
 
+  it('are looked up by the id of a catalogue type', () => {
+    for (const id of Object.keys(statusOf)) expect(catalog.get(id), id).toBeDefined();
+  });
+
   it.each(withStatus.map((t) => [t.id, t] as const))(
     '%s names each element once, inside its size, at its defaults and both ends',
     (_id, type) => {
       for (const values of [defaultParams(type), extreme(type, 'min'), extreme(type, 'max')]) {
-        const elements = type.status?.(values) ?? [];
+        const elements = elementsOf(type, values);
         expect(elements.length, type.id).toBeGreaterThan(0);
         expect(new Set(elements.map((e) => e.id)).size).toBe(elements.length);
         const { width, depth, height } = furnitureSize(values);

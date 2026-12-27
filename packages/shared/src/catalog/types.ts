@@ -2,7 +2,6 @@ import type { OpeningType } from './opening-type';
 import { brandTypeId, type CatalogKind, type TypeId } from './ids';
 import type { ListedParamSpec, ParamSpec, ParamValues } from './params';
 import type { SpotsOf } from './spots';
-import type { StatusOf } from './status';
 
 export type PlacementKind = 'wall' | 'roof' | 'fence' | 'floor';
 
@@ -90,7 +89,6 @@ export interface CatalogType {
   sharesSpaceWith?: readonly SharedSpace[];
   light?: LightSpec;
   spots?: SpotsOf;
-  status?: StatusOf;
 }
 
 export interface DescribedType extends CatalogType {

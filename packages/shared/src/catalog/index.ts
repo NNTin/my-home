@@ -6,17 +6,19 @@ export * from './opening-type';
 export * from './params';
 export * from './spots';
 export * from './status';
+export { statusOf } from './status-of';
 export * from './types';
 export {
+  AUTOMATION_BOARD_DEPTH,
   CHAIR_SEAT,
   COFFEE_TABLES,
   CORNER_SOFA,
   COUNTER_DESK,
   cornerSofaLayout,
   PEGBOARD,
+  SCREEN_WALL_DEPTH,
 } from './definitions/furniture-sizes';
 export {
-  AUTOMATION_BOARD_DEPTH,
   automationLayout,
   backupLayout,
   BOARD_THICKNESS,
@@ -31,7 +33,6 @@ export {
   rackUnits,
   ROUTER,
   routerShelfLayout,
-  SCREEN_WALL_DEPTH,
   SHELF_POST,
   screenWallLayout,
   shelfBoards,
