@@ -11,7 +11,12 @@ import { createContext, defaultSettings } from '../editor/operations';
 import { batches } from './batches';
 import { BUDGETS } from '../quality/perfReport';
 import { capSolids, furnitureItems, homeItems } from '../views/caps';
-import { furnitureMerger, mergeable } from './furnitureBatches';
+import {
+  furnitureMerger,
+  materialBatchKey,
+  mergeable,
+  type FurnitureMerger,
+} from './furnitureBatches';
 import { furnitureDraws } from './FurnitureLayer';
 import { furnitureViews } from './furnitureViews';
 
@@ -38,11 +43,21 @@ const items = seed.placements.map((p) => ({
 const shell = batches(shellItems(scene));
 const pieceDraws = scenePieceDraws(scene).map((p) => ({ ...p, meshes: partBatches(p.parts) }));
 
-function frame(v: Visibility, selectedId?: string) {
+const mergedMeshesCounted = (): FurnitureMerger => ({
+  of: (placed) => [
+    ...new Map(
+      placed.filter((p) => mergeable(p.batch)).map((p) => [materialBatchKey(p.batch), p.batch]),
+    ).values(),
+  ],
+  sweep() {},
+  dispose() {},
+});
+
+function frame(v: Visibility, selectedId?: string, merger: FurnitureMerger = furnitureMerger()) {
   const shellShown = shell.filter((b) => groupShown(b.group, scene, v));
   const piecesShown = pieceDraws.filter((p) => groupShown(p.group, scene, v));
   const views = furnitureViews(ctx, items, scene, v, selectedId);
-  const { draws, merged } = furnitureDraws(views, furnitureMerger());
+  const { draws, merged } = furnitureDraws(views, merger);
   const own = draws.flatMap((d) =>
     [...d.fixed, ...d.moving].filter((b) => !d.merged || !mergeable(b)),
   );
@@ -77,8 +92,12 @@ describe('draw-call and triangle budgets of "Our home"', () => {
 
   it('a selected piece, drawn on its own, keeps the default view within the budget', () => {
     const v = defaultVisibility(scene);
-    const worst = Math.max(...items.map((item) => frame(v, item.id).drawCalls));
-    expect(worst).toBeGreaterThan(frame(v).drawCalls);
+    const unselected = frame(v).drawCalls;
+    expect(frame(v, undefined, mergedMeshesCounted()).drawCalls).toBe(unselected);
+    const worst = Math.max(
+      ...items.map((item) => frame(v, item.id, mergedMeshesCounted()).drawCalls),
+    );
+    expect(worst).toBeGreaterThan(unselected);
     expect(worst).toBeLessThanOrEqual(DRAW_CALLS.default.phone);
   });
 
