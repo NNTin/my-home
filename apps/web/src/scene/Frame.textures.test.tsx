@@ -15,21 +15,21 @@ vi.mock('../lighting/environment', () => ({
   studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
 }));
 
-vi.mock('./output', () => ({
-  DRAWN_WAIT_MS: 1000,
-  FrameOutput: class {
-    beautiful = false;
-    setAntialiasing = () => true;
-    setExposure = () => undefined;
-    setBackdrop = () => undefined;
-    setAmbientOcclusion = () => undefined;
-    useStencil = () => undefined;
-    render = () => void order.push('draw');
-    compile = () => Promise.resolve();
-    dispose = () => undefined;
-  },
-  gpuIdle: () => Promise.resolve(),
-}));
+vi.mock('./output', async (original) => {
+  const real = await original<typeof import('./output')>();
+  return {
+    ...real,
+    FrameOutput: class extends real.FrameOutput {
+      override render() {
+        order.push('draw');
+      }
+      override compile() {
+        return Promise.resolve();
+      }
+    },
+    gpuIdle: () => Promise.resolve(),
+  };
+});
 
 vi.mock('../finishes/load', async (original) => ({
   ...(await original<typeof import('../finishes/load')>()),
