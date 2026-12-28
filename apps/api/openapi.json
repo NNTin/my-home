@@ -33522,13 +33522,27 @@
                           "maximum": 9007199254740991
                         },
                         "viewerMs": {
-                          "type": "number",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "arFrames": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "firstFixMs": {
                           "anyOf": [
@@ -34132,13 +34146,27 @@
                                 "maximum": 9007199254740991
                               },
                               "viewerMs": {
-                                "type": "number",
-                                "minimum": 0
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "arFrames": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 9007199254740991
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "firstFixMs": {
                                 "anyOf": [

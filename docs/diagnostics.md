@@ -78,6 +78,9 @@ The schemas are `@my-home/shared/diagnostics`, read by the page that sends and b
   oldest goes when a newer one comes. Expired runs are deleted at each write and read; there is no job.
 - **Storage**: the schema `diagnostics` (tables `runs` and `run_blobs`, migrations in `apps/api/diagnostics-migrations`)
   of the api's database. It is not backed up: a run is evidence for a few weeks, not user data.
+- **A summary field added later** is filled in for the runs already stored by a migration of that schema, as null
+  where the run did not measure it (`0001_summary_timings`: `workMs`, `viewerMs`, `arFrames`). The log of such a run
+  keeps the lines of its build, which `pnpm locate:replay` does not read.
 
 ## For an agent
 

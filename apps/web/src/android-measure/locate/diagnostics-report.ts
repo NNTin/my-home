@@ -122,7 +122,7 @@ function headLines(meta: DiagnosticsMeta): string[] {
     `- app ${version}; commit ${or(meta.commit, 'unknown')}; camera frames ${meta.frames ? 'sent' : 'not sent'}`,
     `- device: ${device.userAgent}; ${or(device.cores, '?')} cores, ${or(device.memoryGb, '?')} GB; screen ${device.screen.width} × ${device.screen.height} at ${device.screen.pixelRatio}`,
     `- AR frames ${summary.xrFrames}, dropped ${summary.dropped}; frame time ${times(summary.frameMs)}; each frame's own work ${times(summary.workMs)}`,
-    `- the home viewer drew ${summary.viewerFrames} frames under AR (${summary.viewerMs} ms); the AR home view ${summary.arFrames}`,
+    `- the home viewer drew ${summary.viewerFrames} frames under AR (${or(summary.viewerMs, '?')} ms); the AR home view ${or(summary.arFrames, 'unknown')}`,
     `- long tasks ${summary.longTasks} (${summary.longTaskMs} ms); first position ${first}; corrections ${summary.corrections}; hottest ${or(summary.thermal, 'unknown')}; ended by ${or(summary.endedBy, 'unknown')}; error ${or(summary.error, 'none')}`,
   ];
 }

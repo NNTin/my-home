@@ -1,6 +1,8 @@
 import { DiagnosticsRun, ListDiagnosticsResponse } from '@my-home/shared/diagnostics';
+import { sql } from 'drizzle-orm';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runHeader, runMeta, runZip } from '../../../packages/shared/test-fixtures/diagnostics';
+import { migrateDiagnostics } from '../src/db/diagnostics-migrate';
 import { runs } from '../src/db/diagnostics-schema';
 import { seedHomes } from '../src/db/seed';
 import { createTestApp } from './helpers';
@@ -61,6 +63,33 @@ describe('AR diagnostics', () => {
     expect(got.headers['content-type']).toBe('application/zip');
     expect(got.headers['cache-control']).toBe('private, no-store');
     expect(new Uint8Array(got.rawPayload)).toEqual(body);
+  });
+
+  it('reads a run stored before its summary held the frame timings', async () => {
+    ctx = await appWith();
+    const { db } = ctx.database;
+    const res = await send(ctx.app, runZip({ homeId: HOME }));
+    const run = DiagnosticsRun.parse(res.json());
+    await db.execute(
+      sql`update diagnostics.runs set meta = jsonb_set(meta, '{summary}', (meta -> 'summary') - 'workMs' - 'viewerMs' - 'arFrames')`,
+    );
+    await db.execute(
+      sql`delete from diagnostics.schema_migrations where tag = '0001_summary_timings'`,
+    );
+    expect(await migrateDiagnostics(db)).toEqual(['0001_summary_timings']);
+    const listed = await list(ctx.app);
+    expect(listed.runs.map((r) => r.id)).toEqual([run.id]);
+    expect(listed.runs[0]?.summary).toMatchObject({
+      dropped: 12,
+      workMs: null,
+      viewerMs: null,
+      arFrames: null,
+    });
+    const got = await ctx.app.inject({
+      url: `/api/homes/${HOME}/diagnostics/${run.id}`,
+      headers: agent,
+    });
+    expect(got.statusCode).toBe(200);
   });
 
   it('refuses a video without the frames opt-in, another home and a run that is no run', async () => {
