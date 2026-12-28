@@ -41,28 +41,54 @@ const failed = (at: string) =>
     conditions: [{ type: 'Failed', status: 'True', lastTransitionTime: at }],
   });
 
+type Mode = 'answer' | 'silent' | 'broken' | 'refused';
+
 function fakeKubeApi() {
   const seen: Record<string, unknown>[] = [];
-  const state = { token: 'token-1', answer: jobList() as unknown, status: 200 };
-  const answer = (options: RequestOptions): [number, unknown] => {
+  const state = {
+    token: 'token-1',
+    answer: jobList() as unknown,
+    status: 200 as number | undefined,
+    body: undefined as string | undefined,
+    mode: 'answer' as Mode,
+  };
+  const answer = (options: RequestOptions): [number | undefined, string] => {
     const { authorization } = options.headers as Record<string, string | undefined>;
-    if (authorization !== `Bearer ${state.token}`) return [401, { kind: 'Status', code: 401 }];
+    if (authorization !== `Bearer ${state.token}`)
+      return [401, JSON.stringify({ kind: 'Status', code: 401 })];
     if (options.method !== 'GET' || options.path !== JOBS)
-      return [403, { kind: 'Status', code: 403 }];
-    return [state.status, state.answer];
+      return [403, JSON.stringify({ kind: 'Status', code: 403 })];
+    return [state.status, state.body ?? JSON.stringify(state.answer)];
+  };
+  const chunks = function* (text: string) {
+    const bytes = Buffer.from(text);
+    for (let at = 0; at < bytes.length; at += 64 * 1024) yield bytes.subarray(at, at + 64 * 1024);
   };
   const request = (options: RequestOptions, answered: (res: KubeResponse) => void): KubeRequest => {
     const req = Object.assign(new EventEmitter(), {
       destroy: (error?: Error) => error && req.emit('error', error),
       end: () =>
         setImmediate(() => {
-          const { host, port, path: asked, ca, headers } = options;
-          seen.push({ host, port, path: asked, ca, ...(headers as Record<string, unknown>) });
-          const [status, body] = answer(options);
-          const res = Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), {
-            statusCode: status,
+          const { host, port, path: asked, ca, headers, timeout } = options;
+          seen.push({
+            host,
+            port,
+            path: asked,
+            ca,
+            timeout,
+            ...(headers as Record<string, unknown>),
           });
-          answered(res);
+          if (state.mode === 'silent') return void req.emit('timeout');
+          if (state.mode === 'refused') return void req.emit('error', new Error('ECONNREFUSED'));
+          const [status, body] = answer(options);
+          if (state.mode === 'broken') {
+            const res = Object.assign(new Readable({ read() {} }), { statusCode: status });
+            answered(res);
+            res.push(Buffer.from(body.slice(0, 8)));
+            res.emit('error', new Error('ECONNRESET'));
+            return;
+          }
+          answered(Object.assign(Readable.from(chunks(body)), { statusCode: status }));
         }),
     });
     return req;
@@ -79,7 +105,7 @@ describe('the backup Jobs, read through the Kubernetes API with the pod’s Serv
     dir = mkdtempSync(path.join(tmpdir(), 'serviceaccount-'));
     writeFileSync(path.join(dir, 'token'), 'token-1\n');
     writeFileSync(path.join(dir, 'ca.crt'), 'not a real CA');
-    writeFileSync(path.join(dir, 'namespace'), NAMESPACE);
+    writeFileSync(path.join(dir, 'namespace'), `${NAMESPACE}\n`);
     api = await inCluster({
       env: { KUBERNETES_SERVICE_HOST: 'kubernetes.test', KUBERNETES_SERVICE_PORT: '6443' },
       dir,
@@ -92,8 +118,12 @@ describe('the backup Jobs, read through the Kubernetes API with the pod’s Serv
   });
 
   afterEach(() => {
-    kube.state.answer = jobList();
-    kube.state.status = 200;
+    Object.assign(kube.state, {
+      answer: jobList(),
+      status: 200,
+      body: undefined,
+      mode: 'answer',
+    });
   });
 
   it('lists the Jobs of its own namespace with its token, and maps the newest night onto every box', async () => {
@@ -108,6 +138,7 @@ describe('the backup Jobs, read through the Kubernetes API with the pod’s Serv
       port: 6443,
       path: JOBS,
       ca: 'not a real CA',
+      timeout: 10_000,
       authorization: 'Bearer token-1',
       accept: 'application/json',
     });
@@ -135,6 +166,42 @@ describe('the backup Jobs, read through the Kubernetes API with the pod’s Serv
     kube.state.status = 200;
     kube.state.answer = { kind: 'Status', code: 500 };
     await expect(readBackups(api)).rejects.toThrow();
+  });
+
+  it('reads an answer that comes in many pieces, up to 4 MiB, and refuses a larger one', async () => {
+    const MAX = 4 * 1024 * 1024;
+    const night = JSON.stringify(jobList(succeeded('2026-12-28T03:31:00Z')));
+    const padded = (length: number) =>
+      `${night.slice(0, -1)},"pad":"${'x'.repeat(length - night.length - 9)}"}`;
+    kube.state.body = padded(MAX);
+    expect(Buffer.byteLength(kube.state.body)).toBe(MAX);
+    expect((await readBackups(api))?.observedAt).toBe('2026-12-28T03:31:00.000Z');
+    kube.state.body = padded(MAX + 1);
+    await expect(readBackups(api)).rejects.toThrow(/more than 4194304 bytes/);
+  });
+
+  it('fails when the Kubernetes API gives no answer, breaks off, or cannot be reached', async () => {
+    kube.state.mode = 'silent';
+    await expect(readBackups(api)).rejects.toThrow(/no answer within 10000 ms/);
+    kube.state.mode = 'broken';
+    await expect(readBackups(api)).rejects.toThrow(/ECONNRESET/);
+    kube.state.mode = 'refused';
+    await expect(readBackups(api)).rejects.toThrow(/ECONNREFUSED/);
+  });
+
+  it('takes an answer without a status code as no answer', async () => {
+    kube.state.status = undefined;
+    await expect(readBackups(api)).rejects.toThrow(/answered 0 /);
+  });
+
+  it('reaches the Kubernetes API on port 443 when the kubelet sets no port', async () => {
+    const plain = await inCluster({
+      env: { KUBERNETES_SERVICE_HOST: 'kubernetes.test' },
+      dir,
+      request: kube.request,
+    });
+    await readBackups(plain);
+    expect(kube.seen.at(-1)).toMatchObject({ host: 'kubernetes.test', port: 443 });
   });
 
   it('is not in a cluster without the address the kubelet sets, or without the mounted files', async () => {
@@ -208,6 +275,57 @@ describe('the watch of the backup Jobs', () => {
     clock.advance(BACKUP_READ_EVERY_MS);
     await vi.waitFor(() => expect(published).toHaveLength(1));
     expect(tries).toBe(2);
+  });
+  it('waits exactly the interval between two reads', async () => {
+    const clock = manualClock();
+    const { api, asked } = answering([ok(jobList())]);
+    watchBackups(clock, { kube: async () => api, publish: () => {} });
+    await vi.waitFor(() => expect(asked()).toBe(1));
+    await new Promise((resolve) => setImmediate(resolve));
+    clock.advance(BACKUP_READ_EVERY_MS - 1);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(asked()).toBe(1);
+    clock.advance(1);
+    await vi.waitFor(() => expect(asked()).toBe(2));
+  });
+
+  it('publishes nothing that is answered after it stopped, and reads no more', async () => {
+    const clock = manualClock();
+    let answer = (_: KubeAnswer) => {};
+    let asked = 0;
+    const api: KubeApi = {
+      namespace: NAMESPACE,
+      get: () => {
+        asked += 1;
+        return new Promise((resolve) => (answer = resolve));
+      },
+    };
+    const published: unknown[] = [];
+    const stop = watchBackups(clock, { kube: async () => api, publish: (o) => published.push(o) });
+    await vi.waitFor(() => expect(asked).toBe(1));
+    stop();
+    answer(ok(jobList(succeeded('2026-12-28T03:31:00Z')))());
+    await new Promise((resolve) => setImmediate(resolve));
+    clock.advance(10 * BACKUP_READ_EVERY_MS);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(published).toEqual([]);
+    expect(asked).toBe(1);
+  });
+
+  it('keeps reading after a failure when nobody listens for failures', async () => {
+    const clock = manualClock();
+    const { api, asked } = answering([
+      () => {
+        throw new Error('connection refused');
+      },
+      ok(jobList(succeeded('2026-12-28T03:31:00Z'))),
+    ]);
+    const published: unknown[] = [];
+    watchBackups(clock, { kube: async () => api, publish: (o) => published.push(o) });
+    await vi.waitFor(() => expect(asked()).toBe(1));
+    await new Promise((resolve) => setImmediate(resolve));
+    clock.advance(BACKUP_READ_EVERY_MS);
+    await vi.waitFor(() => expect(published).toHaveLength(1));
   });
 });
 
