@@ -7,6 +7,7 @@ import {
   parallelWalls,
   placeOnWall,
   SAME_M,
+  sameLine,
   SLACK_M,
   vec,
 } from './layout-geometry';
@@ -121,6 +122,30 @@ function overlaps(before: HomeModel, after: HomeModel, touched: Touched, report:
     if (was.has(key) || !(touched.has(a.id) || touched.has(b.id))) continue;
     const [wall, other] = touched.has(a.id) ? [a, b] : [b, a];
     report(wall.id, `walls.${wall.id}`, `Wall "${wall.id}" would run into wall "${other.id}"`);
+  }
+}
+
+function linePairs(model: HomeModel) {
+  const pairs = new Map<string, [Wall, Wall]>();
+  model.walls.forEach((a, i) => {
+    for (const b of model.walls.slice(i + 1))
+      if (sameLine(a, b)) pairs.set(`${a.id}|${b.id}`, [a, b]);
+  });
+  return pairs;
+}
+
+function lines(before: HomeModel, after: HomeModel, touched: Touched, report: Report) {
+  const was = linePairs(before);
+  const existed = new Set(before.walls.map(({ id }) => id));
+  for (const [key, [a, b]] of linePairs(after)) {
+    if (was.has(key) || !existed.has(a.id) || !existed.has(b.id)) continue;
+    if (!(touched.has(a.id) || touched.has(b.id))) continue;
+    const [wall, other] = touched.has(a.id) ? [a, b] : [b, a];
+    report(
+      wall.id,
+      `walls.${wall.id}`,
+      `Wall "${wall.id}" would join the line of wall "${other.id}"`,
+    );
   }
 }
 
@@ -248,6 +273,7 @@ export function checkLayout(
   wallShapes(before, after, touched, report);
   junctions(before, after, touched, report);
   overlaps(before, after, touched, report);
+  lines(before, after, touched, report);
   rooms(before, after, touched, report, reshaped);
   openings(before, after, touched, report);
   if (!issues.length) modelRules(after, touched, report);

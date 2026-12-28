@@ -79,6 +79,9 @@ function collinear(a: Wall, b: Wall) {
 const joined = (a: Wall, b: Wall) =>
   [vec(a.start), vec(a.end)].some((p) => [vec(b.start), vec(b.end)].some((q) => samePoint(p, q)));
 
+export const sameLine = (a: Wall, b: Wall) =>
+  a.levelId === b.levelId && a.kind === b.kind && joined(a, b) && collinear(a, b);
+
 export function wallLine(walls: readonly Wall[], wall: Wall): Wall[] {
   const line = [wall];
   const seen = new Set([wall.id]);

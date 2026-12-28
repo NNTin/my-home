@@ -103,12 +103,31 @@ const WALL_MOVES: [string, number][] = [
   ['first-floor-wall-landing-stairwell-east', 1.03],
   ['first-floor-wall-landing-stairwell-east', -1.03],
   ['ground-floor-wall-office-library', 1.031],
+  ['ground-floor-wall-office-library', 1.098],
 ];
 const wallMoves = (interior: readonly Wall[]) =>
   WALL_MOVES.flatMap(([id, by]): [Wall, number][] => {
     const wall = interior.find((w) => w.id === id);
     return wall ? [[wall, by]] : [];
   });
+
+type SplitRoom = Extract<LayoutOperation, { kind: 'splitRoom' }>;
+const SPLITS: SplitRoom[] = [
+  {
+    kind: 'splitRoom',
+    roomId: RoomId.parse('first-floor-automation-room'),
+    from: { x: 5.4, z: -1.561 },
+    to: { x: 7.9, z: -1.561 },
+    newRoomId: RoomId.parse('split-room-1'),
+    newRoomName: 'Split 1',
+    wallId: WallId.parse('split-wall-1'),
+    thickness: 0.05,
+  },
+];
+const splits = (home: HomeModel) =>
+  SPLITS.filter((split) => home.rooms.some(({ id }) => id === split.roomId)).map(
+    (split): [SplitRoom] => [split],
+  );
 
 describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
   const interior = home.walls.filter(({ kind }) => kind === 'interior');
@@ -253,7 +272,7 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
             if (merged) expectSameGeometry(merged, home);
           },
         ),
-        propertyConfig('pure'),
+        { ...propertyConfig<[SplitRoom]>('pure'), examples: splits(home) },
       );
     },
     TIMEOUT,
@@ -355,6 +374,32 @@ describe('the counterexamples the properties found', () => {
         id: 'first-floor-wall-landing-stairwell-east',
         message:
           'Wall "first-floor-wall-landing-stairwell-east" would run into wall "first-floor-wall-landing-network"',
+      }),
+    );
+  });
+
+  it('refuses to move a wall onto the line of a wall it then joins', () => {
+    const issues = issuesOf(house, [
+      { kind: 'moveWall', wallId: WallId.parse('ground-floor-wall-office-library'), by: 1.098 },
+    ]);
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        operation: 0,
+        id: 'ground-floor-wall-office-library',
+        message:
+          'Wall "ground-floor-wall-office-library" would join the line of wall "ground-floor-wall-kitchen-meeting-room"',
+      }),
+    );
+  });
+
+  it('refuses a split that runs along a side of the room', () => {
+    const [split] = SPLITS;
+    if (!split) throw new Error('no split');
+    expect(issuesOf(house, [split])).toContainEqual(
+      expect.objectContaining({
+        operation: 0,
+        id: 'first-floor-automation-room',
+        message: 'The split runs along a side of room "first-floor-automation-room"',
       }),
     );
   });
