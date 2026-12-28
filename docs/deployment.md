@@ -412,9 +412,10 @@ Keep a gain with an offline test or a counted budget in `perf-budgets.json`, wit
 
 ### The nightly checks
 
-The workflow `nightly.yml` runs on `main` when the NUC dispatches it at night inside the heavy-job slot
-([`testing.md`](testing.md#when-the-nightly-runs)), and on a dispatch by hand, against staging when it runs `main`'s
-head that night (the job `staging` reads its commit and release and compares the commit with `main`'s head; on
+The workflow `nightly.yml` runs every night on `develop`, on its GitHub schedule
+([`testing.md`](testing.md#when-the-nightly-runs)), and on a dispatch by hand. It checks staging when staging runs
+`main`'s head that night, since promote deploys `main` to staging and `develop` never reaches it (the job `staging`
+reads its commit and release and compares the commit with `main`'s head; on
 another commit the lanes on staging are not counted and do not run. Every check counts only if staging ran that
 commit and release before and after). A dispatch on a branch runs `properties` and `mutation` only. A night can
 still meet a merge that deploys. So the checks on staging

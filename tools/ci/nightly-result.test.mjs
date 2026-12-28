@@ -122,13 +122,28 @@ describe('the job properties of nightly.yml, a finder', () => {
 });
 
 describe('the lanes of the nightly', () => {
-  it('has no schedule: the NUC starts the night', () => {
-    assert.doesNotMatch(nightly, /^\s*(?:-\s*)?(?:schedule|cron):/m);
+  it('runs every night at 01:30 UTC on the default branch, develop, and on a dispatch', () => {
+    const on = nightly.slice(nightly.indexOf('\non:\n'), nightly.indexOf('\npermissions:'));
+    assert.match(on, /^ {2}schedule:\n {4}- cron: '30 1 \* \* \*'$/m);
+    assert.match(on, /^ {2}workflow_dispatch:$/m);
+    assert.equal(nightly.match(/- cron:/g)?.length, 1);
   });
 
-  it('runs the lanes on staging on main only: a branch runs the code lanes', () => {
+  it('runs the lanes on staging on develop only: a branch runs the code lanes', () => {
     const lane = jobBlocks(nightly).find(({ name }) => name === 'staging');
-    assert.ok(lane && has(lane, "if: github.ref == 'refs/heads/main'"));
+    assert.ok(lane && has(lane, "if: github.ref == 'refs/heads/develop'"));
+  });
+
+  it('names main only where staging is compared with what promote deployed, and finds the nights on its own branch', () => {
+    for (const text of [nightly, staging]) {
+      assert.doesNotMatch(text, /refs\/heads\/main|--branch main\b/);
+      for (const list of text.match(/gh run list --workflow nightly\.yml[^\n]*/g) ?? [])
+        assert.match(list, /--branch "\$GITHUB_REF_NAME"/, list);
+    }
+    assert.match(
+      staging,
+      /- name: What staging runs tonight, against main's head, since promote deploys main/,
+    );
   });
 
   it('every job on staging keeps its lane for the summary, and runs only when staging is counted', () => {
@@ -214,7 +229,7 @@ describe('a step of the nightly that only reports', () => {
     };
     script(
       'bin/gh',
-      `if [ "$2" = list ]; then ${list}; elif [ "$2" = download ]; then ${download}; else exit 1; fi`,
+      `if [ "$2" = list ]; then [[ " $* " == *' --branch develop '* ]] || exit 9; ${list}; elif [ "$2" = download ]; then ${download}; else exit 1; fi`,
     );
     script('scripts/visual-diff.sh', compare);
     script('step.sh', against.run.join('\n'));
@@ -226,6 +241,7 @@ describe('a step of the nightly that only reports', () => {
         GITHUB_STEP_SUMMARY: path.join(dir, 'summary'),
         SCRIPTS: path.join(dir, 'scripts'),
         SHARD: '2/4',
+        GITHUB_REF_NAME: 'develop',
       },
     });
     return { code: ran.status, summary: readFileSync(path.join(dir, 'summary'), 'utf8') };

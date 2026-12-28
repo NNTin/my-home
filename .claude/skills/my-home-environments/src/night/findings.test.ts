@@ -448,7 +448,7 @@ describe('the lane of the property search', () => {
   });
 
   it('is "found 1" in the night’s table, with the issue, and the night passes', () => {
-    const rows = rowsOf([job('properties'), job('mutation (web-save)')], [FOUND], 'main', []);
+    const rows = rowsOf([job('properties'), job('mutation (web-save)')], [FOUND], 'develop', []);
     expect(rows[0]).toMatchObject({ result: 'found', found: 1, issue: '[#31](u/31)' });
     expect(tableOf(rows)).toContain(
       `| [properties](https://github.example/job/properties) | found 1 | a random input broke a property: ${FINDING.key.replace('|', '\\|')} | [#31](u/31) |`,
@@ -460,14 +460,16 @@ describe('the lane of the property search', () => {
 
   it('a red job stays a failure whatever its lane says, with the lane’s cause', () => {
     const lane = propertiesLane('properties', [], ['@my-home/api: "writes" timed out']);
-    const [row] = rowsOf([job('properties', 'failure')], [lane], 'main', []);
+    const [row] = rowsOf([job('properties', 'failure')], [lane], 'develop', []);
     expect(row).toMatchObject({
       result: 'fail',
       cause: '@my-home/api: "writes" timed out',
       issue: 'none: open one',
     });
-    expect(rowsOf([job('properties', 'failure')], [FOUND], 'main', [])[0]?.result).toBe('fail');
-    expect(rowsOf([job('properties', 'cancelled')], [FOUND], 'main', [])[0]?.result).toBe('fail');
+    expect(rowsOf([job('properties', 'failure')], [FOUND], 'develop', [])[0]?.result).toBe('fail');
+    expect(rowsOf([job('properties', 'cancelled')], [FOUND], 'develop', [])[0]?.result).toBe(
+      'fail',
+    );
   });
 });
 
@@ -513,7 +515,7 @@ function world(given: {
       GITHUB_SHA: 'c'.repeat(40),
       GITHUB_WORKSPACE: path.join(dir, 'repo'),
       RUN_ID: '42',
-      GITHUB_REF_NAME: 'main',
+      GITHUB_REF_NAME: 'develop',
       GITHUB_OUTPUT: files.output,
       GITHUB_STEP_SUMMARY: files.summary,
       ...given.env,
@@ -600,7 +602,7 @@ describe('night.sh properties', () => {
     expect(w.calls).toEqual([]);
   });
 
-  it('a counterexample on main opens one issue, and the lane reads found 1 and stays green', async () => {
+  it('a counterexample on develop opens one issue, and the lane reads found 1 and stays green', async () => {
     const w = world({});
     w.suites({
       'packages/shared': { status: 'passed' },
@@ -808,7 +810,7 @@ describe('night.sh summary with the property search', () => {
     expect(w.summary()).toContain('| found 1 |');
     expect(w.summary()).toContain('| [#31](u/31) |');
     expect(w.summary()).toContain('- [#31](u/31) [property] web: finding 31: open 0 days');
-    expect(io.output()).toContain('::notice::The night on main: pass.');
+    expect(io.output()).toContain('::notice::The night on develop: pass.');
   });
 
   it('a finding open past its limit fails the night, though every lane passed', async () => {
@@ -816,12 +818,12 @@ describe('night.sh summary with the property search', () => {
     const { code, io } = await summary(w);
     expect(code).toBe(EXIT.error);
     expect(w.json('night.json')).toMatchObject({ result: 'fail' });
-    expect(io.output()).toContain('::error::The night on main: FAIL. 1 finding');
+    expect(io.output()).toContain('::error::The night on develop: FAIL. 1 finding');
     expect(w.summary()).toContain('open 8 days, **past its limit**');
     expect(w.summary()).toContain('finding 31: open 7 days\n');
   });
 
-  it('a branch is not judged by main’s findings, and unlisted issues fail no night', async () => {
+  it('a branch is not judged by develop’s findings, and unlisted issues fail no night', async () => {
     const branch = world({ issues: [finding(20, daysAgo(30))], env: { GITHUB_REF_NAME: 'x' } });
     expect((await summary(branch)).code).toBe(EXIT.ok);
     expect(branch.json('night.json')).not.toHaveProperty('findings');
@@ -836,7 +838,7 @@ describe('night.sh summary with the property search', () => {
     const night: NightVerdict = {
       night: NOW.toISOString(),
       run: '42',
-      branch: 'main',
+      branch: 'develop',
       result: 'pass',
       reason: 'Every lane passed.',
       notCounted: false,

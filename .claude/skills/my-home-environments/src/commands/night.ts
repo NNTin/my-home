@@ -30,6 +30,7 @@ import { connector } from './context';
 import { burnInOf, findingsConfig, needed, type NightDeps, told, write } from './night-lane';
 import { properties } from './night-properties';
 import { siteReads } from './staging-checks';
+import { DEPLOYED_TO_STAGING, NIGHT_BRANCH } from '../night/branches';
 
 export type { NightDeps } from './night-lane';
 
@@ -41,9 +42,10 @@ when the night could not judge it, and names the cause: another deploy came firs
 gave no answer (Cloudflare's 520 to 527 and 530), or a page never answered. A not counted lane is no pass and is
 never run again; whatever the app produces itself still fails.
   staging --out FILE
-      What staging runs tonight (/api/health/live) against main's head (gh api; GH_TOKEN, GITHUB_REPOSITORY), at
-      most NIGHT_STAGING_TRIES (6) times, NIGHT_STAGING_SLEEP (10) seconds apart. Writes the lane to FILE and
-      commit=, release= and counted= to GITHUB_OUTPUT (stdout without it).
+      What staging runs tonight (/api/health/live) against main's head (gh api; GH_TOKEN, GITHUB_REPOSITORY):
+      promote deploys main to staging, and develop never. At most NIGHT_STAGING_TRIES (6) times,
+      NIGHT_STAGING_SLEEP (10) seconds apart. Writes the lane to FILE and commit=, release= and counted= to
+      GITHUB_OUTPUT (stdout without it).
   lane <name> --check CHECK --dir DIR --out FILE
       The lane of one staging-checks.sh run, from DIR/<CHECK>.result.json and DIR/<CHECK>.log. Writes it to FILE
       and result= to GITHUB_OUTPUT.
@@ -54,7 +56,7 @@ never run again; whatever the app produces itself still fails.
       The lane of the random-seed property search, a finder and no gate. CODE is what
       \`pnpm -r --no-bail --report-summary test\` ended with, FILE its pnpm-exec-summary.json, and DIR the
       vitest JSON report each package wrote (PROPERTY_REPORTS). A test that failed with a fast-check
-      counterexample is a finding: on main it opens the issue "[property] <package>: <test>", or comments on
+      counterexample is a finding: on develop it opens the issue "[property] <package>: <test>", or comments on
       the open one with that title, with the seed, the path, the shrunk counterexample, the commit and the run;
       strings of --homes (data/homes) that are no id are left out of it. The lane then reads "found N" and its
       job stays green. Anything else that failed fails the lane as before: a timeout, a test without a
@@ -68,11 +70,11 @@ never run again; whatever the app produces itself still fails.
       "harness failure" when its check passed and a step after it failed, and otherwise by its conclusion, each
       naming the step that failed. A green job is not counted when its lane says so. The night fails on any failed lane, and on
       not counted lanes when the night before (--previous, the FILE that night recorded) had some too. A lane
-      that "found N" passes; on main the night also fails on an open "[property] …" issue older than limitDays
+      that "found N" passes; on develop the night also fails on an open "[property] …" issue older than limitDays
       of scripts/night-findings.json. A check listed in scripts/night-burn-in.json is in burn-in: its row reads
       "burn-in (n/5)", counted from the night before's FILE, and a lane that failed on such checks only reads
-      "reported" and fails no night. After 5 counted nights on main in a row without failing it gates. Writes the
-      result to FILE (the artifact \`night\`, which nightly-on-nuc.sh and the next night read), and the table to
+      "reported" and fails no night. After 5 counted nights on develop in a row without failing it gates. Writes the
+      result to FILE (the artifact \`night\`, which the next night reads), and the table to
       GITHUB_STEP_SUMMARY (stdout without it).
 Exit 0 on pass and on not counted (with a warning), 1 on fail or when it could not run, 2 on usage errors.`;
 
@@ -114,7 +116,7 @@ async function staging(run: NightDeps, args: readonly string[], io: Io): Promise
   const out = needed(options, 'out');
   const head = await run.gh([
     'api',
-    `repos/${run.env.GITHUB_REPOSITORY ?? ''}/commits/main`,
+    `repos/${run.env.GITHUB_REPOSITORY ?? ''}/commits/${DEPLOYED_TO_STAGING}`,
     '--jq',
     '.sha',
   ]);
@@ -212,7 +214,7 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
   const judgedRows = rowsOf(jobs, lanes, branch, issues);
   const { limitDays } = await findingsConfig(run);
   const findings = issues && openFindings(issues, run.now(), limitDays);
-  const aged = branch === 'main';
+  const aged = branch === NIGHT_BRANCH;
   const previousFile = last(options, 'previous');
   const previous = previousFile ? jsonOf(NightVerdict, await readText(previousFile)) : null;
   const burnIn = await burnInOf(run);

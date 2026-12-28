@@ -238,14 +238,14 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 
 ## After merge and overnight
 
-| Trigger                                     | Destination and purpose                                                                                                                                         |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push to `develop`                           | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).  |
-| Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.  |
-| Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                             |
-| [Nightly](../.github/workflows/nightly.yml) | Run random-seed properties and mutation testing on GitHub runners. Exercise the full catalogue, live timing, performance and both visual tiers against staging. |
+| Trigger                                     | Destination and purpose                                                                                                                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push to `develop`                           | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                                                 |
+| Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.                                                 |
+| Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                                                                            |
+| [Nightly](../.github/workflows/nightly.yml) | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`. |
 
-The home server schedules the nightly inside its heavy-job slot. The [staging jobs](../.github/workflows/nightly-staging.yml)
+The nightly runs on its GitHub schedule, on the default branch `develop` ([testing](testing.md#when-the-nightly-runs)). The [staging jobs](../.github/workflows/nightly-staging.yml)
 share a queue with staging deploys so the release stays fixed during measurement. Nightly checks
 enforce live latency budgets and compare GPU-sensitive timings to a reference scene once enough
 green nights exist. They report visual changes against the last green night separately from failures
@@ -256,11 +256,11 @@ to reproduce a picture within one run.
 The night has three results. Its last job, `night`, reads every other job and prints one table of lane, result,
 cause and issue. Read that job: it is the night's one result, and a lane's own colour is not.
 
-| Result      | What it says                                                                                   | What to do                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Pass        | Every lane ran and passed; `properties` may read `found N`, a lane in burn-in `reported`       | Nothing; a finding is fixed through its issue, a report is looked into     |
-| Fail        | `main` is worse than it was, and the same night would say so again                             | Fix it before new work, in its own pull request                            |
-| Not counted | The night could not judge a lane on staging, for the cause it names. It says nothing of `main` | Read the cause. Run nothing again, build no workaround, carry on with work |
+| Result      | What it says                                                                                    | What to do                                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Pass        | Every lane ran and passed; `properties` may read `found N`, a lane in burn-in `reported`        | Nothing; a finding is fixed through its issue, a report is looked into     |
+| Fail        | `develop`, or `main` on staging, is worse than it was, and the same night would say so again    | Fix it before new work, in its own pull request                            |
+| Not counted | The night could not judge a lane on staging, for the cause it names. It says nothing of the app | Read the cause. Run nothing again, build no workaround, carry on with work |
 
 A lane on staging is not counted for one of these causes, and for nothing else:
 
@@ -276,35 +276,36 @@ green for any reason, and a lane that did not finish. The one exception is a che
 
 A lane is judged by the result its job kept (`night-lane.json`), and the cause names what failed. A check that
 failed gives its own cause. Any other failure names the step of the job that failed. A job that failed after
-its check passed reads `harness failure at the step "…"`: the nightly's own steps broke, not `main`. It fails
+its check passed reads `harness failure at the step "…"`: the nightly's own steps broke, not the app. It fails
 the night all the same, is never taken by burn-in, and is fixed like any shared CI failure. So a step that only
 reports is written to be unable to fail: it has `continue-on-error`, ends with `exit 0`, and prints the exit
 code of what it ran. After a lane is kept, a job only keeps files or reports.
 
 Not counted is no pass and no quarantine. Nothing is run again, and the cause stays on the page. A job whose
 lane was not counted ends green with a warning, because GitHub has no third colour; a first not counted night
-leaves the run green for the same reason. So never read the run's colour as the result. `nightly-on-nuc.sh`
-does not: it prints `nightly pass`, `nightly not-counted` or `nightly fail`, and exits 0 only on a pass.
+leaves the run green for the same reason. So never read the run's colour as the result: read the table of the job
+`night`, or its annotation `The night on develop: pass`, `NOT COUNTED` or `FAIL`.
 
 Lanes not counted two nights in a row fail the night: the environment then comes before new work, with its own
 issue (`raise-env-issue.sh`). The job `night` keeps its result as the artifact `night` (`night.json`, 90 days),
-which the next night and `nightly-on-nuc.sh` read: `gh run download <run> --name night`.
+which the next night reads: `gh run download <run> --name night`.
 
 The lane `properties` is a finder. A counterexample of its random seed opens or updates the issue
 `[property] <package>: <test name>` and the lane reads `found N` with that issue: no fail, because the bug is
 rarely the day before's. Its fix adds the counterexample as a fixed `examples` entry and closes the issue
-([testing](testing.md#a-finding-of-the-nightly)). A night on `main` fails on a `[property]` issue open for more
+([testing](testing.md#a-finding-of-the-nightly)). A night on `develop` fails on a `[property]` issue open for more
 than 7 days, whatever its lanes say, and lists the open ones under its table. Any other failure of that lane,
 such as a timeout or a package without a report, fails as before.
 
-"Fix before new work" applies to a failed night on `main` only. The issue column shows the open issue titled
+"Fix before new work" applies to a failed night on `develop` only. The issue column shows the open issue titled
 `[nightly] <lane>: …`, the lane without its shard (`[nightly] catalog: …` for `checks (catalog 1/2)`); a not
 counted lane on staging also takes the open `[env] staging: …` issue. A failed lane without one says
 `none: open one`, so one cause is one issue however many nights it spans.
 
 A nightly dispatched on a branch runs the code lanes only (`properties`, `mutation`), and its table says that the
 lanes on staging did not run. A finding on a branch opens no issue and fails its lane. Staging runs `main`'s deployment, so those lanes would judge `main` with the
-branch's scripts and blame the branch. A pull request's own preview runs the same checks on the branch's build.
+branch's scripts and blame the branch. The night on `develop` runs them, against `main`'s head, because promote
+deploys `main` to staging and `develop` never reaches it. A pull request's own preview runs the same checks on the branch's build.
 
 ## Burn-in
 
@@ -327,7 +328,7 @@ wrong: its issue column says `none: open one` like a failure's.
 **How a check enters.** The pull request that adds or rewrites a nightly check adds its entry, with `why`
 `new` or `rewritten`, the day it `entered` and the pull request it came `by`.
 
-**How it leaves.** It gates after 5 counted nights on `main` in a row without failing. A night counts for a check
+**How it leaves.** It gates after 5 counted nights on `develop` in a row without failing. A night counts for a check
 when the night was no not counted night and every shard of the check's lane passed. A night that does not count
 changes nothing. A failure in burn-in starts the 5 nights again. The count is carried in the artifact `night`:
 each night reads the count of the night before and records its own. The fifth night says that the check gates

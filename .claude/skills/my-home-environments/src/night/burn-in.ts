@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NIGHT_BRANCH } from './branches';
 
 export const BURN_IN_FILE = 'night-burn-in.json';
 
@@ -171,7 +172,7 @@ function told(
   if (!counted)
     return {
       tonight: 'not-judged',
-      cause: `passed, on a night that does not count (not counted, or no night on main): its count stays (${origin(entry)})`,
+      cause: `passed, on a night that does not count (not counted, or no night on ${NIGHT_BRANCH}): its count stays (${origin(entry)})`,
     };
   return {
     tonight: 'clean',
