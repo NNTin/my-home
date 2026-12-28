@@ -31,7 +31,6 @@ const tower = <const Id extends string>(
 export const cubeTowerDoors = tower({
   id: 'furniture.cube-tower-doors',
   name: 'Cube tower with inserts',
-  icon: '🗄️',
   category: 'Work room',
   params: {
     ...cubeFrame,
@@ -47,7 +46,6 @@ export const cubeTowerDoors = tower({
 export const cubeTowerOpen = tower({
   id: 'furniture.cube-tower-open',
   name: 'Open cube tower',
-  icon: '🔲',
   category: 'Work room',
   params: cubeFrame,
 });
@@ -57,7 +55,6 @@ export const desk = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Desk',
-  icon: '🖥️',
   category: 'Work room',
   placement: 'floor',
   mounting: 'floor',
@@ -87,7 +84,6 @@ export const hutch = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Hutch with LED strip',
-  icon: '🗃️',
   category: 'Work room',
   placement: 'floor',
   mounting: 'floor',
@@ -114,7 +110,6 @@ export const printerCabinet = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Low cabinet with LED strip',
-  icon: '🖨️',
   category: 'Work room',
   placement: 'floor',
   mounting: 'floor',

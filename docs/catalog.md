@@ -181,7 +181,7 @@ git. `apps/web/src/catalog-page/thumbnails.ts`:
   geometry of its shape (`shapeGeometry` in `scene/batches.ts`). A part that names a finish is drawn with the finish's
   material; the thumbnail waits up to 10 s for its texture (the 512 px files) and draws the tint if none comes.
 - **Lazy.** A card asks for its thumbnail when it comes near the screen (an `IntersectionObserver` per card),
-  and shows the type's icon until it is ready, or for good where WebGL is missing.
+  and shows an empty paper tile until it is ready, or for good where WebGL is missing.
 - **Cached.** Each image is kept in the Cache Storage API (cache `my-home-thumbnails`, by the worker or by
   `thumbnail-on-page`, with the same keys) under
   `thumb:<typeId>:<hash>` (stored as a request to `/__thumbnails/<key>`, never fetched), where `hash` is a short

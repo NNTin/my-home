@@ -6,7 +6,6 @@ export const swingGate = defineType({
   kind: 'openings',
   family: 'gate',
   name: 'Swing gate',
-  icon: '⛩️',
   placement: 'fence',
   preview: { width: 1.0, height: 1.2, sill: 0, wallDepth: 0.1 },
   params: {

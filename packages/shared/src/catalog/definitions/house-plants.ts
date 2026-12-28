@@ -9,7 +9,6 @@ export const housePlant = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'House plant',
-  icon: '🪴',
   category: 'Plants',
   placement: 'floor',
   mounting: 'floor',

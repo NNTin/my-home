@@ -3,7 +3,7 @@
 Every window, door, roof window, gate, furniture and fixture type is a **piece type** in two parts:
 
 1. a **shared definition** in [`packages/shared/src/catalog/definitions/`](../packages/shared/src/catalog/definitions/):
-   its id, kind, family, name, icon, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
+   its id, kind, family, name, placement (and, placed in a room, its mounting) and **parameters** (colours and sizes, `basic` or
    `design`, with limits). Both the api and the web app read it from `@my-home/shared` `catalog`. Its **texts**
    (the description, the parameters' and options' labels, the reasons of an allowance and of a shared space) are
    in the family's `<family>.about.ts` beside it, read from `@my-home/shared/catalog-listing` only where they are
@@ -45,7 +45,6 @@ export const lamp = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Floor lamp',
-  icon: '💡',
   category: 'Lighting',
   placement: 'floor',
   mounting: 'floor',
