@@ -501,6 +501,68 @@ describe('agent-publisher.sh', () => {
     );
   });
 
+  it('keeps the lease alive while a reading of the sessions takes longer than the expiry', async () => {
+    const methods: string[] = [];
+    const fake = fakeFetch((url, init) => {
+      if (url.startsWith('https://api.github.com/user')) return BOT;
+      if (url.endsWith('/agent-auth/token')) return siteToken();
+      if (url.endsWith('/agent-spots')) return { status: 200, body: { spots: SPOTS, agents: [] } };
+      const method = init?.method ?? 'GET';
+      methods.push(method);
+      if (method === 'POST')
+        return {
+          status: 201,
+          body: {
+            leaseId: 'lease-0001',
+            secret: 'secret-0123456789abcdef',
+            entityIds: Array.from({ length: 8 }, (_, i) => `entity-${i + 1}`),
+            keepaliveMs: 1000,
+            expiryMs: 5000,
+            updatesPerSecond: 10,
+          },
+        };
+      if (method === 'DELETE') return { status: 204 };
+      const { seq } = LivePublishSchema.parse(JSON.parse(String(init?.body)));
+      return { status: 200, body: { outcome: 'accepted', accepted: true, seq } };
+    });
+    let readings = 0;
+    let release = () => {};
+    const tool: Tool = async (_, __, out) => {
+      readings += 1;
+      if (readings === 2) await new Promise<void>((resolve) => (release = resolve));
+      out.stdout.write(aoSessions([aoSession('my-home-9', 'worker', 'working', 'active')]));
+      return { code: 0 };
+    };
+    let t = 0;
+    let ticks = 0;
+    let stop = () => {};
+    const io = captureIo();
+    const code = await execute(
+      agentPublisher({
+        connect: connector(() => clientDeps(fake.fetch)),
+        tool,
+        heavy: () => new Set(),
+        sleep: async (ms) => {
+          t += ms;
+          ticks += 1;
+          if (ticks === 12) release();
+          if (ticks === 16) stop();
+        },
+        now: () => t,
+        onStop: (then) => {
+          stop = then;
+        },
+      }),
+      ['staging', '--home', 'home-1'],
+      io,
+    );
+    expect(code, io.errors()).toBe(0);
+    expect(methods.filter((method) => method === 'POST')).toHaveLength(1);
+    expect(methods.filter((method) => method === 'PUT').length).toBeGreaterThanOrEqual(15);
+    expect(methods.at(-1)).toBe('DELETE');
+    expect(readings).toBeGreaterThanOrEqual(3);
+  });
+
   it('prints one round with --dry-run and writes nothing', async () => {
     const fake = fakeFetch((url, init) => {
       if (url.startsWith('https://api.github.com/user')) return BOT;

@@ -124,15 +124,19 @@ export function agentPublisher(deps: AgentPublisherDeps = processDeps()): Comman
       });
       const lease = new AgentLease(liveWriter(deps.connect, site, homeId), deps.now);
       let readAt = Number.NEGATIVE_INFINITY;
-      const read = async () => {
-        if (deps.now() - readAt < every * 1000) return;
+      let reading: Promise<void> | undefined;
+      const read = () => {
+        if (reading || deps.now() - readAt < every * 1000) return;
         readAt = deps.now();
-        try {
-          if (await round()) say(describeShown(current.shown));
-          lease.show(current.shown);
-        } catch (error) {
-          complain('reading the sessions', error);
-        }
+        reading = round()
+          .then((changed) => {
+            if (changed) say(describeShown(current.shown));
+            if (!stopping) lease.show(current.shown);
+          })
+          .catch((error: unknown) => complain('reading the sessions', error))
+          .finally(() => {
+            reading = undefined;
+          });
       };
       const write = async () => {
         try {
@@ -141,9 +145,11 @@ export function agentPublisher(deps: AgentPublisherDeps = processDeps()): Comman
           complain('writing to the live feed', error);
         }
       };
+      read();
+      await reading;
       try {
         while (!stopping) {
-          await read();
+          read();
           await write();
           if (!stopping) await deps.sleep(LIVE_LIFECYCLE.keepaliveMs);
         }

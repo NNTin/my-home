@@ -48,11 +48,30 @@ export const reviewRunning = (reviews: z.infer<typeof AoReviews>): boolean =>
     ({ latestRun }) => latestRun != null && REVIEW_RUNNING.has(latestRun.status),
   );
 
-async function aoJson<T>(tool: Tool, args: readonly string[], schema: z.ZodType<T>): Promise<T> {
-  const answer = await capture(tool, 'ao', args);
+export const AO_TIMEOUT_MS = 10_000;
+
+function within<T>(ms: number, what: string, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: no answer within ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+async function aoJson<T>(
+  deps: ReadDeps,
+  args: readonly string[],
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const what = `ao ${args.slice(0, 2).join(' ')}`;
+  const answer = await within(
+    deps.timeoutMs ?? AO_TIMEOUT_MS,
+    what,
+    capture(deps.tool, 'ao', args),
+  );
   if ('missing' in answer) throw new Error('ao is not installed here: run it beside Orchestrator');
-  if (answer.code !== 0) throw new Error(`ao ${args.slice(0, 2).join(' ')}: exit ${answer.code}`);
-  return parseOutput(`ao ${args.slice(0, 2).join(' ')}`, answer.stdout, schema);
+  if (answer.code !== 0) throw new Error(`${what}: exit ${answer.code}`);
+  return parseOutput(what, answer.stdout, schema);
 }
 
 export function heavySessions(proc = '/proc'): Set<string> {
@@ -81,33 +100,34 @@ export function heavySessions(proc = '/proc'): Set<string> {
 export interface ReadDeps {
   readonly tool: Tool;
   readonly heavy: () => ReadonlySet<string>;
+  readonly timeoutMs?: number;
 }
 
 export async function readSessions(deps: ReadDeps, project: string): Promise<Observed[]> {
   const listed = await aoJson(
-    deps.tool,
+    deps,
     ['session', 'ls', '--all', '--project', project, '--json'],
     AoSessions,
   );
   const heavy = deps.heavy();
-  const observed: Observed[] = [];
-  for (const session of listed.data) {
-    if (session.projectId !== project) continue;
-    const prs = session.prs ?? [];
-    const reviewed =
-      !session.isTerminated && prs.length > 0
-        ? reviewRunning(await aoJson(deps.tool, ['review', 'ls', session.id, '--json'], AoReviews))
-        : false;
-    observed.push({
-      id: session.id,
-      role: session.role === 'orchestrator' ? 'orchestrator' : 'worker',
-      status: session.status,
-      activity: session.activity,
-      terminated: session.isTerminated,
-      ciPending: prs.some(({ ci }) => ci === 'pending'),
-      reviewed,
-      heavy: heavy.has(session.id),
-    });
-  }
-  return observed;
+  const sessions = listed.data.filter((session) => session.projectId === project);
+  return Promise.all(
+    sessions.map(async (session): Promise<Observed> => {
+      const prs = session.prs ?? [];
+      const reviewed =
+        !session.isTerminated && prs.length > 0
+          ? reviewRunning(await aoJson(deps, ['review', 'ls', session.id, '--json'], AoReviews))
+          : false;
+      return {
+        id: session.id,
+        role: session.role === 'orchestrator' ? 'orchestrator' : 'worker',
+        status: session.status,
+        activity: session.activity,
+        terminated: session.isTerminated,
+        ciPending: prs.some(({ ci }) => ci === 'pending'),
+        reviewed,
+        heavy: heavy.has(session.id),
+      };
+    }),
+  );
 }
