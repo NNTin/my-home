@@ -9,6 +9,8 @@ Why: without an order the folders form import cycles, a folder says nothing abou
 and a lazy chunk grows by one import from the wrong side. A folder's place in the table says what it may use, and
 a file that needs more is in the wrong folder.
 
+The system around these packages, its services and what they talk to, is drawn in [system.md](system.md).
+
 ## The layers
 
 A folder imports only folders of a layer with a lower number. Folders of one layer do not import each other.
