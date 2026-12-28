@@ -14,6 +14,7 @@ import { useThree } from '@react-three/fiber';
 import { act, useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actorStore } from '../actors/store';
+import { beginLoading, resetLoadingForTests, stopLoading } from '../loading/loading';
 import { applyLiveMessage } from '../live-feed/feed';
 import { GLIDE_MS } from '../live-feed/glide';
 import {
@@ -26,6 +27,13 @@ import {
 } from './live-layer';
 import { seenCats } from './seen-cats';
 import { markerBody, placePhone } from './figures';
+import { applyLiveStatus, clearLiveStatus } from './status-store';
+
+const statusChunk = vi.hoisted(() => ({ requested: 0 }));
+vi.mock('./live-status', async (original) => {
+  statusChunk.requested += 1;
+  return original();
+});
 
 const view = {
   levels: [
@@ -566,5 +574,37 @@ describe('a pose that a keepalive repeats', () => {
     await after(16);
     expect(marker().visible).toBe(true);
     await close();
+  });
+});
+
+describe('the status of the services', () => {
+  it('fetches its chunk only once the loading screen has gone, though the feed has a status', async () => {
+    beginLoading('viewer');
+    try {
+      act(() =>
+        applyLiveStatus({
+          type: 'snapshot',
+          entities: [],
+          status: [
+            {
+              statusId: 'first-floor-server-rack-1/unit-2',
+              state: 'ok',
+              observedAt: '2026-12-28T10:00:00.000Z',
+            },
+          ],
+        }),
+      );
+      render(<LiveRoster />);
+      for (let round = 0; round < 10; round += 1) await act(async () => undefined);
+      expect(statusChunk.requested).toBe(0);
+      expect(screen.queryByTestId('live-status')).toBeNull();
+
+      act(() => stopLoading());
+      expect(await screen.findByTestId('live-status')).toHaveTextContent('Database: ok');
+      expect(statusChunk.requested).toBe(1);
+    } finally {
+      act(() => clearLiveStatus());
+      resetLoadingForTests();
+    }
   });
 });

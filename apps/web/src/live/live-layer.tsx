@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
+import { loadingGone } from '../loading/loading';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import { useSeenInStore } from './seen-cats';
@@ -41,7 +42,10 @@ export { LiveDoorList, LiveDoors } from './live-doors';
 
 chunkLoaded('live-layer');
 
-const statusChunk = () => import('./live-status');
+const statusChunk = async () => {
+  await loadingGone();
+  return import('./live-status');
+};
 const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStatusLights }));
 const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
 
