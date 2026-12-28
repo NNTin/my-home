@@ -299,6 +299,31 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(governor.state).toBe('moving');
   });
 
+  it('do not take the frame the beautiful chunk asks for when it is ready', () => {
+    const { governor, advance, frame, tiers } = setup({ setting: 'beautiful' });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(tiers.at(-1)).toBe('fast');
+    governor.ambientFrame();
+    governor.setBeautifulReady(true);
+    frame(0);
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(governor.perf().tier).toBe('beautiful');
+  });
+
+  it('do not take the frame a new setting asks for', () => {
+    const { governor, advance, frame, tiers } = setup({ ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    governor.ambientFrame();
+    governor.setSetting('beautiful');
+    frame(0);
+    expect(tiers.at(-1)).toBe('beautiful');
+    governor.ambientFrame();
+    frame(100);
+    expect(tiers.at(-1)).toBe('beautiful');
+  });
+
   it('do not take the place of the refined frame `auto` asked for', () => {
     const { governor, advance, frame, loop, tiers } = setup({ setting: 'auto', ready: true });
     frame(0);

@@ -9,7 +9,7 @@ import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { seedItem } from '../test/fixtures';
 import { InstancedMesh, Mesh, type MeshStandardMaterial } from 'three';
-import { FIGURE, LOOP_FPS } from './figure';
+import { FIGURE, LOOP_FPS, WALK_FPS } from './figure';
 import { figureDrawCalls, figureLayout } from './figure-layout';
 import { LiveAgents } from './live-agents';
 import type { Track } from './live-tracks';
@@ -117,6 +117,35 @@ describe('the frames of a working agent', () => {
     vi.advanceTimersByTime(1000 / LOOP_FPS);
     expect(frame.ambientFrame).toHaveBeenCalledTimes(1);
     expect(frame.setMoving).not.toHaveBeenCalledWith('agents', true);
+    vi.useRealTimers();
+    await renderer.unmount();
+  });
+
+  it('walks at its own rate with ambient frames, and never holds the view moving', async () => {
+    const frame = { setMoving: vi.fn(), ambientFrame: vi.fn() };
+    const props = { snapshot: 1, inputs, scene, frame };
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveAgents entities={[agent('ground-floor-desk-1:1', 3.6, -9.53)]} {...props} />,
+    );
+    vi.useFakeTimers();
+    await renderer.advanceFrames(1, 16);
+    await renderer.update(
+      <LiveAgents entities={[agent('ground-floor-sofa-1:1', 4.74, -3.83)]} {...props} />,
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    await renderer.update(
+      <LiveAgents entities={[agent('ground-floor-desk-1:1', 3.6, -9.53)]} {...props} />,
+    );
+    frame.ambientFrame.mockClear();
+    await renderer.advanceFrames(1, 16);
+    const ada = () => renderer.scene.children[0]?.children[0]?.instance.position.toArray();
+    expect(ada()).toEqual([4.74, 0, -3.83]);
+    vi.advanceTimersByTime(1000 / WALK_FPS);
+    expect(frame.ambientFrame).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    await renderer.advanceFrames(1, 16);
+    expect(ada()).not.toEqual([4.74, 0, -3.83]);
+    expect(frame.setMoving).not.toHaveBeenCalled();
     vi.useRealTimers();
     await renderer.unmount();
   });

@@ -4,7 +4,10 @@ import { inScope, type Scope } from '../scope/scope';
 import { LOOP_FPS } from './figure';
 import type { FigureLayout } from './figure-layout';
 
-export function useLoopFrames(invalidate: () => void, ambient?: () => void): () => void {
+export function useLoopFrames(
+  invalidate: () => void,
+  ambient?: () => void,
+): (fps?: number) => void {
   const loop = useRef<{ scope: Scope | undefined; pending: boolean }>({
     scope: undefined,
     pending: false,
@@ -24,16 +27,19 @@ export function useLoopFrames(invalidate: () => void, ambient?: () => void): () 
       }),
     [invalidate],
   );
-  return useCallback(() => {
-    const own = loop.current;
-    if (own.pending || !own.scope || document.hidden) return;
-    own.pending = true;
-    own.scope.after(1000 / LOOP_FPS, () => {
-      own.pending = false;
-      ambient?.();
-      invalidate();
-    });
-  }, [invalidate, ambient]);
+  return useCallback(
+    (fps = LOOP_FPS) => {
+      const own = loop.current;
+      if (own.pending || !own.scope || document.hidden) return;
+      own.pending = true;
+      own.scope.after(1000 / fps, () => {
+        own.pending = false;
+        ambient?.();
+        invalidate();
+      });
+    },
+    [invalidate, ambient],
+  );
 }
 
 export function useNameTags(

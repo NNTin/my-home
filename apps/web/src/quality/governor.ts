@@ -96,6 +96,7 @@ export class FrameGovernor {
   private refining = false;
   private owed = false;
   private ambient = false;
+  private forced = false;
   private drawing: { tier: Tier; at: number; refined: boolean; ambient?: true } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
@@ -144,6 +145,7 @@ export class FrameGovernor {
     this.stepped = undefined;
     this.run = [];
     this.refining = false;
+    this.forced = true;
     this.loop?.requestFrame?.();
   }
 
@@ -151,6 +153,7 @@ export class FrameGovernor {
     if (ready === this.ready) return;
     this.ready = ready;
     this.refining = false;
+    this.forced = true;
     this.loop?.requestFrame?.();
   }
 
@@ -202,7 +205,7 @@ export class FrameGovernor {
   }
 
   frameStarted(): Tier {
-    const ambient = this.ambient && !this.moving && !this.refining && !this.owed;
+    const ambient = this.ambient && !this.moving && !this.refining && !this.owed && !this.forced;
     this.ambient = false;
     if (ambient) {
       const tier = this.frameState === 'settled' ? this.shown : this.tier();
@@ -210,6 +213,7 @@ export class FrameGovernor {
       return tier;
     }
     this.owed = false;
+    this.forced = false;
     this.draws.start();
     this.unsettle();
     const tier = this.tier();
