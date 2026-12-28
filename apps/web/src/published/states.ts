@@ -45,7 +45,6 @@ export const LAZY_CHUNKS = [
   'live-layer',
   'live-status',
   'agent-layer',
-  'live-agents',
   'live-share',
   'model-layer',
   'catalog-pieces',

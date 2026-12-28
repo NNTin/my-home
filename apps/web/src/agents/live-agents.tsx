@@ -10,13 +10,10 @@ import type { HomeScene } from '../builder/buildHome';
 import type { EditorItem } from '../editor/item';
 import type { EditorContext } from '../editor/operations';
 import { buildNavSteps } from '../models/walking/nav';
-import { chunkLoaded } from '../published/states';
 import { createScope, type Scope } from '../scope/scope';
 import { buildWalkWorld } from '../walk/world';
 import { FigureBody, useFigureMaterials } from './AgentFigures';
 import { followAgents, settle, stepOf, type Track } from './live-tracks';
-
-chunkLoaded('live-agents');
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -60,7 +57,7 @@ function useAgentNav(inputs: AgentNavInputs, scene: HomeScene) {
   return { nav, build };
 }
 
-export default function LiveAgents({
+export function LiveAgents({
   entities,
   snapshot,
   inputs,

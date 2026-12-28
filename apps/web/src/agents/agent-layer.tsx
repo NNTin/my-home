@@ -5,6 +5,8 @@ import { chunkLoaded } from '../published/states';
 import { AgentFigures } from './AgentFigures';
 import { placedAgents } from './figure';
 
+export { LiveAgents } from './live-agents';
+
 chunkLoaded('agent-layer');
 
 export interface AgentStaff {

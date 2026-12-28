@@ -46,8 +46,10 @@ const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStat
 const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
 
 type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
-type Agents = typeof import('../agents/live-agents');
-const LiveAgents = lazy(() => import('../agents/live-agents'));
+type Agents = typeof import('../agents/agent-layer');
+const LiveAgents = lazy(async () => ({
+  default: (await import('../agents/agent-layer')).LiveAgents,
+}));
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -181,7 +183,7 @@ export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 
 }
 
 export function LiveAgentsSlot(
-  props: Omit<ComponentProps<Agents['default']>, 'entities' | 'snapshot'>,
+  props: Omit<ComponentProps<Agents['LiveAgents']>, 'entities' | 'snapshot'>,
 ) {
   const agents = useAgents();
   const snapshot = useSyncExternalStore(liveFeed.subscribe, liveFeed.snapshots);

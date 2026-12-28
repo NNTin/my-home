@@ -264,7 +264,7 @@ with its name over it, "Chili", and "Chili, seen 5 min ago" at its last known pl
 map and in the list of pets. The age counts on by itself, in whole minutes, hours and days
 (`live-feed/seen.ts`). An unknown cat, or an `actorId` the home has no actor for, is drawn nowhere. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
-An agent has no marker either: the live layer loads the lazy chunk `agents/live-agents` when the feed has one, and
+An agent has no marker either: the live layer loads the agents' lazy chunk `agents/agent-layer` when the feed has one, and
 it draws the agent's figure at its spot and walks it to the next ([agent-hq.md](agent-hq.md#live-agents)). The walk
 map shows it as a dot.
 

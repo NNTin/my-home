@@ -9,7 +9,7 @@ import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { seedItem } from '../test/fixtures';
 import { FIGURE } from './figure';
-import LiveAgents from './live-agents';
+import { LiveAgents } from './live-agents';
 
 const home = HomeModel.parse(structuredClone(realHomeJson));
 const items = HomeSeed.parse(realSeedJson).placements.map(seedItem);
