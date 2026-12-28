@@ -84,6 +84,13 @@ describe('the tabs of the Views panel', () => {
     fireEvent.click(card.getByLabelText('Performance'));
     expect(graphicsNow(false).gpu).toBe('performance');
     expect(rendering.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    await tab('Lighting');
+    const again = await tab('Rendering');
+    expect(again.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    fireEvent.click(
+      within(again.getByRole('group', { name: 'Graphics card' })).getByLabelText('Auto'),
+    );
+    expect(again.queryByRole('button', { name: 'Reload' })).toBeNull();
   });
 
   it('fix the sun at a time of day', async () => {

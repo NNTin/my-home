@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { BACKDROPS, type GraphicsChoice, type GraphicsOption } from '@my-home/shared';
 import {
   clearGraphics,
   customised,
-  graphicsNow,
+  gpuAtLoad,
   resetGraphics,
   setGraphics,
   useGraphics,
@@ -112,7 +112,6 @@ function Group({ legend, children }: { legend: string; children: ReactNode }) {
 }
 
 function GraphicsCard(props: Props) {
-  const [started] = useState(() => graphicsNow(props.phone).gpu);
   return (
     <Group legend="Graphics card">
       <Segments
@@ -128,7 +127,7 @@ function GraphicsCard(props: Props) {
       <p className="note">
         The browser draws on the graphics card and takes this as a hint; it applies after a reload.
       </p>
-      {props.graphics.gpu !== started && (
+      {props.graphics.gpu !== gpuAtLoad() && (
         <div className="buttons">
           <SkButton size="compact" onClick={() => window.location.reload()}>
             Reload
