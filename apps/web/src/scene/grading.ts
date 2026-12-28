@@ -131,7 +131,9 @@ export const GRADING_PARS = `
     return luma > 0.0 ? min(color * (curved / luma), vec3(1.0)) : color;
   }
   float ditherOffset() {
-    float pattern = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    const highp vec2 noiseStep = vec2(0.06711056, 0.00583715);
+    const highp float noiseScale = 52.9829189;
+    highp float pattern = fract(noiseScale * fract(dot(gl_FragCoord.xy, noiseStep)));
     float centred = pattern * 2.0 - 1.0;
     return sign(centred) * (1.0 - sqrt(1.0 - abs(centred))) / 255.0;
   }`;

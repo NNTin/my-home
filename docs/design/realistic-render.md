@@ -844,7 +844,9 @@ package requires three below 0.188 and would block upgrades of three; the addons
      `medium` and `high` mix 10, 20 and 30 % of a smoothstep in.
   5. **Dither** (`dither`): a triangular noise of ±1 step of the 8-bit output, by pixel position (interleaved
      gradient noise), so dark gradients on the walls do not band. It is scaled by the coverage, so the backdrop
-     keeps its exact colour (D23).
+     keeps its exact colour (D23). The noise is computed in `highp`: GLSL ES 1.00 gives `gl_FragCoord` only
+     `mediump`, and in the half floats of a phone's GPU the noise falls to about 200 values and leaves half the
+     banding.
 - **A step that is off is not in the program.** The tone mapper, and whether white balance, contrast and dither
   are on, are defines of the one output program: a choice that changes one links that program again, compiled
   ahead like the anti-aliasing's, and a value (the stops, the kelvin, the contrast's level) is a uniform. A tier
