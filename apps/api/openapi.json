@@ -20341,7 +20341,7 @@
                               },
                               "kind": {
                                 "type": "string",
-                                "enum": ["geometry", "perspective", "cleanup", "texture"]
+                                "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                               }
                             },
                             "required": [
@@ -21016,7 +21016,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["geometry", "perspective", "cleanup", "texture"]
+                          "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                         }
                       },
                       "required": [
@@ -21284,7 +21284,7 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["geometry", "perspective", "cleanup", "texture", "model-render"]
+              "enum": ["geometry", "perspective", "cleanup", "texture", "restyle", "model-render"]
             },
             "in": "query",
             "name": "kind",
@@ -21876,7 +21876,7 @@
                               },
                               "kind": {
                                 "type": "string",
-                                "enum": ["geometry", "perspective", "cleanup", "texture"]
+                                "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                               }
                             },
                             "required": [
@@ -22508,7 +22508,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["geometry", "perspective", "cleanup", "texture"]
+                          "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                         }
                       },
                       "required": [
@@ -23191,7 +23191,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["geometry", "perspective", "cleanup", "texture"]
+                          "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                         }
                       },
                       "required": [
@@ -23968,7 +23968,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["geometry", "perspective", "cleanup", "texture"]
+                          "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                         }
                       },
                       "required": [
@@ -24695,7 +24695,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["geometry", "perspective", "cleanup", "texture"]
+                          "enum": ["geometry", "perspective", "cleanup", "texture", "restyle"]
                         }
                       },
                       "required": [
@@ -25321,7 +25321,7 @@
                   },
                   "skill": {
                     "type": "string",
-                    "enum": ["geometry", "perspectives", "cleanup", "texture"]
+                    "enum": ["geometry", "perspectives", "cleanup", "texture", "restyle"]
                   },
                   "outcome": {
                     "type": "string",
@@ -25364,7 +25364,7 @@
                     },
                     "skill": {
                       "type": "string",
-                      "enum": ["geometry", "perspectives", "cleanup", "texture"]
+                      "enum": ["geometry", "perspectives", "cleanup", "texture", "restyle"]
                     },
                     "outcome": {
                       "type": "string",
@@ -25510,7 +25510,7 @@
                           },
                           "skill": {
                             "type": "string",
-                            "enum": ["geometry", "perspectives", "cleanup", "texture"]
+                            "enum": ["geometry", "perspectives", "cleanup", "texture", "restyle"]
                           },
                           "outcome": {
                             "type": "string",

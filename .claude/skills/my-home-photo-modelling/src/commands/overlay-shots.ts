@@ -15,10 +15,11 @@ import { siteTokenEnv } from '../../../my-home-environments/src/commands/with-si
 import { CheckError, type Command, UsageError } from '../../../my-home-environments/src/exit';
 import { insideRepo } from './fetch';
 
-const USAGE = `overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] <photo-id>...
+const USAGE = `overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] [--minute 0-1439] <photo-id>...
 
 "View from here" for each photo, shot twice in headless Chromium: the model alone (<id8>-model.png) and with
-the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. Default viewport 1440x1080: below
+the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. --minute fixes the sun at that minute of
+the day (the graphics setting "fixed sun"), so two shots of a pose have the same light; without it the sun is live. Default viewport 1440x1080: below
 about 900 px wide the phone layout's sheet covers half the view. The shots go to --out (default: a new
 mktemp -d; never the repository) and contain the photo, so delete them when done like the photos themselves.
 Uses the skills package's Playwright (pnpm install --filter @my-home/skills...; screenshot.sh --check installs
@@ -37,6 +38,12 @@ export function opacityOf(text: string): string {
   if (!/^(0\.[1-9][0-9]*|1(\.0+)?)$/.test(text))
     throw new UsageError('--opacity must be between 0.1 and 1');
   return text;
+}
+
+export function minuteOf(text: string): string {
+  if (!/^[0-9]{1,4}$/.test(text) || Number(text) > 1439)
+    throw new UsageError('--minute must be a minute of the day, 0 to 1439');
+  return String(Number(text));
 }
 
 export interface OverlayDeps {
@@ -68,11 +75,14 @@ export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Comm
         home: 'value',
         viewport: 'value',
         opacity: 'value',
+        minute: 'value',
       });
       const ids = options.positionals;
       if (!ids.length) throw new UsageError('give at least one photo id');
       const { width, height } = viewportOf(last(options, 'viewport') ?? '1440x1080');
       const opacity = opacityOf(last(options, 'opacity') ?? '0.5');
+      const minuteArg = last(options, 'minute');
+      const minute = minuteArg === undefined ? undefined : minuteOf(minuteArg);
       const run = deps();
       if (!run.playwright()) {
         throw new CheckError(
@@ -90,7 +100,10 @@ export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Comm
       } else {
         out = await mkdtemp(path.join(run.env.TMPDIR || tmpdir(), 'my-home-overlay.'));
       }
-      const env = await siteTokenEnv(site, run.client(), run.env);
+      const env = {
+        ...(await siteTokenEnv(site, run.client(), run.env)),
+        ...(minute === undefined ? {} : { SUN_MINUTE: minute }),
+      };
       const [program = 'node', ...programArgs] = heavy(
         [
           'node',

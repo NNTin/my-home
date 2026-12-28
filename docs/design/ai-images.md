@@ -25,7 +25,7 @@ Settled with the owner:
   through the copy tool, when the owner asks.
 - **Privacy:** sending the source photos to OpenAI for generation is accepted by the owner. Images (real or
   generated, thumbnails, base64, links) never go into git, issues or pull requests; they are cited by server id.
-- **Skills:** four Codex skills, each with a Claude worker workflow:
+- **Skills:** five Codex skills, each with a Claude worker workflow:
 
 | Skill        | Input                              | Output                                                                                             | Used for                                                    |
 | ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -33,6 +33,7 @@ Settled with the owner:
 | Perspectives | one or more photos of an object    | the object alone from front, side, top and back                                                    | building the object's 3D model as a catalogue type          |
 | Cleanup      | a photo                            | the same framing without mess, people and anything legible                                         | seeing the room, its surfaces and furniture                 |
 | Texture      | a photo, a region of it            | a flat, tileable, square texture                                                                   | a custom texture on objects and surfaces, loaded at runtime |
+| Restyle      | a model render from a photo's pose | the same render drawn again as an architectural render, nothing moved                              | the "after" of a before/after for a change of the renderer  |
 
 ```mermaid
 flowchart LR
@@ -67,7 +68,7 @@ erDiagram
   generated_images {
     text id PK
     text home_id
-    text kind "geometry | perspective | cleanup | texture | model-render"
+    text kind "geometry | perspective | cleanup | texture | restyle | model-render"
     text status "pending | approved | rejected"
     text generator "codex | my-home"
     text prompt
@@ -116,7 +117,7 @@ erDiagram
   same `processImage` as photos. A texture keeps its exact square size (no resize beyond the 2560 px cap) and a
   higher quality, so it tiles without seams.
 - **Ids:** server-issued, `ai-<uuid>`, so an id alone says that the image is generated.
-- **`model-render`:** a render of the model used as an input (geometry skill) is stored as a row of its own with
+- **`model-render`:** a render of the model used as an input (geometry and restyle skills) is stored as a row of its own with
   `generator: my-home`, the pose and the deployed commit in `params`. Every input of a composite is then citable by
   id, and a check can be repeated.
 - **Composites:** `generated_image_sources` lists every source in order with its role. A perspective sheet is one
@@ -228,10 +229,11 @@ sequenceDiagram
   (`account/rateLimits/read` of `codex app-server`, which the script also reads before a call). When Codex gives
   none, the script stores **now + 1 hour** with `estimated: true`. No limit has been seen, so the wording
   of a limit in `codex exec --json` is unconfirmed (§ 12).
-- **Exit codes:** `0` with the id on stdout; `75` blocked or capped (the worker carries on without the image and
-  says so in its report, never waits or retries in a loop); `3` refused by Codex or by the template's rules; `1`
+- **Exit codes:** `0` with the id on stdout; `75` blocked or capped (the worker waits until the block ends, the
+  time `status` names, and never retries in a loop or works around it); `3` refused by Codex or by the template's rules; `1`
   any other error.
-- **Caps:** 4 images per invocation, 20 Codex calls per 24 hours, counted from the attempts table.
+- **Caps:** 20 Codex calls per 24 hours, counted from the attempts table: a safeguard, not the plan's limit,
+  which is not known.
 - **Codex call:** `codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read-only
 -C <temp dir> -i <source>… --json -o <last message>` with the skill's template; Codex's default model and its
   image tool. The model name and the Codex version are stored on the row.
@@ -248,7 +250,7 @@ sequenceDiagram
 ## 5. The skills
 
 Each skill has a versioned Codex prompt template in `.claude/skills/my-home-ai-images/references/prompts/`
-(`geometry.md`, `perspectives.md`, `cleanup.md`, `texture.md`); the version is stored on the row. Every template
+(`geometry.md`, `perspectives.md`, `cleanup.md`, `texture.md`, `restyle.md`); the version is stored on the row. Every template
 starts with the shared rules of § 7.
 
 ```mermaid
@@ -264,6 +266,9 @@ flowchart TD
   GEO & PER & CLE & TEX --> CHK{A size or position<br/>is needed?}
   CHK -->|yes, no photo shows it| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
   CHK -->|no, or a photo shows it| USE[use the approved image]
+  Q --> RS{How a rendering change<br/>could look?}
+  RS --> RST[restyle<br/>the model render alone]
+  RST --> CMP[cite render and restyle<br/>side by side by id]
 ```
 
 ### 5.1 Geometry
@@ -306,6 +311,19 @@ flowchart TD
 - **Output:** a square, seamless, evenly lit texture without perspective, shadows or objects; `params.tileSize`
   (default 1024 px) and `params.metres` (the real size one tile covers, measured from the photo).
 - **Use:** a custom texture on catalogue objects and room surfaces, § 6.
+
+### 5.5 Restyle
+
+- **Input:** a photo's pose only: the model is shot from it with the sun fixed at a minute of the day
+  (`params.sunMinute`, default 720) and stored as a `model-render` row, the `base` source; the photo is named as
+  a `reference` and never sent. A stored `model-render` id is restyled again without a new shot.
+- **Output:** the same framing and size as the render, drawn as an architectural render (indirect light, warm
+  lamps, contact shadows, filmic tone, believable materials) with every wall, opening and piece of furniture
+  where it is, in its colour, and nothing added. `params.look` names the one improvement it shows, if any.
+- **Check:** the structure check of § 5.3, against the render.
+- **Use:** the "after" of a before/after when a change of the renderer is planned (light, shadows, materials,
+  post-processing): the render and the restyle are cited side by side by id. It is a target, never a source of
+  a value, and never drawn by the viewer.
 
 ## 6. Textures at runtime
 
@@ -385,6 +403,7 @@ $A/ai-image.sh staging cleanup <photo-id>
 $A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]
 $A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<id> --views front,right,back,top
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
+$A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look TEXT]
 $A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]
 $A/ai-image.sh staging download [--dir DIR] <ai-id>...
 $A/ai-image.sh staging upload <file.png>
@@ -395,7 +414,7 @@ $A/ai-image.sh staging upload <file.png>
 | Point                              | Value                                  |
 | ---------------------------------- | -------------------------------------- |
 | Reset time when Codex gives none   | now + 1 hour, `estimated`              |
-| Caps                               | 4 per invocation, 20 per 24 hours      |
+| Cap                                | 20 per 24 hours, a safeguard           |
 | Texture tile size                  | 1024 px, WebP at high quality          |
 | Cleanup structure threshold        | 0.6, from one real pair                |
 | Field name for a texture reference | `textureImageId`, with `textureMetres` |

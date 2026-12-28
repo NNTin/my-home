@@ -20,7 +20,8 @@ export const PHOTO_ID = /^[0-9a-f-]{8,64}$/;
 export const AI_ID = /^ai-[0-9a-f-]{36}$/;
 export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-export const KINDS = ['cleanup', 'geometry', 'perspectives', 'texture'] as const;
+export const KINDS = ['cleanup', 'geometry', 'perspectives', 'texture', 'restyle'] as const;
+export const MINUTE = /^[0-9]{1,4}$/;
 export type Kind = (typeof KINDS)[number];
 
 export const VIEWS = /^(front|right|left|back|top)(,(front|right|left|back|top)){0,3}$/;

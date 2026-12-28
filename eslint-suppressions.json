@@ -1,21 +1,13 @@
 {
-  ".claude/skills/my-home-ai-images/src/ai-image.test.ts": {
-    "size/complexity": {
-      "count": 6
-    },
-    "size/max-lines": {
-      "count": 111
-    }
-  },
   ".claude/skills/my-home-ai-images/src/commands/ai-image.ts": {
     "size/complexity": {
-      "count": 70
+      "count": 46
     },
     "size/max-depth": {
       "count": 2
     },
     "size/max-lines": {
-      "count": 538
+      "count": 495
     }
   },
   ".claude/skills/my-home-ai-images/src/files.ts": {
