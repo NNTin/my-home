@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { coveredBy, inside, onScreen, overlaps, requestFixtures } from './walk-requests.mjs';
+import {
+  coveredBy,
+  inside,
+  linesOf,
+  onScreen,
+  overlaps,
+  requestFixtures,
+} from './walk-requests.mjs';
 
 const box = (left, top, right, bottom, name) => ({
   left,
@@ -69,5 +76,26 @@ describe('the requests the smoke answers with', () => {
       assert.equal(item.position, null);
       assert.ok(item.reason.length >= 280);
     }
+  });
+});
+
+describe('the lines of a reason', () => {
+  it('counts them from a line height in pixels', () => {
+    assert.equal(linesOf({ height: 40, lineHeight: '20px', fontSize: '16px' }), 2);
+    assert.equal(linesOf({ height: 140, lineHeight: '20px', fontSize: '16px' }), 7);
+  });
+
+  it('counts them where the phone says normal, at 1.2 of the font size', () => {
+    assert.equal(linesOf({ height: 38.4, lineHeight: 'normal', fontSize: '16px' }), 2);
+    assert.equal(linesOf({ height: 39, lineHeight: 'normal', fontSize: '15px' }), 2);
+    assert.equal(linesOf({ height: 134.4, lineHeight: 'normal', fontSize: '16px' }), 7);
+  });
+
+  it('counts them from a bare factor of the font size', () => {
+    assert.equal(linesOf({ height: 43.2, lineHeight: '1.35', fontSize: '16px' }), 2);
+  });
+
+  it('gives no number when nothing usable was read', () => {
+    assert.ok(Number.isNaN(linesOf({ height: 40, lineHeight: '', fontSize: '' })));
   });
 });

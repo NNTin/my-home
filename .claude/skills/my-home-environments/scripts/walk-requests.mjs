@@ -46,6 +46,19 @@ export const overlaps = (a, b) =>
 export const coveredBy = (surface, controls) =>
   controls.filter((control) => overlaps(surface, control)).map(({ name }) => name);
 
+const NORMAL_LINE = 1.2;
+
+export function linesOf({ height, lineHeight, fontSize }) {
+  const font = Number.parseFloat(fontSize);
+  const given = Number.parseFloat(lineHeight);
+  const line = /px$/.test(lineHeight)
+    ? given
+    : Number.isFinite(given)
+      ? given * font
+      : NORMAL_LINE * font;
+  return line > 0 && height >= 0 ? Math.round(height / line) : Number.NaN;
+}
+
 export const onScreen = (screen, box) =>
   box.right > box.left &&
   box.bottom > box.top &&
@@ -110,8 +123,8 @@ export function readWalkSurface(selector) {
     title: surface.querySelector('.walk-requests-head strong')?.textContent ?? null,
     close: boxOf('.walk-requests-head sakuga-icon-button'),
     reasons: [...surface.querySelectorAll('.walk-request-reason .reason')].map((reason) => {
-      const lineHeight = Number.parseFloat(window.getComputedStyle(reason).lineHeight);
-      return Math.round(reason.getBoundingClientRect().height / lineHeight);
+      const { lineHeight, fontSize } = window.getComputedStyle(reason);
+      return { height: reason.getBoundingClientRect().height, lineHeight, fontSize };
     }),
     mores: surface.querySelectorAll('.walk-request-more').length,
     badge: boxOf('.walk-requests-count'),
@@ -250,12 +263,11 @@ export async function walkRequestsChecks(context, check, { base, host, homeId, r
           inside(open.surface, open.close),
         `${Math.round(open.surface.left)},${Math.round(open.surface.top)} to ${Math.round(open.surface.right)},${Math.round(open.surface.bottom)}`,
       );
+      const lines = open.reasons.map(linesOf);
       check(
         `${held}: each reason shows in at most two lines, with a more beside it`,
-        open.reasons.length === count &&
-          open.reasons.every((lines) => lines <= 2) &&
-          open.mores === count,
-        `lines ${open.reasons.join(' ')}, ${open.mores} more`,
+        lines.length === count && lines.every((n) => n >= 1 && n <= 2) && open.mores === count,
+        `lines ${lines.join(' ')}, ${open.mores} more`,
       );
       const first = list.getByRole('listitem').first();
       await first
@@ -266,10 +278,13 @@ export async function walkRequestsChecks(context, check, { base, host, homeId, r
         .getByRole('button', { name: 'less', exact: true })
         .tap({ timeout: TIMEOUT.REACTS });
       const closed = await page.evaluate(readWalkSurface, '.walk-requests');
+      const [whole, shortened] = [opened, closed].map(({ reasons: [first] }) =>
+        first ? linesOf(first) : Number.NaN,
+      );
       check(
         `${held}: more shows the whole reason and less shortens it again`,
-        (opened.reasons[0] ?? 0) > 2 && (closed.reasons[0] ?? 3) <= 2,
-        `${opened.reasons[0]} lines, then ${closed.reasons[0]}`,
+        whole > 2 && shortened >= 1 && shortened <= 2,
+        `${whole} lines, then ${shortened}`,
       );
       await page.locator('.walk-requests').evaluate((element) => {
         element.scrollTop = element.scrollHeight;
