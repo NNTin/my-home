@@ -14,6 +14,7 @@ export const Lane = z.object({
   found: z.number().optional(),
   issue: z.string().optional(),
   parts: z.array(z.string()).optional(),
+  commit: z.string().optional(),
 });
 export type Lane = z.infer<typeof Lane>;
 
@@ -41,6 +42,7 @@ export const NightVerdict = z.object({
   findings: z.array(OpenFinding).nullable().optional(),
   burnIn: z.array(Standing).optional(),
   refused: z.array(z.string()).optional(),
+  baselineAt: z.string().optional(),
 });
 export type NightVerdict = z.infer<typeof NightVerdict>;
 
@@ -139,7 +141,7 @@ export function stagingLane(
       result: 'not-counted',
       cause: `staging runs ${short(live.commit)}, not ${DEPLOYED_TO_STAGING}'s head ${short(main)}: a deploy from a branch, or ${DEPLOYED_TO_STAGING}'s own deploy has not rolled out`,
     };
-  return { lane: STAGING, result: 'pass', cause: '' };
+  return { lane: STAGING, result: 'pass', cause: '', commit: live.commit };
 }
 
 export function afterLane(lane: string, before: readonly Lane[]): Lane | null {
@@ -376,11 +378,22 @@ function findingsOf(findings: readonly OpenFinding[] | null | undefined): string
   return `Open findings of the property search:\n\n${lines.join('')}\n`;
 }
 
+export function baselineAtOf(lanes: readonly Lane[]): string | undefined {
+  const staging = lanes.find(({ lane }) => lane === STAGING);
+  const shot = lanes.some(({ lane }) => lane.startsWith('checks (visual-diff'));
+  return shot && staging?.result === 'pass' ? staging.commit : undefined;
+}
+
+const baselineLine = (at: string | undefined) =>
+  at
+    ? `The views on staging were compared with the visual baseline at \`${at}\`, the commit staging runs (${DEPLOYED_TO_STAGING}'s head).\n\n`
+    : '';
+
 export function summaryOf(night: NightVerdict, previous: NightVerdict | null): string {
   const before = previous
     ? `The night before on ${night.branch} (run ${previous.run}): ${WORD[previous.result].replace(/\*/g, '')}${previous.notCounted && previous.result !== 'not-counted' ? ', with lanes not counted' : ''}.`
     : `No night before this one on ${night.branch} left a result.`;
-  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows, night.burnIn)}\n${refusedOf(night.refused)}${findingsOf(night.findings)}${before}\n`;
+  return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows, night.burnIn)}\n${refusedOf(night.refused)}${findingsOf(night.findings)}${baselineLine(night.baselineAt)}${before}\n`;
 }
 
 export function annotationOf(night: NightVerdict): string {

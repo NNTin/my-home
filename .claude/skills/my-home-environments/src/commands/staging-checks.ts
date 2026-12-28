@@ -80,7 +80,9 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                finish in another order), and compare: every view must come out byte-identical both times, and
                its sha256 must equal the baseline's (${BASELINE_FILE}; a view the nightly alone shoots
                is reported). A baseline for another browser is named and not judged, never failed. With
-               VISUAL_BASELINE=report (CI on develop) a view unlike its baseline is reported, not failed. It counts only
+               VISUAL_BASELINE=report (CI on develop) a view unlike its baseline is reported, not failed. With
+               VISUAL_BASELINE_FILE the baseline is that file instead, and VISUAL_BASELINE_AT names the commit it
+               is from (the nightly: the baseline at the commit staging runs). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog, visual-diff or perf (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
@@ -301,7 +303,7 @@ async function smokeAsItComes(
   );
 }
 
-async function againstBaseline(file: string, manifest: string) {
+async function againstBaseline(file: string, manifest: string, at: string) {
   if (!existsSync(manifest))
     return {
       table: 'Against the baseline: the first shoot wrote no manifest.\n',
@@ -310,7 +312,7 @@ async function againstBaseline(file: string, manifest: string) {
     };
   const baseline = parseAnswer(file, await readText(file), Baseline).value;
   const shot = parseAnswer(manifest, await readText(manifest), Manifest).value;
-  return judgeBaseline(baseline, shot, VIEWS);
+  return judgeBaseline(baseline, shot, VIEWS, at);
 }
 
 async function piecesTouched(env: NodeJS.ProcessEnv, log: string): Promise<Record<string, string>> {
@@ -356,7 +358,11 @@ async function visualDiffTwice(
       log,
     );
     const shots = await readText(table);
-    const judged = await againstBaseline(run.baseline, path.join(out, 'first', 'manifest.json'));
+    const judged = await againstBaseline(
+      env.VISUAL_BASELINE_FILE || run.baseline,
+      path.join(out, 'first', 'manifest.json'),
+      env.VISUAL_BASELINE_AT ?? '',
+    );
     const compare = shots.length ? `${shots}\n${judged.table}` : '';
     await writeFile(path.join(out, 'compare.md'), compare);
     await appendFile(log, compare);

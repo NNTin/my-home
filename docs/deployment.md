@@ -437,7 +437,9 @@ result, pass, fail or not counted, from every job and the lane each job on stagi
   beyond its budget fails the lane, which names it.
 - **The full catalogue**, every piece page, in two shards.
 - **`visual-diff` of every view in both tiers** (`VISUAL_DIFF_VIEWS=all-tiers`: each view pinned to the fast tier
-  is shot in the beautiful tier too), in four shards. Shot against shot fails as on a pull request. Each shard
+  is shot in the beautiful tier too), in four shards. Shot against shot fails as on a pull request. The shots are
+  judged against the baseline at the commit staging runs (`main`'s head, `git show <commit>:visual-baseline.json`),
+  not at `develop`'s, and the night's summary names that commit. Each shard
   also compares its first shoot with the last green night's (`visual-diff.sh compare --common --report`), and reports in
   its summary which views changed, never failing: a changed picture is a change to look at, not an error. A
   night it cannot be compared with, such as one whose manifest has another shape or another browser, reads

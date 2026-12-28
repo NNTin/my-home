@@ -29,6 +29,7 @@ export function judgeBaseline(
   baseline: Baseline,
   shot: Manifest,
   required: readonly string[],
+  at = '',
 ): Judged {
   if (shot.browser !== baseline.browser) {
     const lines = [`"browser": "${shot.browser}",`, ...shot.views.map(viewLine)];
@@ -61,7 +62,7 @@ export function judgeBaseline(
       rows.push(`| ${view} | not in the baseline | only the nightly shoots it |`);
     }
   }
-  const table = `Against the baseline (${baseline.browser}):\n\n${rows.join('\n')}\n`;
+  const table = `Against the baseline${at && ` at \`${at}\``} (${baseline.browser}):\n\n${rows.join('\n')}\n`;
   return {
     table: changed.length ? table + howToUpdate(changed) : table,
     fails,
