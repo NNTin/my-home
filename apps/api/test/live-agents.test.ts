@@ -20,7 +20,7 @@ const refusal = (run: () => unknown) => {
   try {
     run();
   } catch (error) {
-    if (error instanceof HttpProblem) return { status: error.statusCode };
+    if (error instanceof HttpProblem) return { status: error.statusCode, said: String(error) };
     throw error;
   }
   throw new Error('expected a refusal');
@@ -45,6 +45,11 @@ describe('an agent on the live feed', () => {
       poses: [{ entityId, pose: pose(2), agent: moved }],
     });
     expect(feed.snapshot(A)).toMatchObject([{ entityId, agent: moved }]);
+    const keys = ['agent', 'category', 'entityId', 'pose', 'source', 'updatedAt'];
+    expect(Object.keys(feed.snapshot(A)[0] ?? {}).sort()).toEqual(keys);
+    const walker = feed.lease(A, 'bob', { entities: [{ ...person, pose: pose(3) }] });
+    const shown = feed.snapshot(A).find(({ entityId: id }) => id === walker.entityIds[0]);
+    expect(Object.keys(shown ?? {}).sort()).toEqual(keys.filter((key) => key !== 'agent'));
   });
 
   it('refuses agent fields on another category, and an agent pose without them', () => {
@@ -58,7 +63,10 @@ describe('an agent on the live feed', () => {
       write([{ entityId: walkerId, pose: pose(1), agent }]),
       write([{ entityId: agentId, pose: pose(1) }]),
     ])
-      expect(refusal(run)).toMatchObject({ status: 400 });
+      expect(refusal(run)).toMatchObject({
+        status: 400,
+        said: expect.stringContaining('carries agent fields if and only if it is an agent'),
+      });
     expect(feed.snapshot(A)).toEqual([]);
   });
 });
