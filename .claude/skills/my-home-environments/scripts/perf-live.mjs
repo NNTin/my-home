@@ -1,4 +1,5 @@
 import { readTally } from './gl-tally.mjs';
+import { onStream } from './live-exit-trace.mjs';
 import { apiOf, openStream } from './live-feed-check.mjs';
 import { sampleLine, traceMoves } from './live-move-trace.mjs';
 import { timed } from './parts.mjs';
@@ -29,23 +30,93 @@ export async function share(api, homeId, at) {
   const headers = { 'x-live-lease': lease.secret };
   let seq = 0;
   let chain = Promise.resolve();
+  let last;
   const write = (poses) => {
     let sent = 0;
-    chain = chain.then(() => {
+    const done = chain.then(async () => {
       sent = performance.now();
-      return api('PUT', url, { seq: seq++, poses }, headers);
+      await api('PUT', url, { seq: seq++, poses }, headers);
+      last = { sent, answered: performance.now() };
     });
-    return chain.then(() => sent);
+    chain = done.catch(() => {});
+    return done.then(() => sent);
   };
   const move = (x) => write([{ entityId, pose: { position: { x, y: 0, z: at.z }, yaw: 0 } }]);
   await move(at.x);
   const alive = setInterval(() => write([]).catch(() => {}), KEEP_ALIVE_MS);
   return {
     entityId,
+    expiryMs: lease.expiryMs,
+    lastWrite: () => last,
     move,
     stop: async () => {
       clearInterval(alive);
-      await chain.catch(() => {});
+      await chain;
+    },
+  };
+}
+
+const ago = (ms) => (ms === undefined ? 'never' : `${Math.round(ms)} ms`);
+
+export function goneLine({ entityId, waited, roster, gone, entities, lastWrite, expiryMs }) {
+  const li = roster.li
+    ? `still lists it (quality ${roster.li.quality || 'none'}, shown ${roster.li.shown || 'no'})`
+    : 'no longer lists it';
+  const heard = gone
+    ? `B's stream said gone (${gone.reason}) ${ago(gone.at)} after the stop`
+    : `B's stream carried no gone for it`;
+  const held = Array.isArray(entities)
+    ? `the api holds ${entities.some((entity) => entity.entityId === entityId) ? 'it' : 'not it'} among ${
+        entities
+          .map(
+            (entity) =>
+              `${entity.entityId} (${entity.category}, pose written ${ago(entity.age)} before the stop)`,
+          )
+          .join(', ') || 'no entity'
+      }`
+    : `the api's live entities unread: ${entities}`;
+  const write = lastWrite
+    ? `the check's last write was sent ${ago(-lastWrite.sent)} and answered ${ago(-lastWrite.answered)} before the stop, so the lease expires about ${ago(lastWrite.answered + expiryMs)} after it`
+    : `the check made no write`;
+  return `the first marker gone, after ${ago(waited)}: B's roster ${li}, data-received ${roster.received ?? 'none'}; ${heard}; ${held}; ${write}`;
+}
+
+async function goneTrace(page, { api, homeId, shared }) {
+  const heard = [];
+  const detach = await onStream(page, (message) => {
+    if (message.type === 'gone' && message.entityId === shared.entityId)
+      heard.push({ reason: message.reason, at: performance.now() });
+  });
+  await shared.stop();
+  const stopped = performance.now();
+  const wall = Date.now();
+  return {
+    stop: detach,
+    line: async () => {
+      const roster = await page.evaluate(`(() => {
+        const list = document.querySelector('[data-testid=live-roster]');
+        const li = list?.querySelector('li[data-entity="${shared.entityId}"]');
+        return { received: list?.dataset.received ?? null, li: li ? { quality: li.dataset.quality, shown: li.dataset.shown } : null };
+      })()`);
+      const entities = await api('GET', `/api/homes/${homeId}/live`).then(
+        ({ entities: list }) =>
+          list.map(({ entityId, category, updatedAt }) => ({
+            entityId,
+            category,
+            age: wall - Date.parse(updatedAt),
+          })),
+        (error) => error.message,
+      );
+      const last = shared.lastWrite();
+      return goneLine({
+        entityId: shared.entityId,
+        waited: performance.now() - stopped,
+        roster,
+        gone: heard[0] && { ...heard[0], at: heard[0].at - stopped },
+        entities,
+        lastWrite: last && { sent: last.sent - stopped, answered: last.answered - stopped },
+        expiryMs: shared.expiryMs,
+      });
     },
   };
 }
@@ -84,14 +155,21 @@ export async function liveBudgets(page, { base, homeId, model, counted }) {
     return { shared, ms: performance.now() - from };
   };
   const first = await marker('the first marker drawn');
-  await first.shared.stop();
-  await until(
-    page,
-    'the first marker gone',
-    `${roster(first.shared.entityId)} === null`,
-    undefined,
-    { timeout: EXPIRED_MS },
-  );
+  const leaving = await goneTrace(page, { api, homeId, shared: first.shared });
+  try {
+    await until(
+      page,
+      'the first marker gone',
+      `${roster(first.shared.entityId)} === null`,
+      undefined,
+      { timeout: EXPIRED_MS },
+    );
+  } catch (error) {
+    console.log(`      (${await leaving.line()})`);
+    throw error;
+  } finally {
+    await leaving.stop();
+  }
   await settled(page);
   const before = await page.evaluate(readTally);
   const again = await marker('a marker drawn again');
