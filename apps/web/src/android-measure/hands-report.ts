@@ -1,3 +1,5 @@
+import { graphicsNow } from '../graphics/settings';
+
 export type Delegate = 'GPU' | 'CPU';
 export type Cadence = 'every' | 'second';
 
@@ -9,6 +11,11 @@ export const DEFAULT_CADENCE: Cadence = 'second';
 
 export const cadenceFor = (delegate: Delegate): Cadence =>
   delegate === 'CPU' ? 'every' : DEFAULT_CADENCE;
+
+export const storedHands = (): { delegate: Delegate; cadence: Cadence } => {
+  const delegate = graphicsNow(true).handDelegate;
+  return { delegate, cadence: cadenceFor(delegate) };
+};
 
 export const comboName = (delegate: Delegate, cadence: Cadence) =>
   `${delegate}, ${cadence === 'every' ? 'every frame' : 'every second frame'}`;

@@ -313,6 +313,9 @@ inside the middle 80 %).
 - The pets' keyboard list is the last stop of the Tab order, after every control of the viewer.
 - Status changes are announced (`role="status"` on the status chip and the save state, `role="alert"` on
   errors), and `prefers-reduced-motion` switches the sheet's and the switches' transitions off.
+- Reduced motion (the system's `prefers-reduced-motion`, or "Always calm" in the Views panel's Advanced tab)
+  also calms the camera: the view stops when the finger lifts instead of gliding on, and the walking camera
+  takes a new floor's height at once (`graphics/calm.ts`, `docs/graphics.md`).
 
 ## Code
 

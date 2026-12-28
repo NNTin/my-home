@@ -16,6 +16,8 @@ its title and its sheet) and in the address.
   north (`-z`).
 - The eye stands back from the middle of its room, towards the wall behind it, so the view takes in the room.
   Dragging looks around.
+- A view, a focus and a level are shown at once, without a camera flight; with reduced motion the drag stops
+  when the finger lifts (`docs/mobile.md` § Accessibility).
 - A named view hides the compass letters and the room names, stands in a white studio (`studio-light`) and puts
   the plot on a neutral ground that fades into the backdrop. Nothing beyond the plot is modelled.
 - **The level of a cutaway** is chosen on the level button (`LevelControl.tsx`, the one place to choose a level):

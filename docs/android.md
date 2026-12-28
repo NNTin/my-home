@@ -538,8 +538,10 @@ WebXR's raw camera access hands the page.
 - **The scripted run** (Start run): hold the open hand still for 5 seconds, pinch and open 10 times,
   then move the lit cube onto its ring 10 times. Each run starts with the cubes at home, and a pinch
   grabs nothing while the hand is held still or pinching. The delegate (GPU or CPU) and the cadence
-  (every frame or every second frame) switch between runs, starting at GPU, every second frame (the
-  defaults the design chose for the S23; CPU switches to every frame), and Hands turns the analysis
+  (every frame or every second frame) switch between runs, starting at the delegate of the graphics
+  settings (**Hand tracking runs on** in the Advanced tab of the Views panel, shown inside the app;
+  `docs/graphics.md`): GPU, every second frame by default (the defaults the design chose for the S23;
+  CPU switches to every frame). The Locate step's hand tracking takes the same delegate. Hands turns the analysis
   off to time AR without it. The session ends with End AR or after 8 minutes.
 - **7. Depth** is the same session with `depth-sensing` requested (CPU-optimised first), and reads
   the depth at the wrist and the index tip on every analysed frame.

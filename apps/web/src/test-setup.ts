@@ -9,6 +9,7 @@ import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
 import { resetGraphicsForTests } from './graphics/settings';
 import { resetViewTabForTests } from './overlay/ViewPanel';
+import { resetLapseForTests } from './lighting/timeLapse';
 
 provideCatalog(allTypes);
 
@@ -38,4 +39,5 @@ afterEach(() => {
   resetSessionForTests();
   resetGraphicsForTests();
   resetViewTabForTests();
+  resetLapseForTests();
 });

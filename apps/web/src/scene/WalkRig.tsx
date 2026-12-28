@@ -8,6 +8,7 @@ import type { Figure } from '../walk/figure';
 import { EYE_HEIGHT, FIGURE_HEIGHT, FIGURE_RADIUS } from '../walk/world';
 import { DrawAccess } from './DrawAccess';
 import { useFrameControl } from './Frame';
+import { useCalmCamera } from '../graphics/calm';
 import type { ShotAccess } from './useModelShot';
 
 export interface WalkRigProps {
@@ -31,6 +32,9 @@ const HEIGHT_SETTLED = 0.002;
 
 const FIGURE = { figure: true };
 
+export const easedFeet = (feet: number, to: number, dt: number, calm: boolean): number =>
+  calm ? to : feet + (to - feet) * Math.min(1, dt * HEIGHT_EASE);
+
 export const sameFigure = (a: Figure, b: Figure) =>
   a.x === b.x && a.y === b.y && a.z === b.z && a.yaw === b.yaw && a.pitch === b.pitch;
 
@@ -46,6 +50,7 @@ export function WalkRig({ figure, view, rose, draw }: Props) {
 
   const invalidate = useThree((s) => s.invalidate);
   const frame = useFrameControl();
+  const calm = useCalmCamera();
   useEffect(
     () =>
       inScope((scope) => {
@@ -91,7 +96,7 @@ export function WalkRig({ figure, view, rose, draw }: Props) {
     const { camera } = state;
     const controls = state.controls as OrbitLike | null;
     const f = figure.current;
-    feet.current += (f.y - feet.current) * Math.min(1, dt * HEIGHT_EASE);
+    feet.current = easedFeet(feet.current, f.y, dt, calm);
     if (Math.abs(f.y - feet.current) > HEIGHT_SETTLED) {
       if (view === 'third') frame?.castersChanged();
       else state.invalidate();

@@ -62,21 +62,23 @@ address too.
 The home viewer draws with these settings (`scene/Scene.tsx` reads them and passes them down); the MCP App's
 viewer and the Android AR scene draw with the device's defaults.
 
-| Option                 | Changes                                                                                                                                                                 | Applies                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `quality`, `stepDown`  | the tier policy and stepping down (`docs/mobile.md` § the Quality control); switching step-down off goes back to the setting at once                                    | at once                                 |
-| `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore | on the next load                        |
-| `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                 | at once                                 |
-| `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `fxaa`: FXAA on every frame; `off`: neither                                                                   | at once, after linking the FXAA program |
-| `lamps`, `shadowLamps` | the pool of point lights and how many of them cast a shadow (at most the pool): each lamp and each shadow is shader work on every pixel                                 | after rebuilding the lights and linking |
-| `shadows`              | `false`: no light casts a shadow, the sun included; no shadow map is drawn                                                                                              | after rebuilding the lights and linking |
-| `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                             | after rebuilding the lights             |
-| `softShadows`          | the sun shadow's wider filter in beautiful frames                                                                                                                       | at once                                 |
-| `dynamicLighting`      | `true`: the lamps nearest the view are chosen again as the camera moves; `false`: they are chosen once for a view (a new view, a jump or eye level choose again)        | at once                                 |
-| `environmentLight`     | the studio environment's light on every surface; off, only the sun and the lamps light the home                                                                         | at once                                 |
-| `ambientOcclusion`     | beautiful frames' ambient occlusion: `high` 32 samples, `low` 12 at half resolution, `off` none                                                                         | after rebuilding it and linking         |
-| `tufts`                | the grass tufts of beautiful frames                                                                                                                                     | after rebuilding them and linking       |
-| `sun`, `sunMinute`     | `fixed`: the sun stands at that minute of today instead of the live clock; the scene clock still scrubs it, and its reset goes back to the fixed minute                 | at once                                 |
+| Option                 | Changes                                                                                                                                                                                                                                                                 | Applies                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `quality`, `stepDown`  | the tier policy and stepping down (`docs/mobile.md` § the Quality control); switching step-down off goes back to the setting at once                                                                                                                                    | at once                                 |
+| `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore                                                                                                 | on the next load                        |
+| `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                                                                                                                 | at once                                 |
+| `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `fxaa`: FXAA on every frame; `off`: neither                                                                                                                                                                   | at once, after linking the FXAA program |
+| `lamps`, `shadowLamps` | the pool of point lights and how many of them cast a shadow (at most the pool): each lamp and each shadow is shader work on every pixel                                                                                                                                 | after rebuilding the lights and linking |
+| `shadows`              | `false`: no light casts a shadow, the sun included; no shadow map is drawn                                                                                                                                                                                              | after rebuilding the lights and linking |
+| `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                                                                                                                             | after rebuilding the lights             |
+| `softShadows`          | the sun shadow's wider filter in beautiful frames                                                                                                                                                                                                                       | at once                                 |
+| `dynamicLighting`      | `true`: the lamps nearest the view are chosen again as the camera moves; `false`: they are chosen once for a view (a new view, a jump or eye level choose again)                                                                                                        | at once                                 |
+| `environmentLight`     | the studio environment's light on every surface; off, only the sun and the lamps light the home                                                                                                                                                                         | at once                                 |
+| `ambientOcclusion`     | beautiful frames' ambient occlusion: `high` 32 samples, `low` 12 at half resolution, `off` none                                                                                                                                                                         | after rebuilding it and linking         |
+| `tufts`                | the grass tufts of beautiful frames                                                                                                                                                                                                                                     | after rebuilding them and linking       |
+| `sun`, `sunMinute`     | `fixed`: the sun stands at that minute of today instead of the live clock; the scene clock still scrubs it, and its reset goes back to the fixed minute                                                                                                                 | at once                                 |
+| `motion`               | `calm` (or the system's `prefers-reduced-motion`): the HUD's effects are calm, the orbit stops when the finger lifts (no damping), and the walking camera takes a new floor's height in one frame; named views, focus, levels and photo viewpoints already jump at once | at once                                 |
+| `handDelegate`         | the MediaPipe delegate the Android measuring page's hand tracking starts with (Hands, Locate); its own switch still changes it for a run                                                                                                                                | the next AR session                     |
 
 A change that links programs holds the next frame until they are linked (the warm-up of `scene/Frame.tsx`), so
 moving the view after it links none.
@@ -93,10 +95,14 @@ chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when o
   graphics card offers **Reload**: it is read once, when the canvas is made.
 - **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, and the
   shadows group (shadows, shadow quality, soft shadows, lamps with shadows).
-- **Environment**: the backdrop ("The view's own" clears the stored one) and the sun: real time, or a fixed
-  time of day in steps of 15 minutes.
+- **Environment**: the backdrop ("The view's own" clears the stored one) and the sun: real time, a fixed
+  time of day in steps of 15 minutes, or a **time lapse** at 60×, 360× or 1440× (`lighting/timeLapse.ts`).
+  The lapse is not stored: a reload is back to real time or the fixed time. It moves the scene clock one
+  minute at a time, so one frame is drawn a scene minute; it holds Auto on fast frames, and the refined
+  frame comes when it stops. The scene clock says "Time lapse, 360×" while it runs, and a press on it stops it.
 - **Advanced**: automatic step-down, the performance readout, Effects, reduced motion ("Follow the system" or
-  "Always calm") and **Reset to defaults**, which stores no option.
+  "Always calm"), inside the Android app the hand tracking's delegate, and **Reset to defaults**, which stores
+  no option.
 
 `?tab=rendering|lighting|environment|advanced` opens the panel's tab; the panel opens again on the tab last
 shown.

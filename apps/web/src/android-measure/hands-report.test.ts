@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setGraphics } from '../graphics/settings';
 import {
   DEFAULT_CADENCE,
   DEFAULT_DELEGATE,
@@ -6,6 +7,7 @@ import {
   gates,
   handsLines,
   heatGate,
+  storedHands,
   type HandsResult,
   type RunMeasure,
 } from './hands-report';
@@ -171,5 +173,13 @@ describe('the defaults, tuned to the S23', () => {
 
   it('run CPU at every frame, where every second frame grabs less precisely', () => {
     expect(cadenceFor('CPU')).toBe('every');
+  });
+});
+
+describe('the hand model the AR step starts with', () => {
+  it('is the GPU delegate on every second frame, unless the graphics settings say CPU', () => {
+    expect(storedHands()).toEqual({ delegate: 'GPU', cadence: 'second' });
+    setGraphics('handDelegate', 'CPU');
+    expect(storedHands()).toEqual({ delegate: 'CPU', cadence: 'every' });
   });
 });

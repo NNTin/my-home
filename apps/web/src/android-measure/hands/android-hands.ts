@@ -2,9 +2,9 @@ import { Matrix4 } from 'three';
 import type { Scope } from '../../scope/scope';
 import {
   CADENCES,
-  DEFAULT_DELEGATE,
   DELEGATES,
   cadenceFor,
+  storedHands,
   type Cadence,
   type ComboMeasure,
   type Delegate,
@@ -150,8 +150,7 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
   overlay.append(canvas, panel);
   const context = canvas.getContext('2d');
 
-  let delegate: Delegate = DEFAULT_DELEGATE;
-  let cadence: Cadence = cadenceFor(delegate);
+  let { delegate, cadence }: { delegate: Delegate; cadence: Cadence } = storedHands();
   let handsOn = true;
   let hands: Hands | null = null;
   const loaded = (): Hands | null => hands;
@@ -202,7 +201,7 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
     handsOn = !handsOn;
     if (!handsOn) lastHand = null;
   });
-  const delegateButton = button(row, `Delegate: ${DEFAULT_DELEGATE}`, () => {
+  const delegateButton = button(row, `Delegate: ${delegate}`, () => {
     if (runActive() || switching) return;
     delegate = DELEGATES[(DELEGATES.indexOf(delegate) + 1) % DELEGATES.length]!;
     cadence = cadenceFor(delegate);
