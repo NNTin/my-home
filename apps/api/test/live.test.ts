@@ -278,3 +278,28 @@ describe('live door angles over HTTP', () => {
     viewer.close();
   });
 });
+
+describe('the live routes and the cache', () => {
+  it('answer every route no-store, refusals too', async () => {
+    const { made, headers, url } = await lease(homeA);
+    const doorUrl = `/api/homes/${homeA}/live/doors/no-such-door`;
+    const answers = await Promise.all([
+      request('GET', `/api/homes/${homeA}/live`, undefined, alice),
+      request('GET', `/api/homes/no-such-home/live`, undefined, alice),
+      request('GET', `/api/homes/${homeA}/live`),
+      request('POST', `/api/homes/${homeA}/live/leases`, walker, alice),
+      request('POST', `/api/homes/${homeA}/live/leases`, { entities: [] }, alice),
+      request('PUT', url, { seq: 5, poses: [] }, headers),
+      request('PUT', url, { seq: 6, poses: [] }, { ...bob, [LIVE_LEASE_HEADER]: made.secret }),
+      request('PUT', doorUrl, { angle: 30, confidence: 0.8 }, alice),
+      request('DELETE', doorUrl, undefined, alice),
+      request('DELETE', `${url}/entities/${made.entityIds[0]}`, undefined, headers),
+      request('DELETE', url, undefined, headers),
+    ]);
+    for (const answer of answers)
+      expect(answer.headers['cache-control'], `${answer.statusCode}`).toBe('no-store');
+    const viewer = await stream(homeA);
+    expect(viewer.response.headers['cache-control']).toBe('no-store');
+    viewer.close();
+  });
+});

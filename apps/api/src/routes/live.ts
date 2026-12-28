@@ -40,6 +40,10 @@ export const liveRoutes =
     const homes = homeStore(db);
     const overrides = openingOverrideStore(db);
 
+    app.addHook('onSend', async (_request, reply) => {
+      reply.header('cache-control', 'no-store');
+    });
+
     const ownerOf = (request: FastifyRequest) => signedIn(request.headers, config, 'Live poses');
 
     const home = async (request: FastifyRequest<{ Params: { id: HomeId } }>) => {
@@ -73,9 +77,9 @@ export const liveRoutes =
           response: { 200: LiveSnapshot, ...fails.forbidden, ...fails.gone },
         },
       },
-      async (request, reply) => {
+      async (request) => {
         await home(request);
-        return reply.header('cache-control', 'no-store').send(feed.whole(request.params.id));
+        return feed.whole(request.params.id);
       },
     );
 
@@ -124,10 +128,7 @@ export const liveRoutes =
       },
       async (request, reply) => {
         const owner = await home(request);
-        return reply
-          .code(201)
-          .header('cache-control', 'no-store')
-          .send(feed.lease(request.params.id, owner, request.body));
+        return reply.code(201).send(feed.lease(request.params.id, owner, request.body));
       },
     );
 
@@ -177,12 +178,10 @@ export const liveRoutes =
           },
         },
       },
-      async (request, reply) => {
+      async (request) => {
         await door(request);
         const { id, openingId } = request.params;
-        return reply
-          .header('cache-control', 'no-store')
-          .send(feed.observeDoor(id, openingId, request.body));
+        return feed.observeDoor(id, openingId, request.body);
       },
     );
 

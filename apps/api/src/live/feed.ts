@@ -16,25 +16,17 @@ import {
   type LiveShownQuality,
   type LiveSnapshot,
   type LiveSource,
+  type LiveStatusState,
+  type ServiceStatus,
 } from '@my-home/shared/live';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { refused } from '../core/errors';
+import { systemClock, type LiveClock } from './clock';
 import { doorBook } from './doors';
 import { take } from './limit';
+import { statusBook } from './status';
 
-export interface LiveClock {
-  now(): number;
-  after(ms: number, run: () => void): () => void;
-}
-
-export const systemClock: LiveClock = {
-  now: () => Date.now(),
-  after(ms, run) {
-    const timer = setTimeout(run, ms);
-    timer.unref();
-    return () => clearTimeout(timer);
-  },
-};
+export { systemClock, type LiveClock } from './clock';
 
 export type LiveViewer = (message: LiveMessage) => void;
 
@@ -298,10 +290,18 @@ export function liveFeed(clock: LiveClock = systemClock) {
   };
 
   const book = doorBook(() => clock.now());
+  const status = statusBook(clock, (changed) => {
+    for (const home of homes.values()) tell(home, { type: 'status', status: changed });
+  });
 
   const whole = (homeId: HomeId): LiveSnapshot => {
     const doors = book.list(homeId);
-    return { entities: snapshot(homeId), ...(doors.length > 0 && { doors }) };
+    const shown = status.list();
+    return {
+      entities: snapshot(homeId),
+      ...(doors.length > 0 && { doors }),
+      ...(shown.length > 0 && { status: shown }),
+    };
   };
 
   const size = () => {
@@ -313,6 +313,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
       entities: count((home) => home.entities.size),
       viewers: count((home) => home.viewers.size),
       doors: book.count(),
+      status: status.count(),
     };
   };
 
@@ -320,7 +321,14 @@ export function liveFeed(clock: LiveClock = systemClock) {
     snapshot,
     whole,
     doors: book.list,
+    status: status.list,
     size,
+
+    observeStatus(service: ServiceStatus, state: LiveStatusState): void {
+      status.observe(service, state);
+    },
+
+    stop: status.stop,
 
     observeDoor(homeId: HomeId, openingId: string, observed: LiveDoorObservation): LiveDoor {
       const door = book.observe(homeId, openingId, observed);

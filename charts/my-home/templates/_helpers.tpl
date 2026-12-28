@@ -50,6 +50,8 @@ capabilities:
   value: {{ index $.Values.api.mcp.enabled . | quote }}
 - name: MCP_APP_ENABLED
   value: {{ index $.Values.api.mcp.app.enabled . | quote }}
+- name: AGENT_HQ_LIVE
+  value: {{ index $.Values.api.agentHqLive . | quote }}
 {{- end }}
 {{- if include "my-home.render" . }}
 - name: RENDER_URL

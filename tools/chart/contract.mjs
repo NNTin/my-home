@@ -116,7 +116,7 @@ export function defaultChecks(rendered) {
     [
       'a chart without an environment sets MCP',
       () =>
-        !/name: (MCP_ENABLED|MCP_APP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL|MASKS_URL)/.test(
+        !/name: (MCP_ENABLED|MCP_APP_ENABLED|AGENT_HQ_LIVE|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL|MASKS_URL)/.test(
           rendered,
         ),
     ],
@@ -132,6 +132,9 @@ export const ORIGINS = {
   staging: 'https://home-staging.nntin.xyz',
   production: 'https://home.nntin.xyz',
 };
+
+/** @type {Record<string, boolean>} */
+export const AGENT_HQ_LIVE = { staging: true, production: false };
 
 /** @typedef {{ name: string, digest: string, env: string, port: number }} Internal */
 
@@ -232,6 +235,15 @@ export function environmentChecks(environment, stamped) {
     [
       `${environment}: MCP_APP_ENABLED is not true`,
       () => everyApiPod(stamped, 'MCP_APP_ENABLED', /value: "true"/),
+    ],
+    [
+      `${environment}: AGENT_HQ_LIVE is not ${AGENT_HQ_LIVE[environment] ?? false}`,
+      () =>
+        everyApiPod(
+          stamped,
+          'AGENT_HQ_LIVE',
+          new RegExp(`value: "${AGENT_HQ_LIVE[environment] ?? false}"`),
+        ),
     ],
     [
       `${environment}: chart renders infrastructure kinds`,

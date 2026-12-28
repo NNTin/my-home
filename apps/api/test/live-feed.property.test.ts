@@ -126,6 +126,7 @@ function checkState(m: Model, r: Real) {
     entities: [...m.entities.values()].filter((entity) => entity.live).length,
     viewers: watching.length,
     doors: 0,
+    status: 0,
   });
   r.viewers.forEach((viewer, index) => {
     for (const { message } of viewer.heard) {
