@@ -34,7 +34,8 @@ What each one means:
   drawing frames, so a settled view is also a camera at rest. A step down to "Fast" after a slow refined frame
   draws one more frame: the view settles after that frame, never between the two. An agent's idle loop, such as
   typing, draws ambient frames at its own rate (`LOOP_FPS`): they neither unsettle a settled view nor put off a
-  settle; while something moves the view they are frames like any other.
+  settle; while something moves the view they are frames like any other. A keepalive that repeats what a figure
+  shows asks for no frame.
 - **`view` settled on a piece page:** the inspector's canvas drew a frame and the next animation frame passed
   without another one asked for (orbit damping asks for one each frame). A texture that arrives later draws again.
 - **`figure` still:** the figure did not change in the last frame, and the walk HUD's `data-x`, `data-z`,

@@ -15,6 +15,7 @@ import {
   followAgents,
   opacityOf,
   settle,
+  shownKey,
   stateOf,
   stepOf,
   type Track,
@@ -133,6 +134,31 @@ describe('the walk of a live agent', () => {
     const again = known(turned.get('agent-entity-1'));
     expect(stepOf(again, 2000).x).toBeCloseTo(midway.x, 1);
     expect(stepOf(again, 2000).z).toBeCloseTo(midway.z, 1);
+  });
+});
+
+describe('what the figures show, so a keepalive asks for no frame', () => {
+  const key = (tracks: ReadonlyMap<string, Track>) => shownKey(tracks.values());
+
+  it('is the same for a keepalive that repeats the pose, and for another entity of the feed', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const again = { ...at(DESK), updatedAt: '2026-12-28T10:00:01.000Z' };
+    expect(key(follow(first, [again], { now: 1000 }).tracks)).toBe(key(first));
+    const walking = follow(first, [at(CHAIR)], { now: 1000 }).tracks;
+    expect(key(follow(walking, [{ ...at(CHAIR), updatedAt: 'later' }], { now: 2000 }).tracks)).toBe(
+      key(walking),
+    );
+  });
+
+  it('changes with a new spot, an activity, a walk and a leave', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const walking = follow(first, [at(CHAIR)], { now: 1000 }).tracks;
+    expect(key(walking)).not.toBe(key(first));
+    const desk = at(DESK);
+    const meeting = { ...desk, agent: { ...known(desk.agent), activity: 'meet' as const } };
+    expect(key(follow(first, [meeting]).tracks)).not.toBe(key(first));
+    const gone = follow(first, [], { departed: [at(DESK)], exit, now: 1000 }).tracks;
+    expect(key(gone)).not.toBe(key(first));
   });
 });
 

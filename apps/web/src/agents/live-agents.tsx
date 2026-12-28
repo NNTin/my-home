@@ -21,7 +21,7 @@ import {
 import { useLoopFrames, useNameTags } from './agent-frames';
 import { createFigureDrawer } from './figure-drawer';
 import { exitOf, figureLayout, type FigureLayout } from './figure-layout';
-import { fading, followAgents, settle, type Track } from './live-tracks';
+import { fading, followAgents, settle, shownKey, type Track } from './live-tracks';
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -92,6 +92,7 @@ function useFollowed(
   const { nav, build } = useAgentNav(inputs, scene);
   const tracks = useRef<ReadonlyMap<string, Track>>(NO_TRACKS);
   const seen = useRef(snapshot);
+  const drawnKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     const followed = followAgents(tracks.current, entities, {
       nav: nav.current,
@@ -105,6 +106,9 @@ function useFollowed(
     tracks.current = followed.tracks;
     lay(followed.tracks.values());
     if (followed.wantsNav) build(invalidate);
+    const key = shownKey(followed.tracks.values());
+    if (key === drawnKey.current) return;
+    drawnKey.current = key;
     invalidate();
   }, [entities, departed, snapshot, postures, exit, nav, build, invalidate, lay]);
   return tracks;
