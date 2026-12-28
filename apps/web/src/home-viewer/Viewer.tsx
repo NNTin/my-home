@@ -1154,7 +1154,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       : undefined;
   const side = layout === 'landscape';
   const sheetShown = mobile && !walking;
-  const { stage, covers, hints, notice: toast } = usePhoneChrome(sheetShown, snap, side, notice);
+  const { main, covers, hints, notice: toast } = usePhoneChrome(sheetShown, snap, side, notice);
   const sheetVars = sheetShown && {
     '--sheet-size': sheetSize(snap, side, compactInspector),
     '--stage-inset': sheetSize(snap === 'full' ? 'half' : snap, side, compactInspector),
@@ -1186,8 +1186,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           inert={covers === 'everything'}
         />
       )}
-      <div className="viewer-main">
-        <div className="stage" ref={stage}>
+      <div className="viewer-main" ref={main}>
+        <div className="stage">
           <Scene
             scene={shownScene}
             visibility={visibility}
