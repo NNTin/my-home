@@ -292,22 +292,27 @@ The owner took every recommendation:
 ## Implementation issues
 
 1. **First slice, the agent.** `agent` and `agent-activity` in the contract, the entity's `agent` fields, refused
-   elsewhere. `allocateSpots` with offline tests, pinned on the seed's spots as § 2 says. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source
-   `synthetic`) that moves between an Office desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat
-   (`idle`) every 30 s. The viewer walks it with `pathBetween`. The chart sets the flag on staging. Offline tests for
-   the mapping and the walk; visible on staging.
-2. **First slice, the rack unit.** `status` in the snapshot and the stream, the store with staleness. Behind the
-   flag, the api probes the database every 15 s into one rack unit, `first-floor-server-rack-1/unit-2`, its bottom server. The status
-   light in the viewer, the hidden list. The privacy check of § 5 on every message type, and `no-store` on the new
-   routes. Visible on staging.
+   elsewhere; the roster of names per slot in the shared package. The Reception's `wait` spot,
+   `ground-floor-reception-wait` with `capacity: 4`, in `home.json`. `allocateSpots` with offline tests, pinned on
+   the seed's spots as § 2 says. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source `synthetic`) that
+   moves between an Office desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`) every 30 s.
+   The live layer draws it with the agent figure, and the viewer walks it with `pathBetween`. The chart sets the flag
+   on staging. Offline tests for the mapping and the walk; visible on staging.
+2. **First slice, the rack unit.** `status` in the snapshot and the stream, the store with staleness, and
+   `service-status.ts` with its first entry: the database, its rack unit `first-floor-server-rack-1/unit-2` (the
+   bottom server) and `staleAfterMs` 45 s. Behind the flag, the api probes the database every 15 s. The status light
+   in the viewer, the hidden list. The privacy check of § 5 on every message type, and `no-store` on the live
+   routes, each held by a test. Visible on staging.
 3. **The agent publisher.** The process beside Orchestrator: read sessions, map with the table of § 1, allocate,
-   publish; the roster names; the Reception's `wait` spot.
-4. **The figure's states.** Arms, `walk`, `type`, `leave`; instancing beyond two agents; names over the figures in
-   Walk; idle loops at a low frame rate.
-5. **My-home's services.** The mapping of § 4 for api, web, database, render and masks, the overview screen, the
-   colours on every element kind (units, enclosures, screens).
-6. **CI and backups on the board.** A status publisher for `develop`'s jobs on the automation board's nodes and the
-   nightly backup on the backup shelf.
+   publish with the lease of eight slots.
+4. **The figure's states.** Arms, `walk`, `type`, `leave`; instancing beyond two agents; the roster names over the
+   figures in Walk; idle loops at a low frame rate.
+5. **My-home's services.** The mapping of § 4 for api, web, render and masks and the database's enclosure, the
+   overview screen, the colours on every element kind (units, enclosures, screens).
+6. **CI and backups on the board.** `PUT /api/homes/:id/live/status`, which takes only status ids its service maps
+   to, under the sign-in and `no-store`; the mapping's CI and backup entries; a status publisher for `develop`'s jobs
+   on the automation board's nodes and the nightly backup on the backup shelf.
 
-1 and 2 are independent and start first; 3 and 4 wait on 1, 5 and 6 on 2. They are filed as issues once this design
-and the activity spots' work are merged.
+1 and 2 are independent and start first; 3 and 4 wait on 1, 5 and 6 on 2. Whichever of 1 and 2 merges second adds
+its messages to the other's privacy check. They are filed as issues once this design and the activity spots' work
+are merged.
