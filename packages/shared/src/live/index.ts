@@ -4,7 +4,7 @@ import { AgentRole, AgentSlot } from '../model/agent-roster';
 import { ActorId, SpotId } from '../model/actors';
 import { DOOR_OPEN_DEGREES } from '../model/door-swing';
 import { HomeId, Id } from '../model/home-model';
-import { PUBLISHED_SERVICES } from '../model/service-status';
+import { CLUSTER_SERVICES, PUBLISHED_SERVICES } from '../model/service-status';
 
 export {
   AGENT_ROLES,
@@ -175,13 +175,18 @@ export const LiveStatus = z.strictObject({
 });
 export type LiveStatus = z.infer<typeof LiveStatus>;
 
-export const LiveStatusWrite = z.strictObject({
-  service: z.enum(PUBLISHED_SERVICES),
+export const LiveStatusObservation = z.strictObject({
+  service: z.enum([...PUBLISHED_SERVICES, ...CLUSTER_SERVICES]),
   observedAt: z.iso.datetime(),
   status: z
     .array(z.strictObject({ statusId: LiveStatusId, state: LiveStatusState }))
     .min(1)
     .max(32),
+});
+export type LiveStatusObservation = z.infer<typeof LiveStatusObservation>;
+
+export const LiveStatusWrite = LiveStatusObservation.extend({
+  service: z.enum(PUBLISHED_SERVICES),
 });
 export type LiveStatusWrite = z.infer<typeof LiveStatusWrite>;
 
@@ -313,3 +318,4 @@ export function* liveFrames(text: string): Generator<LiveMessage, string> {
 }
 export * from '../model/service-status';
 export { privateLeak } from './privacy';
+export { BACKUP_CRONJOB, type BackupStatus, backupStatus, KubeJob, KubeJobList } from './backups';

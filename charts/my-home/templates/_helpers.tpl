@@ -20,6 +20,9 @@ app.kubernetes.io/component: {{ .component }}
 {{- define "my-home.masks" -}}
 {{- with .Values.environment }}{{ if index $.Values.masks.enabled . }}true{{ end }}{{ end -}}
 {{- end }}
+{{- define "my-home.backupJobs" -}}
+{{- with .Values.environment }}{{ if and (index $.Values.api.agentHqLive .) (ne . "production") }}true{{ end }}{{ end -}}
+{{- end }}
 {{- define "my-home.security" -}}
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true

@@ -77,7 +77,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/env-status.sh all`: health, auth, deployed commit vs GitHub
 - `$S/screenshot.sh staging --out /tmp/staging.png`: render the 3D viewer in headless Chromium
 - `$S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'`: frame a use
-- `$S/status-publisher.sh staging`: the attic's CI board and backup shelf from `gh` and `kubectl`, every 60 s
+- `$S/status-publisher.sh staging`: the attic's CI board from `gh`, every 60 s
   (`docs/live.md` § Service status); `--once` for one round
 - `$S/agent-publisher.sh staging`: the project's Orchestrator sessions as agents in the Agent HQ, read every 5 s,
   only slot, role and activity sent (`docs/live.md` § Agents from Orchestrator); `--dry-run` prints one round

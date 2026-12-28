@@ -5,16 +5,13 @@ import { connector } from '../commands/context';
 import { statusPublisher } from '../commands/status-publisher';
 import { execute } from '../exit';
 import { BOT, captureIo, clientDeps, fakeFetch, fakeGh, siteToken } from '../testing';
-import { backupStatus, type KubeJob } from './backups';
 import { CI_JOBS, type CiJob, type CiRun, ciStatus, latestRuns, topLevelJob } from './ci';
-import type { Tool } from '../client/tool';
 
 const developYml = readFileSync(
   new URL('../../../../../.github/workflows/develop.yml', import.meta.url),
   'utf8',
 );
 const nodes = serviceStatus('ci')?.statusIds ?? [];
-const boxes = serviceStatus('backups')?.statusIds ?? [];
 
 const run = (databaseId: number, conclusion: string | null, status = 'completed'): CiRun => ({
   databaseId,
@@ -93,41 +90,8 @@ describe('the CI board', () => {
   });
 });
 
-const backupJob = (
-  overrides: Partial<NonNullable<KubeJob['status']>>,
-  owner = 'postgres-backup',
-): KubeJob => ({
-  metadata: { ownerReferences: [{ kind: 'CronJob', name: owner }] },
-  status: { startTime: '2026-12-27T02:30:00Z', ...overrides },
-});
-
-describe('the backup shelf', () => {
-  it('lights every box with the newest night, at the time it finished', () => {
-    const write = backupStatus([
-      backupJob({ succeeded: 1, completionTime: '2026-12-26T02:31:00Z' }),
-      backupJob({
-        conditions: [
-          { type: 'Failed', status: 'True', lastTransitionTime: '2026-12-27T02:40:00Z' },
-        ],
-      }),
-      backupJob({ succeeded: 1, completionTime: '2026-12-28T02:31:00Z' }, 'storage-check'),
-      backupJob({}),
-    ]);
-    expect(write?.observedAt).toBe('2026-12-27T02:40:00.000Z');
-    expect(write?.status.map(({ statusId }) => statusId)).toEqual(boxes);
-    expect(write?.status.every(({ state }) => state === 'down')).toBe(true);
-  });
-
-  it('is ok after a night that succeeded, and writes nothing before any finished', () => {
-    const ok = backupStatus([backupJob({ succeeded: 1, completionTime: '2026-12-28T02:31:00Z' })]);
-    expect(ok?.status.every(({ state }) => state === 'ok')).toBe(true);
-    expect(backupStatus([backupJob({})])).toBeUndefined();
-    expect(backupStatus([])).toBeUndefined();
-  });
-});
-
 describe('status-publisher.sh', () => {
-  it('writes the CI states once, leaves out backups without kubectl, and sends nothing private', async () => {
+  it('writes the CI states once and sends nothing private', async () => {
     const puts: unknown[] = [];
     const fake = fakeFetch((url, init) => {
       if (url.startsWith('https://api.github.com/user')) return BOT;
@@ -149,13 +113,11 @@ describe('status-publisher.sh', () => {
         ? [run(7, 'failure')]
         : { jobs: [job('test-postgres', 'success'), job('check', 'failure')] },
     );
-    const kubectl: Tool = async () => ({ missing: 'kubectl' });
     const io = captureIo();
     const code = await execute(
       statusPublisher({
         connect: connector(() => clientDeps(fake.fetch)),
         gh,
-        tool: kubectl,
         sleep: async () => {},
         now: () => 'T',
       }),
@@ -167,7 +129,6 @@ describe('status-publisher.sh', () => {
     const [put] = puts;
     expect(privateLeak(put)).toBeUndefined();
     expect(io.output()).toBe(`T ci: 1 down, 5 unknown, 1 ok, observed 2026-12-28T09:00:00Z\n`);
-    expect(io.errors()).toContain('backups: skipped, kubectl is not installed here');
   });
 
   it('refuses production', async () => {

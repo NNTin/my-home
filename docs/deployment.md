@@ -639,6 +639,23 @@ Production and staging each have their own PostgreSQL and credentials, in separa
 reach the production database. Production is dumped daily (`pg_dump`, 14 days kept). Backup and restore steps are
 in [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my-home/deployment.md#backups-and-restore).
 
+### The api's access to the backup Jobs
+
+Agent HQ's backup shelf shows staging's last nightly backup, which the api reads from the Jobs of lair's CronJob
+`postgres-backup` in its own namespace ([live.md](live.md#service-status)). Where `api.agentHqLive` is on and the
+environment is not production (staging), the chart renders, in the release's namespace:
+
+- a ServiceAccount `<release>-api`, which mounts its token in no pod by itself;
+- a Role `<release>-backup-jobs-reader` with `get` and `list` on `batch` `jobs` only: no Pods, logs, Secrets or
+  writes, and nothing outside the namespace;
+- a RoleBinding of that Role to the ServiceAccount.
+
+The api Deployment runs as that ServiceAccount and mounts its token (`automountServiceAccountToken: true`), and gets
+`BACKUP_JOBS=true`; every other pod mounts none. Production renders none of this and keeps the default
+ServiceAccount unmounted, whatever `api.agentHqLive.production` says. `tools/check-chart.sh` holds all of it. Flux's
+helm-controller deploys the chart with its own ClusterRole binding, so it creates the Role and the RoleBinding with
+the release; lair's policies limit ingress only, so the api reaches the Kubernetes API.
+
 ### Photos: what the databases must provide
 
 The **staging database is not throwaway**: its `media` schema holds the

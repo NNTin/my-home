@@ -198,7 +198,8 @@ The home model's `agents` are a separate, static list; with the feed on they are
 | the Kubernetes API (pod readiness)          | later, if wanted: needs a Role in the chart to read the namespace, and tells little more than the probes |
 | the Helm release (`charts/my-home`)         | says what was deployed, not whether it works: a version on a screen at most                              |
 | an uptime check from outside                | the staging checks already do it on deploy; not continuous                                               |
-| CI and nightly results                      | a status publisher on the owner's machine reads them with `gh` and pushes, like the agents               |
+| CI results                                  | a status publisher on the owner's machine reads them with `gh` and pushes, like the agents               |
+| the nightly backup                          | the api lists its namespace's Jobs with a Role in the chart (`get`/`list` Jobs, staging only)            |
 
 Services beyond my-home's own come only when the owner asks for them; then their names and their mapping live in a
 cluster ConfigMap, never in this repository.
@@ -241,7 +242,7 @@ service's label and state ("Database: ok"), for assistive technology and the che
 Status is state per element, like a door's angle: it has no lease and persists until the next observation. The
 live snapshot gets `status: [{ statusId, state, observedAt }]` beside `doors`, and the stream a `status` message
 on each change. The api probes every 15 s and sends only changes; it sets `unknown` itself when a service's last
-observation is older than its `staleAfterMs`, so a viewer needs no clock. A status publisher (CI, backups) writes
+observation is older than its `staleAfterMs`, so a viewer needs no clock. A status publisher (CI) writes
 `PUT /api/homes/:id/live/status` with the list it owns; the api's probes write the same store from inside.
 
 ## 5. Security
@@ -311,7 +312,7 @@ The owner took every recommendation:
    overview screen, the colours on every element kind (units, enclosures, screens).
 6. **CI and backups on the board.** `PUT /api/homes/:id/live/status`, which takes only status ids its service maps
    to, under the sign-in and `no-store`; the mapping's CI and backup entries; a status publisher for `develop`'s jobs
-   on the automation board's nodes and the nightly backup on the backup shelf.
+   on the automation board's nodes; the api's read of the backup Jobs for the nightly backup on the backup shelf.
 
 1 and 2 are independent and start first; 3 and 4 wait on 1, 5 and 6 on 2. Whichever of 1 and 2 merges second adds
 its messages to the other's privacy check. They are filed as issues once this design and the activity spots' work

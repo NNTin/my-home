@@ -1,9 +1,7 @@
 import { LiveStatusWrite, LiveStatusWritten } from '@my-home/shared/live';
 import { z } from 'zod';
 import type { Api } from '../client/api';
-import { type GhRunner, ghJson, parseOutput } from '../client/gh';
-import { capture, type Tool } from '../client/tool';
-import { backupStatus, KubeJobList } from './backups';
+import { type GhRunner, ghJson } from '../client/gh';
 import { CiJob, CiRun, ciStatus, latestRuns } from './ci';
 
 export const REPO = 'NNTin/my-home';
@@ -49,15 +47,6 @@ export async function readCi(gh: GhRunner): Promise<Read> {
   const jobs = await jobsOf(gh, latest);
   const before = previous ? await jobsOf(gh, previous) : [];
   return { write: ciStatus(latest, jobs, before) };
-}
-
-export async function readBackups(tool: Tool, namespace: string): Promise<Read> {
-  const args = ['--namespace', namespace, 'get', 'jobs', '--output', 'json'];
-  const answer = await capture(tool, 'kubectl', args);
-  if ('missing' in answer) return { skipped: 'kubectl is not installed here' };
-  if (answer.code !== 0) throw new Error(`kubectl get jobs: exit ${answer.code}`);
-  const write = backupStatus(parseOutput('kubectl get jobs', answer.stdout, KubeJobList).items);
-  return write ? { write } : { skipped: 'no finished backup job' };
 }
 
 export function summary(write: LiveStatusWrite): string {

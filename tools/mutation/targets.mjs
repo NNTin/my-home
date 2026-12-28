@@ -44,6 +44,12 @@ export const TARGETS = {
     ],
     postgres: true,
   },
+  'api-live-backups': {
+    package: 'apps/api',
+    mutate: ['src/live/backups.ts'],
+    tests: ['test/live-backups.test.ts'],
+    postgres: true,
+  },
   'api-write': {
     package: 'apps/api',
     mutate: ['src/write/index.ts'],

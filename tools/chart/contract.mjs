@@ -375,3 +375,87 @@ export function distributionKindChecks(served) {
     ],
   ];
 }
+
+/** @param {string} text @param {string} kind */
+const ofKind = (text, kind) =>
+  documents(text).filter((document) => new RegExp(`^kind: ${kind}$`, 'm').test(document));
+
+/**
+ * @param {string} environment
+ * @param {string} stamped
+ * @returns {Check[]}
+ */
+export function backupJobsChecks(environment, stamped) {
+  const on = environment !== 'production' && AGENT_HQ_LIVE[environment] === true;
+  const api = documents(stamped).filter(
+    (document) => document.includes('name: my-home-api\n') && /^kind: Deployment$/m.test(document),
+  );
+  const mounted = count(lines(stamped), /automountServiceAccountToken: true/);
+  if (!on)
+    return [
+      [
+        `${environment}: the chart gives a pod access to the Kubernetes API`,
+        () =>
+          !/^kind: (ServiceAccount|Role|RoleBinding|ClusterRole|ClusterRoleBinding)$/m.test(
+            stamped,
+          ) &&
+          mounted === 0 &&
+          !/serviceAccountName:/.test(stamped),
+      ],
+      [`${environment}: the api reads the backup Jobs`, () => !/name: BACKUP_JOBS/.test(stamped)],
+    ];
+  const roles = ofKind(stamped, 'Role');
+  const bindings = ofKind(stamped, 'RoleBinding');
+  const rules = (roles[0] ?? '').split('rules:')[1] ?? '';
+  return [
+    [
+      `${environment}: the api must read the backup Jobs`,
+      () =>
+        api.length === 1 &&
+        api.every((d) => near(d, 'BACKUP_JOBS', /value: "true"/)) &&
+        count(lines(stamped), /name: BACKUP_JOBS/) === 1,
+    ],
+    [
+      `${environment}: only the api pod may mount a ServiceAccount token, its own`,
+      () =>
+        mounted === 1 &&
+        api.every(
+          (d) =>
+            d.includes('serviceAccountName: my-home-api\n') &&
+            d.includes('automountServiceAccountToken: true'),
+        ) &&
+        count(lines(stamped), /serviceAccountName:/) === 1,
+    ],
+    [
+      `${environment}: the api's ServiceAccount must not mount its token everywhere`,
+      () =>
+        ofKind(stamped, 'ServiceAccount').length === 1 &&
+        ofKind(stamped, 'ServiceAccount').every(
+          (d) =>
+            d.includes('name: my-home-api\n') && d.includes('automountServiceAccountToken: false'),
+        ),
+    ],
+    [
+      `${environment}: the backup Role may only get and list batch Jobs in the namespace`,
+      () =>
+        roles.length === 1 &&
+        !/^kind: (ClusterRole|ClusterRoleBinding)$/m.test(stamped) &&
+        count(lines(rules), /^\s*- /) === 1 &&
+        rules.includes('apiGroups: [batch]') &&
+        rules.includes('resources: [jobs]') &&
+        rules.includes('verbs: [get, list]') &&
+        !/resourceNames|\*/.test(rules),
+    ],
+    [
+      `${environment}: the backup Role must be bound to the api's ServiceAccount only`,
+      () =>
+        bindings.length === 1 &&
+        bindings.every(
+          (d) =>
+            count(lines(d.split('subjects:')[1] ?? ''), /- kind:/) === 1 &&
+            d.includes('kind: ServiceAccount\n    name: my-home-api\n') &&
+            d.includes('kind: Role\n  name: my-home-backup-jobs-reader'),
+        ),
+    ],
+  ];
+}

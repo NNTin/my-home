@@ -1,5 +1,5 @@
-import { type LiveStatusWrite, serviceStatus } from '@my-home/shared/live';
 import { z } from 'zod';
+import { serviceStatus } from '../model/service-status';
 
 export const BACKUP_CRONJOB = 'postgres-backup';
 
@@ -25,6 +25,7 @@ export const KubeJob = z.object({
 export type KubeJob = z.infer<typeof KubeJob>;
 
 export const KubeJobList = z.object({ items: z.array(KubeJob) });
+export type KubeJobList = z.infer<typeof KubeJobList>;
 
 const byCronJob = (job: KubeJob) =>
   (job.metadata.ownerReferences ?? []).some(
@@ -44,12 +45,17 @@ function resultOf(job: KubeJob): { ok: boolean; at: string } | undefined {
   return failed?.lastTransitionTime ? { ok: false, at: failed.lastTransitionTime } : undefined;
 }
 
-export function backupStatus(jobs: readonly KubeJob[]): LiveStatusWrite | undefined {
-  const results = jobs
+export interface BackupStatus {
+  readonly service: 'backups';
+  readonly observedAt: string;
+  readonly status: { readonly statusId: string; readonly state: 'ok' | 'down' }[];
+}
+
+export function backupStatus(jobs: readonly KubeJob[]): BackupStatus | undefined {
+  const night = jobs
     .filter(byCronJob)
     .flatMap((job) => resultOf(job) ?? [])
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const night = results[0];
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   if (!night) return undefined;
   const boxes = serviceStatus('backups')?.statusIds ?? [];
   return {
