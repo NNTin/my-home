@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Light } from 'three';
+import { Box3, Vector3, type Light } from 'three';
 import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
-import { graphicsDefaults } from '../graphics/settings';
-import { deviceLights, lightOptions, SceneLights } from './sceneLights';
+import { graphicsDefaults, type Graphics } from '../graphics/settings';
+import { deviceLights, lightOptions, SceneLights, shadowDrawn } from './sceneLights';
 
 const OUTLINES: Record<string, [number, number][]> = {
   a: [
@@ -282,7 +282,7 @@ describe('the scene lights', () => {
     expect(l.update({ emitters, focus: [0, 0, 2] }).lit).toBe(0);
   });
 
-  it('follow the graphics settings: no shadows, fewer lamps, a larger sun map', () => {
+  it('are made for the graphics settings at hand: no shadows, fewer lamps, a larger sun map', () => {
     const desktop = graphicsDefaults(false);
     const off = new SceneLights(lightOptions({ ...desktop, shadows: false }));
     expect(casting(off)).toHaveLength(0);
@@ -298,7 +298,7 @@ describe('the scene lights', () => {
 
   it('keep the lamps chosen for the view when dynamic lighting is off', () => {
     const l = lights(true);
-    l.setDynamic(false);
+    l.setOptions({ ...deviceLights(true), dynamic: false });
     l.update({ emitters, focus: [0, 0, 2] });
     const held = [...l.assignment];
     l.update({ emitters, focus: [12, 0, 2] });
@@ -312,8 +312,102 @@ describe('the scene lights', () => {
     const l = lights(false);
     l.setShadowFilter(true);
     const soft = l.sun.shadow.radius;
-    l.setSoftShadows(false);
+    l.setOptions({ ...deviceLights(false), softShadows: false });
     l.setShadowFilter(true);
     expect(l.sun.shadow.radius).toBeLessThan(soft);
+  });
+});
+
+describe('the scene lights after a light setting changes', () => {
+  const desktop = graphicsDefaults(false);
+  const asked = (change: Partial<Graphics>) => lightOptions({ ...desktop, ...change });
+  const inA = { emitters, focus: [0, 1.6, 2] as Vec3 };
+  const made = (change: Partial<Graphics> = {}) => {
+    const l = new SceneLights(asked(change));
+    l.setRig(rigFor({ kind: 'free' }));
+    return l;
+  };
+  const drawn = (l: SceneLights) => [l.sun, ...l.shadowCasters];
+  const settle = (l: SceneLights) => drawn(l).forEach((x) => (x.shadow.needsUpdate = false));
+  const bounds = new Box3(new Vector3(-1, 0, 0), new Vector3(14, 3, 4));
+
+  it('lights at most the lamps asked for, from the first slots, as lights made for them would', () => {
+    const l = made();
+    l.update(inA);
+    expect(l.setOptions(asked({ lamps: 2 }))).toBe(false);
+    expect(l.update(inA).lit).toBe(2);
+    const two = made({ lamps: 2 });
+    two.update(inA);
+    expect(l.lamps).toHaveLength(12);
+    expect(l.assignment.slice(0, 2)).toEqual(two.assignment);
+    expect(l.lamps.slice(0, 2).map((lamp) => lamp.intensity)).toEqual(
+      two.lamps.map((lamp) => lamp.intensity),
+    );
+    expect(l.lamps.slice(2).every((lamp) => lamp.intensity === 0)).toBe(true);
+    expect(l.lamps.map(shadowDrawn)).toEqual(l.lamps.map((_, i) => i < 2));
+    expect(l.setOptions(asked({ lamps: 0 }))).toBe(false);
+    expect(l.update(inA)).toMatchObject({ lit: 0, output: 0 });
+    expect(l.lamps.filter(shadowDrawn)).toEqual([]);
+  });
+
+  it('fades the shadows out, draws no map while they are out, and draws each again when they are back', () => {
+    const l = made();
+    l.update(inA);
+    settle(l);
+    expect(l.setOptions(asked({ shadows: false }))).toBe(false);
+    expect(casting(l)).toEqual(drawn(l));
+    expect(casting(l).filter(shadowDrawn)).toEqual([]);
+    l.fitSunShadow(bounds);
+    l.redrawLampShadows();
+    expect(l.update(inA).shadowsMoved).toBe(false);
+    expect(drawn(l).some((x) => x.shadow.needsUpdate)).toBe(false);
+    expect(l.setOptions(asked({}))).toBe(false);
+    expect(l.sun.shadow.needsUpdate).toBe(true);
+    expect(l.update(inA).shadowsMoved).toBe(true);
+    expect(l.shadowCasters.every((lamp) => lamp.shadow.needsUpdate)).toBe(true);
+    expect(casting(l).filter(shadowDrawn)).toEqual(casting(l));
+  });
+
+  it('shows fewer lamp shadows than it has from the first slots, and fits the sun shadow without drawing it while out', () => {
+    const l = made();
+    expect(l.setOptions(asked({ shadowLamps: 1 }))).toBe(false);
+    l.update(inA);
+    expect(l.lamps.map(shadowDrawn)).toEqual(l.lamps.map((_, i) => i < 1));
+    l.setOptions(asked({ shadows: false }));
+    settle(l);
+    const far = l.sun.shadow.camera.far;
+    l.fitSunShadow(new Box3(new Vector3(-30, 0, -30), new Vector3(30, 9, 30)));
+    expect(l.sun.shadow.camera.far).not.toBe(far);
+    expect(l.sun.shadow.needsUpdate).toBe(false);
+  });
+
+  it('draws the sun map at its new size once, and only while its shadow shows', () => {
+    const l = made();
+    settle(l);
+    expect(l.setOptions(asked({ sunShadowMap: 4096 }))).toBe(false);
+    expect(l.sun.shadow.mapSize.toArray()).toEqual([4096, 4096]);
+    expect(l.sun.shadow.needsUpdate).toBe(true);
+    settle(l);
+    l.sun.shadow.mapSize.set(2048, 2048);
+    l.setOptions(asked({ sunShadowMap: 4096 }));
+    expect(l.sun.shadow.needsUpdate).toBe(false);
+    l.setOptions(asked({ shadows: false, sunShadowMap: 1024 }));
+    expect(l.sun.shadow.mapSize.x).toBe(1024);
+    expect(l.sun.shadow.needsUpdate).toBe(false);
+  });
+
+  it('makes the lights a setting needs beyond its set, once, after the ones it has', () => {
+    const l = made({ lamps: 2, shadows: false });
+    const first = [...l.lamps];
+    expect(casting(l)).toEqual([]);
+    expect(l.setOptions(asked({}))).toBe(true);
+    expect(l.lamps).toHaveLength(12);
+    expect(l.lamps.slice(0, 2).every((lamp, i) => lamp === first[i])).toBe(true);
+    expect(all(l)).toEqual([l.sun, ...l.lamps]);
+    expect(casting(l)).toEqual([l.sun, ...l.lamps.slice(0, 4)]);
+    expect(l.lightSet).toEqual({ lamps: 12, shadowLamps: 4, sunShadow: true });
+    expect(l.setOptions(asked({ lamps: 2, shadows: false }))).toBe(false);
+    expect(l.setOptions(asked({}))).toBe(false);
+    expect(all(l)).toHaveLength(13);
   });
 });

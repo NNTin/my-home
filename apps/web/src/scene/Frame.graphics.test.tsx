@@ -1,10 +1,12 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { useEffect, type ReactNode } from 'react';
 import type { PointLight } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import { rigFor } from '../lighting/rig';
 import { FrameGovernor } from '../quality/governor';
 import { FrameLoop } from './Frame';
+import { useFrameControl, type FrameControl } from './frameControl';
 
 vi.mock('../lighting/environment', () => ({
   studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
@@ -33,7 +35,7 @@ vi.mock('./output', () => ({
 
 const rig = rigFor({ kind: 'free' });
 
-function loop(governor: FrameGovernor, graphics: Graphics) {
+function loop(governor: FrameGovernor, graphics: Graphics, children: ReactNode = <mesh />) {
   return (
     <FrameLoop
       governor={governor}
@@ -44,12 +46,26 @@ function loop(governor: FrameGovernor, graphics: Graphics) {
       beautiful={false}
       graphics={graphics}
     >
-      <mesh />
+      {children}
     </FrameLoop>
   );
 }
 
+const got: { control?: FrameControl | undefined } = {};
+
+function Control() {
+  const control = useFrameControl();
+  useEffect(() => {
+    got.control = control;
+  }, [control]);
+  return null;
+}
+
 type Drawn = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
+
+const frames = async (drawn: Drawn, count: number) => {
+  for (let i = 0; i < count; i++) await drawn.advanceFrames(1, 16);
+};
 
 const pointLights = (drawn: Drawn) => {
   const found: PointLight[] = [];
@@ -60,17 +76,67 @@ const pointLights = (drawn: Drawn) => {
 };
 
 describe('the frame loop with the graphics settings', () => {
-  it('builds the lights again for fewer lamps and holds the next frame for their programs', async () => {
+  const desktop = graphicsDefaults(false);
+
+  it('keeps the lights and holds no frame when a light setting changes within them', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
-    const desktop = graphicsDefaults(false);
     const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
-    await drawn.advanceFrames(2, 16);
-    expect(pointLights(drawn)).toHaveLength(12);
-    const held = governor.perf().heldFrames;
-    await drawn.update(loop(governor, { ...desktop, lamps: 2 }));
+    await frames(drawn, 3);
+    const lights = pointLights(drawn);
+    expect(lights).toHaveLength(12);
+    const { compileRuns, heldFrames } = governor.perf();
+    const changes: Partial<Graphics>[] = [
+      { lamps: 2 },
+      { lamps: 0 },
+      { shadows: false },
+      { shadowLamps: 1 },
+      { sunShadowMap: 4096 },
+      { softShadows: false, dynamicLighting: false },
+      { environmentLight: false },
+      {},
+    ];
+    for (const change of changes) {
+      await drawn.update(loop(governor, { ...desktop, ...change }));
+      await drawn.advanceFrames(1, 16);
+      expect(pointLights(drawn)).toEqual(lights);
+    }
+    expect(governor.perf()).toMatchObject({ compileRuns, heldFrames });
+  });
+
+  it('fades the shadows out and turns the environment light off at once', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
+    await frames(drawn, 3);
+    expect(governor.perf().shadowLights).toBe(5);
+    expect(governor.perf().environmentLight).toBeGreaterThan(0);
+    await drawn.update(loop(governor, { ...desktop, shadows: false, environmentLight: false }));
     await drawn.advanceFrames(1, 16);
-    expect(pointLights(drawn)).toHaveLength(2);
-    expect(governor.perf().heldFrames).toBeGreaterThan(held);
+    expect(governor.perf()).toMatchObject({ shadowLights: 0, environmentLight: 0 });
+    await drawn.update(loop(governor, desktop));
+    await drawn.advanceFrames(1, 16);
+    expect(governor.perf().shadowLights).toBe(5);
+    expect(governor.perf().environmentLight).toBeGreaterThan(0);
+  });
+
+  it('makes more lights for more lamps than the view was made with, once, and holds the next frame for their programs', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, { ...desktop, lamps: 2 }));
+    await frames(drawn, 3);
+    const first = pointLights(drawn);
+    expect(first).toHaveLength(2);
+    const { compileRuns, heldFrames } = governor.perf();
+    await drawn.update(loop(governor, desktop));
+    await drawn.advanceFrames(1, 16);
+    expect(pointLights(drawn)).toHaveLength(12);
+    expect(pointLights(drawn).slice(0, 2)).toEqual(first);
+    expect(governor.perf().compileRuns).toBe(compileRuns + 1);
+    expect(governor.perf().heldFrames).toBeGreaterThan(heldFrames);
+    await drawn.update(loop(governor, { ...desktop, lamps: 2 }));
+    await frames(drawn, 3);
+    await drawn.update(loop(governor, desktop));
+    await frames(drawn, 3);
+    expect(pointLights(drawn)).toHaveLength(12);
+    expect(governor.perf().compileRuns).toBe(compileRuns + 1);
   });
 
   it('casts no shadow with shadows off', async () => {
@@ -78,7 +144,7 @@ describe('the frame loop with the graphics settings', () => {
     const drawn = await ReactThreeTestRenderer.create(
       loop(governor, { ...graphicsDefaults(false), shadows: false }),
     );
-    await drawn.advanceFrames(2, 16);
+    await frames(drawn, 3);
     const casting: unknown[] = [];
     drawn.scene.instance.traverse((o) => {
       if ((o as PointLight).isLight && (o as PointLight).castShadow) casting.push(o);
@@ -88,7 +154,6 @@ describe('the frame loop with the graphics settings', () => {
 
   it('gives the output pass its grading, and holds a frame only for a new output program', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
-    const desktop = graphicsDefaults(false);
     const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
     await drawn.advanceFrames(2, 16);
     expect(grading.given.at(-1)).toEqual({
@@ -111,14 +176,24 @@ describe('the frame loop with the graphics settings', () => {
     expect(governor.perf().heldFrames).toBeGreaterThan(held);
   });
 
-  it('keeps the lights when only soft shadows or dynamic lighting change', async () => {
+  it('shows the lights the measuring page asks for over the settings, and the settings again after', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
-    const desktop = graphicsDefaults(false);
-    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
-    await drawn.advanceFrames(2, 16);
-    const before = pointLights(drawn)[0];
-    await drawn.update(loop(governor, { ...desktop, softShadows: false, dynamicLighting: false }));
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Control />));
+    await frames(drawn, 3);
+    const lights = pointLights(drawn);
+    const { compileRuns, heldFrames } = governor.perf();
+    expect(governor.perf().shadowLights).toBe(5);
+    got.control?.askLights({ lamps: 0, shadows: false, environmentLight: false });
     await drawn.advanceFrames(1, 16);
-    expect(pointLights(drawn)[0]).toBe(before);
+    expect(governor.perf()).toMatchObject({ shadowLights: 0, environmentLight: 0, litLamps: 0 });
+    await drawn.update(loop(governor, { ...desktop, shadowLamps: 1 }, <Control />));
+    await drawn.advanceFrames(1, 16);
+    expect(governor.perf().shadowLights).toBe(0);
+    got.control?.askLights(undefined);
+    await drawn.advanceFrames(1, 16);
+    expect(governor.perf().shadowLights).toBe(2);
+    expect(governor.perf().environmentLight).toBeGreaterThan(0);
+    expect(pointLights(drawn)).toEqual(lights);
+    expect(governor.perf()).toMatchObject({ compileRuns, heldFrames });
   });
 });

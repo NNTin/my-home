@@ -74,9 +74,9 @@ viewer and the Android AR scene draw with the device's defaults.
 | `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore                                                                                                 | on the next load                                            |
 | `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                                                                                                                 | at once                                                     |
 | `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `fxaa`: FXAA on every frame; `off`: neither                                                                                                                                                                   | at once, after linking the FXAA program                     |
-| `lamps`, `shadowLamps` | the pool of point lights and how many of them cast a shadow (at most the pool): each lamp and each shadow is shader work on every pixel                                                                                                                                 | after rebuilding the lights and linking                     |
-| `shadows`              | `false`: no light casts a shadow, the sun included; no shadow map is drawn                                                                                                                                                                                              | after rebuilding the lights and linking                     |
-| `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                                                                                                                             | after rebuilding the lights                                 |
+| `lamps`, `shadowLamps` | how many lamps are lit at once and how many of them cast a shadow (at most the lamps); the view's pool of point lights and its lamp shadows are made for the settings it starts with, and each light of them is shader work on every pixel until the next load          | at once, or after linking (below)                           |
+| `shadows`              | `false`: no light shows a shadow, the sun included, and no shadow map is drawn; the view keeps the shadows it was made with, faded out                                                                                                                                  | at once, or after linking (below)                           |
+| `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                                                                                                                             | at once, drawing the map again                              |
 | `softShadows`          | the sun shadow's wider filter in beautiful frames                                                                                                                                                                                                                       | at once                                                     |
 | `toneMapping`          | the tone mapper of the output pass: three's Neutral, AgX or ACES, the last two scaled to draw 18 % grey as Neutral (`docs/design/realistic-render.md` § 6.6)                                                                                                            | after linking the output program                            |
 | `exposure`             | the stops on the rig's exposure, before the tone mapper                                                                                                                                                                                                                 | at once                                                     |
@@ -92,7 +92,8 @@ viewer and the Android AR scene draw with the device's defaults.
 | `handDelegate`         | the MediaPipe delegate the Android measuring page's hand tracking starts with (Hands, Locate); its own switch still changes it for a run                                                                                                                                | the next AR session                                         |
 
 A change that links programs holds the next frame until they are linked (the warm-up of `scene/Frame.tsx`), so
-moving the view after it links none.
+moving the view after it links none. A light setting links none unless it needs more lights or shadows than the
+view was made with.
 
 ## Where they are set
 
@@ -127,5 +128,9 @@ shown.
 - `setGraphics(option, value)`, `resetGraphics()`: the only writes.
 - `resolveGraphics({ search, stored, chosen, phone })`: the order above, a pure function
   (`graphics/settings.test.ts` checks it by properties).
-- The module is in the main chunk: the pixel ratio, the shadow map and the lamp pool are fixed when the canvas
-  and the lights are made, before any panel is opened.
+- The module is in the main chunk, so the canvas and its lights are made with the stored settings (the pixel
+  ratio, the lamps, the shadows) before any panel is opened.
+- `SceneLights` (`lighting/sceneLights.ts`) is the canvas's one light set. `setOptions` shows each light setting
+  on it with uniforms (lamps lit, shadow intensity, the sun's map size) and makes more lights, once, only for a
+  setting beyond the ones it has. Its first point lights are the ones that cast a shadow, so the pool's light `i`
+  is three.js's point light `i` for the canvas's life.

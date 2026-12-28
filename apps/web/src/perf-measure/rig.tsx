@@ -1,11 +1,12 @@
 import type { PerfWhatIf } from '@my-home/shared/perf-measure';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { Vector3, type Light, type PointLight, type Scene, type Texture } from 'three';
+import { Vector3, type Light, type PointLight, type Scene } from 'three';
+import { shadowDrawn } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
+import { useFrameControl, type LightsAsked } from '../scene/frameControl';
 import { gpuName, gpuTimer, type GpuTimer } from './gpu';
 import { timeUploads } from './observers';
-import { shown, type LightState } from './what-if';
 
 export const bridge = {
   ready: false,
@@ -25,6 +26,7 @@ export const bridge = {
   uploads: undefined as ReturnType<typeof timeUploads> | undefined,
   setWhole: (_whole: boolean) => {},
   setRatio: (_ratio: number | undefined) => {},
+  setLights: (_asked: LightsAsked | undefined) => {},
   pixelRatio: () => 1,
   programs: () => 0,
 };
@@ -34,8 +36,6 @@ const up = new Vector3(0, 1, 0);
 
 interface Held {
   lights: Light[];
-  before: LightState[];
-  environment: Texture | null;
   rendered: boolean;
 }
 
@@ -48,45 +48,19 @@ function lightsOf(scene: Scene): Light[] {
   return lights;
 }
 
-const stateOf = (light: Light): LightState => ({
-  point: (light as PointLight).isPointLight === true,
-  visible: light.visible,
-  castShadow: light.castShadow,
-  intensity: light.intensity,
-});
-
 function hook(scene: Scene, held: Held) {
-  const { onBeforeRender, onAfterRender } = scene;
-  scene.onBeforeRender = () => {
+  const { onAfterRender } = scene;
+  scene.onAfterRender = () => {
     if (bridge.relist) {
       bridge.relist = false;
       held.lights = lightsOf(scene);
     }
-    held.before = held.lights.map(stateOf);
-    held.environment = scene.environment;
-    const after = shown(held.before, bridge.whatIf);
-    held.lights.forEach((light, i) => {
-      const state = after[i];
-      if (!state) return;
-      light.visible = state.visible;
-      light.castShadow = state.castShadow;
-    });
-    if (bridge.whatIf === 'environment-off') scene.environment = null;
-    bridge.pointLights = after.filter((light) => light.point && light.visible).length;
-    bridge.shadowLights = after.filter((light) => light.visible && light.castShadow).length;
-  };
-  scene.onAfterRender = () => {
-    held.lights.forEach((light, i) => {
-      const state = held.before[i];
-      if (!state) return;
-      light.visible = state.visible;
-      light.castShadow = state.castShadow;
-    });
-    scene.environment = held.environment;
+    const drawn = held.lights.filter((light) => light.visible);
+    bridge.pointLights = drawn.filter((light) => (light as PointLight).isPointLight).length;
+    bridge.shadowLights = drawn.filter(shadowDrawn).length;
     held.rendered = true;
   };
   return () => {
-    scene.onBeforeRender = onBeforeRender;
     scene.onAfterRender = onAfterRender;
   };
 }
@@ -100,7 +74,8 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
-  const held = useRef<Held>({ lights: [], before: [], environment: null, rendered: false });
+  const frame = useFrameControl();
+  const held = useRef<Held>({ lights: [], rendered: false });
 
   useEffect(() => {
     const context = gl.getContext();
@@ -118,16 +93,19 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     bridge.setRatio = (to) => {
       if (gl.getPixelRatio() !== (to ?? ratio)) gl.setPixelRatio(to ?? ratio);
     };
+    bridge.setLights = (asked) => frame?.askLights(asked);
     bridge.pixelRatio = () => gl.getPixelRatio();
     bridge.programs = () => gl.info.programs?.length ?? 0;
     bridge.ready = true;
     return () => {
       bridge.ready = false;
+      bridge.setLights = () => {};
+      frame?.askLights(undefined);
       unhook();
       uploads.stop();
       timer.dispose();
     };
-  }, [invalidate, gl, scene, governor, setWhole]);
+  }, [invalidate, gl, scene, governor, setWhole, frame]);
 
   useFrame(({ camera, controls }, delta) => {
     if (bridge.recording) bridge.timer?.begin();

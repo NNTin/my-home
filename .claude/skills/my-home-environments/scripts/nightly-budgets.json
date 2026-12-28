@@ -19,6 +19,7 @@
     "on a phone: from an input to a settled view",
     "on a phone: a fast frame, the app's own median",
     "on a phone: a fast frame with an actor walking, the app's own median",
+    "the measure page: the first frame after a light change",
     "on a phone, CPU 4x slower: from the catalogue's start to its first thumbnail, cold",
     "on a phone, CPU 4x slower: Paint on canvas.sakuga-fx during the cold start",
     "on a desktop: from the page's start to a settled first view",

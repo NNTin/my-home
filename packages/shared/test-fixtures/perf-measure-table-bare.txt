@@ -24,16 +24,16 @@
 
 #### What if (fast tier, the first view turning)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change |
-| --- | --- | --- | --- | --- | --- |
-| Now | not available | — | not available | — | — |
-| Shadows off | not available | not available | not available | not available | not available |
-| Two lamps instead of the pool | not available | not available | not available | not available | not available |
-| No lamps | not available | not available | not available | not available | not available |
-| Pixel ratio 1 | not available | not available | not available | not available | not available |
-| Antialiasing (FXAA) off | not available | not available | not available | not available | not available |
-| Environment light off | not available | not available | not available | not available | not available |
-| Output grading off | not available | not available | not available | not available | not available |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
+| --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — |
+| Shadows off | not available | not available | not available | not available | not available | not available |
+| Two lamps instead of the pool | not available | not available | not available | not available | not available | not available |
+| No lamps | not available | not available | not available | not available | not available | not available |
+| Pixel ratio 1 | not available | not available | not available | not available | not available | not available |
+| Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available |
+| Environment light off | not available | not available | not available | not available | not available | not available |
+| Output grading off | not available | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 
@@ -56,4 +56,4 @@
 
 Not available in this browser.
 
-Frame time: from one drawn frame of the view to the next. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.
+Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

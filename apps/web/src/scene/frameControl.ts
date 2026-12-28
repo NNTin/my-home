@@ -1,7 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { CustomTexture } from '@my-home/shared';
 import type { FinishMaterials } from '../finishes/materials';
+import type { Graphics } from '../graphics/defaults';
 import type { FrameGovernor, Tier } from '../quality/governor';
+
+export type LightsAsked = Partial<
+  Pick<Graphics, 'lamps' | 'shadowLamps' | 'shadows' | 'environmentLight'>
+>;
 
 export interface FrameControl {
   governor: FrameGovernor;
@@ -13,6 +18,7 @@ export interface FrameControl {
   useStencil(): void;
   beautifulReady(): Promise<boolean>;
   drawNow(tier: Tier): void;
+  askLights(asked: LightsAsked | undefined): void;
 }
 
 export const FrameContext = createContext<FrameControl | undefined>(undefined);

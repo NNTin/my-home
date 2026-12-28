@@ -1,4 +1,11 @@
-import { DirectionalLight, Group, PointLight, type Box3 } from 'three';
+import {
+  DirectionalLight,
+  Group,
+  PointLight,
+  type Box3,
+  type Light,
+  type LightShadow,
+} from 'three';
 import { fitShadowCamera } from './sunShadow';
 import type { Vec3 } from '../geom/types';
 import { assignPool, litEmitters, type Emitter } from './lamps';
@@ -36,6 +43,32 @@ export const lightOptions = (graphics: Graphics): LightOptions => ({
 
 export const deviceLights = (phone: boolean): LightOptions => lightOptions(graphicsDefaults(phone));
 
+export interface LightSet {
+  lamps: number;
+  shadowLamps: number;
+  sunShadow: boolean;
+}
+
+export const lightSetFor = ({ lamps, shadowLamps, shadows }: LightOptions): LightSet => ({
+  lamps,
+  shadowLamps,
+  sunShadow: shadows,
+});
+
+export const holds = (set: LightSet, wanted: LightSet): boolean =>
+  wanted.lamps <= set.lamps &&
+  wanted.shadowLamps <= set.shadowLamps &&
+  (set.sunShadow || !wanted.sunShadow);
+
+const joined = (set: LightSet, wanted: LightSet): LightSet => ({
+  lamps: Math.max(set.lamps, wanted.lamps),
+  shadowLamps: Math.max(set.shadowLamps, wanted.shadowLamps),
+  sunShadow: set.sunShadow || wanted.sunShadow,
+});
+
+export const shadowDrawn = (light: Light): boolean =>
+  light.castShadow && ((light as Light & { shadow?: LightShadow }).shadow?.intensity ?? 0) > 0;
+
 export interface LampState {
   lit: number;
   reassigned: number;
@@ -43,54 +76,86 @@ export interface LampState {
   shadowsMoved: boolean;
 }
 
+function makeCaster(lamp: PointLight) {
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(LAMP_SHADOW_MAP, LAMP_SHADOW_MAP);
+  lamp.shadow.camera.near = LAMP_SHADOW_NEAR;
+  lamp.shadow.bias = -0.002;
+  lamp.shadow.normalBias = 0.02;
+  lamp.shadow.autoUpdate = false;
+  lamp.shadow.needsUpdate = true;
+}
+
 export class SceneLights {
   readonly group = new Group();
   readonly sun = new DirectionalLight();
-  readonly lamps: PointLight[];
-  private slots: (string | undefined)[];
+  readonly lamps: PointLight[] = [];
+  private slots: (string | undefined)[] = [];
+  private readonly drawnFor: string[] = [];
   private lampIntensity = 0;
-  private readonly drawnFor: string[];
   private heldFocus: Vec3 | undefined;
-  private soft: boolean;
-  private dynamic: boolean;
+  private made: LightSet = { lamps: 0, shadowLamps: 0, sunShadow: false };
+  private sunMap = 0;
+  private options: LightOptions;
 
-  constructor(readonly options: LightOptions) {
-    const size = options.sunShadowMap;
-    this.soft = options.softShadows;
-    this.dynamic = options.dynamic;
-    this.sun.castShadow = options.shadows;
-    this.sun.shadow.mapSize.set(size, size);
+  constructor(options: LightOptions) {
+    this.options = options;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.autoUpdate = false;
     this.group.add(this.sun, this.sun.target);
+    this.setOptions(options);
+  }
 
-    const casting = options.shadowLamps;
-    this.lamps = Array.from({ length: options.lamps }, (_, index) => {
-      const lamp = new PointLight('#ffffff', 0, 1, 2);
-      if (index < casting) {
-        lamp.castShadow = true;
-        lamp.shadow.mapSize.set(LAMP_SHADOW_MAP, LAMP_SHADOW_MAP);
-        lamp.shadow.camera.near = LAMP_SHADOW_NEAR;
-        lamp.shadow.bias = -0.002;
-        lamp.shadow.normalBias = 0.02;
-        lamp.shadow.autoUpdate = false;
-        lamp.shadow.needsUpdate = true;
-      }
-      return lamp;
+  get lightSet(): LightSet {
+    return this.made;
+  }
+
+  setOptions(options: LightOptions): boolean {
+    const before = this.options;
+    this.options = options;
+    const grew = this.grow(lightSetFor(options));
+    if (options.lamps !== before.lamps || options.shadowLamps !== before.shadowLamps)
+      this.regather();
+    if (options.dynamic !== before.dynamic) this.heldFocus = undefined;
+    this.showShadow(this.sun, options.shadows);
+    this.lamps.forEach((lamp, index) => {
+      if (lamp.castShadow) this.showShadow(lamp, index < options.shadowLamps, index);
     });
-    this.slots = this.lamps.map(() => undefined);
-    this.drawnFor = this.lamps.map(() => '');
-    if (this.lamps.length > 0) this.group.add(...this.lamps);
+    this.setSunMap(options.sunShadowMap);
+    return grew;
   }
 
-  setSoftShadows(soft: boolean) {
-    this.soft = soft;
+  private grow(wanted: LightSet): boolean {
+    const set = this.made;
+    if (holds(set, wanted)) return false;
+    const next = joined(set, wanted);
+    while (this.lamps.length < next.lamps) {
+      const lamp = new PointLight('#ffffff', 0, 1, 2);
+      this.lamps.push(lamp);
+      this.slots.push(undefined);
+      this.drawnFor.push('');
+      this.group.add(lamp);
+    }
+    for (const lamp of this.lamps.slice(set.shadowLamps, next.shadowLamps)) makeCaster(lamp);
+    this.sun.castShadow = next.sunShadow;
+    this.made = next;
+    return true;
   }
 
-  setDynamic(dynamic: boolean) {
-    if (dynamic === this.dynamic) return;
-    this.dynamic = dynamic;
-    this.heldFocus = undefined;
+  private showShadow(light: PointLight | DirectionalLight, shown: boolean, slot?: number) {
+    const intensity = shown ? 1 : 0;
+    if (light.shadow.intensity === intensity) return;
+    light.shadow.intensity = intensity;
+    if (!shown) return;
+    if (slot === undefined) light.shadow.needsUpdate = true;
+    else this.drawnFor[slot] = '';
+  }
+
+  private setSunMap(size: number) {
+    if (size === this.sunMap) return;
+    this.sunMap = size;
+    this.sun.shadow.mapSize.set(size, size);
+    if (shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
   }
 
   get assignment(): readonly (string | undefined)[] {
@@ -117,8 +182,8 @@ export class SceneLights {
 
   update(frame: LampFrame): LampState {
     const emitters = this.lampIntensity > 0 ? frame.emitters : [];
-    const focus = this.dynamic ? frame.focus : (this.heldFocus ??= frame.focus);
-    const wanted = litEmitters(emitters, focus, this.lamps.length);
+    const focus = this.options.dynamic ? frame.focus : (this.heldFocus ??= frame.focus);
+    const wanted = litEmitters(emitters, focus, Math.min(this.options.lamps, this.lamps.length));
     const before = this.slots;
     this.slots = assignPool(
       before,
@@ -144,7 +209,7 @@ export class SceneLights {
       lamp.distance = emitter.range;
       if (share > 0) lit += 1;
       output += lamp.intensity;
-      if (!lamp.castShadow) return;
+      if (!shadowDrawn(lamp)) return;
       const key = `${emitter.position.join(',')}/${emitter.range}`;
       if (key === this.drawnFor[index]) return;
       this.drawnFor[index] = key;
@@ -158,16 +223,17 @@ export class SceneLights {
 
   fitSunShadow(bounds: Box3) {
     fitShadowCamera(this.sun, bounds);
-    this.sun.shadow.needsUpdate = true;
+    if (shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
   }
 
   setShadowFilter(wide: boolean) {
-    this.sun.shadow.radius = wide && this.soft ? SUN_SHADOW_RADIUS_BEAUTIFUL : SUN_SHADOW_RADIUS;
+    this.sun.shadow.radius =
+      wide && this.options.softShadows ? SUN_SHADOW_RADIUS_BEAUTIFUL : SUN_SHADOW_RADIUS;
   }
 
   redrawLampShadows() {
     this.lamps.forEach((lamp) => {
-      if (lamp.castShadow && lamp.intensity > 0) lamp.shadow.needsUpdate = true;
+      if (shadowDrawn(lamp) && lamp.intensity > 0) lamp.shadow.needsUpdate = true;
     });
   }
 
