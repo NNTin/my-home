@@ -79,6 +79,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'ratio-1': 'Pixel ratio 1',
   'fxaa-off': 'Antialiasing (FXAA) off',
   'environment-off': 'Environment light off',
+  'grading-off': 'Output grading off',
 };
 
 const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;

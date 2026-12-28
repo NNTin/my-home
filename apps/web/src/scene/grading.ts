@@ -1,0 +1,137 @@
+import { Matrix3 } from 'three';
+import { WHITE_BALANCE_KELVIN, type GraphicsChoice } from '@my-home/shared';
+
+export type Grading = Pick<
+  GraphicsChoice,
+  'toneMapping' | 'exposure' | 'whiteBalance' | 'contrast' | 'dither'
+>;
+export type ToneMapping = Grading['toneMapping'];
+
+export const UNGRADED: Grading = {
+  toneMapping: 'neutral',
+  exposure: 0,
+  whiteBalance: WHITE_BALANCE_KELVIN.neutral,
+  contrast: 'off',
+  dither: false,
+};
+
+export const CONTRAST_AMOUNT: Record<Grading['contrast'], number> = {
+  off: 0,
+  low: 0.1,
+  medium: 0.2,
+  high: 0.3,
+};
+
+export const MID_GREY_GAIN: Record<ToneMapping, number> = {
+  neutral: 1,
+  agx: 0.61,
+  aces: 0.7296,
+};
+
+const TONE_MAPPER: Record<ToneMapping, number> = { neutral: 0, agx: 1, aces: 2 };
+
+export interface GradingDefines {
+  TONE_MAPPER: number;
+  WHITE_BALANCE: number;
+  CONTRAST: number;
+  DITHER: number;
+}
+
+export const gradingDefines = (grading: Grading): GradingDefines => ({
+  TONE_MAPPER: TONE_MAPPER[grading.toneMapping],
+  WHITE_BALANCE: grading.whiteBalance === WHITE_BALANCE_KELVIN.neutral ? 0 : 1,
+  CONTRAST: CONTRAST_AMOUNT[grading.contrast] > 0 ? 1 : 0,
+  DITHER: grading.dither ? 1 : 0,
+});
+
+export const sameDefines = (a: GradingDefines, b: GradingDefines): boolean =>
+  a.TONE_MAPPER === b.TONE_MAPPER &&
+  a.WHITE_BALANCE === b.WHITE_BALANCE &&
+  a.CONTRAST === b.CONTRAST &&
+  a.DITHER === b.DITHER;
+
+export const toneMappingExposure = (rigExposure: number, grading: Grading): number =>
+  rigExposure * 2 ** grading.exposure * MID_GREY_GAIN[grading.toneMapping];
+
+type Rows = readonly [
+  readonly [number, number, number],
+  readonly [number, number, number],
+  readonly [number, number, number],
+];
+
+const BRADFORD: Rows = [
+  [0.8951, 0.2664, -0.1614],
+  [-0.7502, 1.7135, 0.0367],
+  [0.0389, -0.0685, 1.0296],
+];
+
+const SRGB_TO_XYZ: Rows = [
+  [0.4124564, 0.3575761, 0.1804375],
+  [0.2126729, 0.7151522, 0.072175],
+  [0.0193339, 0.119192, 0.9503041],
+];
+
+const LUMA = [0.2126, 0.7152, 0.0722] as const;
+
+const matrixOf = (rows: Rows): Matrix3 => new Matrix3().set(...rows[0], ...rows[1], ...rows[2]);
+
+export function planckianChromaticity(kelvin: number): readonly [number, number] {
+  const t = 1000 / kelvin;
+  const x =
+    kelvin <= 4000
+      ? -0.2661239 * t ** 3 - 0.2343589 * t ** 2 + 0.8776956 * t + 0.17991
+      : -3.0258469 * t ** 3 + 2.1070379 * t ** 2 + 0.2226347 * t + 0.24039;
+  const y =
+    kelvin <= 4000
+      ? -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867
+      : 3.081758 * x ** 3 - 5.8733867 * x ** 2 + 3.75112997 * x - 0.37001483;
+  return [x, y];
+}
+
+function coneResponse(kelvin: number): Matrix3 {
+  const [x, y] = planckianChromaticity(kelvin);
+  const white = [x / y, 1, (1 - x - y) / y] as const;
+  const cone = BRADFORD.map((row) => row[0] * white[0] + row[1] * white[1] + row[2] * white[2]);
+  return new Matrix3().set(cone[0] ?? 1, 0, 0, 0, cone[1] ?? 1, 0, 0, 0, cone[2] ?? 1);
+}
+
+export function whiteBalanceMatrix(kelvin: number): Matrix3 {
+  if (kelvin === WHITE_BALANCE_KELVIN.neutral) return new Matrix3();
+  const bradford = matrixOf(BRADFORD);
+  const toXyz = matrixOf(SRGB_TO_XYZ);
+  const gain = coneResponse(WHITE_BALANCE_KELVIN.neutral).multiply(coneResponse(kelvin).invert());
+  const adapted = toXyz
+    .clone()
+    .invert()
+    .multiply(bradford.clone().invert())
+    .multiply(gain)
+    .multiply(bradford)
+    .multiply(toXyz);
+  const e = adapted.elements;
+  const rowSum = (row: number) => (e[row] ?? 0) + (e[row + 3] ?? 0) + (e[row + 6] ?? 0);
+  const luma = LUMA[0] * rowSum(0) + LUMA[1] * rowSum(1) + LUMA[2] * rowSum(2);
+  return adapted.multiplyScalar(1 / luma);
+}
+
+export const GRADING_PARS = `
+  uniform mat3 whiteBalance;
+  uniform float contrastAmount;
+  vec3 toneMapped(vec3 color) {
+  #if TONE_MAPPER == 1
+    return AgXToneMapping(color);
+  #elif TONE_MAPPER == 2
+    return ACESFilmicToneMapping(color);
+  #else
+    return NeutralToneMapping(color);
+  #endif
+  }
+  vec3 contrasted(vec3 color) {
+    float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    float curved = mix(luma, luma * luma * (3.0 - 2.0 * luma), contrastAmount);
+    return luma > 0.0 ? min(color * (curved / luma), vec3(1.0)) : color;
+  }
+  float ditherOffset() {
+    float pattern = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float centred = pattern * 2.0 - 1.0;
+    return sign(centred) * (1.0 - sqrt(1.0 - abs(centred))) / 255.0;
+  }`;

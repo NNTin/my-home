@@ -53,6 +53,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   bridge.whatIf = whatIf;
   bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
+  outputSwitches.grading = whatIf !== 'grading-off';
   bridge.invalidate();
 }
 

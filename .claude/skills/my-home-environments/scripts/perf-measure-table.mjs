@@ -35,6 +35,7 @@ export const MEASURE_TABLES = [
       ['Pixel ratio 1'],
       ['Antialiasing (FXAA) off'],
       ['Environment light off'],
+      ['Output grading off'],
     ],
   },
   {

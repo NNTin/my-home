@@ -22,10 +22,11 @@ interface Seen {
   ratios: (number | undefined)[];
   whole: boolean[];
   fxaa: boolean[];
+  grading: boolean[];
 }
 
 function view(): Seen {
-  const seen: Seen = { whatIfs: [], ratios: [], whole: [], fxaa: [] };
+  const seen: Seen = { whatIfs: [], ratios: [], whole: [], fxaa: [], grading: [] };
   bridge.ready = true;
   bridge.governor = new FrameGovernor();
   bridge.drawn = 0;
@@ -40,6 +41,7 @@ function view(): Seen {
     bridge.drawnAt = performance.now();
     seen.whatIfs.push(bridge.whatIf);
     seen.fxaa.push(outputSwitches.fxaa);
+    seen.grading.push(outputSwitches.grading);
   };
   return seen;
 }
@@ -108,6 +110,8 @@ describe('the frame time page, part by part', () => {
     expect(seen.ratios.filter((ratio) => ratio === 1)).toHaveLength(1);
     expect(seen.fxaa.some((on) => !on)).toBe(true);
     expect(seen.fxaa.at(-1)).toBe(true);
+    expect(seen.grading.some((on) => !on)).toBe(true);
+    expect(seen.grading.at(-1)).toBe(true);
     expect(said.at(-1)).toBe('Part 1 of 4. The page opens again…');
   });
 
@@ -116,6 +120,7 @@ describe('the frame time page, part by part', () => {
     await finished(0);
     expect(bridge.whatIf).toBeUndefined();
     expect(outputSwitches.fxaa).toBe(true);
+    expect(outputSwitches.grading).toBe(true);
     expect(seen.ratios.at(-1)).toBeUndefined();
     expect(bridge.orbiting).toBe(false);
     expect(bridge.recording).toBe(false);
