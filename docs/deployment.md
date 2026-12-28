@@ -40,7 +40,7 @@ flowchart LR
    `main`, `staging` alone from a tag or a dispatch. `develop` has no `deploy`: the job `preview` installs the
    same chart in its own cluster. A pull request publishes nothing.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
-     `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
+     `0.1.0-main.<run id>` or `0.1.0-staging.<run id>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
      differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`, `render.enabled`, `masks.enabled`), keyed by that name: a change to one of
      them is a pull request here.
    - The environment allows one deploy at a time. If a newer build arrives while one is still waiting, the newer
@@ -73,9 +73,10 @@ flowchart LR
 Production always runs the immutable images of one commit. The chart pins them by digest, and the api reports the
 commit as `commit` in `/api/health/live`.
 
-The chart version is `0.1.0-<channel>.<run>`: Flux only follows tags of that shape, so a rerun of a whole run pushes
-the same version again and, as the newest chart, only takes over while no later run has published one. Every deploy
-stamps `deploy: <run id>.<attempt>` into the chart's annotations, so every push has its own chart digest, and Flux
+The chart version is `0.1.0-<channel>.<run id>`: Flux only follows tags of that shape and takes the highest. A run id
+grows across every workflow of the repository, so a chart of `main.yml` sorts above the older ones of `ci.yml`, whose
+run numbers it would restart. A rerun of a whole run keeps its id and pushes the same version again and, as the
+newest chart, only takes over while no later run has published one. Every deploy stamps `deploy: <run id>.<attempt>` into the chart's annotations, so every push has its own chart digest, and Flux
 reports the release as the version plus the first 12 hex digits of that digest (`0.1.0-staging.595+51c71a2e5d00`).
 The chart gives it to the api and the web pod as `APP_RELEASE` (`release` in `/api/health/live`, the page
 `/release.txt`); `chart-release.sh` reads the digest from `helm push`, so `deploy` and the checks know the release to

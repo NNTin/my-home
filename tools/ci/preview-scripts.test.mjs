@@ -199,6 +199,12 @@ printf '%s\\n' "$STUB_HEAD"`,
       assert.doesNotMatch(jobOf(develop, id), /^ {4}needs:/m, `${id} waits for nothing`);
   });
 
+  it("versions a chart by the run's id, which grows across workflows, not by its run number, which restarts with a file", () => {
+    const deploy = jobOf(main, 'deploy');
+    assert.match(deploy, /^ {10}version="0\.1\.0-\$CHANNEL\.\$GITHUB_RUN_ID"$/m);
+    assert.doesNotMatch(deploy, /GITHUB_RUN_NUMBER|run_number/);
+  });
+
   it('runs every job after publish, whatever the jobs beside it did', () => {
     const after = (workflow) =>
       (workflow.split('\njobs:\n')[1]?.split(/\n {2}(?=[a-z0-9-]+:\n)/) ?? []).filter((job) =>

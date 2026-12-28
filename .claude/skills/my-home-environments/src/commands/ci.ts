@@ -79,7 +79,7 @@ export function waitForRelease(deps: () => CiDeps = processCiDeps): Command {
     usage: `wait-for-release.sh <host> <commit> <release>
 
 Waits until https://<host>/api/health/live (public) states both <commit> and <release>: the full sha the deploy
-published and the release of the chart it pushed (chart-release.sh: 0.1.0-<channel>.<run>+<12 digits of the chart's
+published and the release of the chart it pushed (chart-release.sh: 0.1.0-<channel>.<run id>+<12 digits of the chart's
 digest>). The release is what tells a rollout of this deploy from the environment already running the commit: a
 rerun, or a pull request closed and opened again, deploys a commit the environment runs, and the commit alone
 passes at once while Flux has not rolled anything out yet. Every deploy's chart has its own digest.
