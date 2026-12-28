@@ -306,6 +306,22 @@ function Advanced(props: Props) {
           />
         </Group>
       )}
+      <Group legend="Diagnostics">
+        <Switch
+          {...props}
+          option="diagnostics"
+          label="Send AR diagnostics"
+          tip="At the end of each Automatic walk and Locate run, the phone sends its timings and poses to this site"
+        />
+        {props.graphics.diagnostics && (
+          <Switch
+            {...props}
+            option="diagnosticsFrames"
+            label="Include camera frames"
+            tip="Also send the camera picture, 10 frames a second; off, no picture leaves the phone"
+          />
+        )}
+      </Group>
       <div className="buttons">
         <SkButton size="compact" variant="secondary" onClick={resetGraphicsSettings}>
           Reset to defaults

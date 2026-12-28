@@ -1,4 +1,6 @@
+import type { CorrectionLine } from '@my-home/shared/locate';
 import { createScope } from '../../scope/scope';
+import { between, type PlanTransform } from './frame';
 import {
   RECORDING_MOST_BYTES,
   RECORDING_MOST_MS,
@@ -21,8 +23,31 @@ export interface RecordedFile {
   stoppedBy: string | null;
 }
 
+export interface RecorderOptions {
+  clock?: () => number;
+  video?: boolean;
+  depthHz?: number;
+  keepsDepth?: boolean;
+  mostMs?: number;
+  mostBytes?: number;
+}
+
+export interface Correction {
+  source: CorrectionLine['source'];
+  before: PlanTransform | null;
+  after: PlanTransform;
+  confidence?: number | null | undefined;
+  margin?: number | null | undefined;
+  computeMs?: number | null | undefined;
+  applied?: CorrectionLine['applied'];
+}
+
 export interface Recorder {
   readonly active: boolean;
+  readonly depthHz: number;
+  readonly holdsDepth: boolean;
+  readonly corrections: number;
+  correction(correction: Correction, at: { x: number; z: number }): void;
   readonly videoType: string | null;
   since(time: number): number;
   line(line: Untimed<RecordingLine>): void;
@@ -37,7 +62,14 @@ const videoType = () =>
     (type) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(type),
   ) ?? null;
 
-export function startRecorder(clock: () => number = () => performance.now()): Recorder {
+export function startRecorder({
+  clock = () => performance.now(),
+  video = true,
+  depthHz = DEPTH_BETWEEN_HZ,
+  keepsDepth = true,
+  mostMs = RECORDING_MOST_MS,
+  mostBytes = RECORDING_MOST_BYTES,
+}: RecorderOptions = {}): Recorder {
   const started = clock();
   const log = recordingLog();
   const chunks: Blob[] = [];
@@ -50,6 +82,7 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
   let lastCamera = -Infinity;
   let lastDepth = -Infinity;
   let endedAt = started;
+  let corrections = 0;
 
   const stop = (why: string) => {
     if (life.ended) return;
@@ -61,8 +94,8 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
 
   const watch = () => {
     if (life.ended) return;
-    if (clock() - started >= RECORDING_MOST_MS) stop('the 5 min limit');
-    else if (log.bytes + videoBytes >= RECORDING_MOST_BYTES) stop('the 120 MB limit');
+    if (clock() - started >= mostMs) stop(`the ${mostMs / 60_000} min limit`);
+    else if (log.bytes + videoBytes >= mostBytes) stop(`the ${mostBytes / 1_000_000} MB limit`);
   };
 
   const startVideo = (width: number, height: number) => {
@@ -90,6 +123,19 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
     get active() {
       return !life.ended;
     },
+    depthHz,
+    get holdsDepth() {
+      return keepsDepth && !life.ended;
+    },
+    get corrections() {
+      return corrections;
+    },
+    correction(c, at) {
+      if (life.ended) return;
+      corrections++;
+      log.add(correctionLine(c, at, Math.round(clock() - started)));
+      watch();
+    },
     get videoType() {
       return media?.mimeType ?? null;
     },
@@ -99,7 +145,7 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
       log.add({ ...line, t: Math.round(clock() - started) } as RecordingLine);
       watch();
     },
-    cameraDue: () => !life.ended && clock() - lastCamera >= 1000 / VIDEO_FPS,
+    cameraDue: () => video && !life.ended && clock() - lastCamera >= 1000 / VIDEO_FPS,
     camera(image) {
       if (life.ended) return;
       lastCamera = clock();
@@ -107,7 +153,7 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
       context?.putImageData(image, 0, 0);
     },
     depthDue() {
-      if (life.ended || clock() - lastDepth < 1000 / DEPTH_BETWEEN_HZ) return false;
+      if (depthHz <= 0 || life.ended || clock() - lastDepth < 1000 / depthHz) return false;
       lastDepth = clock();
       return true;
     },
@@ -135,5 +181,37 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
       );
       return { bytes, seconds: (endedAt - started) / 1000, video: video !== null, stoppedBy };
     },
+  };
+}
+
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+const plan3 = (p: PlanTransform): PlanTransform => ({
+  yaw: round3(p.yaw),
+  tx: round3(p.tx),
+  tz: round3(p.tz),
+  ty: round3(p.ty),
+});
+const nullable = (v: number | null | undefined, round: (v: number) => number) =>
+  v === null || v === undefined ? null : round(v);
+
+export function correctionLine(
+  c: Correction,
+  at: { x: number; z: number },
+  t: number,
+): CorrectionLine & { t: number } {
+  const moved = c.before ? between(c.before, c.after, at.x, at.z) : { moveM: 0, turnRad: 0 };
+  return {
+    kind: 'correction',
+    t,
+    source: c.source,
+    thread: c.source === 'walk search' ? 'worker' : 'main',
+    applied: c.applied ?? (c.source === 'check' ? 'blend' : 'snap'),
+    confidence: nullable(c.confidence, round3),
+    margin: nullable(c.margin, round3),
+    before: c.before && plan3(c.before),
+    after: plan3(c.after),
+    moveM: round3(moved.moveM),
+    turnDeg: Math.round(((moved.turnRad * 180) / Math.PI) * 10) / 10,
+    computeMs: nullable(c.computeMs, Math.round),
   };
 }

@@ -75,6 +75,12 @@ export function useMoving(walk: Pick<Walk, 'track' | 'setPad'>, holding: boolean
     held.current = holding;
   }, [holding]);
 
+  const showSent = async (sent: Promise<string> | undefined) => {
+    const text = await sent;
+    if (text && alive.current && running.current === null)
+      setNotice((shown) => (shown ? `${shown} · ${text}` : text));
+  };
+
   const automatic = async (
     overlay: HTMLElement,
     slot: HTMLElement,
@@ -95,6 +101,7 @@ export function useMoving(walk: Pick<Walk, 'track' | 'setPad'>, holding: boolean
           if (!held.current && !scope.ended) walk.track(figure);
         },
       });
+      void showSent(run.diagnostics);
       if (scope.ended) return;
       if (run.last && !held.current) walk.track(run.last);
       const failed = 'failed' in run.outcome ? run.outcome.failed : run.outcome.error;

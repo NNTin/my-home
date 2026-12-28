@@ -18,6 +18,7 @@ import { accessOffRoutes, accessRoutes } from './routes/access';
 import { agentSpotRoutes } from './routes/agent-spots';
 import { appearanceRoutes } from './routes/appearance';
 import { catalogRoutes } from './routes/catalog';
+import { diagnosticsRoutes } from './routes/diagnostics';
 import { clientDocuments, type ClientDocuments } from './routes/client-document';
 import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
@@ -173,6 +174,7 @@ export async function buildApp(
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
       await api.register(androidRoutes(database.db, config, deps.now));
+      await api.register(diagnosticsRoutes(database.db, config, deps.now));
       await api.register(liveRoutes(database.db, config, live));
       await api.register(appearanceRoutes(database.db, config, masks));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);

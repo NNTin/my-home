@@ -5,7 +5,7 @@ import type { LocateResult } from '../locate-report';
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
 import type { Recorder } from './recorder';
-import { TrajectoryTracker } from './trajectory';
+import { TrajectoryTracker, type TrackingDecision } from './trajectory';
 import { trajectoryMap } from './trajectory-map';
 import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
 import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
@@ -59,7 +59,7 @@ export function startTrajectory(
   const model = trajectoryMap(map);
   if (!model) return null;
   const tracker = new TrajectoryTracker(model);
-  const diagnostics = recorder && recordWalk(recorder, row);
+  const diagnostics = recorder && recordWalk(recorder, row, !quiet);
   const shared = { pose: 0, hide: 0, keepalive: 0 };
   const report: NonNullable<LocateResult['walking']> = {
     status: 'pending',
@@ -106,6 +106,23 @@ export function startTrajectory(
   );
   session.addEventListener('end', sharing.end, { once: true });
 
+  function logCorrection(
+    before: PlanTransform | null,
+    decision: TrackingDecision,
+    computeMs: number,
+  ) {
+    const adjustment = decision.adjustment;
+    const after = tracker.target;
+    if (!recorder || !adjustment || !after) return;
+    if (adjustment.distanceM === 0 && adjustment.turnDeg === 0) return;
+    const applied = adjustment.durationMs > 0 ? 'blend' : 'snap';
+    const { best, margin } = decision;
+    recorder.correction(
+      { source: 'walk search', applied, confidence: best?.score, margin, before, after, computeMs },
+      latest ?? { x: 0, z: 0 },
+    );
+  }
+
   function dispose() {
     search?.terminate();
     search = null;
@@ -132,7 +149,9 @@ export function startTrajectory(
       }));
       worker.onmessage = ({ data }: MessageEvent<TrajectoryResponse>) => {
         if (worker !== search) return;
+        const before = tracker.shown;
         const decision = tracker.complete(work, data.fits, performance.now());
+        logCorrection(before, decision, data.computeMs);
         if (decision.best) report.evaluations++;
         report.searches++;
         if (work.input.global) report.wide++;

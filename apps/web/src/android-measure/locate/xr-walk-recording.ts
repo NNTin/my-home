@@ -8,7 +8,7 @@ import { button } from './xr-overlay';
 const SAMPLE_MS = 200;
 const MAX_MARK_AGE_MS = 250;
 
-export function recordWalk(recorder: Recorder, row: HTMLElement) {
+export function recordWalk(recorder: Recorder, row: HTMLElement, marks = true) {
   let latest: { at: number; position: TrackedPose | null; xr?: PlanPoint } | null = null;
   let origin: PlanPoint | undefined;
   let motionRecorded = false;
@@ -17,7 +17,7 @@ export function recordWalk(recorder: Recorder, row: HTMLElement) {
   let lastRoom: string | null | undefined;
   let lastReason: TrackedPose['roomReason'];
   let count = 0;
-  const mark = button(row, 'Mark phone position', () => {
+  const onMark = () => {
     if (!recorder.active) {
       mark.textContent = 'Recording stopped';
       return;
@@ -34,7 +34,10 @@ export function recordWalk(recorder: Recorder, row: HTMLElement) {
       ...(latest.xr && { xr: latest.xr }),
     });
     mark.textContent = `Mark phone position (${count} saved)`;
-  });
+  };
+  const mark = marks
+    ? button(row, 'Mark phone position', onMark)
+    : document.createElement('button');
 
   function sample(at: number, status: TrackingStatus, position: TrackedPose | null) {
     const room = position?.room;

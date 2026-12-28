@@ -222,6 +222,42 @@ const search = {
   outcome: z.string(),
 };
 
+const frameTimes = z.object({ p50: z.number(), p95: z.number(), max: z.number() });
+
+export const CORRECTION_SOURCES = ['first fix', 'check', 'walk search', 'reset'] as const;
+
+const perfLine = z.object({
+  kind: z.literal('perf'),
+  frames: z.number(),
+  dropped: z.number(),
+  frameMs: frameTimes.nullable(),
+  longTasks: z.number(),
+  longTaskMs: z.number(),
+  pageFrames: z.number(),
+  viewerFrames: z.number(),
+  viewerTier: nullableString,
+  viewerPixelRatio: z.number().nullable(),
+  overlayChanges: z.number(),
+  pixelRatio: z.number(),
+  layer: z.object({ width: z.number(), height: z.number() }).nullable(),
+  thermal: nullableString,
+  heapMb: z.number().nullable(),
+});
+
+const correctionLine = z.object({
+  kind: z.literal('correction'),
+  source: z.enum(CORRECTION_SOURCES),
+  thread: z.enum(['main', 'worker']),
+  applied: z.enum(['snap', 'blend']),
+  confidence: z.number().nullable(),
+  margin: z.number().nullable(),
+  before: plan.nullable(),
+  after: plan,
+  moveM: z.number(),
+  turnDeg: z.number(),
+  computeMs: z.number().nullable(),
+});
+
 const body = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('frame'),
@@ -297,6 +333,8 @@ const body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('plane-gone'), id: z.number() }),
   cubeLine,
   objectsLine,
+  perfLine,
+  correctionLine,
 ]);
 
 export const RecordingLine = z.intersection(z.object({ t: z.number() }), body);
@@ -325,3 +363,5 @@ export function parseRecordingLine(value: unknown, line: number): RecordingLine 
 
 export type RecordingHeader = z.infer<typeof RecordingHeader>;
 export type RecordingLine = z.infer<typeof RecordingLine>;
+export type PerfLine = z.infer<typeof perfLine>;
+export type CorrectionLine = z.infer<typeof correctionLine>;

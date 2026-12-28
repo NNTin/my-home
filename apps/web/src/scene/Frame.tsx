@@ -21,6 +21,7 @@ import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
 import { textureFailed, type FinishTextures } from '../finishes/textures';
+import { countViewerFrame } from '../quality/renderCount';
 
 function texturesLoading(textures: FinishTextures) {
   const { loaded, failed, pending } = textures.counts();
@@ -370,7 +371,7 @@ export function FrameLoop({
     }
     if (p.compiling) return void governor.frameHeld();
 
-    const tier = governor.frameStarted();
+    const tier = countViewerFrame(governor.frameStarted(), gl.getPixelRatio());
     const lamps = drawFrame(tier);
     lampChanges.current += lamps.reassigned;
 

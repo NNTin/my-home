@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SkButton } from '../hud/SkButton';
+import { useDiagnosticsStatus } from './diagnostics-status';
 import { inScope } from '../scope/scope';
 import type { EvidenceSummary } from './locate/walk-evidence-run';
 import { forgetWalks, walkEvidenceStore, type WalkEvidence } from './locate/walk-evidence-store';
@@ -98,8 +99,10 @@ function LayoutEvidence() {
 }
 
 export function LocateResults({ recordings }: { recordings: readonly RecordingLink[] }) {
+  const diagnostics = useDiagnosticsStatus();
   return (
     <>
+      {diagnostics && <p role="status">{diagnostics}</p>}
       {recordings.length > 0 && (
         <ul aria-label="Recordings">
           {recordings.map((r) => (

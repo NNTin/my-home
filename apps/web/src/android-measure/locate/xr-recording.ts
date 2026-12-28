@@ -3,7 +3,7 @@ import type { PhotoTap } from '../../walk/arPhoto';
 import { cameraPhotos } from './xr-photo-camera';
 import type { LocateResult } from '../locate-report';
 import type { Candidate } from './match';
-import { DEPTH_BETWEEN_HZ, type Recorder } from './recorder';
+import type { Recorder } from './recorder';
 import { recordingName, type RecordingHeader } from './recording';
 import { planeWatch } from './xr-planes';
 
@@ -86,7 +86,7 @@ export async function finishLocateRecording(
     commit: capture.commit,
     channel: result.channel,
     browser: navigator.userAgent,
-    depth: { ...result.depth, betweenChecksHz: DEPTH_BETWEEN_HZ },
+    depth: { ...result.depth, betweenChecksHz: recorder.depthHz },
     planeDetection: result.planeDetection,
     camera: { granted: camera, videoType: recorder.videoType },
     start: {

@@ -535,10 +535,10 @@
       "count": 4
     },
     "size/complexity": {
-      "count": 58
+      "count": 55
     },
     "size/max-lines": {
-      "count": 295
+      "count": 272
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {
@@ -586,11 +586,6 @@
     },
     "escapes/no-non-null": {
       "count": 5
-    }
-  },
-  "apps/web/src/android-measure/locate/recording.ts": {
-    "escapes/no-non-null": {
-      "count": 1
     }
   },
   "apps/web/src/android-measure/report.ts": {
