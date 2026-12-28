@@ -1,5 +1,6 @@
 import { Matrix3 } from 'three';
 import { WHITE_BALANCE_KELVIN, type GraphicsChoice } from '@my-home/shared';
+import { planckianChromaticity } from '../catalog/kelvin';
 
 export type Grading = Pick<
   GraphicsChoice,
@@ -74,19 +75,6 @@ const SRGB_TO_XYZ: Rows = [
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 
 const matrixOf = (rows: Rows): Matrix3 => new Matrix3().set(...rows[0], ...rows[1], ...rows[2]);
-
-export function planckianChromaticity(kelvin: number): readonly [number, number] {
-  const t = 1000 / kelvin;
-  const x =
-    kelvin <= 4000
-      ? -0.2661239 * t ** 3 - 0.2343589 * t ** 2 + 0.8776956 * t + 0.17991
-      : -3.0258469 * t ** 3 + 2.1070379 * t ** 2 + 0.2226347 * t + 0.24039;
-  const y =
-    kelvin <= 4000
-      ? -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867
-      : 3.081758 * x ** 3 - 5.8733867 * x ** 2 + 3.75112997 * x - 0.37001483;
-  return [x, y];
-}
 
 function coneResponse(kelvin: number): Matrix3 {
   const [x, y] = planckianChromaticity(kelvin);

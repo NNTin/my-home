@@ -17,7 +17,7 @@ import type { HomeScene } from '../builder/buildHome';
 import { orbitControls, useTimedDamping } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
-import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
+import { lampRooms, lampsShown, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import { lightOptions } from '../lighting/sceneLights';
 import { sunInterior } from '../lighting/sunInterior';
 import type { SceneTime } from '../lighting/sceneTime';
@@ -342,6 +342,10 @@ export function SceneCanvas({
     () => roomsSwitchedOn(sceneEmitters(furniture, rooms), lightsOff),
     [furniture, rooms, lightsOff],
   );
+  const shownFurniture = useMemo(
+    () => lampsShown(furniture, rooms, lightsOff),
+    [furniture, rooms, lightsOff],
+  );
   const dragHandlers = useMemo(
     (): FurnitureHandlers => ({
       ...handlers,
@@ -395,7 +399,7 @@ export function SceneCanvas({
           planColours={planColours}
         />
         <FurnitureLayer
-          items={furniture}
+          items={shownFurniture}
           handlers={dragHandlers}
           touch={touch}
           toolbar={toolbar}

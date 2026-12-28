@@ -279,7 +279,7 @@ export function partItems(
         ...material,
         ...(!closed && { doubleSided: true }),
         ...(glow !== undefined && { emissive: part.color, emissiveIntensity: glow }),
-      }).filter(([, value]) => value !== undefined),
+      }).filter(([key, value]) => value !== undefined && key !== 'lamp'),
     ) as DrawMaterial;
     const local = partTransform(part);
     return {

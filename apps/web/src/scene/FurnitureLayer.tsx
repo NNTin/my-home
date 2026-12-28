@@ -285,7 +285,7 @@ export function FurnitureLayer({
   toolbar,
   editable = true,
 }: {
-  items: FurnitureView[];
+  items: readonly FurnitureView[];
   handlers: FurnitureHandlers;
   touch?: boolean;
   toolbar?: ItemToolbarSlot | undefined;

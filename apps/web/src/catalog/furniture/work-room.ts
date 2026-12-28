@@ -14,6 +14,7 @@ export const ledStrip = (center: Vec3, length: number, color: string): Part =>
   box(center, [length, STRIP.height, STRIP.depth], color, 'detail', {
     ...LACQUER,
     glow: STRIP.glow,
+    lamp: true,
     castShadow: false,
   });
 

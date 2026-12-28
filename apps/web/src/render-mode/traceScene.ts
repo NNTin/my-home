@@ -26,7 +26,7 @@ import {
   type DrawMaterial,
 } from '../builder/drawList';
 import type { FinishMaterials } from '../finishes/materials';
-import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
+import { lampRooms, lampsShown, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import { rigBackdrop, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
 import { distanceFor } from '../scene/Scene';
@@ -67,7 +67,7 @@ function straddles(geometry: BufferGeometry, { normal: [nx, ny, nz], constant }:
 }
 
 export function shownItems(
-  inputs: Pick<TraceInputs, 'scene' | 'placements' | 'visibility' | 'planColours'>,
+  inputs: Pick<TraceInputs, 'scene' | 'placements' | 'visibility' | 'planColours' | 'lightsOff'>,
 ): { drawn: DrawItem[]; solids: DrawItem[] } {
   const { scene, visibility } = inputs;
   const shown = (item: DrawItem) => groupShown(item.group, scene, visibility);
@@ -77,7 +77,9 @@ export function shownItems(
       partItems(p.parts, p.id, p.group, transform(p.position, p.rotationY, p.rotationX)),
     ),
   ].filter(shown);
-  const placed = furnitureItems(inputs.placements);
+  const placed = furnitureItems(
+    lampsShown(inputs.placements, lampRooms(scene), inputs.lightsOff ?? new Set()),
+  );
   return {
     drawn: [...home, ...placed],
     solids: [...home, ...wallSolidItems(scene).filter(shown), ...placed].filter(capped),
