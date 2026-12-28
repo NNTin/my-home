@@ -14,8 +14,6 @@ import { nth } from '../test/nth';
 import {
   changedFields,
   pendingOps,
-  proposalEdit,
-  rebasePlacements,
   toEditorItem,
   type Known,
   type PendingOp,
@@ -230,32 +228,6 @@ describe('pending ops', () => {
           });
         }
         expect(pendingOps(known, desired)).toEqual([]);
-      }),
-      propertyConfig(),
-    );
-  });
-});
-
-describe('rebasing placements', () => {
-  const saved = (rows: readonly Placement[]) => rows.filter((p) => p.trash === null);
-  const same = (a: readonly EditorItem[], b: ReadonlyMap<string, EditorItem>) => {
-    expect(a.map((i) => i.id).sort()).toEqual([...b.keys()].sort());
-    for (const item of a) expect(changedFields(item, b.get(item.id) ?? item)).toEqual({});
-  };
-
-  it('gives the draft back from the saved rows and the proposal, all at once or one by one', () => {
-    fc.assert(
-      fc.property(scenario(false), fc.nat(), ({ rows, desired }, cut) => {
-        const known = knownOf(rows);
-        const edits = pendingOps(known, desired).flatMap((op) => proposalEdit(known, op));
-        const items = [...desired.values()];
-        const all = rebasePlacements(saved(rows), items, edits);
-        same(all, desired);
-
-        const at = edits.length === 0 ? 0 : cut % (edits.length + 1);
-        const first = rebasePlacements(saved(rows), items, edits.slice(0, at));
-        const halfway = first.map((item) => echo(item, 1));
-        same(rebasePlacements(halfway, items, edits.slice(at)), desired);
       }),
       propertyConfig(),
     );

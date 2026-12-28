@@ -18,6 +18,7 @@ const home = '/api/homes/test-home';
 const layout = home + '/layout';
 const proposalUrl = layout + '/proposals/proposal-test';
 let handle;
+let status;
 const fixture = await interceptMobileLayout(
   { route: async (_pattern, run) => { handle = run; } },
   { host, token: 'test-token', blocked },
@@ -34,7 +35,10 @@ const ask = (method, pathname, input = null) =>
       fetched.push([method, new URL(url).pathname]);
       return { ok: () => true, json: async () => ({ [home]: model, [home + '/placements']: { items: [] } })[new URL(url).pathname] };
     },
-    fulfill: ({ body }) => JSON.parse(body),
+    fulfill: ({ body, status: answered }) => {
+      status = answered;
+      return JSON.parse(body);
+    },
     abort: () => 'aborted',
   });
 
@@ -43,33 +47,50 @@ assert.deepEqual(fetched, []);
 const baseline = await ask('GET', layout);
 assert.deepEqual(baseline.model, model);
 const revision = baseline.revision;
-const chair = {
-  kind: 'create', id: 'new-1',
-  body: { typeId: 'furniture.chair', levelId: 'floor', position: { x: 0, z: 0 } },
-};
-const draft = { baseRevision: revision, version: 0, operations: [], placements: [chair], source: { kind: 'manual' } };
+const door = { kind: 'setOpening', openingId: 'door-1', offset: 1.2 };
+const draft = { baseRevision: revision, version: 0, operations: [door], source: { kind: 'manual' } };
+const chair = { typeId: 'furniture.chair', levelId: 'floor', position: { x: 0, z: 0 } };
+const withFurniture = { ...draft, placements: [{ kind: 'create', id: 'new-1', body: chair }] };
+assert.equal(await ask('PUT', proposalUrl, withFurniture), 'aborted');
 const proposed = await ask('PUT', proposalUrl, draft);
 assert.equal(proposed.status, 'pending');
-assert.deepEqual(proposed.placements, [chair]);
+assert.equal('placements' in proposed, false);
 assert.deepEqual(await ask('GET', layout + '/proposals?source=ar&status=pending'), { items: [] });
 assert.deepEqual(
   (await ask('GET', layout + '/proposals?status=pending')).items.map(({ id, changes }) => [id, changes]),
   [['proposal-test', 1]],
 );
-assert.deepEqual(fixture.active(), []);
-assert.equal(fixture.decisions(), 0);
-assert.deepEqual(await ask('GET', home + '/placements'), { items: [] });
 
 const decisionUrl = proposalUrl + '/decision';
 assert.equal(await ask('POST', decisionUrl, { action: 'accept', version: 2 }), 'aborted');
-assert.deepEqual(fixture.active(), []);
 const accepted = await ask('POST', decisionUrl, { action: 'accept', version: 1 });
 assert.equal(accepted.status, 'accepted');
-assert.equal(fixture.decisions(), 1);
-assert.deepEqual(accepted.createdPlacements, { 'new-1': 'mobile-smoke-1' });
+assert.equal('createdPlacements' in accepted, false);
+assert.deepEqual(fixture.operations(), [door]);
+assert.deepEqual(fixture.active(), []);
+console.log('ok    the mobile fixture reviews a geometry proposal locally and refuses one with furniture');
+
+const created = await ask('POST', home + '/placements', chair);
+assert.deepEqual([status, created.id, created.version], [201, 'mobile-smoke-1', 1]);
+const piece = home + '/placements/' + created.id;
+const moved = await ask('PATCH', piece, { version: 1, position: { x: 1, z: 2 } });
+assert.deepEqual([status, moved.version, moved.position], [200, 2, { x: 1, z: 2 }]);
+const stale = await ask('PATCH', piece, { version: 1, rotationY: 1 });
+assert.deepEqual([status, stale.kind, stale.currentVersion], [409, 'conflict', 2]);
+assert.equal(fixture.active()[0].rotationY, 0);
+assert.equal((await ask('DELETE', piece + '?version=2')).version, 3);
+assert.deepEqual(fixture.active(), []);
+assert.equal((await ask('POST', piece + '/restore')).version, 4);
+assert.equal((await ask('POST', piece + '/restore')).kind, 'conflict');
+assert.equal(fixture.writes(), 4);
 assert.deepEqual(await ask('GET', home + '/placements'), { items: fixture.active() });
-assert.equal(await ask('POST', home + '/placements', chair.body), 'aborted');
-assert.deepEqual(blocked, ['PUT ' + proposalUrl, 'POST ' + decisionUrl, 'POST ' + home + '/placements']);
-assert.deepEqual(fetched, [['GET', home], ['GET', home + '/placements'], ['GET', home + '/placements']]);
-console.log('ok    the mobile fixture stages a proposal locally, lists it, and applies it only on an exact accept');
+assert.equal(await ask('POST', home + '/notes', { body: 'x' }), 'aborted');
+assert.deepEqual(blocked, [
+  'PUT ' + proposalUrl,
+  'PUT ' + proposalUrl,
+  'POST ' + decisionUrl,
+  'POST ' + home + '/notes',
+]);
+assert.deepEqual(fetched, [['GET', home], ['GET', home + '/placements']]);
+console.log('ok    the mobile fixture answers each furniture write in the browser, with the version check');
 JS

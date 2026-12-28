@@ -16,7 +16,6 @@ import {
   type Outbox,
   type PendingOp,
 } from './sync';
-import { proposalEdit } from './placementEdits';
 import { withParam } from '../panels/paramValue';
 
 fakeTime();
@@ -434,7 +433,7 @@ describe('PlacementSync', () => {
 });
 
 describe('a parameter changed in the viewer', () => {
-  it('becomes an update of the proposal with the params only, and a reset sends the type default', () => {
+  it('becomes an update with the params only, and a reset sends the type default', () => {
     const saved = toEditorItem(bed);
     const known = new Map([[bed.id, { item: saved, version: 3, removed: false }]]);
     const coloured = withParam(saved.typeId, saved.params, 'color', '#112233');
@@ -443,20 +442,18 @@ describe('a parameter changed in the viewer', () => {
     const [op] = pendingOps(known, new Map([[bed.id, item]]));
     if (!op) throw new Error('Expected an update');
     expect(op).toMatchObject({ op: 'update', baseVersion: 3 });
-    expect(proposalEdit(known, op)).toEqual([
-      { kind: 'update', id: bed.id, body: { version: 3, params: { color: '#112233' } } },
-    ]);
+    expect(changedFields(saved, item)).toEqual({ params: { color: '#112233' } });
     const back = new Map([[bed.id, { item, version: 4, removed: false }]]);
     const reset = withParam(item.typeId, item.params, 'color', undefined);
     if (!reset.ok) throw new Error(reset.reason);
     const [undone] = pendingOps(back, new Map([[bed.id, { ...item, params: reset.params }]]));
     if (!undone) throw new Error('Expected an update');
-    expect(proposalEdit(back, undone)).toEqual([
-      { kind: 'update', id: bed.id, body: { version: 4, params: {} } },
-    ]);
+    expect(undone).toMatchObject({ op: 'update', baseVersion: 4 });
+    if (undone.op !== 'update') throw new Error('Expected an update');
+    expect(changedFields(item, undone.item)).toEqual({ params: {} });
   });
 
-  it('is refused before the draft when the type does not allow it', () => {
+  it('is refused before it is saved when the type does not allow it', () => {
     expect(withParam(toEditorItem(bed).typeId, {}, 'sashes', 2)).toMatchObject({ ok: false });
   });
 });

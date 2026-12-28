@@ -35,7 +35,6 @@ import { furniture as furnitureTypes } from '../catalog/furniture';
 import { compassMarkers } from '../compass/compass';
 import { defaultVisibility, roomLabels, visibleScene } from '../builder/visibility';
 import { groupShown, scenePieceDraws } from '../builder/drawList';
-import { canRedo, canUndo } from '../editor/editorState';
 import { useCollisions } from '../editor/useCollisions';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import {
@@ -96,7 +95,7 @@ import {
   type FrameRequest,
 } from '../placements/focus';
 import { useOpeningOverrides } from '../placements/useOpeningOverrides';
-import { useStagedPlacements, useVisibleAgain } from '../placements/usePlacements';
+import { usePlacements, useVisibleAgain } from '../placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from '../photos/frustum';
 import { usePhotoFocus } from '../photos/photoFocus';
 import { useViewpoint } from '../photos/viewpoint';
@@ -279,7 +278,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     [model, northBearing],
   );
 
-  const placements = useStagedPlacements(model.id, visibleAgain);
+  const placements = usePlacements(model.id, visibleAgain);
   const { editor, dispatch } = placements;
   const [editing] = useEditMode();
   useEffect(() => {
@@ -956,9 +955,9 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       case 'delete':
         return editingItem && (commands.remove(), true);
       case 'undo':
-        return editing && canUndo(editor) && (dispatch({ type: 'undo' }), true);
+        return editing && placements.canUndo && (void placements.undo(), true);
       case 'redo':
-        return editing && canRedo(editor) && (dispatch({ type: 'redo' }), true);
+        return editing && placements.canRedo && (void placements.redo(), true);
       default:
         return false;
     }
@@ -1074,7 +1073,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         onCloseInspector={compactInspector ? closeInspector : undefined}
         onOpenFurniture={compactInspector && editing ? openFurniture : undefined}
         loading={placements.loading}
-        error={placements.error}
+        error={placements.panelError}
         sync={placements.syncState}
         levelName={level?.name ?? ''}
         piece={pieceInfo}

@@ -11,7 +11,7 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome } from '../api';
 import { inScope, type Scope } from '../scope/scope';
-import { furnitureLevel, levelOf, loadStored, waitingProposals } from './storedProposal';
+import { levelOf, loadStored, waitingProposals } from './storedProposal';
 import { Said } from '../problem/problem';
 
 export interface ArLoad {
@@ -26,7 +26,6 @@ interface ArOptions {
   run(task: (scope: Scope) => Promise<void>): Promise<void>;
   dirty: boolean;
   unsaved(): boolean;
-  beforeItems: readonly { id: string; levelId: string }[];
   storedProposal?: string | undefined;
   onLoad(load: ArLoad): void;
 }
@@ -62,7 +61,6 @@ export function useArProposals({
   run,
   dirty,
   unsaved,
-  beforeItems,
   storedProposal,
   onLoad,
 }: ArOptions) {
@@ -82,8 +80,7 @@ export function useArProposals({
       if (scope.ended) return;
       setScan(undefined);
       setStored(proposal.source);
-      const levelId = levelOf(proposal) ?? furnitureLevel(proposal.placements, beforeItems);
-      onLoad({ operations: proposal.operations, levelId, proposal });
+      onLoad({ operations: proposal.operations, levelId: levelOf(proposal), proposal });
     });
   }
 

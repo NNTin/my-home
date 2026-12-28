@@ -32,7 +32,7 @@ import { catalogListing } from '@my-home/shared/catalog-listing';
 import { vi } from 'vitest';
 import { fakeGeneratedImage } from './fakeGenerated';
 import { fakeLayout } from './fakeLayout';
-import type { FakeHistoryEntry } from './fakeHistory';
+import { changed, readJson, undoTarget, type FakeHistoryEntry } from './fakeHistory';
 import { mockHome } from './fixtures';
 
 const json = (body: unknown, status = 200) =>
@@ -165,6 +165,8 @@ export function fakeApi({
     roomId: p.roomId,
     position: p.position,
     rotationY: p.rotationY,
+    mounting: p.mounting,
+    elevation: p.elevation,
     removed: p.trash !== null,
   });
   const stateOf = (homeId: HomeId, useId: string): StoredUseState | undefined => {
@@ -181,31 +183,6 @@ export function fakeApi({
       p?.typeId ?? modelUses(modelOf(homeId) ?? mockHome).find((u) => u.id === useId)?.typeId;
     return typeId === undefined ? undefined : catalogListing.get(typeId);
   };
-  const changed = (e: Pick<FakeHistoryEntry, 'before' | 'after'>) => {
-    const before = e.before ?? { ...e.after!, removed: true };
-    const after = e.after!;
-    const keys = new Set([...Object.keys(before.params), ...Object.keys(after.params)]);
-    return [
-      ...(['name', 'removed'] as const).filter((f) => before[f] !== after[f]),
-      ...[...keys].filter((k) => before.params[k] !== after.params[k]).map((k) => `params.${k}`),
-    ];
-  };
-  const read = (state: StoredUseState, field: string) =>
-    field.startsWith('params.')
-      ? state.params[field.slice(7)]
-      : (state as Record<string, unknown>)[field];
-  const undoTarget = (e: FakeHistoryEntry, current: StoredUseState): StoredUseState => {
-    const before = e.before ?? { ...e.after!, removed: true };
-    const target = { ...current, params: { ...current.params } };
-    for (const field of changed(e)) {
-      const value = read(before, field);
-      if (field.startsWith('params.')) {
-        if (value === undefined) delete target.params[field.slice(7)];
-        else target.params[field.slice(7)] = value as string | number;
-      } else (target as Record<string, unknown>)[field] = value;
-    }
-    return target;
-  };
   const apply = (homeId: HomeId, useId: string, state: StoredUseState) => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) {
@@ -213,6 +190,12 @@ export function fakeApi({
       placements.set(useId, {
         ...p,
         name: state.name ?? p.name,
+        levelId: state.levelId ?? p.levelId,
+        roomId: state.roomId === undefined ? p.roomId : state.roomId,
+        position: state.position ?? p.position,
+        rotationY: state.rotationY ?? p.rotationY,
+        mounting: state.mounting ?? p.mounting,
+        elevation: state.elevation ?? p.elevation,
         params: state.params,
         trash: state.removed
           ? { removedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() }
@@ -270,7 +253,7 @@ export function fakeApi({
           current !== undefined &&
           undoneById === null &&
           fields.length > 0 &&
-          fields.every((f) => read(current, f) === read(e.after!, f));
+          fields.every((f) => readJson(current, f) === readJson(e.after!, f));
         return { ...e, undoneById, canUndo };
       })
       .reverse();
@@ -762,10 +745,10 @@ export function fakeApi({
     return notFound(`No route for ${method} ${url}`);
   };
 
-  const layout = fakeLayout(initialModel, handle);
+  const layout = fakeLayout(initialModel);
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.includes('/layout')) {
-      const response = await layout.request(
+      const response = layout.request(
         url,
         init.method ?? 'GET',
         init.body && JSON.parse(String(init.body)),

@@ -18,7 +18,7 @@ import { layoutStore } from '../db/layout';
 import { homeFiles, loadHomeFiles } from '../db/sync';
 import type { Db } from '../db/types';
 
-type LayoutConfig = Pick<Config, 'agentUsernames' | 'env' | 'userdataTrashRetentionDays'>;
+type LayoutConfig = Pick<Config, 'agentUsernames' | 'env'>;
 
 export type GitHome = (homeId: HomeId) => Promise<HomeModel | undefined>;
 
@@ -30,7 +30,7 @@ export async function gitHomeFromFiles(homeId: HomeId) {
 export const layoutRoutes =
   (db: Db, config: LayoutConfig, gitHome: GitHome = gitHomeFromFiles): FastifyPluginAsyncZod =>
   async (app) => {
-    const store = layoutStore(db, config.userdataTrashRetentionDays);
+    const store = layoutStore(db);
     function owner(request: FastifyRequest) {
       const actor = resolveActor(request.headers, config);
       if (actor.actor !== 'owner' || (actor.source !== 'identity' && config.env === 'production'))
@@ -123,12 +123,9 @@ export const layoutRoutes =
           response: { 200: LayoutProposal, ...failures },
         },
       },
-      (request) =>
-        store.decide(
-          request.params.homeId,
-          request.params.proposalId,
-          request.body,
-          owner(request),
-        ),
+      (request) => {
+        owner(request);
+        return store.decide(request.params.homeId, request.params.proposalId, request.body);
+      },
     );
   };

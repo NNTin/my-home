@@ -1,7 +1,5 @@
 import { answer, asked } from '../test/ask';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { brandTypeId, ListPlacementsResponse } from '@my-home/shared';
-import { LayoutProposal } from '@my-home/shared/layout';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import '../home-viewer/home-viewer';
@@ -53,12 +51,6 @@ const key = (k: string, mods: Partial<KeyboardEventInit> = {}) =>
   fireEvent.keyDown(window, { key: k, ...mods });
 
 const bed = testPlacement({ id: 'bed-1', name: 'Bed' });
-const chair = testPlacement({
-  id: 'chair-1',
-  name: 'Chair',
-  typeId: brandTypeId('furniture.chair'),
-  position: { x: 1, z: 1 },
-});
 
 async function open(mode?: Parameters<typeof stubScreen>[0]) {
   if (mode) stubScreen(mode);
@@ -159,20 +151,15 @@ describe('edit mode on a desktop', () => {
 
     drag([-2, -2]);
     expect(furniture()[0]!.position[0]).toBeCloseTo(-2, 0);
-    expect(writes(api)).toEqual([]);
     act(() => lastScene!.handlers.onSelect('bed-1'));
     key('r');
     expect(furniture()[0]!.rotationY).not.toBe(bed.rotationY);
+    await vi.waitFor(() =>
+      expect(api.placements.get('bed-1')?.rotationY).toBe(furniture()[0]?.rotationY),
+    );
+    expect(api.placements.get('bed-1')?.position.x).toBeCloseTo(-2, 0);
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled());
 
-    fireEvent.click(toggle());
-    expect(isEditMode()).toBe(true);
-    await screen.findByRole('region', { name: 'Before' });
-    expect(screen.getByRole('region', { name: 'After' })).toBeVisible();
-    const reject = screen.getByRole('button', { name: 'Reject changes' });
-    await vi.waitFor(() => expect(reject).toBeEnabled());
-    fireEvent.click(reject);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(furniture()[0]?.rotationY).toBe(bed.rotationY);
     fireEvent.click(toggle());
     expect(isEditMode()).toBe(false);
     expect(badge()).not.toBeInTheDocument();
@@ -260,155 +247,50 @@ describe('edit mode on a desktop', () => {
     expect(api.calls('PUT', /proposals/)).toHaveLength(1);
   });
 
-  const storeFurniture = (id: string) =>
-    fetch(`/api/homes/${mockHome.id}/layout/proposals/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        baseRevision: 'seed',
-        version: 0,
-        operations: [],
-        placements: [
-          {
-            kind: 'create',
-            id: 'draft-stool',
-            body: { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: 2, z: -1 } },
-          },
-          { kind: 'update', id: 'bed-1', body: { version: 1, position: { x: -2, z: 2 } } },
-          { kind: 'remove', id: 'chair-1', version: 1 },
-        ],
-        source: { kind: 'manual' },
-      }),
-    });
-  const shown = (name: 'Before' | 'After') =>
-    screen.getByRole('region', { name }).getAttribute('data-items');
-  const savedItems = async () =>
-    ListPlacementsResponse.parse(
-      await (await fetch(`/api/homes/${mockHome.id}/placements`)).json(),
-    ).items.map(({ id, position }) => `${id}@${position.x},${position.z}`);
-  const openStoredFurniture = async () => {
-    window.history.replaceState(null, '', '/?layout-proposal=furniture-only');
-    const api = fakeApi({ placements: [bed, chair] });
-    await storeFurniture('furniture-only');
-    render(<App />);
-    await vi.waitFor(() => expect(shown('After')).toBe('bed-1@-2,2 draft-stool@2,-1'));
-    return api;
-  };
-  const decision = async (api: ReturnType<typeof fakeApi>) => {
-    expect(api.calls('POST', /furniture-only\/decision$/)).toHaveLength(1);
-    const url = `/api/homes/${mockHome.id}/layout/proposals/furniture-only`;
-    return LayoutProposal.parse(await (await fetch(url)).json());
-  };
-
-  it('reviews a stored furniture proposal in a fresh session and commits what it showed', async () => {
-    const api = await openStoredFurniture();
-    expect(shown('Before')).toBe('bed-1@-3,2.5 chair-1@1,1');
-    const accept = screen.getByRole('button', { name: 'Accept changes' });
-    await vi.waitFor(() => expect(accept).toBeEnabled());
-    expect(screen.getByRole('button', { name: 'Reject changes' })).toBeEnabled();
-
-    fireEvent.click(toggle());
-    drag([-3, 2]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('not part of this stored proposal');
-    expect(accept).toBeDisabled();
-    expect(shown('After')).toBe('bed-1@-2,2 draft-stool@2,-1');
-    key('z', { ctrlKey: true });
-    await vi.waitFor(() => expect(accept).toBeEnabled());
-
-    fireEvent.click(accept);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
-    const accepted = await decision(api);
-    if (accepted.status !== 'accepted') throw new Error('Expected an accepted proposal');
-    const stool = accepted.createdPlacements['draft-stool'];
-    expect((await savedItems()).sort()).toEqual(['bed-1@-2,2', `${stool}@2,-1`].sort());
-    expect(
-      furniture()
-        .map(({ id }) => id)
-        .sort(),
-    ).toEqual(['bed-1', stool].sort());
-  });
-
-  it('rejects a stored furniture proposal and leaves the furniture and a local draft alone', async () => {
-    const api = await openStoredFurniture();
-    fireEvent.click(toggle());
-    drag([-3, 2]);
-    const dragged = furniture().find(({ id }) => id === 'bed-1')?.position;
-    expect(dragged).not.toEqual([-3, -1.2, 2.5]);
-    const reject = screen.getByRole('button', { name: 'Reject changes' });
-    await vi.waitFor(() => expect(reject).toBeEnabled());
-    fireEvent.click(reject);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect((await decision(api)).status).toBe('rejected');
-    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
-    expect((await savedItems()).sort()).toEqual(['bed-1@-3,2.5', 'chair-1@1,1']);
-    expect(furniture().find(({ id }) => id === 'bed-1')?.position).toEqual(dragged);
-  });
-
   const placementWrites = (api: ReturnType<typeof fakeApi>) =>
     writes(api).filter(([url]) => String(url).includes('/placements'));
-  const stageMoves = async () => {
+
+  it('saves furniture per piece at once and never puts it into a layout proposal', async () => {
     const api = await open();
     fireEvent.click(toggle());
     drag([-2, -2]);
-    act(() => lastScene?.handlers.onSelect('bed-1'));
-    key('r');
-    drag([-1, -1]);
-    expect(writes(api)).toEqual([]);
-    fireEvent.click(toggle());
-    await screen.findByRole('region', { name: 'Before' });
-    return api;
-  };
-  const stagedBatch = (api: ReturnType<typeof fakeApi>) => {
-    const stored = api.calls('PUT', /proposals/);
-    expect(stored).toHaveLength(1);
-    const { placements } = JSON.parse(String(stored[0]?.[1]?.body)) as {
-      placements: { kind: string; id: string; body: { position: { x: number; z: number } } }[];
-    };
-    return placements;
-  };
-
-  it('stages furniture moves without a per-piece write and publishes them as one batch on Accept', async () => {
-    const api = await stageMoves();
-    const accept = screen.getByRole('button', { name: 'Accept changes' });
-    await vi.waitFor(() => expect(accept).toBeEnabled());
-    expect(placementWrites(api)).toEqual([]);
-    const batch = stagedBatch(api);
-    expect(batch.map(({ kind, id }) => `${kind} ${id}`)).toEqual(['update bed-1']);
-    expect(api.calls('POST', /decision$/)).toHaveLength(0);
-    fireEvent.click(accept);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(stagedBatch(api)).toEqual(batch);
-    expect(api.calls('POST', /decision$/)).toHaveLength(1);
-    expect(placementWrites(api)).toEqual([]);
-    const [moved] = batch;
-    if (!moved) throw new Error('the batch moved nothing');
-    const { x, z } = moved.body.position;
-    expect(await savedItems()).toEqual([`bed-1@${x},${z}`]);
-  });
-
-  it('rejects staged furniture moves and leaves the stored placements unchanged', async () => {
-    const api = await stageMoves();
-    const reject = screen.getByRole('button', { name: 'Reject changes' });
-    await vi.waitFor(() => expect(reject).toBeEnabled());
-    fireEvent.click(reject);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(placementWrites(api)).toEqual([]);
-    expect(await savedItems()).toEqual(['bed-1@-3,2.5']);
-    expect(furniture()[0]?.rotationY).toBe(bed.rotationY);
-  });
-
-  it('keeps a local furniture draft out of a waiting proposal it opens', async () => {
-    const api = await open();
-    await arProposal('ar-souterrain-waiting');
-    fireEvent.click(toggle());
-    drag([-3, 2]);
+    await vi.waitFor(() => expect(placementWrites(api)).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Review AR proposal (1 change)' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Accept or reject your unsaved changes before opening a stored layout proposal.',
+    await screen.findByRole('heading', { name: 'Edit layout' });
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'Review changes' })).toBeDisabled();
+    expect(dialog.getByText('A change here stays a draft until reviewed')).toBeInTheDocument();
+    expect(api.calls('PUT', /proposals/)).toHaveLength(0);
+  });
+
+  it('keeps furniture out of a geometry draft’s proposal: the saved pieces are only shown', async () => {
+    const api = await open();
+    fireEvent.click(toggle());
+    drag([-2, 2]);
+    await vi.waitFor(() => expect(placementWrites(api)).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(await screen.findByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    fireEvent.input(screen.getByLabelText('Offset from wall start (m)'), {
+      target: { value: '1.7' },
+    });
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
     );
-    expect(screen.queryByRole('list', { name: 'AR evidence' })).toBeNull();
-    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+    await vi.waitFor(() => expect(api.calls('PUT', /proposals/)).toHaveLength(1));
+    const body = JSON.parse(String(api.calls('PUT', /proposals/)[0]?.[1]?.body)) as object;
+    expect(body).not.toHaveProperty('placements');
+    const shown = (name: 'Before' | 'After') =>
+      screen.getByRole('region', { name }).getAttribute('data-items');
+    const saved = api.placements.get('bed-1')?.position;
+    if (!saved) throw new Error('the bed was not saved');
+    expect(saved.x).toBeCloseTo(-2, 0);
+    expect(shown('Before')).toBe(`bed-1@${saved.x},${saved.z}`);
+    expect(shown('After')).toBe(shown('Before'));
+    expect(placementWrites(api)).toHaveLength(1);
   });
 
   it('offers a waiting AR proposal in the layout editor', async () => {
@@ -614,7 +496,7 @@ describe('edit mode on a phone', () => {
     act(() => lastScene!.handlers.onLongPress!('bed-1'));
     fireEvent.click(panel().getByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('region', { name: 'Furniture' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled());
   });
 
   it('floats the tools after "Edit" and takes them away after "Done"', async () => {
