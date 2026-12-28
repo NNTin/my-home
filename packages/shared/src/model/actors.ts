@@ -48,8 +48,8 @@ export const HomeSpotId = z
 
 export const SpotId = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$/)
-  .max(96);
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$/)
+  .max(68);
 export type SpotId = z.infer<typeof SpotId>;
 
 export const HomeSpot = z

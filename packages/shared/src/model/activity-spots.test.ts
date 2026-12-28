@@ -7,6 +7,8 @@ import {
   homeSpotIssues,
   spotIssues,
 } from './activity-spots';
+import { SpotId } from './actors';
+import { PlacementId } from './dimensions';
 import { HomeModel } from './home-model';
 import { HomeSeed } from './home-seed';
 
@@ -72,6 +74,22 @@ describe('activity spots of the Agent HQ', () => {
 
   it('leaves the souterrain without spots', () => {
     expect(spots.filter((s) => s.levelId === 'souterrain')).toEqual([]);
+  });
+
+  it('answers the spots of a piece whose id has capitals and underscores, and an agent can stand there', () => {
+    const desk = placements.find(
+      (p) => p.typeId === 'furniture.desk' && p.levelId !== 'souterrain',
+    );
+    if (!desk) throw new Error('no desk');
+    const renamed = placements.map((p) =>
+      p === desk ? { ...p, id: PlacementId.parse('Desk_2') } : p,
+    );
+    const staffed = { ...home, agents: [{ id: 'ada', name: 'Ada', spot: 'Desk_2:1' }] };
+    const body = AgentSpotsResponse.parse(agentSpots(staffed, renamed));
+    expect(body.spots.map((s) => s.id)).toContain('Desk_2:1');
+    expect(spotIssues(staffed, renamed, body)).toEqual([]);
+    expect(SpotId.safeParse(`${'D'.repeat(64)}:999`).success).toBe(true);
+    expect(SpotId.safeParse('Desk_2:0').success).toBe(false);
   });
 
   it('validates on the real home: unique ids, placements there, each in its room', () => {

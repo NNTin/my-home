@@ -197,8 +197,8 @@
           },
           "spot": {
             "type": "string",
-            "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$"
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
           }
         },
         "required": ["id", "name", "spot"],
@@ -1907,8 +1907,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$"
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
           },
           "levelId": {
             "$ref": "#/components/schemas/IdInput"
@@ -2177,8 +2177,8 @@
           },
           "spot": {
             "type": "string",
-            "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$"
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
           }
         },
         "required": ["id", "name", "spot"],
@@ -3899,8 +3899,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "maxLength": 96,
-            "pattern": "^[a-z0-9][a-z0-9-]*(:[1-9][0-9]*)?$"
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
           },
           "levelId": {
             "$ref": "#/components/schemas/Id"
