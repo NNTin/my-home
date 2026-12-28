@@ -13,19 +13,20 @@ const bodiesOf = (pattern: RegExp) =>
   rules.filter(({ selectors }) => selectors.some((s) => pattern.test(s))).map((r) => r.body);
 
 describe('the frame of Edit', () => {
-  it('is an outline on a layer over the canvas, not an inset shadow the canvas paints over', () => {
+  it('is a border on a layer over the canvas, not an inset shadow the canvas paints over', () => {
     const [frame, ...more] = bodiesOf(/^\.viewer\.editing \.stage::after$/);
     expect(more).toEqual([]);
     expect(frame).toMatch(/content:\s*''/);
     expect(frame).toMatch(/position:\s*absolute/);
     expect(frame).toMatch(/inset:\s*0/);
-    expect(frame).toMatch(/outline:\s*3px solid var\(--sk-acc\)/);
+    expect(frame).toMatch(/border:\s*3px solid var\(--sk-acc\)/);
+    expect(frame).toMatch(/box-sizing:\s*border-box/);
     expect(frame).toMatch(/pointer-events:\s*none/);
     expect(Number(/z-index:\s*(\d+)/.exec(frame ?? '')?.[1])).toBeGreaterThan(0);
   });
 
   it('is not drawn on the stage itself, under its canvas', () => {
     for (const body of bodiesOf(/^\.viewer\.editing \.stage$/))
-      expect(body).not.toMatch(/box-shadow|outline/);
+      expect(body).not.toMatch(/box-shadow|outline|border/);
   });
 });

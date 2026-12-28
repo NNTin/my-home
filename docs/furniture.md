@@ -151,7 +151,7 @@ are shown read-only, with "Press Edit to …" where their controls are in edit m
 
 **Edit** (the painted switch in the desktop's lower right corner, in the stage tools on a phone, and in the header
 of a piece page: one `EditToggle`, with one look) turns **edit mode** on; on the desktop the furniture panel opens
-with it. While it is on, a pink frame around the view (an outline on a layer over the 3D view, `.viewer.editing .stage::after`)
+with it. While it is on, a pink frame around the view (a border on a layer over the 3D view, `.viewer.editing .stage::after`)
 and an "Edit mode" badge at the top centre say so. **Done** leaves it (a drag in progress is put back).
 
 The mode is not stored: a reload or a new visit starts in view mode again. Moving around inside the app
