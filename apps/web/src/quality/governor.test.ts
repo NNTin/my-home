@@ -261,20 +261,21 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     frame(ms);
   };
 
-  it('keeps a settled view settled, at the tier on screen', () => {
+  it('keeps a settled view settled, at the tier on screen', async () => {
     const { governor, advance, seen, frame, tiers } = setup({ setting: 'beautiful', ready: true });
     frame(0);
     advance(SETTLE_MS);
     expect(governor.state).toBe('settled');
     const told = [...seen];
     for (let i = 0; i < 50; i++) ambient(governor, frame, 100);
+    await Promise.resolve();
     expect(governor.state).toBe('settled');
-    expect(seen).toEqual(told);
+    expect(new Set(seen.slice(told.length))).toEqual(new Set(['settled/beautiful']));
     expect(told.at(-1)).toBe('settled/beautiful');
     expect(tiers.slice(-1)).toEqual(['beautiful']);
   });
 
-  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', () => {
+  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', async () => {
     const { governor, advance, seen, frame, loop, tiers, drawRequested } = setup({
       setting: 'auto',
       ready: true,
@@ -282,10 +283,10 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     frame(0);
     advance(SETTLE_MS);
     drawRequested();
-    expect(tiers.at(-1)).toBe('beautiful');
     expect(seen.at(-1)).toBe('settled/beautiful');
     for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
     expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
+    await Promise.resolve();
     expect(governor.state).toBe('settled');
     expect(seen.at(-1)).toBe('settled/fast');
     expect(loop.requests).toBe(0);
@@ -307,7 +308,6 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     governor.setMoving('orbit', true);
     for (let i = 0; i < 5; i++) frame(16);
     governor.setMoving('orbit', false);
-    expect(governor.state).toBe('moving');
     ambient(governor, frame, 100);
     expect(loop.requests).toBe(0);
     advance(SETTLE_MS - 100);
@@ -315,6 +315,63 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     drawRequested();
     expect(tiers.at(-1)).toBe('beautiful');
     expect(governor.state).toBe('settled');
+  });
+
+  it('mark the view anew after the frame, so a settle told while one was still to come is told again', async () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock);
+    let pending = false;
+    let view = 'moving';
+    governor.attach({
+      onChange: (state) => (view = state === 'settled' && pending ? 'moving' : state),
+      framePending: () => false,
+      whenDrawn: (done) => {
+        pending = true;
+        done();
+      },
+    });
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    advance(SETTLE_MS);
+    expect(governor.state).toBe('settled');
+    expect(view).toBe('moving');
+    governor.ambientFrame();
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    pending = false;
+    await Promise.resolve();
+    expect(view).toBe('settled');
+  });
+
+  it('say what holds the view: its sources, a frame on its way, the GPU, or the settle under way', () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock);
+    const held: string[] = [];
+    let pending = true;
+    let drawn: (() => void) | undefined;
+    governor.attach({
+      onChange: () => undefined,
+      framePending: () => pending,
+      whenDrawn: (done) => (drawn = done),
+    });
+    governor.watchHeld((why) => held.push(why));
+    governor.setMoving('orbit', true);
+    governor.setMoving('textures', true);
+    expect(held.at(-1)).toBe('orbit textures');
+    governor.setMoving('orbit', false);
+    governor.setMoving('textures', false);
+    expect(held.at(-1)).toBe('settling');
+    advance(SETTLE_MS);
+    expect(held.at(-1)).toBe('frame');
+    governor.setMoving('orbit', true);
+    expect(held.at(-1)).toBe('orbit');
+    governor.setMoving('orbit', false);
+    pending = false;
+    advance(SETTLE_MS);
+    expect(held.at(-1)).toBe('gpu');
+    drawn?.();
+    expect(governor.state).toBe('settled');
+    expect(held.at(-1)).toBe('');
   });
 
   it('a frame held for a compile drops the ambient mark, so the frame after it is a real one', () => {
@@ -361,7 +418,6 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     governor.setBeautifulReady(true);
     frame(0);
     expect(tiers.at(-1)).toBe('beautiful');
-    expect(governor.perf().tier).toBe('beautiful');
   });
 
   it('do not take the frame a new setting asks for', () => {

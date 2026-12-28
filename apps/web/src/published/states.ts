@@ -13,6 +13,7 @@ export interface AppStates {
   models: 'loading' | 'ready' | 'failed';
   actors: 'moving' | 'still';
   thumbnails: 'worker' | 'page';
+  held: string;
 }
 
 export type StateName = keyof AppStates;
