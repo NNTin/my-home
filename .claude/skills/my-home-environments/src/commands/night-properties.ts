@@ -21,6 +21,7 @@ import {
 } from '../night/findings';
 import { redact, secretsOf } from '../redact';
 import { findingsConfig, needed, type NightDeps, told } from './night-lane';
+import { NIGHT_BRANCH } from '../night/branches';
 
 export const PROPERTIES = 'properties';
 
@@ -194,7 +195,7 @@ export async function properties(run: NightDeps, args: readonly string[], io: Io
 
   const branch = run.env.GITHUB_REF_NAME ?? '';
   let recorded: Recorded[] = [];
-  if (branch !== 'main')
+  if (branch !== NIGHT_BRANCH)
     failures.push(
       ...findings.map(
         ({ key, seed, path: at }) =>

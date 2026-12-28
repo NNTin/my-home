@@ -187,7 +187,7 @@ const rowOf = (rows: readonly Row[], lane: string) => rows.find((row) => row.lan
 
 describe('the rows of the night, from every job and the lanes', () => {
   it('a green job passes, under its name without the workflow it is called from', () => {
-    const rows = rowsOf(NIGHT, [], 'main', []);
+    const rows = rowsOf(NIGHT, [], 'develop', []);
     expect(rows.map(({ lane }) => lane)).toEqual([
       'staging',
       'perf 1/2',
@@ -206,7 +206,7 @@ describe('the rows of the night, from every job and the lanes', () => {
     const rows = rowsOf(
       NIGHT,
       [{ lane: 'checks (catalog 1/2)', result: 'not-counted', cause: DEPLOY }],
-      'main',
+      'develop',
       [],
     );
     expect(rowOf(rows, 'checks (catalog 1/2)')).toMatchObject({
@@ -223,7 +223,7 @@ describe('the rows of the night, from every job and the lanes', () => {
       { lane: 'perf 1/2', result: 'fail', cause: 'FAIL  3 programs linked' },
     ];
     const failed = (name: string, conclusion: string | null) =>
-      rowOf(rowsOf(withJob(`staging / ${name}`, conclusion), lanes, 'main', []), name);
+      rowOf(rowsOf(withJob(`staging / ${name}`, conclusion), lanes, 'develop', []), name);
     expect(failed('checks (live)', 'failure')).toMatchObject({
       result: 'fail',
       cause: `its job failed after its check was not counted (${DEPLOY})`,
@@ -250,13 +250,13 @@ describe('the rows of the night, from every job and the lanes', () => {
     const step = 'Against the last green night, reported only';
     const jobs = [...NIGHT, job(`staging / ${name}`, 'failure', [step])];
     const passed = rowOf(
-      rowsOf(jobs, [{ lane: name, result: 'pass', cause: '' }], 'main', []),
+      rowsOf(jobs, [{ lane: name, result: 'pass', cause: '' }], 'develop', []),
       name,
     );
     expect(passed).toEqual({
       lane: name,
       result: 'fail',
-      cause: `harness failure at the step "${step}": its check passed, and its job failed afterwards. A fault of the nightly's own steps, not of main`,
+      cause: `harness failure at the step "${step}": its check passed, and its job failed afterwards. A fault of the nightly's own steps, not of the app`,
       harness: true,
       url: jobs.at(-1)?.url,
       issue: 'none: open one',
@@ -264,7 +264,7 @@ describe('the rows of the night, from every job and the lanes', () => {
     const found: Lane = { lane: 'properties', result: 'found', cause: 'c', found: 2, issue: '#1' };
     const kept = 'Keep this lane’s result for the night’s summary';
     const after = rowOf(
-      rowsOf(withJob('properties', 'failure', [kept]), [found], 'main', []),
+      rowsOf(withJob('properties', 'failure', [kept]), [found], 'develop', []),
       'properties',
     );
     expect(after).toMatchObject({ result: 'fail', harness: true });
@@ -273,7 +273,7 @@ describe('the rows of the night, from every job and the lanes', () => {
       rowsOf(
         [...NIGHT, job(`staging / ${name}`)],
         [{ lane: name, result: 'pass', cause: '' }],
-        'main',
+        'develop',
         [],
       ),
       name,
@@ -288,7 +288,7 @@ describe('the rows of the night, from every job and the lanes', () => {
       { lane: 'perf 1/2', result: 'fail', cause: 'FAIL  3 programs linked' },
     ];
     const cause = (name: string, conclusion: string, failed: string[], prefix = 'staging / ') =>
-      rowOf(rowsOf(withJob(`${prefix}${name}`, conclusion, failed), lanes, 'main', []), name)
+      rowOf(rowsOf(withJob(`${prefix}${name}`, conclusion, failed), lanes, 'develop', []), name)
         ?.cause;
     expect(cause('perf-timed', 'failure', ['The perf shards’ logs'])).toBe(
       'failure at the step "The perf shards’ logs": see its job',
@@ -329,7 +329,7 @@ describe('the rows of the night, from every job and the lanes', () => {
     };
     const jobs = (conclusion: string | null) => [...NIGHT, job(`staging / ${name}`, conclusion)];
     const parts = (conclusion: string | null, lanes: Lane[]) =>
-      rowOf(rowsOf(jobs(conclusion), lanes, 'main', []), name)?.parts;
+      rowOf(rowsOf(jobs(conclusion), lanes, 'develop', []), name)?.parts;
     expect(parts('failure', [failed])).toEqual(['against the baseline']);
     expect(parts('success', [failed])).toEqual(['against the baseline']);
     expect(parts('failure', [])).toEqual([]);
@@ -346,7 +346,7 @@ describe('the rows of the night, from every job and the lanes', () => {
     const rows = rowsOf(
       withJob('properties', 'failure'),
       [{ lane: 'properties', result: 'not-counted', cause: 'x' }],
-      'main',
+      'develop',
       [],
     );
     expect(rowOf(rows, 'properties')).toMatchObject({
@@ -364,23 +364,23 @@ describe('the rows of the night, from every job and the lanes', () => {
       job('properties'),
     ];
     const cause = "staging runs bbbbbbb, not main's head aaaaaaa";
-    const rows = rowsOf(jobs, [{ lane: 'staging', result: 'not-counted', cause }], 'main', []);
+    const rows = rowsOf(jobs, [{ lane: 'staging', result: 'not-counted', cause }], 'develop', []);
     expect(results(rows)).toEqual({ staging: 'not-counted', properties: 'pass' });
     expect(rows[0]?.cause).toBe(cause);
   });
 
   it('a lane on staging that was skipped though staging was counted failed', () => {
-    const rows = rowsOf(withJob('staging / perf-timed', 'skipped'), [], 'main', []);
+    const rows = rowsOf(withJob('staging / perf-timed', 'skipped'), [], 'develop', []);
     expect(rowOf(rows, 'perf-timed')).toMatchObject({
       result: 'fail',
       cause: 'skipped: it did not run',
     });
     expect(
-      rowOf(rowsOf(withJob('properties', 'skipped'), [], 'main', []), 'properties')?.result,
+      rowOf(rowsOf(withJob('properties', 'skipped'), [], 'develop', []), 'properties')?.result,
     ).toBe('fail');
   });
 
-  it('on a branch the lanes on staging did not run, and that is said; on main the same skip fails', () => {
+  it('on a branch the lanes on staging did not run, and that is said; on develop the same skip fails', () => {
     const jobs = [job('staging', 'skipped'), job('properties'), job('mutation (web-save)')];
     const branch = rowsOf(jobs, [], 'fix/x', []);
     expect(results(branch)).toEqual({
@@ -388,8 +388,10 @@ describe('the rows of the night, from every job and the lanes', () => {
       properties: 'pass',
       'mutation (web-save)': 'pass',
     });
-    expect(branch[0]?.cause).toContain("dispatched on fix/x: the lanes on staging judge main's");
-    expect(rowsOf(jobs, [], 'main', [])[0]?.result).toBe('fail');
+    expect(branch[0]?.cause).toContain(
+      "dispatched on fix/x: the lanes on staging run on develop only, and judge main's",
+    );
+    expect(rowsOf(jobs, [], 'develop', [])[0]?.result).toBe('fail');
   });
 });
 
@@ -438,12 +440,12 @@ describe('the night’s one result', () => {
     expect(verdict.reason).toContain('1 lane (checks (live)) failed');
   });
 
-  it('names a harness failure as one: it fails the night, and says nothing against main', () => {
+  it('names a harness failure as one: it fails the night, and says nothing against the app', () => {
     const harness = { ...row('checks (visual-diff 2/4)', 'fail'), harness: true };
     const verdict = verdictOf([...green, row('checks (live)', 'fail'), harness], null);
     expect(verdict.result).toBe('fail');
     expect(verdict.reason).toBe(
-      "2 lanes (checks (live), checks (visual-diff 2/4)) failed. 1 lane (checks (visual-diff 2/4)) failed in the nightly's own steps after its check passed: a harness failure, which says nothing against main and is fixed like any shared CI failure. Fix it before new work (docs/ci.md).",
+      "2 lanes (checks (live), checks (visual-diff 2/4)) failed. 1 lane (checks (visual-diff 2/4)) failed in the nightly's own steps after its check passed: a harness failure, which says nothing against the app and is fixed like any shared CI failure. Fix it before new work (docs/ci.md).",
     );
   });
 
@@ -487,10 +489,10 @@ describe('the table a person reads', () => {
 
   it('is headed by the result and says what the night before was', () => {
     const night = { ...before('not-counted', true), run: '42', reason: 'Why.' };
-    expect(summaryOf(night, null)).toContain('### The night on `main`: NOT COUNTED\n\nWhy.\n');
-    expect(summaryOf(night, null)).toContain('No night before this one on main left a result.');
+    expect(summaryOf(night, null)).toContain('### The night on `develop`: NOT COUNTED\n\nWhy.\n');
+    expect(summaryOf(night, null)).toContain('No night before this one on develop left a result.');
     expect(summaryOf(night, before('fail', true))).toContain(
-      'The night before on main (run 41): FAIL, with lanes not counted.',
+      'The night before on develop (run 41): FAIL, with lanes not counted.',
     );
   });
 });
@@ -621,13 +623,13 @@ describe('night.sh summary', () => {
     expect(NightVerdict.parse(w.json('night.json'))).toMatchObject({
       night: '2026-12-23T01:30:00.000Z',
       run: '42',
-      branch: 'main',
+      branch: 'develop',
       result: 'pass',
       notCounted: false,
     });
-    expect(w.summary()).toContain('### The night on `main`: pass');
+    expect(w.summary()).toContain('### The night on `develop`: pass');
     expect(w.summary()).not.toContain('| night |');
-    expect(io.output()).toContain('::notice::The night on main: pass. Every lane passed.');
+    expect(io.output()).toContain('::notice::The night on develop: pass. Every lane passed.');
     expect(w.gh.calls[0]).toEqual([
       'api',
       'repos/o/r/actions/runs/42/jobs?filter=latest&per_page=100',
@@ -640,7 +642,7 @@ describe('night.sh summary', () => {
     const { code, io } = await summary(w, before('pass', false));
     expect(code).toBe(EXIT.ok);
     expect(w.json('night.json')).toMatchObject({ result: 'not-counted', notCounted: true });
-    expect(io.output()).toContain('::warning::The night on main: NOT COUNTED.');
+    expect(io.output()).toContain('::warning::The night on develop: NOT COUNTED.');
     expect(w.summary()).toContain(`| not counted | ${DEPLOY} | none |`);
   });
 
@@ -650,7 +652,7 @@ describe('night.sh summary', () => {
     const { code, io } = await summary(w, before('not-counted', true));
     expect(code).toBe(EXIT.error);
     expect(w.json('night.json')).toMatchObject({ result: 'fail', notCounted: true });
-    expect(io.output()).toContain('::error::The night on main: FAIL.');
+    expect(io.output()).toContain('::error::The night on develop: FAIL.');
   });
 
   it('a failed job fails the night, with the open issue of its lane', async () => {
@@ -690,7 +692,7 @@ describe('night.sh summary', () => {
     );
     expect(w.summary()).not.toContain('failure: see its job');
     expect(io.output()).toContain(
-      `::error::The night on main: FAIL. 1 lane (${name}) failed. 1 lane (${name}) failed in the nightly's own steps after its check passed: a harness failure`,
+      `::error::The night on develop: FAIL. 1 lane (${name}) failed. 1 lane (${name}) failed in the nightly's own steps after its check passed: a harness failure`,
     );
     expect(night.burnIn).toEqual([
       expect.objectContaining({ check: 'visual-diff', tonight: 'not-judged', nights: 0 }),

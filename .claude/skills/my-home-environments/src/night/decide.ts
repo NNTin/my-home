@@ -3,6 +3,7 @@ import type { CheckResult } from '../checks/decide';
 import { failLines } from '../ci/failed';
 import { laneKey, Standing, standingWord } from './burn-in';
 import { OpenFinding } from './findings';
+import { DEPLOYED_TO_STAGING, NIGHT_BRANCH } from './branches';
 
 export { laneKey };
 
@@ -136,7 +137,7 @@ export function stagingLane(
     return {
       lane: STAGING,
       result: 'not-counted',
-      cause: `staging runs ${short(live.commit)}, not main's head ${short(main)}: a deploy from a branch, or main's own deploy has not rolled out`,
+      cause: `staging runs ${short(live.commit)}, not ${DEPLOYED_TO_STAGING}'s head ${short(main)}: a deploy from a branch, or ${DEPLOYED_TO_STAGING}'s own deploy has not rolled out`,
     };
   return { lane: STAGING, result: 'pass', cause: '' };
 }
@@ -171,7 +172,7 @@ function notGreen(job: Job, lane: Lane | undefined): Judgement {
   return {
     ...judgement(
       'fail',
-      `harness failure${at}: its check ${said}, and its job failed afterwards. A fault of the nightly's own steps, not of main`,
+      `harness failure${at}: its check ${said}, and its job failed afterwards. A fault of the nightly's own steps, not of the app`,
     ),
     harness: true,
   };
@@ -191,10 +192,10 @@ function judged(
       if (lane?.result === 'found') return row('found', lane.cause);
       return row('pass', '');
     case 'skipped':
-      if (job.name === STAGING && branch !== 'main')
+      if (job.name === STAGING && branch !== NIGHT_BRANCH)
         return row(
           'not-run',
-          `dispatched on ${branch}: the lanes on staging judge main's deployment, so a branch runs the code lanes only`,
+          `dispatched on ${branch}: the lanes on staging run on ${NIGHT_BRANCH} only, and judge ${DEPLOYED_TO_STAGING}'s deployment, so a branch runs the code lanes only`,
         );
       if (inStaging(job.name) && job.name !== STAGING_HEAD && !headPassed) return null;
       return row('fail', 'skipped: it did not run');
@@ -281,7 +282,7 @@ export function verdictOf(
   if (failed.length) {
     const harness = failed.filter((row) => row.harness);
     const own = harness.length
-      ? ` ${count(harness, 'lane')} failed in the nightly's own steps after its check passed: a harness failure, which says nothing against main and is fixed like any shared CI failure.`
+      ? ` ${count(harness, 'lane')} failed in the nightly's own steps after its check passed: a harness failure, which says nothing against the app and is fixed like any shared CI failure.`
       : '';
     return {
       result: 'fail',
@@ -299,7 +300,7 @@ export function verdictOf(
   if (notCounted)
     return {
       result: 'not-counted',
-      reason: `${count(open, 'lane')} could not be judged tonight, each for the cause it names: this says nothing about main, and is no pass. Nothing is run again; the next night judges, and a second not counted night in a row fails.`,
+      reason: `${count(open, 'lane')} could not be judged tonight, each for the cause it names: this says nothing about the app, and is no pass. Nothing is run again; the next night judges, and a second not counted night in a row fails.`,
       notCounted,
     };
   const unrun = rows.filter(({ result }) => result === 'not-run');
@@ -377,8 +378,8 @@ function findingsOf(findings: readonly OpenFinding[] | null | undefined): string
 
 export function summaryOf(night: NightVerdict, previous: NightVerdict | null): string {
   const before = previous
-    ? `The night before on main (run ${previous.run}): ${WORD[previous.result].replace(/\*/g, '')}${previous.notCounted && previous.result !== 'not-counted' ? ', with lanes not counted' : ''}.`
-    : 'No night before this one on main left a result.';
+    ? `The night before on ${night.branch} (run ${previous.run}): ${WORD[previous.result].replace(/\*/g, '')}${previous.notCounted && previous.result !== 'not-counted' ? ', with lanes not counted' : ''}.`
+    : `No night before this one on ${night.branch} left a result.`;
   return `### The night on \`${night.branch}\`: ${HEADING[night.result]}\n\n${night.reason}\n\n${tableOf(night.rows, night.burnIn)}\n${refusedOf(night.refused)}${findingsOf(night.findings)}${before}\n`;
 }
 

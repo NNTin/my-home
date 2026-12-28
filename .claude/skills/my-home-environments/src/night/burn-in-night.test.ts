@@ -120,7 +120,7 @@ describe('night.sh summary with a check in burn-in', () => {
   const standing = (w: ReturnType<typeof world>) =>
     NightVerdict.parse(w.json('night.json')).burnIn?.[0];
 
-  it('a clean night on main counts one more, shows it and records it for the night after', async () => {
+  it('a clean night on develop counts one more, shows it and records it for the night after', async () => {
     const w = night({});
     expect((await summary(w, counted(2))).code).toBe(EXIT.ok);
     expect(standing(w)).toMatchObject({ nights: 3, gates: false, tonight: 'clean' });
@@ -147,7 +147,9 @@ describe('night.sh summary with a check in burn-in', () => {
     expect(w.summary()).toContain(
       '| visual-diff: against the baseline | reported, burn-in (0/5) |',
     );
-    expect(io.output()).toContain('::notice::The night on main: pass. No lane failed the night.');
+    expect(io.output()).toContain(
+      '::notice::The night on develop: pass. No lane failed the night.',
+    );
   });
 
   it('the night still fails on every other failed lane, and on another part of the same lane', async () => {

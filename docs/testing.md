@@ -76,15 +76,12 @@ it. The nightly job `properties` in [`nightly.yml`](../.github/workflows/nightly
 
 ## When the nightly runs
 
-`nightly.yml` has no schedule on GitHub: its cron fired 14 to 15 hours late, in the afternoon, while agents load
-the NUC that hosts staging, and the night's checks on staging timed out against it. The NUC starts the night
-instead: an Orchestrator automation of the project runs [`tools/ci/nightly-on-nuc.sh`](../tools/ci/nightly-on-nuc.sh)
-at 02:30 Europe/Berlin. The script takes the shared heavy-job slot (`ao-heavy`), dispatches `nightly.yml` on `main`,
-and holds the slot until the run ends, so no other heavy job on the NUC runs during the night. Its last line is the
-night's result and the run's address (`nightly pass https://github.com/…/actions/runs/<id>`, or `not-counted`, or
-`fail`), read from the run's job `night` ([`ci.md`](ci.md#what-a-nights-result-means)). It exits 0 only on a pass,
-6 on a night that was not counted and 1 on a failed one. A night started by hand (`gh workflow run nightly.yml`)
-does not take the slot, and one started on a branch runs `properties` and `mutation` only.
+`nightly.yml` runs every night on GitHub-hosted runners, on its schedule `30 1 * * *`: 01:30 UTC, 02:30 in Berlin
+in winter and 03:30 in summer. GitHub runs a schedule on the default branch, `develop`, and may start it late. The
+night tests `develop`'s code (`properties`, `mutation`) and checks staging, which runs `main`'s head
+([`deployment.md`](deployment.md#the-nightly-checks)). Its result is the run's job `night`
+([`ci.md`](ci.md#what-a-nights-result-means)). A night can also be started by hand, `gh workflow run nightly.yml
+--ref develop`; one started on another branch runs `properties` and `mutation` only.
 
 ## A finding of the nightly
 

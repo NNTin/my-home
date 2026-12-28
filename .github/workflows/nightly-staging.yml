@@ -24,7 +24,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/skills
-      - name: What staging runs tonight, against main's head
+      - name: What staging runs tonight, against main's head, since promote deploys main to staging and not develop
         id: runs
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
@@ -138,7 +138,7 @@ jobs:
             exit 1
           fi
           mkdir -p history
-          for run in $(gh run list --workflow nightly.yml --branch main --status success --limit 14 --json databaseId --jq '.[].databaseId'); do
+          for run in $(gh run list --workflow nightly.yml --branch "$GITHUB_REF_NAME" --status success --limit 14 --json databaseId --jq '.[].databaseId'); do
             gh run download "$run" --name nightly-timed --dir "history/$run" || echo "night $run left no timed record"
           done
           "$SCRIPTS/nightly-timed.sh" "${logs[@]}" --history history --record nightly-timed.json --commit "$REVISION" \
@@ -227,7 +227,7 @@ jobs:
           set +e -uo pipefail
           summary() { tee -a "$GITHUB_STEP_SUMMARY"; }
           printf '### visual-diff %s against the last green night (reported, never failing)\n\n' "$SHARD" | summary
-          if ! last=$(gh run list --workflow nightly.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""'); then
+          if ! last=$(gh run list --workflow nightly.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""'); then
             echo 'The green nights could not be listed: nothing is compared.' | summary
             exit 0
           fi

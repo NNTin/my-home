@@ -208,7 +208,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   lane, result, cause and issue from every job of the run, failing on any failed lane, on lanes not counted
   two nights in a row and on a `[property]` issue open past `limitDays` of `scripts/night-findings.json`, and kept as the artifact `night` (`gh run download <run> --name night`). A check
   listed in `scripts/night-burn-in.json` reports instead of failing, as `burn-in (n/5)`, until it has had 5
-  counted nights on `main` in a row without failing (`docs/ci.md` § Burn-in). Read a night
+  counted nights on `develop` in a row without failing (`docs/ci.md` § Burn-in). Read a night
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the

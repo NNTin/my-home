@@ -42,7 +42,7 @@ export const row = (lane: string, result: Row['result']): Row => ({
 export const before = (result: NightVerdict['result'], notCounted: boolean): NightVerdict => ({
   night: '2026-12-22T01:30:00.000Z',
   run: '41',
-  branch: 'main',
+  branch: 'develop',
   result,
   reason: '',
   notCounted,
@@ -94,7 +94,7 @@ export function world(given: {
     env: {
       GITHUB_REPOSITORY: 'o/r',
       RUN_ID: '42',
-      GITHUB_REF_NAME: 'main',
+      GITHUB_REF_NAME: 'develop',
       GITHUB_OUTPUT: files.output,
       GITHUB_STEP_SUMMARY: files.summary,
       NIGHT_STAGING_TRIES: '3',

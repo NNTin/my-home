@@ -55,7 +55,7 @@ export async function told(run: NightDeps, lane: Lane, out: string, io: Io): Pro
     if (run.env.GITHUB_STEP_SUMMARY)
       await appendFile(
         run.env.GITHUB_STEP_SUMMARY,
-        `### ${lane.lane}: the night does not count it\n\n${lane.cause}. This says nothing about main and is no pass; it is not run again.\n`,
+        `### ${lane.lane}: the night does not count it\n\n${lane.cause}. This says nothing about the app and is no pass; it is not run again.\n`,
       );
   }
   if (lane.result === 'found')
