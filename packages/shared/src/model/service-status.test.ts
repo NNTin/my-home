@@ -5,11 +5,14 @@ import { HomeSeed } from './home-seed';
 import {
   derivedServices,
   ENVIRONMENTS,
+  isPublished,
   PROBED_SERVICES,
   probedService,
+  PUBLISHED_SERVICES,
   SERVICE_STATUS,
   SERVICES,
   serviceOfStatus,
+  serviceStatus,
   worstState,
 } from './service-status';
 import { placementStatus } from './status-ids';
@@ -35,9 +38,10 @@ describe('the service status mapping', () => {
       expect(statusOf[placement?.typeId ?? ''], id).toBeDefined();
       expect(placed.has(id), id).toBe(true);
     }
-    for (const { statusIds, staleAfterMs } of SERVICE_STATUS)
-      for (const id of statusIds)
-        expect(placed.get(id), id).toBe(staleAfterMs === undefined ? 'screen' : 'unit');
+    const kind = (service: string, staleAfterMs?: number) =>
+      service === 'ci' ? 'node' : service === 'backups' ? 'box' : staleAfterMs ? 'unit' : 'screen';
+    for (const { service, statusIds, staleAfterMs } of SERVICE_STATUS)
+      for (const id of statusIds) expect(placed.get(id), id).toBe(kind(service, staleAfterMs));
     expect(new Set(mapped).size).toBe(mapped.length);
   });
 
@@ -86,5 +90,25 @@ describe('the service status mapping', () => {
     expect(worstState(['ok', 'unknown'])).toBe('unknown');
     expect(worstState(['unknown', 'degraded', 'ok'])).toBe('degraded');
     expect(worstState(['degraded', 'down', 'unknown'])).toBe('down');
+  });
+
+  it('puts every CI node of the automation board in order, stale after 7 days', () => {
+    const board = seed.placements.find(({ id }) => id === 'first-floor-automation-board-1');
+    if (!board) throw new Error('no automation board in the seed');
+    expect(serviceStatus('ci')?.statusIds).toEqual(placementStatus(board).map(({ id }) => id));
+    expect(serviceStatus('ci')?.staleAfterMs).toBe(7 * 24 * 3600_000);
+  });
+
+  it('lights every box of the backup shelf, stale after 26 h', () => {
+    const shelf = seed.placements.find(({ id }) => id === 'first-floor-backup-shelf-1');
+    if (!shelf) throw new Error('no backup shelf in the seed');
+    expect(serviceStatus('backups')?.statusIds).toEqual(placementStatus(shelf).map(({ id }) => id));
+    expect(serviceStatus('backups')?.staleAfterMs).toBe(26 * 3600_000);
+  });
+
+  it('leaves CI and the backups to a status publisher, the components to the probes', () => {
+    expect(PUBLISHED_SERVICES).toEqual(['ci', 'backups']);
+    expect(SERVICES.filter(isPublished)).toEqual(['ci', 'backups']);
+    expect(PROBED_SERVICES.some((service) => isPublished(service))).toBe(false);
   });
 });

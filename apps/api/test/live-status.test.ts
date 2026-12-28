@@ -5,6 +5,7 @@ import {
   derivedServices,
   privateLeak,
   probedService,
+  serviceStatus,
   type LiveStatusState,
   type ProbedServiceStatus,
 } from '@my-home/shared/live';
@@ -175,6 +176,111 @@ describe('the overview, derived from the probed services', () => {
     expect(feed.status().map(({ statusId }) => statusId)).toEqual([
       'first-floor-server-rack-2/unit-4',
     ]);
+  });
+});
+
+describe('a write of a status publisher', () => {
+  const ci = serviceStatus('ci');
+  const backups = serviceStatus('backups');
+  if (!ci || !backups) throw new Error('no CI or backups in the mapping');
+  const DAY = 24 * 3600_000;
+  const every = (ids: readonly string[], state: LiveStatusState) =>
+    ids.map((statusId) => ({ statusId, state }));
+
+  it('lights each CI node with the state of its job, and tells only the changes', () => {
+    const { clock, feed, heard } = setUp();
+    clock.advance(DAY);
+    const states = every(ci.statusIds, 'ok').map((entry, n) =>
+      n === 1 ? { ...entry, state: 'down' as const } : entry,
+    );
+    const written = feed.publishStatus({
+      service: 'ci',
+      observedAt: iso(DAY - 60_000),
+      status: states,
+    });
+    expect(written).toHaveLength(ci.statusIds.length);
+    expect(written[1]).toEqual({
+      statusId: 'first-floor-automation-board-1/node-2',
+      state: 'down',
+      observedAt: iso(DAY - 60_000),
+    });
+    expect(heard.at(-1)).toMatchObject({ type: 'status' });
+    feed.publishStatus({ service: 'ci', observedAt: iso(DAY), status: states });
+    expect(heard.filter(({ type }) => type === 'status')).toHaveLength(1);
+    expect(feed.whole(A).status?.[0]?.observedAt).toBe(iso(DAY));
+  });
+
+  it('counts the window from the observation, so a backup goes grey 26 h after the night it ran', () => {
+    const { clock, feed, heard } = setUp();
+    clock.advance(DAY);
+    const night = DAY - 6 * 3600_000;
+    feed.publishStatus({
+      service: 'backups',
+      observedAt: iso(night),
+      status: every(backups.statusIds, 'ok'),
+    });
+    clock.advance(26 * 3600_000 - 6 * 3600_000 - 1);
+    expect(feed.status().every(({ state }) => state === 'ok')).toBe(true);
+    clock.advance(1);
+    expect(heard.at(-1)).toMatchObject({ type: 'status' });
+    expect(
+      feed
+        .status()
+        .every(({ state, observedAt }) => state === 'unknown' && observedAt === iso(night)),
+    ).toBe(true);
+  });
+
+  it('keeps an observation older than the window unknown, and one from the future at the time of the api', () => {
+    const { clock, feed } = setUp();
+    clock.advance(3 * DAY);
+    const old = feed.publishStatus({
+      service: 'backups',
+      observedAt: iso(0),
+      status: every(backups.statusIds, 'ok'),
+    });
+    expect(old.every(({ state }) => state === 'unknown')).toBe(true);
+    const ahead = feed.publishStatus({
+      service: 'backups',
+      observedAt: iso(4 * DAY),
+      status: every(backups.statusIds, 'down'),
+    });
+    expect(ahead[0]).toMatchObject({ state: 'down', observedAt: iso(3 * DAY) });
+  });
+
+  it('refuses an id of another service, one named twice, and a service left half written', () => {
+    const { feed } = setUp();
+    const at = iso(0);
+    const write = (status: { statusId: string; state: LiveStatusState }[]) => () =>
+      feed.publishStatus({ service: 'ci', observedAt: at, status });
+    expect(write([...every(ci.statusIds, 'ok'), { statusId: UNIT, state: 'ok' }])).toThrow(
+      /no status id of ci/,
+    );
+    expect(write(every(backups.statusIds, 'ok'))).toThrow(/no status id of ci/);
+    const [first] = every(ci.statusIds, 'ok');
+    if (!first) throw new Error('no CI node');
+    expect(write([...every(ci.statusIds, 'ok'), first])).toThrow(/named twice/);
+    expect(write(every(ci.statusIds.slice(1), 'ok'))).toThrow(/has no state/);
+    expect(feed.status()).toEqual([]);
+  });
+
+  it('leaves the overview and the screens to the probed services', () => {
+    const { clock, feed } = setUp();
+    feed.deriveStatus(derivedServices('staging'));
+    feed.observeStatus(database, 'ok');
+    clock.advance(1000);
+    feed.publishStatus({
+      service: 'ci',
+      observedAt: iso(1000),
+      status: every(ci.statusIds, 'down'),
+    });
+    const states = Object.fromEntries(
+      feed.status().map(({ statusId, state }) => [statusId, state]),
+    );
+    expect(states).toMatchObject({
+      [OVERVIEW]: 'ok',
+      [STAGING]: 'ok',
+      [ci.statusIds[0] ?? '']: 'down',
+    });
   });
 });
 

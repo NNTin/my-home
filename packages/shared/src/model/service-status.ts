@@ -1,8 +1,15 @@
 export const PROBED_SERVICES = ['api', 'web', 'database', 'render', 'masks'] as const;
 export const ENVIRONMENTS = ['development', 'staging', 'production'] as const;
-export const SERVICES = [...PROBED_SERVICES, 'overview', ...ENVIRONMENTS] as const;
+export const PUBLISHED_SERVICES = ['ci', 'backups'] as const;
+export const SERVICES = [
+  ...PROBED_SERVICES,
+  ...PUBLISHED_SERVICES,
+  'overview',
+  ...ENVIRONMENTS,
+] as const;
 export type Service = (typeof SERVICES)[number];
 export type ProbedService = (typeof PROBED_SERVICES)[number];
+export type PublishedService = (typeof PUBLISHED_SERVICES)[number];
 export type Environment = (typeof ENVIRONMENTS)[number];
 
 type State = 'ok' | 'degraded' | 'down' | 'unknown';
@@ -19,9 +26,14 @@ export type ProbedServiceStatus = ServiceStatus & {
 };
 
 const PROBE_WINDOW_MS = 45_000;
+const HOUR = 3600_000;
 const RACK_1 = 'first-floor-server-rack-1';
 const RACK_2 = 'first-floor-server-rack-2';
 const MONITORING_WALL = 'first-floor-screen-wall-1';
+
+export const CI_BOARD_NODES = 14;
+export const BACKUP_SHELF = { levels: 3, boxes: 6 } as const;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 export const SERVICE_STATUS: readonly ServiceStatus[] = [
   { service: 'api', label: 'API', statusIds: [`${RACK_1}/unit-4`], staleAfterMs: PROBE_WINDOW_MS },
@@ -44,6 +56,20 @@ export const SERVICE_STATUS: readonly ServiceStatus[] = [
     statusIds: [`${RACK_2}/unit-4`],
     staleAfterMs: PROBE_WINDOW_MS,
   },
+  {
+    service: 'ci',
+    label: 'CI',
+    statusIds: range(CI_BOARD_NODES).map((n) => `first-floor-automation-board-1/node-${n}`),
+    staleAfterMs: 7 * 24 * HOUR,
+  },
+  {
+    service: 'backups',
+    label: 'Backups',
+    statusIds: range(BACKUP_SHELF.levels).flatMap((level) =>
+      range(BACKUP_SHELF.boxes).map((n) => `first-floor-backup-shelf-1/box-${level}-${n}`),
+    ),
+    staleAfterMs: 26 * HOUR,
+  },
   { service: 'overview', label: 'Overview', statusIds: ['first-floor-screen-wall-2/screen-1-1'] },
   { service: 'development', label: 'Development', statusIds: [`${MONITORING_WALL}/screen-1-1`] },
   { service: 'staging', label: 'Staging', statusIds: [`${MONITORING_WALL}/screen-1-2`] },
@@ -58,6 +84,9 @@ export const probedService = (service: ProbedService): ProbedServiceStatus | und
     (entry): entry is ProbedServiceStatus =>
       entry.service === service && entry.staleAfterMs !== undefined,
   );
+
+export const isPublished = (service: Service): service is PublishedService =>
+  (PUBLISHED_SERVICES as readonly Service[]).includes(service);
 
 export const serviceOfStatus = (statusId: string): ServiceStatus | undefined =>
   SERVICE_STATUS.find(({ statusIds }) => statusIds.includes(statusId));

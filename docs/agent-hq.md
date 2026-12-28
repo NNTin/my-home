@@ -138,21 +138,29 @@ my-home's own components to status ids, with a label and the window `staleAfterM
 | database    | Database    | `first-floor-server-rack-1/unit-2`, `first-floor-storage-array-1/enclosure-1` | 45 s           |
 | render      | Render      | `first-floor-server-rack-2/unit-2`                                            | 45 s           |
 | masks       | Masks       | `first-floor-server-rack-2/unit-4`                                            | 45 s           |
+| ci          | CI          | `first-floor-automation-board-1/node-1` to `node-14`                          | 7 days         |
+| backups     | Backups     | `first-floor-backup-shelf-1/box-1-1` to `box-3-6`                             | 26 h           |
 | overview    | Overview    | `first-floor-screen-wall-2/screen-1-1`, the control room's overview wall      | derived        |
 | development | Development | `first-floor-screen-wall-1/screen-1-1`, the operations room's monitoring wall | derived        |
 | staging     | Staging     | `first-floor-screen-wall-1/screen-1-2`                                        | derived        |
 | production  | Production  | `first-floor-screen-wall-1/screen-1-3`                                        | derived        |
 
-The five components are probed; a derived service has no window and shows the worst state of the probed ones
-(`worstState`: `down`, then `degraded`, `unknown`, `ok`). The api derives the overview and its own environment's
-screen; the other environments' screens stay as the catalogue draws them. An offline test holds every mapped id to a
-status element of the seed's placements (`statusOf`), none twice, a probed service to a rack unit or an enclosure
-and a derived one to a screen. An element mapped to nothing stays as the catalogue draws it. The labels are fixed
-here; the probe targets are only in the api's configuration ([live.md](live.md#service-status)).
+The five components are probed, and a status publisher writes CI and the backups. A derived service has no window and
+shows the worst state of the probed ones only (`worstState`: `down`, then `degraded`, `unknown`, `ok`). The api derives
+the overview and its own environment's screen; the other environments' screens stay as the catalogue draws them. An
+offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice, a probed
+service to a rack unit or an enclosure, CI to board nodes, the backups to boxes and a derived one to a screen. An
+element mapped to nothing stays as the catalogue draws it. The labels are fixed here; the probe targets are only in the
+api's configuration ([live.md](live.md#service-status)).
 
-The viewer colours each element the feed has, steadily: green `ok`, amber `degraded`, red `down`, grey `unknown`. A
-rack unit or an enclosure gets a small light; a screen is tinted over its whole face. A visually hidden list says
-each service and its state ("Database: ok", "Overview: down").
+The automation board has a node per top-level job of `ci.yml`, in the workflow's order (14, two rows from the top
+left, the second back from the right), and shows `develop`'s latest run: a failed job's node is red, a skipped one
+grey. The backup shelf's 18 boxes all show the last night's backup, and turn grey 26 h after it without a newer one
+([live.md](live.md#service-status)).
+
+The viewer colours each element the feed has, steadily: green `ok`, amber `degraded`, red `down`, grey `unknown`. A rack
+unit, an enclosure, a board node or a box gets a small light; a screen is tinted over its whole face. A visually hidden
+list says each service and its state ("Database: ok", "Overview: down").
 
 ## Activity spots
 

@@ -15,6 +15,8 @@ import {
   LivePublish,
   LivePublished,
   LiveSnapshot,
+  LiveStatusWrite,
+  LiveStatusWritten,
   type LiveMessage,
 } from '@my-home/shared/live';
 import type { FastifyRequest } from 'fastify';
@@ -182,6 +184,22 @@ export const liveRoutes =
         await door(request);
         const { id, openingId } = request.params;
         return feed.observeDoor(id, openingId, request.body);
+      },
+    );
+
+    app.put(
+      '/homes/:id/live/status',
+      {
+        bodyLimit: LIVE_LIMITS.bodyBytes,
+        schema: {
+          params: HomeParams,
+          body: LiveStatusWrite,
+          response: { 200: LiveStatusWritten, ...fails.invalid, ...fails.forbidden, ...fails.gone },
+        },
+      },
+      async (request) => {
+        await home(request);
+        return { status: feed.publishStatus(request.body) };
       },
     );
 
