@@ -219,7 +219,7 @@ describe('a write of a status publisher', () => {
       observedAt: iso(night),
       status: every(backups.statusIds, 'ok'),
     });
-    clock.advance(backups.staleAfterMs - 6 * 3600_000 - 1);
+    clock.advance(26 * 3600_000 - 6 * 3600_000 - 1);
     expect(feed.status().every(({ state }) => state === 'ok')).toBe(true);
     clock.advance(1);
     expect(heard.at(-1)).toMatchObject({ type: 'status' });
