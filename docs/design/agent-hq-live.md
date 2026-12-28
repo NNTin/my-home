@@ -39,9 +39,9 @@ jobs and belong on the attic's automation board (§ 4).
 | Session                                          | Activity  | Where                                 |
 | ------------------------------------------------ | --------- | ------------------------------------- |
 | a worker, working                                | `code`    | an Office desk                        |
-| a worker reviewing a pull request                | `read`    | a Library reading desk                |
+| a worker reviewing a pull request                | `read`    | the Library                           |
 | the orchestrator, working                        | `meet`    | a Meeting room chair                  |
-| a worker waiting on CI of its own pull request   | `monitor` | an Operations console (attic)         |
+| a worker waiting on CI of its own pull request   | `monitor` | the Operations room (attic)           |
 | a worker running a heavy job (build, test suite) | `build`   | a Workshop bench                      |
 | needs input or stuck                             | `wait`    | the Reception, then the attic hallway |
 | idle                                             | `idle`    | the Lounge                            |
@@ -80,21 +80,41 @@ The spots are `activitySpots(model, placements)`, as `GET /api/homes/:homeId/age
 derived spot holds one agent; an explicit one its `capacity`.
 
 **Recommended:** a pure function in `@my-home/shared/activity-spots`,
-`allocateSpots(spots, agents, previous) → Map<slot, spotId>`, which the publisher calls and the tests hold:
+`allocateSpots(spots, agents, previous) → Map<slot, spotId>`, which the publisher calls and the tests hold.
+
+Each activity has a **home room**, the room the § 1 table names; the other spots of that activity are its overflow:
+
+| Activity  | Home room       | Its spots there                              | Other spots of the activity, in order                          |
+| --------- | --------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| `code`    | Office          | six desks                                    | none                                                           |
+| `read`    | Library         | two reading desks, two armchairs             | the Lounge's two armchairs, the control room's two             |
+| `meet`    | Meeting room    | eight chairs                                 | none                                                           |
+| `monitor` | Operations room | two consoles                                 | the automation room's desk, the control room's console         |
+| `build`   | Workshop        | two benches                                  | none                                                           |
+| `wait`    | Reception       | `ground-floor-reception-wait`, room for four | the attic hallway's `first-floor-hallway-wait`, room for three |
+| `idle`    | Lounge          | the sofa's seats                             | none                                                           |
+
+The armchairs' spots are `read` (a seat's spot is the type's, not the room's), and a desk's `use` makes its spot
+`code`, `read` (`reading`) or `monitor` (`console`), so the attic's four console desks are all `monitor`.
 
 1. An agent whose activity did not change **keeps its spot**, so a worker keeps its desk.
-2. Otherwise it takes the **first free spot of its activity** in a stable order: by level from the ground floor up
-   (the level's elevation), then room id, then spot id, so a worker's new desk does not depend on timing and a
-   ground-floor spot comes before an attic one of the same activity. Agents are served in slot order.
-3. When every spot of the activity is taken, it **overflows**: `wait` → `idle` → the `arrive` spot of the Reception,
-   whose capacity is the rest.
+2. Otherwise it takes the **first free spot of its activity**: the home room's spots first, then the others; within
+   each, by level from the ground floor up (the level's elevation), then room id, then spot id. A worker's new desk
+   so never depends on timing. Agents are served in slot order.
+3. When every spot of the activity is taken, it **overflows** into `wait` and then `idle`, in the same order: the
+   Reception, the attic hallway, the Lounge. With eight agents at most and room for seven waiting, this always
+   fits; should it not, the agent stands at `ground-floor-reception-wait` beyond its capacity.
 4. A spot whose piece is gone (trashed) frees its agent, who is allocated again.
 
-`wait` has two places: the attic hallway's `first-floor-hallway-wait` (room for three) exists, and the ground floor
-has none yet, so the implementation adds an explicit `ground-floor-reception-wait` beside the counter,
-`capacity: 4`. By the order above a waiting agent goes to the Reception, and only the fifth to eighth go up to the
-attic hallway; the overflow of another activity into `wait` fills the Reception first as well. With six Office desks, eight Meeting chairs, two reading desks, two benches and two
-Operations consoles, eight agents fit without overflow but for `read` and `monitor`.
+The ground floor has no `wait` spot today: the implementation adds `ground-floor-reception-wait`, an explicit spot
+beside the counter with `capacity: 4`. A waiting agent so goes to the Reception, and only the fifth to the seventh
+go up to the attic hallway. The other spots of the HQ are no activity's place for agents of the table: `eat` (the
+kitchen table), `cook`, `browse` (the shelves), `operate` (the racks, the cabinets and the Reception counter's
+seat) and `arrive` (in front of the counter, and the attic's stair arrival).
+
+Only `read` and `monitor` can overflow into other rooms, and only past four and two agents. The `allocateSpots`
+tests of the first slice pin it on the seed's spots: the first waiting agent at the Reception and the fifth in the
+attic hallway, the fifth reader in a Lounge armchair, the third monitoring agent at the automation room's desk.
 
 ### Walking
 
@@ -262,8 +282,7 @@ The owner took every recommendation:
 ## Implementation issues
 
 1. **First slice, the agent.** `agent` and `agent-activity` in the contract, the entity's `agent` fields, refused
-   elsewhere. `allocateSpots` with offline tests, among them that the first waiting agent
-   gets `ground-floor-reception-wait` and the fifth `first-floor-hallway-wait`. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source
+   elsewhere. `allocateSpots` with offline tests, pinned on the seed's spots as § 2 says. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source
    `synthetic`) that moves between an Office desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat
    (`idle`) every 30 s. The viewer walks it with `pathBetween`. The chart sets the flag on staging. Offline tests for
    the mapping and the walk; visible on staging.
