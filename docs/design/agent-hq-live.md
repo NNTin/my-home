@@ -20,7 +20,7 @@ layer, the [status ids](../agent-hq.md#status-ids) and `statusOf` (kept apart fr
 3. **Viewers walk the figure** from its old spot to its new one along `pathBetween`, over the stair when the spots
    are on two floors, and sit, stand or lie as the spot says.
 4. **Service status is a second part of the feed,** like the live doors: per status id a state `ok`, `degraded`,
-   `down` or `unknown`, kept until the next observation, turning `unknown` when it is stale. The api probes the
+   `down` or `unknown`, kept until the next observation, turning `unknown` when it is older than its service's window. The api probes the
    components it already talks to; nothing new reaches into the cluster.
 5. **Everything stays behind the sign-in and `no-store`,** carries no hostname, address, prompt or secret, and is off
    behind `AGENT_HQ_LIVE` until switched on for staging.
@@ -176,17 +176,29 @@ A service maps to one or more status ids (`<placement id>/<element id>`): **a ra
 storage array's enclosures for databases, the backup shelf's boxes for backups, **the automation board's nodes per
 CI job** in workflow order, a screen per environment on the monitoring wall and the overview on the control room's
 wall. **Recommended:** the mapping for my-home's own services as data in the shared package
-(`packages/shared/src/model/service-status.ts`): `{ service, label, statusIds }`, checked offline against the seed's
+(`packages/shared/src/model/service-status.ts`): `{ service, label, statusIds, staleAfterMs }`, checked offline against the seed's
 placements and `statusOf` (every id exists, none twice). An element mapped to nothing stays as the catalogue draws it.
+
+`staleAfterMs` is how long a service's last observation counts, set from how often it is written:
+
+| Service                           | Written                     | `staleAfterMs` |
+| --------------------------------- | --------------------------- | -------------- |
+| api, web, database, render, masks | the api's probe, every 15 s | 45 s           |
+| backups                           | once a night                | 26 h           |
+| CI                                | when `develop` runs         | 7 days         |
+| overview                          | the worst of the rest       | none: derived  |
+
+The window is the mapping's, in the repo, not the writer's: a publisher cannot keep a status fresh by asking for a
+longer window. The offline test holds every service to one.
 
 ### States and colours
 
-| State      | Meaning                                               | LED and screen colour |
-| ---------- | ----------------------------------------------------- | --------------------- |
-| `ok`       | the last probe passed                                 | green `#3fb950`       |
-| `degraded` | it passed slowly (over 1 s) or a part of it failed    | amber `#d29922`       |
-| `down`     | it failed twice in a row                              | red `#f85149`         |
-| `unknown`  | no probe yet, or the last is older than three periods | grey `#6e7681`, unlit |
+| State      | Meaning                                                                    | LED and screen colour |
+| ---------- | -------------------------------------------------------------------------- | --------------------- |
+| `ok`       | the last probe passed                                                      | green `#3fb950`       |
+| `degraded` | it passed slowly (over 1 s) or a part of it failed                         | amber `#d29922`       |
+| `down`     | it failed twice in a row                                                   | red `#f85149`         |
+| `unknown`  | no observation yet, or the last is older than the service's `staleAfterMs` | grey `#6e7681`, unlit |
 
 Colours are steady; nothing blinks, so the status draws no frames of its own. A visually hidden list says each
 service's label and state ("Database: ok"), for assistive technology and the checks.
@@ -195,8 +207,8 @@ service's label and state ("Database: ok"), for assistive technology and the che
 
 Status is state per element, like a door's angle: it has no lease and persists until the next observation. The
 live snapshot gets `status: [{ statusId, state, observedAt }]` beside `doors`, and the stream a `status` message
-on each change. The api probes every 15 s and sends only changes; it sets `unknown` itself when a probe is three
-periods old, so a viewer needs no clock. A status publisher (CI, backups) writes
+on each change. The api probes every 15 s and sends only changes; it sets `unknown` itself when a service's last
+observation is older than its `staleAfterMs`, so a viewer needs no clock. A status publisher (CI, backups) writes
 `PUT /api/homes/:id/live/status` with the list it owns; the api's probes write the same store from inside.
 
 ## 5. Security
