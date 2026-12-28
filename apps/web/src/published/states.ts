@@ -1,5 +1,5 @@
 export interface AppStates {
-  boot: 'loading' | 'gone';
+  boot: 'loading' | 'ending' | 'gone';
   view: 'moving' | 'settled';
   tier: 'fast' | 'beautiful';
   save: 'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';

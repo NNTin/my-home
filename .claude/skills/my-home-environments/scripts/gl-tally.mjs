@@ -7,9 +7,33 @@ export function glTally(scene) {
     'drawArraysInstanced',
     'drawRangeElements',
   ];
-  const tally = { links: 0, draws: 0, samples: new Map(), linked: [] };
+  const tally = {
+    links: 0,
+    draws: 0,
+    samples: new Map(),
+    linked: [],
+    images: { most: 0, frames: 0, outside: 0 },
+  };
   window.__glTally = tally;
   const ours = (gl) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.matches(scene);
+  let run;
+  const inRun = () => {
+    if (run) return run;
+    const opened = { images: 0, draws: 0 };
+    run = opened;
+    queueMicrotask(() => {
+      run = undefined;
+      if (opened.draws === 0) return void (tally.images.outside += opened.images);
+      tally.images.most = Math.max(tally.images.most, opened.images);
+      if (opened.images > 0) tally.images.frames++;
+    });
+    return opened;
+  };
+  const image = (source) =>
+    typeof source === 'object' &&
+    source !== null &&
+    !ArrayBuffer.isView(source) &&
+    typeof source.width === 'number';
   const stored = new WeakMap();
   const attached = new WeakMap();
   let renderbuffer = null;
@@ -62,11 +86,16 @@ export function glTally(scene) {
       return original.apply(this, args);
     };
   });
+  for (const name of ['texImage2D', 'texSubImage2D'])
+    after(proto, name, (args) => {
+      if (args[1] === 0 && image(args.at(-1))) inRun().images++;
+    });
   for (const name of DRAWS)
     after(proto, name, () => {
       const samples = target ? (attached.get(target) ?? 0) : 0;
       tally.draws++;
       tally.samples.set(samples, (tally.samples.get(samples) ?? 0) + 1);
+      inRun().draws++;
     });
 }
 
@@ -75,6 +104,7 @@ export const readTally = () => ({
   linked: [...window.__glTally.linked],
   draws: window.__glTally.draws,
   samples: Math.max(0, ...window.__glTally.samples.keys()),
+  images: { ...window.__glTally.images },
 });
 
 export const clearSamples = () => window.__glTally.samples.clear();

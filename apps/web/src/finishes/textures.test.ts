@@ -389,3 +389,107 @@ describe('a texture whose first request fails on the way', () => {
     expect(urls.length).toBe(2);
   });
 });
+
+describe('textures handed over at the pace of the frames', () => {
+  const paced = (device: DeviceClass) => {
+    const loader = fake(device);
+    const uploaded: Texture[] = [];
+    const waiting = vi.fn();
+    const unpaced = loader.textures.pace({ waiting, upload: (texture) => uploaded.push(texture) });
+    return { ...loader, uploaded, waiting, unpaced };
+  };
+
+  it('holds what arrives until a frame takes it, and the view waits for it', async () => {
+    const { textures, arrive, events, waiting } = paced('phone');
+    textures.request('grass.lawn');
+    await arrive('grass-lawn/color-512.webp');
+    expect(waiting).toHaveBeenCalledOnce();
+    expect(events).toEqual([]);
+    expect(textures.maps('grass.lawn')).toEqual({});
+    expect(textures.counts()).toEqual({ loaded: 0, failed: 0, pending: 2 });
+  });
+
+  it('uploads one texture a frame, with the failures that came before it, and is drawn in that frame', async () => {
+    const { textures, arrive, fail, events, uploaded } = paced('desktop');
+    textures.request('tile.oak-look');
+    await fail('tile-oak-look/color-1024.webp');
+    const normal = await arrive('tile-oak-look/normal-1024.webp');
+    const roughness = await arrive('tile-oak-look/roughness-1024.webp');
+    expect(textures.handOverNext()).toBe(true);
+    expect(uploaded).toEqual([normal]);
+    expect(events).toEqual([
+      { finish: 'tile.oak-look', map: 'color' },
+      { finish: 'tile.oak-look', map: 'normal', texture: normal },
+    ]);
+    expect(textures.maps('tile.oak-look')).toEqual({ normal });
+    expect(textures.counts()).toEqual({ loaded: 1, failed: 1, pending: 1 });
+    expect(textures.handOverNext()).toBe(false);
+    expect(uploaded).toEqual([normal, roughness]);
+    expect(textures.counts()).toEqual({ loaded: 2, failed: 1, pending: 0 });
+    expect(textures.handOverNext()).toBe(false);
+    expect(uploaded).toHaveLength(2);
+  });
+
+  it('hands over failures alone without an upload, so a frame never waits for a file that failed', async () => {
+    const { textures, fail, events, uploaded } = paced('phone');
+    textures.request('grass.lawn');
+    await fail('grass-lawn/color-512.webp');
+    await fail('grass-lawn/normal-512.webp');
+    expect(textures.handOverNext()).toBe(false);
+    expect(uploaded).toEqual([]);
+    expect(events).toHaveLength(2);
+    expect(textures.pending).toBe(0);
+  });
+
+  it('hands a file two finishes share to each in its own frame, the second the same image', async () => {
+    const { textures, arrive, uploaded } = paced('phone');
+    textures.request('tile.light-60');
+    textures.request('tile.light-20x50');
+    const color = await arrive('tile-light-60/color-512.webp');
+    textures.handOverNext();
+    expect(uploaded).toEqual([color]);
+    expect(textures.maps('tile.light-20x50')).toEqual({});
+    textures.handOverNext();
+    expect(uploaded[1]?.source).toBe(color.source);
+    expect(textures.maps('tile.light-20x50').color).toBe(uploaded[1]);
+  });
+
+  it('hands everything over at once when its frames stop, and later files as they arrive', async () => {
+    const { textures, arrive, events, uploaded, unpaced } = paced('phone');
+    textures.request('grass.lawn');
+    await arrive('grass-lawn/color-512.webp');
+    await arrive('grass-lawn/normal-512.webp');
+    unpaced();
+    expect(events).toHaveLength(2);
+    expect(uploaded).toEqual([]);
+    expect(textures.pending).toBe(0);
+    textures.request('soil.plain');
+    const color = await arrive('soil-plain/color-512.webp');
+    expect(textures.maps('soil.plain')).toEqual({ color });
+  });
+
+  it('asks the frames that take over for a frame, and the end of the old ones hands nothing over', async () => {
+    const { textures, arrive, events, unpaced } = paced('phone');
+    textures.request('grass.lawn');
+    await arrive('grass-lawn/color-512.webp');
+    const waiting = vi.fn();
+    textures.pace({ waiting, upload: () => undefined });
+    expect(waiting).toHaveBeenCalledOnce();
+    unpaced();
+    expect(events).toEqual([]);
+    textures.handOverNext();
+    expect(events).toHaveLength(1);
+  });
+
+  it('frees a texture still waiting for its frame when the set is freed', async () => {
+    const { textures, arrive, events } = paced('desktop');
+    textures.request('tile.oak-look');
+    const color = await arrive('tile-oak-look/color-1024.webp');
+    const freed = vi.fn();
+    color.addEventListener('dispose', freed);
+    textures.dispose();
+    expect(freed).toHaveBeenCalledOnce();
+    expect(textures.handOverNext()).toBe(false);
+    expect(events).toEqual([]);
+  });
+});

@@ -50,9 +50,9 @@ afterEach(() => {
 });
 
 const finishViewer = () => {
-  for (const step of ['homes', 'home', 'views', 'scene', 'textures'] as const)
-    loadingProgress(step);
+  for (const step of ['homes', 'home', 'views', 'scene'] as const) loadingProgress(step);
 };
+const published = () => document.documentElement.getAttribute('data-app-boot');
 
 describe('the loading screen', () => {
   it('plans add up to the whole bar', () => {
@@ -70,13 +70,11 @@ describe('the loading screen', () => {
     expect(last()).toBeCloseTo(PLANS.viewer.app + PLANS.viewer.homes + PLANS.viewer.home);
   });
 
-  it('follows part of a step, never backwards', () => {
+  it('moves once for a step, however often it comes', () => {
     beginLoading('viewer');
-    loadingProgress('textures', 0.5);
-    const half = last()!;
-    expect(half).toBeCloseTo(PLANS.viewer.app + PLANS.viewer.textures / 2);
-    loadingProgress('textures', 0.2);
-    expect(last()).toBe(half);
+    loadingProgress('home');
+    loadingProgress('home');
+    expect(bar().values).toEqual([PLANS.viewer.app, PLANS.viewer.app + PLANS.viewer.home]);
   });
 
   it('ignores a step the current plan does not have', () => {
@@ -85,13 +83,30 @@ describe('the loading screen', () => {
     expect(bar().values).toEqual([PLANS.page.app]);
   });
 
-  it('lifts the backdrop once the first frame is drawn, before the textures', () => {
+  it('is full once the first frame is drawn, and waits for no texture', () => {
     beginLoading('viewer');
-    loadingProgress('home');
+    for (const step of ['homes', 'home', 'views'] as const) loadingProgress(step);
+    expect(last()).toBeLessThan(1);
     expect(boot()!.hasAttribute('data-backdrop')).toBe(false);
     loadingProgress('scene');
+    expect(last()).toBe(1);
     expect(boot()!.getAttribute('data-backdrop')).toBe('off');
     expect(boot()).not.toBeNull();
+  });
+
+  it('publishes ending from the moment it is full until it has gone', () => {
+    beginLoading('viewer');
+    expect(published()).toBe('loading');
+    loadingProgress('views');
+    expect(published()).toBe('loading');
+    finishViewer();
+    expect(published()).toBe('ending');
+    bar().dispatchEvent(new CustomEvent('sakuga:done'));
+    vi.advanceTimersByTime(HOLD_MS + LEAVE_MS - 1);
+    expect(published()).toBe('ending');
+    vi.advanceTimersByTime(1);
+    expect(boot()).toBeNull();
+    expect(published()).toBe('gone');
   });
 
   it('fills, plays its end, then shrinks away', () => {
@@ -184,7 +199,7 @@ describe('the loading screen', () => {
     expect(boot()).not.toBeNull();
     vi.advanceTimersByTime(1);
     expect(boot()).toBeNull();
-    expect(document.documentElement.getAttribute('data-app-boot')).toBe('gone');
+    expect(published()).toBe('gone');
   });
 
   it('gets out of the way when a step never comes', () => {

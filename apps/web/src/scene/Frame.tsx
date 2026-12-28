@@ -20,14 +20,8 @@ import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
-import { textureFailed, type FinishTextures } from '../finishes/textures';
+import { textureFailed } from '../finishes/textures';
 import { countViewerFrame } from '../quality/renderCount';
-
-function texturesLoading(textures: FinishTextures) {
-  const { loaded, failed, pending } = textures.counts();
-  const total = loaded + failed + pending;
-  loadingProgress('textures', total === 0 ? 1 : (loaded + failed) / total);
-}
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -194,14 +188,14 @@ export function FrameLoop({
         notice.current?.(TEXTURE_FAILED);
       }
       governor.setMoving('textures', textures.pending > 0);
-      if (drawn.current) texturesLoading(textures);
-      invalidate();
     });
+    const unpaced = textures.pace({ waiting: invalidate, upload: (t) => gl.initTexture(t) });
     return () => {
       off();
+      unpaced();
       governor.setMoving('textures', false);
     };
-  }, [finishSet, governor, invalidate]);
+  }, [finishSet, governor, invalidate, gl]);
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
@@ -369,6 +363,7 @@ export function FrameLoop({
     }
     if (p.compiling) return void governor.frameHeld();
 
+    if (finishSet.textures.handOverNext()) invalidate();
     const tier = countViewerFrame(governor.frameStarted(), gl.getPixelRatio());
     const lamps = drawFrame(tier);
     lampChanges.current += lamps.reassigned;
@@ -406,7 +401,6 @@ export function FrameLoop({
     if (!drawn.current) {
       drawn.current = true;
       firstFrameDrawn();
-      texturesLoading(finishSet.textures);
       loadBeautiful();
     }
   }, 1);

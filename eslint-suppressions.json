@@ -1039,7 +1039,7 @@
   },
   "apps/web/src/loading/loading.test.ts": {
     "escapes/no-non-null": {
-      "count": 7
+      "count": 6
     }
   },
   "apps/web/src/mcp-app/ViewerApp.test.tsx": {
