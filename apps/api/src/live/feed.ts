@@ -324,6 +324,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
 
     observeStatus: status.observe,
     deriveStatus: status.derive,
+    publishStatus: status.publish,
 
     stop: status.stop,
 

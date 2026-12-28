@@ -4,6 +4,8 @@ import {
   LiveLease,
   liveFrames,
   LiveSnapshot,
+  LiveStatusWritten,
+  serviceStatus,
   type LiveMessage,
 } from '@my-home/shared/live';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -279,6 +281,49 @@ describe('live door angles over HTTP', () => {
   });
 });
 
+const ciNodes = serviceStatus('ci')?.statusIds ?? [];
+const ciWrite = (state: string, statusIds: readonly string[] = ciNodes) => ({
+  service: 'ci',
+  observedAt: new Date(clock.now()).toISOString(),
+  status: statusIds.map((statusId) => ({ statusId, state })),
+});
+
+describe('PUT /api/homes/:id/live/status', () => {
+  const url = `/api/homes/${homeA}/live/status`;
+
+  it("takes the states of a publisher's service and puts them in the snapshot", async () => {
+    const answer = await request('PUT', url, ciWrite('down'), alice);
+    expect(answer.statusCode).toBe(200);
+    const written = LiveStatusWritten.parse(answer.json());
+    expect(written.status.map(({ statusId }) => statusId)).toEqual(ciNodes);
+    expect(written.status.every(({ state }) => state === 'down')).toBe(true);
+    const snapshot = LiveSnapshot.parse(
+      (await request('GET', `/api/homes/${homeA}/live`, undefined, alice)).json(),
+    );
+    expect(snapshot.status?.find(({ statusId }) => statusId === ciNodes[0])?.state).toBe('down');
+  });
+
+  it('refuses an unmapped id, a probed service and a wrong state', async () => {
+    const unmapped = ciWrite('ok', [...ciNodes.slice(1), 'first-floor-automation-board-1/node-99']);
+    const probed = { ...ciWrite('ok'), service: 'database' };
+    const rackUnit = ciWrite('ok', [...ciNodes, 'first-floor-server-rack-1/unit-2']);
+    for (const body of [unmapped, probed, rackUnit, ciWrite('red'), ciWrite('ok', [])]) {
+      const answer = await request('PUT', url, body, alice);
+      expect(answer.statusCode, JSON.stringify(body).slice(0, 80)).toBe(400);
+    }
+  });
+
+  it('answers 404 for a home that does not exist', async () => {
+    const answer = await request(
+      'PUT',
+      '/api/homes/no-such-home/live/status',
+      ciWrite('ok'),
+      alice,
+    );
+    expect(answer.statusCode).toBe(404);
+  });
+});
+
 describe('the live routes and the cache', () => {
   it('answer every route no-store, refusals too', async () => {
     const { made, headers, url } = await lease(homeA);
@@ -295,6 +340,8 @@ describe('the live routes and the cache', () => {
       request('DELETE', doorUrl, undefined, alice),
       request('DELETE', `${url}/entities/${made.entityIds[0]}`, undefined, headers),
       request('DELETE', url, undefined, headers),
+      request('PUT', `/api/homes/${homeA}/live/status`, ciWrite('ok'), alice),
+      request('PUT', `/api/homes/${homeA}/live/status`, { service: 'ci' }, alice),
     ]);
     for (const answer of answers)
       expect(answer.headers['cache-control'], `${answer.statusCode}`).toBe('no-store');
