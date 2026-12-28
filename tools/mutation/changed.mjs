@@ -3,10 +3,6 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import {
-  baseOf,
-  pullRequestOf,
-} from '../../.claude/skills/my-home-environments/src/client/docs-only.ts';
 import { FLOORS } from './ratchet.mjs';
 import { mutateEntries, REPO } from './targets.mjs';
 
@@ -71,6 +67,44 @@ const git = (args) =>
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 64 << 20,
   });
+
+const field = (value, key) =>
+  typeof value === 'object' && value !== null ? value[key] : undefined;
+
+const text = (value, key) => {
+  const found = field(value, key);
+  return typeof found === 'string' ? found : '';
+};
+
+const sha = (value) => text(value, 'sha');
+
+export function pullRequestOf(event) {
+  const pullRequest = field(event, 'pull_request');
+  const stack = field(pullRequest, 'stack');
+  return {
+    base: sha(field(pullRequest, 'base')),
+    baseRef: text(field(pullRequest, 'base'), 'ref'),
+    defaultBranch: text(field(event, 'repository'), 'default_branch'),
+    head: sha(field(pullRequest, 'head')),
+    ...(stack
+      ? {
+          stack: {
+            position: field(stack, 'position'),
+            size: field(stack, 'size'),
+            base: sha(field(stack, 'base')),
+          },
+        }
+      : {}),
+  };
+}
+
+export function baseOf(pullRequest) {
+  const stack = pullRequest.stack;
+  if (stack) return stack.position === stack.size ? stack.base : pullRequest.base;
+  if (pullRequest.defaultBranch && pullRequest.baseRef !== pullRequest.defaultBranch)
+    return `origin/${pullRequest.defaultBranch}`;
+  return pullRequest.base;
+}
 
 export function rangeOf(event) {
   const pullRequest = pullRequestOf(event);

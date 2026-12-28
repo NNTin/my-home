@@ -68,9 +68,8 @@ requires them by these names:
 | `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                                        |
 | `chart`         | The Helm chart passes lint and the deployment contract checks                                                                     |
 
-A pull request publishes no images, builds no preview and deploys nothing: its browser checks pass as skipped
-(`staging-checks-result`, which also names a pull request that changes documentation only), and `develop`'s run
-checks it in a browser after the merge ([From develop to main](#from-develop-to-main)).
+A pull request publishes no images, builds no preview and deploys nothing: `develop`'s run checks it in a browser
+after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,

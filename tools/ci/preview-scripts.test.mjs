@@ -173,17 +173,8 @@ printf '%s\\n' "$STUB_HEAD"`,
       /^on:\n {2}push:\n {4}branches: \[main\]\n {4}tags: \['v\*'\]\n {2}workflow_dispatch:\n\n/m,
     );
     assert.match(pr, /^on:\n {2}pull_request:\n\n/m);
-    for (const id of ['publish', 'deploy', 'promote'])
+    for (const id of ['publish', 'deploy', 'environment-checks', 'promote'])
       assert.doesNotMatch(pr, new RegExp(`^ {2}${id}:$`, 'm'));
-    const result = jobOf(pr, 'environment-checks');
-    assert.match(result, /^ {4}needs: changes$/m);
-    assert.match(result, /^ {6}docs-only: \$\{\{ needs\.changes\.outputs\.docs-only \}\}$/m);
-    assert.match(result, /^ {6}stack-note: \$\{\{ needs\.changes\.outputs\.stack-note \}\}$/m);
-    assert.doesNotMatch(
-      result,
-      /target:|revision:|publish-result:/,
-      'a pull request deploys nothing',
-    );
     assert.match(jobOf(develop, 'publish'), /echo "tags=sha-\$\{revision:0:7\} develop"/);
     assert.doesNotMatch(develop, /^ {2}deploy:$/m);
   });

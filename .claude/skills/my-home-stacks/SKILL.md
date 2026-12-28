@@ -54,15 +54,13 @@ its branches.
 `.github/workflows/pr.yml` reads `stack`. Only the top pull request runs everything: its head holds every change
 below it.
 
-| Pull request                   | Runs                                                                                                                                                                                                                         |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| standalone, or the stack's top | `check` in full, `test-postgres`, `docker`, `chart`, mutation (top: from `develop`, every layer); no preview, browser checks pass as skipped                                                                                 |
-| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types; no tests, build or bundle budget) and `chart`; `test-postgres`, `docker` and mutation skipped, browser checks pass as skipped |
-| a push to `develop`            | `develop.yml`: the preview and its browser checks, `check` and `test-postgres` beside them; then `main` fast-forwards (`docs/ci.md` § From develop to main)                                                                  |
+| Pull request                   | Runs                                                                                                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| standalone, or the stack's top | `check` in full, `test-postgres`, `docker`, `chart`, mutation (top: from `develop`, every layer); no preview and no browser checks                                                           |
+| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types; no tests, build or bundle budget) and `chart`; `test-postgres`, `docker` and mutation skipped |
+| a push to `develop`            | `develop.yml`: the preview and its browser checks, `check` and `test-postgres` beside them; then `main` fast-forwards (`docs/ci.md` § From develop to main)                                  |
 
-The top is judged documentation only (`docs/deployment.md`) over the whole stack against `develop`, not its own
-layer: a top that only changes docs still runs everything when a layer below changes code. The job `changes`
-writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
+The job `changes` writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
 request's light run is no proof of its own: read the top pull request's run before saying a stack is green.
 
 GitHub re-runs a pull request's CI only on its own events. When the top pull request leaves the stack (closed,
@@ -101,7 +99,7 @@ it to the stack; give it a title and body and `gh pr ready <n>` as in Create a s
 top: it runs the full pipeline, and the one below switches to light from its next push on.
 
 The run that opening the pull request starts may have no stack in its event yet: it then runs as a standalone pull
-request. Its documentation-only check and its mutation targets need nothing from you: a pull request without a
+request. Its mutation targets need nothing from you: a pull request without a
 stack whose base isn't `develop` is judged against `develop`, every branch below included. Still, cancel that run
 once the stack shows it, and let your next push run with the stack:
 

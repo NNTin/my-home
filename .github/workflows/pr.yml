@@ -18,12 +18,9 @@ env:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
-      docs-only: ${{ steps.docs.outputs.docs-only }}
-      files: ${{ steps.docs.outputs.files }}
       scope: ${{ steps.stack.outputs.scope || 'full' }}
-      stack-note: ${{ steps.stack.outputs.note }}
     steps:
       - name: Where the pull request sits in its stack
         id: stack
@@ -39,59 +36,9 @@ jobs:
             echo "scope=full" >> "$GITHUB_OUTPUT"
             echo "### Pull request $POSITION of $SIZE, the top of stack $STACK: every check runs, over the whole stack" >> "$GITHUB_STEP_SUMMARY"
           else
-            note="pull request $POSITION of $SIZE in stack $STACK: its tests, images, mutation and browser checks run on the top pull request, whose head holds this one"
             echo "scope=light" >> "$GITHUB_OUTPUT"
-            echo "note=$note" >> "$GITHUB_OUTPUT"
-            echo "### Light checks: $note" >> "$GITHUB_STEP_SUMMARY"
+            echo "### Light checks: pull request $POSITION of $SIZE in stack $STACK: its tests, images and mutation run on the top pull request, whose head holds this one" >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Check out the base's docs-only script
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        continue-on-error: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        continue-on-error: true
-        with:
-          node-version-file: .nvmrc
-      - name: Fetch the history the judge compares
-        continue-on-error: true
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          STACK_BASE: ${{ github.event.pull_request.stack.base.sha }}
-          OWN_BASE: ${{ github.event.pull_request.base.sha }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node tools/ci/fetch.mjs "$HEAD_SHA" "$STACK_BASE" "$OWN_BASE" "$DEFAULT_BRANCH"
-      - name: Documentation only?
-        id: docs
-        env:
-          STACKED: ${{ github.event.pull_request.stack != null }}
-          TOP: ${{ github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
-          STACK_BASE: ${{ github.event.pull_request.stack.base.sha }}
-          OWN_BASE: ${{ github.event.pull_request.base.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          set -uo pipefail
-          what='this pull request changes'
-          if [ "$STACKED" = true ] && [ "$TOP" = true ]; then
-            BASE=$STACK_BASE what='this stack changes'
-          elif [ "$STACKED" != true ] && [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
-            BASE=origin/$DEFAULT_BRANCH what="this pull request, with the branches below it down to $DEFAULT_BRANCH, changes"
-          else
-            BASE=$OWN_BASE
-          fi
-          judge="$RUNNER_TEMP/docs-only.mts"
-          if git show "$BASE:.claude/skills/my-home-environments/src/client/docs-only.ts" > "$judge" 2>/dev/null; then
-            judged() { node "$judge" --event "$GITHUB_EVENT_PATH"; }
-          else
-            git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$RUNNER_TEMP/docs-only.sh" || : > "$RUNNER_TEMP/docs-only.sh"
-            judged() { bash "$RUNNER_TEMP/docs-only.sh" --event "$GITHUB_EVENT_PATH"; }
-          fi
-          if verdict=$(judged) && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
-            echo "docs-only=true" >> "$GITHUB_OUTPUT"
-            { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
-            { echo "### browser checks skipped: $what documentation only"; echo
-              sed '$d; s/^/- /' <<<"$verdict"; } >> "$GITHUB_STEP_SUMMARY"
-          fi
-          tail -n1 <<<"$verdict"
 
   check:
     needs: changes
@@ -656,17 +603,3 @@ jobs:
         with:
           version: v4.2.4
       - run: bash tools/check-chart.sh
-
-  environment-checks:
-    needs: changes
-    if: always()
-    uses: ./.github/workflows/environment-checks.yml
-    permissions:
-      contents: read
-      actions: read
-      packages: read
-    secrets: inherit
-    with:
-      docs-only: ${{ needs.changes.outputs.docs-only }}
-      docs-files: ${{ needs.changes.outputs.files }}
-      stack-note: ${{ needs.changes.outputs.stack-note }}
