@@ -6,7 +6,6 @@ import { SkToggle } from '../hud/SkToggle';
 import type { HomeScene } from '../builder/buildHome';
 import { BACKDROPS, type Backdrop } from '../lighting/rig';
 import {
-  cutawayView,
   defaultView,
   eyeRooms,
   LOOKS,
@@ -74,23 +73,6 @@ export function ViewsControl({
         ]}
         onChange={(kind) => (kind === 'free' ? onView(undefined) : open(kind))}
       />
-      {view?.kind === 'cutaway' && (
-        <label className="field">
-          Level{' '}
-          <SkField size="compact">
-            <select
-              value={view.levelId}
-              onChange={(e) => onView(cutawayView(scene, e.target.value, view.apartment))}
-            >
-              {[...scene.levels].reverse().map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </SkField>
-        </label>
-      )}
       {view?.kind === 'cutaway' && view.apartment !== undefined && (
         <SkToggle
           className="toggle"

@@ -30,12 +30,7 @@ import type { Vec2, Vec3 } from '../geom/types';
 import { currentLevel, orbitTarget, shownLevels } from './levels';
 import { furniture as furnitureTypes } from '../catalog/furniture';
 import { compassMarkers } from '../compass/compass';
-import {
-  defaultVisibility,
-  roomLabels,
-  visibleScene,
-  type Visibility,
-} from '../builder/visibility';
+import { defaultVisibility, roomLabels, visibleScene } from '../builder/visibility';
 import { groupShown, scenePieceDraws } from '../builder/drawList';
 import { canRedo, canUndo } from '../editor/editorState';
 import { useCollisions } from '../editor/useCollisions';
@@ -114,8 +109,8 @@ import { houseOf } from '../scene/prepared';
 import type { PhotoMarkerView } from '../scene/PhotoMarkers';
 import { ActorOutlet } from '../scene/ActorSlots';
 import { Scene } from '../scene/Scene';
-import type { NamedView } from '../views/named';
 import { shownName, useNamedViews } from '../named-views/namedViews';
+import { viewActions } from '../named-views/viewActions';
 import { calibrationTargets } from '../walk/calibration';
 import type { Figure } from '../walk/figure';
 import { useWalk } from '../walk/useWalk';
@@ -503,16 +498,17 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     }
   }
 
-  const openView = (next: NamedView, camera = true) => {
-    if (!views) return;
-    namedViews.open(next, chosenVisibility);
-    setVisibility((v) => ({
-      ...views.viewVisibility(scene, next),
-      showRoomNames: v.showRoomNames,
-    }));
-    const at = views.viewFrame(scene, next);
-    setFrame((f) => ({ ...(camera || !f ? at : { ...f, fov: at.fov }), key: (f?.key ?? 0) + 1 }));
-  };
+  const { openView, showLevel, chooseLevel } = viewActions({
+    scene,
+    views,
+    shown: view,
+    open: namedViews.open,
+    leave: namedViews.leave,
+    chosenVisibility,
+    setVisibility,
+    setFrame,
+    walking,
+  });
   const closeView = () => {
     if (view) {
       const { before } = view;
@@ -769,10 +765,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     onSelectHome,
     scene,
     visibility: chosenVisibility,
-    onChange: (v: Visibility) => {
-      setVisibility(v);
-      leaveView();
-    },
+    onChange: showLevel,
     onWalk: () => {
       sheet.close('level');
       namedViews.render(false);
@@ -1194,7 +1187,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         <TopBar
           scene={scene}
           visibility={chosenVisibility}
-          onChange={controls.onChange}
+          onChange={chooseLevel}
           onWalk={controls.onWalk}
           levelOpen={sheet.isOpen('level')}
           onLevelToggle={toggleLevel}
@@ -1474,7 +1467,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               <HudCorners
                 scene={scene}
                 visibility={chosenVisibility}
-                onChange={controls.onChange}
+                onChange={chooseLevel}
                 onWalk={controls.onWalk}
                 surface={shown}
                 onSurface={toggleSurface}

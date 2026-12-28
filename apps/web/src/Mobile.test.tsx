@@ -218,7 +218,7 @@ describe('phone layout', () => {
     expect(outdoor).not.toHaveAttribute('open');
     expect(outdoor).toHaveTextContent('4 of 4 shown');
     expect(panel.getByRole('group', { name: 'Apartments' })).not.toHaveAttribute('open');
-    expect(panel.getByRole('group', { name: 'Levels' })).not.toHaveAttribute('open');
+    expect(panel.getByRole('group', { name: 'Hide a level' })).not.toHaveAttribute('open');
 
     fireEvent.click(within(outdoor).getByRole('button', { name: 'Hide all' }));
     expect(shown()?.outdoorAreas).toEqual([]);

@@ -42,6 +42,7 @@ const PAGE_GLOBALS = {
   'perf-drag.mjs': ['window', 'requestAnimationFrame'],
   'perf-smoke.mjs': ['document', 'window'],
   'perf-walk.mjs': ['document', 'window', 'performance', 'MutationObserver'],
+  'cutaway-controls.mjs': ['window'],
   'full-sheet.mjs': ['document', 'Node'],
   'walk-requests.mjs': ['document', 'window'],
   'signed-out-look.mjs': ['document', 'getComputedStyle', 'Event'],

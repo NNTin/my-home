@@ -2,6 +2,7 @@ import { HomeModel } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome } from '../builder/buildHome';
+import { roofIndex } from '../builder/visibility';
 import { groupShown, shellItems } from '../builder/drawList';
 import { rigFor } from '../lighting/rig';
 import { cornersDistance, frameDistance } from '../scene/Scene';
@@ -17,6 +18,7 @@ import {
   houseBounds,
   imageName,
   levelBox,
+  levelCutaway,
   modelledLevel,
   parseView,
   sectionPlane,
@@ -177,6 +179,33 @@ describe('the apartment focus of a cutaway', () => {
         expect(Math.abs(up)).toBeLessThanOrEqual(depth * tan + 1e-6);
       }
     }
+  });
+});
+
+describe('the level button in a cutaway', () => {
+  const index = (id: string) => home.levels.find((l) => l.id === id)?.index ?? -1;
+  const souterrain: NamedView = { kind: 'cutaway', levelId: 'souterrain', apartment: false };
+
+  it('moves the cutaway to the chosen level and keeps its Apartment focus where the level has one', () => {
+    const ground = levelCutaway(home, souterrain, index('ground-floor'));
+    expect(ground).toEqual({ kind: 'cutaway', levelId: 'ground-floor' });
+    expect(withView('?hints=off', ground)).toBe('?hints=off&view=cutaway&level=ground-floor');
+    expect(levelCutaway(home, souterrain, index('souterrain'))).toEqual(souterrain);
+    expect(levelCutaway(home, ground, index('souterrain'))).toEqual({
+      ...souterrain,
+      apartment: true,
+    });
+  });
+
+  it('Roof, another view or no view is a plain choice of what is shown', () => {
+    expect(levelCutaway(home, souterrain, roofIndex(home))).toBeUndefined();
+    expect(levelCutaway(home, undefined, index('souterrain'))).toBeUndefined();
+    expect(levelCutaway(home, { kind: 'section', look: 'north', at: 2 }, 0)).toBeUndefined();
+  });
+
+  it('the cutaway of a link shows its level up to which the button reads', () => {
+    const view = parseView('?view=cutaway&level=ground-floor', home);
+    expect(view && viewVisibility(home, view).maxLevelIndex).toBe(index('ground-floor'));
   });
 });
 
