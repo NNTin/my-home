@@ -1,8 +1,9 @@
 import { SurfaceHead } from '../hud/SurfaceHead';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { FurnitureCategory } from '../catalog/furniture';
 import { SkCard } from '../hud/SkCard';
 import { SkField } from '../hud/SkField';
+import { SkInput } from '../hud/SkInput';
 import { SkPanel } from '../hud/SkPanel';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { ProblemNote } from '../problem/ProblemNote';
@@ -47,9 +48,29 @@ export interface AddProps {
   onClose(): void;
 }
 
+export function matchingCategories(
+  categories: readonly FurnitureCategory[],
+  query: string,
+): FurnitureCategory[] {
+  const q = query.trim().toLowerCase();
+  if (q === '') return [...categories];
+  const has = (text: string) => text.toLowerCase().includes(q);
+  return categories.flatMap((c) => {
+    const types = has(c.name)
+      ? c.types
+      : c.types.filter((t) => [t.name, t.id, t.type.id, t.category].some(has));
+    return types.length > 0 ? [{ ...c, types }] : [];
+  });
+}
+
 export function AddFurniturePanel(props: AddProps) {
   const phone = useLayoutMode() !== 'desktop';
   const descriptionOf = useDescriptionOf();
+  const [query, setQuery] = useState('');
+  const shown = useMemo(
+    () => matchingCategories(props.categories, query),
+    [props.categories, query],
+  );
   return (
     <SkPanel
       className="overlay panel panel-right add-furniture"
@@ -78,7 +99,16 @@ export function AddFurniturePanel(props: AddProps) {
             </SkField>
           </label>
         )}
-        {props.categories.map((c) => (
+        <SkInput
+          className="add-search"
+          type="search"
+          label="Search furniture"
+          placeholder="Search"
+          value={query}
+          onInput={setQuery}
+        />
+        {shown.length === 0 && <p role="status">Nothing matches “{query.trim()}”.</p>}
+        {shown.map((c) => (
           <div key={c.name} className="catalog-group" role="group" aria-label={c.name}>
             <h2>{c.name}</h2>
             {c.types.map((t) => (

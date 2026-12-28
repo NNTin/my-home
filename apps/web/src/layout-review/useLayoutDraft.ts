@@ -3,6 +3,7 @@ import type { LayoutBaseline, LayoutProposal } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { placementsApi } from '../api';
 import { layoutApi } from '../api/layout';
+import { failureIn } from '../api/request';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import { requireArBaseline, useArProposals } from './useArProposals';
@@ -53,6 +54,7 @@ function useOperation() {
   const active = useRef<Scope | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem>();
+  const [newer, setNewer] = useState(false);
   useEffect(() => () => active.current?.end(), []);
   async function run(task: (scope: Scope) => Promise<void>) {
     if (active.current) return;
@@ -60,17 +62,21 @@ function useOperation() {
     active.current = scope;
     setBusy(true);
     setError(undefined);
+    setNewer(false);
     try {
       await task(scope);
     } catch (error) {
-      if (!scope.ended) setError(layoutProblem(NOT_DONE, error));
+      if (scope.ended) return;
+      setError(layoutProblem(NOT_DONE, error));
+      const failure = error instanceof SaveFailed ? error.failure : failureIn(error);
+      setNewer(failure?.kind === 'conflict');
     } finally {
       if (!scope.ended) setBusy(false);
       active.current = undefined;
       scope.end();
     }
   }
-  return { busy, error, run, setError };
+  return { busy, error, newer, run, setError };
 }
 
 export function useLayoutDraft(props: WorkbenchProps) {
@@ -83,7 +89,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     key: string;
     stored: boolean;
   }>();
-  const { busy, error, run, setError } = useOperation();
+  const { busy, error, newer, run, setError } = useOperation();
   const draft = useOperationDraft(baseline?.model);
   const { operations, setOperations, staged, after, issues } = draft;
   const dirty = operations.length > 0;
@@ -202,6 +208,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     dirty,
     busy,
     error: error ?? said(items.blocked) ?? misfit(issues[0]),
+    newer,
     review,
     reviewed,
     uncertain: source.kind === 'ar' && source.alignment === 'uncertain',

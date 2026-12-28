@@ -292,11 +292,6 @@
       "count": 1
     }
   },
-  "apps/web/src/piece-page/Playground.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
   "apps/web/src/piece-page/UseEditor.test.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1

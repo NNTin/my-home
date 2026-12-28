@@ -1,4 +1,5 @@
 import { inScope } from '../scope/scope';
+import { paramSteps } from '../editor/params';
 import {
   catalog,
   magneticDeclinationOf,
@@ -596,21 +597,14 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         items.map((i) => (i.id === mounted.id ? mounted : i)),
       );
     },
-    colour(key: string, hex: string, live: boolean) {
+    param(key: string, value: string | number | undefined, live: boolean, label = 'Parameter') {
       if (!editing || !selectedItem) return;
-      const next = { ...selectedItem, params: { ...selectedItem.params, [key]: hex } };
-      const dragging = editor.drag?.id === selectedItem.id;
-      if (live || dragging) {
-        if (!dragging) dispatch({ type: 'dragStart', id: selectedItem.id });
-        dispatch({ type: 'dragMove', item: next });
-        if (!live) dispatch({ type: 'dragEnd', label: 'Light colour' });
-        return;
-      }
-      edit(
-        'Light colour',
-        items.map((i) => (i.id === next.id ? next : i)),
-      );
+      const steps = paramSteps(selectedItem, editor.drag?.id, { key, value, live, label });
+      if ('reason' in steps) showNotice(steps.reason);
+      else for (const step of steps) dispatch(step);
     },
+    colour: (key: string, hex: string, live: boolean) =>
+      commands.param(key, hex, live, 'Light colour'),
     relocate(id: string) {
       const item = items.find((i) => i.id === id);
       if (!item || !level) return;
@@ -1092,6 +1086,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         onElevation={commands.elevate}
         onMounting={commands.mount}
         onLightColour={commands.colour}
+        onParam={commands.param}
         settings={settings}
         onSettings={setSettings}
         flagged={flagged}

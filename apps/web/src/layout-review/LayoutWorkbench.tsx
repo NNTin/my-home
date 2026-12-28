@@ -43,17 +43,23 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
   const { before, after, baseline, selected, review, busy, error, uncertain } = draft;
   const preview = useDeferredValue(after);
   const link = useMemo(() => baseline && cameraFor(baseline.model, selected), [baseline, selected]);
+  const edited = useRef(false);
+  useEffect(() => {
+    if (mode !== 'review') edited.current = mode === 'edit';
+  }, [mode]);
   if (!mode) return null;
+  const thing = review ? 'the review, back to editing' : 'the layout editor';
   const { hasChanges } = draft;
   const close = () => {
-    if (!busy) onMode(undefined);
+    if (busy) return;
+    onMode(review && edited.current ? 'edit' : undefined);
   };
   return (
     <LayoutDialog close={close} layoutMode={layoutMode}>
       <header className="layout-header">
-        <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
+        <h2 id="layout-title">{review ? 'Review changes' : 'Edit layout'}</h2>
         <SavingTag way="draft" />
-        {!link && <SkClose thing="the layout editor" disabled={busy} onClose={close} />}
+        {!link && <SkClose thing={thing} disabled={busy} onClose={close} />}
       </header>
       <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
       {before && after && link && (
@@ -67,11 +73,12 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
           afterItems={draft.afterItems}
           overrides={props.overrides}
           close={close}
+          closeThing={thing}
         />
       )}
       <footer className="layout-footer">
         {review ? (
-          <ReviewActions draft={draft} hasChanges={hasChanges} onEdit={() => onMode('edit')} />
+          <ReviewActions draft={draft} hasChanges={hasChanges} />
         ) : (
           <EditActions draft={draft} hasChanges={hasChanges} onReview={() => onMode('review')} />
         )}
@@ -87,15 +94,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
 
 type Draft = ReturnType<typeof useLayoutDraft>;
 
-function ReviewActions({
-  draft,
-  hasChanges,
-  onEdit,
-}: {
-  draft: Draft;
-  hasChanges: boolean;
-  onEdit(): void;
-}) {
+function ReviewActions({ draft, hasChanges }: { draft: Draft; hasChanges: boolean }) {
   const [manage, setManage] = useState(false);
   const { reviewed, busy, uncertain, baseline, dirty } = draft;
   const needsManage = dirty && baseline?.managed === false;
@@ -125,10 +124,7 @@ function ReviewActions({
         <SkButton disabled={busy || !hasChanges} onClick={draft.reject}>
           Reject changes
         </SkButton>
-        <SkButton disabled={busy} onClick={onEdit}>
-          Continue editing
-        </SkButton>
-        {draft.error && baseline && (
+        {draft.newer && baseline && (
           <SkButton disabled={busy} onClick={draft.reload}>
             Refresh saved layout
           </SkButton>

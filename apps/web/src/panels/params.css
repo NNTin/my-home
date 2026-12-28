@@ -1,0 +1,98 @@
+.playground-row {
+  margin: 0 0 0.75rem;
+}
+
+.playground-row > label,
+.playground-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 800;
+}
+
+.playground-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.playground-control > sakuga-field,
+.playground-cm > sakuga-field {
+  display: inline-block;
+  flex: none;
+  width: auto;
+}
+
+.playground-color {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.playground-field {
+  width: 6.5rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+select.playground-field {
+  width: auto;
+  min-width: 6.5rem;
+  max-width: 100%;
+}
+
+.playground-slider {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+}
+
+.playground-stepper output {
+  min-width: 2.5rem;
+  text-align: center;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-hint {
+  margin: 0.25rem 0 0;
+  color: var(--sk-dim);
+  font-size: 0.8125rem;
+}
+
+.playground-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  box-sizing: border-box;
+  border: 2px solid var(--sk-ink);
+  border-radius: 0.25rem;
+}
+
+.use-param {
+  margin-bottom: 0.75rem;
+}
+
+.use-param-source {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.125rem 0 0;
+  color: var(--sk-dim);
+  font-size: 0.8125rem;
+}
+
+.use-param.overridden .use-param-source > span {
+  color: var(--sk-ink);
+  font-weight: 800;
+}

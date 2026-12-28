@@ -55,6 +55,7 @@ export function selectedInfo(
     mountings: resolved ? mountingsFor(resolved.type) : [mountingOfItem(item)],
     elevation: elevationOfItem(item),
     hangsAt: mountHeightOf(ctx, item),
+    params: { typeId: item.typeId, overrides: item.params },
     ...lightOf(resolved),
     problems,
   };

@@ -213,6 +213,40 @@ it('rolls back geometry and successful placement writes if a later edit conflict
   expect(placements).toContainEqual(expect.objectContaining({ id: created.id, rotationY: 1 }));
 });
 
+it('saves a reviewed parameter change of a piece, and refuses one its type does not allow', async () => {
+  const saved = await seedBaseline();
+  const placementUrl = `${homeUrl}/placements`;
+  const bed = Placement.parse(
+    (
+      await request('POST', placementUrl, {
+        typeId: 'furniture.bed',
+        levelId: LevelId.parse('souterrain'),
+        position: { x: -3, z: -2 },
+      })
+    ).json(),
+  );
+  const proposal = (id: string, params: Record<string, string | number>) =>
+    request('PUT', proposalUrl(id), {
+      baseRevision: saved.revision,
+      version: 0,
+      operations: [],
+      source: { kind: 'manual' },
+      placements: [{ kind: 'update', id: bed.id, body: { version: 1, params } }],
+    });
+  expect((await proposal('not-for-a-bed', { sashes: 2 })).statusCode).toBe(200);
+  const refused = await take('not-for-a-bed', 1, false);
+  expect(refused.statusCode).toBe(400);
+  expect(ApiError.parse(refused.json()).message).toMatch(
+    /Invalid params: params: Unrecognized key/,
+  );
+  const unchanged = ListPlacementsResponse.parse((await request('GET', placementUrl)).json());
+  expect(unchanged.items).toMatchObject([{ id: bed.id, params: {}, version: 1 }]);
+  expect((await proposal('bed-colour', { color: '#112233' })).statusCode).toBe(200);
+  expect((await take('bed-colour', 1, false)).statusCode).toBe(200);
+  const after = ListPlacementsResponse.parse((await request('GET', placementUrl)).json());
+  expect(after.items).toMatchObject([{ id: bed.id, params: { color: '#112233' }, version: 2 }]);
+});
+
 it('keeps a proposal pinned to its base and says so when the saved layout moved on', async () => {
   const saved = await seedBaseline();
   const input = inputFor(saved.revision);

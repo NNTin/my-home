@@ -324,9 +324,10 @@ a proposal from repeated AR walks.
 In **Review changes**, both 3D views use the same floor and camera, and a list says what else the
 change moves and which ceilings, stairs and furniture to check. Drag, pan or zoom (mouse
 wheel) in either view. The level picker sits at the top right of the 3D views, **Reset view** and
-an ✕ (**Close the layout editor**) at their bottom right; until the views are loaded the ✕ is at the editor's
-upper right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
-open.
+an ✕ at their bottom right (**Close the layout editor**; in the review **Close the review, back to editing**);
+until the views are loaded the ✕ is at the editor's upper right. Accept publishes the reviewed batch, Reject
+discards it, and the review's ✕ keeps the draft and goes back to editing. **Refresh saved layout** shows only when
+the saved layout changed since the draft began.
 
 ```mermaid
 flowchart LR
@@ -336,7 +337,7 @@ flowchart LR
   Pending --> Review["Before and After in 3D"]
   Review -->|Accept| Saved["Publish the reviewed batch"]
   Review -->|Reject| Discard["Discard the draft"]
-  Review -->|Continue editing| Manual
+  Review -->|✕ back to editing| Manual
 ```
 
 **Return to the git layout** (in **Edit layout**, shown only while the home's layout is app-managed, and only

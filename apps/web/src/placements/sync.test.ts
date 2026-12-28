@@ -16,6 +16,8 @@ import {
   type Outbox,
   type PendingOp,
 } from './sync';
+import { proposalEdit } from './placementEdits';
+import { withParam } from '../editor/params';
 
 fakeTime();
 
@@ -428,6 +430,34 @@ describe('PlacementSync', () => {
     const known = new Map([[bed.id, { item: a, version: 1, removed: false }]]);
     expect(pendingOps(known, new Map([[bed.id, b]]))).toEqual([]);
     expect(pendingOps(k, new Map())).toEqual([{ op: 'delete', id: bed.id, baseVersion: 4 }]);
+  });
+});
+
+describe('a parameter changed in the viewer', () => {
+  it('becomes an update of the proposal with the params only, and a reset sends the type default', () => {
+    const saved = toEditorItem(bed);
+    const known = new Map([[bed.id, { item: saved, version: 3, removed: false }]]);
+    const coloured = withParam(saved.typeId, saved.params, 'color', '#112233');
+    if (!coloured.ok) throw new Error(coloured.reason);
+    const item = { ...saved, params: coloured.params };
+    const [op] = pendingOps(known, new Map([[bed.id, item]]));
+    if (!op) throw new Error('Expected an update');
+    expect(op).toMatchObject({ op: 'update', baseVersion: 3 });
+    expect(proposalEdit(known, op)).toEqual([
+      { kind: 'update', id: bed.id, body: { version: 3, params: { color: '#112233' } } },
+    ]);
+    const back = new Map([[bed.id, { item, version: 4, removed: false }]]);
+    const reset = withParam(item.typeId, item.params, 'color', undefined);
+    if (!reset.ok) throw new Error(reset.reason);
+    const [undone] = pendingOps(back, new Map([[bed.id, { ...item, params: reset.params }]]));
+    if (!undone) throw new Error('Expected an update');
+    expect(proposalEdit(back, undone)).toEqual([
+      { kind: 'update', id: bed.id, body: { version: 4, params: {} } },
+    ]);
+  });
+
+  it('is refused before the draft when the type does not allow it', () => {
+    expect(withParam(toEditorItem(bed).typeId, {}, 'sashes', 2)).toMatchObject({ ok: false });
   });
 });
 

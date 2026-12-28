@@ -25,6 +25,7 @@ interface WorkspaceProps {
   afterItems: EditorItem[];
   overrides: OverrideMap;
   close(): void;
+  closeThing: string;
 }
 
 const EDIT_PANES: readonly { value: Pane; label: string }[] = [
@@ -88,6 +89,7 @@ export function LayoutWorkspace(props: WorkspaceProps) {
         onReset={link.reset}
         busy={draft.busy}
         close={props.close}
+        closeThing={props.closeThing}
       />
     </div>
   );
@@ -164,6 +166,7 @@ function LayoutHud({
   onReset,
   busy,
   close,
+  closeThing,
 }: {
   floorInHud: boolean;
   levels: HomeModel['levels'];
@@ -172,6 +175,7 @@ function LayoutHud({
   onReset(): void;
   busy: boolean;
   close(): void;
+  closeThing: string;
 }) {
   return (
     <>
@@ -194,7 +198,7 @@ function LayoutHud({
           appearance="clear"
           tone="dark"
           backing
-          thing="the layout editor"
+          thing={closeThing}
           disabled={busy}
           onClose={close}
         />

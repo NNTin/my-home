@@ -19,6 +19,7 @@ const selected = (light: SelectedInfo['light']): SelectedInfo => ({
   mountings: ['floor'],
   elevation: 0,
   hangsAt: 0,
+  params: { typeId: 'furniture.hutch', overrides: { lightColor: '#06f6ad' } },
   ...(light && { light }),
 });
 

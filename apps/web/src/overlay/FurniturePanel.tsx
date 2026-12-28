@@ -28,6 +28,14 @@ const LightColour = lazy(async (): Promise<{ default: ComponentType<ColourProps>
   }
 });
 
+const PieceParams = lazy(async () => {
+  try {
+    return { default: (await import('../panels/panels')).PieceParams };
+  } catch {
+    return { default: () => null };
+  }
+});
+
 interface ColourProps {
   light: { typeId: string; key: string };
   value: string;
@@ -59,6 +67,7 @@ export interface SelectedInfo {
   mountings: PlacementMounting[];
   elevation: number;
   hangsAt: number;
+  params: { typeId: string; overrides: ParamValues };
   light?: LightInfo;
 }
 
@@ -93,6 +102,7 @@ interface Props {
   onElevation(elevation: number): void;
   onMounting(mounting: PlacementMounting): void;
   onLightColour?(key: string, hex: string, live: boolean): void;
+  onParam?(key: string, value: string | number | undefined, live: boolean): void;
   settings: EditorSettings;
   onSettings(settings: EditorSettings): void;
   flagged: FlaggedItem[];
@@ -133,23 +143,25 @@ function HeightField({ value, onChange }: { value: number; onChange(metres: numb
   return (
     <label className="field">
       Height above the floor{' '}
-      <SkField size="compact">
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1}
-          value={draft ?? String(cm(value))}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
-            e.stopPropagation();
-          }}
-          aria-label="Height above the floor in cm"
-        />
-      </SkField>{' '}
-      cm
+      <span className="with-unit">
+        <SkField size="compact">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={draft ?? String(cm(value))}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              e.stopPropagation();
+            }}
+            aria-label="Height above the floor in cm"
+          />
+        </SkField>
+        <span aria-hidden="true">cm</span>
+      </span>
     </label>
   );
 }
@@ -182,6 +194,23 @@ function Mounting({ selected, props }: { selected: SelectedInfo; props: Props })
     </div>
   );
 }
+function EditFields({ selected, props }: { selected: SelectedInfo; props: Props }) {
+  return (
+    <>
+      <Mounting selected={selected} props={props} />
+      {props.onParam && (
+        <Suspense fallback={null}>
+          <PieceParams
+            typeId={selected.params.typeId}
+            overrides={selected.params.overrides}
+            onParam={props.onParam}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 const rotationSteps = [90, 45, 15, 0];
 
 export function FurniturePanel(props: Props) {
@@ -206,7 +235,7 @@ export function FurniturePanel(props: Props) {
           ))}
         </>
       )}
-      {props.editing && !compact && <Mounting selected={selected} props={props} />}
+      {props.editing && !compact && <EditFields selected={selected} props={props} />}
       {props.editing && selected.light && props.onLightColour && (
         <Suspense fallback={null}>
           <LightColour
