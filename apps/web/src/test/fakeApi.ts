@@ -745,10 +745,10 @@ export function fakeApi({
     return notFound(`No route for ${method} ${url}`);
   };
 
-  const layout = fakeLayout(initialModel, handle);
+  const layout = fakeLayout(initialModel);
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (url.includes('/layout')) {
-      const response = await layout.request(
+      const response = layout.request(
         url,
         init.method ?? 'GET',
         init.body && JSON.parse(String(init.body)),

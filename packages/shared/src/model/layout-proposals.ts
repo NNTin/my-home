@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { HomeId, HomeModel, Id, LevelId } from './home-model';
-import { PlacementEdit } from './layout';
 import { LayoutConsequence, LayoutOperation } from './layout-operations';
 
 export const ProposalSource = z.discriminatedUnion('kind', [
@@ -27,7 +26,6 @@ export const LayoutEditInput = z.strictObject({
   version: z.number().int().nonnegative(),
   levelId: LevelId.optional(),
   operations: z.array(LayoutOperation).max(200),
-  placements: z.array(PlacementEdit).max(500).optional(),
   source: ProposalSource,
 });
 export type LayoutEditInput = z.infer<typeof LayoutEditInput>;
@@ -43,7 +41,6 @@ export const LayoutProposalContent = z.strictObject({
   after: HomeModel,
   affected: z.array(Id),
   operations: z.array(LayoutOperation),
-  placements: z.array(PlacementEdit),
   consequences: z.array(LayoutConsequence),
   source: ProposalSource,
 });
@@ -54,11 +51,7 @@ export type RejectionReason = z.infer<typeof RejectionReason>;
 
 export const LayoutProposalOutcome = z.discriminatedUnion('status', [
   z.strictObject({ status: z.literal('pending') }),
-  z.strictObject({
-    status: z.literal('accepted'),
-    acceptedRevision: Revision,
-    createdPlacements: z.record(Id, Id),
-  }),
+  z.strictObject({ status: z.literal('accepted'), acceptedRevision: Revision }),
   z.strictObject({ status: z.literal('rejected'), reason: RejectionReason }),
 ]);
 export type LayoutProposalOutcome = z.infer<typeof LayoutProposalOutcome>;
@@ -123,18 +116,17 @@ export type Decided =
   | { kind: 'reject'; proposal: RejectedProposal };
 
 export const contentOf = (proposal: LayoutProposal): LayoutProposalContent => {
-  const { id, version, baseRevision, before, after, affected, operations, placements } = proposal;
+  const { id, version, baseRevision, before, after, affected, operations } = proposal;
   const { consequences, source } = proposal;
   return {
     ...{ id, version, baseRevision, before, after, affected },
-    ...{ operations, placements, consequences, source },
+    ...{ operations, consequences, source },
   };
 };
 
 export const outcomeOf = (proposal: LayoutProposal): LayoutProposalOutcome => {
   if (proposal.status === 'accepted') {
-    const { acceptedRevision, createdPlacements } = proposal;
-    return { status: 'accepted', acceptedRevision, createdPlacements };
+    return { status: 'accepted', acceptedRevision: proposal.acceptedRevision };
   }
   if (proposal.status === 'rejected') return { status: 'rejected', reason: proposal.reason };
   return { status: 'pending' };
@@ -152,13 +144,8 @@ export function decide(proposal: LayoutProposal, decision: LayoutDecision): Deci
   };
 }
 
-export const accept = (
-  proposal: PendingProposal,
-  acceptedRevision: string,
-  createdPlacements: Record<string, string>,
-): AcceptedProposal => ({
+export const accept = (proposal: PendingProposal, acceptedRevision: string): AcceptedProposal => ({
   ...contentOf(proposal),
   status: 'accepted',
   acceptedRevision,
-  createdPlacements,
 });

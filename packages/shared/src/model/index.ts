@@ -16,7 +16,6 @@ export * from './geometry';
 export * from './history';
 export * from './home-seed';
 export * from './homes';
-export * from './layout';
 export * from './mounting';
 export * from './android-release';
 export * from './bootstrap';

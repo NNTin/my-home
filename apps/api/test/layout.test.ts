@@ -166,87 +166,6 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
   expect((await request('GET', url)).json()).toEqual(saved);
 });
 
-it('rolls back geometry and successful placement writes if a later edit conflicts', async () => {
-  const saved = await seedBaseline();
-  const placementUrl = `${homeUrl}/placements`;
-  const chair = {
-    typeId: 'furniture.chair',
-    levelId: LevelId.parse('souterrain'),
-    position: { x: -3, z: -2 },
-  };
-  const created = Placement.parse((await request('POST', placementUrl, chair)).json());
-  const input = {
-    ...inputFor(saved.revision),
-    placements: [
-      { kind: 'create', id: 'draft-chair', body: { ...chair, position: { x: -4, z: -2 } } },
-      { kind: 'update', id: created.id, body: { rotationY: 1, version: 1 } },
-    ],
-  };
-  expect((await request('PUT', proposalUrl('mixed'), input)).statusCode).toBe(200);
-  expect(
-    (await request('PATCH', `${placementUrl}/${created.id}`, { rotationY: 2, version: 1 }))
-      .statusCode,
-  ).toBe(200);
-  expect((await take('mixed', 1)).statusCode).toBe(409);
-  expect((await request('GET', url)).json()).toEqual(saved);
-  expect(
-    ListPlacementsResponse.parse((await request('GET', placementUrl)).json()).items,
-  ).toMatchObject([{ id: created.id, rotationY: 2 }]);
-  expect((await request('GET', proposalUrl('mixed'))).json()).toMatchObject({ status: 'pending' });
-  expect(
-    (
-      await request('PUT', proposalUrl('mixed'), {
-        ...input,
-        version: 1,
-        placements: [
-          input.placements[0],
-          { ...input.placements[1], body: { rotationY: 1, version: 2 } },
-        ],
-      })
-    ).statusCode,
-  ).toBe(200);
-  expect((await take('mixed', 2)).statusCode).toBe(200);
-  const placements = ListPlacementsResponse.parse(
-    (await request('GET', placementUrl)).json(),
-  ).items;
-  expect(placements).toHaveLength(2);
-  expect(placements).toContainEqual(expect.objectContaining({ id: created.id, rotationY: 1 }));
-});
-
-it('saves a reviewed parameter change of a piece, and refuses one its type does not allow', async () => {
-  const saved = await seedBaseline();
-  const placementUrl = `${homeUrl}/placements`;
-  const bed = Placement.parse(
-    (
-      await request('POST', placementUrl, {
-        typeId: 'furniture.bed',
-        levelId: LevelId.parse('souterrain'),
-        position: { x: -3, z: -2 },
-      })
-    ).json(),
-  );
-  const proposal = (id: string, params: Record<string, string | number>) =>
-    request('PUT', proposalUrl(id), {
-      baseRevision: saved.revision,
-      version: 0,
-      operations: [],
-      source: { kind: 'manual' },
-      placements: [{ kind: 'update', id: bed.id, body: { version: 1, params } }],
-    });
-  expect((await proposal('not-for-a-bed', { sashes: 2 })).statusCode).toBe(200);
-  const refused = await take('not-for-a-bed', 1, false);
-  expect(refused.statusCode).toBe(400);
-  expect(ApiError.parse(refused.json()).message).toMatch(
-    /Invalid params: params: Unrecognized key/,
-  );
-  const unchanged = ListPlacementsResponse.parse((await request('GET', placementUrl)).json());
-  expect(unchanged.items).toMatchObject([{ id: bed.id, params: {}, version: 1 }]);
-  expect((await proposal('bed-colour', { color: '#112233' })).statusCode).toBe(200);
-  expect((await take('bed-colour', 1, false)).statusCode).toBe(200);
-  const after = ListPlacementsResponse.parse((await request('GET', placementUrl)).json());
-  expect(after.items).toMatchObject([{ id: bed.id, params: { color: '#112233' }, version: 2 }]);
-});
-
 it('keeps a proposal pinned to its base and says so when the saved layout moved on', async () => {
   const saved = await seedBaseline();
   const input = inputFor(saved.revision);
@@ -335,7 +254,6 @@ it('reads a proposal stored before operations as rejected, and one stored with i
   expect((await request('GET', proposalUrl('legacy-accepted'))).json()).toMatchObject({
     status: 'accepted',
     acceptedRevision: 'r-1',
-    createdPlacements: {},
   });
   expect((await take('legacy', 1)).statusCode).toBe(409);
   const listed = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
@@ -439,60 +357,62 @@ it('returns a managed home to its layout in git and rejects the proposals still 
   );
 });
 
-it('serves, counts and commits exactly the stored furniture edits of a proposal', async () => {
+it('refuses furniture in a proposal: a piece is saved per piece, not by the review', async () => {
+  const saved = await seedBaseline();
+  const withFurniture = {
+    ...inputFor(saved.revision),
+    placements: [{ kind: 'remove', id: 'souterrain-chair-1', version: 1 }],
+  };
+  const refused = await request('PUT', proposalUrl('with-furniture'), withFurniture);
+  expect(refused.statusCode).toBe(400);
+  expect((await request('GET', proposalUrl('with-furniture'))).statusCode).toBe(404);
+});
+
+it('reads a proposal stored with furniture edits, and accepting it leaves the furniture alone', async () => {
   const saved = await seedBaseline();
   const placementUrl = `${homeUrl}/placements`;
-  const chairAt = (x: number, z: number) => ({
-    typeId: 'furniture.chair',
-    levelId: LevelId.parse('souterrain'),
-    position: { x, z },
-  });
+  const chair = Placement.parse(
+    (
+      await request('POST', placementUrl, {
+        typeId: 'furniture.chair',
+        levelId: LevelId.parse('souterrain'),
+        position: { x: -3, z: -2 },
+      })
+    ).json(),
+  );
   const furniture = async () =>
-    ListPlacementsResponse.parse((await request('GET', placementUrl)).json())
-      .items.map(({ id, position }) => ({ id, position }))
-      .sort((a, b) => a.id.localeCompare(b.id));
-  const moved = Placement.parse((await request('POST', placementUrl, chairAt(-3, -2))).json());
-  const removed = Placement.parse((await request('POST', placementUrl, chairAt(-4, -2))).json());
+    ListPlacementsResponse.parse((await request('GET', placementUrl)).json()).items;
+  for (const id of ['old-pending', 'old-accepted'])
+    expect((await request('PUT', proposalUrl(id), inputFor(saved.revision))).statusCode).toBe(200);
+  const where = (id: string) => and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, id));
   const placements = [
-    { kind: 'create', id: 'draft-stool', body: chairAt(-3.5, -1.2) },
-    { kind: 'update', id: moved.id, body: { version: 1, position: { x: -3, z: -1.8 } } },
-    { kind: 'remove', id: removed.id, version: 1 },
+    { kind: 'update', id: chair.id, body: { version: 1, position: { x: -3, z: -1 } } },
   ];
-  const input = { ...inputFor(saved.revision), operations: [], placements };
-  for (const id of ['stored-furniture', 'unwanted-furniture'])
-    expect((await request('PUT', proposalUrl(id), input)).statusCode).toBe(200);
-  await storeLegacy('stored-furniture', (stored) => ({ ...stored, status: 'pending' }));
+  for (const id of ['old-pending', 'old-accepted']) {
+    const input = { ...inputFor(saved.revision), placements };
+    await ctx.database.db
+      .update(layoutProposals)
+      .set({ input: sql`${JSON.stringify(input)}::jsonb` })
+      .where(where(id));
+  }
+  const outcome = { status: 'accepted', acceptedRevision: 'r-1', createdPlacements: { a: 'b' } };
+  await ctx.database.db
+    .update(layoutProposals)
+    .set({ status: 'accepted', outcome: sql`${JSON.stringify(outcome)}::jsonb` })
+    .where(where('old-accepted'));
 
-  const review = LayoutProposal.parse(
-    (await request('GET', proposalUrl('stored-furniture'))).json(),
-  );
-  expect(review).toMatchObject({ status: 'pending', operations: [], placements });
-  const waiting = LayoutProposalList.parse(
-    (await request('GET', `${url}/proposals?status=pending`)).json(),
-  );
-  expect(waiting.items).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ id: 'stored-furniture', changes: 3 }),
-      expect.objectContaining({ id: 'unwanted-furniture', changes: 3 }),
-    ]),
-  );
+  const old: unknown = (await request('GET', proposalUrl('old-accepted'))).json();
+  expect(old).toMatchObject({ status: 'accepted', acceptedRevision: 'r-1' });
+  expect(old).not.toHaveProperty('createdPlacements');
+  expect(old).not.toHaveProperty('placements');
+  const listed = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
+  expect(listed.items).toContainEqual(expect.objectContaining({ id: 'old-pending', changes: 1 }));
 
-  const untouched = await furniture();
-  const rejected = await request('POST', `${proposalUrl('unwanted-furniture')}/decision`, {
-    action: 'reject',
-    version: 1,
-  });
-  expect(rejected.json()).toMatchObject({ status: 'rejected', placements });
-  expect(await furniture()).toEqual(untouched);
-
-  const accepted = acceptedProposal((await take('stored-furniture', 1, false)).json());
-  expect(accepted.placements).toEqual(review.placements);
-  const stool = accepted.createdPlacements['draft-stool'];
-  expect(await furniture()).toEqual(
-    [
-      { id: moved.id, position: { x: -3, z: -1.8 } },
-      { id: stool, position: { x: -3.5, z: -1.2 } },
-    ].sort((a, b) => String(a.id).localeCompare(String(b.id))),
-  );
-  expect((await request('GET', url)).json()).toEqual(saved);
+  const before = await furniture();
+  const accepted = acceptedProposal((await take('old-pending', 1)).json());
+  expect(accepted).not.toHaveProperty('placements');
+  expect(await furniture()).toEqual(before);
+  expect(before).toMatchObject([{ id: chair.id, position: { x: -3, z: -2 }, version: 1 }]);
+  const [row] = await ctx.database.db.select().from(layoutProposals).where(where('old-pending'));
+  expect(row?.input).toMatchObject({ placements });
 });
