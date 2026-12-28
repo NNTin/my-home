@@ -27,7 +27,7 @@ interface Props {
 }
 
 const GraphicsTab = lazy(async () => ({
-  default: (await import('./graphics-settings')).GraphicsTab,
+  default: (await import('../graphics-panel/graphics-settings')).GraphicsTab,
 }));
 
 export const VIEW_TABS = [

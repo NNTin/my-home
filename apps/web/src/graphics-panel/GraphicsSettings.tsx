@@ -19,7 +19,7 @@ import { useMotionSetting } from '../hud/effects';
 import { clockText } from '../lighting/sceneTime';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
-import { EffectsSwitch, QualityControl } from './QualityControl';
+import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
 
 export const GRAPHICS_TABS = ['rendering', 'lighting', 'environment', 'advanced'] as const;
 export type GraphicsTabId = (typeof GRAPHICS_TABS)[number];

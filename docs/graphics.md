@@ -84,7 +84,7 @@ moving the view after it links none.
 
 The Views panel (`V`, `overlay/ViewPanel.tsx`) has five tabs. **View** is the named views, Save image, Render,
 the room names, the plan colours and the show/hide groups. The other four are the settings, in their own lazy
-chunk `graphics-settings` (`overlay/GraphicsSettings.tsx`), loaded when one of them is opened:
+chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when one of them is opened:
 
 - **Rendering**: the graphics card, the quality, resolution and anti-aliasing. A line counts the options that
   differ from the device's defaults. A change of the graphics card or the resolution offers **Reload**: both are
