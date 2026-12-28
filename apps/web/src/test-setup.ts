@@ -7,6 +7,7 @@ import { allTypes } from '@my-home/shared/all-types';
 import './catalog-pieces/builders';
 import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
+import { resetGraphicsForTests } from './graphics/settings';
 
 provideCatalog(allTypes);
 
@@ -34,4 +35,5 @@ afterEach(() => {
   setEditMode(false);
   resetLoadingForTests();
   resetSessionForTests();
+  resetGraphicsForTests();
 });

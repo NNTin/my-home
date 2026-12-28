@@ -91,7 +91,7 @@ describe('visual-diff.sh shoot', () => {
     expect(code).toBe(EXIT.ok);
     expect(w.shots()).toHaveLength(VIEWS.length);
     expect(w.shots()[0]).toBe(
-      `staging --canvas --out ${out}/default.png --viewport 1280x800 --path /?hints=off&quality=fast`,
+      `staging --canvas --out ${out}/default.png --viewport 1280x800 --path /?hints=off&graphics=default&quality=fast`,
     );
     const manifest = Manifest.parse(
       JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8')),
@@ -390,14 +390,16 @@ describe('the views', () => {
       '--viewport',
       '1280x800',
       '--path',
-      '/?hints=off&quality=beautiful&stepdown=off',
+      '/?hints=off&graphics=default&quality=beautiful&stepdown=off',
       '--drag',
       '600,0',
     ]);
     expect(viewArgs('walk-beautiful')[3]).toBe(
-      '/?walk=first&hints=off&quality=beautiful&stepdown=off',
+      '/?walk=first&hints=off&graphics=default&quality=beautiful&stepdown=off',
     );
-    expect(viewArgs('phone-beautiful')[4]).toBe('/?hints=off&quality=beautiful&stepdown=off');
+    expect(viewArgs('phone-beautiful')[4]).toBe(
+      '/?hints=off&graphics=default&quality=beautiful&stepdown=off',
+    );
   });
 
   it('give each view the arguments it had', () => {
@@ -405,7 +407,7 @@ describe('the views', () => {
       '--viewport',
       '1280x800',
       '--path',
-      '/?hints=off&quality=fast',
+      '/?hints=off&graphics=default&quality=fast',
       '--click-if-present',
       '.hud-level-trigger',
       '--click',
@@ -415,15 +417,17 @@ describe('the views', () => {
       '--viewport',
       '1280x800',
       '--path',
-      '/?view=eye&room=souterrain-kitchen&hints=off&quality=beautiful&stepdown=off',
+      '/?view=eye&room=souterrain-kitchen&hints=off&graphics=default&quality=beautiful&stepdown=off',
     ]);
-    expect(viewArgs('section-fast')[3]).toBe('/?view=section&hints=off&quality=fast&stepdown=off');
+    expect(viewArgs('section-fast')[3]).toBe(
+      '/?view=section&hints=off&graphics=default&quality=fast&stepdown=off',
+    );
     expect(viewArgs('phone')).toEqual([
       '--viewport',
       '390x844',
       '--touch',
       '--path',
-      '/?hints=off&quality=fast',
+      '/?hints=off&graphics=default&quality=fast',
     ]);
   });
 

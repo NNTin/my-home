@@ -138,7 +138,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       timing = `frames-${device}/${quality}`;
       const query = new URLSearchParams({ quality, perf: '1', hints: 'off', stepdown: 'off' });
       if (homeId) query.set('home', homeId);
-      await page.goto(new URL(`/?${query}`, base).href, {
+      await page.goto(new URL(`/?${query}&graphics=default`, base).href, {
         waitUntil: 'networkidle',
         timeout: TIMEOUT.PAGE,
       });
@@ -347,7 +347,7 @@ async function tierSwitch(page, { device, where, perf, settled }) {
 }
 
 async function lampWalk(page, { device, base, homeId, perf, settled }) {
-  const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
+  const query = new URLSearchParams('walk=first&perf=1&hints=off&quality=fast&graphics=default');
   if (homeId) query.set('home', homeId);
   const where = `on a ${device}, walking`;
   await profiled(page, `opening the walk ${where}`, null, () =>
@@ -807,7 +807,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     );
   const notice = page.getByRole('alert', { name: 'Signed out' });
   const showAgain = (state) => shownAgain(page, state);
-  const query = new URLSearchParams({ quality: 'fast', hints: 'off' });
+  const query = new URLSearchParams({ quality: 'fast', hints: 'off', graphics: 'default' });
   if (homeId) query.set('home', homeId);
   const open = async (path = `/?${query}`) => {
     await page.goto(new URL(path, base).href, {
@@ -1312,7 +1312,7 @@ async function smoke(out, homeId) {
       await quality.getByLabel('Fast', { exact: true }).tap();
       check(
         'a chosen quality is remembered on the device',
-        (await page.evaluate(() => window.localStorage.getItem('my-home.quality'))) === 'fast',
+        (await page.evaluate(() => localStorage['my-home.graphics']))?.includes('quality":"fast'),
       );
       await quality.getByLabel('Auto').tap();
     }

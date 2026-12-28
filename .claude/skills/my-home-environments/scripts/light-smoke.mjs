@@ -176,7 +176,13 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     await page.clock.setFixedTime(new Date('2026-06-15T11:00:00Z'));
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-    const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
+    const query = new URLSearchParams({
+      walk: 'first',
+      perf: '1',
+      hints: 'off',
+      graphics: 'default',
+      quality: 'fast',
+    });
     query.set('home', homeId);
     const response = await page.goto(new URL(`/?${query}`, base).href, {
       waitUntil: 'networkidle',

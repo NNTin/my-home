@@ -39,7 +39,7 @@ export const ALL_TIERS: readonly string[] = [...VIEWS, ...FAST_ONLY.map(twinOf)]
 export const viewsOf = (set: string | undefined): readonly string[] =>
   set === 'all-tiers' ? ALL_TIERS : VIEWS;
 
-const DESKTOP = ['--viewport', '1280x800', '--path', '/?hints=off&quality=fast'];
+const DESKTOP = ['--viewport', '1280x800', '--path', '/?hints=off&graphics=default&quality=fast'];
 
 function level(name: string): string[] {
   return [
@@ -76,15 +76,26 @@ function baseArgs(view: string): string[] {
     case 'steep':
       return [...DESKTOP, '--drag', '0,250'];
     case 'phone':
-      return ['--viewport', '390x844', '--touch', '--path', '/?hints=off&quality=fast'];
+      return [
+        '--viewport',
+        '390x844',
+        '--touch',
+        '--path',
+        '/?hints=off&graphics=default&quality=fast',
+      ];
     case 'default-beautiful':
-      return ['--viewport', '1280x800', '--path', '/?hints=off&quality=beautiful&stepdown=off'];
+      return [
+        '--viewport',
+        '1280x800',
+        '--path',
+        '/?hints=off&graphics=default&quality=beautiful&stepdown=off',
+      ];
     case 'walk-fast':
       return [
         '--viewport',
         '1280x800',
         '--path',
-        '/?walk=first&hints=off&quality=fast&stepdown=off',
+        '/?walk=first&hints=off&graphics=default&quality=fast&stepdown=off',
       ];
     case 'phone-auto':
       return [
@@ -92,7 +103,7 @@ function baseArgs(view: string): string[] {
         '390x844',
         '--touch',
         '--path',
-        '/?hints=off&quality=auto&stepdown=off',
+        '/?hints=off&graphics=default&quality=auto&stepdown=off',
       ];
     case 'cutaway-fast':
     case 'cutaway-beautiful':
@@ -106,7 +117,7 @@ function baseArgs(view: string): string[] {
         '--viewport',
         '1280x800',
         '--path',
-        `/?view=${shown}&hints=off&quality=${quality}&stepdown=off`,
+        `/?view=${shown}&hints=off&graphics=default&quality=${quality}&stepdown=off`,
       ];
     }
     default:

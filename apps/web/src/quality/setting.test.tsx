@@ -1,14 +1,23 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  defaultQuality,
-  parseQuality,
-  QUALITY_KEY,
-  QUALITIES,
-  QUALITY_LABEL,
-  resolveQuality,
-  useQuality,
-} from './setting';
+import { GRAPHICS_KEY, resolveGraphics } from '../graphics/settings';
+import { defaultQuality, parseQuality, QUALITIES, QUALITY_LABEL, useQuality } from './setting';
+
+const storedQuality = () =>
+  (
+    JSON.parse(window.localStorage.getItem(GRAPHICS_KEY) ?? 'null') as {
+      value?: { quality?: string };
+    } | null
+  )?.value?.quality;
+const storeQuality = (quality: string) =>
+  window.localStorage.setItem(GRAPHICS_KEY, JSON.stringify({ v: 1, value: { quality } }));
+const resolveQuality = (source: { search: string; stored: string | undefined; phone: boolean }) =>
+  resolveGraphics({
+    search: source.search,
+    stored:
+      source.stored === undefined ? undefined : { quality: parseQuality(source.stored) ?? 'fast' },
+    phone: source.phone,
+  }).quality;
 
 afterEach(() => {
   window.localStorage.clear();
@@ -24,14 +33,18 @@ describe('the quality setting', () => {
   it('resolves the URL first, then the remembered value, then the device default', () => {
     expect(resolveQuality({ search: '?quality=fast', stored: 'auto', phone: false })).toBe('fast');
     expect(resolveQuality({ search: '', stored: 'auto', phone: false })).toBe('auto');
-    expect(resolveQuality({ search: '?home=x', stored: null, phone: false })).toBe('beautiful');
+    expect(resolveQuality({ search: '?home=x', stored: undefined, phone: false })).toBe(
+      'beautiful',
+    );
     expect(resolveQuality({ search: '', stored: undefined, phone: true })).toBe('auto');
   });
 
   it('ignores values it does not know', () => {
     expect(parseQuality('ultra')).toBeUndefined();
     expect(resolveQuality({ search: '?quality=ultra', stored: 'fast', phone: true })).toBe('fast');
-    expect(resolveQuality({ search: '?quality=ultra', stored: 'x', phone: true })).toBe('auto');
+    expect(resolveQuality({ search: '?quality=ultra', stored: undefined, phone: true })).toBe(
+      'auto',
+    );
   });
 
   it('has one word per quality, on a phone and a desktop', () => {
@@ -41,11 +54,11 @@ describe('the quality setting', () => {
 
 describe('useQuality', () => {
   it('the URL wins for the visit and is not remembered', () => {
-    window.localStorage.setItem(QUALITY_KEY, 'beautiful');
+    storeQuality('beautiful');
     window.history.replaceState(null, '', '/?quality=fast');
     const { result } = renderHook(() => useQuality(true));
     expect(result.current[0]).toBe('fast');
-    expect(window.localStorage.getItem(QUALITY_KEY)).toBe('beautiful');
+    expect(storedQuality()).toBe('beautiful');
   });
 
   it('a value chosen in the control is remembered and wins over the URL', () => {
@@ -53,7 +66,7 @@ describe('useQuality', () => {
     const { result, unmount } = renderHook(() => useQuality(true));
     act(() => result.current[1]('beautiful'));
     expect(result.current[0]).toBe('beautiful');
-    expect(window.localStorage.getItem(QUALITY_KEY)).toBe('beautiful');
+    expect(storedQuality()).toBe('beautiful');
     unmount();
     window.history.replaceState(null, '', '/');
     expect(renderHook(() => useQuality(true)).result.current[0]).toBe('beautiful');

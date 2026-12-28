@@ -1,27 +1,13 @@
-import { useCallback, useState } from 'react';
-import { storedIfPossible } from '../storage/storedIfPossible';
+import { useCallback } from 'react';
+import { QUALITIES, type Quality } from '@my-home/shared';
+import { graphicsDefaults, setGraphics, useGraphics } from '../graphics/settings';
 
-export const QUALITIES = ['fast', 'auto', 'beautiful'] as const;
-export type Quality = (typeof QUALITIES)[number];
-
-export const QUALITY_KEY = 'my-home.quality';
+export { QUALITIES, type Quality };
 
 export const parseQuality = (value: unknown): Quality | undefined =>
   QUALITIES.find((q) => q === value);
 
-export const defaultQuality = (phone: boolean): Quality => (phone ? 'auto' : 'beautiful');
-
-export function resolveQuality(source: {
-  search: string;
-  stored: string | null | undefined;
-  phone: boolean;
-}): Quality {
-  return (
-    parseQuality(new URLSearchParams(source.search).get('quality')) ??
-    parseQuality(source.stored) ??
-    defaultQuality(source.phone)
-  );
-}
+export const defaultQuality = (phone: boolean): Quality => graphicsDefaults(phone).quality;
 
 export const QUALITY_LABEL: Record<Quality, string> = {
   fast: 'Fast',
@@ -29,23 +15,8 @@ export const QUALITY_LABEL: Record<Quality, string> = {
   beautiful: 'Beautiful',
 };
 
-function stored(): string | null {
-  try {
-    return window.localStorage.getItem(QUALITY_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export function useQuality(phone: boolean): [Quality, (quality: Quality) => void] {
-  const [found] = useState(() => ({
-    url: parseQuality(new URLSearchParams(window.location.search).get('quality')),
-    stored: parseQuality(stored()),
-  }));
-  const [chosen, setChosen] = useState<Quality>();
-  const choose = useCallback((quality: Quality) => {
-    setChosen(quality);
-    storedIfPossible(() => window.localStorage.setItem(QUALITY_KEY, quality));
-  }, []);
-  return [chosen ?? found.url ?? found.stored ?? defaultQuality(phone), choose];
+  const { quality } = useGraphics(phone);
+  const choose = useCallback((next: Quality) => setGraphics('quality', next), []);
+  return [quality, choose];
 }

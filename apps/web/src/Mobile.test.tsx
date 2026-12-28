@@ -9,6 +9,13 @@ import { testPhoto, testRequest } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
 import { loadWalkHud } from './walk/LazyWalk';
 
+const storedQuality = () =>
+  (
+    JSON.parse(localStorage.getItem('my-home.graphics') ?? 'null') as {
+      value?: { quality?: string };
+    } | null
+  )?.value?.quality ?? null;
+
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
 vi.mock('./catalog-page/renderThumbnail', () => ({
@@ -205,7 +212,7 @@ describe('phone layout', () => {
     expect(quality.getByLabelText('Auto')).toBeChecked();
     fireEvent.click(quality.getByLabelText('Beautiful'));
     expect(lastScene?.quality).toBe('beautiful');
-    expect(localStorage.getItem('my-home.quality')).toBe('beautiful');
+    expect(storedQuality()).toBe('beautiful');
   });
 
   it('folds the rarely used switches away and shows or hides a whole group', async () => {
