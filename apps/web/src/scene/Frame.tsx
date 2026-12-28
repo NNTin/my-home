@@ -181,7 +181,7 @@ export function FrameLoop({
     }),
     [governor, invalidate, finishSet, output, lights],
   );
-  useGraphicsCompiles(lights, output, settings.antialiasing, control);
+  useGraphicsCompiles(lights, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
 
   const textureNoticed = useRef(false);

@@ -11,6 +11,7 @@ export const PERF_WHAT_IFS = [
   'ratio-1',
   'fxaa-off',
   'environment-off',
+  'grading-off',
 ] as const;
 
 const Run = z.object({

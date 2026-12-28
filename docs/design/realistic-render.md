@@ -83,7 +83,7 @@ A **tier** is what one frame contains.
 | Lamps             | Phone: up to 6, no shadows. Desktop: up to 12, of which 4 cast shadows          | Same                                                                                             | All, traced               |
 | Ambient occlusion | No                                                                              | Yes                                                                                              | Traced                    |
 | Anti-aliasing     | No MSAA, a fixed FXAA step in the output pass, on every device                  | MSAA, 4 samples on every device                                                                  | By accumulation           |
-| Tone mapping      | Neutral                                                                         | Neutral                                                                                          | Neutral                   |
+| Tone mapping      | The output pass's grading (§6.6), Neutral by default                            | Same                                                                                             | Neutral, no grading       |
 | Pixel ratio       | Up to 1.5 (phone), 2 (desktop)                                                  | Same caps                                                                                        | 1, at export size         |
 | Code              | Main chunk                                                                      | Main chunk, plus the lazy chunk `render-beautiful` for the AO pass and the beautiful-only extras | Lazy chunk `render-path`  |
 
@@ -803,13 +803,13 @@ chunk.
 The passes are three.js' own (`three/addons`), not the `postprocessing` package. That
 package requires three below 0.188 and would block upgrades of three; the addons ship with three itself.
 
-| Pass              | Fast                                              | Beautiful                                                                         |
-| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Scene into target | No MSAA                                           | 4 samples on every device                                                         |
-| Ambient occlusion | No                                                | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
-| Sun shadow filter | Radius of 1 texel                                 | Radius of 3 texels, same map                                                      |
-| Output pass       | Neutral tone mapping, exposure from the rig, sRGB | Same                                                                              |
-| FXAA              | Yes, after the output pass                        | No: the target has 4 samples                                                      |
+| Pass              | Fast                                               | Beautiful                                                                         |
+| ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Scene into target | No MSAA                                            | 4 samples on every device                                                         |
+| Ambient occlusion | No                                                 | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
+| Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map                                                      |
+| Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                              |
+| FXAA              | Yes, after the output pass                         | No: the target has 4 samples                                                      |
 
 - **Fast frames are anti-aliased by FXAA,** one fixed step after the output pass, on the tone-mapped image: their
   target has no MSAA, and moving frames must not show stair-stepped edges (D21). A desktop's fast frames once had
@@ -829,8 +829,42 @@ package requires three below 0.188 and would block upgrades of three; the addons
   viewer does not use; that package is not installed, and the build resolves its one import to a stub (D32).
 - The sample counts are fixed as written. Nothing about anti-aliasing is decided at runtime: if a phone's
   refined frame is too slow, the governor steps down (§3.4); it does not change what a frame contains.
-- **Tone mapping is Neutral in every tier** (three's `NeutralToneMapping`), so a finish has the same colour in
-  fast and beautiful.
+- **Both tiers grade alike,** so a finish has the same colour in fast and beautiful. The output pass
+  (`scene/grading.ts`) takes the frame in linear light through these steps, each a graphics option
+  ([graphics.md](../graphics.md)):
+  1. **White balance** (`whiteBalance`, 4000 to 12000 K): a 3 × 3 matrix in linear light that adapts light of
+     that colour temperature to 6500 K, as a camera does (Bradford, on the Planckian locus). A higher value
+     draws the frame warmer, a lower one cooler; white keeps its brightness. 6500 K changes nothing.
+  2. **Tone mapping** (`toneMapping`): three's `NeutralToneMapping`, `AgXToneMapping` or
+     `ACESFilmicToneMapping`, at the rig's exposure times 2 to the power of `exposure` (−2 to +2 stops). AgX
+     and ACES are scaled to draw 18 % grey as Neutral draws it (by 0.61 and 0.7296): the choice changes the
+     contrast and the highlights, not the brightness of a view.
+  3. The sRGB transfer.
+  4. **Contrast** (`contrast`): a gentle S-curve of the displayed luma, the colour scaled with it; `low`,
+     `medium` and `high` mix 10, 20 and 30 % of a smoothstep in.
+  5. **Dither** (`dither`): a triangular noise of ±1 step of the 8-bit output, by pixel position (interleaved
+     gradient noise), so dark gradients on the walls do not band. It is scaled by the coverage, so the backdrop
+     keeps its exact colour (D23). The noise is computed in `highp`: GLSL ES 1.00 gives `gl_FragCoord` only
+     `mediump`, and in the half floats of a phone's GPU the noise falls to about 200 values and leaves half the
+     banding.
+- **A step that is off is not in the program.** The tone mapper, and whether white balance, contrast and dither
+  are on, are defines of the one output program: a choice that changes one links that program again, compiled
+  ahead like the anti-aliasing's, and a value (the stops, the kelvin, the contrast's level) is a uniform. A tier
+  switch changes none of them. With no grading (Neutral, 0 stops, 6500 K, no contrast, no dither) the program
+  is Neutral and the sRGB transfer alone; the measuring page's what-if "Output grading off" draws with it.
+- **Neutral is the tone mapper of every device** (D120). Each mapper drew the three finishes of the souterrain
+  at a quarter, half and all of a unit light, and was compared with Neutral by CIEDE2000:
+
+  | Finish                       | AgX      | ACES    | Neutral, `low` | Neutral, `medium` | Neutral, `high` |
+  | ---------------------------- | -------- | ------- | -------------- | ----------------- | --------------- |
+  | Oak-look floor, tint #edd5b0 | 4.5–6.4  | 3.2–8.8 | 0.5–1.1        | 1.1–2.1           | 1.6–3.2         |
+  | White plaster, #f2efe8       | 1.7–13.6 | 0.4–5.5 | 0.2–0.5        | 0.4–1.1           | 0.7–1.6         |
+  | Sofa, #463c38                | 2.2–5.5  | 3.5–5.1 | 0.6–1.1        | 1.1–2.1           | 1.6–3.1         |
+
+  AgX greys white plaster in full light and takes the warmth out of the oak floor; ACES darkens the dark finishes
+  and turns hues by a few degrees. A desktop adds `medium` contrast, within about 2 of Neutral; a phone has no
+  contrast. Both dither. AgX and ACES stay a choice.
+
 - No bloom, depth of field or vignette.
 
 ### 6.7 Determinism
@@ -838,7 +872,8 @@ package requires three below 0.188 and would block upgrades of three; the addons
 The pixel-exact tooling (`visual-diff.sh`) must keep working.
 
 - Every tier draws the same pixels for the same commit, view and viewport: no temporal accumulation, no
-  time-based noise, no animation that does not settle.
+  time-based noise, no animation that does not settle. The dither of the output pass is a fixed pattern by pixel
+  position.
 - A capture waits for `data-frame="settled"` on the canvas (§4.3) instead of a fixed time, and for
   `data-tier="beautiful"` when it asks for `auto` or `beautiful`: the beautiful tier arrives with its chunk,
   after the first frames. `screenshot.sh` does both.
@@ -1210,7 +1245,7 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D8   | A wall face takes the finish of the room it borders; no finish per wall                                                                                                                    | Covers what photos show at this stage with one rule                                                                                                                                                                                                                                                                                                                    |
 | D9   | A generated neutral environment instead of a sky photograph                                                                                                                                | No download, no blue cast, nothing that suggests a place                                                                                                                                                                                                                                                                                                               |
 | D10  | three's own passes and `n8ao`, not the `postprocessing` package                                                                                                                            | That package pins three below 0.188                                                                                                                                                                                                                                                                                                                                    |
-| D11  | Neutral tone mapping in every tier                                                                                                                                                         | One colour per finish across tiers                                                                                                                                                                                                                                                                                                                                     |
+| D11  | One grading of the output pass in every tier (§6.6)                                                                                                                                        | One colour per finish across tiers                                                                                                                                                                                                                                                                                                                                     |
 | D12  | The camera stays perspective; a narrow field of view for the isometric look                                                                                                                | Orbit controls, picking and depth effects stay unchanged                                                                                                                                                                                                                                                                                                               |
 | D13  | Stencil caps for sections                                                                                                                                                                  | Independent of overlapping solids, which break the cheaper back-face trick                                                                                                                                                                                                                                                                                             |
 | D14  | Render mode is WebGPU in its own canvas, behind a measured gate                                                                                                                            | The library's WebGL tracer is deprecated; CI has no GPU to measure with                                                                                                                                                                                                                                                                                                |
@@ -1319,3 +1354,5 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D117 | Denoising at a checkpoint moves the library's sample target from one checkpoint to the next; the tracer waits while a pass runs                                                            | The library denoises only once every pixel has its target, and keeps the samples when the target is raised. Each checkpoint then has exactly its samples, and the gate's times include the passes, as the still's do. The raw image for the measuring page is the tracer's with its denoiser set aside for one presentation                                            |
 | D118 | No light at the viewer; a pool lamp's intensity is a smooth function of the focus's position, 0 where it loses its light                                                                   | The head lamp lit every room without an emitter and the outdoors, and switched at each boundary. Swapping the nearest lamps at full intensity pops likewise with more emitters than lights. A fade over time keeps drawing after the view rests and differs by frame rate; a function of position has no state and is tested exactly                                   |
 | D119 | Resting placed furniture merges its opaque meshes across pieces, one per material; a piece keeps its meshes hidden for the pointer and draws them when selected, colliding or translucent  | Every placement cost one to four draw calls, so each new piece met the phone's budget: the default view goes from 250 to 118. A ray still hits a hidden mesh, so picking and dragging need no second path. Merged glass would have one order whatever the camera, where pieces are sorted by distance                                                                  |
+| D120 | Neutral is the tone mapper of every device by default; AgX and ACES are choices, scaled to draw 18 % grey as Neutral. A desktop adds `medium` contrast, a phone none; both dither          | AgX and ACES moved the finishes of the souterrain by up to 13.6 and 8.8 (CIEDE2000) from Neutral, Neutral with `medium` contrast by at most 2.1 (§6.6). A phone keeps its picture and its cost; the dither costs a few operations a pixel and keeps dark walls from banding                                                                                            |
+| D121 | The tone mapper and whether white balance, contrast and dither are on are defines of the output program; their values are uniforms                                                         | A step that is off costs nothing, a value can be dragged without linking, and no tier switch links the output program                                                                                                                                                                                                                                                  |

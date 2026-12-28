@@ -33,6 +33,7 @@
 | Pixel ratio 1 | not available | not available | not available | not available | not available |
 | Antialiasing (FXAA) off | not available | not available | not available | not available | not available |
 | Environment light off | not available | not available | not available | not available | not available |
+| Output grading off | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 

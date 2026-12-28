@@ -20,6 +20,7 @@ import { nativePort } from '../native/port';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
+import { ColourSettings } from './ColourSettings';
 import { Group, Pick, Segments, Switch, type Props } from './GraphicsFields';
 import { RenderSettings } from './RenderSettings';
 
@@ -89,6 +90,7 @@ function Rendering({ quality, onQuality, ...props }: Props & TabProps) {
           ]}
         />
       </Group>
+      <ColourSettings {...props} />
       <RenderSettings {...props} />
     </>
   );

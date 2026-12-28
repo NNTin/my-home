@@ -27,13 +27,24 @@ import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
+import {
+  CONTRAST_AMOUNT,
+  GRADING_PARS,
+  gradingDefines,
+  sameDefines,
+  toneMappingExposure,
+  UNGRADED,
+  whiteBalanceMatrix,
+  type Grading,
+  type GradingDefines,
+} from './grading';
 
 export type Antialiasing = 'best' | 'fxaa' | 'off';
 
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
   tier === 'beautiful' && antialiasing === 'best' ? 4 : 0;
 
-export const outputSwitches = { fxaa: true };
+export const outputSwitches = { fxaa: true, grading: true };
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
@@ -55,15 +66,26 @@ const OUTPUT_FRAGMENT = `
   uniform vec3 backdropBottom;
   #include <tonemapping_pars_fragment>
   #include <colorspace_pars_fragment>
+  ${GRADING_PARS}
   varying vec2 vUv;
   void main() {
     vec4 frame = texture2D(tDiffuse, vUv);
     float coverage = clamp(frame.a, 0.0, 1.0);
     vec3 color = coverage > 0.0 ? frame.rgb / coverage : vec3(0.0);
-    color = NeutralToneMapping(color);
+  #if WHITE_BALANCE
+    color = whiteBalance * color;
+  #endif
+    color = toneMapped(color);
     color = sRGBTransferOETF(vec4(color, 1.0)).rgb;
+  #if CONTRAST
+    color = contrasted(color);
+  #endif
     vec3 backdrop = mix(backdropBottom, backdropTop, clamp(vUv.y, 0.0, 1.0));
-    gl_FragColor = vec4(mix(backdrop, color, coverage), 1.0);
+    vec3 shown = mix(backdrop, color, coverage);
+  #if DITHER
+    shown += coverage * ditherOffset();
+  #endif
+    gl_FragColor = vec4(shown, 1.0);
   }`;
 
 const GPU_POLL_MS = 25;
@@ -119,14 +141,24 @@ export class FrameOutput {
   private occlusionWarm = false;
   private readonly warmed = warmedState();
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly graded = {
+    toneMappingExposure: { value: 1 },
+    whiteBalance: { value: whiteBalanceMatrix(UNGRADED.whiteBalance) },
+    contrastAmount: { value: 0 },
+  };
+  private defines: GradingDefines = gradingDefines(UNGRADED);
+  private grading: Grading = UNGRADED;
+  private rigExposure = 1;
+  private applied = { grading: UNGRADED, switchedOn: true };
   private readonly outputMaterial = new RawShaderMaterial({
     name: 'my-home output',
     uniforms: {
       tDiffuse: { value: null },
-      toneMappingExposure: { value: 1 },
       backdropTop: { value: new Color() },
       backdropBottom: { value: new Color() },
+      ...this.graded,
     },
+    defines: { ...this.defines },
     vertexShader: OUTPUT_VERTEX,
     fragmentShader: OUTPUT_FRAGMENT,
     depthTest: false,
@@ -233,7 +265,33 @@ export class FrameOutput {
   }
 
   setExposure(exposure: number) {
-    this.outputMaterial.uniforms.toneMappingExposure!.value = exposure;
+    this.rigExposure = exposure;
+    this.graded.toneMappingExposure.value = toneMappingExposure(exposure, this.shown());
+  }
+
+  setGrading(grading: Grading): boolean {
+    this.grading = grading;
+    return this.applyGrading();
+  }
+
+  private shown(): Grading {
+    return outputSwitches.grading ? this.grading : UNGRADED;
+  }
+
+  private applyGrading(): boolean {
+    const grading = this.shown();
+    const { graded } = this;
+    graded.toneMappingExposure.value = toneMappingExposure(this.rigExposure, grading);
+    graded.contrastAmount.value = CONTRAST_AMOUNT[grading.contrast];
+    if (grading.whiteBalance !== this.applied.grading.whiteBalance)
+      graded.whiteBalance.value = whiteBalanceMatrix(grading.whiteBalance);
+    this.applied = { grading, switchedOn: outputSwitches.grading };
+    const defines = gradingDefines(grading);
+    if (sameDefines(defines, this.defines)) return false;
+    this.defines = defines;
+    this.outputMaterial.defines = { ...defines };
+    this.outputMaterial.needsUpdate = true;
+    return true;
   }
 
   setBackdrop(top: string, bottom = top) {
@@ -262,6 +320,7 @@ export class FrameOutput {
     const { renderer } = this;
     const { frame, tier: drawn } = this.draw(scene, camera, tier);
     tier = drawn;
+    if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {

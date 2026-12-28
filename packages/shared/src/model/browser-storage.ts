@@ -126,6 +126,10 @@ export const Quality = z.enum(QUALITIES);
 export type Quality = z.infer<typeof Quality>;
 
 export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
+export const TONE_MAPPINGS = ['neutral', 'agx', 'aces'] as const;
+export const CONTRASTS = ['off', 'low', 'medium', 'high'] as const;
+export const EXPOSURE_STOPS = { min: -2, max: 2 } as const;
+export const WHITE_BALANCE_KELVIN = { min: 4000, neutral: 6500, max: 12000 } as const;
 
 export const GraphicsChoice = z.object({
   quality: Quality,
@@ -147,6 +151,11 @@ export const GraphicsChoice = z.object({
   effects: z.boolean(),
   motion: z.enum(['system', 'calm']),
   backdrop: z.enum(BACKDROPS),
+  toneMapping: z.enum(TONE_MAPPINGS),
+  exposure: z.number().min(EXPOSURE_STOPS.min).max(EXPOSURE_STOPS.max),
+  whiteBalance: z.int().min(WHITE_BALANCE_KELVIN.min).max(WHITE_BALANCE_KELVIN.max),
+  contrast: z.enum(CONTRASTS),
+  dither: z.boolean(),
   renderSamples: z.literal([64, 128, 256, 512, 1024]),
   renderBounces: z.int().min(2).max(12),
   denoiser: z.enum(['small', 'default', 'off']),

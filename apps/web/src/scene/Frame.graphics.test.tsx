@@ -10,10 +10,16 @@ vi.mock('../lighting/environment', () => ({
   studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
 }));
 
+const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
+
 vi.mock('./output', () => ({
   FrameOutput: class {
     beautiful = false;
     setAntialiasing = () => true;
+    setGrading = (given: unknown) => {
+      grading.given.push(given);
+      return grading.links;
+    };
     setExposure = () => undefined;
     setBackdrop = () => undefined;
     setAmbientOcclusion = () => undefined;
@@ -78,6 +84,31 @@ describe('the frame loop with the graphics settings', () => {
       if ((o as PointLight).isLight && (o as PointLight).castShadow) casting.push(o);
     });
     expect(casting).toHaveLength(0);
+  });
+
+  it('gives the output pass its grading, and holds a frame only for a new output program', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const desktop = graphicsDefaults(false);
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
+    await drawn.advanceFrames(2, 16);
+    expect(grading.given.at(-1)).toEqual({
+      toneMapping: 'neutral',
+      exposure: 0,
+      whiteBalance: 6500,
+      contrast: 'medium',
+      dither: true,
+    });
+    const held = governor.perf().heldFrames;
+    await drawn.update(loop(governor, { ...desktop, exposure: 1 }));
+    await drawn.advanceFrames(1, 16);
+    expect(grading.given.at(-1)).toMatchObject({ exposure: 1, toneMapping: 'neutral' });
+    expect(governor.perf().heldFrames).toBe(held);
+    grading.links = true;
+    await drawn.update(loop(governor, { ...desktop, exposure: 1, toneMapping: 'agx' }));
+    await drawn.advanceFrames(1, 16);
+    grading.links = false;
+    expect(grading.given.at(-1)).toMatchObject({ exposure: 1, toneMapping: 'agx' });
+    expect(governor.perf().heldFrames).toBeGreaterThan(held);
   });
 
   it('keeps the lights when only soft shadows or dynamic lighting change', async () => {

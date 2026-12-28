@@ -33,6 +33,7 @@
 | Pixel ratio 1 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
 | Antialiasing (FXAA) off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
 | Environment light off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
+| Output grading off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms |
 
 #### After continuous motion (fast tier, the first view turning)
 

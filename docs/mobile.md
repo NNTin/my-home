@@ -257,8 +257,9 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   time of a frame where the browser has `EXT_disjoint_timer_query_webgl2`, the draw calls, the triangles and
   the lights.
 - In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps
-  instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off. Each is
-  put back after its run, and its row says what the change cost in its first frame.
+  instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off, the output
+  pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
+  grading costs). Each is put back after its run, and its row says what the change cost in its first frame.
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text

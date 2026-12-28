@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { Graphics } from '../graphics/settings';
@@ -55,9 +56,11 @@ export function useFrameLights(settings: Graphics, invalidate: () => void): Scen
 export function useGraphicsCompiles(
   lights: SceneLights,
   output: FrameOutput,
-  antialiasing: Graphics['antialiasing'],
+  settings: Graphics,
   changes: Changes,
 ): void {
+  const invalidate = useThree((s) => s.invalidate);
+  const { antialiasing, toneMapping, exposure, whiteBalance, contrast, dither } = settings;
   useLayoutEffect(() => {
     changes.materialsChanged();
     changes.castersChanged();
@@ -65,6 +68,11 @@ export function useGraphicsCompiles(
   useLayoutEffect(() => {
     if (output.setAntialiasing(antialiasing)) changes.materialsChanged();
   }, [output, antialiasing, changes]);
+  useLayoutEffect(() => {
+    const grading = { toneMapping, exposure, whiteBalance, contrast, dither };
+    if (output.setGrading(grading)) changes.materialsChanged();
+    else invalidate();
+  }, [output, toneMapping, exposure, whiteBalance, contrast, dither, changes, invalidate]);
 }
 
 export interface BeautifulExtrasControl {
