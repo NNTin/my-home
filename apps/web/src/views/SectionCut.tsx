@@ -38,6 +38,7 @@ import {
 } from './caps';
 import { sectionPlane, type NamedView } from './named';
 import { SECTION_PLANES } from '../finishes/planes';
+import { shareSurface } from '../finishes/surface';
 
 const ORDER: Record<CapKind, { count: number; quad: number }> = {
   soil: { count: 1, quad: 2 },
@@ -141,6 +142,7 @@ export function SectionCut({
       const source = frame?.finishes.material(CAP_FINISH[kind]);
       if (!source) return undefined;
       const material = source.clone();
+      shareSurface(source, material);
       material.side = DoubleSide;
       material.clippingPlanes = null;
       material.stencilWrite = true;
@@ -211,4 +213,5 @@ function syncMaps(from: MeshStandardMaterial, to: MeshStandardMaterial) {
   to.map = from.map;
   to.normalMap = from.normalMap;
   to.roughnessMap = from.roughnessMap;
+  shareSurface(from, to);
 }

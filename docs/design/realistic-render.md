@@ -968,6 +968,9 @@ URL and from the Views panel.
   plane is inside of. The cap's quad is drawn where that is not zero, and the count starts again for the next
   cap. The building's quad is drawn after the terrain's, so where a wall stands in soil the wall's cap wins
   (D57).
+- A cap's quad is a copy of its finish's material that keeps the finish's surface shading (`shareSurface` of
+  `finishes/surface.ts`): it draws the finish's roughness and shares its programs, so switching the section off
+  and on links none.
 - A wall is drawn as faces, which have no inside (§8.1): what is counted of it is its solid stretches, the
   boxes between and around its openings, which are not drawn (D61).
 - The counting meshes are the closed solids again, positions only, merged by what is shown and hidden together

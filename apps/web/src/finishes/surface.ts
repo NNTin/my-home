@@ -184,6 +184,22 @@ export function shadeSurface(material: Material, surface: Surface): void {
   noiseSurface(material, surface.noise);
 }
 
+const sameDefines = (a: Material['defines'], b: Material['defines']) => {
+  const keys = Object.keys(a ?? {});
+  return keys.length === Object.keys(b ?? {}).length && keys.every((key) => a?.[key] === b?.[key]);
+};
+
+export function shareSurface(from: Material, to: Material): void {
+  const uniforms = shaded.get(from);
+  if (!uniforms) return;
+  if (to.onBeforeCompile === from.onBeforeCompile && sameDefines(to.defines, from.defines)) return;
+  shaded.set(to, uniforms);
+  to.onBeforeCompile = from.onBeforeCompile;
+  to.customProgramCacheKey = from.customProgramCacheKey;
+  to.defines = { ...from.defines };
+  to.needsUpdate = true;
+}
+
 export function noiseSurface(material: Material, on: boolean): void {
   const uniforms = shaded.get(material);
   if (!uniforms) return;
