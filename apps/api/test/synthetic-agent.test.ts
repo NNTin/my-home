@@ -1,6 +1,12 @@
 import { HomeId } from '@my-home/shared';
 import type { ActivitySpot } from '@my-home/shared/activity-spots';
-import { LiveSnapshot, privateLeak, type LiveMessage } from '@my-home/shared/live';
+import {
+  LIVE_LIFECYCLE,
+  LIVE_LIMITS,
+  LiveSnapshot,
+  privateLeak,
+  type LiveMessage,
+} from '@my-home/shared/live';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runRelease } from '../src/db/release';
 import { liveFeed } from '../src/live/feed';
@@ -33,14 +39,18 @@ const SPOTS = [
   spot('rack:1', 'monitor', 4, 'first-floor'),
 ];
 
-function setUp(spots: () => readonly ActivitySpot[] = () => SPOTS) {
+function setUp(spots: () => readonly ActivitySpot[] = () => SPOTS, lost = () => false) {
   const clock = manualClock();
   const feed = liveFeed(clock);
+  const publish: typeof feed.publish = (...args) =>
+    lost()
+      ? { outcome: 'expired', accepted: false, seq: -1, expired: true }
+      : feed.publish(...args);
   const heard: LiveMessage[] = [];
   feed.watch(HOME, (message) => heard.push(message));
   const failed = vi.fn();
   const agents = syntheticAgents({
-    feed,
+    feed: { ...feed, publish },
     clock,
     homes: () => Promise.resolve([HOME]),
     spots: () => Promise.resolve(spots()),
@@ -93,6 +103,36 @@ describe('the synthetic agent', () => {
     expect(heard.at(-1)).toMatchObject({ type: 'gone', reason: 'removed' });
     clock.advance(SYNTHETIC_MOVE_MS * 2);
     expect(at()).toEqual([]);
+  });
+
+  it('keeps its keepalive going when a re-lease after a lost lease is refused', async () => {
+    let lost = false;
+    const { agents, at, clock, feed, failed } = setUp(undefined, () => lost);
+    agents.start();
+    await vi.waitFor(() => expect(at()).toHaveLength(1));
+    const person = { category: 'person' as const, source: 'walk' as const };
+    const perLease = LIVE_LIMITS.entitiesPerLease;
+    for (let held = 1; held < LIVE_LIMITS.entitiesPerHome; held += perLease)
+      feed.lease(HOME, 'other', {
+        entities: Array.from(
+          { length: Math.min(perLease, LIVE_LIMITS.entitiesPerHome - held) },
+          () => person,
+        ),
+      });
+    lost = true;
+    clock.advance(LIVE_LIFECYCLE.keepaliveMs);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(failed.mock.calls[0]?.[0]).toMatchObject({
+      statusCode: 429,
+      body: { reason: 'too-many' },
+    });
+    clock.advance(LIVE_LIFECYCLE.keepaliveMs);
+    expect(failed).toHaveBeenCalledTimes(2);
+    lost = false;
+    clock.advance(LIVE_LIFECYCLE.keepaliveMs);
+    expect(failed).toHaveBeenCalledTimes(2);
+    expect(at()).toHaveLength(1);
+    agents.stop();
   });
 
   it('leaves a home that has no spot for one of its three activities', async () => {

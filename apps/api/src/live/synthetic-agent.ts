@@ -103,7 +103,12 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
       const ids = await homes();
       if (stopped) return;
       for (const homeId of walking.keys()) if (!ids.includes(homeId)) leave(homeId);
-      for (const homeId of ids) await move(homeId);
+      for (const homeId of ids)
+        try {
+          await move(homeId);
+        } catch (error) {
+          failed(error);
+        }
     } catch (error) {
       failed(error);
     }
@@ -113,8 +118,8 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
     const series = timers.length;
     const again = () => {
       if (stopped) return;
-      run();
       timers[series] = clock.after(ms, again);
+      run();
     };
     timers[series] = clock.after(ms, again);
   };
@@ -125,7 +130,12 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
       void tick();
       every(SYNTHETIC_MOVE_MS, () => void tick());
       every(LIVE_LIFECYCLE.keepaliveMs, () => {
-        for (const [homeId, held] of walking) write(homeId, held, false);
+        for (const [homeId, held] of walking)
+          try {
+            write(homeId, held, false);
+          } catch (error) {
+            failed(error);
+          }
       });
     },
     stop() {
