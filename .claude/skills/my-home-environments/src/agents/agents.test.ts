@@ -18,7 +18,7 @@ import { BOT, captureIo, clientDeps, fakeFetch, siteToken } from '../testing';
 import { activityOf, assignSlots } from './activity';
 import { AgentLease, type LiveWriter, type Shown } from './lease';
 import { plan } from './plan';
-import { heavySessions, type Observed, reviewRunning } from './sessions';
+import { heavySessions, type Observed, readSessions, reviewRunning } from './sessions';
 
 const session = (overrides: Partial<Observed> = {}): Observed => ({
   id: 'my-home-7',
@@ -29,6 +29,7 @@ const session = (overrides: Partial<Observed> = {}): Observed => ({
   ciPending: false,
   reviewed: false,
   heavy: false,
+  idleMs: null,
   ...overrides,
 });
 
@@ -53,6 +54,31 @@ describe('the mapping of a session to an activity (agent-hq-live.md § 1)', () =
       { status: 'mergeable', activity: 'idle' },
       'idle',
     ],
+    [
+      'a worker idle for 30 s still codes',
+      { status: 'idle', activity: 'idle', idleMs: 30_000 },
+      'code',
+    ],
+    [
+      'the orchestrator idle for 30 s still meets',
+      { role: 'orchestrator', activity: 'idle', idleMs: 30_000 },
+      'meet',
+    ],
+    [
+      'a worker idle for a minute lounges',
+      { status: 'idle', activity: 'idle', idleMs: 60_000 },
+      'idle',
+    ],
+    [
+      'a worker just idle on its CI codes for a minute',
+      { status: 'pr_open', activity: 'idle', idleMs: 5_000, ciPending: true },
+      'code',
+    ],
+    [
+      'a worker idle for a minute on its CI monitors',
+      { status: 'pr_open', activity: 'idle', idleMs: 61_000, ciPending: true },
+      'monitor',
+    ],
     ['done leaves', { status: 'done', activity: 'idle' }, null],
     ['merged leaves', { status: 'merged', activity: 'idle' }, null],
     ['an exited agent leaves', { activity: 'exited' }, null],
@@ -76,6 +102,51 @@ describe('the mapping of a session to an activity (agent-hq-live.md § 1)', () =
     expect(of('completed', 'failed')).toBe(false);
     expect(reviewRunning({ reviews: [{ latestRun: null }] })).toBe(false);
     expect(reviewRunning({})).toBe(false);
+  });
+});
+
+describe('reading the sessions', () => {
+  it('says how long a session has been idle, from its last activity', async () => {
+    const tool: Tool = async (_, __, out) => {
+      out.stdout.write(
+        JSON.stringify({
+          data: [
+            {
+              id: 'my-home-3',
+              projectId: 'my-home',
+              role: 'worker',
+              status: 'idle',
+              activity: 'idle',
+              isTerminated: false,
+              lastActivityAt: '2026-12-28T12:00:00Z',
+            },
+            {
+              id: 'my-home-4',
+              projectId: 'my-home',
+              role: 'worker',
+              status: 'idle',
+              activity: 'idle',
+              isTerminated: false,
+            },
+            {
+              id: 'other-1',
+              projectId: 'other',
+              role: 'worker',
+              status: 'working',
+              activity: 'active',
+              isTerminated: false,
+            },
+          ],
+        }),
+      );
+      return { code: 0 };
+    };
+    const now = () => Date.parse('2026-12-28T12:00:30Z');
+    const read = await readSessions({ tool, heavy: () => new Set(), now }, 'my-home');
+    expect(read.map(({ id, idleMs }) => [id, idleMs])).toEqual([
+      ['my-home-3', 30_000],
+      ['my-home-4', null],
+    ]);
   });
 });
 

@@ -12,6 +12,7 @@ export const AoSession = z.object({
   role: z.string(),
   status: z.string(),
   activity: z.string(),
+  lastActivityAt: z.string().nullish(),
   isTerminated: z.boolean(),
   prs: z.array(AoPr).nullish(),
 });
@@ -32,6 +33,7 @@ export interface Observed {
   readonly ciPending: boolean;
   readonly reviewed: boolean;
   readonly heavy: boolean;
+  readonly idleMs: number | null;
 }
 
 const REVIEW_RUNNING = new Set([
@@ -101,7 +103,13 @@ export interface ReadDeps {
   readonly tool: Tool;
   readonly heavy: () => ReadonlySet<string>;
   readonly timeoutMs?: number;
+  readonly now?: () => number;
 }
+
+const idleFor = (at: string | null | undefined, now: number): number | null => {
+  const last = at ? Date.parse(at) : Number.NaN;
+  return Number.isFinite(last) ? Math.max(0, now - last) : null;
+};
 
 export async function readSessions(deps: ReadDeps, project: string): Promise<Observed[]> {
   const listed = await aoJson(
@@ -110,6 +118,7 @@ export async function readSessions(deps: ReadDeps, project: string): Promise<Obs
     AoSessions,
   );
   const heavy = deps.heavy();
+  const now = (deps.now ?? Date.now)();
   const sessions = listed.data.filter((session) => session.projectId === project);
   return Promise.all(
     sessions.map(async (session): Promise<Observed> => {
@@ -127,6 +136,7 @@ export async function readSessions(deps: ReadDeps, project: string): Promise<Obs
         ciPending: prs.some(({ ci }) => ci === 'pending'),
         reviewed,
         heavy: heavy.has(session.id),
+        idleMs: idleFor(session.lastActivityAt, now),
       };
     }),
   );

@@ -105,6 +105,40 @@ describe('the synthetic agent', () => {
     expect(at()).toEqual([]);
   });
 
+  it('steps aside while agents from Orchestrator are shown, and comes back when they are gone', async () => {
+    const { agents, at, clock, feed, heard } = setUp();
+    agents.start();
+    await vi.waitFor(() => expect(at()).toHaveLength(1));
+    const sources = () => feed.snapshot(HOME).map(({ source }) => source);
+    const pose = { position: { x: 3, y: 0, z: -1 }, yaw: 0.5, levelId: 'ground-floor' };
+    const publisher = 'agent-publisher';
+    const real = feed.lease(HOME, publisher, {
+      entities: [
+        {
+          category: 'agent',
+          source: 'agent-activity',
+          pose,
+          agent: { slot: 1, role: 'orchestrator', activity: 'idle', spotId: 'sofa:1' },
+        },
+        { category: 'agent', source: 'agent-activity' },
+      ],
+    });
+    clock.advance(LIVE_LIFECYCLE.keepaliveMs);
+    expect(sources()).toEqual(['agent-activity']);
+    expect(heard.at(-1)).toMatchObject({ type: 'gone', reason: 'removed' });
+    const caller = { owner: publisher, secret: real.secret };
+    for (let seq = 0; seq < 10; seq++) {
+      feed.publish(HOME, real.leaseId, caller, { seq, poses: [] });
+      clock.advance(LIVE_LIFECYCLE.keepaliveMs);
+    }
+    await agents.tick();
+    expect(sources()).toEqual(['agent-activity']);
+    feed.remove(HOME, real.leaseId, caller);
+    await agents.tick();
+    expect(sources()).toEqual(['synthetic']);
+    agents.stop();
+  });
+
   it('keeps its keepalive going when a re-lease after a lost lease is refused', async () => {
     let lost = false;
     const { agents, at, clock, feed, failed } = setUp(undefined, () => lost);
