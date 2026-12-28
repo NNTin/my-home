@@ -100,7 +100,7 @@ describe('HomeModel', () => {
   ])('carries a source on every number in the %s home', (_, load) => {
     const offenders: string[] = [];
     const isIndex = (path: (string | number)[]) =>
-      path.at(-1) === 'edge' || path.at(-2) === 'openEdges';
+      path.at(-1) === 'edge' || path.at(-1) === 'capacity' || path.at(-2) === 'openEdges';
     const walk = (value: unknown, path: (string | number)[]) => {
       if (Array.isArray(value)) return value.forEach((v, i) => walk(v, [...path, i]));
       if (typeof value === 'number' && formatPath(path) !== 'schemaVersion' && !isIndex(path)) {

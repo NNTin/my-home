@@ -123,6 +123,79 @@ placement keeps its id and the element its place: the id a service maps to.
 status id, placement, element, kind, level and position (`y` above the floor, the placement's elevation included).
 A status id (`/`) and a spot id (`:`) never look alike.
 
+## Activity spots
+
+The **activity spots** of the home are where its agents are: one list over the HQ and the attic, so an agent's
+next step is "go to spot X and do Y". `activitySpots(model, placements)` (`packages/shared/src/model/activity-spots.ts`)
+makes it:
+
+- **Derived** spots: every [agent spot](#agent-spots) of a placed piece, with its id `<placement id>:<n>` and its
+  `placementId`. Moving or turning the piece moves its spot.
+- **Explicit** spots: the home model's `spots`, only for a place without a piece: the stair's arrival on the attic
+  landing (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`,
+  `wait`, room for three).
+
+Each `ActivitySpot` has an `id`, a `levelId`, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
+walk's convention, `0` facing `-z`), a `posture`, an `activity` of the vocabulary of [Agent spots](#agent-spots),
+an optional `placementId` and a `capacity` (one for a derived spot). Only rooms of a `digital` apartment have
+spots: the souterrain has none.
+
+Every room of both floors has a spot of its purpose, and every desk, console, table seat, workbench, sofa seat,
+rack front and the reception counter has one (`packages/shared/src/model/activity-spots.test.ts`):
+
+| Activity  | Rooms                                                                            |
+| --------- | -------------------------------------------------------------------------------- |
+| `arrive`  | Reception, Infra landing                                                         |
+| `code`    | Office                                                                           |
+| `read`    | Library                                                                          |
+| `meet`    | Meeting room                                                                     |
+| `cook`    | Kitchen                                                                          |
+| `build`   | Workshop                                                                         |
+| `idle`    | Lounge                                                                           |
+| `operate` | Infra server room, Infra network room, Infra automation room, Infra storage room |
+| `monitor` | Infra operations room, Infra control room                                        |
+
+### Validation
+
+`GET /api/homes/:homeId/agent-spots` answers `{ spots, agents }` (`AgentSpotsResponse`) from the stored home and its
+active placements; the api and the page check it with the same schema: unique spot ids.
+`spotIssues(model, placements, answer)` adds what needs the home: a level it has, a placement that exists on the
+same level, the spot inside the room it names, and every agent at a spot. An agent whose spot is gone, as when its
+piece is trashed or its spot lies outside a digital apartment, is still answered: the page lists it among the issues
+and draws no figure for it. The home model holds unique ids for its spots and agents, and
+its explicit spots on a level it has. A spot in no room and an agent at no spot are issues of the spots page,
+and the release refuses a home file with either (`homeSpotIssues`).
+
+### Agents
+
+The home model's `agents` place the HQ's agents: an `id`, a `name` and the `spot` each is at. The viewer draws each
+as a placeholder figure (`apps/web/src/agents/AgentFigures.tsx`): a body, a head and a visor towards its yaw,
+standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The
+figures and the spots they stand at are the lazy chunk `agents/agent-layer`, which `scene/AgentSlots.tsx` loads only
+for a home with agents, so the viewer and the piece page carry none of it. The home has no agents yet; their models
+and animations come later.
+
+### Navigation
+
+`AGENT` (`apps/web/src/agent-spots/nav.ts`) is the walk's nav grid for a person: 0.25 m in radius, 1.8 m high, a
+step of 0.2 m that the stair's risers (about 0.18 m) take, and no jump. `buildAgentNav` builds it over the walk
+world of the whole home, both floors and the stair between them; floor pieces block it, seats do not, as an agent
+sits on them. `pathBetween(nav, a, b)` finds the way from spot to spot, the same path search as the cats', and
+gives its points, its length and the levels it crosses.
+
+`apps/web/src/agent-spots/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
+Reception's arrival, the attic's spots through the stair, and finds the way from the Reception up to the control
+room.
+
+### The spots page
+
+`/agent-spots` draws the plan of each floor with its spots: the activity's icon, a line for the facing, and the
+agents. Choose two spots, or click them on the plans, to draw the path between them over both floors. Below the
+plans it lists the issues: those of `spotIssues`, a spot with no room to stand, a spot not reachable from the
+entrance. A worker (`apps/web/src/agent-spots/spots-worker.ts`) builds the house, the walk world and the
+navigation from the home and its placements, checks the spots and answers each path: as a bundle of its own it
+shares no chunk with the viewer or the piece page.
+
 ## The attic: Services and Infrastructure
 
 The attic under the gable roof is **Services and Infrastructure**, the second designed digital space: a technical

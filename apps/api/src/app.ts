@@ -15,6 +15,7 @@ import type { Renderer, Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
 import { masksClient, type AskMasks } from './masks/client';
 import { accessOffRoutes, accessRoutes } from './routes/access';
+import { agentSpotRoutes } from './routes/agent-spots';
 import { appearanceRoutes } from './routes/appearance';
 import { catalogRoutes } from './routes/catalog';
 import { clientDocuments, type ClientDocuments } from './routes/client-document';
@@ -110,6 +111,7 @@ export async function buildApp(
       await api.register(catalogRoutes(database.db, config));
       await api.register(useRoutes(database.db, config));
       await api.register(placementRoutes(database.db, config));
+      await api.register(agentSpotRoutes(database.db, config));
       await api.register(openingOverrideRoutes(database.db, config));
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));

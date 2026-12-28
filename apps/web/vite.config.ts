@@ -19,6 +19,9 @@ const VIEWER_PACKAGES =
 
 const PIECE_HELPERS = /[\\/]web[\\/]src[\\/]catalog[\\/][^\\/]+[\\/](?!size\.ts$)[^\\/]+\.ts$/;
 
+const REGISTRY =
+  /(?:[\\/]web[\\/]src[\\/]catalog[\\/](?:registry|parts|cabinet|gate|fence)|[\\/]web[\\/]src[\\/]geom[\\/]plan|[\\/]shared[\\/]src[\\/]catalog[\\/]effective)\.ts$/;
+
 const SHARED_IS_PURE = {
   moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
   manualPureFunctions: ['z'],
@@ -66,6 +69,12 @@ export default defineConfig(({ mode }) => {
                 name: 'catalog-pieces-helpers',
                 test: PIECE_HELPERS,
                 priority: 1,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'registry',
+                test: REGISTRY,
+                priority: 0,
                 includeDependenciesRecursively: false,
               },
             ],

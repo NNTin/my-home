@@ -561,6 +561,12 @@ holds only its id, and the viewer loads it at runtime.
 `-z`, and the still state `sit` or `lie`): where it is when the viewer opens. The numbers carry a source like
 every number of the file; a place that was chosen is `mock`. What the viewer does with them is in [models.md](models.md).
 
+`spots` (optional, at most 64) are activity spots with no piece to derive them from: an `id` (no `:`), a
+`levelId`, the point `at`, the `yaw` in degrees with zero facing `-z`, a `posture`, an `activity` and an optional
+`capacity` (a count, without a source), inside a room of the level. `agents` (optional, at most 16) are the HQ's
+agents: an `id`, a `name` and the `spot` each stands at, an explicit one or a derived `<placement id>:<n>`. Both
+are in [agent-hq.md](agent-hq.md#activity-spots).
+
 ### Validation beyond the shape
 
 The zod schema also checks what JSON Schema cannot, so these only show up in `pnpm test`, the api

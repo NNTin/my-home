@@ -114,6 +114,8 @@ export function ActorsHeld({
 
 export const ActorOutlet = () => <div className="actor-outlet" ref={setActorOutlet} />;
 
+export { movingOf } from './AgentSlots';
+
 export function ActorOverlay() {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
   const probe = usePerfShown();

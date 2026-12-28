@@ -133,6 +133,78 @@
         "additionalProperties": false,
         "description": "An angle in degrees with provenance."
       },
+      "HomeSpotInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "at": {
+            "$ref": "#/components/schemas/PointInput"
+          },
+          "yaw": {
+            "$ref": "#/components/schemas/BearingInput"
+          },
+          "posture": {
+            "type": "string",
+            "enum": ["stand", "sit", "lie"]
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "code",
+              "type",
+              "browse",
+              "cook",
+              "eat",
+              "meet",
+              "read",
+              "build",
+              "idle",
+              "wait",
+              "operate",
+              "monitor",
+              "arrive"
+            ]
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "required": ["id", "levelId", "at", "yaw", "posture", "activity"],
+        "additionalProperties": false,
+        "description": "An activity spot with no piece to derive it from."
+      },
+      "HomeAgentInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "spot": {
+            "type": "string",
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+          }
+        },
+        "required": ["id", "name", "spot"],
+        "additionalProperties": false,
+        "description": "An agent of the HQ, placed at an activity spot."
+      },
       "FinishUseInput": {
         "type": "object",
         "properties": {
@@ -1088,6 +1160,20 @@
               "required": ["id", "name", "model", "rest"],
               "additionalProperties": false
             }
+          },
+          "spots": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSpotInput"
+            }
+          },
+          "agents": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAgentInput"
+            }
           }
         },
         "required": [
@@ -1816,6 +1902,97 @@
           }
         ]
       },
+      "ActivitySpotInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "roomId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": ["x", "z"],
+            "additionalProperties": false
+          },
+          "yaw": {
+            "type": "number"
+          },
+          "posture": {
+            "type": "string",
+            "enum": ["stand", "sit", "lie"]
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "code",
+              "type",
+              "browse",
+              "cook",
+              "eat",
+              "meet",
+              "read",
+              "build",
+              "idle",
+              "wait",
+              "operate",
+              "monitor",
+              "arrive"
+            ]
+          },
+          "placementId": {
+            "$ref": "#/components/schemas/IdInput"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "additionalProperties": false,
+        "description": "Where an agent stands, sits or lies to do something."
+      },
+      "AgentSpotsResponseInput": {
+        "type": "object",
+        "properties": {
+          "spots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySpotInput"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAgentInput"
+            }
+          }
+        },
+        "required": ["spots", "agents"],
+        "additionalProperties": false
+      },
       "FinishId": {
         "type": "string",
         "maxLength": 64,
@@ -1935,6 +2112,78 @@
         "required": ["value", "source"],
         "additionalProperties": false,
         "description": "An angle in degrees with provenance."
+      },
+      "HomeSpot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Point"
+          },
+          "yaw": {
+            "$ref": "#/components/schemas/Bearing"
+          },
+          "posture": {
+            "type": "string",
+            "enum": ["stand", "sit", "lie"]
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "code",
+              "type",
+              "browse",
+              "cook",
+              "eat",
+              "meet",
+              "read",
+              "build",
+              "idle",
+              "wait",
+              "operate",
+              "monitor",
+              "arrive"
+            ]
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "required": ["id", "levelId", "at", "yaw", "posture", "activity"],
+        "additionalProperties": false,
+        "description": "An activity spot with no piece to derive it from."
+      },
+      "HomeAgent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "spot": {
+            "type": "string",
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+          }
+        },
+        "required": ["id", "name", "spot"],
+        "additionalProperties": false,
+        "description": "An agent of the HQ, placed at an activity spot."
       },
       "FinishUse": {
         "type": "object",
@@ -2891,6 +3140,20 @@
               "required": ["id", "name", "model", "rest"],
               "additionalProperties": false
             }
+          },
+          "spots": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSpot"
+            }
+          },
+          "agents": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAgent"
+            }
           }
         },
         "required": [
@@ -3630,6 +3893,97 @@
             }
           }
         ]
+      },
+      "ActivitySpot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 68,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+          },
+          "levelId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "roomId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number"
+              }
+            },
+            "required": ["x", "z"],
+            "additionalProperties": false
+          },
+          "yaw": {
+            "type": "number"
+          },
+          "posture": {
+            "type": "string",
+            "enum": ["stand", "sit", "lie"]
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "code",
+              "type",
+              "browse",
+              "cook",
+              "eat",
+              "meet",
+              "read",
+              "build",
+              "idle",
+              "wait",
+              "operate",
+              "monitor",
+              "arrive"
+            ]
+          },
+          "placementId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "additionalProperties": false,
+        "description": "Where an agent stands, sits or lies to do something."
+      },
+      "AgentSpotsResponse": {
+        "type": "object",
+        "properties": {
+          "spots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySpot"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAgent"
+            }
+          }
+        },
+        "required": ["spots", "agents"],
+        "additionalProperties": false
       }
     }
   },
@@ -33113,6 +33467,77 @@
                     }
                   },
                   "required": ["statusCode", "error", "message", "kind", "conflicts"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/homes/{homeId}/agent-spots": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/IdInput"
+            },
+            "in": "path",
+            "name": "homeId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSpotsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["gone"]
+                    }
+                  },
+                  "required": ["statusCode", "error", "message", "kind"],
                   "additionalProperties": false
                 }
               }

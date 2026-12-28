@@ -27,6 +27,7 @@ import {
   type Viewpoint,
 } from './PhotoMarkers';
 import { ActorOverlay, ActorsInScene } from './ActorSlots';
+import { AgentsInScene, type AgentStaff } from './AgentSlots';
 import { LiveInScene, LiveOverlay } from './LiveSlots';
 import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
@@ -74,7 +75,14 @@ export interface SceneProps {
   onOrbit?: (() => void) | undefined;
   busy?: boolean;
   measure?: Omit<MeasureRigProps, 'labelRef'> | undefined;
-  moving?: { id: string; actors?: readonly HomeActor[] | undefined; world?: WalkWorld } | undefined;
+  moving?:
+    | {
+        id: string;
+        actors?: readonly HomeActor[] | undefined;
+        agents?: AgentStaff | undefined;
+        world?: WalkWorld;
+      }
+    | undefined;
 }
 
 export { PHONE_DPR };
@@ -180,6 +188,7 @@ export function Scene({
         {walk && <WalkRig {...walk} rose={rose} />}
         <LiveInScene homeId={moving?.id} scene={scene} visibility={visibility} frame={governor} />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
+        <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
         <group userData={{ overlay: true }}>
           <PhotoMarkers

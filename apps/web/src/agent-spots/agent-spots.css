@@ -1,0 +1,64 @@
+.agent-spots-page {
+  padding: 1rem;
+}
+
+.agent-spots-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-block: 1rem;
+}
+
+.agent-spots-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+  gap: 1rem;
+}
+
+.agent-spots-plan svg {
+  width: 100%;
+  height: auto;
+  background: var(--hud-tint);
+}
+
+.agent-room polygon {
+  fill: var(--sk-card);
+  stroke: var(--sk-dim);
+  stroke-width: 0.04;
+}
+
+.agent-room text {
+  fill: var(--sk-dim);
+}
+
+.agent-path {
+  fill: none;
+  stroke: var(--sk-acc);
+  stroke-width: 0.08;
+  stroke-linejoin: round;
+}
+
+.agent-spot {
+  cursor: pointer;
+}
+
+.agent-spot circle {
+  fill: var(--sk-card);
+  stroke: var(--hud-dimension);
+  stroke-width: 0.03;
+}
+
+.agent-spot line {
+  stroke: var(--hud-dimension);
+  stroke-width: 0.04;
+}
+
+.agent-spot.chosen circle {
+  fill: var(--hud-tint);
+  stroke: var(--sk-focus);
+}
+
+.agent-figure {
+  fill: var(--sk-pri);
+}

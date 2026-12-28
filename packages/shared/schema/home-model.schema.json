@@ -424,6 +424,20 @@
             "required": ["id", "name", "model", "rest"],
             "additionalProperties": false
           }
+        },
+        "spots": {
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HomeSpot"
+          }
+        },
+        "agents": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HomeAgent"
+          }
         }
       },
       "required": [
@@ -1095,6 +1109,78 @@
       },
       "required": ["id", "name", "levelId", "x", "z", "width", "depth"],
       "additionalProperties": false
+    },
+    "HomeSpot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "levelId": {
+          "$ref": "#/$defs/Id"
+        },
+        "at": {
+          "$ref": "#/$defs/Point"
+        },
+        "yaw": {
+          "$ref": "#/$defs/Bearing"
+        },
+        "posture": {
+          "type": "string",
+          "enum": ["stand", "sit", "lie"]
+        },
+        "activity": {
+          "type": "string",
+          "enum": [
+            "code",
+            "type",
+            "browse",
+            "cook",
+            "eat",
+            "meet",
+            "read",
+            "build",
+            "idle",
+            "wait",
+            "operate",
+            "monitor",
+            "arrive"
+          ]
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      },
+      "required": ["id", "levelId", "at", "yaw", "posture", "activity"],
+      "additionalProperties": false,
+      "description": "An activity spot with no piece to derive it from."
+    },
+    "HomeAgent": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "spot": {
+          "type": "string",
+          "maxLength": 68,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+        }
+      },
+      "required": ["id", "name", "spot"],
+      "additionalProperties": false,
+      "description": "An agent of the HQ, placed at an activity spot."
     }
   }
 }

@@ -6,7 +6,8 @@ import type { CatalogType } from '../catalog/types';
 import { TEXTURE_PAIR_MESSAGE } from '../finishes/custom-texture';
 import { finishes } from '../finishes/library';
 import type { FinishSurface } from '../finishes/types';
-import { HomeActor } from './actors';
+import { HomeActor, HomeAgent, HomeSpot } from './actors';
+import { checkActors } from './actor-checks';
 import {
   Bearing,
   Dimension,
@@ -317,6 +318,8 @@ const HomeModelShape = z.strictObject({
   ceilings: z.array(Ceiling).optional(),
   pillars: z.array(Pillar).optional(),
   actors: z.array(HomeActor).max(8).optional(),
+  spots: z.array(HomeSpot).max(64).optional(),
+  agents: z.array(HomeAgent).max(16).optional(),
 });
 
 const LENGTH_TOLERANCE_M = 1e-3;
@@ -426,7 +429,6 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     b.openings?.forEach((o, j) => claim(o.id, ['outbuildings', i, 'openings', j, 'id']));
   });
   model.stairs?.forEach((s, i) => claim(s.id, ['stairs', i, 'id']));
-  model.actors?.forEach((actor, i) => claim(actor.id, ['actors', i, 'id']));
   model.fences?.forEach((f, i) => claim(f.id, ['fences', i, 'id']));
   model.ceilings?.forEach((c, i) => claim(c.id, ['ceilings', i, 'id']));
   model.pillars?.forEach((p, i) => claim(p.id, ['pillars', i, 'id']));
@@ -520,10 +522,7 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     if (wallLength(w) < LENGTH_TOLERANCE_M)
       issue(['walls', i, 'end'], 'Wall start and end are the same point');
   });
-  model.actors?.forEach((actor, i) => {
-    if (!levels.has(actor.rest.levelId))
-      issue(['actors', i, 'rest', 'levelId'], missing('level', actor.rest.levelId));
-  });
+  checkActors(model, levels, issue, claim);
 
   const byWall = new Map<string, { index: number; from: number; to: number }[]>();
   model.openings.forEach((o, i) => {
