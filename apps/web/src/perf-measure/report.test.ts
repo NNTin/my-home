@@ -182,6 +182,7 @@ describe('the table of the measure page', () => {
       'Antialiasing (FXAA) off',
       'Environment light off',
       'Output grading off',
+      'Surface noise off',
     ]);
     expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—']);
     expect(rows[1]).toEqual([

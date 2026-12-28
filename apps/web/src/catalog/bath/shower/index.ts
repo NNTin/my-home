@@ -1,5 +1,5 @@
 import { cornerSide } from '@my-home/shared';
-import { GLASS, LACQUER } from '../../cabinet';
+import { GLASS, LACQUER, METAL } from '../../cabinet';
 import { box, colorParam, cylinder, dimension, numberParam, rod, slab } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
@@ -63,7 +63,7 @@ export default definePiece({
       castShadow: false,
     };
     const chrome = (center: Part['center'], size: Part['size']) =>
-      box(center, size, metal, 'frame', LACQUER);
+      box(center, size, metal, 'frame', METAL);
     const tall = h - step;
     const middle = step + tall / 2;
     const wall = -d / 2 + RAIL.off;
@@ -112,7 +112,7 @@ export default definePiece({
     const valve = mixerAt - MIXER.plate / 2 - MIXER.valve / 2;
     const hung = valve - MIXER.valve / 2;
     const out = sideWall + open * (MIXER.out - MIXER.valve / 2 - 0.02);
-    const fitting = (part: Part): Part => ({ ...part, material: LACQUER });
+    const fitting = (part: Part): Part => ({ ...part, material: METAL });
     const mixer: Part[] = onSide
       ? [
           box(
@@ -120,9 +120,9 @@ export default definePiece({
             [MIXER.out, MIXER.plate, MIXER.length],
             metal,
             'detail',
-            LACQUER,
+            METAL,
           ),
-          rod([out, valve, 0], MIXER.valve, MIXER.length - 0.02, metal, 'detail', 'z', LACQUER),
+          rod([out, valve, 0], MIXER.valve, MIXER.length - 0.02, metal, 'detail', 'z', METAL),
           fitting(
             cylinder(
               [out, hung - HAND.length / 2, HAND.at],
@@ -158,13 +158,13 @@ export default definePiece({
               'body',
               LACQUER,
             ),
-            box([0, step - trim / 2, d / 2 - trim / 2], [w, trim, trim], metal, 'detail', LACQUER),
+            box([0, step - trim / 2, d / 2 - trim / 2], [w, trim, trim], metal, 'detail', METAL),
             box(
               [open * (w / 2 - trim / 2), step - trim / 2, -trim / 2],
               [trim, trim, d - trim],
               metal,
               'detail',
-              LACQUER,
+              METAL,
             ),
           ]
         : [];
@@ -209,19 +209,12 @@ export default definePiece({
             [SLIDER.across, SLIDER.high, SLIDER.across],
             metal,
             'detail',
-            LACQUER,
+            METAL,
           ),
         ]
       : [
-          rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
-          slab(
-            [0, rail.top - 0.03, wall + 0.3],
-            [0.22, 0.016, 0.22],
-            0.03,
-            metal,
-            'detail',
-            LACQUER,
-          ),
+          rod([0, rail.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', METAL),
+          slab([0, rail.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', METAL),
         ];
 
     return [
@@ -234,14 +227,14 @@ export default definePiece({
           metal,
           'detail',
         ),
-        material: LACQUER,
+        material: METAL,
       },
       ...(onSide
         ? []
-        : [rod([railX, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER)]),
+        : [rod([railX, rail.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', METAL)]),
       ...carried,
       ...[rail.bottom + 0.03, rail.top - 0.08].map((y) =>
-        rod([railX, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
+        rod([railX, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', METAL),
       ),
       ...mixer,
       ...raised,

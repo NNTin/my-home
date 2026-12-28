@@ -23,6 +23,7 @@ export function graphicsDefaults(phone: boolean): Graphics {
     contactHardening: false,
     shadowLamps: phone ? 0 : 4,
     tufts: true,
+    surfaceNoise: !phone,
     effects: true,
     motion: 'system',
     backdrop: undefined,

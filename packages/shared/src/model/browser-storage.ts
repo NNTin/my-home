@@ -149,6 +149,7 @@ export const GraphicsChoice = z.object({
   contactHardening: z.boolean(),
   shadowLamps: z.int().min(0).max(4),
   tufts: z.boolean(),
+  surfaceNoise: z.boolean(),
   effects: z.boolean(),
   motion: z.enum(['system', 'calm']),
   backdrop: z.enum(BACKDROPS),

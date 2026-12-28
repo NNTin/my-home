@@ -7,6 +7,7 @@ import type {
 } from '@my-home/shared/perf-measure';
 import type { FrameGovernor } from '../quality/governor';
 import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
+import { surfaceSwitches } from '../finishes/surface';
 import { outputSwitches } from '../scene/output';
 import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
@@ -56,6 +57,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
   outputSwitches.grading = whatIf !== 'grading-off';
+  surfaceSwitches.noise = whatIf !== 'surface-noise-off';
   bridge.invalidate();
 }
 

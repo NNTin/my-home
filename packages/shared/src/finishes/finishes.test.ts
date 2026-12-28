@@ -8,6 +8,8 @@ import {
   deviceTextureFiles,
   deviceTotals,
   finishes,
+  measuredRoughness,
+  measuredRoughnessOf,
   repeatText,
   textureFiles,
   textureMemoryBytes,
@@ -304,6 +306,40 @@ describe('texture files per device', () => {
         expect(sizes.size, `${finish.id} on a ${device}`).toBeLessThanOrEqual(1);
       }
     }
+  });
+});
+
+describe('the measured roughness of a set', () => {
+  const ownSets = finishes.finishes.flatMap((f) =>
+    f.texture && !f.texture.sharedWith ? [f.texture] : [],
+  );
+  const finish = (id: string) => {
+    const found = finishes.get(id);
+    if (!found) throw new Error(`the library has ${id}`);
+    return found;
+  };
+
+  it('is known for exactly the sets with a roughness map', () => {
+    const withMap = ownSets.filter((t) => t.maps.includes('roughness')).map((t) => t.id);
+    expect(Object.keys(measuredRoughness).sort()).toEqual(withMap.sort());
+  });
+
+  it('is a mean from 0 to 1 that its fit gives for a luminance from 0 to 1', () => {
+    for (const [set, { mean, base, perLuminance }] of Object.entries(measuredRoughness)) {
+      const ends = [base, base + perLuminance];
+      expect(mean, set).toBeGreaterThan(0);
+      expect(mean, set).toBeLessThanOrEqual(1);
+      expect(mean, set).toBeGreaterThanOrEqual(Math.min(...ends));
+      expect(mean, set).toBeLessThanOrEqual(Math.max(...ends));
+    }
+  });
+
+  it('is the set’s own for a finish that draws another finish’s files, and none for a set without the map', () => {
+    expect(measuredRoughnessOf(finish('tile.light-20x50'))).toBe(
+      measuredRoughness['tile-light-60'],
+    );
+    for (const id of ['brick.red', 'plaster.fine', 'paint.plain'])
+      expect(measuredRoughnessOf(finish(id)), id).toBeUndefined();
   });
 });
 

@@ -2,8 +2,10 @@ import {
   customTextureKey,
   deviceHasMap,
   finishes,
+  measuredRoughnessOf,
   type CustomTexture,
   type DeviceClass,
+  type Finish,
 } from '@my-home/shared';
 import {
   DataTexture,
@@ -18,6 +20,13 @@ import {
 import { materialKey, type DrawMaterial } from '../builder/drawList';
 import { glowOfMaterial, type Glow } from './glow';
 import { SECTION_PLANES } from './planes';
+import {
+  fitSurfaceRoughness,
+  noiseAmplitude,
+  noiseSurface,
+  shadeSurface,
+  surfaceSwitches,
+} from './surface';
 import { FinishTextures, type TextureEvent } from './textures';
 
 function pixel(rgba: [number, number, number, number], colorSpace: ColorSpace): Texture {
@@ -35,13 +44,18 @@ export const PLACEHOLDERS = {
 
 const SLOT = { color: 'map', normal: 'normalMap', roughness: 'roughnessMap' } as const;
 
+const meanRoughness = (finish: Finish) =>
+  finish.roughness * (measuredRoughnessOf(finish)?.mean ?? 1);
+
 export class FinishMaterials {
   private readonly materials = new Map<string, MeshStandardMaterial[]>();
   private readonly byKey = new Map<string, MeshStandardMaterial>();
   private readonly customs = new Map<string, MeshStandardMaterial[]>();
   private readonly covered = new Set<MeshStandardMaterial>();
+  private surfaceNoise: boolean;
 
   constructor(readonly textures: FinishTextures) {
+    this.surfaceNoise = textures.device === 'desktop';
     textures.subscribe((event) => this.arrived(event));
   }
 
@@ -57,13 +71,37 @@ export class FinishMaterials {
       return;
     }
     for (const material of this.materials.get(event.finish) ?? []) {
-      if (!this.covered.has(material)) material[SLOT[event.map]] = texture;
+      if (this.covered.has(material)) continue;
+      material[SLOT[event.map]] = texture;
+      if (event.map === 'color') this.fit(material, finishes.get(event.finish));
     }
+  }
+
+  private fit(material: MeshStandardMaterial, finish: Finish | undefined) {
+    if (this.device === 'phone' && finish)
+      fitSurfaceRoughness(material, measuredRoughnessOf(finish));
+  }
+
+  private roughness(finish: Finish | undefined, m: DrawMaterial | undefined): number {
+    if (!finish) return m?.roughness ?? 1;
+    return this.device === 'phone' ? meanRoughness(finish) : finish.roughness;
+  }
+
+  private shade(material: MeshStandardMaterial, finish: Finish | undefined, colored: boolean) {
+    shadeSurface(material, {
+      fromColor: this.device === 'phone' && material.map !== null,
+      noise: this.surfaceNoise,
+      amplitude: noiseAmplitude(finish),
+    });
+    if (colored) this.fit(material, finish);
   }
 
   private cover(material: MeshStandardMaterial, texture: Texture) {
     this.covered.add(material);
     material.map = texture;
+    const finish = finishes.get(material.name);
+    if (finish) material.roughness = meanRoughness(finish);
+    fitSurfaceRoughness(material);
     if (material.normalMap) material.normalMap = PLACEHOLDERS.normal;
     if (material.roughnessMap) material.roughnessMap = PLACEHOLDERS.roughness;
     if (material.transparent) return;
@@ -89,7 +127,7 @@ export class FinishMaterials {
       transparent: m?.transparent ?? false,
       depthWrite: m?.depthWrite ?? true,
       side: m?.doubleSided ? DoubleSide : FrontSide,
-      roughness: finish?.roughness ?? m?.roughness ?? 1,
+      roughness: this.roughness(finish, m),
       metalness: finish?.metalness ?? m?.metalness ?? 0,
       ...(glow && { emissive: glow.color, emissiveIntensity: glow.intensity }),
       clippingPlanes: SECTION_PLANES,
@@ -103,6 +141,7 @@ export class FinishMaterials {
       }),
     });
     material.name = finishId;
+    this.shade(material, finish, maps.color !== undefined);
     this.byKey.set(key, material);
     this.materials.set(finishId, [...(this.materials.get(finishId) ?? []), material]);
     if (custom && customKey) {
@@ -111,6 +150,14 @@ export class FinishMaterials {
       if (texture) this.cover(material, texture);
     }
     return material;
+  }
+
+  setSurfaceNoise(on: boolean): boolean {
+    const shown = on && surfaceSwitches.noise;
+    if (shown === this.surfaceNoise) return false;
+    this.surfaceNoise = shown;
+    for (const material of this.byKey.values()) noiseSurface(material, shown);
+    return true;
   }
 
   dispose() {

@@ -1,5 +1,6 @@
 import { KEPT_PERF_VERSION, KeptPerf, PERF_FAST_WHAT_IFS } from '@my-home/shared/perf-measure';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { surfaceSwitches } from '../finishes/surface';
 import { FrameGovernor } from '../quality/governor';
 import type { LightsAsked } from '../scene/frameControl';
 import { outputSwitches } from '../scene/output';
@@ -25,10 +26,19 @@ interface Seen {
   whole: boolean[];
   fxaa: boolean[];
   grading: boolean[];
+  noise: boolean[];
 }
 
 function view(): Seen {
-  const seen: Seen = { whatIfs: [], lights: [], ratios: [], whole: [], fxaa: [], grading: [] };
+  const seen: Seen = {
+    whatIfs: [],
+    lights: [],
+    ratios: [],
+    whole: [],
+    fxaa: [],
+    grading: [],
+    noise: [],
+  };
   bridge.ready = true;
   bridge.governor = new FrameGovernor();
   bridge.drawn = 0;
@@ -45,6 +55,7 @@ function view(): Seen {
     seen.whatIfs.push(bridge.whatIf);
     seen.fxaa.push(outputSwitches.fxaa);
     seen.grading.push(outputSwitches.grading);
+    seen.noise.push(surfaceSwitches.noise);
   };
   return seen;
 }
@@ -125,6 +136,8 @@ describe('the frame time page, part by part', () => {
     expect(seen.fxaa.at(-1)).toBe(true);
     expect(seen.grading.some((on) => !on)).toBe(true);
     expect(seen.grading.at(-1)).toBe(true);
+    expect(seen.noise.some((on) => !on)).toBe(true);
+    expect(seen.noise.at(-1)).toBe(true);
     expect(said.at(-1)).toBe('Part 1 of 4. The page opens again…');
   });
 
@@ -135,6 +148,7 @@ describe('the frame time page, part by part', () => {
     expect(seen.lights.at(-1)).toBeUndefined();
     expect(outputSwitches.fxaa).toBe(true);
     expect(outputSwitches.grading).toBe(true);
+    expect(surfaceSwitches.noise).toBe(true);
     expect(seen.ratios.at(-1)).toBeUndefined();
     expect(bridge.orbiting).toBe(false);
     expect(bridge.recording).toBe(false);

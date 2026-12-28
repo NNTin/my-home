@@ -1,6 +1,6 @@
 import { cornerSide } from '@my-home/shared';
 import type { Vec2 } from '../../../geom/types';
-import { clamp, LACQUER } from '../../cabinet';
+import { clamp, LACQUER, METAL } from '../../cabinet';
 import { arc, box, colorParam, cylinder, numberParam, rod, strip, upright } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
@@ -28,14 +28,14 @@ function mixer(values: Parameters<typeof sizeOf>[0], corner: Vec2, wall: 1 | -1)
   const size = (along: number, high: number, out: number): Part['size'] =>
     back ? [along, high, out] : [out, high, along];
   const [alongWall, fromWall] = back ? (['x', 'z'] as const) : (['z', 'x'] as const);
-  const chrome = (part: Part): Part => ({ ...part, material: LACQUER });
+  const chrome = (part: Part): Part => ({ ...part, material: METAL });
   const axis = MIXER.neck + MIXER.body / 2 - 0.005;
   const hand = y + MIXER.body / 2 + HAND.gauge / 2;
   const held = at - HAND.toCorner;
   const holder = at - HOLDER.toCorner;
   return [
-    box(point(at, MIXER.neck / 2, y), size(0.15, 0.04, MIXER.neck), metal, 'detail', LACQUER),
-    rod(point(at, axis, y), MIXER.body, MIXER.length, metal, 'detail', alongWall, LACQUER),
+    box(point(at, MIXER.neck / 2, y), size(0.15, 0.04, MIXER.neck), metal, 'detail', METAL),
+    rod(point(at, axis, y), MIXER.body, MIXER.length, metal, 'detail', alongWall, METAL),
     rod(
       point(at, axis + MIXER.body / 2 + MIXER.spout / 2, y - 0.005),
       0.024,
@@ -43,9 +43,9 @@ function mixer(values: Parameters<typeof sizeOf>[0], corner: Vec2, wall: 1 | -1)
       metal,
       'detail',
       fromWall,
-      LACQUER,
+      METAL,
     ),
-    rod(point(held, axis, hand), HAND.gauge, HAND.length, metal, 'detail', alongWall, LACQUER),
+    rod(point(held, axis, hand), HAND.gauge, HAND.length, metal, 'detail', alongWall, METAL),
     chrome(
       cylinder(
         point(held - HAND.length / 2 - HAND.head / 2 + 0.02, axis, hand),
@@ -62,7 +62,7 @@ function mixer(values: Parameters<typeof sizeOf>[0], corner: Vec2, wall: 1 | -1)
             size(HOLDER.size[0], HOLDER.size[1], HOLDER.size[2]),
             metal,
             'detail',
-            LACQUER,
+            METAL,
           ),
         ]
       : []),

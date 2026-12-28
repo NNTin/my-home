@@ -4,9 +4,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import {
   assetManifest,
   finishCuts,
+  LUMINANCE_WEIGHTS,
+  measuredRoughness,
   textureFiles,
   tileLayout,
   tilesProblem,
@@ -214,6 +217,61 @@ async function fetchFinish(finish) {
   console.log(`fetched ${finish.id} (${source.provider} ${source.assetId})`);
 }
 
+const MEASURED_WITHIN = 0.002;
+const LINEAR = Array.from({ length: 256 }, (_, value) => {
+  const c = value / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+});
+
+async function measureRoughness(set) {
+  const pixels = (map) =>
+    sharp(join(texturesDir, set, `${map}-1024.webp`))
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+  const [color, roughness] = await Promise.all([pixels('color'), pixels('roughness')]);
+  let n = 0;
+  let sx = 0;
+  let sy = 0;
+  let sxx = 0;
+  let sxy = 0;
+  for (let p = 0; p < roughness.length; p += 3) {
+    const x = LUMINANCE_WEIGHTS.reduce((sum, weight, k) => sum + weight * LINEAR[color[p + k]], 0);
+    const y = roughness[p + 1] / 255;
+    n += 1;
+    sx += x;
+    sy += y;
+    sxx += x * x;
+    sxy += x * y;
+  }
+  const perLuminance = (sxy / n - (sx / n) * (sy / n)) / (sxx / n - (sx / n) ** 2);
+  return { mean: sy / n, base: sy / n - perLuminance * (sx / n), perLuminance };
+}
+
+const third = (value) => Number(value.toFixed(3));
+
+async function checkRoughness() {
+  const sets = finishListing
+    .filter((f) => f.texture && !f.texture.sharedWith && f.texture.maps.includes('roughness'))
+    .map((f) => f.texture.id);
+  const extra = Object.keys(measuredRoughness).filter((set) => !sets.includes(set));
+  for (const set of extra) console.log(`${set}: has no roughness map, and a measured roughness`);
+  let differs = extra.length;
+  for (const set of sets) {
+    const measured = await measureRoughness(set);
+    const stored = measuredRoughness[set];
+    const off =
+      !stored ||
+      Object.entries(measured).some(
+        ([key, value]) => Math.abs(value - stored[key]) > MEASURED_WITHIN,
+      );
+    const line = `'${set}': { mean: ${third(measured.mean)}, base: ${third(measured.base)}, perLuminance: ${third(measured.perLuminance)} },`;
+    console.log(off ? `${line} differs from definitions/roughness.ts` : line);
+    if (off) differs += 1;
+  }
+  if (differs > 0) process.exitCode = 1;
+}
+
 function writeManifest() {
   const facts = new Map();
   for (const file of finishListing.flatMap(textureFiles)) {
@@ -231,6 +289,8 @@ const USAGE = `The texture files of the finish library (docs/design/realistic-re
 
   pnpm finishes:fetch [finish id ...]   download, verify, convert, then write the manifest
   pnpm finishes:manifest                write apps/web/src/finishes/ASSETS.md from the files
+  pnpm finishes:roughness               measure each roughness map: its mean and its fit on the
+                                        colour map's linear luminance, against definitions/roughness.ts
 
 Runs on a developer machine or in an agent session, never in CI: CI only checks the result
 (apps/web/src/finishes/assets.test.ts). Needs ImageMagick (\`convert\`, with WebP) and \`unzip\`.
@@ -251,7 +311,9 @@ if (command === '--help') {
   writeManifest();
 } else if (command === 'manifest') {
   writeManifest();
+} else if (command === 'roughness') {
+  await checkRoughness();
 } else {
-  console.error('usage: fetch.mjs fetch [finish id ...] | manifest');
+  console.error('usage: fetch.mjs fetch [finish id ...] | manifest | roughness');
   process.exit(2);
 }

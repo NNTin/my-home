@@ -10,7 +10,7 @@ export const floors: Finish[] = [
     tileHeight: 1.828,
     tint: '#ffffff',
     tintable: true,
-    roughness: 1,
+    roughness: 0.85,
     metalness: 0,
   },
   {

@@ -1,10 +1,17 @@
-import { type CustomTexture, GeneratedImageId, resolveFinish } from '@my-home/shared';
+import {
+  type CustomTexture,
+  finishes,
+  GeneratedImageId,
+  measuredRoughness,
+  resolveFinish,
+} from '@my-home/shared';
 import { RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { batchKey, partItems, type DrawItem } from '../builder/drawList';
 import { box, textured } from '../catalog/parts';
 import { batches } from '../scene/batches';
 import { FinishMaterials, PLACEHOLDERS } from './materials';
+import { surfaceUniforms } from './surface';
 import { FinishTextures, textureFailed, type TextureEvent } from './textures';
 
 const OAK: CustomTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
@@ -86,6 +93,7 @@ describe('a texture from the image store', () => {
     expect(texture.repeat.x).toBeCloseTo(1 / 0.6, 12);
     expect(texture.repeat.y).toBeCloseTo(-1 / 0.6, 12);
     expect(texture.colorSpace).toBe(SRGBColorSpace);
+    expect(texture.anisotropy).toBe(8);
     expect(textures.counts()).toEqual({ loaded: 1, failed: 0, pending: 0 });
   });
 
@@ -133,6 +141,22 @@ describe('a material with a texture from the image store', () => {
     await file('tile-oak-look/normal-1024.webp');
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
+  });
+
+  it('draws the roughness its set measures on average, on a phone and a desktop alike', async () => {
+    const oak = finishes.get('tile.oak-look');
+    const mean = measuredRoughness['tile-oak-look']?.mean;
+    if (!oak || mean === undefined) throw new Error('the library has the oak-look floor');
+    for (const device of ['phone', 'desktop'] as const) {
+      const { materials, textures, arrive } = make(device);
+      const material = materials.material('tile.oak-look', undefined, undefined, OAK);
+      textures.requestCustom(OAK);
+      await arrive(OAK);
+      expect(material.roughness, device).toBeCloseTo(oak.roughness * mean, 12);
+      expect(surfaceUniforms(material)?.surfaceRoughness.value.toArray(), device).toEqual([
+        1, 0, 1,
+      ]);
+    }
   });
 
   it('leaves the same finish without the texture alone', async () => {

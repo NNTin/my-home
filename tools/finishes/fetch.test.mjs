@@ -35,6 +35,15 @@ describe('finishes fetch.mjs', () => {
     assert.match(result.stdout, /^ {2}pnpm finishes:fetch \[finish id \.\.\.\]/m);
   });
 
+  it('measures each roughness map as definitions/roughness.ts has it: its mean and its fit on the colour map', () => {
+    const result = spawnSync('node_modules/.bin/tsx', [script, 'roughness'], {
+      cwd: shared,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /^'tile-oak-look': \{ mean: 0\.531, /m);
+  });
+
   it('finds the committed normal maps, the cut tile among them', () => {
     assert.ok(normalMaps.includes('tile-oak-look/normal-512.webp'));
     assert.ok(normalMaps.includes('tile-oak-look/normal-1024.webp'));

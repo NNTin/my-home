@@ -12,6 +12,7 @@ export const PERF_FAST_WHAT_IFS = [
   'fxaa-off',
   'environment-off',
   'grading-off',
+  'surface-noise-off',
 ] as const;
 export const PERF_BEAUTIFUL_WHAT_IFS = ['shadow-pcss-off'] as const;
 export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...PERF_BEAUTIFUL_WHAT_IFS] as const;

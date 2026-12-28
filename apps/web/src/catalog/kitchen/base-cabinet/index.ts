@@ -132,7 +132,7 @@ function sinkParts(values: ParamValues, w: number, d: number, h: number): Part[]
         'detail',
         LACQUER,
       ),
-      { ...cylinder([bx, h + 0.0075, 0.03], 0.09, 0.001, STEEL, 'detail'), material: LACQUER },
+      { ...cylinder([bx, h + 0.0075, 0.03], 0.09, 0.001, STEEL, 'detail'), material: METAL },
     );
     const divider = bx + bowl / 2;
     const tray = String(values.drainer) === 'tray';
@@ -150,7 +150,7 @@ function sinkParts(values: ParamValues, w: number, d: number, h: number): Part[]
         ),
         {
           ...cylinder([divider + 0.085, h + 0.0075, -0.04], 0.045, 0.001, STEEL, 'detail'),
-          material: LACQUER,
+          material: METAL,
         },
         {
           ...cylinder([divider + 0.065, h + 0.016, deep / 2 - 0.08], 0.05, 0.02, STEEL, 'detail'),
@@ -299,7 +299,7 @@ export default definePiece({
           carcass,
           under(top, box([ox, 0, 0], [OVEN.width, OVEN.height, OVEN.proud], oven, 'body', LACQUER)),
         ),
-        box([ox, panel, face + 0.004], [OVEN.width, OVEN.panel, 0.004], STEEL, 'detail', LACQUER),
+        box([ox, panel, face + 0.004], [OVEN.width, OVEN.panel, 0.004], STEEL, 'detail', METAL),
         box([ox, panel, face + 0.0065], [0.1, 0.035, 0.001], shade(oven, -0.6), 'detail', GLASS),
         ...[-1, 1].map((side) =>
           rod([ox + side * 0.19, panel, face + 0.016], 0.036, 0.02, KNOB, 'detail', 'z', LACQUER),
@@ -317,8 +317,6 @@ export default definePiece({
           face + 0.006,
           OVEN.width - 0.08,
           STEEL,
-          false,
-          LACQUER,
         ),
       );
     }
@@ -330,7 +328,7 @@ export default definePiece({
     if (leg)
       parts.push({
         ...cylinder([leg.x, top / 2, leg.z], LEG, top, STEEL, 'post'),
-        material: LACQUER,
+        material: METAL,
       });
     const splash = numberParam(values, 'splash');
     if (splash > 0.005) {

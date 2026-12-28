@@ -83,6 +83,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'environment-off': 'Environment light off',
   'grading-off': 'Output grading off',
   'shadow-pcss-off': 'Contact hardening off',
+  'surface-noise-off': 'Surface noise off',
 };
 
 const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;

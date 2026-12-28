@@ -18,7 +18,7 @@ export const walls: Finish[] = [
     surfaces: ['wall', 'ceiling', 'facade'],
     tint: '#f2efe8',
     tintable: true,
-    roughness: 0.9,
+    roughness: 0.7,
     metalness: 0,
   },
   {
@@ -54,7 +54,7 @@ export const walls: Finish[] = [
     surfaces: ['floor', 'wall', 'ceiling'],
     tint: '#d6d3cc',
     tintable: false,
-    roughness: 1,
+    roughness: 0.9,
     metalness: 0,
   },
 ];

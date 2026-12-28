@@ -65,6 +65,12 @@ export interface FinishTexture {
   sharedWith?: string;
 }
 
+export interface MeasuredRoughness {
+  mean: number;
+  base: number;
+  perLuminance: number;
+}
+
 export interface Finish {
   id: string;
   name: string;
