@@ -14,7 +14,7 @@ import {
   useStudioEnvironment,
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
-import { FrameOutput, gpuIdle } from './output';
+import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
@@ -66,8 +66,6 @@ export function endDamping(controls: Damped | null) {
 const STEPPED_DOWN = 'Showing a faster view on this device';
 const CHUNK_FAILED = 'The beautiful view could not be loaded';
 const TEXTURE_FAILED = 'Some surfaces could not be loaded';
-
-const DRAWN_TIMEOUT_MS = 120_000;
 
 interface Pending {
   shadow: boolean;
@@ -226,7 +224,7 @@ export function FrameLoop({
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {
         const idle = async () => {
-          await gpuIdle(gl.getContext(), DRAWN_TIMEOUT_MS);
+          await gpuIdle(gl.getContext(), DRAWN_WAIT_MS);
           done();
         };
         void idle();
