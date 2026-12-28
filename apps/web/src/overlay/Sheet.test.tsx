@@ -270,8 +270,10 @@ describe('what a full sheet covers', () => {
     expect(inert('.topbar')).toBe(true);
     expect(inert('.stage-tools')).toBe(true);
     expect(inert('[data-testid="scene"]')).toBe(true);
+    expect(inert('.actor-outlet')).toBe(true);
     expect(inert('.sheet')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Make the panel smaller' }));
+    expect(inert('.actor-outlet')).toBe(false);
     expect(inert('.topbar')).toBe(false);
     expect(inert('.stage-tools')).toBe(false);
     expect(inert('[data-testid="scene"]')).toBe(false);
