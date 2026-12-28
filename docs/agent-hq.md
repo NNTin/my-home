@@ -162,11 +162,12 @@ makes it:
 
 - **Derived** spots: every [agent spot](#agent-spots) of a placed piece, with its id `<placement id>:<n>` and its
   `placementId`. Moving or turning the piece moves its spot.
-- **Explicit** spots: the home model's `spots`, only for a place without a piece: the stair's arrival on the attic
-  landing (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`,
-  `wait`, room for three).
+- **Explicit** spots: the home model's `spots`, only for a place without a piece: the Reception beside the counter
+  (`ground-floor-reception-wait`, `wait`, room for four), the stair's arrival on the attic landing
+  (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`, `wait`, room
+  for three).
 
-Each `ActivitySpot` has an `id`, a `levelId`, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
+Each `ActivitySpot` has an `id`, a `levelId`, the `elevation` of that level's floor, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
 walk's convention, `0` facing `-z`), a `posture`, an `activity` of the vocabulary of [Agent spots](#agent-spots),
 an optional `placementId` and a `capacity` (one for a derived spot). Only rooms of a `digital` apartment have
 spots: the souterrain has none.
@@ -183,6 +184,7 @@ rack front and the reception counter has one (`packages/shared/src/model/activit
 | `cook`    | Kitchen                                                                          |
 | `build`   | Workshop                                                                         |
 | `idle`    | Lounge                                                                           |
+| `wait`    | Reception, Infra landing                                                         |
 | `operate` | Infra server room, Infra network room, Infra automation room, Infra storage room |
 | `monitor` | Infra operations room, Infra control room                                        |
 
@@ -217,6 +219,48 @@ gives its points, its length and the levels it crosses.
 `apps/web/src/agents/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
 Reception's arrival, the attic's spots through the stair, and finds the way from the Reception up to the control
 room.
+
+### Allocation
+
+`allocateSpots(spots, agents, previous)` (`@my-home/shared/activity-spots`) gives each agent, by its `slot` and
+`activity`, a spot id; `previous` is the last answer. Agents are served in slot order:
+
+1. An agent whose spot is still there and is of its activity **keeps it**, so a worker keeps its desk.
+2. Otherwise it takes the **first free spot of its activity**: the activity's home room first, the room with the
+   most room for it (Office, Library, Meeting room, Operations room, Workshop, Reception, Lounge), then the others,
+   each by its level's elevation from the ground floor up, then room id, then spot id. A spot is free while fewer
+   agents stand at it than its `capacity`.
+3. When every spot of the activity is taken, it **overflows** into `wait` and then `idle` in the same order: the
+   Reception, the attic hallway, the Lounge. An overflowing agent keeps its `wait` or `idle` spot until one of its
+   activity is free. Beyond all of them it stands at the first `wait` spot.
+4. A spot that is gone (its piece trashed) frees its agent, who is allocated again.
+
+`packages/shared/src/model/spot-allocation.test.ts` pins it on the seed's spots: the first waiting agent at the
+Reception and the fifth in the attic hallway, the fifth reader in a Lounge armchair, the third monitoring agent at
+the automation room's desk.
+
+### Live agents
+
+Live agents are entities of the [live feed](live.md#the-contract) of category `agent`: each carries only a slot,
+a role, an activity and the `spotId` it is at, with the spot's floor pose. A figure's name comes from its slot,
+from the invented roster of `@my-home/shared/live` (`rosterName`: Ada, Bo, Cy, Dee, Eli, Flo, Gus, Hal), never
+from what the agent works on.
+
+**The synthetic agent.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for
+staging only), the api keeps one agent, source `synthetic`, slot 1, a `worker`, in each home that has a `code`, a
+`meet` and an `idle` spot (`apps/api/src/live/synthetic-agent.ts`). Every 30 s it moves to the next of an Office
+desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`), allocated as above, and it holds its
+lease with a keepalive every second. A home without one of the three loses its agent. With the flag off the feed
+has no agent, and the viewer loads nothing of them.
+
+**In the viewer** the live layer hands the agent entities to the lazy chunk `agents/live-agents`, loaded only when
+the feed has one. It draws the [placeholder figure](#agents) at the pose, with the spot's posture. When an agent's
+`spotId` changes, the figure walks from where it is along `pathBetween` on the `AGENT` nav at 1.2 m/s, standing,
+over the stair when the spots are on two floors, turns to the spot's yaw on the last 0.3 m and then takes the spot's
+posture (`apps/web/src/agents/walk.ts`, `live-tracks.ts`). The nav is built once, on the first walk, in idle
+slices, and kept for the page; until it is ready, or when no path is found, the figure appears at the new spot. A
+snapshot (a viewer that joins or reconnects) places every agent without walking. A figure on a hidden or cut-away
+level is hidden, and its walk goes on.
 
 ### The spots page
 
