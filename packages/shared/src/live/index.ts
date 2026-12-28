@@ -39,6 +39,13 @@ export const LIVE_DOORS = {
   leastConfidence: 0.6,
 } as const;
 
+export const LIVE_STATUS = {
+  probeEveryMs: 15_000,
+  slowMs: 1000,
+  probeTimeoutMs: 10_000,
+  failuresForDown: 2,
+} as const;
+
 export const LIVE_LEASE_HEADER = 'x-live-lease';
 
 export const LiveCategory = z.enum(LIVE_CATEGORIES);
@@ -119,16 +126,38 @@ export const LiveDoor = LiveDoorObservation.extend({
 });
 export type LiveDoor = z.infer<typeof LiveDoor>;
 
-const doors = z.array(LiveDoor).optional();
+export const LIVE_STATUS_STATES = ['ok', 'degraded', 'down', 'unknown'] as const;
+export const LiveStatusState = z.enum(LIVE_STATUS_STATES);
+export type LiveStatusState = z.infer<typeof LiveStatusState>;
 
-export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity), doors });
+export const LiveStatusId = z
+  .string()
+  .max(128)
+  .regex(
+    /^[A-Za-z0-9][A-Za-z0-9_-]*\/[a-z]+(?:-[0-9]+)*$/,
+    'A status id is "<placement>/<element>"',
+  );
+export type LiveStatusId = z.infer<typeof LiveStatusId>;
+
+export const LiveStatus = z.strictObject({
+  statusId: LiveStatusId,
+  state: LiveStatusState,
+  observedAt: z.iso.datetime(),
+});
+export type LiveStatus = z.infer<typeof LiveStatus>;
+
+const doors = z.array(LiveDoor).optional();
+const status = z.array(LiveStatus).optional();
+
+export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity), doors, status });
 export type LiveSnapshot = z.infer<typeof LiveSnapshot>;
 
 export const LiveMessage = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('snapshot'), entities: z.array(LiveEntity), doors }),
+  z.strictObject({ type: z.literal('snapshot'), entities: z.array(LiveEntity), doors, status }),
   z.strictObject({ type: z.literal('pose'), entity: LiveEntity }),
   z.strictObject({ type: z.literal('door'), door: LiveDoor }),
   z.strictObject({ type: z.literal('door-gone'), openingId: Id }),
+  z.strictObject({ type: z.literal('status'), status: z.array(LiveStatus).min(1) }),
   z.strictObject({
     type: z.literal('gone'),
     entityId: LiveEntityId,
@@ -230,3 +259,5 @@ export function* liveFrames(text: string): Generator<LiveMessage, string> {
   }
   return rest;
 }
+export * from '../model/service-status';
+export { privateLeak } from './privacy';
