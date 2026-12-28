@@ -1,25 +1,23 @@
 import { SurfaceHead } from '../hud/SurfaceHead';
 import type { GeneratedImage, Photo, PhotoPose, PhotoRequest } from '@my-home/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { photosApi } from '../api';
-import { PHOTO_TAGS } from '../photos/tags';
 import { filterPhotos, NO_FILTERS, roomLabel, type PhotoFilters } from '../photos/filters';
 import { placeOf, poseInWords, reasonParts, thumbnailTimes } from '../photos/words';
 import { PhotoFilterFold } from './PhotoFilterFold';
 import { filterGenerated, generatedFrom, generatedLabel } from '../photos/generated';
 import { GeneratedDetail, GeneratedFromPhoto, GeneratedThumbnail } from './GeneratedImages';
 import { PhotoPicture } from './PhotoPicture';
+import { PhotoNoteTags } from './PhotoNoteTags';
 import { PoseEditor } from './PoseEditor';
 import { openRequests } from '../photos/requests';
 import { NO_GENERATED_IMAGES, type GeneratedImages } from '../photos/useGeneratedImages';
 import type { Photos } from '../photos/usePhotos';
 import { forGood } from '../hud/ask';
-import { SavingTag } from '../hud/SavingTag';
 import { SkButton } from '../hud/SkButton';
 import { RequestMoves } from './RequestMoves';
 import { SkCard } from '../hud/SkCard';
 import { SkCheckbox } from '../hud/SkCheckbox';
-import { SkField } from '../hud/SkField';
 import { SkPanel } from '../hud/SkPanel';
 import { SkSlider } from '../hud/SkSlider';
 import { SkTabs } from '../hud/SkTabs';
@@ -150,8 +148,6 @@ function Detail({
 } & Pick<Props, 'photos' | 'viewing' | 'onViewFromHere' | 'overlay' | 'onOverlay'> & {
     onClose(back: boolean): void;
   }) {
-  const [note, setNote] = useState(photo.note);
-  const [newTag, setNewTag] = useState('');
   const room = roomLabel(photo);
   const level = levelName(photo.levelId);
   const where = placeOf(photo, level);
@@ -163,9 +159,6 @@ function Detail({
     panel.scrollTop = 0;
     if (panel.contains(document.activeElement)) detail.focus({ preventScroll: true });
   }, []);
-  const savingTags = photos.savingTags.has(photo.id);
-  const tags = [...new Set([...PHOTO_TAGS, ...photo.tags])];
-  const setTags = (next: string[]) => void photos.update(photo.id, { tags: next });
 
   return (
     <div className="photo-detail" role="group" aria-label="Photo details" tabIndex={-1} ref={head}>
@@ -200,68 +193,7 @@ function Detail({
           Answers the request: <em>{request.reason}</em>
         </p>
       )}
-      <SavingTag way="once" />
-      <label className="field">
-        Note
-        <SkField size="compact">
-          <textarea
-            value={note}
-            rows={2}
-            maxLength={2000}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </SkField>
-      </label>
-      {note !== photo.note && (
-        <div className="buttons">
-          <SkButton size="compact" onClick={() => void photos.update(photo.id, { note })}>
-            Save note
-          </SkButton>
-        </div>
-      )}
-      <div className="chips" role="group" aria-label="Tags">
-        {tags.map((tag) => (
-          <SkCheckbox
-            key={tag}
-            className="chip"
-            size="compact"
-            checked={photo.tags.includes(tag)}
-            disabled={savingTags}
-            onChange={() =>
-              setTags(
-                photo.tags.includes(tag)
-                  ? photo.tags.filter((t) => t !== tag)
-                  : [...photo.tags, tag],
-              )
-            }
-          >
-            {tag}
-          </SkCheckbox>
-        ))}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (savingTags) return;
-            const tag = newTag.trim().toLowerCase();
-            if (tag && !photo.tags.includes(tag)) setTags([...photo.tags, tag]);
-            setNewTag('');
-          }}
-        >
-          <SkField size="compact">
-            <input
-              type="text"
-              className="new-tag"
-              value={newTag}
-              maxLength={40}
-              placeholder="add tag"
-              aria-label="New tag"
-              disabled={savingTags}
-              onChange={(e) => setNewTag(e.target.value)}
-            />
-          </SkField>
-        </form>
-      </div>
-      {savingTags && <p role="status">Saving tags...</p>}
+      <PhotoNoteTags photo={photo} photos={photos} />
       <div className="buttons">
         <SkButton pressed={viewing} onClick={() => onViewFromHere(!viewing)}>
           {viewing ? 'Leave this view' : 'View from here'}

@@ -160,6 +160,23 @@ describe('catalogSections', () => {
     const word = described.description.split(' ').at(-1)!.replace(/\W/g, '');
     expect(ids(word.toUpperCase())).toContain('furniture.desk');
   });
+
+  it('lists name, id and category matches first, and description-only matches in a last section', () => {
+    const sections = catalogSections(catalogListing.types, 'bed');
+    const ids = sections.flatMap((s) => s.groups.flatMap((g) => g.types.map((t): string => t.id)));
+    const last = sections.at(-1);
+    expect(last?.title).toBe('Mentioned in the description');
+    const described = last?.groups.flatMap((g) => g.types) ?? [];
+    expect(described.map((t) => t.id)).toContain('garden.kerb');
+    expect(ids.indexOf('furniture.bed')).toBeLessThan(ids.indexOf('garden.kerb'));
+    for (const type of described) {
+      expect([type.name, type.id, type.category ?? ''].join(' ').toLowerCase()).not.toContain(
+        'bed',
+      );
+      expect(type.description.toLowerCase()).toContain('bed');
+    }
+    expect(sections.filter((s) => s.kind === 'described')).toHaveLength(1);
+  });
 });
 
 describe('CatalogPage', () => {
@@ -237,10 +254,15 @@ describe('CatalogPage', () => {
       'furniture.bed',
       'furniture.chest-of-drawers',
       'furniture.wardrobe',
-      'furniture.corner-sofa',
-      'furniture.cat-tree',
       'furniture.radiator-bed',
     ]);
+    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'));
+    expect(regions.at(-1)).toBe('kind-described');
+    expect(
+      section('Mentioned in the description')
+        .getAllByRole('link')
+        .map((l) => l.dataset.typeId),
+    ).toEqual(expect.arrayContaining(['furniture.corner-sofa', 'furniture.cat-tree']));
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
     fireEvent.input(search(), { target: { value: '' } });

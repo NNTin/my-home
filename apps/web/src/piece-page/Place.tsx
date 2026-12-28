@@ -106,8 +106,8 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
       ) : !open ? (
         <>
           <p className="piece-note">
-            Put a {type.name.toLowerCase()} with the playground's values into a room, then move and
-            turn it in the viewer.
+            Put a {type.name.toLowerCase()} with the values tried out above into a room, then move
+            and turn it in the viewer.
           </p>
           <SkButton size="compact" onClick={() => setOpen(true)}>
             Place…

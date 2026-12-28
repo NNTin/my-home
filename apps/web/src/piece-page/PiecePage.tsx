@@ -31,7 +31,7 @@ import { SectionView } from './SectionView';
 import { ViewportBoundary } from './ViewportBoundary';
 import { savableOverrides } from './UseEditor';
 import { Uses, type OpenUse } from './Uses';
-import { contextOfUse, hashedUseId, hashOfUse, photosOfType, rowId, type HomeData } from './uses';
+import { contextOfUse, hashedUseId, hashOfUse, photosOfType, rowId } from './uses';
 import { useWhereUsed, type WhereUsedState } from './useWhereUsed';
 import './piece.css';
 import { SkButton } from '../hud/SkButton';
@@ -119,7 +119,17 @@ const writeHash = (useId: string | undefined) =>
     replace: true,
   });
 
-function TypePhotosNotes({ type, homes }: { type: ListedType; homes: HomeData[] | undefined }) {
+function TypePhotosNotes({
+  type,
+  state,
+  shown,
+}: {
+  type: ListedType;
+  state: WhereUsedState;
+  shown: boolean;
+}) {
+  if (!shown) return null;
+  const homes = state.status === 'ready' ? state.homes : undefined;
   return (
     <section className="piece-section photos-notes" aria-labelledby="photos-notes-title">
       <h2 id="photos-notes-title">Photos &amp; notes</h2>
@@ -251,72 +261,75 @@ function Piece({ type, layout }: { type: ListedType; layout: ReturnType<typeof u
         <p className="piece-description">{type.description}</p>
         {placed && <p className="piece-mounting">{mountingText(type)}</p>}
         <div className="piece-layout">
-          <section className="piece-stage" aria-label="Preview">
-            {opening && (
-              <SkSegmented
-                className="piece-views"
-                label="View"
-                size="compact"
-                options={VIEWS}
-                value={view}
-                onChange={(v) => setView(v === 'section' ? 'section' : '3d')}
-              />
-            )}
-            {shown && (
-              <p className="piece-showing" role="status">
-                Showing <strong>{shown.use.name}</strong> ({shown.use.where})
-                {opening && shown.use.source === 'git' ? ' in its real opening' : ''}
-                {draft ? ', with unsaved changes' : ''}.
-              </p>
-            )}
-            <div className="piece-viewport">
-              {view === 'section' ? (
-                <SectionView
-                  shapes={scene.section}
-                  labels={scene.sectionLabels}
-                  floor={stub === 'wall' ? floorOf(scene.ctx) : undefined}
-                />
-              ) : (
-                <ViewportBoundary>
-                  <Inspector
-                    parts={scene.parts}
-                    context={scene.context}
-                    lines={scene.lines}
-                    lights={scene.lights}
-                    showDimensions={showDimensions}
-                    ground={ground}
-                    from={scene.mounted?.from}
-                    touch={isTouch()}
-                    resetRef={resetRef}
-                  />
-                </ViewportBoundary>
-              )}
-            </div>
-            {view === '3d' && (
-              <div className="piece-tools">
-                <SkButton size="compact" variant="secondary" onClick={() => resetRef.current?.()}>
-                  Reset view
-                </SkButton>
-                <SkCheckbox
-                  className="piece-toggle"
+          <div className="piece-left">
+            <section className="piece-stage" aria-label="Preview">
+              {opening && (
+                <SkSegmented
+                  className="piece-views"
+                  label="View"
                   size="compact"
-                  checked={showDimensions}
-                  onChange={setShowDimensions}
-                >
-                  Dimensions
-                </SkCheckbox>
+                  options={VIEWS}
+                  value={view}
+                  onChange={(v) => setView(v === 'section' ? 'section' : '3d')}
+                />
+              )}
+              {shown && (
+                <p className="piece-showing" role="status">
+                  Showing <strong>{shown.use.name}</strong> ({shown.use.where})
+                  {opening && shown.use.source === 'git' ? ' in its real opening' : ''}
+                  {draft ? ', with unsaved changes' : ''}.
+                </p>
+              )}
+              <div className="piece-viewport">
+                {view === 'section' ? (
+                  <SectionView
+                    shapes={scene.section}
+                    labels={scene.sectionLabels}
+                    floor={stub === 'wall' ? floorOf(scene.ctx) : undefined}
+                  />
+                ) : (
+                  <ViewportBoundary>
+                    <Inspector
+                      parts={scene.parts}
+                      context={scene.context}
+                      lines={scene.lines}
+                      lights={scene.lights}
+                      showDimensions={showDimensions}
+                      ground={ground}
+                      from={scene.mounted?.from}
+                      touch={isTouch()}
+                      resetRef={resetRef}
+                    />
+                  </ViewportBoundary>
+                )}
               </div>
-            )}
-            <h2 id="dimensions-title">Dimensions</h2>
-            <dl className="piece-dimensions" aria-labelledby="dimensions-title">
-              {scene.lines.map((line, i) => (
-                <div key={i}>
-                  <dt>{line.name ?? `Dimension ${i + 1}`}</dt>
-                  <dd>{line.label}</dd>
+              {view === '3d' && (
+                <div className="piece-tools">
+                  <SkButton size="compact" variant="secondary" onClick={() => resetRef.current?.()}>
+                    Reset view
+                  </SkButton>
+                  <SkCheckbox
+                    className="piece-toggle"
+                    size="compact"
+                    checked={showDimensions}
+                    onChange={setShowDimensions}
+                  >
+                    Dimensions
+                  </SkCheckbox>
                 </div>
-              ))}
-            </dl>
-          </section>
+              )}
+              <h2 id="dimensions-title">Dimensions</h2>
+              <dl className="piece-dimensions" aria-labelledby="dimensions-title">
+                {scene.lines.map((line, i) => (
+                  <div key={i}>
+                    <dt>{line.name ?? `Dimension ${i + 1}`}</dt>
+                    <dd>{line.label}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            <TypePhotosNotes type={type} state={state} shown={!phone} />
+          </div>
           <div className="piece-panel">
             <Playground
               type={type}
@@ -338,10 +351,7 @@ function Piece({ type, layout }: { type: ListedType; layout: ReturnType<typeof u
               draft={draft}
               onDraft={setDraft}
             />
-            <TypePhotosNotes
-              type={type}
-              homes={state.status === 'ready' ? state.homes : undefined}
-            />
+            <TypePhotosNotes type={type} state={state} shown={phone} />
           </div>
         </div>
       </main>

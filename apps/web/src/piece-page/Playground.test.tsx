@@ -31,9 +31,8 @@ const slide = (slider: HTMLElement, value: string) =>
   });
 
 const overrides = () => JSON.parse(screen.getByTestId('overrides').textContent) as ParamValues;
-const playground = () => within(screen.getByRole('region', { name: 'Playground' }));
-const design = () =>
-  within(screen.getByRole('region', { name: 'Design (changed only by a pull request)' }));
+const playground = () => within(screen.getByRole('region', { name: 'Try it out' }));
+const design = () => within(screen.getByRole('region', { name: 'Fixed by the design' }));
 
 describe('Playground controls, generated from the specs', () => {
   it.each(catalogListing.types.map((t) => [t.id, t] as const))(
@@ -96,7 +95,9 @@ describe('Playground controls, generated from the specs', () => {
       const designSpecs = specs.filter((s) => s.tier === 'design');
       for (const spec of designSpecs) expect(design().getByText(spec.label)).toBeInTheDocument();
       expect(
-        screen.getByRole('region', { name: /^Design/ }).querySelectorAll('input, button, select'),
+        screen
+          .getByRole('region', { name: 'Fixed by the design' })
+          .querySelectorAll('input, button, select'),
       ).toHaveLength(0);
     },
   );

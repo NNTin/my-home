@@ -73,6 +73,6 @@ describe('the label of how a change is saved', () => {
     expect(screen.getByText('A change here stays a draft until reviewed')).toBeInTheDocument();
     expect(screen.getByText('Saved at once, and History can undo it')).toBeInTheDocument();
     expect(screen.getByText('Saved at once, with no undo')).toBeInTheDocument();
-    expect(new Set(Object.values(SAVING_WAY)).size).toBe(3);
+    expect(new Set(Object.values(SAVING_WAY)).size).toBe(4);
   });
 });

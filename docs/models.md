@@ -11,7 +11,8 @@ in the catalogue. Each playground (`/catalog/pets/cat.chili` and `/catalog/pets/
 and plays movement in place. Choose a clip to play it, pause, slow down or scrub to a frame. The URL keeps
 the choice, for example `?animation=groom`. Petting layers the viewer’s reaction onto the seated pose.
 
-The cats have separate notes and photo links under `type:cat.chili` and `type:cat.pepper`.
+The cats have separate notes and photo links under `type:cat.chili` and `type:cat.pepper`. They are read-only
+until **Edit** in the page's header is on, as on a piece page.
 The home file gives each actor a starting position and pose.
 
 ```json

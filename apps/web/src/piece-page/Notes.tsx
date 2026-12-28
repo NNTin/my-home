@@ -8,13 +8,22 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { failed, problem, type Problem } from '../problem/problem';
 import { ProblemNote } from '../problem/ProblemNote';
+import { useEditMode } from '../editMode/editMode';
 
 const BY = { owner: 'you', agent: 'an agent', system: 'the system' } as const;
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
+function NoteItem({
+  note,
+  editing,
+  onChanged,
+}: {
+  note: Note;
+  editing: boolean;
+  onChanged(): void;
+}) {
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<Problem>();
   const run = async (saving: Promise<Outcome<unknown>>) => {
@@ -26,7 +35,7 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
   };
   return (
     <li className="note-item">
-      {draft === undefined ? (
+      {draft === undefined || !editing ? (
         <p className="note-body">{note.body}</p>
       ) : (
         <SkField size="compact">
@@ -44,34 +53,36 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
         {note.updatedAt !== note.createdAt && ` · edited by ${BY[note.updatedBy]}`}
       </p>
       {error && <ProblemNote problem={error} className="error" />}
-      <div className="buttons">
-        {draft === undefined ? (
-          <SkButton size="compact" variant="secondary" onClick={() => setDraft(note.body)}>
-            Edit note
+      {editing && (
+        <div className="buttons">
+          {draft === undefined ? (
+            <SkButton size="compact" variant="secondary" onClick={() => setDraft(note.body)}>
+              Edit note
+            </SkButton>
+          ) : (
+            <>
+              <SkButton
+                size="compact"
+                variant="secondary"
+                disabled={draft.trim() === '' || draft.trim() === note.body}
+                onClick={() => void run(attempt(() => notesApi.update(note.id, draft.trim())))}
+              >
+                Save note
+              </SkButton>
+              <SkButton size="compact" variant="secondary" onClick={() => setDraft(undefined)}>
+                Cancel
+              </SkButton>
+            </>
+          )}
+          <SkButton
+            size="compact"
+            variant="secondary"
+            onClick={() => void run(attempt(() => notesApi.remove(note.id)))}
+          >
+            Delete note
           </SkButton>
-        ) : (
-          <>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              disabled={draft.trim() === '' || draft.trim() === note.body}
-              onClick={() => void run(attempt(() => notesApi.update(note.id, draft.trim())))}
-            >
-              Save note
-            </SkButton>
-            <SkButton size="compact" variant="secondary" onClick={() => setDraft(undefined)}>
-              Cancel
-            </SkButton>
-          </>
-        )}
-        <SkButton
-          size="compact"
-          variant="secondary"
-          onClick={() => void run(attempt(() => notesApi.remove(note.id)))}
-        >
-          Delete note
-        </SkButton>
-      </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -82,6 +93,7 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
   const [error, setError] = useState<Problem>();
   const [text, setText] = useState('');
   const [turn, setTurn] = useState(0);
+  const [editing] = useEditMode();
   const { kind, id: subjectId } = subject;
 
   useEffect(
@@ -118,37 +130,41 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
   return (
     <div className="notes" role="group" aria-labelledby={id}>
       <h4 id={id}>Notes</h4>
-      <SavingTag way="once" />
+      {editing && <SavingTag way="once" />}
       {notes?.length === 0 && <p className="piece-note">No notes yet.</p>}
       {notes && notes.length > 0 && (
         <ul className="note-list">
           {notes.map((note) => (
-            <NoteItem key={note.id} note={note} onChanged={reload} />
+            <NoteItem key={note.id} note={note} editing={editing} onChanged={reload} />
           ))}
         </ul>
       )}
       {error && <ProblemNote problem={error} className="error" />}
-      <form
-        className="note-add"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim() !== '') void add();
-        }}
-      >
-        <SkField size="compact">
-          <textarea
-            aria-label="New note"
-            placeholder="Add a note…"
-            value={text}
-            rows={2}
-            maxLength={MAX_NOTE_LENGTH}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </SkField>
-        <SkButton size="compact" variant="secondary" type="submit" disabled={text.trim() === ''}>
-          Add note
-        </SkButton>
-      </form>
+      {!editing ? (
+        <p className="piece-note">Press Edit to add a note.</p>
+      ) : (
+        <form
+          className="note-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim() !== '') void add();
+          }}
+        >
+          <SkField size="compact">
+            <textarea
+              aria-label="New note"
+              placeholder="Add a note…"
+              value={text}
+              rows={2}
+              maxLength={MAX_NOTE_LENGTH}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </SkField>
+          <SkButton size="compact" variant="secondary" type="submit" disabled={text.trim() === ''}>
+            Add note
+          </SkButton>
+        </form>
+      )}
     </div>
   );
 }

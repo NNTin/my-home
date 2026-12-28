@@ -140,15 +140,17 @@ window, door or gate) can still be selected to inspect it (name, type, link to i
 walk mode and the photo tools work as always, but nothing is dragged, rotated, placed, removed or changed: the
 Furniture panel offers no "Add to …", Undo, Redo, rotate, duplicate, delete, height or mounting, the keyboard
 shortcuts below do nothing (except `Escape`), the phone has no floating tools, and the piece page (see
-[the catalogue](catalog.md)) has no editor, Place, Remove, Restore or Undo.
+[the catalogue](catalog.md)) has no editor, Place, Remove, Restore or Undo. **View mode writes nothing**: notes
+(add, edit, delete), photo links (**Link a photo…**, **Unlink**) and a photo's note and tags in the photos panel
+are shown read-only, with "Press Edit to …" where their controls are in edit mode.
 
 **Edit** (the painted switch in the desktop's lower right corner, in the stage tools on a phone, and in the header
-of a piece page) turns **edit mode** on; on the desktop the furniture panel opens with it. While it is on, a pink frame around the view and an "Edit mode" badge
-say so. **Done** leaves it (a drag in progress is put back).
+of a piece page: one `EditToggle`, with one look) turns **edit mode** on; on the desktop the furniture panel opens
+with it. While it is on, a pink frame around the view and an "Edit mode" badge at the top centre say so. **Done** leaves it (a drag in progress is put back).
 
 The mode is not stored: a reload or a new visit starts in view mode again. Moving around inside the app
 (viewer, catalogue, a piece page and back, which are no reload) keeps it. It is a UI safety, not authorization:
-the api is unchanged. The state is `editMode/editMode.ts`; the scene's `editable` prop and the viewer's
+the api is unchanged (an agent with the right scope still writes notes, links and tags). The state is `editMode/editMode.ts`; the scene's `editable` prop and the viewer's
 `editing` gate dragging, and every editing command checks it as well.
 
 ## Editing

@@ -35,7 +35,8 @@ All of these are real links (`<a href>`): a long press, open in a new tab and co
 ## The catalogue
 
 - A header (sticky on scroll) with **← Home**, the title and a search field. The search matches the name,
-  description, type id and furniture category, in any case, as you type.
+  type id and category, in any case, as you type; types matched only by their description follow in a last
+  section, "Mentioned in the description" (so "bed" lists the beds before the kerb "along a bed").
 - A section per kind: "Windows & doors" (windows, doors and gates in catalogue order), "Furniture",
   "Fixtures" (lights, the radiator) and "Outdoor" (patio and garden pieces), the last three by category, then by
   name, as the furniture panel.
@@ -56,13 +57,14 @@ All of these are real links (`<a href>`): a long press, open in a new tab and co
 ## The piece page
 
 `/catalog/<kind>/<typeId>` (`apps/web/src/piece-page/`, a lazy chunk with its own CSS) shows one type on its
-own, and loads that type's piece module alone (`piece-page/load-piece.ts`), not the whole `catalog-pieces`. The preview and the **playground save nothing**: they send no request but GETs, whatever is changed.
-What the page writes is in [its uses](#uses-on-the-piece-page), below the playground.
+own, and loads that type's piece module alone (`piece-page/load-piece.ts`), not the whole `catalog-pieces`. The preview and the **try-out save nothing**: they send no request but GETs, whatever is changed.
+What the page writes is in [its uses](#uses-on-the-piece-page), below the try-out, and only in edit mode.
 
 - **Header**: **← Catalogue**, the name, the kind and family (and the category); the description below, and for
   furniture and fixtures how the piece is mounted ("Hangs on a wall, its bottom 133.0 cm above the floor by
   default.").
-- **Layout**: on a desktop the preview on the left (about 60 %) and the panel on the right; on a phone held
+- **Layout**: on a desktop the preview on the left (about 60 %), with the type's **Photos & notes** under it (the
+  left column stays in view and scrolls on its own), and the panel on the right; on a phone held
   upright the preview on top (40 % of the height) and the panel below as one scrolling page; on a phone held
   across (844×390) side by side again, the preview as high as the screen allows. Controls are at least 44 px.
 - **3D inspector** (`Inspector.tsx`): an R3F canvas of `pieces.get(id).parts(values, ctx)` with the
@@ -83,7 +85,8 @@ What the page writes is in [its uses](#uses-on-the-piece-page), below the playgr
   and outside sill depths, a shutter box's height and depth, and the sill and opening heights. The
   outdoors is on the left, the room on the right. Rounded boxes and extruded outlines are cut as the box around
   them and a lathed part as the cylinder around it ([adding-piece-type.md](adding-piece-type.md) § 2).
-- **Playground** (`Playground.tsx`), generated from the type's `params`:
+- **Try it out** (`Playground.tsx`, the playground), a dashed card of its own tagged "Nothing here is saved",
+  generated from the type's `params`:
   - a basic colour: a colour picker, a hex field (`#rgb` or `#rrggbb`, lower-cased) and a swatch; any colour;
   - a basic length: a slider in 1 cm steps and a field in cm with one decimal (`92,5` and `92.5` both work),
     with its limits ("80.0–220.0 cm"); a value beyond them says so and is not applied;
@@ -91,7 +94,7 @@ What the page writes is in [its uses](#uses-on-the-piece-page), below the playgr
   - a basic fraction: a slider from 0 to 100 % in 5 % steps, with the value in %;
   - a basic choice: a drop-down list of its options;
   - **Reset to defaults**; openings show `openingFitIssues` against the preview hole.
-  - The design parameters are listed read-only under "Design (changed only by a pull request)".
+  - The design parameters are listed read-only under "Fixed by the design".
 - **`?p=`** holds the playground's overrides (base64url JSON, written a moment after the last change, replacing
   the history entry), so a playground state can be shared. It is used only if it is valid against
   `basicOverridesSchema(type)`; otherwise the defaults are shown.
@@ -103,12 +106,13 @@ Below the playground and the design parameters, the page acts on **this environm
 
 - **View mode and edit mode** ([docs/furniture.md](furniture.md#view-mode-and-edit-mode)): the page's header has
   **Edit** / **Done**. Without edit mode there is no **Place**, no per-use editor (`#use=` opens the history
-  instead), no **Remove** or **Restore**, and no **Undo**; the history is read-only.
+  instead), no **Remove** or **Restore**, no **Undo**, and no note or photo-link control; the history, the notes
+  and the photos are read-only. View mode writes nothing.
 - **Place** (furniture and fixture types, on the floor, a wall or the ceiling as the type says):
   **Place…** opens a form, home → level → room (only levels with rooms; defaults:
   the `?home=` home, its first level with rooms, that level's first room). It finds a free spot in the room with
-  the editor's `createItem` against the home's current placements, `POST`s the placement with the playground's
-  values as `params`, and opens `/?home=<id>&focus=<newId>&panel=furniture` to move and turn it in the viewer.
+  the editor's `createItem` against the home's current placements, `POST`s the placement with the values tried
+  out above as `params`, and opens `/?home=<id>&focus=<newId>&panel=furniture` to move and turn it in the viewer.
   The server gives the id and the name.
 - **Uses** (`Uses.tsx`): `GET /api/homes/:homeId/uses?typeId=` for every home of `GET /api/homes`, plus each
   home's model, photos, photo requests and (furniture) placements with the trash. "N uses in this environment"
@@ -123,7 +127,8 @@ Below the playground and the design parameters, the page acts on **this environm
   - **`#use=<useId>`** (the viewer's piece links, photos, agents' links) opens that use's editor and scrolls to
     it, on load and on `hashchange`; `?home=` picks the home when several have the id. Opening a row writes the
     anchor (replacing the history entry), and the playground's `?p=` keeps it.
-- **Per-use editor** (`UseEditor.tsx`): the playground's controls (`BasicControl`), initialised with the use's
+- **Per-use editor** (`UseEditor.tsx`), "Change this use" with its accent edge and "Saved at once, and History
+  can undo it": the playground's controls (`BasicControl`), initialised with the use's
   overrides, each marked **Overridden** (with **Reset to type default**, which removes the key) or **Type
   default**. Keys the type ignores are dropped from the form. While a row is open, the preview and dimensions
   show that use: an opening **in its real hole** (width, height, wall depth and sill from the model), furniture at
@@ -146,6 +151,8 @@ Below the playground and the design parameters, the page acts on **this environm
     photos, newest first, only the use's rooms unless unticked) → `PATCH /api/photos/:id { subjects }`; the open
     photo requests about the use ("Requested by agent: …", **Open in walk mode** → `/?home=<id>&walk=first`, where
     the request cameras are); the use's notes (add, edit, delete).
+  - Adding, editing and deleting notes, **Link a photo…** and **Unlink** take edit mode; in view mode the notes
+    and photos are read-only, with "Press Edit to add a note." and "Press Edit to link a photo.".
   - There is **no** delete control for photos or requests: deleting stays the owner's, in the gallery.
 
 The viewer picks up edits made here when it is opened again (it remounts) or when its tab becomes visible.
