@@ -31,7 +31,7 @@ export async function readCi(gh: GhRunner): Promise<Read> {
       '--repo',
       REPO,
       '--workflow',
-      'ci.yml',
+      'develop.yml',
       '--branch',
       'develop',
       '--event',

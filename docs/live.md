@@ -341,7 +341,7 @@ state per status element, like a door's angle: `{ statusId, state, observedAt }`
   never keeps it fresh. A published state sets no derived screen. The route needs the sign-in like every live route.
 - **The publisher** is `status-publisher.sh staging` of the `my-home-environments` skill, on the machine that runs
   Orchestrator, with the agents' sign-in. Every 60 s it reads `develop`'s latest CI run that was not cancelled with
-  `gh` and writes `ci`: one state per top-level job of `ci.yml`, in the workflow's order, the worst of its matrix
+  `gh` and writes `ci`: one state per top-level job of `develop.yml`, in the workflow's order, the worst of its matrix
   and reusable-workflow jobs (`success` `ok`, `failure` and a timeout `down`, `cancelled` `degraded`, skipped
   `unknown`); a job still running keeps its state of the run before. Its `observedAt` is the run's last update.
   It reads the Jobs of the CronJob `postgres-backup` with `kubectl` and writes `backups`: the newest finished night,
