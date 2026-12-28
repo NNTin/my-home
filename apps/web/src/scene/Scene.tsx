@@ -28,7 +28,7 @@ import {
 } from './PhotoMarkers';
 import { ActorOverlay, ActorsInScene } from './ActorSlots';
 import { AgentsInScene, type AgentStaff } from './AgentSlots';
-import { LiveInScene, LiveOverlay } from './LiveSlots';
+import { LiveInScene, LiveOverlay, liveOf } from './LiveSlots';
 import type { AgentNavInputs } from '../agents/live-agents';
 import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
@@ -190,12 +190,10 @@ export function Scene({
         />
         {walk && <WalkRig {...walk} rose={rose} />}
         <LiveInScene
-          homeId={moving?.id}
+          {...liveOf(moving, walk)}
           scene={scene}
           visibility={visibility}
           frame={governor}
-          placements={moving?.placements}
-          agents={moving?.spots}
         />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />

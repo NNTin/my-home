@@ -9,7 +9,16 @@ import { buildHome } from '../builder/buildHome';
 import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { seedItem } from '../test/fixtures';
-import { followAgents, settle, stepOf, type Track } from './live-tracks';
+import { exitOf } from './figure-layout';
+import {
+  FADE_MS,
+  followAgents,
+  opacityOf,
+  settle,
+  stateOf,
+  stepOf,
+  type Track,
+} from './live-tracks';
 import { headingOf, planWalk, turnTowards, walkAt, walkMs, WALK_SPEED } from './walk';
 
 const home = HomeModel.parse(structuredClone(realHomeJson));
@@ -22,6 +31,7 @@ const nav = buildAgentNav(
 );
 const spots = new Map(activitySpots(home, placements).map((spot) => [spot.id, spot]));
 const postureOf = (spotId: string) => spots.get(spotId)?.posture;
+const exit = exitOf([...spots.values()]);
 
 const at = (spotId: string, slot = 1): LiveEntity => {
   const spot = spots.get(spotId) as ActivitySpot;
@@ -123,6 +133,63 @@ describe('the walk of a live agent', () => {
     const again = known(turned.get('agent-entity-1'));
     expect(stepOf(again, 2000).x).toBeCloseTo(midway.x, 1);
     expect(stepOf(again, 2000).z).toBeCloseTo(midway.z, 1);
+  });
+});
+
+describe('a live agent that leaves', () => {
+  const leave = (
+    before: ReadonlyMap<string, Track>,
+    now: number,
+    options: Partial<Parameters<typeof followAgents>[2]> = {},
+  ) => follow(before, [], { departed: [at(DESK)], exit, now, ...options });
+
+  it("leaves through the Reception's arrive spot on the ground floor", () => {
+    expect(exit).toMatchObject({ levelId: 'ground-floor', posture: 'stand' });
+    const reception = [...spots.values()].find(
+      (spot) => spot.activity === 'arrive' && spot.levelId === 'ground-floor',
+    );
+    expect(exit).toMatchObject({ x: reception?.at.x, z: reception?.at.z });
+  });
+
+  it('types at its desk, walks out when gone, and fades at the Reception', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    expect(stateOf(known(first.get('agent-entity-1')))).toBe('type');
+    const { tracks } = leave(first, 1000);
+    const track = known(tracks.get('agent-entity-1'));
+    const walk = known(track.walk);
+    expect(stateOf(track)).toBe('leave');
+    expect(walk.to).toMatchObject({ x: exit?.x, z: exit?.z });
+    expect(stepOf(track, 1000).x).toBeCloseTo(known(spots.get(DESK)).at.x);
+    const end = 1000 + walkMs(walk);
+    expect(opacityOf(track, end - 1)).toBe(1);
+    expect(settle(tracks, end + 1)).toBe(true);
+    expect(track.leave?.fadeAt).toBe(end + 1);
+    expect(stepOf(track, end + 1)).toMatchObject({ x: exit?.x, z: exit?.z });
+    expect(opacityOf(track, end + 1 + FADE_MS / 2)).toBeCloseTo(0.5);
+    expect(leave(tracks, end + 2).tracks.get('agent-entity-1')).toBe(track);
+    expect(settle(tracks, end + 1 + FADE_MS)).toBe(false);
+    expect(tracks.size).toBe(0);
+  });
+
+  it('fades where it is while the nav is not built, and asks for it', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const { tracks, wantsNav } = leave(first, 0, { nav: undefined });
+    expect(wantsNav).toBe(true);
+    const track = known(tracks.get('agent-entity-1'));
+    expect(track.walk).toBeUndefined();
+    expect(track.leave?.fadeAt).toBe(0);
+    expect(track.rest).toMatchObject({ x: known(spots.get(DESK)).at.x, posture: 'stand' });
+  });
+
+  it('ignores one it never drew, a snapshot, and appears again when posed once more', () => {
+    expect(leave(new Map(), 0).tracks.size).toBe(0);
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    expect(follow(first, [], { departed: [at(DESK)], exit, placeAll: true }).tracks.size).toBe(0);
+    const gone = leave(first, 0).tracks;
+    const back = known(follow(gone, [at(CHAIR)]).tracks.get('agent-entity-1'));
+    expect(back.leave).toBeUndefined();
+    expect(back.walk).toBeUndefined();
+    expect(back.spotId).toBe(CHAIR);
   });
 });
 

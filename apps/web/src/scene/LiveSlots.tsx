@@ -20,6 +20,7 @@ export function LiveInScene({
   frame,
   placements,
   agents,
+  named = false,
 }: {
   scene: HomeScene;
   homeId: string | undefined;
@@ -27,6 +28,7 @@ export function LiveInScene({
   frame?: Markers['frame'];
   placements?: Markers['placements'];
   agents?: AgentNavInputs | undefined;
+  named?: boolean | undefined;
 }) {
   const doors = useDoorLayer(scene, visibility);
   return (
@@ -40,11 +42,33 @@ export function LiveInScene({
       />
       <LiveDoors homeId={homeId} {...doors} />
       {agents && (
-        <LiveAgentsSlot inputs={agents} scene={scene} visibility={visibility} frame={frame} />
+        <LiveAgentsSlot
+          inputs={agents}
+          scene={scene}
+          visibility={visibility}
+          frame={frame}
+          named={named}
+        />
       )}
     </Suspense>
   );
 }
+
+export const liveOf = (
+  moving:
+    | {
+        id: string;
+        placements?: Markers['placements'] | undefined;
+        spots?: AgentNavInputs | undefined;
+      }
+    | undefined,
+  walk: unknown,
+) => ({
+  homeId: moving?.id,
+  placements: moving?.placements,
+  agents: moving?.spots,
+  named: walk !== undefined,
+});
 
 export const LiveOverlay = () => (
   <Suspense fallback={null}>

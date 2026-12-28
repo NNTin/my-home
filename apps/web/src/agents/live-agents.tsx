@@ -1,10 +1,9 @@
 import type { HomeModel } from '@my-home/shared';
 import { activitySpots } from '@my-home/shared/activity-spots';
-import type { LiveEntity } from '@my-home/shared/live';
+import { AGENT_SLOTS, type LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Group } from 'three';
-import { actorLevel, type LevelView } from '../actors/levels';
+import type { LevelView } from '../actors/levels';
 import { agentBlockers, AGENT, type AgentNav } from './nav';
 import type { HomeScene } from '../builder/buildHome';
 import type { EditorItem } from '../editor/item';
@@ -12,8 +11,17 @@ import type { EditorContext } from '../editor/operations';
 import { buildNavSteps } from '../models/walking/nav';
 import { createScope, type Scope } from '../scope/scope';
 import { buildWalkWorld } from '../walk/world';
-import { FigureBody, useFigureMaterials } from './AgentFigures';
-import { followAgents, settle, stepOf, type Track } from './live-tracks';
+import {
+  FadingFigure,
+  FigureMeshes,
+  InstancedFigures,
+  useFigureGeometries,
+  useFigureMaterials,
+} from './AgentFigures';
+import { useLoopFrames, useNameTags } from './agent-frames';
+import { createFigureDrawer } from './figure-drawer';
+import { exitOf, figureLayout, type FigureLayout } from './figure-layout';
+import { fading, followAgents, settle, type Track } from './live-tracks';
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -23,6 +31,7 @@ export interface AgentNavInputs {
 
 const SLICE_MS = 6;
 const NO_TRACKS: ReadonlyMap<string, Track> = new Map();
+const NO_ENTITIES: readonly LiveEntity[] = [];
 
 function useAgentNav(inputs: AgentNavInputs, scene: HomeScene) {
   const nav = useRef<AgentNav | undefined>(undefined);
@@ -57,52 +66,75 @@ function useAgentNav(inputs: AgentNavInputs, scene: HomeScene) {
   return { nav, build };
 }
 
-export function LiveAgents({
-  entities,
-  snapshot,
-  inputs,
-  scene,
-  visibility,
-  frame,
-}: {
+interface LiveAgentsProps {
   entities: readonly LiveEntity[];
+  departed?: readonly LiveEntity[] | undefined;
   snapshot: number;
   inputs: AgentNavInputs;
   scene: HomeScene;
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: { setMoving(source: string, moving: boolean): void } | undefined;
-}) {
-  const materials = useFigureMaterials();
+  named?: boolean | undefined;
+}
+
+function useFollowed(
+  { entities, departed = NO_ENTITIES, snapshot, inputs, scene }: LiveAgentsProps,
+  lay: (tracks: Iterable<Track>) => void,
+) {
   const invalidate = useThree((s) => s.invalidate);
-  const postures = useMemo(() => {
+  const { postures, exit } = useMemo(() => {
     const spots = activitySpots(inputs.model, inputs.items);
-    return new Map(spots.map((spot) => [spot.id, spot.posture]));
+    return {
+      postures: new Map(spots.map((spot) => [spot.id, spot.posture])),
+      exit: exitOf(spots),
+    };
   }, [inputs.model, inputs.items]);
   const { nav, build } = useAgentNav(inputs, scene);
   const tracks = useRef<ReadonlyMap<string, Track>>(NO_TRACKS);
   const seen = useRef(snapshot);
-  const groups = useRef(new Map<string, Group>());
-  const moving = useRef(false);
-  const [shown, setShown] = useState<readonly Track[]>([]);
-  const view: LevelView = {
-    levels: scene.levels,
-    maxLevelIndex: visibility?.maxLevelIndex ?? scene.levels.length,
-    hiddenLevels: visibility?.hiddenLevels ?? [],
-  };
-
   useEffect(() => {
     const followed = followAgents(tracks.current, entities, {
       nav: nav.current,
       placeAll: seen.current !== snapshot,
       postureOf: (spotId) => postures.get(spotId),
       now: performance.now(),
+      departed,
+      exit,
     });
     seen.current = snapshot;
     tracks.current = followed.tracks;
-    setShown([...followed.tracks.values()]);
+    lay(followed.tracks.values());
     if (followed.wantsNav) build(invalidate);
     invalidate();
-  }, [entities, snapshot, postures, nav, build, invalidate]);
+  }, [entities, departed, snapshot, postures, exit, nav, build, invalidate, lay]);
+  return tracks;
+}
+
+export function LiveAgents(props: LiveAgentsProps) {
+  const { visibility, frame, named = false, scene } = props;
+  const materials = useFigureMaterials();
+  const geometries = useFigureGeometries();
+  const invalidate = useThree((s) => s.invalidate);
+  const [drawer] = useState(createFigureDrawer);
+  const [layout, setLayout] = useState<FigureLayout>(() => figureLayout([]));
+  const lay = useCallback(
+    (all: Iterable<Track>) => {
+      const next = figureLayout(all);
+      if (!drawer.relaid(next.key)) return;
+      drawer.keep(new Set(next.plain.map(({ entityId }) => entityId)));
+      setLayout(next);
+    },
+    [drawer],
+  );
+  const tracks = useFollowed(props, lay);
+  const moving = useRef(false);
+  const wake = useLoopFrames(invalidate);
+  useNameTags(named, layout, drawer.tags);
+  const view: LevelView = {
+    levels: scene.levels,
+    maxLevelIndex: visibility?.maxLevelIndex ?? scene.levels.length,
+    hiddenLevels: visibility?.hiddenLevels ?? [],
+  };
 
   useEffect(
     () => () => {
@@ -111,39 +143,58 @@ export function LiveAgents({
     [frame],
   );
 
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     const now = performance.now();
     const all = tracks.current as Map<string, Track>;
-    const walked = [...all.values()].some((track) => track.walk);
-    const walking = settle(all, now);
-    for (const track of all.values()) {
-      const node = groups.current.get(track.entityId);
-      if (!node) continue;
-      const at = stepOf(track, now);
-      node.position.set(at.x, at.y, at.z);
-      node.rotation.y = at.yaw;
-      node.visible = at.levelId === undefined || actorLevel(at.levelId, view).shown;
-    }
-    if (walking) invalidate();
-    if (walked && !walking) setShown([...all.values()]);
-    if (moving.current !== walking) frame?.setMoving('agents', (moving.current = walking));
+    const busy = settle(all, now);
+    const { looping } = drawer.draw(all.values(), now, { view, camera, size });
+    lay(all.values());
+    if (busy) invalidate();
+    else if (looping) wake();
+    if (moving.current !== busy) frame?.setMoving('agents', (moving.current = busy));
   });
 
+  const capacity = Math.max(AGENT_SLOTS, layout.instanced.length);
   return (
     <group name="live-agents" userData={{ overlay: true }}>
-      {shown.map((track) => (
+      {layout.plain.map((track) => (
         <group
-          key={track.entityId}
+          key={track.entityId + (fading(track) ? ':fading' : '')}
           name={track.name}
           userData={{ agent: track.entityId, overlay: true }}
           ref={(node) => {
-            if (node) groups.current.set(track.entityId, node);
-            else groups.current.delete(track.entityId);
+            if (node) drawer.groups.set(track.entityId, node);
+            else drawer.groups.delete(track.entityId);
           }}
         >
-          <FigureBody posture={track.walk ? 'stand' : track.rest.posture} materials={materials} />
+          {fading(track) ? (
+            <FadingFigure
+              materials={materials}
+              geometries={geometries}
+              meshes={drawer.meshesOf(track.entityId)}
+              faded={(m) => {
+                if (m) drawer.fades.set(track.entityId, m);
+                else drawer.fades.delete(track.entityId);
+              }}
+            />
+          ) : (
+            <FigureMeshes
+              materials={materials}
+              geometries={geometries}
+              meshes={drawer.meshesOf(track.entityId)}
+            />
+          )}
         </group>
       ))}
+      {layout.instanced.length > 0 && (
+        <InstancedFigures
+          key={capacity}
+          capacity={capacity}
+          materials={materials}
+          geometries={geometries}
+          instances={drawer.instances}
+        />
+      )}
     </group>
   );
 }

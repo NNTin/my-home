@@ -1,11 +1,22 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { CapsuleGeometry, Mesh } from 'three';
+import { CapsuleGeometry, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { AgentFigures } from './AgentFigures';
-import { agentPose, placedAgents, type PlacedAgent } from './figure';
+import {
+  agentPose,
+  BOB,
+  FIGURE,
+  figureParts,
+  figureState,
+  handOf,
+  idleLoop,
+  placedAgents,
+  STRIDE,
+  type PlacedAgent,
+} from './figure';
 
 const placements = HomeSeed.parse(realSeedJson).placements;
 const home = HomeModel.parse(structuredClone(realHomeJson));
@@ -85,10 +96,20 @@ describe('agents at their spots', () => {
     expect(layer?.children.map((c) => c.instance.name)).toEqual(['Lin']);
     const [lin] = layer?.children ?? [];
     expect(lin?.instance.rotation.y).toBeCloseTo(agents[1]?.yaw ?? NaN);
-    const bodies = (lin ? all(lin) : []).filter(
-      ({ instance }) => instance instanceof Mesh && instance.geometry instanceof CapsuleGeometry,
+    const meshes = (lin ? all(lin) : []).filter(({ instance }) => instance instanceof Mesh);
+    expect(meshes.map(({ instance }) => instance.name)).toEqual([
+      'body',
+      'head',
+      'visor',
+      'left-arm',
+      'right-arm',
+    ]);
+    const capsules = meshes.filter(
+      ({ instance }) => (instance as Mesh).geometry instanceof CapsuleGeometry,
     );
-    expect(bodies).toHaveLength(1);
+    expect(capsules).toHaveLength(3);
+    const body = meshes[0]?.instance as Mesh;
+    expect(new Vector3().setFromMatrixPosition(body.matrix).y).toBeLessThan(0.5);
     await renderer.unmount();
   });
 
@@ -98,5 +119,71 @@ describe('agents at their spots', () => {
     );
     expect(renderer.scene.children).toHaveLength(0);
     await renderer.unmount();
+  });
+});
+
+const y = (m: { elements: number[] }) => m.elements[13] ?? NaN;
+
+describe('the state of a figure', () => {
+  it('comes from its spot and its walk', () => {
+    const base = { walking: false, leaving: false };
+    expect(figureState({ ...base, posture: 'stand' })).toBe('stand');
+    expect(figureState({ ...base, posture: 'sit', activity: 'meet' })).toBe('sit');
+    expect(figureState({ ...base, posture: 'sit', activity: 'code' })).toBe('type');
+    expect(figureState({ ...base, posture: 'stand', activity: 'code' })).toBe('stand');
+    expect(figureState({ ...base, posture: 'lie', activity: 'idle' })).toBe('lie');
+    expect(figureState({ ...base, walking: true, posture: 'sit', activity: 'code' })).toBe('walk');
+    expect(figureState({ walking: true, leaving: true, posture: 'sit' })).toBe('leave');
+  });
+
+  it('loops only while typing, reading or in a meeting, and never on the way', () => {
+    expect(idleLoop('type', 'code')).toBe('type');
+    expect(idleLoop('sit', 'read')).toBe('read');
+    expect(idleLoop('sit', 'meet')).toBe('nod');
+    expect(idleLoop('sit', 'idle')).toBeUndefined();
+    expect(idleLoop('lie', 'idle')).toBeUndefined();
+    expect(idleLoop('walk', 'meet')).toBeUndefined();
+    expect(idleLoop('leave', 'read')).toBeUndefined();
+  });
+
+  it('stands with its arms down and sits lower', () => {
+    const stand = figureParts('stand');
+    const sit = figureParts('sit');
+    expect(y(sit.body)).toBeCloseTo(y(stand.body) + FIGURE.sit.lift);
+    const hand = handOf(stand['right-arm']);
+    expect(hand[0]).toBeCloseTo(FIGURE.arm.shoulderX);
+    expect(hand[2]).toBeCloseTo(0);
+    expect(hand[1]).toBeCloseTo(FIGURE.arm.shoulderY - FIGURE.arm.length - 2 * FIGURE.arm.radius);
+  });
+
+  it('types with both hands forward at the desk, tapping in turn', () => {
+    const [left, right] = (['left-arm', 'right-arm'] as const).map((arm) =>
+      handOf(figureParts('type', { loop: 'type', now: 1000 / 12 })[arm]),
+    );
+    for (const hand of [left, right]) {
+      expect(hand?.[2]).toBeLessThan(-0.4);
+      expect(hand?.[1]).toBeGreaterThan(0.65);
+      expect(hand?.[1]).toBeLessThan(0.85);
+    }
+    expect(left?.[1]).not.toBeCloseTo(right?.[1] ?? NaN, 3);
+  });
+
+  it('bobs and swings its arms in a step cycle while walking', () => {
+    const still = figureParts('walk', { walked: 0 });
+    const mid = figureParts('walk', { walked: STRIDE / 2 });
+    expect(y(mid.body) - y(still.body)).toBeCloseTo(BOB);
+    const [left, right] = [handOf(mid['left-arm']), handOf(mid['right-arm'])];
+    expect(Math.sign(left[2])).toBe(-Math.sign(right[2]));
+    expect(Math.abs(left[2])).toBeGreaterThan(0.2);
+    expect(y(figureParts('walk', { walked: STRIDE }).body)).toBeCloseTo(y(still.body));
+  });
+
+  it('lies flat, and leaves walking then standing', () => {
+    const lie = figureParts('lie');
+    expect(y(lie.head)).toBeCloseTo(y(lie.body), 1);
+    expect(figureParts('leave', { walked: STRIDE / 2 })).toEqual(
+      figureParts('walk', { walked: STRIDE / 2 }),
+    );
+    expect(figureParts('leave')).toEqual(figureParts('stand'));
   });
 });
