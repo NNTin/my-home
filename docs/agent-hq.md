@@ -261,6 +261,12 @@ desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`), al
 lease with a keepalive every second. A home without one of the three loses its agent. With the flag off the feed
 has no agent, and the viewer loads nothing of them.
 
+**Orchestrator's sessions.** `agent-publisher.sh staging` of the `my-home-environments` skill, beside
+Orchestrator, shows the project's sessions as agents of source `agent-activity` in slots 1 to 8 of one lease: at
+the spot of what each does (a worker coding at an Office desk, the orchestrator in the Meeting room, a pull
+request's CI in the Operations room, a heavy job at a Workshop bench, a question at the Reception, idle in the
+Lounge), walking in when a session starts and out when it ends ([live.md](live.md#agents-from-orchestrator)).
+
 **In the viewer** the live layer hands the agent entities to the figures' lazy chunk `agents/agent-layer`, loaded only when
 the feed has one. It draws the [placeholder figure](#agents) at the pose, with the spot's posture. When an agent's
 `spotId` changes, the figure walks from where it is along `pathBetween` on the `AGENT` nav at 1.2 m/s, standing,

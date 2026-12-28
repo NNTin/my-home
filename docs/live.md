@@ -19,7 +19,8 @@ message, a client what it reads.
   ([android.md](android.md#objects-in-ar)), and `agent` for an agent of the Agent HQ
   ([agent-hq.md](agent-hq.md#live-agents)); `robot` is reserved.
 - **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking), `camera-track`
-  (an animal tracked by the phone's camera), `agent-activity` (the agents of the HQ) and `synthetic` (the api's own
+  (an animal tracked by the phone's camera), `agent-activity` (the agents of the HQ, [§ Agents from
+  Orchestrator](#agents-from-orchestrator)) and `synthetic` (the api's own
   agent behind `AGENT_HQ_LIVE`); `vacuum` is reserved. A value outside these lists is refused. Adding one is one line in
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
 - **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
@@ -275,6 +276,39 @@ For assistive technology and for the checks, a visually hidden list says "Someon
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
+
+## Agents from Orchestrator
+
+The agents of the [Agent HQ](agent-hq.md#live-agents) are the Orchestrator sessions of the `my-home` project: the
+orchestrator and its workers, at most eight. Their publisher is `agent-publisher.sh staging` of the
+`my-home-environments` skill (`src/agents/`), run on the machine that runs Orchestrator with the agents' sign-in;
+staging only, as `AGENT_HQ_LIVE` is.
+
+- **Reading:** every 5 s it reads `ao session ls --all --project my-home --json`: each session's role, status,
+  whether its agent is active, and its pull requests' CI; `ao review ls <session>` for a session with a pull
+  request, whether Orchestrator's reviewer is reading it; and whether one of the session's processes holds the
+  machine's heavy-job slot (`ao-heavy` exports `AO_HEAVY_ACTIVE=1` once it holds it; the publisher reads only that
+  and `AO_SESSION_ID` from a process's environment). Nothing else of a session is parsed.
+- **Mapping** (`activityOf`): needs input or stuck `wait`; a heavy job `build`; the orchestrator working `meet`; a
+  worker working `code`; a worker whose pull request is reviewed `read`; a worker waiting on the CI of its own pull
+  request `monitor`; idle `idle`; done, merged or ended leaves. In this order: a working agent codes even while its
+  CI runs.
+- **Slots:** a session keeps its slot while it is there; a new one takes the lowest free slot. A slot freed in a
+  round is free from the next one, so its figure walks out before another comes. A ninth session waits for a slot.
+- **Spots:** `allocateSpots` over `GET /api/homes/:id/agent-spots`, read every round, with the last round's spots
+  as `previous`, so a worker keeps its desk.
+- **The lease of eight slots:** on start one lease of eight pose-less `agent` entities, source `agent-activity`,
+  the slot's entity at the slot's index. A session that takes a slot poses its entity with its spot's floor pose
+  and its `agent` fields; one that ends is hidden (`hide`), never deleted; the next session in the slot poses the
+  same entity again. A pose when a spot or an activity changes, a keepalive every second otherwise. An expired lease
+  (an `expired` answer, or no accepted write for `expiryMs`) is released and taken again with what is shown. Ctrl-C
+  or `SIGTERM` deletes the lease, and every figure walks out.
+- **What leaves the machine:** per slot only `slot`, `role`, `activity`, `spotId` and the spot's pose. Never a
+  session's id, display name, prompt or content, a branch, a path, an issue or its title, a pull request, a
+  hostname, a secret or a token. A test runs the publisher over sessions that carry such strings and holds every
+  write to these fields and to `privateLeak`.
+
+`agent-publisher.sh staging --dry-run` prints one round, `slot role activity spotId` per agent, and writes nothing.
 
 ## Live doors
 
