@@ -4,23 +4,19 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
   Fragment,
-  lazy,
   memo,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
-  type ComponentProps,
   type ReactNode,
 } from 'react';
 import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
-import { loadingGone } from '../loading/loading';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import { useSeenInStore } from './seen-cats';
-import { useLiveStatus } from './status-store';
+import { StatusLightsSlot, StatusListSlot, type StatusPlacements } from './status-slots';
 import {
   colourOf,
   GLIDE_MS,
@@ -42,15 +38,6 @@ export { LiveDoorList, LiveDoors } from './live-doors';
 export { LiveAgentsSlot } from './agents-slot';
 
 chunkLoaded('live-layer');
-
-const statusChunk = async () => {
-  await loadingGone();
-  return import('./live-status');
-};
-const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStatusLights }));
-const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
-
-type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -189,7 +176,6 @@ export function LiveMarkers({
   placements?: StatusPlacements;
 }) {
   const entities = useFigures();
-  const lit = useLiveStatus().length > 0;
   useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
   const view: LevelView = useMemo(
@@ -291,11 +277,7 @@ export function LiveMarkers({
 
   return (
     <group userData={OVERLAY}>
-      {lit && (
-        <Suspense fallback={null}>
-          <StatusLights placements={placements} levels={levels} visibility={visibility} />
-        </Suspense>
-      )}
+      <StatusLightsSlot placements={placements} levels={levels} visibility={visibility} />
       {entities.map((entity) => (
         <Marker
           key={entity.entityId}
@@ -320,15 +302,10 @@ const fixed = (value: number | undefined, digits: number) =>
 
 export function LiveRoster(): ReactNode {
   const entities = useMarked();
-  const lit = useLiveStatus().length > 0;
   useSyncExternalStore(roster.subscribe, roster.version);
   return (
     <>
-      {lit && (
-        <Suspense fallback={null}>
-          <StatusList />
-        </Suspense>
-      )}
+      <StatusListSlot />
       <ul
         className="live-roster"
         data-testid="live-roster"
