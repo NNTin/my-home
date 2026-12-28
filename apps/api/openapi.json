@@ -33481,6 +33481,32 @@
                             }
                           ]
                         },
+                        "workMs": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "p50": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "p95": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "max": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": ["p50", "p95", "max"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "longTasks": {
                           "type": "integer",
                           "minimum": 0,
@@ -33491,6 +33517,15 @@
                           "minimum": 0
                         },
                         "viewerFrames": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "viewerMs": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "arFrames": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
@@ -33549,9 +33584,12 @@
                         "xrFrames",
                         "dropped",
                         "frameMs",
+                        "workMs",
                         "longTasks",
                         "longTaskMs",
                         "viewerFrames",
+                        "viewerMs",
+                        "arFrames",
                         "firstFixMs",
                         "corrections",
                         "thermal",
@@ -34053,6 +34091,32 @@
                                   }
                                 ]
                               },
+                              "workMs": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "p50": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "p95": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "max": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": ["p50", "p95", "max"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "longTasks": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -34063,6 +34127,15 @@
                                 "minimum": 0
                               },
                               "viewerFrames": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "viewerMs": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "arFrames": {
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
@@ -34121,9 +34194,12 @@
                               "xrFrames",
                               "dropped",
                               "frameMs",
+                              "workMs",
                               "longTasks",
                               "longTaskMs",
                               "viewerFrames",
+                              "viewerMs",
+                              "arFrames",
                               "firstFixMs",
                               "corrections",
                               "thermal",

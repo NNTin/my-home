@@ -31,15 +31,24 @@ camera at 10 frames a second.
 | each AR frame                   | `frame`: its time, the AR pose (the view matrix) and the alignment then in use, so the corrected pose is the pose taken through it           |
 | each correction                 | `correction`: its source (`first fix`, `check`, `walk search`, `reset`), thread, snapped or blended, confidence, margin, before and after    |
 | the localization                | `walk-search` (worker time, views, the best fit, margin, status), `attempt` and `check` of the older matcher, `walk-pose`, the depth it used |
-| each second                     | `perf`: AR frames, dropped frames, frame times, long tasks, the page's frames, the home viewer's own frames, its tier and pixel ratio        |
-|                                 | the DOM overlay's changes, the device pixel ratio, the AR layer's size, the thermal state, the JavaScript heap                               |
-| each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, and how many AR frames the view before it lasted                                   |
+| each second                     | `perf`: AR frames, dropped frames, frame times, how late each AR frame's callback started and how long it ran, the time it took in all       |
+|                                 | long tasks, the page's frames; the home viewer's frames under AR, its drawing time, its beautiful frames, its tier and pixel ratio           |
+|                                 | the AR home view's frames and drawing time, the DOM overlay's changes, the device pixel ratio, the AR layer's size, thermal state, heap      |
+| each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, why, and how many AR frames the view before it lasted                              |
 | the app, the commit, the device | `diagnostics.json`: the app's version (inside the app), the deployed commit, the user agent, cores, memory and screen                        |
 
 - **Depth** is kept only where the matcher used it: the depth views of the walking localization and the reads of the
   older matcher's first fix and checks. There are no reads between them (`betweenChecksHz: 0`), and depth is paused
   between checks as without diagnostics.
 - **A dropped frame** is an AR frame later than one usual frame time: the median of the session's first 30.
+- **Late** is the time from the AR frame's own time to the start of its callback; **its work** the callback's time,
+  with the AR home view drawn in it. A main thread busy elsewhere shows as late callbacks, our own work as long ones.
+- **The home viewer** is the page's 3D view behind the AR session, **the AR home view** the home drawn over the camera.
+  Both draw through `FrameLoop`; each counts its frames and its drawing time (`quality/renderCount.ts`), the CPU's part
+  of a frame, not the GPU's.
+- **Why the view** is not the home: `no tracking` (the frame has no viewer pose and nothing is drawn), `no pose` (the
+  localization gives no trusted position), `loading` (the home view is not mounted yet), `nothing drawn` (the home view
+  drew nothing, as while its shaders compile) or `off` (no home view: the start is outdoors, or it failed).
 - **Thermal state** comes from the app (`device.thermal`) every 5 s; outside the app it is unknown.
 - **No location** beyond the home model's coordinates: no GPS, no geodata, no address. **No people**: no photo and no
   camera picture without **Include camera frames**; the api refuses a run that holds a video without it.
@@ -81,7 +90,8 @@ pnpm locate:replay --diagnostics /tmp/my-home-diagnostics/<id>.zip
 pnpm locate:replay /tmp/my-home-diagnostics/<id>.zip --map current --trajectory --live
 ```
 
-- `--diagnostics` prints the device, the timings of every second summed up, the worst seconds, the changes of the view shown (those back within 3 frames as flicker), and every correction
+- `--diagnostics` prints the device, the timings of every second summed up, the worst seconds, the changes of the view
+  shown and why (a fallback back to the home within 3 frames is a flicker), and every correction
   (`locate/diagnostics-report.ts`).
 - `--map current --trajectory` replays the walk's localization from the run's depth views in time order, as for a
   recording of the measuring page ([android.md](android.md#diagnosing-model-mismatches-with-replay)).

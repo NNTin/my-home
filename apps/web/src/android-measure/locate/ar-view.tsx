@@ -1,5 +1,7 @@
 import type { RootState } from '@react-three/fiber';
+import type { ShownWhy } from '@my-home/shared/locate';
 import { WebGLRenderer, WebGLRenderTarget } from 'three';
+import { drawsAr } from '../../quality/renderCount';
 import { NEAR } from '../../scene/Frame';
 import { createScope } from '../../scope/scope';
 import type { ArHomeScene } from './ar-home';
@@ -11,6 +13,8 @@ export interface Screen {
   width: number;
   height: number;
 }
+
+export type ArDrawn = Extract<ShownWhy, 'drawn' | 'loading' | 'nothing drawn'>;
 
 interface OnFramebuffer {
   setRenderTargetFramebuffer(target: WebGLRenderTarget, framebuffer: WebGLFramebuffer | null): void;
@@ -31,6 +35,7 @@ export function startArView(
     antialias: false,
   });
   renderer.resetState();
+  drawsAr(canvas);
   if (!renderer.setRenderTargetFramebuffer)
     throw new Error('this three.js cannot draw into the session’s framebuffer');
   const onto = renderer.setRenderTargetFramebuffer.bind(renderer);
@@ -85,10 +90,10 @@ export function startArView(
   return {
     frame,
     settle: () => renderer.resetState(),
-    render(time: number, to: Screen): boolean {
+    render(time: number, to: Screen): ArDrawn {
       if (broken) throw new Error(broken);
       const mounted = state?.();
-      if (!mounted) return false;
+      if (!mounted) return 'loading';
       renderer.resetState();
       renderer.info.reset();
       try {
@@ -101,7 +106,7 @@ export function startArView(
       if (renderer.info.render.calls > 0) {
         unlisten();
         waitingSince = null;
-        return true;
+        return 'drawn';
       }
       if (reported.length) throw new Error(reported.join('; '));
       waitingSince ??= performance.now();
@@ -109,7 +114,7 @@ export function startArView(
         throw new Error(
           `nothing drawn in ${NOTHING_DRAWN_MS / 1000} s: ${mounted.scene.children.length} objects in the scene, ${renderer.info.programs?.length ?? 0} shaders, ${renderer.info.memory.textures} textures, frame loop ${JSON.stringify({ ...canvas.dataset })}`,
         );
-      return false;
+      return 'nothing drawn';
     },
     dispose() {
       life.end();

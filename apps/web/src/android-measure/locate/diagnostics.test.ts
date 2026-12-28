@@ -5,6 +5,7 @@ import { main } from '../../../locate-replay';
 import { buildRun, droppedOf, frameTimes, startCapture, type CaptureSystem } from './diagnostics';
 import { correctionLine, startRecorder } from './recorder';
 import { buildRecording, readRecording, recordingLog, type RecordingLine } from './recording';
+import { shownViews } from './shown-view';
 
 function called<T extends unknown[]>(run: ((...args: T) => unknown) | undefined, ...args: T) {
   if (!run) throw new Error('not observed');
@@ -16,8 +17,11 @@ function fakeSystem() {
   let page: (() => void) | undefined;
   let longTask: ((ms: number) => void) | undefined;
   let change: ((n: number) => void) | undefined;
-  const viewer = { count: 10, tier: 'fast', pixelRatio: 1.5 };
+  const viewer = { count: 10, beautiful: 1, ms: 50, tier: 'fast', pixelRatio: 1.5 };
+  const ar = { count: 5, beautiful: 0, ms: 20, tier: 'fast', pixelRatio: 1 };
+  const clock = { now: 0 };
   const system: CaptureSystem = {
+    now: () => clock.now,
     every(ms, run) {
       every.set(ms, run);
       return () => every.delete(ms);
@@ -38,10 +42,13 @@ function fakeSystem() {
     heapMb: () => 80,
     pixelRatio: () => 2.625,
     viewer: () => ({ ...viewer }),
+    arView: () => ({ ...ar }),
   };
   return {
     system,
     viewer,
+    ar,
+    clock,
     second: () => called(every.get(1000)),
     page: () => called(page),
     longTask: (ms: number) => called(longTask, ms),
@@ -75,6 +82,20 @@ describe('the diagnostics of a session', () => {
     expect(search).toMatchObject({ thread: 'worker', applied: 'snap', moveM: 0.5 });
   });
 
+  it('records each change of the view shown, why, and how long the one before lasted', () => {
+    const lines: unknown[] = [];
+    const showing = shownViews((line) => lines.push(line));
+    showing('camera', 'no pose');
+    showing('camera', 'no pose');
+    showing('home', 'drawn');
+    showing('shapes', 'nothing drawn');
+    expect(lines).toEqual([
+      { kind: 'shown', view: 'camera', why: 'no pose', after: 0 },
+      { kind: 'shown', view: 'home', why: 'drawn', after: 2 },
+      { kind: 'shown', view: 'shapes', why: 'nothing drawn', after: 1 },
+    ]);
+  });
+
   it('logs each second and each correction, and sums them up', async () => {
     const fake = fakeSystem();
     const recorder = startRecorder({ clock: () => 0, video: false, depthHz: 0 });
@@ -83,13 +104,24 @@ describe('the diagnostics of a session', () => {
     const capture = startCapture(recorder, document.createElement('div'), fake.system);
     capture.layer({ width: 540, height: 1170 });
     await Promise.resolve();
-    for (let i = 0; i <= 40; i++) capture.frame(i * 33);
-    capture.frame(40 * 33 + 99);
+    const frame = (time: number, late: number, work: number) => {
+      fake.clock.now = time + late;
+      capture.frame(time);
+      fake.clock.now += work;
+      capture.worked();
+    };
+    for (let i = 0; i <= 40; i++) frame(i * 33, 2, 5);
+    frame(40 * 33 + 99, 30, 12);
+    capture.worked();
     fake.page();
     fake.page();
     fake.longTask(120);
     fake.change(7);
     fake.viewer.count = 40;
+    fake.viewer.ms = 410;
+    fake.viewer.beautiful = 3;
+    fake.ar.count = 47;
+    fake.ar.ms = 230;
     fake.second();
     recorder.correction(
       {
@@ -114,18 +146,32 @@ describe('the diagnostics of a session', () => {
     expect(perf[0]).toMatchObject({
       frames: 41,
       dropped: 2,
+      lateMs: { p50: 2, p95: 2, max: 30 },
+      workMs: { p50: 5, p95: 5, max: 12 },
+      busyMs: 217,
       longTasks: 1,
       longTaskMs: 120,
       pageFrames: 2,
       viewerFrames: 30,
+      viewerMs: 360,
+      viewerBeautiful: 2,
       viewerTier: 'fast',
+      arFrames: 42,
+      arMs: 210,
       overlayChanges: 7,
       pixelRatio: 2.625,
       layer: { width: 540, height: 1170 },
       thermal: 'moderate',
       heapMb: 80,
     });
-    expect(perf[1]).toMatchObject({ frames: 0, viewerFrames: 0, longTasks: 0 });
+    expect(perf[1]).toMatchObject({
+      frames: 0,
+      lateMs: null,
+      busyMs: 0,
+      viewerFrames: 0,
+      arFrames: 0,
+      longTasks: 0,
+    });
     const correction = lines.find((l) => l.kind === 'correction');
     expect(correction).toMatchObject({
       source: 'walk search',
@@ -140,9 +186,12 @@ describe('the diagnostics of a session', () => {
       xrFrames: 42,
       dropped: 2,
       frameMs: { p50: 33, p95: 33, max: 99 },
+      workMs: { p50: 5, p95: 5, max: 12 },
       longTasks: 1,
       longTaskMs: 120,
       viewerFrames: 30,
+      viewerMs: 360,
+      arFrames: 42,
       corrections: 1,
       thermal: 'moderate',
     });
@@ -162,12 +211,19 @@ const perfLine = (t: number, frames: number, dropped: number, viewerFrames: numb
     frames,
     dropped,
     frameMs: { p50: 33, p95: 70, max: 120 },
+    lateMs: { p50: 3, p95: dropped > 0 ? 41 : 6, max: 60 },
+    workMs: { p50: 6, p95: dropped > 0 ? 18 : 9, max: 25 },
+    busyMs: frames * 7,
     longTasks: dropped > 0 ? 1 : 0,
     longTaskMs: dropped > 0 ? 90 : 0,
     pageFrames: 60,
     viewerFrames,
+    viewerMs: viewerFrames * 9,
+    viewerBeautiful: t > 1500 ? 1 : 0,
     viewerTier: 'fast',
     viewerPixelRatio: 1.5,
+    arFrames: frames,
+    arMs: frames * 4,
     overlayChanges: 30,
     pixelRatio: 2.625,
     layer: { width: 540, height: 1170 },
@@ -190,10 +246,12 @@ describe('a run as it is sent', () => {
       [
         perfLine(1000, 30, 0, 30),
         perfLine(2000, 18, 12, 29),
-        { kind: 'shown', t: 100, view: 'camera', after: 0 },
-        { kind: 'shown', t: 1100, view: 'home', after: 30 },
-        { kind: 'shown', t: 1150, view: 'shapes', after: 40 },
-        { kind: 'shown', t: 1200, view: 'home', after: 2 },
+        { kind: 'shown', t: 100, view: 'camera', why: 'no pose', after: 0 },
+        { kind: 'shown', t: 1100, view: 'home', why: 'drawn', after: 30 },
+        { kind: 'shown', t: 1150, view: 'shapes', why: 'nothing drawn', after: 40 },
+        { kind: 'shown', t: 1200, view: 'home', why: 'drawn', after: 2 },
+        { kind: 'shown', t: 1300, view: 'camera', why: 'no tracking', after: 3 },
+        { kind: 'shown', t: 1310, view: 'home', why: 'drawn', after: 1 },
         {
           kind: 'correction',
           t: 2100,
@@ -219,13 +277,20 @@ describe('a run as it is sent', () => {
     expect(text).toContain('## Diagnostics: walk');
     expect(text).toContain('app 0.8.0 (90, staging)');
     expect(text).toContain(
-      "the home viewer's own frames a second, under AR: median 29, p95 30, max 30",
+      'the home viewer under AR, a second: median 29, p95 30, max 30 frames, drawing median 261, p95 270, max 270 ms (tier fast, pixel ratio 1.5); 1 beautiful frames in all',
+    );
+    expect(text).toContain(
+      'AR frame callbacks, p95 of each second: started late median 6.0, p95 41.0, max 41.0 ms, worked median 9.0, p95 18.0, max 18.0 ms; busy median 126, p95 210, max 210 ms a second',
+    );
+    expect(text).toContain('the AR home view, a second: median 18, p95 30, max 30 frames');
+    expect(text).toContain(
+      'why it left the home: no pose 1, nothing drawn 1, no tracking 1; why the flickers: nothing drawn 1, no tracking 1',
     );
     expect(text).toContain('thermal none → light');
     expect(text).toContain(
-      'the view shown: 3 changes, 1 of them back within 3 frames; frames of the home 40, of the simple shapes 2, of the camera 30',
+      'the view shown: 5 changes, 2 of them back within 3 frames; frames of the home 43, of the simple shapes 2, of the camera 31',
     );
-    expect(text).toContain('| 2.0 s | 18 | 12 | 1 (90 ms) | 29 | 30 |');
+    expect(text).toContain('| 2.0 s | 18 | 12 | 126 ms | 1 (90 ms) | 29 | 261 ms | 30 |');
     expect(text).toContain(
       '| 2.1 s | walk search | worker | snap | 40 cm | 0.0° | 0.7 | 0.1 | 55 ms |',
     );

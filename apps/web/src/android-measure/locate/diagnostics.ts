@@ -17,7 +17,7 @@ import { deployedCommit } from '../../api';
 import { diagnosticsApi } from '../../api/diagnostics';
 import { graphicsNow } from '../../graphics/settings';
 import { nativePort } from '../../native/port';
-import { viewerFrames } from '../../quality/renderCount';
+import { arViewFrames, viewerFrames, type ViewerFrames } from '../../quality/renderCount';
 import { attempt } from '../../save';
 import type { Scope } from '../../scope/scope';
 import { nativeClient } from '../client';
@@ -41,14 +41,15 @@ export const diagnosticsChoice = (): DiagnosticsChoice => {
 };
 
 const median = (values: readonly number[]) => quantile(values, 0.5) ?? 0;
+const tenth = (v: number) => Math.round(v * 10) / 10;
+const sum = (values: readonly number[]) => values.reduce((total, v) => total + v, 0);
 
 export function frameTimes(intervals: readonly number[]): FrameTimes | null {
   if (intervals.length === 0) return null;
-  const round = (v: number) => Math.round(v * 10) / 10;
   return {
-    p50: round(median(intervals)),
-    p95: round(quantile(intervals, 0.95) ?? 0),
-    max: round(Math.max(...intervals)),
+    p50: tenth(median(intervals)),
+    p95: tenth(quantile(intervals, 0.95) ?? 0),
+    max: tenth(intervals.reduce((most, v) => Math.max(most, v), -Infinity)),
   };
 }
 
@@ -67,6 +68,7 @@ const worse = (a: string | null, b: string | null) => {
 };
 
 export interface CaptureSystem {
+  now(): number;
   every(ms: number, run: () => void): () => void;
   frame(run: () => void): () => void;
   longTasks(record: (ms: number) => void): () => void;
@@ -74,13 +76,15 @@ export interface CaptureSystem {
   thermal(): Promise<string | null>;
   heapMb(): number | null;
   pixelRatio(): number;
-  viewer(): ReturnType<typeof viewerFrames>;
+  viewer(): ViewerFrames;
+  arView(): ViewerFrames;
 }
 
 export type CaptureSummary = Omit<DiagnosticsSummary, 'firstFixMs' | 'endedBy' | 'error'>;
 
 export interface DiagnosticsCapture {
   frame(time: number): void;
+  worked(): void;
   layer(size: { width: number; height: number }): void;
   stop(): void;
   summary(): CaptureSummary;
@@ -88,6 +92,8 @@ export interface DiagnosticsCapture {
 
 interface Second {
   intervals: number[];
+  late: number[];
+  work: number[];
   tasks: number;
   taskMs: number;
   pageFrames: number;
@@ -96,6 +102,8 @@ interface Second {
 
 const blankSecond = (): Second => ({
   intervals: [],
+  late: [],
+  work: [],
   tasks: 0,
   taskMs: 0,
   pageFrames: 0,
@@ -108,15 +116,17 @@ export function startCapture(
   system: CaptureSystem,
 ): DiagnosticsCapture {
   let last: number | null = null;
+  let began: number | null = null;
   let second = blankSecond();
   const all: number[] = [];
+  const allWork: number[] = [];
   let nominal = 0;
   const totals = { frames: 0, dropped: 0, tasks: 0, taskMs: 0 };
   let layer: { width: number; height: number } | null = null;
   let thermal: string | null = null;
   let hottest: string | null = null;
-  const viewerAtStart = system.viewer().count;
-  let viewerAt = viewerAtStart;
+  const atStart = { home: system.viewer(), ar: system.arView() };
+  let at = atStart;
   let stopped = false;
 
   const readThermal = async () => {
@@ -129,18 +139,25 @@ export function startCapture(
   };
 
   const perf = () => {
-    const viewer = system.viewer();
+    const now = { home: system.viewer(), ar: system.arView() };
     const line: Omit<PerfLine, 't'> = {
       kind: 'perf',
       frames: second.intervals.length,
       dropped: droppedOf(second.intervals, nominal),
       frameMs: frameTimes(second.intervals),
+      lateMs: frameTimes(second.late),
+      workMs: frameTimes(second.work),
+      busyMs: Math.round(sum(second.work)),
       longTasks: second.tasks,
       longTaskMs: Math.round(second.taskMs),
       pageFrames: second.pageFrames,
-      viewerFrames: viewer.count - viewerAt,
-      viewerTier: viewer.tier,
-      viewerPixelRatio: viewer.pixelRatio,
+      viewerFrames: now.home.count - at.home.count,
+      viewerMs: Math.round(now.home.ms - at.home.ms),
+      viewerBeautiful: now.home.beautiful - at.home.beautiful,
+      viewerTier: now.home.tier,
+      viewerPixelRatio: now.home.pixelRatio,
+      arFrames: now.ar.count - at.ar.count,
+      arMs: Math.round(now.ar.ms - at.ar.ms),
       overlayChanges: second.overlayChanges,
       pixelRatio: system.pixelRatio(),
       layer,
@@ -148,7 +165,7 @@ export function startCapture(
       heapMb: system.heapMb(),
     };
     recorder.line(line);
-    viewerAt = viewer.count;
+    at = now;
     second = blankSecond();
   };
 
@@ -169,6 +186,8 @@ export function startCapture(
   return {
     frame(time) {
       totals.frames++;
+      began = system.now();
+      second.late.push(tenth(began - time));
       if (last !== null) {
         const interval = time - last;
         second.intervals.push(interval);
@@ -177,6 +196,13 @@ export function startCapture(
         totals.dropped += droppedOf([interval], nominal);
       }
       last = time;
+    },
+    worked() {
+      if (began === null) return;
+      const ms = system.now() - began;
+      began = null;
+      second.work.push(ms);
+      allWork.push(ms);
     },
     layer(size) {
       layer = size;
@@ -191,9 +217,12 @@ export function startCapture(
       xrFrames: totals.frames,
       dropped: totals.dropped,
       frameMs: frameTimes(all),
+      workMs: frameTimes(allWork),
       longTasks: totals.tasks,
       longTaskMs: Math.round(totals.taskMs),
-      viewerFrames: system.viewer().count - viewerAtStart,
+      viewerFrames: system.viewer().count - atStart.home.count,
+      viewerMs: Math.round(system.viewer().ms - atStart.home.ms),
+      arFrames: system.arView().count - atStart.ar.count,
       corrections: recorder.corrections,
       thermal: hottest,
     }),
@@ -232,6 +261,7 @@ function observeChanges(target: Node, count: (n: number) => void) {
 export function browserSystem(scope: Scope): CaptureSystem {
   const app = nativeClient(nativePort, scope);
   return {
+    now: () => performance.now(),
     every: (ms, run) => scope.every(ms, run),
     frame(run) {
       let cancel = noStop;
@@ -254,6 +284,7 @@ export function browserSystem(scope: Scope): CaptureSystem {
     },
     pixelRatio: () => window.devicePixelRatio,
     viewer: viewerFrames,
+    arView: arViewFrames,
   };
 }
 

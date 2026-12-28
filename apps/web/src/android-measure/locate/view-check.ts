@@ -77,7 +77,7 @@ async function firstFrameMs(scope: Scope): Promise<number> {
     view.frame.toHome = IDENTITY;
     let drawn = 0;
     while (drawn < FRAMES && performance.now() - from < VIEW_MS && !scope.ended) {
-      if (view.render(performance.now() / 1000, { framebuffer: null, ...VIEW_SIZE })) {
+      if (view.render(performance.now() / 1000, { framebuffer: null, ...VIEW_SIZE }) === 'drawn') {
         drawn++;
         first ??= performance.now() - from;
       }
