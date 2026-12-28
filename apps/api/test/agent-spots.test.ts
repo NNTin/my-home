@@ -29,13 +29,14 @@ const stairHall = {
   activity: 'wait',
 } as const;
 
-async function homeWithAgentAt(spot: string) {
+async function homeWithAgentAt(spot: string, change?: (spots: Record<string, unknown>[]) => void) {
   const dir = await mkdtemp(join(tmpdir(), 'my-home-agent-spots-'));
   const home = JSON.parse(await readFile(join(homesFolder, 'home.json'), 'utf8')) as {
     spots?: unknown[];
     agents?: unknown[];
   };
-  home.spots = [...(home.spots ?? []), stairHall];
+  home.spots = [...(home.spots ?? []), structuredClone(stairHall)];
+  change?.(home.spots as Record<string, unknown>[]);
   home.agents = [
     { id: 'ada', name: 'Ada', spot },
     { id: 'bea', name: 'Bea', spot: stairHall.id },
@@ -135,5 +136,22 @@ describe('an agent at a spot that is gone', () => {
       { spotId: `${desk}:1`, message: 'Agent "ada" stands at no spot' },
       { spotId: stairHall.id, message: 'Agent "bea" stands at no spot' },
     ]);
+  });
+});
+
+describe('a home file with a spot that is gone', () => {
+  it('is refused at release: an explicit spot in no room, and an agent at a spot the home has not', async () => {
+    const ctx = await createTestApp();
+    try {
+      const outside = await homeWithAgentAt('no-such-spot', (spots) => {
+        const last = spots.at(-1);
+        if (last) last.at = { x: designed(100), z: designed(100) };
+      });
+      await expect(runRelease(ctx.database, release, quiet, outside)).rejects.toThrow(
+        /spot souterrain-stair-hall-wait: In no room of its level\n- spot no-such-spot: Agent "ada" stands at no spot/,
+      );
+    } finally {
+      await ctx.app.close();
+    }
   });
 });

@@ -96,6 +96,22 @@ export function agentSpots(
   return { spots: activitySpots(model, placements), agents: model.agents ?? [] };
 }
 
+export function homeSpotIssues(model: SpotModel): SpotIssue[] {
+  const explicit = new Set((model.spots ?? []).map((spot) => spot.id));
+  return [
+    ...(model.spots ?? []).flatMap((spot) =>
+      roomOf(model, spot.levelId, spot.at.x.value, spot.at.z.value)
+        ? []
+        : [{ spotId: spot.id, message: 'In no room of its level' }],
+    ),
+    ...(model.agents ?? []).flatMap((agent) =>
+      agent.spot.includes(':') || explicit.has(agent.spot)
+        ? []
+        : [{ spotId: agent.spot, message: `Agent "${agent.id}" stands at no spot` }],
+    ),
+  ];
+}
+
 export function spotIssues(
   model: SpotModel,
   placements: readonly Pick<SpotPlacement, 'id' | 'levelId'>[],

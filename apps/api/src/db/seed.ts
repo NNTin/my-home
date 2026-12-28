@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describeIssues, formatIssues, HomeModel } from '@my-home/shared';
+import { homeSpotIssues } from '@my-home/shared/activity-spots';
 import { defaultHomeFile, defaultSeedFiles } from '../paths';
 import type { Db } from './types';
 import { homeStore } from './homes';
@@ -15,6 +16,11 @@ export async function readHomeFile(file: string): Promise<HomeModel> {
   const result = HomeModel.safeParse(json);
   if (!result.success) {
     throw new Error(`Invalid home file ${file}:\n${describeIssues(formatIssues(result.error))}`);
+  }
+  const spots = homeSpotIssues(result.data);
+  if (spots.length > 0) {
+    const lines = spots.map((issue) => `- spot ${issue.spotId}: ${issue.message}`).join('\n');
+    throw new Error(`Invalid home file ${file}:\n${lines}`);
   }
   return result.data;
 }

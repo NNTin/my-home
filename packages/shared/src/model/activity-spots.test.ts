@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { activitySpots, AgentSpotsResponse, agentSpots, spotIssues } from './activity-spots';
+import {
+  activitySpots,
+  AgentSpotsResponse,
+  agentSpots,
+  homeSpotIssues,
+  spotIssues,
+} from './activity-spots';
 import { HomeModel } from './home-model';
 import { HomeSeed } from './home-seed';
 
@@ -134,13 +140,20 @@ describe('spot validation', () => {
       variant((m) => (m.agents = [{ id: 'chili', name: 'Ada', spot: 'first-floor-hallway-wait' }]))
         .success,
     ).toBe(false);
-    expect(
-      variant((m) => {
-        const [spot] = spotsOf(m);
-        if (spot)
-          spot.at = { x: { value: 100, source: 'designed' }, z: { value: 0, source: 'designed' } };
-        m.agents = [{ id: 'ada', name: 'Ada', spot: 'nowhere' }];
-      }).success,
-    ).toBe(true);
+    const gone = variant((m) => {
+      const [spot] = spotsOf(m);
+      if (spot)
+        spot.at = { x: { value: 100, source: 'designed' }, z: { value: 0, source: 'designed' } };
+      m.agents = [
+        { id: 'ada', name: 'Ada', spot: 'nowhere' },
+        { id: 'lin', name: 'Lin', spot: 'some-piece:1' },
+      ];
+    });
+    if (!gone.success) throw new Error('the home model refused spots it leaves to the release');
+    expect(homeSpotIssues(gone.data)).toEqual([
+      { spotId: 'first-floor-stair-arrival', message: 'In no room of its level' },
+      { spotId: 'nowhere', message: 'Agent "ada" stands at no spot' },
+    ]);
+    expect(homeSpotIssues(home)).toEqual([]);
   });
 });

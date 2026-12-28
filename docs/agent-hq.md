@@ -163,7 +163,8 @@ active placements; the api and the page check it with the same schema: unique sp
 same level, the spot inside the room it names, and every agent at a spot. An agent whose spot is gone, as when its
 piece is trashed or its spot lies outside a digital apartment, is still answered: the page lists it among the issues
 and draws no figure for it. The home model holds unique ids for its spots and agents, and
-its explicit spots on a level it has; a spot in no room and an agent at no spot are issues of the spots page.
+its explicit spots on a level it has. A spot in no room and an agent at no spot are issues of the spots page,
+and the release refuses a home file with either (`homeSpotIssues`).
 
 ### Agents
 
