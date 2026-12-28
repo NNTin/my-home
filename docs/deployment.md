@@ -339,8 +339,10 @@ with the home it runs in; a test fails on one that has none.
   sign-in with a redirect and a cookie of its own, and now and then it takes that cookie for a sign-in once a
   request with the token has carried it. The smoke's signed-out part therefore sends every request to staging
   from a client that keeps no cookie and hands the browser the answer without `set-cookie`
-  (`answerWithoutCookies` in `mobile-smoke.mjs`); it checks that no request without a sign-in was answered as
-  signed in.
+  (`answerWithoutCookies` in `signed-out-proxy.mjs`); it checks that no request without a sign-in was answered as
+  signed in. Like a browser, that client asks once more for a GET or HEAD whose connection was reset
+  (`ECONNRESET`, `UND_ERR_SOCKET`, `EPIPE`); on any other failure it aborts the request, and the check names the
+  cause.
 - **Shards:** `mobile` (3), `catalog` (2) and `visual-diff` (3) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/3)` runs part of the check's parts with `--shard 2/3`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
