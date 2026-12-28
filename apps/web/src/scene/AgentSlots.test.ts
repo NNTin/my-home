@@ -13,7 +13,11 @@ const staffed = HomeModel.parse({
 
 describe('the agents of the scene', () => {
   it('hands no agents to the scene of a home without them, so their layer never loads', () => {
-    expect(movingOf(home, placements, undefined)).toEqual({ id: 'home', actors: home.actors });
+    expect(movingOf(home, placements, undefined)).toEqual({
+      id: 'home',
+      actors: home.actors,
+      placements,
+    });
     expect(AgentsInScene({ levels: [] })).toBeNull();
   });
 
@@ -21,6 +25,7 @@ describe('the agents of the scene', () => {
     expect(movingOf(staffed, placements, undefined)).toEqual({
       id: 'home',
       actors: staffed.actors,
+      placements,
       agents: { model: staffed, placements },
     });
   });
