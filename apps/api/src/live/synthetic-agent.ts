@@ -42,6 +42,7 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
   const walking = new Map<HomeId, Walking>();
   const timers: (() => void)[] = [];
   let stopped = false;
+  let ticking = false;
 
   const caller = (agent: Walking) => ({ owner: SYNTHETIC_OWNER, secret: agent.secret });
 
@@ -99,6 +100,8 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
   };
 
   const tick = async () => {
+    if (ticking) return;
+    ticking = true;
     try {
       const ids = await homes();
       if (stopped) return;
@@ -111,6 +114,8 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
         }
     } catch (error) {
       failed(error);
+    } finally {
+      ticking = false;
     }
   };
 

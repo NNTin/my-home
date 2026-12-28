@@ -135,6 +135,35 @@ describe('the synthetic agent', () => {
     agents.stop();
   });
 
+  it('skips a tick while the one before it is still running', async () => {
+    let asked = 0;
+    let answer: (spots: readonly ActivitySpot[]) => void = () => undefined;
+    const clock = manualClock();
+    const feed = liveFeed(clock);
+    const agents = syntheticAgents({
+      feed,
+      clock,
+      homes: () => Promise.resolve([HOME]),
+      spots: () => {
+        asked += 1;
+        return new Promise((resolve) => (answer = resolve));
+      },
+      failed: vi.fn(),
+    });
+    const first = agents.tick();
+    await vi.waitFor(() => expect(asked).toBe(1));
+    await agents.tick();
+    expect(asked).toBe(1);
+    answer(SPOTS);
+    await first;
+    expect(feed.snapshot(HOME)).toHaveLength(1);
+    const next = agents.tick();
+    await vi.waitFor(() => expect(asked).toBe(2));
+    answer(SPOTS);
+    await next;
+    expect(feed.snapshot(HOME)).toHaveLength(1);
+  });
+
   it('leaves a home that has no spot for one of its three activities', async () => {
     let spots = SPOTS;
     const { agents, at } = setUp(() => spots);
