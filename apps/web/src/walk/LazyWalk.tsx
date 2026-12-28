@@ -1,15 +1,27 @@
-import { lazy, Suspense, type ComponentProps } from 'react';
+import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { Minimap as EagerMinimap } from './Minimap';
 import type { WalkHud as EagerWalkHud } from './WalkHud';
 
-const walkHud = () => import('../walk-hud/walk-hud');
-const LazyMinimap = lazy(async () => ({ default: (await walkHud()).Minimap }));
-const LazyWalkHud = lazy(async () => ({ default: (await walkHud()).WalkHud }));
+interface WalkHudChunk {
+  Minimap: typeof EagerMinimap;
+  WalkHud: typeof EagerWalkHud;
+}
 
-type MinimapProps = ComponentProps<typeof EagerMinimap>;
-type WalkHudProps = ComponentProps<typeof EagerWalkHud>;
+let loaded: WalkHudChunk | undefined;
 
-export function Minimap(props: MinimapProps) {
+export async function loadWalkHud(): Promise<WalkHudChunk> {
+  loaded ??= await import('../walk-hud/walk-hud');
+  return loaded;
+}
+
+const LazyMinimap = lazy(async () => ({ default: (await loadWalkHud()).Minimap }));
+const LazyWalkHud = lazy(async () => ({ default: (await loadWalkHud()).WalkHud }));
+
+const useLoadedAtMount = () => useState(() => loaded)[0];
+
+export function Minimap(props: ComponentProps<typeof EagerMinimap>) {
+  const chunk = useLoadedAtMount();
+  if (chunk) return <chunk.Minimap {...props} />;
   return (
     <Suspense fallback={null}>
       <LazyMinimap {...props} />
@@ -17,7 +29,9 @@ export function Minimap(props: MinimapProps) {
   );
 }
 
-export function WalkHud(props: WalkHudProps) {
+export function WalkHud(props: ComponentProps<typeof EagerWalkHud>) {
+  const chunk = useLoadedAtMount();
+  if (chunk) return <chunk.WalkHud {...props} />;
   return (
     <Suspense fallback={null}>
       <LazyWalkHud {...props} />

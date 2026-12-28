@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import '../home-viewer/home-viewer';
 import { buildHome } from '../builder/buildHome';
@@ -8,6 +8,7 @@ import { enterEditMode, leaveEditMode } from '../test/editMode';
 import { fakeApi, homeSummary } from '../test/fakeApi';
 import { mockHome, testPhoto, testRequest } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
+import { loadWalkHud } from '../walk/LazyWalk';
 
 let lastScene: SceneProps | undefined;
 vi.mock('../scene/Scene', () => ({
@@ -139,6 +140,8 @@ afterEach(() => {
   lastScene = undefined;
   window.history.replaceState(null, '', '/');
 });
+
+beforeAll(loadWalkHud);
 
 describe('every surface that opens', () => {
   it.each(SURFACES)('$name has one ✕ named "$close" that closes it', async (surface) => {

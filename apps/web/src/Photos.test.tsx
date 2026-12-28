@@ -2,7 +2,7 @@ import { answer, asked } from './test/ask';
 import { LevelId, PhotoRequestId, RoomId } from '@my-home/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import './home-viewer/home-viewer';
 import type { SceneProps } from './scene/Scene';
@@ -11,6 +11,7 @@ import { testPhoto, testRequest } from './test/fixtures';
 
 import { enterEditMode } from './test/editMode';
 import { useLoadingScreenGone } from './test/shownScene';
+import { loadWalkHud } from './walk/LazyWalk';
 
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
@@ -81,6 +82,8 @@ async function tools(name: RegExp, timeout = 1000) {
 const markerIds = () => lastScene?.photoMarkers?.map((m) => m.id);
 const thumbnails = (panel: Pick<typeof screen, 'getAllByRole'>) =>
   panel.getAllByRole('button', { pressed: false }).filter((b) => b.classList.contains('thumbnail'));
+
+beforeAll(loadWalkHud);
 
 describe('photo gallery', () => {
   afterEach(() => {

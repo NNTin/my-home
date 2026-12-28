@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import './home-viewer/home-viewer';
 import { enterEditMode } from './test/editMode';
@@ -8,6 +8,7 @@ import { fakeApi, homeSummary } from './test/fakeApi';
 import { mockHome } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
 import { WALK_SESSION_KEY, WALK_SESSION_VERSION } from './walk/walkSession';
+import { loadWalkHud } from './walk/LazyWalk';
 
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
@@ -37,6 +38,8 @@ function stubApi(
 }
 
 const levelsOf = () => new Set(shown()?.walls.map((w) => w.levelId));
+
+beforeAll(loadWalkHud);
 
 describe('App', () => {
   afterEach(() => {
