@@ -2,9 +2,15 @@ import { effectiveParams, type ListedType, type ParamValues } from '@my-home/sha
 import { catalogListing } from '@my-home/shared/catalog-listing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
-import { decodeOverrides, encodeOverrides, lengthInput, normalizeHex } from './playground';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { lengthInput, normalizeHex } from '../panels/paramInput';
+import { decodeOverrides, encodeOverrides } from './playground';
+import { controlsLoaded } from './LazyBasicControl';
 import { DesignParams, Playground } from './Playground';
+
+beforeAll(async () => {
+  await controlsLoaded;
+});
 
 function Harness({ type, initial = {} }: { type: ListedType; initial?: ParamValues }) {
   const [overrides, setOverrides] = useState(initial);

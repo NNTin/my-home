@@ -990,10 +990,10 @@
       "count": 179
     },
     "size/max-component-lines": {
-      "count": 1169
+      "count": 1159
     },
     "size/max-lines": {
-      "count": 1079
+      "count": 1071
     },
     "size/max-state": {
       "count": 14
@@ -1137,17 +1137,9 @@
       "count": 1
     }
   },
-  "apps/web/src/overlay/FurniturePanel.light.test.tsx": {
-    "escapes/no-non-null": {
-      "count": 1
-    }
-  },
   "apps/web/src/overlay/FurniturePanel.tsx": {
-    "escapes/no-non-null": {
-      "count": 2
-    },
     "size/complexity": {
-      "count": 14
+      "count": 13
     },
     "size/max-component-lines": {
       "count": 48
@@ -1182,6 +1174,11 @@
   "apps/web/src/panels/PerfReadout.test.tsx": {
     "escapes/no-non-null": {
       "count": 2
+    }
+  },
+  "apps/web/src/panels/paramInput.ts": {
+    "escapes/no-non-null": {
+      "count": 1
     }
   },
   "apps/web/src/photos-panel/PhotosPanel.tags.test.tsx": {
@@ -1290,11 +1287,6 @@
     },
     "size/complexity": {
       "count": 8
-    }
-  },
-  "apps/web/src/piece-page/playground.ts": {
-    "escapes/no-non-null": {
-      "count": 1
     }
   },
   "apps/web/src/piece-page/section.ts": {

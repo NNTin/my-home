@@ -9,7 +9,7 @@ import {
   type EditorContext,
 } from '../editor/operations';
 import { piecePageHref } from '../placements/focus';
-import { lightOf, type SelectedInfo, type FlaggedItem, type RoomInfo } from './FurniturePanel';
+import type { SelectedInfo, FlaggedItem, RoomInfo } from './FurniturePanel';
 
 const NONE: readonly string[] = [];
 const ignoredOf = new WeakMap<object, { typeId: string; ignored: readonly string[] }>();
@@ -55,7 +55,7 @@ export function selectedInfo(
     mountings: resolved ? mountingsFor(resolved.type) : [mountingOfItem(item)],
     elevation: elevationOfItem(item),
     hangsAt: mountHeightOf(ctx, item),
-    ...lightOf(resolved),
+    params: { typeId: item.typeId, overrides: item.params },
     problems,
   };
 }

@@ -199,7 +199,9 @@ describe('edit mode on a desktop', () => {
     fireEvent.input(offset, { target: { value: '1.7' } });
     expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
     expect(writes(api)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
     expect(screen.getByRole('region', { name: 'Before' })).toHaveTextContent(
       String(first.offset.value),
     );
@@ -434,7 +436,9 @@ describe('edit mode on a desktop', () => {
     fireEvent.input(screen.getByLabelText('Offset from wall start (m)'), {
       target: { value: '1.7' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
     const saveToApp = screen.getByRole('checkbox', {
       name: 'Save layout revisions in the app for this home',
     });
@@ -512,7 +516,9 @@ describe('edit mode on a desktop', () => {
     await vi.waitFor(() => expect(draft).toHaveAttribute('data-bedroom-window', '1.8'));
     expect(writes(api)).toEqual([]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
     expect(screen.getByRole('region', { name: 'Before' })).toHaveAttribute(
       'data-hall-wall',
       '-0.5',
@@ -549,7 +555,9 @@ describe('edit mode on a phone', () => {
       target: { value: `openings:${first.id}` },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
     const moved = String(Math.round((first.offset.value + 0.01) * 1000) / 1000);
     expect(await screen.findByRole('region', { name: 'After' })).toHaveTextContent(moved);
     expect(screen.queryByRole('region', { name: 'Before' })).toBeNull();

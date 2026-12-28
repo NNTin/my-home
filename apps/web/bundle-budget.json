@@ -56,6 +56,7 @@
     "colour-wheel": { "maxGzipBytes": 8000, "required": true },
     "sakuga-colour-wheel": { "maxGzipBytes": 3000, "required": true },
     "panels": { "maxGzipBytes": 10000, "required": true },
+    "param-controls": { "maxGzipBytes": 8000, "required": true },
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-status": { "maxGzipBytes": 3000, "required": true },

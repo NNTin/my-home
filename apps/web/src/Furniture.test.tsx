@@ -1,4 +1,5 @@
 import { brandTypeId, LevelId, pointInPolygon, RoomId, typeId } from '@my-home/shared';
+import { catalogListing } from '@my-home/shared/catalog-listing';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -27,11 +28,14 @@ vi.mock('./layout-review/LayoutScene', () => ({ LayoutScene: () => null }));
 
 const furniture = () => lastScene?.furniture ?? [];
 const panel = () => within(screen.getByRole('region', { name: 'Furniture' }));
-const status = () => panel().getByRole('status').textContent;
+const status = () =>
+  panel()
+    .getAllByRole('status')
+    .find((node) => node.classList.contains('save-status'))?.textContent;
 const waitSaved = () =>
   vi.waitFor(() => expect(status()).toBe('All changes saved'), { timeout: 3000 });
 async function review() {
-  fireEvent.click(screen.getByRole('button', { name: 'Review unsaved changes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
   const accept = await screen.findByRole('button', { name: 'Accept changes' });
   await vi.waitFor(() => expect(accept).toBeEnabled());
   return accept;
@@ -217,6 +221,44 @@ describe('furniture editor', () => {
     expect(l!.position[1] - c!.position[1]).toBeCloseTo(2.5 - 1.33);
   });
 
+  it('changes a piece’s colour in the panel: shown in the scene, a draft until Accept saves it', async () => {
+    const api = fakeApi({ placements: [testPlacement()] });
+    await renderApp();
+    scene((h) => h.onSelect('souterrain-bed-1'));
+    const label = catalogListing.get('furniture.bed')?.params.color?.label ?? 'missing label';
+    const params = within(await panel().findByRole('region', { name: 'Parameters' }));
+    const hex = params.getByRole('textbox', { name: `${label}, hex` });
+    expect(params.getAllByText('Type default').length).toBeGreaterThan(0);
+    const shown = JSON.stringify(furniture()[0]?.parts);
+    fireEvent.change(hex, { target: { value: '#112233' } });
+    expect(JSON.stringify(furniture()[0]?.parts)).not.toBe(shown);
+    expect(status()).toBe('Draft: review to save');
+    expect(api.placements.get('souterrain-bed-1')?.params).toEqual({});
+    expect(params.getByText('Overridden')).toBeInTheDocument();
+    const accept = await review();
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitSaved();
+    expect(api.placements.get('souterrain-bed-1')?.params).toEqual({ color: '#112233' });
+    fireEvent.click(
+      params.getByRole('button', { name: `Reset ${label.toLowerCase()} to type default` }),
+    );
+    expect(status()).toBe('Draft: review to save');
+    key('z', { ctrlKey: true });
+    await waitSaved();
+  });
+
+  it('offers a piece’s parameters only in Edit', async () => {
+    fakeApi({ placements: [testPlacement()] });
+    await renderApp();
+    scene((h) => h.onSelect('souterrain-bed-1'));
+    await panel().findByRole('region', { name: 'Parameters' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Edit' }));
+    await vi.waitFor(() =>
+      expect(panel().queryByRole('region', { name: 'Parameters' })).toBeNull(),
+    );
+  });
+
   it('stages move, rotate, duplicate, delete, undo and redo before saving one batch', async () => {
     const api = fakeApi();
     await renderApp();
@@ -397,12 +439,50 @@ describe('furniture editor', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The layout change did not go through. The server could not be reached.',
     );
+    expect(screen.queryByRole('button', { name: 'Refresh saved layout' })).toBeNull();
     expect(api.placements.get('souterrain-bed-1')?.rotationY).toBe(0);
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
     api.fetch.mockImplementation(real);
     fireEvent.click(accept);
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.placements.get('souterrain-bed-1')?.rotationY).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('reviews with Accept, Reject and a ✕ back to editing, the draft kept', async () => {
+    fakeApi({ placements: [testPlacement()] });
+    await renderApp();
+    scene((h) => h.onSelect('souterrain-bed-1'));
+    key('r');
+    await review();
+    const dialog = within(screen.getByRole('dialog', { name: 'Review changes' }));
+    const decisions = dialog
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('label') ?? b.textContent?.trim())
+      .filter((name) => /Accept|Reject|Close|Continue|Refresh/.test(name ?? ''));
+    expect(decisions).toEqual([
+      'Close the review, back to editing',
+      'Accept changes',
+      'Reject changes',
+    ]);
+    fireEvent.click(dialog.getByRole('button', { name: 'Close the review, back to editing' }));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(furniture()[0]?.rotationY).toBeCloseTo(Math.PI / 2);
+    expect(screen.getByRole('button', { name: 'Review changes' })).toBeInTheDocument();
+  });
+
+  it('returns from a review opened in the layout editor to the layout editor', async () => {
+    fakeApi({ placements: [testPlacement()] });
+    await renderApp();
+    scene((h) => h.onSelect('souterrain-bed-1'));
+    key('r');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    await screen.findByRole('heading', { name: 'Edit layout' });
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
+    await screen.findByRole('heading', { name: 'Review changes' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close the review, back to editing' }));
+    await screen.findByRole('heading', { name: 'Edit layout' });
   });
 
   it('refreshes a stale comparison with the draft still pending', async () => {
@@ -417,7 +497,9 @@ describe('furniture editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh saved layout' }));
     await screen.findByRole('heading', { name: 'Edit layout' });
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
-    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
+    );
     const accept = await screen.findByRole('button', { name: 'Accept changes' });
     await vi.waitFor(() => expect(accept).toBeEnabled());
     fireEvent.click(accept);

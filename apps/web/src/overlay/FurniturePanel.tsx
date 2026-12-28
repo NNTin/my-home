@@ -1,13 +1,8 @@
 import { SurfaceHead } from '../hud/SurfaceHead';
-import {
-  rgbLightParam,
-  type CatalogType,
-  type ParamValues,
-  type PlacementMounting,
-} from '@my-home/shared';
+import type { ParamValues, PlacementMounting } from '@my-home/shared';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
-import { lazy, Suspense, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { EditorSettings } from '../editor/operations';
 import type { SyncView } from '../placements/sync';
 import { SaveStatus } from './SaveStatus';
@@ -20,34 +15,13 @@ import type { Problem } from '../problem/problem';
 
 export type { RoomInfo };
 
-const LightColour = lazy(async (): Promise<{ default: ComponentType<ColourProps> }> => {
+const PieceParams = lazy(async () => {
   try {
-    return { default: (await import('../colour-wheel/colour-wheel')).TypeLightColour };
+    return { default: (await import('../panels/param-controls')).PieceParams };
   } catch {
     return { default: () => null };
   }
 });
-
-interface ColourProps {
-  light: { typeId: string; key: string };
-  value: string;
-  onInput(hex: string): void;
-  onChange(hex: string): void;
-}
-
-export interface LightInfo {
-  key: string;
-  typeId: string;
-  colour: string;
-}
-
-export function lightOf(resolved: { type: CatalogType; values: ParamValues } | undefined): {
-  light?: LightInfo;
-} {
-  const key = resolved && rgbLightParam(resolved.type);
-  if (!resolved || key === undefined) return {};
-  return { light: { key, typeId: resolved.type.id, colour: String(resolved.values[key]) } };
-}
 
 export interface SelectedInfo {
   name: string;
@@ -59,7 +33,7 @@ export interface SelectedInfo {
   mountings: PlacementMounting[];
   elevation: number;
   hangsAt: number;
-  light?: LightInfo;
+  params: { typeId: string; overrides: ParamValues };
 }
 
 export interface PieceInfo {
@@ -92,7 +66,7 @@ interface Props {
   onDelete(): void;
   onElevation(elevation: number): void;
   onMounting(mounting: PlacementMounting): void;
-  onLightColour?(key: string, hex: string, live: boolean): void;
+  onParams?(params: ParamValues, live: boolean, label: string): void;
   settings: EditorSettings;
   onSettings(settings: EditorSettings): void;
   flagged: FlaggedItem[];
@@ -133,23 +107,25 @@ function HeightField({ value, onChange }: { value: number; onChange(metres: numb
   return (
     <label className="field">
       Height above the floor{' '}
-      <SkField size="compact">
-        <input
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1}
-          value={draft ?? String(cm(value))}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commit();
-            e.stopPropagation();
-          }}
-          aria-label="Height above the floor in cm"
-        />
-      </SkField>{' '}
-      cm
+      <span className="with-unit">
+        <SkField size="compact">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={draft ?? String(cm(value))}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              e.stopPropagation();
+            }}
+            aria-label="Height above the floor in cm"
+          />
+        </SkField>
+        <span aria-hidden="true">cm</span>
+      </span>
     </label>
   );
 }
@@ -207,13 +183,13 @@ export function FurniturePanel(props: Props) {
         </>
       )}
       {props.editing && !compact && <Mounting selected={selected} props={props} />}
-      {props.editing && selected.light && props.onLightColour && (
+      {props.editing && props.onParams && (
         <Suspense fallback={null}>
-          <LightColour
-            light={selected.light}
-            value={selected.light.colour}
-            onInput={(hex) => props.onLightColour?.(selected.light!.key, hex, true)}
-            onChange={(hex) => props.onLightColour?.(selected.light!.key, hex, false)}
+          <PieceParams
+            typeId={selected.params.typeId}
+            overrides={selected.params.overrides}
+            lightOnly={compact}
+            onParams={props.onParams}
           />
         </Suspense>
       )}

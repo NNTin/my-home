@@ -161,10 +161,8 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
 }
 
 export async function acceptPlacementDraft(page, inspect) {
-  await page
-    .getByRole('button', { name: 'Review unsaved changes' })
-    .tap({ timeout: TIMEOUT.REACTS });
-  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  await page.getByRole('button', { name: 'Review changes' }).tap({ timeout: TIMEOUT.REACTS });
+  const review = page.getByRole('dialog', { name: 'Review changes' });
   await review.waitFor({ timeout: TIMEOUT.APPEARS });
   if (inspect) await inspect(review);
   await review.getByRole('button', { name: 'Accept changes' }).tap({ timeout: TIMEOUT.ANSWER });
@@ -226,7 +224,7 @@ export async function phoneLayoutEdit(page, check, operations) {
     `${Math.round(closedPlan)} → ${Math.round(await height(plan))} px`,
   );
   await tap(editor.getByRole('button', { name: 'Review changes' }));
-  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  const review = page.getByRole('dialog', { name: 'Review changes' });
   await review.getByRole('region', { name: 'After' }).waitFor({ timeout: TIMEOUT.ANSWER });
   await tap(review.getByRole('radio', { name: 'Before' }));
   await review.getByRole('region', { name: 'Before' }).waitFor({ timeout: TIMEOUT.REACTS });
@@ -286,7 +284,7 @@ export async function phoneLandscapeLayout(page, check, shot) {
   );
   await tap(sheet);
   await tap(editor.getByRole('button', { name: 'Review changes' }));
-  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  const review = page.getByRole('dialog', { name: 'Review changes' });
   const shown = {};
   for (const name of ['After', 'Before']) {
     if (name === 'Before') await tap(review.getByRole('radio', { name }));
@@ -299,7 +297,7 @@ export async function phoneLandscapeLayout(page, check, shot) {
     shown.After >= tall * 0.6 && shown.Before >= tall * 0.6 && (await noSideways(page)),
     `After ${shown.After}, Before ${shown.Before} of ${tall} px`,
   );
-  await tap(review.getByRole('button', { name: 'Continue editing' }));
+  await tap(review.getByRole('button', { name: 'Close the review, back to editing' }));
   await tap(editor.getByRole('button', { name: 'Undo last layout change' }));
   await tap(editor.getByRole('button', { name: 'Close the layout editor' }));
   await editor.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });

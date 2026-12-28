@@ -78,7 +78,7 @@ export function useLayoutEditEntry(
       </SkButton>
       {dirty && (
         <SkButton size="compact" variant="primary" onClick={() => open('review')}>
-          Review unsaved changes
+          Review changes
         </SkButton>
       )}
     </>

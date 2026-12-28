@@ -1,10 +1,10 @@
 import { descriptionOf } from '@my-home/shared/catalog-descriptions';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { furniture } from '../catalog/furniture';
 import { stubScreen } from '../test/screen';
 import type { LayoutMode } from '../hud/useLayoutMode';
-import { AddFurniturePanel } from './AddFurniturePanel';
+import { AddFurniturePanel, matchingCategories } from './AddFurniturePanel';
 
 const arrivals = vi.hoisted(() => [] as (boolean | undefined)[]);
 
@@ -73,5 +73,41 @@ describe('a type in the Add list', () => {
     expect(card).not.toHaveTextContent(/\p{Extended_Pictographic}/u);
     for (const each of screen.getAllByRole('button'))
       expect(each).not.toHaveTextContent(/\p{Extended_Pictographic}/u);
+  });
+});
+
+describe('the search of the Add list', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const search = () => screen.getByRole('searchbox', { name: 'Search furniture' });
+  const cards = () =>
+    [...document.querySelectorAll('sakuga-card')].map((c) => c.getAttribute('label'));
+
+  it('shows only the types that match "plant", by name, category or id', () => {
+    open('desktop');
+    const all = cards();
+    fireEvent.input(search(), { target: { value: 'plant' } });
+    const shown = cards();
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.length).toBeLessThan(all.length);
+    const expected = matchingCategories(furniture.categories, 'plant').flatMap((c) =>
+      c.types.map((t) => t.name),
+    );
+    expect(shown).toEqual(expected);
+    for (const c of furniture.categories)
+      for (const t of c.types)
+        if (shown.includes(t.name))
+          expect([c.name, t.name, t.id, t.type.id].some((text) => /plant/i.test(text))).toBe(true);
+    expect(screen.queryByRole('button', { name: /Wall cabinet/ })).toBeNull();
+  });
+
+  it('says so when nothing matches, and shows every type again once cleared', () => {
+    open('desktop');
+    const all = cards();
+    fireEvent.input(search(), { target: { value: 'zzz-nothing' } });
+    expect(cards()).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing matches “zzz-nothing”.');
+    fireEvent.input(search(), { target: { value: '' } });
+    expect(cards()).toEqual(all);
   });
 });

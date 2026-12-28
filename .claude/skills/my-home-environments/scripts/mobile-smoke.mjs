@@ -1470,7 +1470,7 @@ async function smoke(out, homeId) {
       'a tap in the catalog places an item, selects it and closes the picker',
       !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
     );
-    const reviewButton = page.getByRole('button', { name: 'Review unsaved changes' });
+    const reviewButton = page.getByRole('button', { name: 'Review changes' });
     await reviewButton.waitFor({ timeout: TIMEOUT.REACTS });
     check('adding furniture leaves an unsaved draft', active().length === 0 && decisions() === 0);
     await acceptPlacementDraft(page, async (review) => {

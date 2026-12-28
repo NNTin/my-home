@@ -72,14 +72,17 @@ rooms:
 
 One chair in a Git-managed home, step by step:
 
-| You                        | In the viewer                  | In the database                                  | After a reload of the page         | After the next deployment |
-| -------------------------- | ------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------- |
-| move the chair             | the chair is at the new spot   | nothing changed                                  | the chair is back (the page warns) | the seed's spot           |
-| **Review unsaved changes** | before and after, side by side | a pending proposal; the chair's row is unchanged | the chair is back                  | the seed's spot           |
-| **Reject changes**         | the chair is back              | nothing changed                                  | the chair is back                  | the seed's spot           |
-| or **Accept changes**      | the chair is at the new spot   | the new spot                                     | the chair is at the new spot       | **the seed's spot again** |
+| You                   | In the viewer                  | In the database                                  | After a reload of the page         | After the next deployment |
+| --------------------- | ------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------- |
+| move the chair        | the chair is at the new spot   | nothing changed                                  | the chair is back (the page warns) | the seed's spot           |
+| **Review changes**    | before and after, side by side | a pending proposal; the chair's row is unchanged | the chair is back                  | the seed's spot           |
+| **Reject changes**    | the chair is back              | nothing changed                                  | the chair is back                  | the seed's spot           |
+| or **Accept changes** | the chair is at the new spot   | the new spot                                     | the chair is at the new spot       | **the seed's spot again** |
 
-**Continue editing** closes the review and keeps the draft. Accepting makes an edit saved, not permanent: to keep
+The review has **Accept changes**, **Reject changes** and its ✕ (**Close the review, back to editing**), which keeps
+the draft and goes back to where the review was opened: the viewer, or the layout editor. **Refresh saved layout**
+shows only when the saved layout changed since the draft began (the api answers a conflict). Accepting makes an
+edit saved, not permanent: to keep
 the chair there, export the seed (`seed.sh staging export`) into a pull request to `data/homes`. For a home whose
 layout is app-managed the last cell is different:
 [what survives a deployment](deployment.md#what-survives-a-deployment).
@@ -96,6 +99,8 @@ terms as an accepted edit.
 - The viewer uses `useStagedPlacements`: its edits stay in memory. `PlacementSync.proposal` (`sync.ts`) compares
   the items by id with the server's last known copy and gives the creates, updates (with their `version`) and
   removals as the placement edits of a [layout proposal](userdata.md#layout-revisions).
+- A change of a piece's parameters in the panel is a change of its `params`: an update with only `params` among
+  the placement edits.
 - **Accept changes** applies the reviewed edits, with any geometry of the same draft, in one transaction on the
   api. A new item gets the server's id and name, and a removed one goes to the 30-day trash.
 - A draft is not stored: closing or reloading the tab loses it, so the page asks before it unloads.
@@ -138,7 +143,7 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
 Every visit starts in **view mode**, so a stray click, drag or touch cannot change anything. There an item (or a
 window, door or gate) can still be selected to inspect it (name, type, link to its piece page, photos), the camera,
 walk mode and the photo tools work as always, but nothing is dragged, rotated, placed, removed or changed: the
-Furniture panel offers no "Add to …", Undo, Redo, rotate, duplicate, delete, height or mounting, the keyboard
+Furniture panel offers no "Add to …", Undo, Redo, rotate, duplicate, delete, height, mounting or parameters, the keyboard
 shortcuts below do nothing (except `Escape`), the phone has no floating tools, and the piece page (see
 [the catalogue](catalog.md)) has no editor, Place, Remove, Restore or Undo. **View mode writes nothing**: notes
 (add, edit, delete), photo links (**Link a photo…**, **Unlink**) and a photo's note and tags in the photos panel
@@ -146,7 +151,8 @@ are shown read-only, with "Press Edit to …" where their controls are in edit m
 
 **Edit** (the painted switch in the desktop's lower right corner, in the stage tools on a phone, and in the header
 of a piece page: one `EditToggle`, with one look) turns **edit mode** on; on the desktop the furniture panel opens
-with it. While it is on, a pink frame around the view and an "Edit mode" badge at the top centre say so. **Done** leaves it (a drag in progress is put back).
+with it. While it is on, a pink frame around the view (a border on a layer over the 3D view, `.viewer.editing .stage::after`)
+and an "Edit mode" badge at the top centre say so. **Done** leaves it (a drag in progress is put back).
 
 The mode is not stored: a reload or a new visit starts in view mode again. Moving around inside the app
 (viewer, catalogue, a piece page and back, which are no reload) keeps it. It is a UI safety, not authorization:
@@ -159,7 +165,8 @@ In [edit mode](#view-mode-and-edit-mode), the **Furniture** panel (the Furniture
 level shown by the cutaway ("Add to …"), in the selected room. It offers every furniture and fixture type: on the
 floor (furniture, kitchen units, the fridge, the microwave at its worktop height), on a wall (wall cabinets, the
 wall shelf, the radiator) and under the ceiling (downlights), as [§ Mounting](#mounting-walls-and-ceilings)
-says. Click an item to select it, drag it to move it (a wall piece along its wall) and drag the blue ring to
+says. A search field over the list keeps the types whose name, category or id holds what is typed, as the
+catalogue's search does. Click an item to select it, drag it to move it (a wall piece along its wall) and drag the blue ring to
 rotate it (in the chosen step, or freely). Touch works the same way;
 [on a phone](mobile.md#touch) the ring is wider, the selected item's tools (rotate, duplicate, delete, piece page)
 float next to it, and a long press on an item opens the panel.
@@ -214,6 +221,24 @@ set, as one placement.
   parameters, so once saved, the seed's export keeps it. The piece page's per-use editor shows them as sliders.
 - The geometry check takes each part of the set: the loose piece may not stand in a wall or in another piece,
   but the two parts of one set may stand over each other.
+
+### A piece's parameters
+
+In edit mode the Furniture panel of a selected piece shows its basic parameters (colour, size, count, choice, …):
+the fields of the piece page's per-use editor (`apps/web/src/panels/ParamControls.tsx`, with the type's labels), each
+with "Type default", or "Overridden" and **Reset to type default**. The RGB light colour keeps its own button
+([§ The colour of an RGB light](#the-colour-of-an-rgb-light)), the only parameter of the phone's compact
+inspector. The fields are a lazy chunk of their own (`param-controls`, `apps/web/src/panels/param-controls.ts`),
+which the viewer loads when a piece is selected in Edit and the piece page when it opens.
+
+- A change shows in the scene at once and is part of the draft, like a move: a slider or a colour dragged is one
+  step of the history when it is let go, and the review's Accept saves it as a change of the placement's
+  parameters ([§ Saving in the web app](#saving-in-the-web-app)).
+- A value set back to the type's default is dropped from the placement's parameters.
+- The shared schema of the type's basic parameters (`basicOverridesSchema`) judges each value in the viewer before
+  it enters the draft (`apps/web/src/panels/paramValue.ts`; a refused one is said under the fields) and again in the api when the
+  change is saved: a parameter the type does not have, or a value outside its range, changes nothing.
+- The piece page's per-use editor stays; it saves at once.
 
 ### The colour of an RGB light
 

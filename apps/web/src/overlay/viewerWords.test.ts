@@ -37,3 +37,11 @@ describe('the viewer’s controls have one name each', () => {
     expect(smoke?.text).toContain(`'${QUALITIES.map((q) => QUALITY_LABEL[q]).join(', ')}'`);
   });
 });
+
+describe('the review of a draft has one name', () => {
+  it('is "Review changes", button and dialog: no other name in the app, the smokes or the docs', () => {
+    expect(saying(/Review unsaved changes/)).toEqual([]);
+    expect(saying(/Review layout changes/)).toEqual([]);
+    expect(saying(/Continue editing/)).toEqual([]);
+  });
+});

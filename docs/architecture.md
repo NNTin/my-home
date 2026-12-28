@@ -93,6 +93,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-app/AndroidApp`                    | `overlay/ToolsMenu.tsx`                                              |
 | `colour-wheel/colour-wheel`                 | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx`            |
 | `panels/panels`                             | `home-viewer/Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx` |
+| `panels/param-controls`                     | `overlay/FurniturePanel.tsx`, `piece-page/LazyBasicControl.tsx`      |
 | `walk-hud/walk-hud`                         | `walk/LazyWalk.tsx`                                                  |
 | `layout-review/LayoutWorkbench`             | `scene/LayoutEditEntry.tsx`                                          |
 | `render-mode/render-path`                   | `views/RenderMode.tsx`                                               |

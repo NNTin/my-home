@@ -35,7 +35,7 @@ outside production, seeds the home (`data/homes/home.json`). The page renders th
 loaded from the api (orbit with the mouse) with a panel for the per-level cutaway and visibility
 toggles, and a **Furniture** panel to place, move and rotate the home's furniture.
 
-A change in the viewer is a **draft** in the tab. **Review unsaved changes** shows it before and after; **Accept
+A change in the viewer is a **draft** in the tab. **Review changes** shows it before and after; **Accept
 changes** saves it to the environment's database and **Reject changes** discards it. Saved is not the same as
 kept: a deployment makes a Git-managed home's furniture match the seed in git again. Read
 [what an edit saves](docs/furniture.md#what-an-edit-saves),
