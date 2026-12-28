@@ -27,27 +27,48 @@ function createPlacement(homeId, index, body) {
   };
 }
 
-function applyEdits(homeId, previous, edits) {
-  const placements = new Map(previous);
-  const created = [];
-  for (const edit of edits) {
-    if (edit.kind === 'create') {
-      const row = createPlacement(homeId, placements.size + 1, edit.body);
-      placements.set(row.id, row);
-      created.push([edit.id, row.id]);
-      continue;
-    }
-    const current = placements.get(edit.id);
-    const updatedAt = new Date().toISOString();
-    const patch =
-      edit.kind === 'update'
-        ? edit.body
-        : { version: edit.version, trash: { removedAt: updatedAt, purgeAt: updatedAt } };
-    const { version, ...changes } = patch;
-    if (!current || current.trash || current.version !== version) return;
-    placements.set(edit.id, { ...current, ...changes, version: version + 1, updatedAt });
+const PIECE = /^\/api\/homes\/([^/]+)\/placements(?:\/([^/]+)(\/restore)?)?$/;
+
+const stale = (current) => ({
+  status: 409,
+  body: {
+    statusCode: 409,
+    error: 'Conflict',
+    message: 'The placement changed elsewhere',
+    kind: 'conflict',
+    conflicts: ['version'],
+    currentVersion: current?.version ?? 0,
+  },
+});
+
+export function pieceWrite(placements, method, url, input) {
+  const piece = PIECE.exec(url.pathname);
+  if (!piece || method === 'GET') return null;
+  const [, homeId, raw, restore] = piece;
+  const at = new Date().toISOString();
+  if (!raw && method === 'POST') {
+    const row = createPlacement(decodeURIComponent(homeId), placements.size + 1, input);
+    placements.set(row.id, row);
+    return { status: 201, body: row };
   }
-  return { placements, created: Object.fromEntries(created) };
+  const id = decodeURIComponent(raw ?? '');
+  const current = placements.get(id);
+  if (!current) return null;
+  const next = (changes) => {
+    const row = { ...current, ...changes, version: current.version + 1, updatedAt: at };
+    placements.set(id, row);
+    return { status: 200, body: row };
+  };
+  if (restore && method === 'POST') return current.trash ? next({ trash: null }) : stale(current);
+  if (method === 'DELETE') {
+    if (current.trash || Number(url.searchParams.get('version')) !== current.version)
+      return stale(current);
+    return next({ trash: { removedAt: at, purgeAt: at } });
+  }
+  if (method !== 'PATCH') return null;
+  const { version, ...changes } = input ?? {};
+  if (current.trash || version !== current.version) return stale(current);
+  return next(changes);
 }
 
 function listedProposals(proposals, url) {
@@ -56,9 +77,9 @@ function listedProposals(proposals, url) {
   const items = [...proposals.values()]
     .map(({ proposal }) => proposal)
     .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
-    .map(({ id, version, baseRevision, status, source, operations, placements }) => ({
+    .map(({ id, version, baseRevision, status, source, operations }) => ({
       ...{ id, version, baseRevision, status, source },
-      changes: operations.length + placements.length,
+      changes: operations.length,
     }));
   return { items };
 }
@@ -68,8 +89,7 @@ function layoutResponse(proposals, model, method, id, action, input) {
   const existing = proposals.get(id);
   if (id && !action && method === 'PUT' && Array.isArray(input?.operations)) {
     if (input.baseRevision !== REVISION || input.version !== (existing?.version ?? 0)) return;
-    const edits = input.placements ?? [];
-    if (!edits.length && !input.operations.length) return;
+    if (!input.operations.length || 'placements' in input) return;
     const proposal = {
       id,
       version: input.version + 1,
@@ -78,9 +98,8 @@ function layoutResponse(proposals, model, method, id, action, input) {
       status: 'pending',
       before: model,
       after: model,
-      affected: edits.map((edit) => edit.id),
+      affected: [],
       operations: input.operations,
-      placements: edits,
       consequences: [],
     };
     proposals.set(id, { version: proposal.version, proposal });
@@ -92,8 +111,8 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
   const proposals = new Map();
   const operations = [];
   let model;
-  let placements = new Map();
-  let accepted = 0;
+  const placements = new Map();
+  let writes = 0;
   const decide = (id, input) => {
     const pending = proposals.get(id);
     if (
@@ -103,17 +122,8 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
       input.action !== 'accept'
     )
       return;
-    const result = applyEdits(model.id, placements, pending.proposal.placements);
-    if (!result) return;
-    placements = result.placements;
-    accepted++;
     operations.push(...pending.proposal.operations);
-    pending.proposal = {
-      ...pending.proposal,
-      status: 'accepted',
-      acceptedRevision: REVISION,
-      createdPlacements: result.created,
-    };
+    pending.proposal = { ...pending.proposal, status: 'accepted', acceptedRevision: REVISION };
     return pending.proposal;
   };
   const answerLayout = ([, , id, action], method, input) => {
@@ -142,6 +152,11 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     }
     const answer = layout && model && answerLayout(layout, method, request.postDataJSON());
     if (answer) return json(answer);
+    const written = pieceWrite(placements, method, url, request.postDataJSON());
+    if (written) {
+      if (written.status < 300) writes++;
+      return json(written.body, written.status);
+    }
     if (method === 'GET' && sendsPlacements(url.pathname)) {
       const response = await route.fetch({ headers });
       if (!response.ok()) return route.fulfill({ response });
@@ -155,34 +170,21 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
   });
   return {
     active: () => [...placements.values()].filter((row) => row.trash === null),
-    decisions: () => accepted,
+    writes: () => writes,
     operations: () => [...operations],
   };
 }
 
-export async function acceptPlacementDraft(page, inspect) {
-  await page.getByRole('button', { name: 'Review changes' }).tap({ timeout: TIMEOUT.REACTS });
-  const review = page.getByRole('dialog', { name: 'Review changes' });
-  await review.waitFor({ timeout: TIMEOUT.APPEARS });
-  if (inspect) await inspect(review);
-  await review.getByRole('button', { name: 'Accept changes' }).tap({ timeout: TIMEOUT.ANSWER });
-  await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
-  await saved(page);
-}
+const pieceWritten = (response) =>
+  PIECE.test(new URL(response.url()).pathname) &&
+  response.request().method() !== 'GET' &&
+  response.status() < 300;
 
-export async function comparisonPanes(review) {
-  const after = review.getByRole('region', { name: 'After' });
-  const before = review.getByRole('region', { name: 'Before' });
-  await after.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
-  const width = await review.evaluate((dialog) => dialog.getBoundingClientRect().width);
-  const afterBox = await after.boundingBox();
-  const afterAlone = (await before.count()) === 0;
-  await review.getByRole('radio', { name: 'Before' }).tap({ timeout: TIMEOUT.REACTS });
-  await before.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
-  const beforeAlone = (await after.count()) === 0;
-  await review.getByRole('radio', { name: 'After' }).tap({ timeout: TIMEOUT.REACTS });
-  const full = Boolean(afterBox && afterBox.width >= width * 0.9);
-  return { ok: afterAlone && beforeAlone && full, afterAlone, beforeAlone, full };
+export async function savedAtOnce(page, act) {
+  const written = page.waitForResponse(pieceWritten, { timeout: TIMEOUT.ANSWER });
+  await act();
+  await written;
+  await saved(page);
 }
 
 const height = async (locator) => (await locator.boundingBox())?.height ?? 0;
