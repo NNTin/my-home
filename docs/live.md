@@ -51,7 +51,7 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | Request                                                         | What                                                                                                                                                                                     |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
-| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities, doors? }`, for polling                                                                                                                  |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities, doors?, status? }`, for polling                                                                                                         |
 | `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
 | `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
 | `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
@@ -81,16 +81,25 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 - **The answer** of a write is told by `outcome`: `accepted` (with its `seq`), `stale` or `expired`. `accepted`
   and `expired` repeat it for publishers that read them; new code reads `outcome`, and the two fields go later.
 - A write names each entity once: twice in `poses`, twice in `hide`, or in both is refused (`400`).
+- Every answer of these routes, a refusal too, is `Cache-Control: no-store`; an `onSend` hook of
+  `routes/live.ts` sets it and a test calls every route for it.
 
 ### The stream
 
 Each message is one event, `data: <json>`, with a `type`:
 
-- `snapshot` `{ entities, doors? }`: the whole state; `doors` is left out when no door has a live angle. A viewer replaces everything it shows with it. It comes first, and
+- `snapshot` `{ entities, doors?, status? }`: the whole state; `doors` is left out when no door has a live angle,
+  `status` when no service was observed. A viewer replaces everything it shows with it. It comes first, and
   again whenever the connection fell behind.
 - `pose` `{ entity }`: an entity's new pose (and its first one: an entity appears with its first pose).
 - `gone` `{ entityId, reason }`: `removed` (a delete) or `expired`.
 - `door` `{ door }`: a door's new live angle; `door-gone` `{ openingId }`: it was forgotten.
+- `status` `{ status: [{ statusId, state, observedAt }] }`: the status elements whose state changed
+  ([§ Service status](#service-status)).
+
+No message carries a URL, an IP address, a host-like name or a token-like string: `privateLeak` of
+`@my-home/shared/live` refuses them, and tests run it over one message of every type and over every
+message the api's feed sends in a scenario that produces each type.
 
 A comment line (`: keepalive`) every 15 s keeps proxies from closing a quiet stream. The api answers the stream
 with `X-Accel-Buffering: no`, so nginx's API proxy passes each event on at once; the preview check `live`
@@ -282,6 +291,33 @@ angle.
 The publisher is the phone under Locate: it fits each door's angle from its depth whenever it has a checked
 position, whether or not Share position is on, since a door's angle says nothing about who looked at it
 ([android.md](android.md#doors-in-ar)).
+
+## Service status
+
+The attic's equipment shows the state of my-home's services ([agent-hq.md](agent-hq.md#status-lights)). A status is
+state per status element, like a door's angle: `{ statusId, state, observedAt }`, with `statusId` a
+[status id](agent-hq.md#status-ids) (`<placement id>/<element id>`), `state` one of `ok`, `degraded`, `down` and
+`unknown`, and `observedAt` the api's time of the last observation.
+
+- **The mapping** is `SERVICE_STATUS` of `@my-home/shared/live` (`model/service-status.ts`): per service a
+  `label`, its `statusIds` and `staleAfterMs`, how long an observation counts. The database is
+  `first-floor-server-rack-1/unit-2`, the first rack's bottom server, for 45 s. An offline test holds every status
+  id to a status element of the seed's placements (by `statusOf`), none twice, and every service to a window.
+- **The store** keeps the latest state per status id in the api's memory, with no lease, until the next
+  observation. Once a service's last observation is older than its `staleAfterMs`, the api sets its ids
+  `unknown` itself, keeping `observedAt`, so a viewer needs no clock. Only changes of state are sent; the
+  snapshot has the latest `observedAt`. The status is the environment's: every home's viewers get the same.
+- **The probe.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for staging
+  only), the api runs `select 1` on its own database every `LIVE_STATUS.probeEveryMs` (15 s): `ok`, `degraded`
+  when the answer took over 1 s or the probe failed once, `down` after two failures in a row; no answer within
+  10 s is a failure. Its target is the api's own `DATABASE_URL`, which no message names.
+
+What a viewer sees: `live/live-status.tsx`, in the live layer's chunk, draws one `InstancedMesh` of small unlit
+lights at the `placementStatus` positions of the status ids the feed has, a colour each: green `#3fb950` (`ok`),
+amber `#d29922` (`degraded`), red `#f85149` (`down`) and grey `#6e7681` (`unknown`). They are steady, so the status
+draws no frames of its own, hide with their level, and are an overlay, left out of exported pictures. A visually
+hidden list (`live-status`) says each service's label and worst state ("Database: ok"). With the flag off the feed
+has no status and nothing is drawn.
 
 ## One api replica
 

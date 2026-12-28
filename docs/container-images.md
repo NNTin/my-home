@@ -58,6 +58,7 @@ api (environment variables, validated at start-up):
 | `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                            |
 | `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`) |
 | `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)          |
+| `AGENT_HQ_LIVE`                 | `false`              | the api probes its services into the live feed (chart: `api.agentHqLive.<environment>`)        |
 
 render: `PORT` (`3100`), `HOST` and `APP_RELEASE` (the chart version, stated by its `GET /health`) only. It needs a writable `/tmp` (the browser's profile) and nothing else:
 the root file system is read-only in the chart and in `docker-compose.yml`.
