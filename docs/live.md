@@ -266,13 +266,15 @@ with its name over it, "Chili", and "Chili, seen 5 min ago" at its last known pl
 map and in the list of pets. The age counts on by itself, in whole minutes, hours and days
 (`live-feed/seen.ts`). An unknown cat, or an `actorId` the home has no actor for, is drawn nowhere. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
-An agent has no marker either: the live layer loads the agents' lazy chunk `agents/agent-layer` when the feed has one, and
-it draws the agent's figure at its spot and walks it to the next ([agent-hq.md](agent-hq.md#live-agents)). The walk
-map shows it as a dot.
+An agent has no marker either: the live layer loads the agents' lazy chunk `agents/agent-layer` after the loading
+screen, when the feed has one, and it draws the agent's figure at its spot, walks it to the next and, when it is
+`gone`, out through the Reception ([agent-hq.md](agent-hq.md#live-agents)). The feed keeps the last pose of a gone
+agent (at most 32) until it is posed again, a snapshot comes or the stream is lost, for that walk. The walk map shows
+it as a dot with its roster name.
 
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
-"An agent is working here" for an agent, and "Something is moving here" for a robot; it lists no pet.
+"Ada is working here" for an agent, with its roster name, and "Something is moving here" for a robot; it lists no pet.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.

@@ -4,7 +4,14 @@ import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import { groupShown, scenePieceDraws, shellItems } from '../builder/drawList';
-import { defaultVisibility, wholeVisibility, type Visibility } from '../builder/visibility';
+import {
+  defaultVisibility,
+  showUpTo,
+  wholeVisibility,
+  type Visibility,
+} from '../builder/visibility';
+import { figureDrawCalls, figureLayout } from '../agents/figure-layout';
+import type { Track } from '../agents/live-tracks';
 import { furniture } from '../catalog/furniture';
 import { partBatches } from './PartsMesh';
 import { createContext, defaultSettings } from '../editor/operations';
@@ -147,5 +154,28 @@ describe('draw-call and triangle budgets of "Our home"', () => {
       frame(v).placementParts;
     expect(before).toBeGreaterThan(600);
     expect(frame(v).drawCalls * 5).toBeLessThan(before);
+  });
+
+  it("the Agent HQ's floors with their agents' figures are within the draw-call budget of a phone", () => {
+    const track = (n: number): Track => ({
+      entityId: `agent-${n}`,
+      name: `${n}`,
+      spotId: 's',
+      activity: 'code',
+      rest: { x: 0, y: 0, z: 0, yaw: 0, levelId: 'ground-floor', posture: 'sit' },
+    });
+    const most = Math.max(
+      ...[1, 2, 3, 8].map((n) => figureDrawCalls(figureLayout([...Array(n).keys()].map(track)))),
+    );
+    expect(most).toBe(10);
+    const first = defaultVisibility(scene);
+    const lowest = Math.min(...scene.levels.map(({ index }) => index));
+    expect(scene.levels.find(({ index }) => index === lowest)?.id).toBe('souterrain');
+    expect(frame(first).drawCalls + most).toBeLessThanOrEqual(DRAW_CALLS.default.phone);
+    for (const level of scene.levels) {
+      const v = showUpTo(scene, first, level.index);
+      const drawCalls = frame(v).drawCalls + most;
+      expect(drawCalls, level.id).toBeLessThanOrEqual(DRAW_CALLS.whole.phone);
+    }
   });
 });

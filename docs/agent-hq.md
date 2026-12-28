@@ -210,11 +210,11 @@ and the release refuses a home file with either (`homeSpotIssues`).
 ### Agents
 
 The home model's `agents` place the HQ's agents: an `id`, a `name` and the `spot` each is at. The viewer draws each
-as a placeholder figure (`apps/web/src/agents/AgentFigures.tsx`): a body, a head and a visor towards its yaw,
-standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The
+as a placeholder figure (`apps/web/src/agents/AgentFigures.tsx`, `figure.ts`): a body, a head, a visor towards its
+yaw and two arms, standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The
 figures and the spots they stand at are the lazy chunk `agents/agent-layer`, which `scene/AgentSlots.tsx` loads only
-for a home with agents, so the viewer and the piece page carry none of it. The home has no agents yet; their models
-and animations come later.
+for a home with agents, so the viewer and the piece page carry none of it. The home has no agents yet; the live
+agents use the same figure ([Live agents](#live-agents)).
 
 ### Navigation
 
@@ -274,7 +274,36 @@ over the stair when the spots are on two floors, turns to the spot's yaw on the 
 posture (`apps/web/src/agents/walk.ts`, `live-tracks.ts`). The nav is built once, on the first walk, in idle
 slices, and kept for the page; until it is ready, or when no path is found, the figure appears at the new spot. A
 snapshot (a viewer that joins or reconnects) places every agent without walking. A figure on a hidden or cut-away
-level is hidden, and its walk goes on.
+level is hidden, and its walk goes on. The chunk loads after the loading screen.
+
+The figure's **state** comes from its spot and its walk (`figureState`, `figure.ts`):
+
+| State   | When                               | Figure                                                        |
+| ------- | ---------------------------------- | ------------------------------------------------------------- |
+| `walk`  | on the way to a spot               | a step cycle of 0.7 m: the body bobs 4 cm, the arms swing     |
+| `stand` | at a `stand` spot                  | still, the arms down                                          |
+| `sit`   | at a `sit` spot                    | seated, the arms on the lap                                   |
+| `type`  | at a `sit` spot of activity `code` | seated, both hands forward at the desk, the head bent         |
+| `lie`   | at a `lie` spot                    | lying, the arms along the body                                |
+| `leave` | the entity is `gone`               | walks to the Reception's `arrive` spot, then fades over 0.8 s |
+
+A gone agent walks from where it is to the ground floor's `arrive` spot, in front of the Reception counter, and
+fades there; until the nav is built it fades where it is. A snapshot or a lost stream clears the figures without a
+walk, and an agent posed again under the same entity appears at its spot.
+
+**Frames.** The scene draws on demand: walking and fading draw every frame. A figure at rest is still, but for three
+idle loops: typing (the hands tap in turn), reading (the arms hold a book, the head sways) and nodding in a
+meeting (`meet`). They draw at most 10 frames a second, only while a looping figure's level is shown and the page is
+visible. The souterrain, the first view, has no agent, so the first view comes to rest.
+
+**Instancing.** A figure is five meshes (body, head, visor, two arms) sharing three materials. Up to two figures
+are drawn as their own meshes; beyond two, all of them are one `InstancedMesh` per part, five draws for any number.
+A fading figure is drawn on its own, with transparent copies of the materials. So the figures cost at most ten draw
+calls: `apps/web/src/scene/budgets.test.ts` holds the first view with them to the phone's 150 and every floor's view
+to its 250 for the whole house.
+
+**Names.** In Walk each figure has its roster name over its head, a label of the page that follows the figure.
+The walk map writes the name beside the agent's dot, and the visually hidden list says "Ada is working here".
 
 ### The spots page
 

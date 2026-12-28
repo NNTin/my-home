@@ -1,4 +1,3 @@
-import type { DoorSwing } from '@my-home/shared';
 import type { LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
@@ -28,14 +27,15 @@ import {
   type Glide,
   type Shown,
 } from '../live-feed/glide';
-import { figureKind, type FigureKind } from '../live-feed/figures';
+import { figureKind } from '../live-feed/figures';
 import { markerBody, markerMaterials, placePhone, tint, type MarkerMaterials } from './figures';
 import './live.css';
 
-import { MapDoors } from './live-doors';
+import { markerStyle, rosterText, useMarked } from './map-live';
 
 export { LiveDoorList, LiveDoors } from './live-doors';
 export { LiveAgentsSlot } from './agents-slot';
+export { agentName, MapLive, markerStyle, rosterText } from './map-live';
 
 chunkLoaded('live-layer');
 
@@ -51,7 +51,6 @@ export interface FrameSource {
 
 const ROSTER_MS = 100;
 const OVERLAY = { overlay: true };
-const NO_SWINGS: readonly DoorSwing[] = [];
 
 export function levelShown(levelId: string | undefined, view: LevelView): boolean {
   if (levelId === undefined) return true;
@@ -77,13 +76,6 @@ const roster = {
   },
 };
 
-export function markerStyle(quality: LiveEntity['quality']) {
-  return {
-    tracked: quality !== undefined,
-    limited: quality?.state === 'limited',
-  };
-}
-
 const NO_ENTITIES: readonly LiveEntity[] = [];
 
 function useFigures(): readonly LiveEntity[] {
@@ -91,14 +83,6 @@ function useFigures(): readonly LiveEntity[] {
   return useMemo(() => {
     const figures = entities.filter(({ category }) => category !== 'pet' && category !== 'agent');
     return figures.length ? figures : NO_ENTITIES;
-  }, [entities]);
-}
-
-function useMarked(): readonly LiveEntity[] {
-  const entities = useLiveEntities();
-  return useMemo(() => {
-    const marked = entities.filter(({ category }) => category !== 'pet');
-    return marked.length ? marked : NO_ENTITIES;
   }, [entities]);
 }
 
@@ -147,20 +131,6 @@ const Marker = memo(function Marker({ entity, materials, group, phone }: MarkerP
     </group>
   );
 }, looksTheSame);
-
-const ROSTER_TEXT = {
-  agent: 'An agent is working here',
-  walking: 'Someone is walking here',
-  tracked: 'Someone is here',
-  limited: 'Someone is here, position uncertain',
-};
-
-export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
-  const { tracked, limited } = markerStyle(quality);
-  if (category === 'agent') return ROSTER_TEXT.agent;
-  if (category !== 'person') return 'Something is moving here';
-  return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
-}
 
 export function LiveMarkers({
   homeId,
@@ -335,74 +305,6 @@ export function LiveRoster(): ReactNode {
           );
         })}
       </ul>
-    </>
-  );
-}
-
-function headingCone(x: number, z: number, yaw: number, length: number): string {
-  const side = (turn: number) =>
-    `${(x - Math.sin(yaw + turn) * length).toFixed(2)} ${(z - Math.cos(yaw + turn) * length).toFixed(2)}`;
-  return `M${x.toFixed(2)} ${z.toFixed(2)}L${side(0.5)}L${side(-0.5)}Z`;
-}
-
-const MAP_ICON: Record<FigureKind, (x: number, z: number, metre: number) => ReactNode> = {
-  'phone-holder': (x, z, metre) => (
-    <rect x={x - 2 * metre} y={z - 3.4 * metre} width={4 * metre} height={6.8 * metre} rx={metre} />
-  ),
-  walker: (x, z, metre) => (
-    <>
-      <ellipse cx={x - 1.7 * metre} cy={z - 0.9 * metre} rx={1.3 * metre} ry={2.6 * metre} />
-      <ellipse cx={x + 1.7 * metre} cy={z + 0.9 * metre} rx={1.3 * metre} ry={2.6 * metre} />
-    </>
-  ),
-  person: (x, z, metre) => <circle cx={x} cy={z} r={3 * metre} />,
-  thing: (x, z, metre) => <circle cx={x} cy={z} r={3 * metre} />,
-};
-
-export function MapLive({
-  levelId,
-  groundLevelId,
-  metre,
-  swings = NO_SWINGS,
-}: {
-  levelId: string;
-  groundLevelId: string | undefined;
-  metre: number;
-  swings?: readonly DoorSwing[];
-}) {
-  const entities = useMarked();
-  const marks = entities
-    .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
-    .map((entity) => {
-      const { entityId, pose, quality } = entity;
-      const { x, z } = pose.position;
-      const colour = colourOf(entityId);
-      const { tracked, limited } = markerStyle(quality);
-      const kind = figureKind(entity);
-      const turn = pose.yaw === undefined ? 0 : (-pose.yaw * 180) / Math.PI;
-      return (
-        <g
-          key={entityId}
-          className="map-live"
-          data-entity={entityId}
-          data-figure={kind}
-          style={{ fill: colour }}
-          opacity={limited ? 0.4 : 1}
-        >
-          {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
-          <g transform={`rotate(${turn.toFixed(1)} ${x.toFixed(2)} ${z.toFixed(2)})`}>
-            {MAP_ICON[kind](x, z, metre)}
-          </g>
-          {tracked && (
-            <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
-          )}
-        </g>
-      );
-    });
-  return (
-    <>
-      <MapDoors levelId={levelId} swings={swings} metre={metre} />
-      {marks}
     </>
   );
 }

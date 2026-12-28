@@ -115,6 +115,7 @@ function MapLive(props: {
   groundLevelId: string | undefined;
   metre: number;
   swings: readonly DoorSwing[];
+  turn: number;
 }) {
   return (
     <Suspense fallback={null}>
@@ -137,7 +138,7 @@ export function MapMoving({
   const { levelId, swings } = level;
   return (
     <>
-      <MapLive levelId={levelId} groundLevelId={ground} metre={metre} swings={swings} />
+      <MapLive levelId={levelId} groundLevelId={ground} metre={metre} swings={swings} turn={turn} />
       <MapPets levelId={levelId} metre={metre} rotation={turn} />
     </>
   );

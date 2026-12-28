@@ -71,10 +71,10 @@ export function planWalk(
 
 export const walkMs = (walk: Pick<Walk, 'length'>) => (walk.length / WALK_SPEED) * 1000;
 
-export function walkAt(walk: Walk, now: number): { at: Step; done: boolean } {
+export function walkAt(walk: Walk, now: number): { at: Step; done: boolean; walked: number } {
   const gone = ((now - walk.start) / 1000) * WALK_SPEED;
   const leg = walk.legs.find(({ start, length }) => gone < start + length);
-  if (!leg) return { at: { ...walk.to }, done: true };
+  if (!leg) return { at: { ...walk.to }, done: true, walked: walk.length };
   const share = (gone - leg.start) / leg.length;
   const left = walk.length - gone;
   const yaw =
@@ -91,5 +91,6 @@ export function walkAt(walk: Walk, now: number): { at: Step; done: boolean } {
       levelId: share < 0.5 ? leg.from.levelId : leg.to.levelId,
     },
     done: false,
+    walked: Math.max(0, gone),
   };
 }
