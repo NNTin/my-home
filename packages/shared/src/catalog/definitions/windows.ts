@@ -56,7 +56,6 @@ export const casementWindow = defineType({
   kind: 'openings',
   family: 'window',
   name: 'Casement window',
-  icon: '🪟',
   placement: 'wall',
   openingTypes: ['window'],
   preview: wallWindowPreview,
@@ -69,7 +68,6 @@ export const tiltTurnWindow = defineType({
   kind: 'openings',
   family: 'window',
   name: 'Tilt-and-turn window',
-  icon: '🪟',
   placement: 'wall',
   openingTypes: ['window'],
   preview: wallWindowPreview,
@@ -82,7 +80,6 @@ export const roofWindow = defineType({
   kind: 'openings',
   family: 'window',
   name: 'Roof window',
-  icon: '🔲',
   placement: 'roof',
   preview: { width: 0.8, height: 1.2, sill: 0, wallDepth: 0.06 },
   params: {

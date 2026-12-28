@@ -7,7 +7,6 @@ export const displayCabinet = defineType({
   kind: 'furniture',
   family: 'furniture',
   name: 'Display cabinet',
-  icon: '🗄️',
   category: 'Living room',
   placement: 'floor',
   mounting: 'floor',

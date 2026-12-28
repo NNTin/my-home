@@ -25669,9 +25669,6 @@
                           "description": {
                             "type": "string"
                           },
-                          "icon": {
-                            "type": "string"
-                          },
                           "category": {
                             "type": "string"
                           },
@@ -25791,7 +25788,6 @@
                           "family",
                           "name",
                           "description",
-                          "icon",
                           "placement",
                           "params"
                         ],

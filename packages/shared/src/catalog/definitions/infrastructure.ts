@@ -20,7 +20,6 @@ const ledColor = color('#3ddc84', 'design');
 export const serverRack = infrastructure({
   id: 'furniture.server-rack',
   name: 'Server rack',
-  icon: '🗄️',
   mounting: 'floor',
   params: {
     color: color('#23272d'),
@@ -39,7 +38,6 @@ export const serverRack = infrastructure({
 export const networkCabinet = infrastructure({
   id: 'furniture.network-cabinet',
   name: 'Network cabinet',
-  icon: '🔌',
   mounting: 'floor',
   params: {
     color: color('#2d3238'),
@@ -59,7 +57,6 @@ export const networkCabinet = infrastructure({
 export const routerShelf = infrastructure({
   id: 'furniture.router-shelf',
   name: 'Router shelf',
-  icon: '📡',
   mounting: 'floor',
   params: {
     color: color('#5a6068'),
@@ -78,7 +75,6 @@ export const routerShelf = infrastructure({
 export const screenWall = infrastructure({
   id: 'furniture.screen-wall',
   name: 'Screen wall',
-  icon: '📺',
   mounting: 'wall',
   elevation: 0.9,
   params: {
@@ -96,7 +92,6 @@ export const screenWall = infrastructure({
 export const storageArray = infrastructure({
   id: 'furniture.storage-array',
   name: 'Storage array',
-  icon: '💽',
   mounting: 'floor',
   params: {
     color: color('#23272d'),
@@ -115,7 +110,6 @@ export const storageArray = infrastructure({
 export const backupShelf = infrastructure({
   id: 'furniture.backup-shelf',
   name: 'Backup shelf',
-  icon: '📼',
   mounting: 'floor',
   params: {
     color: color('#5a6068'),
@@ -134,7 +128,6 @@ export const backupShelf = infrastructure({
 export const automationBoard = infrastructure({
   id: 'furniture.automation-board',
   name: 'Automation board',
-  icon: '🧩',
   mounting: 'wall',
   elevation: 0.9,
   params: {
@@ -154,7 +147,6 @@ export const automationBoard = infrastructure({
 export const cableTray = infrastructure({
   id: 'furniture.cable-tray',
   name: 'Cable tray',
-  icon: '➖',
   mounting: 'wall',
   elevation: 2.2,
   params: {
@@ -169,7 +161,6 @@ export const cableTray = infrastructure({
 export const ups = infrastructure({
   id: 'furniture.ups',
   name: 'UPS',
-  icon: '🔋',
   mounting: 'floor',
   params: {
     color: color('#2d3238'),

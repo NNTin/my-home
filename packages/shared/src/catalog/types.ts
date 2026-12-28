@@ -72,7 +72,6 @@ export interface CatalogType {
   kind: CatalogKind;
   family: CatalogFamily;
   name: string;
-  icon: string;
   category?: string;
   placement: PlacementKind;
   mounting?: Mounting;

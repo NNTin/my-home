@@ -151,7 +151,6 @@ export const CatalogTypeSummary = z.object({
   ]),
   name: z.string(),
   description: z.string(),
-  icon: z.string(),
   category: z.string().optional(),
   placement: z.enum(['wall', 'roof', 'fence', 'floor']),
   mounting: z.enum(['floor', 'wall', 'ceiling']).optional(),
