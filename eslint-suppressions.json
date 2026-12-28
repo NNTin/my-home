@@ -1032,11 +1032,6 @@
       "count": 10
     }
   },
-  "apps/web/src/lighting/sunShadow.ts": {
-    "escapes/no-non-null": {
-      "count": 1
-    }
-  },
   "apps/web/src/loading/loading.test.ts": {
     "escapes/no-non-null": {
       "count": 6

@@ -1,8 +1,9 @@
 import {
   KeptPerf,
   PERF_PATHS,
+  PERF_BEAUTIFUL_WHAT_IFS,
+  PERF_FAST_WHAT_IFS,
   PERF_TIERS,
-  PERF_WHAT_IFS,
   type PerfBoot,
   type PerfKept,
   type PerfRun,
@@ -202,6 +203,40 @@ describe('the table of the measure page', () => {
     expect(rows[3]?.at(-1)).toBe(NOT_AVAILABLE);
   });
 
+  it('ranks the contact-hardening what-if against the beautiful tier, not the fast one', () => {
+    const report = perfReport(
+      context,
+      kept([
+        run({ frameMs: [10, 10, 10], gpuMs: [5, 5] }),
+        run({ tier: 'beautiful', frameMs: [24, 24, 24], gpuMs: [12, 12] }),
+        run({
+          tier: 'beautiful',
+          whatIf: 'shadow-pcss-off',
+          frameMs: [18],
+          gpuMs: [9],
+          switchMs: 3,
+          switchLinks: 0,
+        }),
+      ]),
+    );
+    const rows = rowsOf(report, '#### What if (beautiful tier, the first view turning)');
+    expect(rows).toEqual([
+      ['Now', '24.0 ms', '—', '12.0 ms', '—', '—', '—'],
+      [
+        'Contact hardening off',
+        '18.0 ms',
+        '−6.0 ms (−25%)',
+        '9.0 ms',
+        '−3.0 ms (−25%)',
+        '3.0 ms',
+        '0',
+      ],
+    ]);
+    expect(
+      rowsOf(report, '#### What if (fast tier, the first view turning)').map((cells) => cells[0]),
+    ).not.toContain('Contact hardening off');
+  });
+
   it('keeps a what-if and the run after the motion out of the rows by tier and path', () => {
     const report = perfReport(
       context,
@@ -344,8 +379,18 @@ describe('the table of the measure page', () => {
           run({ path: 'house' }),
           run({ path: 'walk' }),
           ...PERF_TIERS.slice(1).flatMap((tier) => PERF_PATHS.map((path) => run({ tier, path }))),
-          ...PERF_WHAT_IFS.map((whatIf) =>
+          ...PERF_FAST_WHAT_IFS.map((whatIf) =>
             run({ whatIf, frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420, switchLinks: 0 }),
+          ),
+          ...PERF_BEAUTIFUL_WHAT_IFS.map((whatIf) =>
+            run({
+              tier: 'beautiful',
+              whatIf,
+              frameMs: [15, 15, 15],
+              gpuMs: [6, 6],
+              switchMs: 420,
+              switchLinks: 0,
+            }),
           ),
           run({ afterSoak: true, frameMs: [22, 22, 30] }),
         ],

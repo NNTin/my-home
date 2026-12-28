@@ -2,18 +2,24 @@ import {
   DirectionalLight,
   Group,
   PointLight,
-  type Box3,
   type Light,
   type LightShadow,
+  type Object3D,
 } from 'three';
-import { fitShadowCamera } from './sunShadow';
+import { SunFit, type FitKind, type SunView } from './sunShadow';
+import { CONTACT_RADIUS, installContactChunks } from './contactShadow';
 import type { Vec3 } from '../geom/types';
 import { assignPool, litEmitters, type Emitter } from './lamps';
 import type { LightRig } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 
-const SUN_SHADOW_RADIUS = 1;
-const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
+export const SUN_SHADOW_RADIUS = 1;
+export const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
+export const VOGEL_REACH = Math.sqrt(4.5 / 5);
+const BILINEAR_REACH = 1;
+const REACH_MARGIN = 1.1;
+export const CONTACT_REACH = 1.5;
+export const BIAS_TEXELS = 0.5;
 const LAMP_SHADOW_MAP = 512;
 const SUN_DISTANCE = 39;
 const LAMP_SHADOW_NEAR = 0.1;
@@ -29,6 +35,7 @@ export interface LightOptions {
   shadows: boolean;
   sunShadowMap: number;
   softShadows: boolean;
+  contactHardening: boolean;
   dynamic: boolean;
 }
 
@@ -38,8 +45,15 @@ export const lightOptions = (graphics: Graphics): LightOptions => ({
   shadows: graphics.shadows,
   sunShadowMap: graphics.sunShadowMap,
   softShadows: graphics.softShadows,
+  contactHardening: graphics.shadows && graphics.softShadows && graphics.contactHardening,
   dynamic: graphics.dynamicLighting,
 });
+
+export function normalReach(soft: boolean, contact: boolean): number {
+  if (contact) return CONTACT_REACH;
+  const radius = soft ? SUN_SHADOW_RADIUS_BEAUTIFUL : SUN_SHADOW_RADIUS;
+  return (VOGEL_REACH * radius + BILINEAR_REACH) * REACH_MARGIN;
+}
 
 export const deviceLights = (phone: boolean): LightOptions => lightOptions(graphicsDefaults(phone));
 
@@ -97,10 +111,11 @@ export class SceneLights {
   private made: LightSet = { lamps: 0, shadowLamps: 0, sunShadow: false };
   private sunMap = 0;
   private options: LightOptions;
+  private readonly fit = new SunFit();
 
   constructor(options: LightOptions) {
+    installContactChunks();
     this.options = options;
-    this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.autoUpdate = false;
     this.group.add(this.sun, this.sun.target);
     this.setOptions(options);
@@ -122,6 +137,7 @@ export class SceneLights {
       if (lamp.castShadow) this.showShadow(lamp, index < options.shadowLamps, index);
     });
     this.setSunMap(options.sunShadowMap);
+    this.applyBias();
     return grew;
   }
 
@@ -221,14 +237,45 @@ export class SceneLights {
     return { lit, reassigned, output, shadowsMoved };
   }
 
-  fitSunShadow(bounds: Box3) {
-    fitShadowCamera(this.sun, bounds);
-    if (shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
+  gatherSunShadow(root: Object3D) {
+    this.fit.gather(root, this.sun);
+  }
+
+  fitSunShadow(view: SunView | undefined, redraw = false) {
+    const moved = this.fit.fit(this.sun, view);
+    if ((moved || redraw) && shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
+    this.applyBias();
+  }
+
+  sunShadowCovers(view: SunView): boolean {
+    return this.fit.covers(view);
+  }
+
+  sunShadowFits(view: SunView): boolean {
+    return this.fit.fits(view);
+  }
+
+  get sunShadowKind(): FitKind {
+    return this.fit.kind;
+  }
+
+  private applyBias() {
+    const { camera, mapSize } = this.sun.shadow;
+    const texel =
+      Math.max(camera.right - camera.left, camera.top - camera.bottom) /
+      Math.min(mapSize.x, mapSize.y);
+    const { softShadows, contactHardening } = this.options;
+    this.sun.shadow.normalBias = texel * normalReach(softShadows, contactHardening);
+    this.sun.shadow.bias = (-BIAS_TEXELS * texel) / (camera.far - camera.near);
   }
 
   setShadowFilter(wide: boolean) {
     this.sun.shadow.radius =
-      wide && this.options.softShadows ? SUN_SHADOW_RADIUS_BEAUTIFUL : SUN_SHADOW_RADIUS;
+      !wide || !this.options.softShadows
+        ? SUN_SHADOW_RADIUS
+        : this.options.contactHardening
+          ? CONTACT_RADIUS
+          : SUN_SHADOW_RADIUS_BEAUTIFUL;
   }
 
   redrawLampShadows() {

@@ -1,7 +1,8 @@
 import {
+  PERF_BEAUTIFUL_WHAT_IFS,
+  PERF_FAST_WHAT_IFS,
   PERF_PATHS,
   PERF_TIERS,
-  PERF_WHAT_IFS,
   type PerfBoot,
   type PerfKept,
   type PerfPath,
@@ -81,6 +82,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'fxaa-off': 'Antialiasing (FXAA) off',
   'environment-off': 'Environment light off',
   'grading-off': 'Output grading off',
+  'shadow-pcss-off': 'Contact hardening off',
 };
 
 const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
@@ -130,6 +132,30 @@ function whatIfRow(
     same ? SAME : ms(run?.switchMs),
     same ? SAME : counted(run?.switchLinks),
   ];
+}
+
+const WHAT_IF_HEAD = [
+  'Change',
+  'Median',
+  'Against now',
+  'GPU time, median',
+  'Against now',
+  'First frame after the change',
+  'Programs linked by the change',
+];
+
+function whatIfTable(runs: readonly PerfRun[], tier: PerfTier, ids: readonly PerfWhatIf[]) {
+  const now = found(runs, tier, 'first');
+  return table(WHAT_IF_HEAD, [
+    whatIfRow('Now', now, now, true),
+    ...ids.map((id) =>
+      whatIfRow(
+        WHAT_IF[id],
+        runs.find((run) => run.whatIf === id && run.tier === tier),
+        now,
+      ),
+    ),
+  ]);
 }
 
 function soakRows(runs: readonly PerfRun[], seconds: number): string[][] {
@@ -209,8 +235,6 @@ function longFrames({ longFrames: long }: PerfKept): string[] {
 
 export function perfReport(context: PerfContext, kept: PerfKept): string {
   const { runs } = kept;
-  const now = found(runs, 'fast', 'first');
-  const whatIf = (id: PerfWhatIf) => runs.find((run) => run.whatIf === id);
   return [
     '### Frame time on this device (`/?perf=measure`)',
     '',
@@ -238,21 +262,11 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
     '',
     '#### What if (fast tier, the first view turning)',
     '',
-    ...table(
-      [
-        'Change',
-        'Median',
-        'Against now',
-        'GPU time, median',
-        'Against now',
-        'First frame after the change',
-        'Programs linked by the change',
-      ],
-      [
-        whatIfRow('Now', now, now, true),
-        ...PERF_WHAT_IFS.map((id) => whatIfRow(WHAT_IF[id], whatIf(id), now)),
-      ],
-    ),
+    ...whatIfTable(runs, 'fast', PERF_FAST_WHAT_IFS),
+    '',
+    '#### What if (beautiful tier, the first view turning)',
+    '',
+    ...whatIfTable(runs, 'beautiful', PERF_BEAUTIFUL_WHAT_IFS),
     '',
     '#### After continuous motion (fast tier, the first view turning)',
     '',

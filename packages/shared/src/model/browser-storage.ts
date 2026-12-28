@@ -146,6 +146,7 @@ export const GraphicsChoice = z.object({
   shadows: z.boolean(),
   sunShadowMap: z.literal([1024, 2048, 4096]),
   softShadows: z.boolean(),
+  contactHardening: z.boolean(),
   shadowLamps: z.int().min(0).max(4),
   tufts: z.boolean(),
   effects: z.boolean(),

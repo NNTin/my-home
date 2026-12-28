@@ -47,6 +47,11 @@ export const MEASURE_TABLES = [
     ],
   },
   {
+    heading: '#### What if (beautiful tier, the first view turning)',
+    width: 7,
+    rows: [['Now'], ['Contact hardening off']],
+  },
+  {
     heading: '#### After continuous motion (fast tier, the first view turning)',
     width: 4,
     rows: [['Before'], [/^After \d+ s of turning without a pause$/], ['Change']],

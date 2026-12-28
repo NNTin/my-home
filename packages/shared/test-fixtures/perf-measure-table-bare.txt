@@ -35,6 +35,13 @@
 | Environment light off | not available | not available | not available | not available | not available | not available |
 | Output grading off | not available | not available | not available | not available | not available | not available |
 
+#### What if (beautiful tier, the first view turning)
+
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
+| --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — |
+| Contact hardening off | not available | not available | not available | not available | not available | not available |
+
 #### After continuous motion (fast tier, the first view turning)
 
 |  | Median | p95 | Worst |

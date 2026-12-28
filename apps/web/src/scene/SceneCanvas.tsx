@@ -12,12 +12,14 @@ import {
   type RefObject,
 } from 'react';
 import type { Graphics } from '../graphics/settings';
-import { PCFShadowMap, type PerspectiveCamera } from 'three';
+import { BasicShadowMap, PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import { orbitControls, useTimedDamping } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
+import { lightOptions } from '../lighting/sceneLights';
+import { sunInterior } from '../lighting/sunInterior';
 import type { SceneTime } from '../lighting/sceneTime';
 import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
 import type { FrameRequest } from '../placements/focus';
@@ -334,6 +336,8 @@ export function SceneCanvas({
     return sceneTime ? withSceneTime(base, sceneTime, northBearing) : base;
   }, [rigKind, look, backdrop, sceneTime, northBearing]);
   const rooms = useMemo(() => lampRooms(scene), [scene]);
+  const interior = useMemo(() => sunInterior(scene), [scene]);
+  const contact = graphics ? lightOptions(graphics).contactHardening : false;
   const emitters = useMemo(
     () => roomsSwitchedOn(sceneEmitters(furniture, rooms), lightsOff),
     [furniture, rooms, lightsOff],
@@ -362,7 +366,7 @@ export function SceneCanvas({
       dpr={dpr}
       frameloop="demand"
       gl={{ antialias: false, powerPreference }}
-      shadows={{ type: PCFShadowMap }}
+      shadows={{ type: contact ? BasicShadowMap : PCFShadowMap }}
       onCreated={({ camera, size, gl }) => {
         camera.position.set(...initialCamera(scene.bounds, size.width / size.height));
         gl.info.autoReset = false;
@@ -378,6 +382,7 @@ export function SceneCanvas({
         rig={rig}
         emitters={emitters}
         eye={eye}
+        interior={interior}
         beautiful={quality !== 'fast'}
         beautifulChunk={beautifulChunk}
         onNotice={onNotice}

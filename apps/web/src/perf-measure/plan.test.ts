@@ -1,4 +1,9 @@
-import { PERF_PATHS, PERF_TIERS, PERF_WHAT_IFS } from '@my-home/shared/perf-measure';
+import {
+  PERF_BEAUTIFUL_WHAT_IFS,
+  PERF_FAST_WHAT_IFS,
+  PERF_PATHS,
+  PERF_TIERS,
+} from '@my-home/shared/perf-measure';
 import { describe, expect, it } from 'vitest';
 import { asked, PHASES, phaseUrl, planned, seconds } from './plan';
 
@@ -40,7 +45,7 @@ describe('the steps of the measure page', () => {
     expect(asked('?run=x&soak=-3')).toMatchObject({ runSeconds: 4, soakSeconds: 120 });
   });
 
-  it('runs every path in every tier, and each what-if and the motion once, in the fast tier', () => {
+  it('runs every path in every tier, each what-if once in its tier, and the motion once, fast', () => {
     const all = PHASES.flatMap((phase) =>
       planned(phase).map((step) => ({ ...step, tier: phase.tier })),
     );
@@ -52,13 +57,16 @@ describe('the steps of the measure page', () => {
     const whatIfs = all.flatMap((s) =>
       s.kind === 'run' && s.whatIf ? [`${s.tier} ${s.path} ${s.whatIf}`] : [],
     );
-    expect(whatIfs).toEqual(PERF_WHAT_IFS.map((id) => `fast first ${id}`));
+    expect(whatIfs).toEqual([
+      ...PERF_FAST_WHAT_IFS.map((id) => `fast first ${id}`),
+      ...PERF_BEAUTIFUL_WHAT_IFS.map((id) => `beautiful first ${id}`),
+    ]);
     expect(all.filter((s) => s.kind === 'soak')).toEqual([{ kind: 'soak', tier: 'fast' }]);
     expect(all.at(-1)).toMatchObject({ kind: 'run', path: 'walk', tier: 'beautiful' });
   });
 
   it('adds up how long the runs take', () => {
-    expect(seconds({ step: 0, runSeconds: 4, soakSeconds: 120 })).toBe(13 * 4 + 120 + 4);
-    expect(seconds({ step: 0, runSeconds: 1, soakSeconds: 0 })).toBe(14);
+    expect(seconds({ step: 0, runSeconds: 4, soakSeconds: 120 })).toBe(14 * 4 + 120 + 4);
+    expect(seconds({ step: 0, runSeconds: 1, soakSeconds: 0 })).toBe(15);
   });
 });

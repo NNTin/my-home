@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createScope, latestWins, type Runs, type Scope } from '../scope/scope';
-import { Box3, type Light, type Vector3, type WebGLRenderer } from 'three';
+import type { Light, Vector3, WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import type { Emitter } from '../lighting/lamps';
@@ -16,8 +16,8 @@ import {
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
-import { casterBounds } from '../lighting/sunShadow';
 import { shadowDrawn } from '../lighting/sceneLights';
+import type { SunInterior } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
@@ -62,7 +62,6 @@ const STEPPED_DOWN = 'Showing a faster view on this device';
 const CHUNK_FAILED = 'The beautiful view could not be loaded';
 
 interface Pending {
-  shadow: boolean;
   lampShadows: boolean;
   compile: boolean;
   compiling: boolean;
@@ -75,7 +74,7 @@ export type BeautifulChunk = () => Promise<
   Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
 >;
 
-const LIGHTS_GREW: Partial<Pending> = { compile: true, shadow: true, lampShadows: true };
+const LIGHTS_GREW: Partial<Pending> = { compile: true, lampShadows: true };
 
 function holdForCompile(p: Pending, governor: FrameGovernor) {
   p.compile = false;
@@ -101,6 +100,7 @@ export function FrameLoop({
   rig,
   emitters,
   eye,
+  interior,
   beautiful,
   beautifulChunk,
   onNotice,
@@ -112,6 +112,7 @@ export function FrameLoop({
   rig: LightRig;
   emitters: readonly Emitter[];
   eye: boolean;
+  interior?: SunInterior | undefined;
   beautiful: boolean;
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
@@ -126,8 +127,8 @@ export function FrameLoop({
   useEffect(() => () => output.dispose(), [output]);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
-  const lit = useFrameLights(settings, eye, invalidate);
-  const { lights, askLights } = lit;
+  const lit = useFrameLights(settings, invalidate, { eye, interior });
+  const { lights, askLights, sunShadow } = lit;
   useStudioEnvironment(gl, get);
   const notice = useRef(onNotice);
   useEffect(() => {
@@ -138,7 +139,6 @@ export function FrameLoop({
   const compiles = useRef<Runs | undefined>(undefined);
   const remark = useRef<(() => void) | undefined>(undefined);
   const pending = useRef<Pending>({
-    shadow: true,
     lampShadows: false,
     compile: true,
     compiling: false,
@@ -151,7 +151,7 @@ export function FrameLoop({
     (): FrameControl => ({
       governor,
       castersChanged() {
-        pending.current.shadow = true;
+        sunShadow.castersChanged();
         pending.current.lampShadows = true;
         invalidate();
       },
@@ -167,6 +167,7 @@ export function FrameLoop({
       },
       cameraJumped() {
         lights.regather();
+        sunShadow.owe();
         invalidate();
       },
       useStencil() {
@@ -177,7 +178,7 @@ export function FrameLoop({
       drawNow: (tier) => still.current.draw(tier),
       askLights,
     }),
-    [governor, invalidate, finishSet, output, lights, askLights],
+    [governor, invalidate, finishSet, output, lights, askLights, sunShadow],
   );
   useGraphicsCompiles(lights, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
@@ -201,6 +202,7 @@ export function FrameLoop({
       framePending: () => get().internal.frames > 0,
       requestFrame: () => invalidate(),
       beforeRefine: () => endDamping(get().controls as Damped | null),
+      beforeSettle: () => sunShadow.owesSettle(get().camera),
       onStill: () => pending.current.lampShadows && invalidate(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {
@@ -216,7 +218,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, invalidate]);
+  }, [gl, governor, get, invalidate, sunShadow]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -267,12 +269,11 @@ export function FrameLoop({
     output.setExposure(rig.exposure);
     const { top, bottom } = rigBackdrop(rig, eye);
     output.setBackdrop(top, bottom);
-    pending.current.shadow = true;
+    sunShadow.castersChanged();
     invalidate();
-  }, [lights, output, rig, eye, invalidate]);
+  }, [lights, sunShadow, output, rig, eye, invalidate]);
   useEffect(() => invalidate(), [emitters, invalidate]);
 
-  const bounds = useMemo(() => new Box3(), []);
   const lampChanges = useRef(0);
   const drawFrame = (tier: Tier) => {
     const { scene, camera, controls } = get();
@@ -284,10 +285,7 @@ export function FrameLoop({
       focus: eye || !target ? at : vec3(target),
     });
     scene.environmentIntensity = lit.environment(rig, eye);
-    if (p.shadow) {
-      p.shadow = false;
-      lights.fitSunShadow(casterBounds(scene, bounds));
-    }
+    sunShadow.draw(scene, camera, governor.moving);
     if (p.lampShadows && !governor.moving) {
       p.lampShadows = false;
       lights.redrawLampShadows();
@@ -313,6 +311,7 @@ export function FrameLoop({
       },
       draw(tier) {
         endDamping(get().controls as Damped | null);
+        sunShadow.owe();
         drawFrame(tier);
       },
     };

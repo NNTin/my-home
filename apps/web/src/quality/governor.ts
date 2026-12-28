@@ -65,6 +65,7 @@ export interface GovernorLoop {
   framePending(): boolean;
   requestFrame?(): void;
   beforeRefine?(): void;
+  beforeSettle?(): boolean;
   onStill?(): void;
   onStepDown?(step: StepDown): void;
   whenDrawn?(done: () => void): void;
@@ -390,16 +391,19 @@ export class FrameGovernor {
       }
       this.lastCounted = false;
       this.run = [];
-      if (
-        this.ready &&
-        this.effective === 'auto' &&
-        this.shown === 'fast' &&
-        this.loop?.requestFrame
-      ) {
+      const refine = this.ready && this.effective === 'auto' && this.shown === 'fast';
+      if (refine && this.loop?.requestFrame) {
         this.refining = true;
         this.loop.beforeRefine?.();
+        this.loop.beforeSettle?.();
         this.loop.requestFrame();
         return this.tell();
+      }
+      if (this.loop?.requestFrame && this.loop.beforeSettle?.()) {
+        this.owed = true;
+        this.loop.requestFrame();
+        this.tell();
+        return this.armSettle();
       }
       this.whenDrawn(() => this.settle());
     });

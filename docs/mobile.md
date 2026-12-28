@@ -185,8 +185,12 @@ nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame go
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
 settled frame. Settled means the GPU has drawn it.
 
-The sun's **shadow map is static**: it is fitted to what is visible and drawn again only when what casts shadows
-changed (the home, what is shown, a furniture item, the walking figure in the overview).
+The sun's **shadow map is static**: it is drawn again only when what casts shadows changed (the home, what is
+shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to
+the part of the home its frustum holds, and from a room at eye level to the house's inside and what its windows,
+doors and roof windows show (`lighting/sunShadow.ts`), so the texels are smaller where the view looks; a view
+that jumps fits it at once. While the view moves and leaves that part, the map covers the whole home until the
+view settles again: a move draws it at most twice, and never once a frame.
 
 The scene is lit by a **light rig** (`apps/web/src/lighting/`, `docs/design/realistic-render.md` §6): a studio
 sun, a neutral studio environment drawn once in the browser, and the **lamps**. Fixtures that emit light (the
@@ -259,10 +263,11 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
 - In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps
   instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off, the output
   pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
-  grading costs). A light what-if asks the frame loop for that graphics setting, which the lights the view has
-  show at once ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row
-  says what the change cost in its first frame and how many shader programs were linked from the change to the
-  start of its run.
+  grading costs). In the beautiful tier it is run with the sun's contact-hardening edge drawn with the fixed soft
+  filter instead (`contactHardening` off for the run; without contact hardening the row matches now). A light
+  what-if asks the frame loop for that graphics setting, which the lights the view has show at once
+  ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row says what the
+  change cost in its first frame and how many shader programs were linked from the change to the start of its run.
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text
