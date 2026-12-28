@@ -274,7 +274,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
     copied === 1 &&
       lines[0] === `| \`?perf=1\` | Measured | Budget (${device}) |` &&
       lines[1] === '| --- | --- | --- |' &&
-      lines.filter((l) => !/^\| Model /.test(l)).length === (row('Texture files') ? 27 : 26) &&
+      lines.filter((l) => !/^\| Model /.test(l)).length === (row('Texture files') ? 28 : 27) &&
       lines.every((line) => line.startsWith('| ') && line.endsWith(' |')),
     `${lines.length} lines, "${lines[0] ?? ''}"`,
   );
@@ -1298,11 +1298,11 @@ async function smoke(out, homeId) {
     await named('of the Views panel');
     await page.getByRole('tab', { name: 'Rendering' }).tap();
     const quality = page.getByRole('group', { name: 'Quality' });
-    const names = await quality
-      .getByRole('radio')
-      .evaluateAll((radios) =>
-        radios.map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim()),
-      );
+    const options = quality.getByRole('radio');
+    await options.first().waitFor({ timeout: TIMEOUT.REACTS });
+    const names = await options.evaluateAll((radios) =>
+      radios.map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim()),
+    );
     check(
       'the Views panel offers the quality setting in the same words as a desktop',
       names.join(', ') === 'Fast, Auto, Beautiful',
