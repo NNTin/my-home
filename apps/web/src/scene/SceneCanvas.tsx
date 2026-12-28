@@ -1,6 +1,5 @@
 import { OrbitControls } from '@react-three/drei';
 import { useLapse } from '../lighting/timeLapse';
-import { useCalmCamera } from '../graphics/calm';
 import { useThree, type RootState } from '@react-three/fiber';
 import { Canvas } from '../controls/Canvas';
 import {
@@ -228,14 +227,15 @@ export function SceneOrbit({
   enabled = true,
   governor,
   onOrbit,
+  calm = false,
 }: {
   target: Vec3;
   enabled?: boolean;
   governor: FrameGovernor;
   onOrbit?: (() => void) | undefined;
+  calm?: boolean;
 }) {
   const held = useRef(false);
-  const calm = useCalmCamera();
   useTimedDamping();
   return (
     <OrbitControls
