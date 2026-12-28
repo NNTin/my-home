@@ -296,6 +296,27 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(seen.at(-1)).toBe('settled/beautiful');
   });
 
+  it('let `auto` settle and refine after an orbit, without putting off the settle under way', () => {
+    const { governor, advance, frame, loop, tiers, drawRequested } = setup({
+      setting: 'auto',
+      ready: true,
+    });
+    frame(0);
+    advance(SETTLE_MS);
+    drawRequested();
+    governor.setMoving('orbit', true);
+    for (let i = 0; i < 5; i++) frame(16);
+    governor.setMoving('orbit', false);
+    expect(governor.state).toBe('moving');
+    ambient(governor, frame, 100);
+    expect(loop.requests).toBe(0);
+    advance(SETTLE_MS - 100);
+    expect(loop.requests).toBe(1);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(governor.state).toBe('settled');
+  });
+
   it('a frame held for a compile drops the ambient mark, so the frame after it is a real one', () => {
     const { governor, advance, frame } = setup();
     frame(0);

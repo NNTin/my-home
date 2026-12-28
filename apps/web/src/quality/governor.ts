@@ -234,7 +234,8 @@ export class FrameGovernor {
         this.shown = drawing.tier;
         this.loop?.onChange(this.frameState, this.shown);
       }
-      if (this.effective === 'auto' && this.ready) this.armSettle();
+      if (this.frameState === 'settled' && this.effective === 'auto' && this.ready)
+        this.armSettle();
       return;
     }
     const counted = this.lastFrameAt !== undefined && this.lastCounted && !report.compiled;
