@@ -62,11 +62,11 @@ describe('an agent on the live feed', () => {
     for (const run of [
       write([{ entityId: walkerId, pose: pose(1), agent }]),
       write([{ entityId: agentId, pose: pose(1) }]),
-    ])
-      expect(refusal(run)).toMatchObject({
-        status: 400,
-        said: expect.stringContaining('carries agent fields if and only if it is an agent'),
-      });
+    ]) {
+      const { status, said } = refusal(run);
+      expect(status).toBe(400);
+      expect(said).toContain('carries agent fields if and only if it is an agent');
+    }
     expect(feed.snapshot(A)).toEqual([]);
   });
 });
