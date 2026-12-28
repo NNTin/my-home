@@ -9,6 +9,7 @@ export interface StatusElement {
   id: string;
   kind: StatusKind;
   at: [number, number, number];
+  size?: [number, number];
 }
 
 export type StatusOf = (values: ParamValues) => StatusElement[];

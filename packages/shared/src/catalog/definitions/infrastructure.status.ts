@@ -1,5 +1,5 @@
 import type { StatusElement, StatusOf } from '../status';
-import { AUTOMATION_BOARD_DEPTH, SCREEN_WALL_DEPTH } from './furniture-sizes';
+import { AUTOMATION_BOARD_DEPTH, SCREEN_WALL_BEZEL, SCREEN_WALL_DEPTH } from './furniture-sizes';
 import {
   automationLayout,
   backupLayout,
@@ -53,6 +53,7 @@ export const infrastructureStatus: Readonly<Record<string, StatusOf>> = {
       id: `screen-${cell.row}-${cell.column}`,
       kind: 'screen',
       at: [cell.x, cell.y, SCREEN_WALL_DEPTH / 2 - 0.001],
+      size: [cell.width - 2 * SCREEN_WALL_BEZEL, cell.height - 2 * SCREEN_WALL_BEZEL],
     })),
   'furniture.storage-array': (values) => {
     const { width, depth } = sizeOf(values);
