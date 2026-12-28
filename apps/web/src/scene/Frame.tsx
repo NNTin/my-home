@@ -11,7 +11,7 @@ import {
   useBeautifulExtras,
   useFrameLights,
   useGraphicsCompiles,
-  useStudioEnvironment,
+  useEnvironments,
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
@@ -132,9 +132,9 @@ export function FrameLoop({
   const output = useFrameOutput(gl);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
-  const lit = useFrameLights(settings, invalidate, { eye, interior });
+  const lit = useFrameLights(settings, invalidate, { eye, interior, finishes: finishSet });
   const { lights, askLights, sunShadow } = lit;
-  useStudioEnvironment(gl, get);
+  useEnvironments(gl, get, rig, finishSet);
   const notice = useRef(onNotice);
   useEffect(() => {
     notice.current = onNotice;
@@ -289,7 +289,7 @@ export function FrameLoop({
       emitters,
       focus: eye || !target ? at : vec3(target),
     });
-    scene.environmentIntensity = lit.environment(rig, eye);
+    lit.environment(scene, rig, eye);
     sunShadow.draw(scene, camera, governor.moving);
     if (p.lampShadows && !governor.moving) {
       p.lampShadows = false;

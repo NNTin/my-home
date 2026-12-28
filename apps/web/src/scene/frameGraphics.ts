@@ -2,9 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
+import type { FinishMaterials } from '../finishes/materials';
 import type { Graphics } from '../graphics/settings';
-import { studioEnvironment } from '../lighting/environment';
+import { skyEnvironment, studioEnvironment } from '../lighting/environment';
 import { environmentIntensity, type LightRig } from '../lighting/rig';
+import { skyKey, skyOf, type Sky } from '../lighting/sky';
 import { lightOptions, SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
@@ -20,7 +22,19 @@ type CreateOcclusion = (
 
 type Changes = Pick<FrameControl, 'materialsChanged' | 'castersChanged' | 'finishes'>;
 
-export function useStudioEnvironment(gl: WebGLRenderer, get: () => { scene: Scene }): void {
+function useHeldSky(rig: LightRig): Sky {
+  const [held, setHeld] = useState(() => skyOf(rig));
+  const next = useMemo(() => skyOf(rig), [rig]);
+  if (skyKey(next) !== skyKey(held)) setHeld(next);
+  return held;
+}
+
+export function useEnvironments(
+  gl: WebGLRenderer,
+  get: () => { scene: Scene },
+  rig: LightRig,
+  finishes: FinishMaterials,
+): void {
   useLayoutEffect(() => {
     const { scene } = get();
     const environment = studioEnvironment(gl);
@@ -30,6 +44,15 @@ export function useStudioEnvironment(gl: WebGLRenderer, get: () => { scene: Scen
       environment.dispose();
     };
   }, [gl, get]);
+  const sky = useHeldSky(rig);
+  useLayoutEffect(() => {
+    const environment = skyEnvironment(gl, sky);
+    finishes.setOutdoorMap(environment.texture);
+    return () => {
+      finishes.setOutdoorMap(null);
+      environment.dispose();
+    };
+  }, [gl, sky, finishes]);
 }
 
 export interface FrameLights {
@@ -37,7 +60,7 @@ export interface FrameLights {
   sunShadow: SunShadowFrames;
   askLights(asked: LightsAsked | undefined): void;
   showSettings(): boolean;
-  environment(rig: LightRig, eye: boolean): number;
+  environment(scene: Scene, rig: LightRig, eye: boolean): void;
 }
 
 const LIGHT_SETTINGS = [
@@ -54,7 +77,7 @@ const LIGHT_SETTINGS = [
 export function useFrameLights(
   settings: Graphics,
   invalidate: () => void,
-  { eye, interior }: Omit<SunViewer, 'lights'>,
+  { eye, interior, finishes }: Omit<SunViewer, 'lights'> & { finishes: FinishMaterials },
 ): FrameLights {
   const [lights] = useState(() => new SceneLights(lightOptions(settings)));
   const asked = useRef<LightsAsked | undefined>(undefined);
@@ -83,7 +106,11 @@ export function useFrameLights(
     sunShadow,
     askLights,
     showSettings: () => lights.setOptions(lightOptions(shown())),
-    environment: (rig, under) => (shown().environmentLight ? environmentIntensity(rig, under) : 0),
+    environment(scene, rig, under) {
+      const on = shown().environmentLight;
+      scene.environmentIntensity = on ? environmentIntensity(rig, under) : 0;
+      finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
+    },
   };
 }
 

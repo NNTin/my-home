@@ -222,6 +222,7 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
     if (!copy) {
       copy = source.clone();
       copy.clippingPlanes = null;
+      if ('envMap' in copy) Object.assign(copy, { envMap: null, envMapIntensity: 1 });
       copy.castShadow = mesh.castShadow;
       copies.set(key, copy);
     }

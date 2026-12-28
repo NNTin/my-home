@@ -1,6 +1,8 @@
 import {
   BackSide,
   BoxGeometry,
+  BufferAttribute,
+  type BufferGeometry,
   Mesh,
   MeshBasicMaterial,
   PMREMGenerator,
@@ -8,6 +10,7 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { skyScene, type Sky } from './sky';
 
 export interface StudioPanel {
   position: [number, number, number];
@@ -28,7 +31,7 @@ export const STUDIO_PANELS: readonly StudioPanel[] = [
 ];
 
 const lit = (radiance: number) => {
-  const material = new MeshBasicMaterial();
+  const material = new MeshBasicMaterial({ vertexColors: true });
   material.color.setScalar(radiance);
   return material;
 };
@@ -36,6 +39,8 @@ const lit = (radiance: number) => {
 export function studioScene(): Scene {
   const scene = new Scene();
   const box = new BoxGeometry(1, 1, 1);
+  const white = new Float32Array(box.getAttribute('position').count * 3).fill(1);
+  box.setAttribute('color', new BufferAttribute(white, 3));
   const room = new Mesh(box, lit(WALL_RADIANCE));
   room.material.side = BackSide;
   room.scale.setScalar(ROOM * 2);
@@ -55,14 +60,13 @@ export function studioScene(): Scene {
 
 const BLUR = 0.04;
 
-export function studioEnvironment(renderer: WebGLRenderer): WebGLRenderTarget {
+function prefiltered(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
   const generator = new PMREMGenerator(renderer);
-  const scene = studioScene();
   const target = generator.fromScene(scene, BLUR);
   generator.dispose();
-  const geometries = new Set<BoxGeometry>();
+  const geometries = new Set<BufferGeometry>();
   scene.traverse((object) => {
-    const mesh = object as Mesh<BoxGeometry, MeshBasicMaterial>;
+    const mesh = object as Mesh<BufferGeometry, MeshBasicMaterial>;
     if (!mesh.isMesh) return;
     geometries.add(mesh.geometry);
     mesh.material.dispose();
@@ -70,3 +74,9 @@ export function studioEnvironment(renderer: WebGLRenderer): WebGLRenderTarget {
   for (const geometry of geometries) geometry.dispose();
   return target;
 }
+
+export const studioEnvironment = (renderer: WebGLRenderer): WebGLRenderTarget =>
+  prefiltered(renderer, studioScene());
+
+export const skyEnvironment = (renderer: WebGLRenderer, sky: Sky): WebGLRenderTarget =>
+  prefiltered(renderer, skyScene(sky));

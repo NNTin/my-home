@@ -6,6 +6,7 @@ import {
   type CustomTexture,
   type DeviceClass,
   type Finish,
+  type FinishSurface,
 } from '@my-home/shared';
 import {
   DataTexture,
@@ -23,6 +24,7 @@ import { SECTION_PLANES } from './planes';
 import {
   fitSurfaceRoughness,
   noiseAmplitude,
+  noiseTint,
   noiseSurface,
   shadeSurface,
   surfaceSwitches,
@@ -47,12 +49,23 @@ const SLOT = { color: 'map', normal: 'normalMap', roughness: 'roughnessMap' } as
 const meanRoughness = (finish: Finish) =>
   finish.roughness * (measuredRoughnessOf(finish)?.mean ?? 1);
 
+const OUTDOOR: ReadonlySet<FinishSurface> = new Set(['facade', 'roof', 'ground']);
+
+export const outdoorFinish = (finish: Finish | undefined): boolean =>
+  finish?.surfaces[0] !== undefined && OUTDOOR.has(finish.surfaces[0]);
+
+export interface OutdoorLight {
+  map: Texture | null;
+  intensity: number;
+}
+
 export class FinishMaterials {
   private readonly materials = new Map<string, MeshStandardMaterial[]>();
   private readonly byKey = new Map<string, MeshStandardMaterial>();
   private readonly customs = new Map<string, MeshStandardMaterial[]>();
   private readonly covered = new Set<MeshStandardMaterial>();
   private surfaceNoise: boolean;
+  private outdoor: OutdoorLight = { map: null, intensity: 1 };
 
   constructor(readonly textures: FinishTextures) {
     this.surfaceNoise = textures.device === 'desktop';
@@ -91,6 +104,7 @@ export class FinishMaterials {
     shadeSurface(material, {
       noise: this.surfaceNoise,
       amplitude: noiseAmplitude(finish),
+      tint: noiseTint(finish),
     });
     if (colored) this.fit(material, finish);
   }
@@ -141,6 +155,7 @@ export class FinishMaterials {
     });
     material.name = finishId;
     this.shade(material, finish, maps.color !== undefined);
+    this.light(material, finish);
     this.byKey.set(key, material);
     this.materials.set(finishId, [...(this.materials.get(finishId) ?? []), material]);
     if (custom && customKey) {
@@ -149,6 +164,32 @@ export class FinishMaterials {
       if (texture) this.cover(material, texture);
     }
     return material;
+  }
+
+  private light(material: MeshStandardMaterial, finish: Finish | undefined) {
+    if (!outdoorFinish(finish)) return;
+    material.envMap = this.outdoor.map;
+    material.envMapIntensity = this.outdoor.intensity;
+  }
+
+  private relight() {
+    for (const material of this.byKey.values()) this.light(material, finishes.get(material.name));
+  }
+
+  setOutdoorMap(map: Texture | null): void {
+    if (map === this.outdoor.map) return;
+    this.outdoor = { ...this.outdoor, map };
+    this.relight();
+  }
+
+  setOutdoorIntensity(intensity: number): void {
+    if (intensity === this.outdoor.intensity) return;
+    this.outdoor = { ...this.outdoor, intensity };
+    this.relight();
+  }
+
+  get outdoorLight(): Readonly<OutdoorLight> {
+    return this.outdoor;
   }
 
   setSurfaceNoise(on: boolean): boolean {
