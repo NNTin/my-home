@@ -5,6 +5,7 @@ import { firstRunHintsChecks, phoneLayoutChecks, pieceBarChecks } from './phone-
 import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import {
+  fingerUnderToolbar,
   interceptMobileLayout,
   phoneLandscapeLayout,
   phoneLayoutEdit,
@@ -1483,14 +1484,10 @@ async function smoke(out, homeId) {
       await savedAtOnce(page, act);
       return active();
     };
-    const onItem = async () => {
-      const at = await toolbar.boundingBox();
-      return { x: at.x + at.width / 2, y: at.y + at.height / 2 + 44 + 1 };
-    };
-
     const [placed] = active();
-    await resetView(page, atRest);
-    const from = await onItem();
+    await atRest();
+    const { from, onScene } = await fingerUnderToolbar(page, toolbar);
+    check('a finger just under the toolbar is on the 3D view, not on a control', onScene);
     void touch('touchStart', from.x, from.y);
     const dragPath = [14, 16, 18, 20, 22, 24];
     const dropped = { x: from.x, y: from.y + dragPath.at(-1) };

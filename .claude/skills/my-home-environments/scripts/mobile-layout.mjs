@@ -175,10 +175,27 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
   };
 }
 
-const pieceWritten = (response) =>
+export const pieceWritten = (response) =>
   PIECE.test(new URL(response.url()).pathname) &&
   response.request().method() !== 'GET' &&
   response.status() < 300;
+
+const TOOLBAR_GAP_ABOVE_THE_PIECE = 12;
+const FINGER_INTO_THE_PIECE_CLEAR_OF_THE_BUTTONS = 20;
+
+export const underToolbar = (box) => ({
+  x: box.x + box.width / 2,
+  y: box.y + box.height + TOOLBAR_GAP_ABOVE_THE_PIECE + FINGER_INTO_THE_PIECE_CLEAR_OF_THE_BUTTONS,
+});
+
+export async function fingerUnderToolbar(page, toolbar) {
+  const from = underToolbar(await toolbar.boundingBox());
+  const onScene = await page.evaluate(
+    ({ x, y, scene }) => document.elementFromPoint(x, y)?.matches(scene) ?? false,
+    { ...from, scene: SCENE },
+  );
+  return { from, onScene };
+}
 
 export async function savedAtOnce(page, act) {
   const written = page.waitForResponse(pieceWritten, { timeout: TIMEOUT.ANSWER });
