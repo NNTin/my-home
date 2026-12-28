@@ -36,16 +36,16 @@ question 1). Orchestrator knows for each session its `kind` (orchestrator, worke
 `needs-input`, `stuck`, `done`) and whether its agent is active or idle. CI runs are not agents: they are scheduled
 jobs and belong on the attic's automation board (§ 4).
 
-| Session                                          | Activity  | Where                         |
-| ------------------------------------------------ | --------- | ----------------------------- |
-| a worker, working                                | `code`    | an Office desk                |
-| a worker reviewing a pull request                | `read`    | a Library reading desk        |
-| the orchestrator, working                        | `meet`    | a Meeting room chair          |
-| a worker waiting on CI of its own pull request   | `monitor` | an Operations console (attic) |
-| a worker running a heavy job (build, test suite) | `build`   | a Workshop bench              |
-| needs input or stuck                             | `wait`    | the Reception                 |
-| idle                                             | `idle`    | the Lounge                    |
-| done, or the session ends                        | none      | leaves through the Reception  |
+| Session                                          | Activity  | Where                                 |
+| ------------------------------------------------ | --------- | ------------------------------------- |
+| a worker, working                                | `code`    | an Office desk                        |
+| a worker reviewing a pull request                | `read`    | a Library reading desk                |
+| the orchestrator, working                        | `meet`    | a Meeting room chair                  |
+| a worker waiting on CI of its own pull request   | `monitor` | an Operations console (attic)         |
+| a worker running a heavy job (build, test suite) | `build`   | a Workshop bench                      |
+| needs input or stuck                             | `wait`    | the Reception, then the attic hallway |
+| idle                                             | `idle`    | the Lounge                            |
+| done, or the session ends                        | none      | leaves through the Reception          |
 
 The vocabulary is `SPOT_ACTIVITIES` of the [agent spots](../agent-hq.md#agent-spots); `cook`, `eat`, `type`, `browse` and `operate` stay for later variety.
 **Recommended:** this table, in the publisher as one mapping function with offline tests. The publisher decides; a
@@ -83,14 +83,17 @@ derived spot holds one agent; an explicit one its `capacity`.
 `allocateSpots(spots, agents, previous) → Map<slot, spotId>`, which the publisher calls and the tests hold:
 
 1. An agent whose activity did not change **keeps its spot**, so a worker keeps its desk.
-2. Otherwise it takes the **first free spot of its activity** in a stable order (by room, then spot id), so a
-   worker's new desk does not depend on timing. Agents are served in slot order.
+2. Otherwise it takes the **first free spot of its activity** in a stable order: by level from the ground floor up
+   (the level's elevation), then room id, then spot id, so a worker's new desk does not depend on timing and a
+   ground-floor spot comes before an attic one of the same activity. Agents are served in slot order.
 3. When every spot of the activity is taken, it **overflows**: `wait` → `idle` → the `arrive` spot of the Reception,
    whose capacity is the rest.
 4. A spot whose piece is gone (trashed) frees its agent, who is allocated again.
 
-The ground floor has no `wait` spot yet: the implementation adds an explicit `ground-floor-reception-wait` beside
-the counter, `capacity: 4`. With six Office desks, eight Meeting chairs, two reading desks, two benches and two
+`wait` has two places: the attic hallway's `first-floor-hallway-wait` (room for three) exists, and the ground floor
+has none yet, so the implementation adds an explicit `ground-floor-reception-wait` beside the counter,
+`capacity: 4`. By the order above a waiting agent goes to the Reception, and only the fifth to eighth go up to the
+attic hallway; the overflow of another activity into `wait` fills the Reception first as well. With six Office desks, eight Meeting chairs, two reading desks, two benches and two
 Operations consoles, eight agents fit without overflow but for `read` and `monitor`.
 
 ### Walking
@@ -259,7 +262,8 @@ The owner took every recommendation:
 ## Implementation issues
 
 1. **First slice, the agent.** `agent` and `agent-activity` in the contract, the entity's `agent` fields, refused
-   elsewhere. `allocateSpots` with offline tests. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source
+   elsewhere. `allocateSpots` with offline tests, among them that the first waiting agent
+   gets `ground-floor-reception-wait` and the fifth `first-floor-hallway-wait`. Behind `AGENT_HQ_LIVE`, the api runs one synthetic agent (source
    `synthetic`) that moves between an Office desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat
    (`idle`) every 30 s. The viewer walks it with `pathBetween`. The chart sets the flag on staging. Offline tests for
    the mapping and the walk; visible on staging.
