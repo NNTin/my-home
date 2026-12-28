@@ -116,7 +116,7 @@ export function defaultChecks(rendered) {
     [
       'a chart without an environment sets MCP',
       () =>
-        !/name: (MCP_ENABLED|MCP_APP_ENABLED|AGENT_HQ_LIVE|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL|MASKS_URL)/.test(
+        !/name: (MCP_ENABLED|MCP_APP_ENABLED|AGENT_HQ_LIVE|WEB_URL|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL|MASKS_URL)/.test(
           rendered,
         ),
     ],
@@ -244,6 +244,10 @@ export function environmentChecks(environment, stamped) {
           'AGENT_HQ_LIVE',
           new RegExp(`value: "${AGENT_HQ_LIVE[environment] ?? false}"`),
         ),
+    ],
+    [
+      `${environment}: WEB_URL is not the web service`,
+      () => everyApiPod(stamped, 'WEB_URL', /value: "http:\/\/my-home-web:8080"/),
     ],
     [
       `${environment}: chart renders infrastructure kinds`,

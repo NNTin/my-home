@@ -16,6 +16,7 @@ export {
   COUNTER_DESK,
   cornerSofaLayout,
   PEGBOARD,
+  SCREEN_WALL_BEZEL,
   SCREEN_WALL_DEPTH,
 } from './definitions/furniture-sizes';
 export {

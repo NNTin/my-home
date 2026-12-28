@@ -16,8 +16,6 @@ import {
   type LiveShownQuality,
   type LiveSnapshot,
   type LiveSource,
-  type LiveStatusState,
-  type ServiceStatus,
 } from '@my-home/shared/live';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { refused } from '../core/errors';
@@ -324,9 +322,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
     status: status.list,
     size,
 
-    observeStatus(service: ServiceStatus, state: LiveStatusState): void {
-      status.observe(service, state);
-    },
+    observeStatus: status.observe,
+    deriveStatus: status.derive,
 
     stop: status.stop,
 

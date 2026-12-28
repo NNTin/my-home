@@ -59,6 +59,8 @@ const pod = (environment, origin) =>
     '          value: "true"',
     '        - name: AGENT_HQ_LIVE',
     `          value: "${environment === 'staging'}"`,
+    '        - name: WEB_URL',
+    '          value: "http://my-home-web:8080"',
     '        - name: RENDER_URL',
     '          value: "http://my-home-render:3100"',
   ].join('\n');

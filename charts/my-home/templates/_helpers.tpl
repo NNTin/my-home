@@ -52,6 +52,8 @@ capabilities:
   value: {{ index $.Values.api.mcp.app.enabled . | quote }}
 - name: AGENT_HQ_LIVE
   value: {{ index $.Values.api.agentHqLive . | quote }}
+- name: WEB_URL
+  value: "http://{{ $.Release.Name }}-web:8080"
 {{- end }}
 {{- if include "my-home.render" . }}
 - name: RENDER_URL

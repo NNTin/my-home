@@ -2,10 +2,11 @@ import { HomeId } from '@my-home/shared';
 import {
   LIVE_STATUS,
   LiveMessage,
+  derivedServices,
   privateLeak,
-  SERVICE_STATUS,
-  serviceStatus,
+  probedService,
   type LiveStatusState,
+  type ProbedServiceStatus,
 } from '@my-home/shared/live';
 import { describe, expect, it } from 'vitest';
 import { liveFeed } from '../src/live/feed';
@@ -15,8 +16,15 @@ import { manualClock } from './live-clock';
 const A = HomeId.parse('home-a');
 const B = HomeId.parse('home-b');
 const UNIT = 'first-floor-server-rack-1/unit-2';
-const database = serviceStatus('database') ?? SERVICE_STATUS[0];
-if (!database) throw new Error('no database in the mapping');
+const probed = (name: Parameters<typeof probedService>[0]): ProbedServiceStatus => {
+  const service = probedService(name);
+  if (!service) throw new Error(`no ${name} in the mapping`);
+  return service;
+};
+const database = { ...probed('database'), statusIds: [UNIT] };
+const masks = probed('masks');
+const OVERVIEW = 'first-floor-screen-wall-2/screen-1-1';
+const STAGING = 'first-floor-screen-wall-1/screen-1-2';
 const iso = (ms: number) => new Date(ms).toISOString();
 
 function setUp() {
@@ -112,6 +120,61 @@ describe('the service status in the live feed', () => {
       for (const secret of [lease.leaseId, lease.secret, 'alice'])
         expect(JSON.stringify(message)).not.toContain(secret);
     }
+  });
+});
+
+describe('the overview, derived from the probed services', () => {
+  function deriving() {
+    const set = setUp();
+    set.feed.deriveStatus(derivedServices('staging'));
+    return set;
+  }
+  const shown = (feed: ReturnType<typeof setUp>['feed']) =>
+    Object.fromEntries(feed.status().map(({ statusId, state }) => [statusId, state]));
+
+  it("shows the worst probed state on the overview and the environment's screen, in the same message", () => {
+    const { clock, feed, heard } = deriving();
+    expect(feed.status()).toEqual([]);
+    feed.observeStatus(database, 'ok');
+    expect(heard.at(-1)).toEqual({
+      type: 'status',
+      status: [
+        { statusId: UNIT, state: 'ok', observedAt: iso(0) },
+        { statusId: OVERVIEW, state: 'ok', observedAt: iso(0) },
+        { statusId: STAGING, state: 'ok', observedAt: iso(0) },
+      ],
+    });
+    clock.advance(1000);
+    feed.observeStatus(masks, 'degraded');
+    expect(shown(feed)).toMatchObject({ [OVERVIEW]: 'degraded', [STAGING]: 'degraded' });
+    feed.observeStatus(masks, 'down');
+    expect(shown(feed)).toMatchObject({ [UNIT]: 'ok', [OVERVIEW]: 'down', [STAGING]: 'down' });
+    feed.observeStatus(masks, 'ok');
+    expect(shown(feed)).toMatchObject({ [OVERVIEW]: 'ok' });
+    expect(feed.status().find(({ statusId }) => statusId === OVERVIEW)?.observedAt).toBe(iso(1000));
+    expect(heard.filter(({ type }) => type === 'status')).toHaveLength(4);
+  });
+
+  it('turns unknown when a service goes stale, though it never goes stale itself', () => {
+    const { clock, feed } = deriving();
+    feed.observeStatus(database, 'ok');
+    clock.advance(30_000);
+    feed.observeStatus(masks, 'ok');
+    clock.advance(database.staleAfterMs - 30_000);
+    expect(shown(feed)).toMatchObject({ [UNIT]: 'unknown', [OVERVIEW]: 'unknown' });
+    clock.advance(3600_000);
+    expect(shown(feed)).toMatchObject({ [OVERVIEW]: 'unknown', [STAGING]: 'unknown' });
+    feed.observeStatus(database, 'ok');
+    feed.observeStatus(masks, 'ok');
+    expect(shown(feed)).toMatchObject({ [OVERVIEW]: 'ok' });
+  });
+
+  it('derives nothing until asked to', () => {
+    const { feed } = setUp();
+    feed.observeStatus(masks, 'down');
+    expect(feed.status().map(({ statusId }) => statusId)).toEqual([
+      'first-floor-server-rack-2/unit-4',
+    ]);
   });
 });
 
