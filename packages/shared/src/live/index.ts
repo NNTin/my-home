@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ActorId } from '../model/actors';
 import { DOOR_OPEN_DEGREES } from '../model/door-swing';
 import { HomeId, Id } from '../model/home-model';
+import { PUBLISHED_SERVICES } from '../model/service-status';
 
 export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
 export const LIVE_SOURCES = [
@@ -145,6 +146,19 @@ export const LiveStatus = z.strictObject({
   observedAt: z.iso.datetime(),
 });
 export type LiveStatus = z.infer<typeof LiveStatus>;
+
+export const LiveStatusWrite = z.strictObject({
+  service: z.enum(PUBLISHED_SERVICES),
+  observedAt: z.iso.datetime(),
+  status: z
+    .array(z.strictObject({ statusId: LiveStatusId, state: LiveStatusState }))
+    .min(1)
+    .max(32),
+});
+export type LiveStatusWrite = z.infer<typeof LiveStatusWrite>;
+
+export const LiveStatusWritten = z.strictObject({ status: z.array(LiveStatus) });
+export type LiveStatusWritten = z.infer<typeof LiveStatusWritten>;
 
 const doors = z.array(LiveDoor).optional();
 const status = z.array(LiveStatus).optional();

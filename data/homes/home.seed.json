@@ -50,6 +50,7 @@
       "elevation": 0.8,
       "params": {
         "height": 0.9,
+        "nodes": 14,
         "width": 1.3
       }
     },
