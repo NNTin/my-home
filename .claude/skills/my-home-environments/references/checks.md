@@ -214,7 +214,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
-  first home in the fast tier at a fixed time, alone in one browser: CI runs its two shards (`1/2` the desktop,
+  first home in the fast tier at a fixed date, on Chrome's own frames and timers (`viewerPage` of `scripts/perf-plan.mjs`), alone in one browser: CI runs its two shards (`1/2` the desktop,
   `2/2` the phone, each with the reference scene) before the other checks start, both at once on a pull request's
   preview and one after the other on staging and in the night. Last, after its reference scene, the phone's shard opens the measuring page
   `/?perf=measure` once with runs of 2 s (the part `measure`) and checks only that its table is complete: every
