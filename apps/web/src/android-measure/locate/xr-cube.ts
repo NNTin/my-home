@@ -23,6 +23,8 @@ import { objectsWanted } from './objects/setting';
 import type { ObjectsLine } from './objects/types';
 import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
+import type { ShownLine } from '@my-home/shared/locate';
+import { shownViews } from './shown-view';
 
 const NOTHING = { triangles: [], lines: [] };
 const NO_DOORS: ReadonlyMap<string, number> = new Map();
@@ -46,7 +48,7 @@ export interface CubeSceneOptions {
   start: { x: number; y: number; z: number; levelId?: string | undefined };
   overlay: HTMLElement;
   row: HTMLElement;
-  record: (line: CubeLine | ObjectsLine) => void;
+  record: (line: CubeLine | ObjectsLine | Omit<ShownLine, 't'>) => void;
   quiet?: boolean;
 }
 
@@ -112,6 +114,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   let doors: Doors | null = null;
   let doorsFailure: string | null = null;
   let walked = false;
+  const showing = shownViews(options.record);
   const shown = { walk: 0, simple: 0, size: '' };
 
   if (!quiet) button(row, 'Cube to start', () => carry.reset());
@@ -311,6 +314,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, at);
       if (context) drawSkeleton(context, walked ? null : seen.hand, tracker.closed);
       walked = walk(layer, xrView, plan, floorY);
+      showing(walked ? 'home' : plan ? 'shapes' : 'camera');
       if (!walked) {
         if (plan) shown.simple++;
         paintSimple(layer, xrView, plan, floorY, lines);

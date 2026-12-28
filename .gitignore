@@ -15,3 +15,4 @@ my-home-locate-*.zip
 apps/web/bundle-report.json
 reports/mutation/
 .stryker-tmp/
+my-home-diagnostics-*.zip

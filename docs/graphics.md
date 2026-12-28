@@ -1,7 +1,8 @@
 # Graphics settings
 
 The viewer's graphics settings are kept on the device, in one `localStorage` key, and are never sent to the API:
-what looks good and runs smoothly depends on the device. `apps/web/src/graphics/settings.ts` owns them; the schema
+what looks good and runs smoothly depends on the device. The same key keeps the device's AR diagnostics options
+([diagnostics.md](diagnostics.md)). `apps/web/src/graphics/settings.ts` owns them; the schema
 is `StoredGraphics` of `@my-home/shared` (`packages/shared/src/model/browser-storage.ts`).
 
 ## What is stored
@@ -38,6 +39,7 @@ option that is not there has its device's default.
 | `denoiser`                                                  | `small`, `default`, `off`                                                                                                                                 | `small`                 |
 | `renderWidth`                                               | `1280`, `1920`, `2560`                                                                                                                                    | `1920`                  |
 | `handDelegate`                                              | `GPU`, `CPU`                                                                                                                                              | `GPU`                   |
+| `diagnostics`, `diagnosticsFrames`                          | `true`, `false`: AR diagnostics sent, with camera frames                                                                                                  | `false`                 |
 
 The defaults are the numbers the viewer has always drawn with: with nothing stored, no view and no counted budget
 of the perf check changes.
@@ -101,7 +103,8 @@ chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when o
   minute at a time, so one frame is drawn a scene minute; it holds Auto on fast frames, and the refined
   frame comes when it stops. The scene clock says "Time lapse, 360×" while it runs, and a press on it stops it.
 - **Advanced**: automatic step-down, the performance readout, Effects, reduced motion ("Follow the system" or
-  "Always calm"), inside the Android app the hand tracking's delegate, and **Reset to defaults**, which stores
+  "Always calm"), inside the Android app the hand tracking's delegate, **Diagnostics** (Send AR diagnostics, and
+  while it is on Include camera frames, [diagnostics.md](diagnostics.md)) and **Reset to defaults**, which stores
   no option.
 
 `?tab=rendering|lighting|environment|advanced` opens the panel's tab; the panel opens again on the tab last

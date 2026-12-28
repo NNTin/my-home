@@ -75,6 +75,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/site-curl.sh staging /api/health/live`: the deployed `commit`
 - `$S/site-curl.sh staging /api/homes`: GET, body on stdout
 - `$S/env-status.sh all`: health, auth, deployed commit vs GitHub
+- `$S/site-curl.sh staging /api/homes/<home>/diagnostics`: the AR walks and Locate runs the phone sent;
+  `…/diagnostics/<id> > /tmp/<id>.zip` downloads one for `pnpm locate:replay --diagnostics` (`docs/diagnostics.md`)
 - `$S/screenshot.sh staging --out /tmp/staging.png`: render the 3D viewer in headless Chromium
 - `$S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'`: frame a use
 - `$S/status-publisher.sh staging`: the attic's CI board from `gh`, every 60 s

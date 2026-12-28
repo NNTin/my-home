@@ -12,6 +12,10 @@ export const accessMigrationsFolder = fileURLToPath(
   new URL('../access-migrations', import.meta.url),
 );
 
+export const diagnosticsMigrationsFolder = fileURLToPath(
+  new URL('../diagnostics-migrations', import.meta.url),
+);
+
 export const homesFolder = fileURLToPath(new URL('../../../data/homes', import.meta.url));
 
 const homeFile = (name: string) =>

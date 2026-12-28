@@ -3,7 +3,6 @@ import { Quaternion, Vector3 } from 'three';
 import '../ar-panel.css';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending } from '../locate-kept';
-import { blankLocate, type LocateResult } from '../locate-report';
 import { sessionEnding } from '../hands/ending';
 import { timing } from '../hands/stats';
 import { distanceField } from './field';
@@ -21,7 +20,9 @@ import { stepWithin, type Candidate, type PlanPoint, type SearchWindow } from '.
 import { DEFAULT_PARAMS } from './params';
 import { checkSearch, judgeCheck } from './pipeline';
 import { firstFix, recoveryFor, type FirstFix } from './recovery';
-import { startRecorder, type Recorder } from './recorder';
+import type { Recorder } from './recorder';
+import { locateDiagnostics } from './diagnostics-session';
+import { requestLocateSession, startingResult } from './locate-session';
 import { rounded } from './recording';
 import { overlayRoot, type LocateOptions, type LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
@@ -30,7 +31,7 @@ import { legacyFloor, WalkFloor } from './walk-floor';
 import { locatePanel, locatePrompt, type Phase } from './locate-prompt';
 import { AR_LAYER, startCubeScene } from './xr-cube';
 import { button, mapLines } from './xr-overlay';
-import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
+import { cameraRecording, candidatesOf, sha256Of } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
 import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
 
@@ -76,58 +77,21 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       outline: room.outline.map((p) => [p.x.value, p.z.value] as [number, number]),
     }));
   const quiet = options.quiet === true;
-  const recording = options.record === true;
-  const modelSha256 = recording ? await sha256Of(JSON.stringify(home)) : null;
-  const requested = [
-    'local-floor',
-    'depth-sensing',
-    'hit-test',
-    'dom-overlay',
-    'plane-detection',
-    'camera-access',
-  ];
-  const result: LocateResult = {
-    supported: false,
-    requested,
-    granted: [],
-    channel: options.channel,
-    depth: { asked: options.depth, usage: null, format: null, type: null, pauseResume: false },
-    planeDetection: false,
-    start: {
-      inside: figure.levelId !== undefined,
-      ageS: Math.round((Date.now() - start.savedAt) / 1000),
-    },
-    map: {
-      segments: map.segments.length,
-      scored: map.scored.length,
-      known: map.known.length,
-      buildMs: performance.now() - built,
-    },
-    ...blankLocate(),
-  };
+  const diagnostics = locateDiagnostics(options.record === true, scope, overlayRoot(options));
+  const modelSha256 = diagnostics.records ? await sha256Of(JSON.stringify(home)) : null;
+  const result = startingResult(options, start, map, performance.now() - built);
   if (!navigator.xr) return { outcome: { ...result, error: 'this browser has no WebXR' } };
   let session: XRSession;
   markPending({ startedAt: new Date().toISOString().slice(11, 19), depth: options.depth });
   try {
-    session = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['local-floor', 'depth-sensing'],
-      optionalFeatures: ['hit-test', 'dom-overlay', 'plane-detection', 'camera-access'],
-      domOverlay: { root: overlayRoot(options) },
-      depthSensing: {
-        usagePreference: ['cpu-optimized'],
-        dataFormatPreference: ['luminance-alpha', 'float32', 'unsigned-short'],
-        ...(options.depth === 'raw'
-          ? { depthTypeRequest: ['raw', 'smooth'] as XRDepthType[] }
-          : {}),
-      },
-    });
+    session = await requestLocateSession(navigator.xr, options);
   } catch (error) {
     clearPending();
     return { outcome: { ...result, error: message(error) } };
   }
   result.supported = true;
   const startedAt = new Date();
-  const recorder: Recorder | null = recording ? startRecorder() : null;
+  const recorder: Recorder | null = diagnostics.start();
 
   const { prompt, status, row, tools, remove } = locatePanel(overlay, quiet);
 
@@ -204,7 +168,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   const sinceStart = (now: number) => recorder?.since(now) ?? 0;
 
   const setDepth = (on: boolean) => {
-    if (recorder?.active && !on) return;
+    if (recorder?.holdsDepth && !on) return;
     if (!canPause || depthActive.on === on) return;
     try {
       if (on) session.resumeDepthSensing!();
@@ -256,6 +220,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     await gl.makeXRCompatible();
     const layer = new XRWebGLLayer(session, gl, AR_LAYER);
     await session.updateRenderState({ baseLayer: layer });
+    diagnostics.layer(layer);
     const space = await session.requestReferenceSpace('local-floor');
     const viewer = await session.requestReferenceSpace('viewer');
     centreSource = await session.requestHitTestSource?.({ space: viewer });
@@ -305,7 +270,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           z: moved.position.z,
           yaw: headingOf(turn.x, turn.z),
         };
-        current = afterReset(current, applied);
+        current = diagnostics.correct(
+          { source: 'reset', before: current, after: afterReset(current, applied) },
+          applied,
+        );
         blend = null;
         result.resetsWithTransform++;
       }
@@ -434,6 +402,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
 
     const onFrame = (time: number, frame: XRFrame) => {
       session.requestAnimationFrame(onFrame);
+      diagnostics.frame(time);
       const pose = frame.getViewerPose(space);
       const view = pose?.emulatedPosition ? undefined : pose?.views[0];
       if (!view) {
@@ -543,7 +512,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
               outcome,
             });
           if (refined && outcome === 'accepted') {
-            current = corrected(current, refined);
+            const after = corrected(current, refined);
+            const computeMs = now - attemptStarted;
+            const fix = { source: 'first fix', confidence: share, margin: gap, computeMs } as const;
+            current = diagnostics.correct({ ...fix, before: current, after }, camera);
             fixed = current;
             const moved = prior ? between(prior, current, camera.x, camera.z) : null;
             result.fix = {
@@ -664,6 +636,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
               checkDeg.push(moved.turnRad * DEG);
               checkShare.push(judged.share * 100);
               result.checks.accepted++;
+              const check = { source: 'check', confidence: judged.share } as const;
+              diagnostics.correct({ ...check, before: current, after: target }, camera);
               blend = { from: current, to: target, startedAt: now };
             }
             checkJob = null;
@@ -688,6 +662,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       failedBy = 'an error, after the session had ended';
     }
   } finally {
+    diagnostics.stop();
     clearPending();
     ending.detach();
     centreSource?.cancel();
@@ -706,14 +681,16 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   result.seconds = (performance.now() - started) / 1000;
   result.endedBy = failedBy ?? ending.endedBy();
   const evidence = walkEvidence(walking, home, placements, figure.levelId);
-  if (!recorder) return { outcome: result, ...evidence, last: walking?.lastAt() };
-  const recorded = await finishLocateRecording(recorder, result, {
-    startedAt,
-    commit: options.commit ?? null,
-    start: { homeId: start.homeId, figure, ageS: result.start.ageS },
-    modelSha256,
-    map,
-    params,
-  });
-  return { ...recorded, ...evidence };
+  return diagnostics.finish(
+    result,
+    { ...evidence, last: walking?.lastAt() },
+    {
+      startedAt,
+      commit: options.commit ?? null,
+      start: { homeId: start.homeId, figure, ageS: result.start.ageS },
+      modelSha256,
+      map,
+      params,
+    },
+  );
 }

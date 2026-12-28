@@ -52,6 +52,9 @@ api (environment variables, validated at start-up):
 | `PHOTO_MAX_UPLOAD_BYTES`        | `26214400`           | largest accepted photo upload (25 MB)                                                                      |
 | `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                                |
 | `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)                            |
+| `DIAGNOSTICS_MAX_UPLOAD_BYTES`  | `31457280`           | largest accepted AR diagnostics run (30 MiB, `docs/diagnostics.md`)                                        |
+| `DIAGNOSTICS_RETENTION_DAYS`    | `30`                 | days an AR diagnostics run is kept                                                                         |
+| `DIAGNOSTICS_MOST_RUNS`         | `30`                 | AR diagnostics runs kept per home; the oldest goes first                                                   |
 | `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)                          |
 | `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)                      |
 | `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`                       |

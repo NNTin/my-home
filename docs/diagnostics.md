@@ -1,0 +1,89 @@
+# AR diagnostics
+
+When **Send AR diagnostics** is on, the phone sends each **Automatic** walk ([walking.md](walking.md#sharing-and-moving))
+and each **Locate** run of the measuring page ([android.md](android.md#locate-the-measurement)) to the api at the end
+of the run, by itself. Nothing is recorded or uploaded by hand. Agents list the runs, download them and replay them
+offline.
+
+## The options
+
+Both are device options, kept with the graphics settings in `my-home.graphics` ([graphics.md](graphics.md)), off by
+default, in the Views panel's **Advanced** tab under **Diagnostics**. The Android app opens the viewer in Chrome and has
+no settings of its own.
+
+| Option              | Label                 | Off                                                                         |
+| ------------------- | --------------------- | --------------------------------------------------------------------------- |
+| `diagnostics`       | Send AR diagnostics   | nothing is recorded and nothing is sent                                     |
+| `diagnosticsFrames` | Include camera frames | no photo and no camera frame leaves the phone: the camera image is not read |
+
+**Include camera frames** is shown only while **Send AR diagnostics** is on, and counts only then.
+
+## What a run holds
+
+A run is a Locate recording ([android.md](android.md#recording-a-session-and-replaying-it),
+[design/locate-recording.md](design/locate-recording.md)): a stored ZIP of `recording.json` (the header: the map, the
+settings, the walk-mode start, the depth granted), `frames.ndjson.gz` (the log) and `diagnostics.json` (the run's
+summary, `DiagnosticsMeta` of `@my-home/shared/diagnostics`). With the frames chosen it also holds `video.webm`, the
+camera at 10 frames a second.
+
+| What                            | Where                                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| each AR frame                   | `frame`: its time, the AR pose (the view matrix) and the alignment then in use, so the corrected pose is the pose taken through it           |
+| each correction                 | `correction`: its source (`first fix`, `check`, `walk search`, `reset`), thread, snapped or blended, confidence, margin, before and after    |
+| the localization                | `walk-search` (worker time, views, the best fit, margin, status), `attempt` and `check` of the older matcher, `walk-pose`, the depth it used |
+| each second                     | `perf`: AR frames, dropped frames, frame times, long tasks, the page's frames, the home viewer's own frames, its tier and pixel ratio        |
+|                                 | the DOM overlay's changes, the device pixel ratio, the AR layer's size, the thermal state, the JavaScript heap                               |
+| each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, and how many AR frames the view before it lasted                                   |
+| the app, the commit, the device | `diagnostics.json`: the app's version (inside the app), the deployed commit, the user agent, cores, memory and screen                        |
+
+- **Depth** is kept only where the matcher used it: the depth views of the walking localization and the reads of the
+  older matcher's first fix and checks. There are no reads between them (`betweenChecksHz: 0`), and depth is paused
+  between checks as without diagnostics.
+- **A dropped frame** is an AR frame later than one usual frame time: the median of the session's first 30.
+- **Thermal state** comes from the app (`device.thermal`) every 5 s; outside the app it is unknown.
+- **No location** beyond the home model's coordinates: no GPS, no geodata, no address. **No people**: no photo and no
+  camera picture without **Include camera frames**; the api refuses a run that holds a video without it.
+
+## When it is sent
+
+At the end of the run: Walk goes back to Manual without waiting for the upload. The status line of Walk and the
+Locate step say "Diagnostics sent" with the size and the day it is kept until, or why it was not sent. A run stops
+logging at 15 minutes or 28 MB and is sent with what it holds.
+
+## The api
+
+All three routes need a signed-in identity (`signedIn`): the owner's session on the phone, an agent's site token.
+The schemas are `@my-home/shared/diagnostics`, read by the page that sends and by the api.
+
+| Route                                    | Does                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| `POST /api/homes/:homeId/diagnostics`    | takes one run as `application/zip`; `201` with the run's `DiagnosticsRun` |
+| `GET /api/homes/:homeId/diagnostics`     | the home's runs, newest first, with their summaries and the limits        |
+| `GET /api/homes/:homeId/diagnostics/:id` | the run's ZIP as it was sent                                              |
+
+- **The check** (`readDiagnosticsRun`, the same on the phone and in the api): only the four entries above, all
+  three of a run, `diagnostics.json` and `recording.json` in their schemas, the run of this home, a video only with
+  the frames chosen. Anything else is `400`; another content type `415`; an unknown home `404`.
+- **Size limit**: `DIAGNOSTICS_MAX_UPLOAD_BYTES`, 30 MiB (`413` above it); the web container's proxy takes 32 MB.
+- **Retention**: `DIAGNOSTICS_RETENTION_DAYS`, 30 days, and at most `DIAGNOSTICS_MOST_RUNS`, 30 runs per home: the
+  oldest goes when a newer one comes. Expired runs are deleted at each write and read; there is no job.
+- **Storage**: the schema `diagnostics` (tables `runs` and `run_blobs`, migrations in `apps/api/diagnostics-migrations`)
+  of the api's database. It is not backed up: a run is evidence for a few weeks, not user data.
+
+## For an agent
+
+With `S=.claude/skills/my-home-environments/scripts` and the home `home`:
+
+```sh
+$S/site-curl.sh staging /api/homes/home/diagnostics | jq '.runs[] | {id, kind, startedAt, summary}'
+$S/site-curl.sh staging /api/homes/home/diagnostics/<id> > /tmp/my-home-diagnostics/<id>.zip
+pnpm locate:replay --diagnostics /tmp/my-home-diagnostics/<id>.zip
+pnpm locate:replay /tmp/my-home-diagnostics/<id>.zip --map current --trajectory --live
+```
+
+- `--diagnostics` prints the device, the timings of every second summed up, the worst seconds, the changes of the view shown (those back within 3 frames as flicker), and every correction
+  (`locate/diagnostics-report.ts`).
+- `--map current --trajectory` replays the walk's localization from the run's depth views in time order, as for a
+  recording of the measuring page ([android.md](android.md#diagnosing-model-mismatches-with-replay)).
+- Keep a run in a private temporary directory: never commit it, never attach it, a video or a frame of it to GitHub.
+  Post measurements and causes, not the run.

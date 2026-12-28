@@ -34,4 +34,5 @@ export interface LocateRun {
   recording?: LocateRecordingFile;
   evidence?: WalkEvidence;
   last?: Figure | undefined;
+  diagnostics?: Promise<string>;
 }

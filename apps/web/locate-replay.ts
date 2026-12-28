@@ -30,6 +30,8 @@ import {
 } from './walk-evidence-cli';
 import { geometryFromManifest } from './walk-geometry-cli';
 import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recording-report';
+import { diagnosticsMarkdown as runMarkdown } from './src/android-measure/locate/diagnostics-report';
+import { readDiagnosticsRun } from '@my-home/shared/diagnostics';
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
@@ -40,6 +42,7 @@ export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [
   pnpm locate:replay --planes <recording.zip>…
   pnpm locate:replay --objects <recording.zip>
   pnpm locate:replay --doors <recording.zip>
+  pnpm locate:replay --diagnostics <run.zip>
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
@@ -55,6 +58,9 @@ Replays the locating of a recording made on the measure page (docs/design/locate
 --objects          the animals tracked in a recording, from the detector's answers and their places
 --doors            the door angles the phone would publish, fitted from the recording's depth frames
                    against the doors of the current model
+--diagnostics      a run the phone sent (docs/diagnostics.md): its device, timings each second, dropped
+                   frames, long tasks, the home viewer's frames under AR and every correction; replay
+                   its walk with --map current --trajectory
 --diagnose         show coverage, tracking limitations and offsets by model segment
 --overlay          also write private, local plan overlays and print their path; with --trajectory, the walked
                    path over the floor plan with a time slider
@@ -252,7 +258,16 @@ const MODES: Record<string, (files: readonly string[], read: Read) => Promise<st
   '--planes': (files, read) => planesReplay(files, read, { home: CURRENT_HOME }),
   '--objects': (files, read) => objectsReplay(files, read),
   '--doors': (files, read) => doorsReplay(files, read, { home: CURRENT_HOME, seed: CURRENT_SEED }),
+  '--diagnostics': diagnosticsReplay,
 };
+
+export async function diagnosticsReplay(files: readonly string[], read: Read): Promise<string> {
+  const [file] = files;
+  if (files.length !== 1 || file === undefined) throw new Error('--diagnostics reads one run');
+  const bytes = new Uint8Array(await read(file));
+  const { meta } = readDiagnosticsRun(bytes);
+  return `${runMarkdown(await readRecording(bytes), meta)}\n`;
+}
 
 export async function main(
   argv: readonly string[],

@@ -755,8 +755,9 @@ asks for one (`photos`, [walking.md](walking.md#the-hud-in-automatic)).
 ### Recording a session and replaying it
 
 Step 8 can record a session for offline diagnosis ([design](design/locate-recording.md)). The file
-is only a download on the phone: nothing is uploaded, and a recording of the home never goes into
-git or onto GitHub.
+is only a download on the phone, and a recording of the home never goes into git or onto GitHub.
+With **Send AR diagnostics** on, every Locate run and every Automatic walk is also sent to the api by
+itself, without the camera unless it is chosen ([diagnostics.md](diagnostics.md)).
 
 - **Record this session** (off by default) also asks for `camera-access`, keeps depth on and reads
   it at 5 a second between checks, draws the camera image at 10 frames a second into a WebM video

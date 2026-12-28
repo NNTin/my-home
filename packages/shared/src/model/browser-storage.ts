@@ -152,6 +152,8 @@ export const GraphicsChoice = z.object({
   denoiser: z.enum(['small', 'default', 'off']),
   renderWidth: z.literal([1280, 1920, 2560]),
   handDelegate: z.enum(['GPU', 'CPU']),
+  diagnostics: z.boolean(),
+  diagnosticsFrames: z.boolean(),
 });
 export type GraphicsChoice = z.infer<typeof GraphicsChoice>;
 export type GraphicsOption = keyof GraphicsChoice;

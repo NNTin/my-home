@@ -30,5 +30,7 @@ export function graphicsDefaults(phone: boolean): Graphics {
     denoiser: 'small',
     renderWidth: 1920,
     handDelegate: 'GPU',
+    diagnostics: false,
+    diagnosticsFrames: false,
   };
 }

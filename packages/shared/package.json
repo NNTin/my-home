@@ -15,6 +15,7 @@
     "./catalog-listing": "./src/catalog/listing.ts",
     "./activity-spots": "./src/model/activity-spots.ts",
     "./android": "./src/android/index.ts",
+    "./diagnostics": "./src/diagnostics/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
     "./hud-measure": "./src/hud-measure.ts",
     "./layout": "./src/layout/index.ts",

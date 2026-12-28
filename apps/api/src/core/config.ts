@@ -31,6 +31,22 @@ const EnvSchema = z.object({
     emptyToUndefined,
     z.coerce.number().positive().default(30),
   ),
+  DIAGNOSTICS_MAX_UPLOAD_BYTES: z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(30 * 1024 * 1024),
+  ),
+  DIAGNOSTICS_RETENTION_DAYS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().positive().default(30),
+  ),
+  DIAGNOSTICS_MOST_RUNS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().positive().default(30),
+  ),
   USERDATA_TRASH_RETENTION_DAYS: z.preprocess(
     emptyToUndefined,
     z.coerce.number().positive().default(30),
@@ -75,6 +91,9 @@ export type Config = {
   photoMaxUploadBytes: number;
   photoTrashRetentionDays: number;
   userdataTrashRetentionDays: number;
+  diagnosticsMaxUploadBytes: number;
+  diagnosticsRetentionDays: number;
+  diagnosticsMostRuns: number;
   agentUsernames: string[];
   androidPrincipalHeader: 'username' | 'uid';
   androidContextKey: { keyId: string; privateKey: KeyObject } | undefined;
@@ -158,6 +177,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     photoMaxUploadBytes: e.PHOTO_MAX_UPLOAD_BYTES,
     photoTrashRetentionDays: e.PHOTO_TRASH_RETENTION_DAYS,
     userdataTrashRetentionDays: e.USERDATA_TRASH_RETENTION_DAYS,
+    diagnosticsMaxUploadBytes: e.DIAGNOSTICS_MAX_UPLOAD_BYTES,
+    diagnosticsRetentionDays: e.DIAGNOSTICS_RETENTION_DAYS,
+    diagnosticsMostRuns: e.DIAGNOSTICS_MOST_RUNS,
     agentUsernames: e.AGENT_USERNAMES.split(',')
       .map((name) => name.trim())
       .filter((name) => name !== ''),

@@ -89,6 +89,11 @@ export class TrajectoryTracker {
     return aligned ? composePlan(aligned, this.anchor) : null;
   }
 
+  get target(): PlanTransform | null {
+    const aligned = this.alignment.at(Infinity);
+    return aligned ? composePlan(aligned, this.anchor) : null;
+  }
+
   get reanchors(): number {
     return this.anchors;
   }

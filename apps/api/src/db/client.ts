@@ -10,6 +10,7 @@ import type { Config } from '../core/config';
 import { migrationsFolder } from '../paths';
 import { migrateAccess } from './access-migrate';
 import { migrateMedia } from './media-migrate';
+import { migrateDiagnostics } from './diagnostics-migrate';
 import { migrateUserdata } from './userdata-migrate';
 import * as schema from './schema';
 import type { Db } from './types';
@@ -44,6 +45,7 @@ export function createDatabase(
         await migrateMedia(db);
         await migrateUserdata(db);
         await migrateAccess(db);
+        await migrateDiagnostics(db);
       },
       ping: async () => void (await db.execute(sql`select 1`)),
       close: () => pool.end(),
@@ -62,6 +64,7 @@ export function createDatabase(
       await migrateMedia(db);
       await migrateUserdata(db);
       await migrateAccess(db);
+      await migrateDiagnostics(db);
     },
     ping: async () => void (await db.execute(sql`select 1`)),
     close: () => client.close(),

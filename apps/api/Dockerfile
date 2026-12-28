@@ -49,6 +49,7 @@ COPY apps/api/drizzle ./apps/api/drizzle
 COPY apps/api/media-migrations ./apps/api/media-migrations
 COPY apps/api/userdata-migrations ./apps/api/userdata-migrations
 COPY apps/api/access-migrations ./apps/api/access-migrations
+COPY apps/api/diagnostics-migrations ./apps/api/diagnostics-migrations
 COPY data/homes ./data/homes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=viewer /app/apps/web/mcp-app/dist/viewer.html ./apps/api/mcp-app/viewer.html

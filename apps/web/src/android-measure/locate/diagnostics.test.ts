@@ -1,0 +1,233 @@
+import { readDiagnosticsRun } from '@my-home/shared/diagnostics';
+import { describe, expect, it } from 'vitest';
+import { runHeader, runMeta } from '../../../../../packages/shared/test-fixtures/diagnostics';
+import { main } from '../../../locate-replay';
+import { buildRun, droppedOf, frameTimes, startCapture, type CaptureSystem } from './diagnostics';
+import { correctionLine, startRecorder } from './recorder';
+import { buildRecording, readRecording, recordingLog, type RecordingLine } from './recording';
+
+function called<T extends unknown[]>(run: ((...args: T) => unknown) | undefined, ...args: T) {
+  if (!run) throw new Error('not observed');
+  run(...args);
+}
+
+function fakeSystem() {
+  const every = new Map<number, () => void>();
+  let page: (() => void) | undefined;
+  let longTask: ((ms: number) => void) | undefined;
+  let change: ((n: number) => void) | undefined;
+  const viewer = { count: 10, tier: 'fast', pixelRatio: 1.5 };
+  const system: CaptureSystem = {
+    every(ms, run) {
+      every.set(ms, run);
+      return () => every.delete(ms);
+    },
+    frame(run) {
+      page = run;
+      return () => (page = undefined);
+    },
+    longTasks(record) {
+      longTask = record;
+      return () => (longTask = undefined);
+    },
+    changes(_target, count) {
+      change = count;
+      return () => (change = undefined);
+    },
+    thermal: () => Promise.resolve('moderate'),
+    heapMb: () => 80,
+    pixelRatio: () => 2.625,
+    viewer: () => ({ ...viewer }),
+  };
+  return {
+    system,
+    viewer,
+    second: () => called(every.get(1000)),
+    page: () => called(page),
+    longTask: (ms: number) => called(longTask, ms),
+    change: (n: number) => called(change, n),
+    stopped: () => every.size === 0 && !page && !longTask && !change,
+  };
+}
+
+const plan = (tx: number, yaw = 0) => ({ yaw, tx, tz: 0, ty: 0 });
+
+describe('the diagnostics of a session', () => {
+  it('counts a frame missed against the usual frame time', () => {
+    expect(droppedOf([33, 33, 67, 100, 34], 33.3)).toBe(3);
+    expect(droppedOf([50], 0)).toBe(0);
+    expect(frameTimes([])).toBeNull();
+    expect(frameTimes([10, 20, 30, 40])).toEqual({ p50: 20, p95: 40, max: 40 });
+  });
+
+  it('says where a correction was made and how it was applied', () => {
+    const check = correctionLine(
+      { source: 'check', before: null, after: plan(1) },
+      { x: 0, z: 0 },
+      5,
+    );
+    expect(check).toMatchObject({ t: 5, thread: 'main', applied: 'blend', moveM: 0, margin: null });
+    const search = correctionLine(
+      { source: 'walk search', before: plan(0), after: plan(0.5) },
+      { x: 1, z: 1 },
+      9,
+    );
+    expect(search).toMatchObject({ thread: 'worker', applied: 'snap', moveM: 0.5 });
+  });
+
+  it('logs each second and each correction, and sums them up', async () => {
+    const fake = fakeSystem();
+    const recorder = startRecorder({ clock: () => 0, video: false, depthHz: 0 });
+    expect(recorder.cameraDue()).toBe(false);
+    expect(recorder.depthDue()).toBe(false);
+    const capture = startCapture(recorder, document.createElement('div'), fake.system);
+    capture.layer({ width: 540, height: 1170 });
+    await Promise.resolve();
+    for (let i = 0; i <= 40; i++) capture.frame(i * 33);
+    capture.frame(40 * 33 + 99);
+    fake.page();
+    fake.page();
+    fake.longTask(120);
+    fake.change(7);
+    fake.viewer.count = 40;
+    fake.second();
+    recorder.correction(
+      {
+        source: 'walk search',
+        applied: 'blend',
+        confidence: 0.81234,
+        margin: 0.2,
+        before: plan(0),
+        after: plan(0.25, 0.1),
+        computeMs: 41.6,
+      },
+      { x: 0, z: 0 },
+    );
+    capture.stop();
+    expect(fake.stopped()).toBe(true);
+
+    const bytes = await recorder.finish({
+      ...runHeader('home'),
+    });
+    const lines = (await readRecording(bytes.bytes)).lines;
+    const perf = lines.filter((l) => l.kind === 'perf');
+    expect(perf[0]).toMatchObject({
+      frames: 41,
+      dropped: 2,
+      longTasks: 1,
+      longTaskMs: 120,
+      pageFrames: 2,
+      viewerFrames: 30,
+      viewerTier: 'fast',
+      overlayChanges: 7,
+      pixelRatio: 2.625,
+      layer: { width: 540, height: 1170 },
+      thermal: 'moderate',
+      heapMb: 80,
+    });
+    expect(perf[1]).toMatchObject({ frames: 0, viewerFrames: 0, longTasks: 0 });
+    const correction = lines.find((l) => l.kind === 'correction');
+    expect(correction).toMatchObject({
+      source: 'walk search',
+      thread: 'worker',
+      applied: 'blend',
+      confidence: 0.812,
+      moveM: 0.25,
+      turnDeg: 5.7,
+      computeMs: 42,
+    });
+    expect(capture.summary()).toEqual({
+      xrFrames: 42,
+      dropped: 2,
+      frameMs: { p50: 33, p95: 33, max: 99 },
+      longTasks: 1,
+      longTaskMs: 120,
+      viewerFrames: 30,
+      corrections: 1,
+      thermal: 'moderate',
+    });
+  });
+});
+
+async function recordingWith(lines: RecordingLine[], video: Uint8Array<ArrayBuffer> | null) {
+  const log = recordingLog();
+  for (const line of lines) log.add(line);
+  return buildRecording(runHeader('home'), log, video);
+}
+
+const perfLine = (t: number, frames: number, dropped: number, viewerFrames: number) =>
+  ({
+    kind: 'perf',
+    t,
+    frames,
+    dropped,
+    frameMs: { p50: 33, p95: 70, max: 120 },
+    longTasks: dropped > 0 ? 1 : 0,
+    longTaskMs: dropped > 0 ? 90 : 0,
+    pageFrames: 60,
+    viewerFrames,
+    viewerTier: 'fast',
+    viewerPixelRatio: 1.5,
+    overlayChanges: 30,
+    pixelRatio: 2.625,
+    layer: { width: 540, height: 1170 },
+    thermal: t > 1500 ? 'light' : 'none',
+    heapMb: 90,
+  }) as const satisfies RecordingLine;
+
+describe('a run as it is sent', () => {
+  it('holds the camera video only with the frames chosen', async () => {
+    const recording = await recordingWith([], new Uint8Array([1, 2, 3]));
+    const without = readDiagnosticsRun(buildRun(recording, runMeta(), 'home'), 'home');
+    expect(without.entries.map((e) => e.name)).not.toContain('video.webm');
+    const chosen = buildRun(recording, runMeta({ frames: true }), 'home');
+    expect(readDiagnosticsRun(chosen).entries.map((e) => e.name)).toContain('video.webm');
+    expect(() => buildRun(recording, runMeta(), 'other')).toThrow('not of other');
+  });
+
+  it('is replayed offline: its seconds and corrections', async () => {
+    const recording = await recordingWith(
+      [
+        perfLine(1000, 30, 0, 30),
+        perfLine(2000, 18, 12, 29),
+        { kind: 'shown', t: 100, view: 'camera', after: 0 },
+        { kind: 'shown', t: 1100, view: 'home', after: 30 },
+        { kind: 'shown', t: 1150, view: 'shapes', after: 40 },
+        { kind: 'shown', t: 1200, view: 'home', after: 2 },
+        {
+          kind: 'correction',
+          t: 2100,
+          source: 'walk search',
+          thread: 'worker',
+          applied: 'snap',
+          confidence: 0.7,
+          margin: 0.1,
+          before: plan(0),
+          after: plan(0.4),
+          moveM: 0.4,
+          turnDeg: 0,
+          computeMs: 55,
+        },
+      ],
+      null,
+    );
+    const run = buildRun(recording, runMeta(), 'home');
+    const text = await main(['--diagnostics', '/tmp/run.zip'], async (file) => {
+      expect(file).toBe('/tmp/run.zip');
+      return run;
+    });
+    expect(text).toContain('## Diagnostics: walk');
+    expect(text).toContain('app 0.8.0 (90, staging)');
+    expect(text).toContain(
+      "the home viewer's own frames a second, under AR: median 29, p95 30, max 30",
+    );
+    expect(text).toContain('thermal none → light');
+    expect(text).toContain(
+      'the view shown: 3 changes, 1 of them back within 3 frames; frames of the home 40, of the simple shapes 2, of the camera 30',
+    );
+    expect(text).toContain('| 2.0 s | 18 | 12 | 1 (90 ms) | 29 | 30 |');
+    expect(text).toContain(
+      '| 2.1 s | walk search | worker | snap | 40 cm | 0.0° | 0.7 | 0.1 | 55 ms |',
+    );
+  });
+});
