@@ -26,8 +26,7 @@ import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
 import { liveRoutes } from './routes/live';
 import { liveFeed, systemClock, type LiveClock, type LiveFeed } from './live/feed';
-import { probeEvery } from './live/probe';
-import { serviceStatus } from '@my-home/shared/live';
+import { probeServices } from './live/services';
 import { noteRoutes } from './routes/notes';
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
@@ -67,6 +66,7 @@ export interface AppDeps {
   gitHome?: GitHome;
   live?: LiveFeed;
   liveClock?: LiveClock;
+  probeFetch?: typeof fetch;
   masks?: AskMasks;
 }
 
@@ -97,12 +97,15 @@ export async function buildApp(
   const liveClock = deps.liveClock ?? systemClock;
   const live = deps.live ?? liveFeed(liveClock);
   app.addHook('onClose', async () => live.stop());
-  const databaseStatus = serviceStatus('database');
-  if (config.agentHqLive && databaseStatus) {
-    const stop = probeEvery(liveClock, {
-      ping: () => database.ping(),
-      observe: (state) => live.observeStatus(databaseStatus, state),
-      failed: (err) => logger.warn({ err }, 'the database probe failed'),
+  if (config.agentHqLive) {
+    const stop = probeServices(liveClock, live, {
+      environment: config.environmentName,
+      database,
+      webUrl: config.webUrl,
+      renderUrl: config.renderUrl,
+      masksUrl: config.masksUrl,
+      ...(deps.probeFetch && { fetch: deps.probeFetch }),
+      failed: (service, err) => logger.warn({ service, err }, 'a service probe failed'),
     });
     app.addHook('onClose', async () => stop());
   }
