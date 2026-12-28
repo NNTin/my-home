@@ -46,6 +46,7 @@ export async function textureChecks(browser, { device, base, host, homeId, token
       quality: 'fast',
       perf: '1',
       hints: 'off',
+      graphics: 'default',
       stepdown: 'off',
     });
     if (homeId) query.set('home', homeId);

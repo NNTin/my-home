@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EffectsSwitch } from '../overlay/QualityControl';
-import { EFFECTS_KEY } from './effects';
+import { GRAPHICS_KEY } from '../graphics/settings';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -18,11 +18,14 @@ describe('the Effects switch', () => {
     expect(effects).toBeChecked();
     fireEvent.click(effects);
     expect(effects).not.toBeChecked();
-    expect(window.localStorage.getItem(EFFECTS_KEY)).toBe('off');
+    expect(JSON.parse(window.localStorage.getItem(GRAPHICS_KEY) ?? 'null')).toEqual({
+      v: 1,
+      value: { effects: false },
+    });
   });
 
   it('starts off on a device that said so', () => {
-    window.localStorage.setItem(EFFECTS_KEY, 'off');
+    window.localStorage.setItem(GRAPHICS_KEY, JSON.stringify({ v: 1, value: { effects: false } }));
     render(<EffectsSwitch />);
     expect(screen.getByRole('switch', { name: 'Effects' })).not.toBeChecked();
   });

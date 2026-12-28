@@ -212,8 +212,9 @@ switch, the cross-section with its slider, eye level in a room), chooses the bac
 the free view (`docs/views.md`).
 
 The **Quality** control of the Views panel (`fast`, `auto`, `beautiful`: "Fast", "Auto", "Beautiful", the same
-words on a phone and a desktop) says which tier is drawn when; a phone starts on "Auto". It is remembered on the device
-(`localStorage`, `my-home.quality`), and `?quality=` sets it for one visit (`docs/design/realistic-render.md` §3):
+words on a phone and a desktop) says which tier is drawn when; a phone starts on "Auto". It is one of the graphics
+settings, remembered on the device (`docs/graphics.md`), and `?quality=` sets it for one visit
+(`docs/design/realistic-render.md` §3):
 
 - **Fast** draws fast frames always.
 - **Auto** (a phone's default) draws fast frames while a finger moves the view, and **one beautiful frame**

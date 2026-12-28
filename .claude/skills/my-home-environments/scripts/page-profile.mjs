@@ -238,7 +238,9 @@ export async function profiled(page, where, answers, load) {
 }
 
 export function viewPath(homeId, view) {
-  const query = new URLSearchParams('quality=fast&perf=1&hints=off&stepdown=off&panel=view');
+  const query = new URLSearchParams(
+    'quality=fast&perf=1&hints=off&graphics=default&stepdown=off&panel=view',
+  );
   if (homeId) query.set('home', homeId);
   return `/?${query}&${view}`;
 }

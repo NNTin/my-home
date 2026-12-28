@@ -385,10 +385,8 @@ async function smoke(out) {
       `${under.distance.toFixed(2)} m`,
     );
     await page.waitForLoadState('networkidle').catch(() => undefined);
-    await page.goto(new URL('/?walk=first&quality=auto&stepdown=off&hints=off', base).href, {
-      waitUntil: 'networkidle',
-      timeout: TIMEOUT.PAGE,
-    });
+    const to = '/?walk=first&quality=auto&stepdown=off&hints=off&graphics=default';
+    await page.goto(new URL(to, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
     await hud.waitFor({ timeout: TIMEOUT.APPEARS });
     const mark = () =>
       page
@@ -465,7 +463,7 @@ async function perfReadoutSideways(browser, { base, host }) {
       });
     });
     const page = explainLoads(await context.newPage());
-    await page.goto(new URL('/?walk=first&perf=1&hints=off', base).href, {
+    await page.goto(new URL('/?walk=first&perf=1&hints=off&graphics=default', base).href, {
       waitUntil: 'networkidle',
       timeout: TIMEOUT.PAGE,
     });

@@ -200,7 +200,12 @@ export async function walkRequestsChecks(context, check, { base, host, homeId, r
       body: JSON.stringify({ items: requestFixtures(home) }),
     });
   });
-  const query = new URLSearchParams({ walk: 'first', hints: 'off', quality: 'fast' });
+  const query = new URLSearchParams({
+    walk: 'first',
+    hints: 'off',
+    graphics: 'default',
+    quality: 'fast',
+  });
   if (homeId) query.set('home', homeId);
   const count = REASONS.length;
   const hud = page.locator(WALK_HUD);

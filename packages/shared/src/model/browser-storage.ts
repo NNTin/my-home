@@ -118,3 +118,58 @@ export const PhotoViewpoint = z.object({
   fovH: z.number(),
   aspect: z.number(),
 });
+
+export const GRAPHICS_VERSION = 1;
+
+export const QUALITIES = ['fast', 'auto', 'beautiful'] as const;
+export const Quality = z.enum(QUALITIES);
+export type Quality = z.infer<typeof Quality>;
+
+export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
+
+export const GraphicsChoice = z.object({
+  quality: Quality,
+  gpu: z.enum(['auto', 'performance', 'battery']),
+  pixelRatio: z.enum(['1', '1.5', '2', 'screen']),
+  antialiasing: z.enum(['best', 'fxaa', 'off']),
+  stepDown: z.boolean(),
+  dynamicLighting: z.boolean(),
+  lamps: z.literal([0, 2, 6, 12]),
+  environmentLight: z.boolean(),
+  ambientOcclusion: z.enum(['high', 'low', 'off']),
+  sun: z.enum(['live', 'fixed']),
+  sunMinute: z.int().min(0).max(1439),
+  shadows: z.boolean(),
+  sunShadowMap: z.literal([1024, 2048, 4096]),
+  softShadows: z.boolean(),
+  shadowLamps: z.int().min(0).max(4),
+  tufts: z.boolean(),
+  effects: z.boolean(),
+  motion: z.enum(['system', 'calm']),
+  backdrop: z.enum(BACKDROPS),
+  renderSamples: z.literal([64, 128, 256, 512, 1024]),
+  renderBounces: z.int().min(2).max(12),
+  denoiser: z.enum(['small', 'default', 'off']),
+  renderWidth: z.literal([1280, 1920, 2560]),
+  handDelegate: z.enum(['GPU', 'CPU']),
+});
+export type GraphicsChoice = z.infer<typeof GraphicsChoice>;
+export type GraphicsOption = keyof GraphicsChoice;
+export const GRAPHICS_OPTIONS = Object.keys(GraphicsChoice.shape) as GraphicsOption[];
+
+export type GraphicsChosen = { [K in GraphicsOption]?: GraphicsChoice[K] };
+
+function choiceOf(kept: Record<string, unknown>): GraphicsChosen {
+  const chosen: GraphicsChosen = {};
+  for (const option of GRAPHICS_OPTIONS) {
+    const parsed = GraphicsChoice.shape[option].safeParse(kept[option]);
+    if (parsed.success) Object.assign(chosen, { [option]: parsed.data });
+  }
+  return chosen;
+}
+
+export const StoredGraphics = z.object({
+  v: z.literal(GRAPHICS_VERSION),
+  value: z.record(z.string(), z.unknown()).transform(choiceOf),
+});
+export type StoredGraphics = z.output<typeof StoredGraphics>;

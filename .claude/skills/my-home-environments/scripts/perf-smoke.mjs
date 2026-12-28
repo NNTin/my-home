@@ -63,7 +63,14 @@ function counted(device, name, value) {
 }
 
 const viewerQuery = (homeId) =>
-  new URLSearchParams({ quality: 'fast', perf: '1', hints: 'off', stepdown: 'off', home: homeId });
+  new URLSearchParams({
+    quality: 'fast',
+    perf: '1',
+    hints: 'off',
+    graphics: 'default',
+    stepdown: 'off',
+    home: homeId,
+  });
 
 async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
   const context = await browser.newContext(DEVICES[device]);

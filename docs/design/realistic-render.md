@@ -108,7 +108,7 @@ The **quality setting** decides which tier is drawn when. It has three values.
 - **Render** is not a setting. It is a button that starts a still of the current view (§9) and returns to the
   setting when closed.
 - The setting is resolved in this order: the URL (`?quality=fast|auto|beautiful`), then the value remembered on
-  this device (`localStorage`, key `my-home.quality`), then the device default. The URL wins for one visit and
+  this device (the graphics settings, `docs/graphics.md`), then the device default. The URL wins for one visit and
   is not remembered; the Views panel's control is.
 - The Views panel gets a "Quality" control with the three values, labelled "Fast", "Auto" and "Beautiful" on a
   phone and a desktop.

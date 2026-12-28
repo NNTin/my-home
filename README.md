@@ -47,8 +47,9 @@ See [docs/home-model.md](docs/home-model.md) for the model and how to load other
 homes, [docs/furniture.md](docs/furniture.md) for the furniture and its editor,
 [docs/adding-piece-type.md](docs/adding-piece-type.md) to add a window, door or furniture type,
 [docs/walking.md](docs/walking.md) for walking a figure through the home and taking photos with it,
-[docs/photos.md](docs/photos.md) for how those photos and photo requests are stored, and
-[docs/mobile.md](docs/mobile.md) for the layout on a phone (top bar and sheet).
+[docs/photos.md](docs/photos.md) for how those photos and photo requests are stored,
+[docs/mobile.md](docs/mobile.md) for the layout on a phone (top bar and sheet), and
+[docs/graphics.md](docs/graphics.md) for the graphics settings a device keeps.
 
 ## Database
 

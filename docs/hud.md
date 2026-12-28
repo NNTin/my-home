@@ -67,7 +67,7 @@ during a scroll.
 - **The painted toggle's frames** come lazily (`hud/toggle.ts`, `virtual:sakuga-toggle-frames`): the two rest frames
   once the loading screen has gone, all 43 on idle with effects on; their files are `sakuga-toggle-rest-*.webp` and
   `sakuga-toggle-frames-*.webp` (lazy budgets with `ext: ".webp"`, checked by `check:bundle`).
-- **Effects** (`hud/effects.ts`): on by default, stored as `my-home.effects`; off sets `SakugaFX.calm` (C3).
+- **Effects** (`hud/effects.ts`): on by default, one of the graphics settings (`docs/graphics.md`); off sets `SakugaFX.calm` (C3).
 - **Touch size:** a compact control draws a 34 px face and takes touches 44 px across inside its shadow root. The
   smokes hit-test it (`elementFromPoint` at the edges of the 44 px square), never its box. A compact `SkField` is
   the exception: its frame is what a finger hits, so it is 44 px high on a phone (`--sk-field-min`, set in
