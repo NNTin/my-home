@@ -35418,7 +35418,7 @@
                 "properties": {
                   "service": {
                     "type": "string",
-                    "enum": ["ci", "backups"]
+                    "enum": ["ci"]
                   },
                   "observedAt": {
                     "type": "string",

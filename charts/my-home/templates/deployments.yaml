@@ -16,7 +16,12 @@ spec:
       labels:
         {{- include "my-home.selector" (dict "root" . "component" "api") | nindent 8 }}
     spec:
+      {{- if include "my-home.backupJobs" . }}
+      serviceAccountName: {{ .Release.Name }}-api
+      automountServiceAccountToken: true
+      {{- else }}
       automountServiceAccountToken: false
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{ toYaml . | nindent 8 }}
       {{- end }}
@@ -32,7 +37,12 @@ spec:
             - {name: http, containerPort: 3000}
           securityContext: {{ include "my-home.security" . | nindent 12 }}
           resources: {{ toYaml .Values.api.resources | nindent 12 }}
-          env: {{ include "my-home.apiEnv" . | nindent 12 }}
+          env:
+            {{- include "my-home.apiEnv" . | nindent 12 }}
+            {{- if include "my-home.backupJobs" . }}
+            - name: BACKUP_JOBS
+              value: "true"
+            {{- end }}
           readinessProbe:
             httpGet: {path: /api/health, port: http}
             periodSeconds: 5

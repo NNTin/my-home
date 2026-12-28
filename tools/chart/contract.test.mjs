@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  backupJobsChecks,
   chartVersion,
   count,
   defaultChecks,
@@ -286,5 +287,141 @@ test('a masks service that is on without being switched on fails', () => {
   assert.equal(
     firstFailure(masksOffChecks('production', withMasks())),
     'production: the masks service runs although it is off by default',
+  );
+});
+
+const apiPod = (extra = '') =>
+  [
+    'kind: Deployment',
+    'metadata:',
+    '  name: my-home-api',
+    'spec:',
+    '      serviceAccountName: my-home-api',
+    '      automountServiceAccountToken: true',
+    '        - name: BACKUP_JOBS',
+    '          value: "true"',
+    extra,
+  ].join('\n');
+const releaseJob = ['kind: Job', '      automountServiceAccountToken: false'].join('\n');
+const account = [
+  'kind: ServiceAccount',
+  'metadata:',
+  '  name: my-home-api',
+  'automountServiceAccountToken: false',
+].join('\n');
+const role = (
+  rules = ['  - apiGroups: [batch]', '    resources: [jobs]', '    verbs: [get, list]'],
+) =>
+  ['kind: Role', 'metadata:', '  name: my-home-backup-jobs-reader', 'rules:', ...rules].join('\n');
+const binding = [
+  'kind: RoleBinding',
+  'metadata:',
+  '  name: my-home-backup-jobs-reader',
+  'subjects:',
+  '  - kind: ServiceAccount',
+  '    name: my-home-api',
+  '    namespace: my-home',
+  'roleRef:',
+  '  apiGroup: rbac.authorization.k8s.io',
+  '  kind: Role',
+  '  name: my-home-backup-jobs-reader',
+].join('\n');
+/** @param {string[]} parts */
+const manifests = (...parts) => ['', ...parts].join('\n---\n');
+
+test('staging reads the backup Jobs with a ServiceAccount of the api, allowed only get and list of Jobs', () => {
+  const whole = manifests(apiPod(), releaseJob, account, role(), binding);
+  assert.equal(firstFailure(backupJobsChecks('staging', whole)), null);
+  assert.equal(
+    firstFailure(
+      backupJobsChecks(
+        'staging',
+        manifests(apiPod().replace('BACKUP_JOBS', 'X'), releaseJob, account, role(), binding),
+      ),
+    ),
+    'staging: the api must read the backup Jobs',
+  );
+  assert.equal(
+    firstFailure(
+      backupJobsChecks(
+        'staging',
+        manifests(apiPod(), releaseJob.replace('false', 'true'), account, role(), binding),
+      ),
+    ),
+    'staging: only the api pod may mount a ServiceAccount token, its own',
+  );
+  assert.equal(
+    firstFailure(
+      backupJobsChecks(
+        'staging',
+        manifests(apiPod(), releaseJob, account.replace('false', 'true'), role(), binding),
+      ),
+    ),
+    'staging: only the api pod may mount a ServiceAccount token, its own',
+  );
+  for (const rules of [
+    ['  - apiGroups: [batch]', '    resources: [jobs]', '    verbs: [get, list, watch, delete]'],
+    [
+      '  - apiGroups: [batch]',
+      '    resources: [jobs]',
+      '    verbs: [get, list]',
+      '  - apiGroups: [""]',
+      '    resources: [secrets]',
+      '    verbs: [get]',
+    ],
+    ['  - apiGroups: [batch]', '    resources: [jobs, cronjobs]', '    verbs: [get, list]'],
+    ['  - apiGroups: ["*"]', '    resources: [jobs]', '    verbs: [get, list]'],
+  ])
+    assert.equal(
+      firstFailure(
+        backupJobsChecks('staging', manifests(apiPod(), releaseJob, account, role(rules), binding)),
+      ),
+      'staging: the backup Role may only get and list batch Jobs in the namespace',
+      rules.join(' '),
+    );
+  assert.equal(
+    firstFailure(
+      backupJobsChecks(
+        'staging',
+        manifests(apiPod(), releaseJob, account, role(), binding, 'kind: ClusterRole'),
+      ),
+    ),
+    'staging: the backup Role may only get and list batch Jobs in the namespace',
+  );
+  assert.equal(
+    firstFailure(
+      backupJobsChecks(
+        'staging',
+        manifests(
+          apiPod(),
+          releaseJob,
+          account,
+          role(),
+          binding.replace(
+            '  - kind: ServiceAccount',
+            '  - kind: Group\n    name: x\n  - kind: ServiceAccount',
+          ),
+        ),
+      ),
+    ),
+    "staging: the backup Role must be bound to the api's ServiceAccount only",
+  );
+});
+
+test('production and a chart without an environment give no pod access to the Kubernetes API', () => {
+  const plain = manifests(
+    apiPod().replace(
+      /\n.*serviceAccountName.*\n.*automount.*\n.*BACKUP_JOBS\n.*/,
+      '\n      automountServiceAccountToken: false',
+    ),
+    releaseJob,
+  );
+  assert.equal(firstFailure(backupJobsChecks('production', plain)), null);
+  assert.equal(firstFailure(backupJobsChecks('', plain)), null);
+  assert.equal(
+    firstFailure(
+      backupJobsChecks('production', manifests(apiPod(), releaseJob, account, role(), binding)),
+    ),
+    'production: the chart gives a pod access to the Kubernetes API',
   );
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { statusOf } from '../catalog/status-of';
 import { HomeSeed } from './home-seed';
 import {
+  CLUSTER_SERVICES,
   derivedServices,
   ENVIRONMENTS,
   isPublished,
@@ -106,9 +107,10 @@ describe('the service status mapping', () => {
     expect(serviceStatus('backups')?.staleAfterMs).toBe(26 * 3600_000);
   });
 
-  it('leaves CI and the backups to a status publisher, the components to the probes', () => {
-    expect(PUBLISHED_SERVICES).toEqual(['ci', 'backups']);
-    expect(SERVICES.filter(isPublished)).toEqual(['ci', 'backups']);
+  it('leaves CI to a status publisher, the backups to the api in the cluster, the components to the probes', () => {
+    expect(PUBLISHED_SERVICES).toEqual(['ci']);
+    expect(SERVICES.filter(isPublished)).toEqual(['ci']);
+    expect(CLUSTER_SERVICES).toEqual(['backups']);
     expect(PROBED_SERVICES.some((service) => isPublished(service))).toBe(false);
   });
 });

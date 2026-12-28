@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { budgetIn, overBudget, upgradeRequests } from './chart-upgrade-requests.mjs';
 import {
+  backupJobsChecks,
   chartVersion,
   customChecks,
   defaultChecks,
@@ -146,6 +147,7 @@ export function checkMain(deps) {
         ? internalChecks(environment, stamped, INTERNAL.masks)
         : masksOffChecks(environment, stamped),
     );
+    expect(backupJobsChecks(environment, stamped));
     withinBudget(deps, environment, stamped);
     const on = [
       '--set',
@@ -158,6 +160,18 @@ export function checkMain(deps) {
     expect(environmentChecks(environment, withMasks));
     expect(internalChecks(environment, withMasks, INTERNAL.masks));
   }
+  expect(
+    backupJobsChecks(
+      'production',
+      rendered(deps, [
+        '--set',
+        'environment=production',
+        '--set',
+        'api.agentHqLive.production=true',
+      ]),
+    ),
+  );
+  expect(backupJobsChecks('', output));
   if (renders(deps, renderArgs(['--set', 'environment=development']).slice(1)))
     fail('an unknown environment rendered');
   expect(releaseChecks(output, version));

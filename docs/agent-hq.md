@@ -145,7 +145,7 @@ my-home's own components to status ids, with a label and the window `staleAfterM
 | staging     | Staging     | `first-floor-screen-wall-1/screen-1-2`                                        | derived        |
 | production  | Production  | `first-floor-screen-wall-1/screen-1-3`                                        | derived        |
 
-The five components are probed, and a status publisher writes CI and the backups. A derived service has no window and
+The five components are probed, a status publisher writes CI, and the api reads the backups' Jobs in the cluster. A derived service has no window and
 shows the worst state of the probed ones only (`worstState`: `down`, then `degraded`, `unknown`, `ok`). The api derives
 the overview and its own environment's screen; the other environments' screens stay as the catalogue draws them. An
 offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice, a probed

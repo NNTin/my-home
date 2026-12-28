@@ -2,7 +2,7 @@ import {
   worstState,
   type LiveStatus,
   type LiveStatusState,
-  type LiveStatusWrite,
+  type LiveStatusObservation,
   type ProbedServiceStatus,
   serviceStatus,
   type ServiceStatus,
@@ -15,7 +15,7 @@ export interface StatusOf {
   readonly state: LiveStatusState;
 }
 
-function publishedService({ service, status }: LiveStatusWrite): ServiceStatus & {
+function publishedService({ service, status }: LiveStatusObservation): ServiceStatus & {
   readonly staleAfterMs: number;
 } {
   const mapped = serviceStatus(service);
@@ -71,7 +71,7 @@ export function statusBook(clock: LiveClock, tell: (changed: LiveStatus[]) => vo
     if (changed.length > 0) tell(changed);
   };
 
-  const publish = (write: LiveStatusWrite): LiveStatus[] => {
+  const publish = (write: LiveStatusObservation): LiveStatus[] => {
     const { service, statusIds, staleAfterMs } = publishedService(write);
     const now = clock.now();
     const observed = Math.min(Date.parse(write.observedAt), now);

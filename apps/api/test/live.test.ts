@@ -303,11 +303,15 @@ describe('PUT /api/homes/:id/live/status', () => {
     expect(snapshot.status?.find(({ statusId }) => statusId === ciNodes[0])?.state).toBe('down');
   });
 
-  it('refuses an unmapped id, a probed service and a wrong state', async () => {
+  it('refuses an unmapped id, a probed service, the backups the api reads itself and a wrong state', async () => {
     const unmapped = ciWrite('ok', [...ciNodes.slice(1), 'first-floor-automation-board-1/node-99']);
     const probed = { ...ciWrite('ok'), service: 'database' };
+    const backups = {
+      ...ciWrite('ok', serviceStatus('backups')?.statusIds ?? []),
+      service: 'backups',
+    };
     const rackUnit = ciWrite('ok', [...ciNodes, 'first-floor-server-rack-1/unit-2']);
-    for (const body of [unmapped, probed, rackUnit, ciWrite('red'), ciWrite('ok', [])]) {
+    for (const body of [unmapped, probed, backups, rackUnit, ciWrite('red'), ciWrite('ok', [])]) {
       const answer = await request('PUT', url, body, alice);
       expect(answer.statusCode, JSON.stringify(body).slice(0, 80)).toBe(400);
     }

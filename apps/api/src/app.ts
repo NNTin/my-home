@@ -26,6 +26,7 @@ import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
 import { liveRoutes } from './routes/live';
 import { liveFeed, systemClock, type LiveClock, type LiveFeed } from './live/feed';
+import { inCluster, type KubeApi, watchBackups } from './live/backups';
 import { probeServices } from './live/services';
 import { syntheticAgents } from './live/synthetic-agent';
 import { HomeId } from '@my-home/shared';
@@ -73,6 +74,7 @@ export interface AppDeps {
   live?: LiveFeed;
   liveClock?: LiveClock;
   probeFetch?: typeof fetch;
+  kube?: () => Promise<KubeApi>;
   masks?: AskMasks;
 }
 
@@ -112,6 +114,18 @@ export async function buildApp(
       masksUrl: config.masksUrl,
       ...(deps.probeFetch && { fetch: deps.probeFetch }),
       failed: (service, err) => logger.warn({ service, err }, 'a service probe failed'),
+    });
+    app.addHook('onClose', async () => stop());
+  }
+  if (config.backupJobs) {
+    const kube = deps.kube ?? (() => inCluster());
+    let stop = () => {};
+    app.addHook('onReady', async () => {
+      stop = watchBackups(liveClock, {
+        kube,
+        publish: live.publishStatus,
+        failed: (err) => logger.warn({ err }, 'the backup Jobs could not be read'),
+      });
     });
     app.addHook('onClose', async () => stop());
   }

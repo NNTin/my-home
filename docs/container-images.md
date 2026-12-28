@@ -60,6 +60,7 @@ api (environment variables, validated at start-up):
 | `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)                      |
 | `AGENT_HQ_LIVE`                 | `false`              | the api's service probes and its synthetic agent in the live feed (chart: `api.agentHqLive.<environment>`) |
 | `WEB_URL`                       | unset                | the web server, probed with `AGENT_HQ_LIVE` (chart: the release's web service)                             |
+| `BACKUP_JOBS`                   | `false`              | with `AGENT_HQ_LIVE`, the api reads the backup Jobs of its namespace (chart: staging, never production)    |
 
 render: `PORT` (`3100`), `HOST` and `APP_RELEASE` (the chart version, stated by its `GET /health`) only. It needs a writable `/tmp` (the browser's profile) and nothing else:
 the root file system is read-only in the chart and in `docker-compose.yml`.

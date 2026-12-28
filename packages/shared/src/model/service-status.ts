@@ -1,15 +1,18 @@
 export const PROBED_SERVICES = ['api', 'web', 'database', 'render', 'masks'] as const;
 export const ENVIRONMENTS = ['development', 'staging', 'production'] as const;
-export const PUBLISHED_SERVICES = ['ci', 'backups'] as const;
+export const PUBLISHED_SERVICES = ['ci'] as const;
+export const CLUSTER_SERVICES = ['backups'] as const;
 export const SERVICES = [
   ...PROBED_SERVICES,
   ...PUBLISHED_SERVICES,
+  ...CLUSTER_SERVICES,
   'overview',
   ...ENVIRONMENTS,
 ] as const;
 export type Service = (typeof SERVICES)[number];
 export type ProbedService = (typeof PROBED_SERVICES)[number];
 export type PublishedService = (typeof PUBLISHED_SERVICES)[number];
+export type ClusterService = (typeof CLUSTER_SERVICES)[number];
 export type Environment = (typeof ENVIRONMENTS)[number];
 
 type State = 'ok' | 'degraded' | 'down' | 'unknown';
