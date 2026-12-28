@@ -46,6 +46,8 @@ const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStat
 const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
 
 type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
+type Agents = typeof import('../agents/live-agents');
+const LiveAgents = lazy(() => import('../agents/live-agents'));
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -93,6 +95,22 @@ export function markerStyle(quality: LiveEntity['quality']) {
 }
 
 const NO_ENTITIES: readonly LiveEntity[] = [];
+
+function useAgents(): readonly LiveEntity[] {
+  const entities = useLiveEntities();
+  return useMemo(() => {
+    const agents = entities.filter(({ category }) => category === 'agent');
+    return agents.length ? agents : NO_ENTITIES;
+  }, [entities]);
+}
+
+function useFigures(): readonly LiveEntity[] {
+  const entities = useLiveEntities();
+  return useMemo(() => {
+    const figures = entities.filter(({ category }) => category !== 'pet' && category !== 'agent');
+    return figures.length ? figures : NO_ENTITIES;
+  }, [entities]);
+}
 
 function useMarked(): readonly LiveEntity[] {
   const entities = useLiveEntities();
@@ -149,6 +167,7 @@ const Marker = memo(function Marker({ entity, materials, group, phone }: MarkerP
 }, looksTheSame);
 
 const ROSTER_TEXT = {
+  agent: 'An agent is working here',
   walking: 'Someone is walking here',
   tracked: 'Someone is here',
   limited: 'Someone is here, position uncertain',
@@ -156,8 +175,22 @@ const ROSTER_TEXT = {
 
 export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
   const { tracked, limited } = markerStyle(quality);
+  if (category === 'agent') return ROSTER_TEXT.agent;
   if (category !== 'person') return 'Something is moving here';
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
+}
+
+export function LiveAgentsSlot(
+  props: Omit<ComponentProps<Agents['default']>, 'entities' | 'snapshot'>,
+) {
+  const agents = useAgents();
+  const snapshot = useSyncExternalStore(liveFeed.subscribe, liveFeed.snapshots);
+  if (!agents.length) return null;
+  return (
+    <Suspense fallback={null}>
+      <LiveAgents entities={agents} snapshot={snapshot} {...props} />
+    </Suspense>
+  );
 }
 
 export function LiveMarkers({
@@ -173,7 +206,7 @@ export function LiveMarkers({
   frame?: FrameSource | undefined;
   placements?: StatusPlacements;
 }) {
-  const entities = useMarked();
+  const entities = useFigures();
   const lit = useLiveStatus().length > 0;
   useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);

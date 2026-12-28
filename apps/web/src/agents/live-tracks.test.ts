@@ -1,0 +1,148 @@
+import { HomeModel, HomeSeed } from '@my-home/shared';
+import { activitySpots, type ActivitySpot } from '@my-home/shared/activity-spots';
+import type { LiveEntity } from '@my-home/shared/live';
+import { describe, expect, it } from 'vitest';
+import realHomeJson from '../../../../data/homes/home.json';
+import realSeedJson from '../../../../data/homes/home.seed.json';
+import { buildAgentNav } from './nav';
+import { buildHome } from '../builder/buildHome';
+import { furniture } from '../catalog/furniture';
+import { createContext } from '../editor/operations';
+import { seedItem } from '../test/fixtures';
+import { followAgents, settle, stepOf, type Track } from './live-tracks';
+import { headingOf, planWalk, turnTowards, walkAt, walkMs, WALK_SPEED } from './walk';
+
+const home = HomeModel.parse(structuredClone(realHomeJson));
+const placements = HomeSeed.parse(realSeedJson).placements;
+const nav = buildAgentNav(
+  home,
+  buildHome(home),
+  createContext(home, furniture),
+  placements.map(seedItem),
+);
+const spots = new Map(activitySpots(home, placements).map((spot) => [spot.id, spot]));
+const postureOf = (spotId: string) => spots.get(spotId)?.posture;
+
+const at = (spotId: string, slot = 1): LiveEntity => {
+  const spot = spots.get(spotId) as ActivitySpot;
+  return {
+    entityId: `agent-entity-${slot}`,
+    category: 'agent',
+    source: 'synthetic',
+    pose: {
+      position: { x: spot.at.x, y: spot.elevation, z: spot.at.z },
+      yaw: spot.yaw,
+      levelId: spot.levelId,
+    },
+    agent: { slot: 1, role: 'worker', activity: spot.activity, spotId },
+    updatedAt: '2026-12-28T10:00:00.000Z',
+  };
+};
+
+const known = <T>(value: T | undefined): T => {
+  if (value === undefined) throw new Error('expected a value');
+  return value;
+};
+
+const follow = (
+  before: ReadonlyMap<string, Track>,
+  entities: LiveEntity[],
+  options: Partial<Parameters<typeof followAgents>[2]> = {},
+) => followAgents(before, entities, { nav, placeAll: false, postureOf, now: 0, ...options });
+
+const DESK = 'ground-floor-desk-1:1';
+const CHAIR = 'ground-floor-conference-table-1:1';
+const CONSOLE = 'first-floor-desk-1:1';
+
+describe('the walk of a live agent', () => {
+  it('places an agent it sees for the first time, seated at its desk as Ada', () => {
+    const { tracks, wantsNav } = follow(new Map(), [at(DESK)]);
+    const track = tracks.get('agent-entity-1');
+    expect(track).toMatchObject({ name: 'Ada', spotId: DESK, rest: { posture: 'sit' } });
+    expect(track?.walk).toBeUndefined();
+    expect(wantsNav).toBe(false);
+  });
+
+  it('walks to the new spot along the nav at 1.2 m/s, standing, and sits there', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const { tracks } = follow(first, [at(CHAIR)], { now: 1000 });
+    const track = tracks.get('agent-entity-1') as Track;
+    const walk = known(track.walk);
+    const chair = known(spots.get(CHAIR));
+    const desk = known(spots.get(DESK));
+    const straight = Math.hypot(chair.at.x - desk.at.x, chair.at.z - desk.at.z);
+    expect(walk.length).toBeGreaterThanOrEqual(straight);
+    expect(walk.length).toBeLessThan(straight * 2);
+    expect(walkMs(walk)).toBeCloseTo((walk.length / WALK_SPEED) * 1000);
+    const start = stepOf(track, 1000);
+    expect(start.x).toBeCloseTo(desk.at.x);
+    const half = stepOf(track, 1000 + walkMs(walk) / 2);
+    expect(Math.hypot(half.x - desk.at.x, half.z - desk.at.z)).toBeGreaterThan(0.5);
+    expect(settle(tracks, 1000 + walkMs(walk) / 2)).toBe(true);
+    expect(settle(tracks, 1000 + walkMs(walk) + 1)).toBe(false);
+    expect(track.walk).toBeUndefined();
+    expect(stepOf(track, 1e9)).toMatchObject({ x: chair.at.x, z: chair.at.z, yaw: chair.yaw });
+    expect(track.rest.posture).toBe('sit');
+  });
+
+  it('walks up the stair to a spot on the attic, on both levels on the way', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const track = follow(first, [at(CONSOLE)]).tracks.get('agent-entity-1') as Track;
+    const walk = known(track.walk);
+    const levels = new Set(walk.legs.map(({ to }) => to.levelId));
+    expect(levels).toEqual(new Set(['ground-floor', 'first-floor']));
+    const ys = walk.legs.map(({ to }) => to.y);
+    expect(Math.max(...ys)).toBeCloseTo(2.75, 1);
+  });
+
+  it('snaps and asks for the nav when it is not built, and snaps when there is no path', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const unbuilt = follow(first, [at(CHAIR)], { nav: undefined });
+    expect(unbuilt.wantsNav).toBe(true);
+    expect(unbuilt.tracks.get('agent-entity-1')?.walk).toBeUndefined();
+    const nowhere = at(CHAIR);
+    nowhere.pose = { ...nowhere.pose, position: { x: 50, y: 0, z: 50 } };
+    const lost = follow(first, [nowhere]).tracks.get('agent-entity-1');
+    expect(lost?.walk).toBeUndefined();
+    expect(lost?.rest).toMatchObject({ x: 50, z: 50 });
+  });
+
+  it('places every agent of a snapshot without walking, and forgets one that is gone', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    expect(follow(first, [at(CHAIR)], { placeAll: true }).tracks.get('agent-entity-1')?.walk).toBe(
+      undefined,
+    );
+    expect(follow(first, []).tracks.size).toBe(0);
+  });
+
+  it('starts a new walk from where the figure is when the spot changes on the way', () => {
+    const first = follow(new Map(), [at(DESK)]).tracks;
+    const walking = follow(first, [at(CHAIR)]).tracks;
+    const midway = stepOf(known(walking.get('agent-entity-1')), 2000);
+    const turned = follow(walking, [at('ground-floor-sofa-1:1')], { now: 2000 }).tracks;
+    const again = known(turned.get('agent-entity-1'));
+    expect(stepOf(again, 2000).x).toBeCloseTo(midway.x, 1);
+    expect(stepOf(again, 2000).z).toBeCloseTo(midway.z, 1);
+  });
+});
+
+describe('walking along a path', () => {
+  const rest = { x: 0, y: 0, z: -2, yaw: Math.PI / 2, levelId: 'l', posture: 'sit' as const };
+  const walk = planWalk({ x: 0, y: 0, z: 0, levelId: 'l' }, rest, { points: [] }, 0);
+
+  it('faces the way it walks, zero facing -z', () => {
+    expect(headingOf(0, -1)).toBeCloseTo(0);
+    expect(headingOf(-1, 0)).toBeCloseTo(Math.PI / 2);
+    expect(walkAt(walk, 500).at.yaw).toBeCloseTo(0);
+    expect(walkAt(walk, 500).at.z).toBeCloseTo(-0.6);
+  });
+
+  it("turns to the spot's yaw on the last 0.3 m, the short way round", () => {
+    const end = walkMs(walk);
+    const nearly = walkAt(walk, end - (0.15 / WALK_SPEED) * 1000).at.yaw;
+    expect(nearly).toBeGreaterThan(0.1);
+    expect(nearly).toBeLessThan(Math.PI / 2);
+    expect(walkAt(walk, end + 1)).toMatchObject({ done: true, at: { yaw: Math.PI / 2 } });
+    expect(turnTowards(3, -3, 1)).toBeCloseTo(-3 + 2 * Math.PI);
+  });
+});

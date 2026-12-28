@@ -208,13 +208,13 @@ and animations come later.
 
 ### Navigation
 
-`AGENT` (`apps/web/src/agent-spots/nav.ts`) is the walk's nav grid for a person: 0.25 m in radius, 1.8 m high, a
+`AGENT` (`apps/web/src/agents/nav.ts`) is the walk's nav grid for a person: 0.25 m in radius, 1.8 m high, a
 step of 0.2 m that the stair's risers (about 0.18 m) take, and no jump. `buildAgentNav` builds it over the walk
 world of the whole home, both floors and the stair between them; floor pieces block it, seats do not, as an agent
 sits on them. `pathBetween(nav, a, b)` finds the way from spot to spot, the same path search as the cats', and
 gives its points, its length and the levels it crosses.
 
-`apps/web/src/agent-spots/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
+`apps/web/src/agents/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
 Reception's arrival, the attic's spots through the stair, and finds the way from the Reception up to the control
 room.
 

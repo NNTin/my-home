@@ -286,12 +286,15 @@ describe('the live markers', () => {
       limited: false,
     });
     expect(markerStyle({ state: 'limited' })).toEqual({ tracked: true, limited: true });
-    const text = (category: 'person' | 'robot', quality?: { state: 'tracking' | 'limited' }) =>
-      rosterText({ category, quality });
+    const text = (
+      category: 'person' | 'robot' | 'agent',
+      quality?: { state: 'tracking' | 'limited' },
+    ) => rosterText({ category, quality });
     expect(text('person')).toBe('Someone is walking here');
     expect(text('person', { state: 'tracking' })).toBe('Someone is here');
     expect(text('person', { state: 'limited' })).toBe('Someone is here, position uncertain');
     expect(text('robot', { state: 'tracking' })).toBe('Something is moving here');
+    expect(text('agent')).toBe('An agent is working here');
   });
 
   it('says in the list how well a tracked entity is known', () => {
@@ -396,6 +399,23 @@ describe('the live markers', () => {
     );
     expect(seen.get('chili')).toMatchObject({ x: 3, resting: false, levelId: undefined });
     expect(seenCats([at('pet-00000001', 1, 'tracking', 'x')], []).size).toBe(0);
+  });
+
+  it('draws no marker for an agent, which its own chunk draws, and lists it', async () => {
+    const agent: LiveEntity = {
+      ...entity('agent-00001', { yaw: 0 }),
+      category: 'agent',
+      source: 'synthetic',
+      agent: { slot: 1, role: 'worker', activity: 'code', spotId: 'desk:1' },
+    };
+    applyLiveMessage({ type: 'snapshot', entities: [agent, entity('walker-0001')] });
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId={undefined} levels={view.levels} visibility={view} />,
+    );
+    expect(renderer.scene.children[0]?.children).toHaveLength(1);
+    await renderer.unmount();
+    render(<LiveRoster />);
+    expect(screen.getByText('An agent is working here')).toBeTruthy();
   });
 
   it('draws and lists nothing while nobody shares', async () => {

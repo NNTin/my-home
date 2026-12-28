@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { chunkLoaded } from '../published/states';
 import { inScope } from '../scope/scope';
 import { href, keptQuery, Link, useDocumentTitle } from '../routing';
-import type { AgentPath } from './nav';
+import type { AgentPath } from '../agents/nav';
 import { ACTIVITY_ICONS, facingEnd, levelPlans, pathOnLevel, type LevelPlan } from './plan';
 import { useAgentSpotsData, useCheckedSpots, type Checked } from './useAgentSpots';
 import './agent-spots.css';

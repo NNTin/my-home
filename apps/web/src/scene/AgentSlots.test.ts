@@ -2,9 +2,16 @@ import { HomeModel, HomeSeed } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
+import type { EditorItem } from '../editor/item';
 import { AgentsInScene, movingOf } from './AgentSlots';
 
-const placements = HomeSeed.parse(realSeedJson).placements;
+const placements = HomeSeed.parse(realSeedJson).placements.map(
+  ({ mounting, elevation, ...placement }): EditorItem => ({
+    ...placement,
+    ...(mounting && { mounting }),
+    ...(elevation !== undefined && { elevation }),
+  }),
+);
 const home = HomeModel.parse(structuredClone(realHomeJson));
 const staffed = HomeModel.parse({
   ...structuredClone(realHomeJson),

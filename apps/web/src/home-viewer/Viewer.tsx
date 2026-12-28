@@ -1225,7 +1225,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               )
             }
             onOrbit={leaveView}
-            moving={movingOf(model, items, world)}
+            moving={movingOf(model, items, world, ctx)}
             busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
             walk={walkView && { figure: walk.figureRef, view: walkView, draw: shotDraw }}
             photoMarkers={photoMarkers}

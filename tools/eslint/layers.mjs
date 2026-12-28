@@ -66,6 +66,7 @@ export const packages = [
       'live/live-status',
       'live/live-share',
       'agents/agent-layer',
+      'agents/live-agents',
       'models/model-layer',
     ],
   },
