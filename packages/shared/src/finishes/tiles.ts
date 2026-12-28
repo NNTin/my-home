@@ -16,7 +16,7 @@ export const LEAST_STAGGER = 0.15;
 
 const TRIES = 200;
 
-function randomFrom(seed: string): () => number {
+export function randomFrom(seed: string): () => number {
   let state = 2166136261;
   for (const char of seed) state = Math.imul(state ^ char.charCodeAt(0), 16777619);
   return () => {

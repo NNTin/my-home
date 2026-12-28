@@ -34,6 +34,7 @@
 | Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available |
 | Environment light off | not available | not available | not available | not available | not available | not available |
 | Output grading off | not available | not available | not available | not available | not available | not available |
+| Surface noise off | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, the first view turning)
 

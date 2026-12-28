@@ -247,7 +247,7 @@ describe('the kitchen pieces', () => {
       expect(parts.map((p) => p.role)).toEqual(['board', 'post']);
       const leg = the(parts[1]);
       expect(leg.shape).toBe('cylinder');
-      expect(leg.material).toEqual({ finish: 'plastic.matt' });
+      expect(leg.material).toEqual({ finish: 'metal.brushed' });
       expect(leg.color).toBe('#b7b9bb');
       expect(leg.center[0]).toBeCloseTo(0);
       expect(leg.center[2]).toBeCloseTo(0);

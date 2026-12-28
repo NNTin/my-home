@@ -66,7 +66,7 @@ describe('the steps of the measure page', () => {
   });
 
   it('adds up how long the runs take', () => {
-    expect(seconds({ step: 0, runSeconds: 4, soakSeconds: 120 })).toBe(14 * 4 + 120 + 4);
-    expect(seconds({ step: 0, runSeconds: 1, soakSeconds: 0 })).toBe(15);
+    expect(seconds({ step: 0, runSeconds: 4, soakSeconds: 120 })).toBe(15 * 4 + 120 + 4);
+    expect(seconds({ step: 0, runSeconds: 1, soakSeconds: 0 })).toBe(16);
   });
 });

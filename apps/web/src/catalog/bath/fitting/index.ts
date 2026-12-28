@@ -1,4 +1,4 @@
-import { LACQUER } from '../../cabinet';
+import { METAL } from '../../cabinet';
 import { colorParam, cylinder } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
@@ -17,7 +17,7 @@ const facingOut = (
 ): Part => ({
   ...cylinder(center, across, deep, color, role, high),
   rotationX: Math.PI / 2,
-  material: LACQUER,
+  material: METAL,
 });
 
 export default definePiece({
@@ -34,7 +34,7 @@ export default definePiece({
       facingOut([0, h / 2, plate / 2], peg, peg, d - plate, metal, 'detail'),
       {
         ...cylinder([0, h / 2 + across / 4, d / 2 - peg / 2], peg, across / 2, metal, 'detail'),
-        material: LACQUER,
+        material: METAL,
       },
     ];
   },

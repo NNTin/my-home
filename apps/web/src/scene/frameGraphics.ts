@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { Graphics } from '../graphics/settings';
@@ -18,7 +18,7 @@ type CreateOcclusion = (
   extras?: BeautifulExtras,
 ) => AmbientOcclusion;
 
-type Changes = Pick<FrameControl, 'materialsChanged' | 'castersChanged'>;
+type Changes = Pick<FrameControl, 'materialsChanged' | 'castersChanged' | 'finishes'>;
 
 export function useStudioEnvironment(gl: WebGLRenderer, get: () => { scene: Scene }): void {
   useLayoutEffect(() => {
@@ -94,7 +94,8 @@ export function useGraphicsCompiles(
   changes: Changes,
 ): void {
   const invalidate = useThree((s) => s.invalidate);
-  const { antialiasing, toneMapping, exposure, whiteBalance, contrast, dither } = settings;
+  const { antialiasing, toneMapping, exposure, whiteBalance, contrast, dither, surfaceNoise } =
+    settings;
   useLayoutEffect(() => {
     changes.materialsChanged();
     changes.castersChanged();
@@ -107,6 +108,12 @@ export function useGraphicsCompiles(
     if (output.setGrading(grading)) changes.materialsChanged();
     else invalidate();
   }, [output, toneMapping, exposure, whiteBalance, contrast, dither, changes, invalidate]);
+  useLayoutEffect(() => {
+    if (changes.finishes.setSurfaceNoise(surfaceNoise)) changes.materialsChanged();
+  }, [changes, surfaceNoise]);
+  useFrame(() => {
+    if (changes.finishes.setSurfaceNoise(surfaceNoise)) changes.materialsChanged();
+  });
 }
 
 export interface BeautifulExtrasControl {

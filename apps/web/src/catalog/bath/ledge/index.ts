@@ -1,4 +1,4 @@
-import { LACQUER } from '../../cabinet';
+import { LACQUER, METAL } from '../../cabinet';
 import { box, colorParam, cylinder, numberParam, rod } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
@@ -24,10 +24,10 @@ function rollHolder(side: 1 | -1, values: Parameters<typeof sizeOf>[0]): Part[] 
   const face = d / 2;
   const out = face + HOLDER.out;
   const low = y - HOLDER.drop;
-  const chrome = (part: Part): Part => ({ ...part, material: LACQUER });
+  const chrome = (part: Part): Part => ({ ...part, material: METAL });
   return [
-    rod([x, y, face + 0.006], HOLDER.plate, 0.012, metal, 'detail', 'z', LACQUER),
-    rod([x, y, face + HOLDER.out / 2], HOLDER.gauge, HOLDER.out, metal, 'detail', 'z', LACQUER),
+    rod([x, y, face + 0.006], HOLDER.plate, 0.012, metal, 'detail', 'z', METAL),
+    rod([x, y, face + HOLDER.out / 2], HOLDER.gauge, HOLDER.out, metal, 'detail', 'z', METAL),
     chrome(
       cylinder(
         [x, y - HOLDER.drop / 2, out - HOLDER.gauge / 2],
@@ -44,7 +44,7 @@ function rollHolder(side: 1 | -1, values: Parameters<typeof sizeOf>[0]): Part[] 
       metal,
       'detail',
       'x',
-      LACQUER,
+      METAL,
     ),
     rod(
       [x - side * ROLL.at, low, out - HOLDER.gauge / 2],

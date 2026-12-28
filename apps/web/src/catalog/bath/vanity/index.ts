@@ -1,4 +1,4 @@
-import { BOARD, clamp, FRONT_GAP, handle, LACQUER } from '../../cabinet';
+import { BOARD, clamp, FRONT_GAP, handle, LACQUER, METAL } from '../../cabinet';
 import {
   arc,
   box,
@@ -58,9 +58,9 @@ export default definePiece({
     parts.push(
       slab([0, body + basin / 2, 0], [w, basin, d], 0.015, WHITE, 'body', CERAMIC),
       slab([0, h + 0.001, 0.03], [w - 0.12, 0.002, d - 0.2], 0.05, '#dededb', 'detail', LACQUER),
-      { ...cylinder([0, h + 0.003, 0.03], 0.045, 0.002, CHROME, 'detail'), material: LACQUER },
-      { ...cylinder([0, h + 0.02, back], 0.04, 0.04, CHROME, 'detail'), material: LACQUER },
-      extrude([0, h + 0.04, back], TAP, 0.02, CHROME, 'detail', -Math.PI / 2, LACQUER),
+      { ...cylinder([0, h + 0.003, 0.03], 0.045, 0.002, CHROME, 'detail'), material: METAL },
+      { ...cylinder([0, h + 0.02, back], 0.04, 0.04, CHROME, 'detail'), material: METAL },
+      extrude([0, h + 0.04, back], TAP, 0.02, CHROME, 'detail', -Math.PI / 2, METAL),
     );
     return parts;
   },

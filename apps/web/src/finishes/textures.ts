@@ -53,6 +53,8 @@ interface Arrival {
 
 type Repeat = readonly [across: number, up: number];
 
+export const ANISOTROPY = { phone: 4, desktop: 8 } as const;
+
 export class FinishTextures {
   private readonly requested = new Set<string>();
   private readonly loaded = new Map<string, Partial<Record<TextureMap, Texture>>>();
@@ -102,7 +104,7 @@ export class FinishTextures {
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.repeat.set(1 / custom.metres, -1 / custom.metres);
     texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = ANISOTROPY[this.device];
     const made = texture;
     this.arrived({
       texture: made,
@@ -151,7 +153,7 @@ export class FinishTextures {
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.repeat.set(across, -up);
     texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = ANISOTROPY[this.device];
     const made = texture;
     this.arrived({
       texture: made,

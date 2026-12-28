@@ -34,6 +34,7 @@
 | Antialiasing (FXAA) off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Environment light off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Output grading off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
+| Surface noise off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 
 #### What if (beautiful tier, the first view turning)
 

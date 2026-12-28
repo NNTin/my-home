@@ -548,7 +548,8 @@ holds only its id, and the viewer loads it at runtime.
   trash, and offline, the surface shows its `finish` and `tint`. An image the store does not serve is not a
   failure; one that cannot be fetched is reported like a finish's file.
 - **The texture is drawn as it is:** the tint does not multiply it, it has no relief of its own (the surface is
-  flat) and it takes the roughness and metalness of the `finish`, so choose the finish of the same material.
+  flat) and it takes the roughness and metalness of the `finish`, its roughness times the mean its set's
+  roughness map measures where the set has one, so choose the finish of the same material.
   Planks and rows run along the texture's width, as in a library finish; `rotation` turns it on a room's floor.
 - **Size:** a phone draws it at 512 px, a desktop at 1024 px, scaled in the browser.
 - **Other environments** get the image through the copy tool, where it arrives pending until the owner approves

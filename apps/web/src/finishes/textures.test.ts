@@ -1,9 +1,9 @@
-import { deviceTextureFiles, finishes, type DeviceClass } from '@my-home/shared';
+import { deviceTextureFiles, finishes, TEXTURE_SIZES, type DeviceClass } from '@my-home/shared';
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials, FinishMaterials, PLACEHOLDERS, releaseOtherDevices } from './materials';
 import { TextureHttpError } from './textureErrors';
-import { FinishTextures, type TextureEvent } from './textures';
+import { ANISOTROPY, FinishTextures, type TextureEvent } from './textures';
 import { textureUrl } from './urls';
 
 const textured = finishes.finishes.filter((f) => f.texture);
@@ -100,23 +100,41 @@ describe('the texture loader', () => {
     expect(textures.pending).toBe(0);
   });
 
-  it('sets a file up to repeat every `tileSize` metres, in its colour space', async () => {
+  it('sets a file up to repeat every `tileSize` metres, in its colour space: sRGB colour, linear relief and roughness', async () => {
     const { textures, arrive, events } = fake('desktop');
     textures.request('tile.oak-look');
     expect(textures.pending).toBe(3);
     const color = await arrive('tile-oak-look/color-1024.webp');
     const normal = await arrive('tile-oak-look/normal-1024.webp');
+    expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 1 });
+    const roughness = await arrive('tile-oak-look/roughness-1024.webp');
     expect(color.colorSpace).toBe(SRGBColorSpace);
     expect(normal.colorSpace).toBe(NoColorSpace);
-    for (const texture of [color, normal]) {
+    expect(roughness.colorSpace).toBe(NoColorSpace);
+    for (const texture of [color, normal, roughness]) {
       expect(texture.wrapS).toBe(RepeatWrapping);
       expect(texture.wrapT).toBe(RepeatWrapping);
       expect(texture.repeat.x).toBeCloseTo(1 / 1.807, 12);
       expect(texture.repeat.y).toBeCloseTo(-1 / 1.828, 12);
     }
-    expect(textures.maps('tile.oak-look')).toEqual({ color, normal });
-    expect(events.map((e) => 'map' in e && e.map)).toEqual(['color', 'normal']);
-    expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 1 });
+    expect(textures.maps('tile.oak-look')).toEqual({ color, normal, roughness });
+    expect(events.map((e) => 'map' in e && e.map)).toEqual(['color', 'normal', 'roughness']);
+    expect(textures.counts()).toEqual({ loaded: 3, failed: 0, pending: 0 });
+  });
+
+  it('filters every file at 8× anisotropy on a desktop and 4× on a phone', async () => {
+    expect(ANISOTROPY).toEqual({ desktop: 8, phone: 4 });
+    for (const device of ['desktop', 'phone'] as const) {
+      const { textures, arrive } = fake(device);
+      textures.request('tile.oak-look');
+      const size = TEXTURE_SIZES[device];
+      const color = await arrive(`tile-oak-look/color-${size}.webp`);
+      const normal = await arrive(`tile-oak-look/normal-${size}.webp`);
+      expect([color.anisotropy, normal.anisotropy], device).toEqual([
+        ANISOTROPY[device],
+        ANISOTROPY[device],
+      ]);
+    }
   });
 
   it('repeats a finish with a tile height at its own size up the wall', async () => {
@@ -285,7 +303,7 @@ describe('the materials of finishes', () => {
     const { materials } = make('desktop');
     const paint = materials.material('paint.plain');
     expect([paint.map, paint.normalMap, paint.roughnessMap]).toEqual([null, null, null]);
-    expect(paint.roughness).toBe(0.9);
+    expect(paint.roughness).toBe(finishes.get('paint.plain')?.roughness);
     expect(materials.material('metal.brushed').metalness).toBe(1);
   });
 

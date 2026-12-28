@@ -1,4 +1,5 @@
-import type { Finish, TextureMap } from './types';
+import { measuredRoughness } from './definitions/roughness';
+import type { Finish, MeasuredRoughness, TextureMap } from './types';
 
 export type DeviceClass = 'phone' | 'desktop';
 
@@ -21,6 +22,11 @@ const file = (set: string, map: TextureMap, size: TextureSize): TextureFile => (
 
 export const deviceHasMap = (device: DeviceClass, map: TextureMap) =>
   device === 'desktop' || map !== 'roughness';
+
+export const LUMINANCE_WEIGHTS = [0.2126729, 0.7151522, 0.072175] as const;
+
+export const measuredRoughnessOf = (finish: Finish): MeasuredRoughness | undefined =>
+  finish.texture?.maps.includes('roughness') ? measuredRoughness[finish.texture.id] : undefined;
 
 export function deviceTextureFiles(finish: Finish, device: DeviceClass): TextureFile[] {
   const { texture } = finish;

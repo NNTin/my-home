@@ -9,7 +9,7 @@ export const parts: Finish[] = [
     tileSize: 1.83,
     tint: '#ffffff',
     tintable: true,
-    roughness: 1,
+    roughness: 0.75,
     metalness: 0,
   },
   {
@@ -20,7 +20,7 @@ export const parts: Finish[] = [
     tileSize: 0.271,
     tint: '#d9d4c7',
     tintable: true,
-    roughness: 1,
+    roughness: 0.9,
     metalness: 0,
   },
   {
@@ -38,7 +38,7 @@ export const parts: Finish[] = [
     surfaces: ['part'],
     tint: '#f4f4f0',
     tintable: false,
-    roughness: 0.2,
+    roughness: 0.1,
     metalness: 0,
   },
   {
@@ -47,7 +47,7 @@ export const parts: Finish[] = [
     surfaces: ['part'],
     tint: '#e8e8e5',
     tintable: true,
-    roughness: 0.7,
+    roughness: 0.6,
     metalness: 0,
   },
   {

@@ -44,6 +44,7 @@ export const MEASURE_TABLES = [
       ['Antialiasing (FXAA) off'],
       ['Environment light off'],
       ['Output grading off'],
+      ['Surface noise off'],
     ],
   },
   {

@@ -1,0 +1,270 @@
+import {
+  finishes,
+  LUMINANCE_WEIGHTS,
+  measuredRoughness,
+  type DeviceClass,
+  type MeasuredRoughness,
+} from '@my-home/shared';
+import {
+  LinearMipmapLinearFilter,
+  MeshStandardMaterial,
+  NoColorSpace,
+  RedFormat,
+  RepeatWrapping,
+  ShaderLib,
+  Texture,
+} from 'three';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FinishMaterials } from './materials';
+import {
+  fitSurfaceRoughness,
+  noiseAmplitude,
+  noiseSurface,
+  patchSurface,
+  shadeSurface,
+  SURFACE_NOISE,
+  surfaceNoiseData,
+  surfaceNoiseTexture,
+  surfaceSwitches,
+  surfaceUniforms,
+  type SurfaceUniforms,
+} from './surface';
+import { FinishTextures } from './textures';
+
+const finish = (id: string) => {
+  const found = finishes.get(id);
+  if (!found) throw new Error(`the library has ${id}`);
+  return found;
+};
+
+const measured = (set: string): MeasuredRoughness => {
+  const found = measuredRoughness[set];
+  if (!found) throw new Error(`${set} has a measured roughness`);
+  return found;
+};
+
+const uniformsOf = (material: MeshStandardMaterial): SurfaceUniforms => {
+  const found = surfaceUniforms(material);
+  if (!found) throw new Error(`${material.name} is shaded`);
+  return found;
+};
+
+const shaded = (fromColor: boolean, noise: boolean, amplitude = 0) => {
+  const material = new MeshStandardMaterial();
+  shadeSurface(material, { fromColor, noise, amplitude });
+  return material;
+};
+
+const clamped = (value: number, top = 1) => Math.min(Math.max(value, 0), top);
+
+describe('the surface noise', () => {
+  const { size } = SURFACE_NOISE;
+  const data = surfaceNoiseData();
+  const at = (x: number, y: number) => data[(y % size) * size + (x % size)] ?? 0;
+
+  it('is the same bytes on every visit, one per texel', () => {
+    expect(data).toHaveLength(size * size);
+    expect(surfaceNoiseData()).toEqual(data);
+  });
+
+  it('centres on the middle of its range and reaches an end, so it moves roughness either way by at most its amplitude', () => {
+    const mean = data.reduce((sum, value) => sum + value, 0) / data.length;
+    const low = data.reduce((least, value) => Math.min(least, value), 255);
+    const high = data.reduce((most, value) => Math.max(most, value), 0);
+    expect(Math.abs(mean - 127.5)).toBeLessThan(1);
+    expect(low === 0 || high === 255).toBe(true);
+    expect(high - low).toBeGreaterThan(160);
+  });
+
+  it('tiles: its opposite edges meet as smoothly as any two neighbours inside it', () => {
+    let inside = 0;
+    let seam = 0;
+    for (let i = 0; i < size; i += 1) {
+      for (let j = 0; j + 1 < size; j += 1)
+        inside = Math.max(
+          inside,
+          Math.abs(at(j + 1, i) - at(j, i)),
+          Math.abs(at(i, j + 1) - at(i, j)),
+        );
+      seam = Math.max(
+        seam,
+        Math.abs(at(0, i) - at(size - 1, i)),
+        Math.abs(at(i, 0) - at(i, size - 1)),
+      );
+    }
+    expect(seam).toBeGreaterThan(0);
+    expect(seam).toBeLessThanOrEqual(inside);
+  });
+
+  it('is one texture for every finish: a byte per texel, repeating, mipmapped and not a colour', () => {
+    const texture = surfaceNoiseTexture();
+    expect(surfaceNoiseTexture()).toBe(texture);
+    const image = texture.image as { width: number; height: number };
+    expect([image.width, image.height]).toEqual([size, size]);
+    expect(texture.format).toBe(RedFormat);
+    expect([texture.wrapS, texture.wrapT]).toEqual([RepeatWrapping, RepeatWrapping]);
+    expect(texture.minFilter).toBe(LinearMipmapLinearFilter);
+    expect(texture.generateMipmaps).toBe(true);
+    expect(texture.colorSpace).toBe(NoColorSpace);
+  });
+
+  it('varies the finishes of floors and walls, and no other', () => {
+    const large = ['tile.oak-look', 'tile.light-60', 'tile.light-20x50', 'paint.plain'];
+    for (const id of [...large, 'plaster.fine', 'brick.red', 'floor.neutral', 'shell.neutral'])
+      expect(noiseAmplitude(finish(id)), id).toBe(SURFACE_NOISE.amplitude);
+    for (const id of [
+      'plastic.matt',
+      'wood.veneer',
+      'metal.brushed',
+      'glass.clear',
+      'fabric.weave',
+    ])
+      expect(noiseAmplitude(finish(id)), id).toBe(0);
+    for (const id of ['render.facade', 'roof.clay-tile', 'grass.lawn', 'cut.dark'])
+      expect(noiseAmplitude(finish(id)), id).toBe(0);
+    expect(noiseAmplitude(undefined)).toBe(0);
+  });
+});
+
+describe('the patch of the standard shader', () => {
+  const { vertexShader, fragmentShader } = ShaderLib.physical;
+  const include = (chunk: string) => `#include <${chunk}>`;
+
+  it('follows chunks three’s standard shader has once, after the values it reads', () => {
+    for (const chunk of ['common', 'defaultnormal_vertex', 'worldpos_vertex'])
+      expect(vertexShader.split(include(chunk)), chunk).toHaveLength(2);
+    for (const chunk of ['common', 'map_fragment', 'roughnessmap_fragment'])
+      expect(fragmentShader.split(include(chunk)), chunk).toHaveLength(2);
+    expect(vertexShader.indexOf(include('defaultnormal_vertex'))).toBeLessThan(
+      vertexShader.indexOf(include('worldpos_vertex')),
+    );
+    expect(fragmentShader.indexOf(include('map_fragment'))).toBeLessThan(
+      fragmentShader.indexOf(include('roughnessmap_fragment')),
+    );
+  });
+
+  it('adds its uniforms, and its code once after the chunk it follows', () => {
+    const uniforms = uniformsOf(shaded(true, true, SURFACE_NOISE.amplitude));
+    const shader = { uniforms: {}, vertexShader, fragmentShader };
+    patchSurface(shader, uniforms);
+    expect(shader.uniforms).toEqual(uniforms);
+    const after = (source: string, chunk: string, code: string) => {
+      expect(source.split(code), code).toHaveLength(2);
+      expect(source.indexOf(code), code).toBeGreaterThan(source.indexOf(include(chunk)));
+    };
+    after(shader.vertexShader, 'common', 'varying vec2 vSurfaceNoiseUv;');
+    after(shader.vertexShader, 'worldpos_vertex', 'vSurfaceNoiseUv = surfacePlane / 4.0;');
+    after(shader.fragmentShader, 'common', 'uniform vec3 surfaceRoughness;');
+    after(shader.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor *= clamp(');
+    expect(shader.fragmentShader).toContain(
+      `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,
+    );
+  });
+
+  it('keys one program for every shaded material, which a define switches', () => {
+    const material = shaded(false, false);
+    expect(material.customProgramCacheKey()).toBe('surface');
+    expect(shaded(true, true).customProgramCacheKey()).toBe('surface');
+    expect(material.defines).toEqual({ STANDARD: '' });
+    expect(shaded(true, false).defines).toEqual({ STANDARD: '', SURFACE_ROUGHNESS_FROM_COLOR: '' });
+    const version = material.version;
+    noiseSurface(material, true);
+    expect(material.defines).toEqual({ STANDARD: '', SURFACE_NOISE: '' });
+    expect(uniformsOf(material).surfaceNoise.value).toBe(surfaceNoiseTexture());
+    expect(material.version).toBeGreaterThan(version);
+    noiseSurface(material, false);
+    expect(material.defines).toEqual({ STANDARD: '' });
+    expect(uniformsOf(material).surfaceNoise.value).toBeNull();
+  });
+
+  it('gives a set’s measured mean the spread its roughness map has along the colour’s luminance', () => {
+    const material = shaded(true, false);
+    const fit = measured('tile-oak-look');
+    fitSurfaceRoughness(material, fit);
+    const { x, y, z } = uniformsOf(material).surfaceRoughness.value;
+    for (const luminance of [0, 0.1, 0.25, 0.5, 0.75, 1])
+      expect(fit.mean * clamped(x + y * luminance, z), String(luminance)).toBeCloseTo(
+        clamped(fit.base + fit.perLuminance * luminance),
+        12,
+      );
+    fitSurfaceRoughness(material);
+    expect(uniformsOf(material).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
+  });
+});
+
+describe('the surfaces of the finish materials', () => {
+  afterEach(() => {
+    surfaceSwitches.noise = true;
+  });
+
+  const make = (device: DeviceClass) => {
+    const waiting = new Map<string, (texture: Texture) => void>();
+    const textures = new FinishTextures(
+      device,
+      (url) => new Promise((resolve) => waiting.set(url, resolve)),
+      (path) => `/assets/${path}`,
+      1000,
+    );
+    const arrive = async (path: string) => {
+      waiting.get(`/assets/${path}`)?.(new Texture());
+      for (let i = 0; i < 8; i += 1) await Promise.resolve();
+    };
+    return { textures, arrive, materials: new FinishMaterials(textures) };
+  };
+
+  it('a phone draws a set’s measured mean, then spreads it by the colour map once that arrives', async () => {
+    const { materials, textures, arrive } = make('phone');
+    const fit = measured('tile-oak-look');
+    const material = materials.material('tile.oak-look');
+    expect(material.roughness).toBeCloseTo(finish('tile.oak-look').roughness * fit.mean, 12);
+    expect(material.defines).toHaveProperty('SURFACE_ROUGHNESS_FROM_COLOR');
+    expect(uniformsOf(material).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
+    textures.request('tile.oak-look');
+    await arrive('tile-oak-look/color-512.webp');
+    expect(uniformsOf(material).surfaceRoughness.value.x).toBeCloseTo(fit.base / fit.mean, 12);
+  });
+
+  it('a phone spreads nothing for a set without a roughness map, and a desktop draws its roughness map', async () => {
+    const phone = make('phone');
+    const brick = phone.materials.material('brick.red');
+    phone.textures.request('brick.red');
+    await phone.arrive('brick-red/color-512.webp');
+    expect(brick.roughness).toBe(finish('brick.red').roughness);
+    expect(uniformsOf(brick).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
+    expect(phone.materials.material('paint.plain').defines).not.toHaveProperty(
+      'SURFACE_ROUGHNESS_FROM_COLOR',
+    );
+    const oak = make('desktop').materials.material('tile.oak-look');
+    expect(oak.roughness).toBe(finish('tile.oak-look').roughness);
+    expect(oak.defines).not.toHaveProperty('SURFACE_ROUGHNESS_FROM_COLOR');
+  });
+
+  it('varies the floors and walls of a desktop, not of a phone, and switches every material at once', () => {
+    const { materials } = make('desktop');
+    const floor = materials.material('tile.oak-look');
+    const part = materials.material('plastic.matt');
+    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
+    expect(part.defines).toHaveProperty('SURFACE_NOISE');
+    expect(uniformsOf(floor).surfaceNoiseAmplitude.value).toBe(SURFACE_NOISE.amplitude);
+    expect(uniformsOf(part).surfaceNoiseAmplitude.value).toBe(0);
+    expect(materials.setSurfaceNoise(true)).toBe(false);
+    expect(materials.setSurfaceNoise(false)).toBe(true);
+    expect(materials.setSurfaceNoise(false)).toBe(false);
+    for (const material of [floor, part, materials.material('paint.plain')])
+      expect(material.defines, material.name).not.toHaveProperty('SURFACE_NOISE');
+    expect(make('phone').materials.material('tile.oak-look').defines).not.toHaveProperty(
+      'SURFACE_NOISE',
+    );
+  });
+
+  it('turns the noise off for the measure page’s what-if while the setting stays on', () => {
+    const { materials } = make('desktop');
+    const floor = materials.material('tile.oak-look');
+    surfaceSwitches.noise = false;
+    expect(materials.setSurfaceNoise(true)).toBe(true);
+    expect(floor.defines).not.toHaveProperty('SURFACE_NOISE');
+    surfaceSwitches.noise = true;
+    expect(materials.setSurfaceNoise(true)).toBe(true);
+    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
+  });
+});

@@ -1,5 +1,5 @@
 import { CORNER_SOFA, cornerSofaLayout } from '@my-home/shared';
-import { FABRIC, LACQUER } from '../../cabinet';
+import { FABRIC, LACQUER, METAL } from '../../cabinet';
 import { box, colorParam, roundedBox, shade, textured } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
@@ -61,7 +61,7 @@ export default definePiece({
     }
     const chrome = colorParam(values, 'footColor');
     const foot = (x: number, z: number) =>
-      box([mirror * x, FOOT / 2, z], [0.05, FOOT, 0.05], chrome, 'detail', LACQUER);
+      box([mirror * x, FOOT / 2, z], [0.05, FOOT, 0.05], chrome, 'detail', METAL);
     parts.push(
       foot(left + 0.06, rear + 0.06),
       foot(right - 0.06, rear + 0.06),

@@ -140,6 +140,12 @@ function Lighting(props: Props) {
           label="Grass tufts"
           tip="Tufts of grass on the lawns in beautiful frames"
         />
+        <Switch
+          {...props}
+          option="surfaceNoise"
+          label="Surface variation"
+          tip="Floors and walls a little glossier or duller from place to place"
+        />
       </Group>
       <Group legend="Shadows">
         <Switch {...props} option="shadows" label="Shadows" tip="The sun and lamps cast shadows" />
