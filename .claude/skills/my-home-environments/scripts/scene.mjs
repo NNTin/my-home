@@ -43,6 +43,13 @@ export function missedTouches(elements, min) {
     .filter((e) => e.getClientRects().length > 0)
     .map((e) => {
       const owner = e.getRootNode().host ?? e;
+      const scrolled = [];
+      for (
+        let at = e.parentElement ?? e.getRootNode().host;
+        at;
+        at = at.parentElement ?? at.getRootNode().host
+      )
+        scrolled.push([at, at.scrollLeft, at.scrollTop]);
       e.scrollIntoView({ block: 'center', inline: 'center' });
       const r = e.getBoundingClientRect();
       const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
@@ -60,6 +67,10 @@ export function missedTouches(elements, min) {
         );
         return !(hit && (hit === owner || owner.contains(hit)));
       });
+      for (const [at, left, top] of scrolled) {
+        at.scrollLeft = left;
+        at.scrollTop = top;
+      }
       const name = owner.getAttribute('label') ?? e.getAttribute('aria-label') ?? e.textContent;
       return { name, missed, r };
     })
