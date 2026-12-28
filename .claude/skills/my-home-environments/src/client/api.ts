@@ -4,7 +4,8 @@ import { CheckError, HttpError } from '../exit';
 import { describeIssues } from './gh';
 import { isFailure, type Method, type SiteClient, type SiteResponse } from './site';
 
-const REMOVABLE = /^\/api\/(homes\/[^/?]+\/placements|notes)\/[^/?]+(\?version=\d+)?$/;
+const REMOVABLE =
+  /^\/api\/(homes\/[^/?]+\/placements|homes\/[^/?]+\/live\/leases|notes)\/[^/?]+(\?version=\d+)?$/;
 
 export interface Send {
   readonly json?: unknown;
@@ -114,7 +115,7 @@ export class Api {
   async remove(path: string): Promise<SiteResponse> {
     if (REMOVABLE.test(path)) return this.send('DELETE', path);
     throw new CheckError(
-      `${path} cannot be deleted by an agent: only a placement (to the trash) or a note`,
+      `${path} cannot be deleted by an agent: only a placement (to the trash), a note or its own live lease`,
     );
   }
 
