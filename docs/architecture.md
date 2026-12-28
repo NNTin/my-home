@@ -93,6 +93,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-app/AndroidApp`                    | `overlay/ToolsMenu.tsx`                                              |
 | `colour-wheel/colour-wheel`                 | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx`            |
 | `panels/panels`                             | `home-viewer/Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx` |
+| `walk-hud/walk-hud`                         | `walk/LazyWalk.tsx`                                                  |
 | `layout-review/LayoutWorkbench`             | `scene/LayoutEditEntry.tsx`                                          |
 | `render-mode/render-path`                   | `views/RenderMode.tsx`                                               |
 | `render-mode/render-denoise`                | `render-mode/tracer.ts`                                              |
@@ -116,7 +117,6 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                           |
 | `live/live-share`                           | `walk/WalkMoving.tsx`                                                |
 | `agents/agent-layer`                        | `scene/AgentSlots.tsx`                                               |
-| `walk-hud/walk-hud`                         | `walk/LazyWalk.tsx`                                                  |
 | `models/model-layer`                        | `scene/ActorSlots.tsx`                                               |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
