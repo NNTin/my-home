@@ -4,14 +4,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
   Fragment,
-  lazy,
   memo,
-  Suspense,
   useEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
-  type ComponentProps,
   type ReactNode,
 } from 'react';
 import type { Group } from 'three';
@@ -19,7 +16,7 @@ import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import { useSeenInStore } from './seen-cats';
-import { useLiveStatus } from './status-store';
+import { StatusLightsSlot, StatusListSlot, type StatusPlacements } from './status-slots';
 import {
   colourOf,
   GLIDE_MS,
@@ -38,14 +35,9 @@ import './live.css';
 import { MapDoors } from './live-doors';
 
 export { LiveDoorList, LiveDoors } from './live-doors';
+export { LiveAgentsSlot } from './agents-slot';
 
 chunkLoaded('live-layer');
-
-const statusChunk = () => import('./live-status');
-const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStatusLights }));
-const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
-
-type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -93,6 +85,14 @@ export function markerStyle(quality: LiveEntity['quality']) {
 }
 
 const NO_ENTITIES: readonly LiveEntity[] = [];
+
+function useFigures(): readonly LiveEntity[] {
+  const entities = useLiveEntities();
+  return useMemo(() => {
+    const figures = entities.filter(({ category }) => category !== 'pet' && category !== 'agent');
+    return figures.length ? figures : NO_ENTITIES;
+  }, [entities]);
+}
 
 function useMarked(): readonly LiveEntity[] {
   const entities = useLiveEntities();
@@ -149,6 +149,7 @@ const Marker = memo(function Marker({ entity, materials, group, phone }: MarkerP
 }, looksTheSame);
 
 const ROSTER_TEXT = {
+  agent: 'An agent is working here',
   walking: 'Someone is walking here',
   tracked: 'Someone is here',
   limited: 'Someone is here, position uncertain',
@@ -156,6 +157,7 @@ const ROSTER_TEXT = {
 
 export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
   const { tracked, limited } = markerStyle(quality);
+  if (category === 'agent') return ROSTER_TEXT.agent;
   if (category !== 'person') return 'Something is moving here';
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
 }
@@ -173,8 +175,7 @@ export function LiveMarkers({
   frame?: FrameSource | undefined;
   placements?: StatusPlacements;
 }) {
-  const entities = useMarked();
-  const lit = useLiveStatus().length > 0;
+  const entities = useFigures();
   useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
   const view: LevelView = useMemo(
@@ -276,11 +277,7 @@ export function LiveMarkers({
 
   return (
     <group userData={OVERLAY}>
-      {lit && (
-        <Suspense fallback={null}>
-          <StatusLights placements={placements} levels={levels} visibility={visibility} />
-        </Suspense>
-      )}
+      <StatusLightsSlot placements={placements} levels={levels} visibility={visibility} />
       {entities.map((entity) => (
         <Marker
           key={entity.entityId}
@@ -305,15 +302,10 @@ const fixed = (value: number | undefined, digits: number) =>
 
 export function LiveRoster(): ReactNode {
   const entities = useMarked();
-  const lit = useLiveStatus().length > 0;
   useSyncExternalStore(roster.subscribe, roster.version);
   return (
     <>
-      {lit && (
-        <Suspense fallback={null}>
-          <StatusList />
-        </Suspense>
-      )}
+      <StatusListSlot />
       <ul
         className="live-roster"
         data-testid="live-roster"

@@ -14,6 +14,8 @@ export interface PlacedStatus {
   x: number;
   y: number;
   z: number;
+  rotationY: number;
+  size?: [number, number];
 }
 
 export function placementStatus(
@@ -35,6 +37,8 @@ export function placementStatus(
       x: placement.position.x + x,
       y: base + element.at[1],
       z: placement.position.z + z,
+      rotationY: placement.rotationY,
+      ...(element.size && { size: element.size }),
     };
   });
 }

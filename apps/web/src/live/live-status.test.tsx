@@ -3,11 +3,12 @@ import { SERVICE_STATUS, type LiveStatus } from '@my-home/shared/live';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render } from '@testing-library/react';
 import { act } from 'react';
-import { Color, InstancedMesh, Matrix4, Vector3 } from 'three';
+import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { applyLiveStatus, clearLiveStatus } from './status-store';
 import {
+  isTint,
   LiveStatusLights,
   LiveStatusList,
   serviceState,
@@ -93,6 +94,45 @@ describe('the status lights', () => {
     await renderer.unmount();
   });
 
+  it('tints a screen over its face, coloured by state, beside the lights of the units', async () => {
+    const OVERVIEW = 'first-floor-screen-wall-2/screen-1-1';
+    const ENCLOSURE = 'first-floor-storage-array-1/enclosure-1';
+    act(() =>
+      applyLiveStatus({
+        type: 'snapshot',
+        entities: [],
+        status: [shown('ok'), shown('down', ENCLOSURE), shown('down', OVERVIEW)],
+      }),
+    );
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveStatusLights placements={placements} levels={levels} />,
+    );
+    const [dots, tint] = renderer.scene.children.map(({ instance }) => instance as InstancedMesh);
+    expect(dots?.count).toBe(2);
+    expect(tint?.count).toBe(1);
+    expect(tint?.material).toMatchObject({ transparent: true, depthWrite: false });
+    const colour = new Color();
+    tint?.getColorAt(0, colour);
+    expect(`#${colour.getHexString()}`).toBe(STATUS_COLOURS.down);
+
+    const screen = statusLights([shown('down', OVERVIEW)], placements)[0];
+    if (!screen?.size) throw new Error('the overview screen has no face size');
+    expect(isTint(screen)).toBe(true);
+    const matrix = new Matrix4();
+    tint?.getMatrixAt(0, matrix);
+    const position = new Vector3();
+    const turn = new Quaternion();
+    const scale = new Vector3();
+    matrix.decompose(position, turn, scale);
+    expect(scale.x).toBeCloseTo(screen.size[0]);
+    expect(scale.y).toBeCloseTo(screen.size[1]);
+    expect(position.y).toBeCloseTo(2.75 + screen.y);
+    const front = new Vector3(0, 0, 1).applyQuaternion(turn);
+    expect(front.x).toBeCloseTo(Math.sin(screen.rotationY));
+    expect(position.x - screen.x).toBeGreaterThan(0);
+    await renderer.unmount();
+  });
+
   it('draws nothing without status', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <LiveStatusLights placements={placements} levels={levels} />,
@@ -112,6 +152,15 @@ describe('the status in words', () => {
     );
     act(() => applyLiveStatus({ type: 'status', status: [shown('down')] }));
     expect(container.querySelector('li')?.dataset['state']).toBe('down');
+    act(() =>
+      applyLiveStatus({
+        type: 'status',
+        status: [shown('down', 'first-floor-screen-wall-2/screen-1-1')],
+      }),
+    );
+    expect(container.querySelector('[data-testid="live-status"]')?.textContent).toBe(
+      'Database: downOverview: down',
+    );
     act(() => clearLiveStatus());
     expect(container.textContent).toBe('');
   });

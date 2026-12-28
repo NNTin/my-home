@@ -1,13 +1,25 @@
 import { placementStatus, type PlacedStatus, type SpotPlacement } from '@my-home/shared';
 import {
   SERVICE_STATUS,
+  worstState,
   type LiveStatus,
   type LiveStatusState,
   type ServiceStatus,
 } from '@my-home/shared/live';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
+} from 'three';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { chunkLoaded } from '../published/states';
 import { useLiveStatus } from './status-store';
@@ -25,7 +37,6 @@ export const STATUS_COLOURS: Readonly<Record<LiveStatusState, string>> = {
 
 const LIGHT_M = 0.02;
 const OVERLAY = { overlay: true, statusLights: true };
-const WORST: readonly LiveStatusState[] = ['down', 'degraded', 'unknown', 'ok'];
 
 export interface StatusLight extends PlacedStatus {
   state: LiveStatusState;
@@ -51,31 +62,53 @@ export function serviceState(
   { statusIds }: ServiceStatus,
   status: readonly LiveStatus[],
 ): LiveStatusState | undefined {
-  const states = status.filter(({ statusId }) => statusIds.includes(statusId)).map((s) => s.state);
-  return WORST.find((state) => states.includes(state));
+  return worstState(
+    status.filter(({ statusId }) => statusIds.includes(statusId)).map((s) => s.state),
+  );
 }
 
-export function LiveStatusLights({
-  placements,
+const TINT_OPACITY = 0.6;
+const TINT_LIFT_M = 0.003;
+const UP = new Vector3(0, 1, 0);
+
+type Place = (light: StatusLight, elevation: number, matrix: Matrix4) => void;
+
+const atLight: Place = (light, elevation, matrix) => {
+  matrix.makeTranslation(light.x, elevation + light.y, light.z);
+};
+
+const overScreen: Place = (light, elevation, matrix) => {
+  const [width, height] = light.size ?? [0, 0];
+  const r = light.rotationY;
+  matrix.compose(
+    new Vector3(
+      light.x + Math.sin(r) * TINT_LIFT_M,
+      elevation + light.y,
+      light.z + Math.cos(r) * TINT_LIFT_M,
+    ),
+    new Quaternion().setFromAxisAngle(UP, r),
+    new Vector3(width, height, 1),
+  );
+};
+
+export const isTint = (light: StatusLight) => light.kind === 'screen' && light.size !== undefined;
+
+function StatusInstances({
+  lights,
   levels,
   visibility,
+  geometry,
+  material,
+  place,
 }: {
-  placements: readonly StatusPlacement[] | undefined;
+  lights: readonly StatusLight[];
   levels: readonly { id: string; index: number; elevation?: number }[];
-  visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
+  visibility: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
+  geometry: BufferGeometry;
+  material: Material;
+  place: Place;
 }) {
-  const status = useLiveStatus();
-  const lights = useMemo(() => statusLights(status, placements ?? []), [status, placements]);
   const invalidate = useThree((s) => s.invalidate);
-  const geometry = useMemo(() => new BoxGeometry(LIGHT_M, LIGHT_M, LIGHT_M), []);
-  const material = useMemo(() => new MeshBasicMaterial({ toneMapped: false }), []);
-  useEffect(
-    () => () => {
-      geometry.dispose();
-      material.dispose();
-    },
-    [geometry, material],
-  );
   const mesh = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {
@@ -90,7 +123,7 @@ export function LiveStatusLights({
     const colour = new Color();
     lights.forEach((light, index) => {
       const { shown, elevation } = actorLevel(light.levelId, view);
-      if (shown) matrix.makeTranslation(light.x, elevation + light.y, light.z);
+      if (shown) place(light, elevation, matrix);
       else matrix.makeScale(0, 0, 0);
       node.setMatrixAt(index, matrix);
       node.setColorAt(index, colour.set(STATUS_COLOURS[light.state]));
@@ -99,7 +132,7 @@ export function LiveStatusLights({
     if (node.instanceColor) node.instanceColor.needsUpdate = true;
     node.computeBoundingSphere();
     invalidate();
-  }, [lights, levels, visibility, invalidate]);
+  }, [lights, levels, visibility, invalidate, place]);
 
   if (lights.length === 0) return null;
   return (
@@ -110,6 +143,60 @@ export function LiveStatusLights({
       userData={OVERLAY}
       frustumCulled={false}
     />
+  );
+}
+
+export function LiveStatusLights({
+  placements,
+  levels,
+  visibility,
+}: {
+  placements: readonly StatusPlacement[] | undefined;
+  levels: readonly { id: string; index: number; elevation?: number }[];
+  visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
+}) {
+  const status = useLiveStatus();
+  const lights = useMemo(() => statusLights(status, placements ?? []), [status, placements]);
+  const dots = useMemo(() => lights.filter((light) => !isTint(light)), [lights]);
+  const tints = useMemo(() => lights.filter(isTint), [lights]);
+  const parts = useMemo(
+    () => ({
+      dot: new BoxGeometry(LIGHT_M, LIGHT_M, LIGHT_M),
+      lit: new MeshBasicMaterial({ toneMapped: false }),
+      face: new PlaneGeometry(1, 1),
+      tint: new MeshBasicMaterial({
+        toneMapped: false,
+        transparent: true,
+        opacity: TINT_OPACITY,
+        depthWrite: false,
+      }),
+    }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      for (const part of Object.values(parts)) part.dispose();
+    },
+    [parts],
+  );
+  const shared = { levels, visibility };
+  return (
+    <>
+      <StatusInstances
+        {...shared}
+        lights={dots}
+        geometry={parts.dot}
+        material={parts.lit}
+        place={atLight}
+      />
+      <StatusInstances
+        {...shared}
+        lights={tints}
+        geometry={parts.face}
+        material={parts.tint}
+        place={overScreen}
+      />
+    </>
   );
 }
 

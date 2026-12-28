@@ -26,8 +26,12 @@ import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
 import { liveRoutes } from './routes/live';
 import { liveFeed, systemClock, type LiveClock, type LiveFeed } from './live/feed';
-import { probeEvery } from './live/probe';
-import { serviceStatus } from '@my-home/shared/live';
+import { probeServices } from './live/services';
+import { syntheticAgents } from './live/synthetic-agent';
+import { HomeId } from '@my-home/shared';
+import { activitySpots } from '@my-home/shared/activity-spots';
+import { homeStore } from './db/homes';
+import { placementStore } from './db/placements';
 import { noteRoutes } from './routes/notes';
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
@@ -46,6 +50,7 @@ export function loggerOptions(config: Config): LoggerOptions {
 }
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
+const SYNTHETIC_HOMES = 20;
 
 export type AppInstance = FastifyInstance<
   RawServerDefault,
@@ -67,6 +72,7 @@ export interface AppDeps {
   gitHome?: GitHome;
   live?: LiveFeed;
   liveClock?: LiveClock;
+  probeFetch?: typeof fetch;
   masks?: AskMasks;
 }
 
@@ -97,14 +103,35 @@ export async function buildApp(
   const liveClock = deps.liveClock ?? systemClock;
   const live = deps.live ?? liveFeed(liveClock);
   app.addHook('onClose', async () => live.stop());
-  const databaseStatus = serviceStatus('database');
-  if (config.agentHqLive && databaseStatus) {
-    const stop = probeEvery(liveClock, {
-      ping: () => database.ping(),
-      observe: (state) => live.observeStatus(databaseStatus, state),
-      failed: (err) => logger.warn({ err }, 'the database probe failed'),
+  if (config.agentHqLive) {
+    const stop = probeServices(liveClock, live, {
+      environment: config.environmentName,
+      database,
+      webUrl: config.webUrl,
+      renderUrl: config.renderUrl,
+      masksUrl: config.masksUrl,
+      ...(deps.probeFetch && { fetch: deps.probeFetch }),
+      failed: (service, err) => logger.warn({ service, err }, 'a service probe failed'),
     });
     app.addHook('onClose', async () => stop());
+  }
+  if (config.agentHqLive) {
+    const homes = homeStore(database.db);
+    const placements = placementStore(database.db, {
+      retentionDays: config.userdataTrashRetentionDays,
+    });
+    const synthetic = syntheticAgents({
+      feed: live,
+      clock: liveClock,
+      homes: async () => (await homes.list(SYNTHETIC_HOMES)).map(({ id }) => HomeId.parse(id)),
+      async spots(homeId) {
+        const model = await homes.get(homeId);
+        return model ? activitySpots(model, await placements.list(homeId, false)) : [];
+      },
+      failed: (err) => logger.warn({ err }, 'the synthetic agent could not move'),
+    });
+    app.addHook('onReady', async () => synthetic.start());
+    app.addHook('onClose', async () => synthetic.stop());
   }
 
   await app.register(

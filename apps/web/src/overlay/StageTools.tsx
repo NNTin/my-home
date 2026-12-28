@@ -25,7 +25,6 @@ export interface StageStatus {
 }
 
 const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
-  draft: DRAFT_HELD,
   pending: 'Saving…',
   saving: 'Saving…',
   offline: 'Offline: changes kept on this phone',
@@ -41,7 +40,7 @@ export function stageStatusText(status: StageStatus): { text: string; warn: bool
   if (status.save === 'saved') return status.edited ? { text: 'Saved', warn: false } : undefined;
   return {
     text: saveText[status.save],
-    warn: status.save !== 'pending' && status.save !== 'saving' && status.save !== 'draft',
+    warn: status.save !== 'pending' && status.save !== 'saving',
   };
 }
 

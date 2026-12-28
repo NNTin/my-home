@@ -1,4 +1,6 @@
-import type { HomeActor, SpotPlacement } from '@my-home/shared';
+import type { HomeModel } from '@my-home/shared';
+import type { EditorItem } from '../editor/item';
+import type { EditorContext } from '../editor/operations';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import type { WalkWorld } from '../walk/world';
 
@@ -21,15 +23,17 @@ export function AgentsInScene({
 }
 
 export function movingOf(
-  model: AgentStaff['model'] & { id: string; actors?: readonly HomeActor[] | undefined },
-  placements: readonly (SpotPlacement & { elevation?: number | undefined })[],
+  model: HomeModel,
+  placements: readonly EditorItem[],
   world: WalkWorld | undefined,
+  ctx?: EditorContext,
 ) {
   return {
     id: model.id,
     actors: model.actors,
     placements,
     ...(model.agents?.length && { agents: { model, placements } }),
+    ...(ctx && { spots: { model, ctx, items: placements } }),
     ...(world && { world }),
   };
 }

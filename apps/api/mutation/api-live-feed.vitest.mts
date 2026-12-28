@@ -20,6 +20,7 @@ export default {
       'test/live-status.test.ts',
       'test/live-identity.test.ts',
       'test/live-identity.property.test.ts',
+      'test/live-agents.test.ts',
     ],
   },
 };

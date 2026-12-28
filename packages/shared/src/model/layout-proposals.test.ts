@@ -21,12 +21,11 @@ const pending: PendingProposal = {
   after: home,
   affected: [],
   operations: [],
-  placements: [],
   consequences: [],
   source: { kind: 'manual' },
   status: 'pending',
 };
-const accepted = accept(pending, 'r-2', { 'draft-1': 'placement-1' });
+const accepted = accept(pending, 'r-2');
 const rejected = decide(pending, { action: 'reject', version: 2 });
 
 describe('a layout proposal', () => {
@@ -39,6 +38,8 @@ describe('a layout proposal', () => {
     );
     expect(LayoutProposal.safeParse(unrevised).success).toBe(false);
     expect(LayoutProposal.safeParse({ ...pending, status: 'rejected' }).success).toBe(false);
+    expect(LayoutProposal.safeParse({ ...pending, placements: [] }).success).toBe(false);
+    expect(LayoutProposal.safeParse({ ...accepted, createdPlacements: {} }).success).toBe(false);
     expect(
       LayoutProposal.safeParse({ ...pending, status: 'rejected', reason: 'returned-to-git' })
         .success,
@@ -47,7 +48,7 @@ describe('a layout proposal', () => {
 });
 
 describe('deciding a proposal', () => {
-  it('accepts a pending proposal once its revision and placements are known', () => {
+  it('accepts a pending proposal once its revision is known', () => {
     expect(decide(pending, { action: 'accept', version: 2 })).toEqual({
       kind: 'accept',
       proposal: pending,
@@ -55,14 +56,9 @@ describe('deciding a proposal', () => {
     expect(accepted).toMatchObject({
       status: 'accepted',
       acceptedRevision: 'r-2',
-      createdPlacements: { 'draft-1': 'placement-1' },
       operations: pending.operations,
     });
-    expect(outcomeOf(accepted)).toEqual({
-      status: 'accepted',
-      acceptedRevision: 'r-2',
-      createdPlacements: { 'draft-1': 'placement-1' },
-    });
+    expect(outcomeOf(accepted)).toEqual({ status: 'accepted', acceptedRevision: 'r-2' });
   });
 
   it('rejects a pending proposal for the owner', () => {

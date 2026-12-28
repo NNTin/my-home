@@ -1,4 +1,5 @@
 import { SkClose } from '../hud/SkClose';
+import { InSheet } from '../hud/SurfaceHead';
 import { inScope } from '../scope/scope';
 import { publisher } from '../published/states';
 import { SkIconButton } from '../hud/SkIconButton';
@@ -15,6 +16,22 @@ import {
 } from 'react';
 
 export type SheetSnap = 'collapsed' | 'half' | 'full';
+
+const PANEL_TITLES = {
+  view: 'Views',
+  furniture: 'Furniture',
+  photos: 'Photos',
+  requests: 'Requests',
+};
+
+export function sheetTitle(
+  panel: keyof typeof PANEL_TITLES,
+  adding = false,
+  inspected?: string,
+): string {
+  if (adding) return 'Add furniture';
+  return inspected ?? PANEL_TITLES[panel];
+}
 
 const COMPACT_PERCENT = 28;
 const OPEN_SHARE = {
@@ -190,7 +207,7 @@ export function Sheet({ title, snap, onSnap, side, compact, children }: Props) {
         />
       </div>
       <div className="sheet-body" hidden={!open}>
-        {children}
+        <InSheet value={true}>{children}</InSheet>
       </div>
     </SheetFrame>
   );

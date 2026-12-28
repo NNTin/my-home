@@ -4,7 +4,6 @@ import type { SyncStatus } from '../placements/sync';
 
 const statusText: Record<SyncStatus, string> = {
   saved: ALL_SAVED,
-  draft: DRAFT_HELD,
   pending: 'Saving…',
   saving: 'Saving…',
   offline: 'Offline: changes kept in this browser, retrying',
@@ -32,7 +31,7 @@ export function SaveStatus({
       <p className={`save-status ${status}`} role="status">
         {loading ? 'Loading furniture…' : saveStatusText(status, geometryDraft)}
       </p>
-      {editing && <SavingTag way="draft" />}
+      {editing && <SavingTag way="undo" />}
     </>
   );
 }

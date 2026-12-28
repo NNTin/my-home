@@ -17,7 +17,8 @@ Builds on [my-home-environments](../my-home-environments/SKILL.md): its `photos.
 `uses.sh` and Playwright set-up. Follow the [AGENTS.md](../../../AGENTS.md) rules, the **House and data** section
 above all: the exterior is fixed, only the souterrain interior is modelled from photos, furniture and fixtures are
 catalogue types, and placements, overrides and notes come from the seed in git (`data/homes/home.seed.json`): what
-you set on staging is a draft until it is exported into a PR, and the next deploy overwrites it.
+you set on staging (with `uses.sh`, or in the viewer, which saves furniture at once) is saved there, but the next
+deploy overwrites it unless it is exported into a PR first.
 
 With `P=.claude/skills/my-home-photo-modelling/scripts`:
 
@@ -61,7 +62,8 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
    **place on staging → export → PR → merge → production follows on its deploy**:
    `uses.sh staging --allow-write place|set|move …`, check the render, then right away
    `seed.sh staging export`, and commit your own entries from it
-   ([workflow.md](references/workflow.md#beside-other-workers); the merge's deploy applies them again). Never
+   ([workflow.md](references/workflow.md#beside-other-workers); the merge's deploy applies them again). A piece
+   saved on staging, by `uses.sh` or moved in the viewer, is lost at the next deploy unless it was exported. Never
    write placements or overrides on production: the merge brings them there.
 7. **After the merge:** once staging runs the merge commit, shoot the same overlays again and describe the result
    in words on the issue.

@@ -1,4 +1,4 @@
-import { SCREEN_WALL_DEPTH, screenWallLayout } from '@my-home/shared';
+import { SCREEN_WALL_BEZEL as BEZEL, SCREEN_WALL_DEPTH, screenWallLayout } from '@my-home/shared';
 import { LACQUER } from '../../cabinet';
 import { box, colorParam } from '../../parts';
 import { definePiece } from '../../types';
@@ -6,7 +6,6 @@ import { glowing, SCREEN_GLOW } from '../infrastructure';
 import { furnitureDimensions, sizeOf } from '../size';
 
 const FACE = 0.002;
-const BEZEL = 0.012;
 
 export default definePiece({
   id: 'furniture.screen-wall',

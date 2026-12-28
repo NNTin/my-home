@@ -11399,6 +11399,29 @@
       "posture": "stand",
       "activity": "wait",
       "capacity": 3
+    },
+    {
+      "id": "ground-floor-reception-wait",
+      "levelId": "ground-floor",
+      "at": {
+        "x": {
+          "value": 2.1,
+          "source": "designed",
+          "note": "Beside the reception counter, south of it and east of the stair up"
+        },
+        "z": {
+          "value": -4.9,
+          "source": "designed"
+        }
+      },
+      "yaw": {
+        "value": 0,
+        "source": "designed",
+        "note": "Facing the counter"
+      },
+      "posture": "stand",
+      "activity": "wait",
+      "capacity": 4
     }
   ]
 }

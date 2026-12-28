@@ -1,4 +1,4 @@
-import { HomeId, Placement, type HomeModel } from '@my-home/shared';
+import { HomeId, type HomeModel } from '@my-home/shared';
 import {
   accept,
   contentOf,
@@ -12,32 +12,10 @@ import {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-export function fakeLayout(
-  modelOf: (id: string) => HomeModel | undefined,
-  handle: (url: string, init?: RequestInit) => Promise<Response>,
-) {
+export function fakeLayout(modelOf: (id: string) => HomeModel | undefined) {
   const layouts = new Map<string, { model: HomeModel; revision: string; managed: boolean }>();
   const proposals = new Map<string, LayoutProposal>();
   const findModel = (home: string) => layouts.get(home)?.model ?? modelOf(home);
-
-  async function applyPlacements(
-    homeId: HomeId,
-    proposal: LayoutProposal,
-    created: Record<string, string>,
-  ) {
-    for (const edit of proposal.placements) {
-      const base = `/api/homes/${homeId}/placements`;
-      const url = edit.kind === 'create' ? base : `${base}/${edit.id}`;
-      const result = await (edit.kind === 'remove'
-        ? handle(`${url}?version=${edit.version}`, { method: 'DELETE' })
-        : handle(url, {
-            method: edit.kind === 'create' ? 'POST' : 'PATCH',
-            body: JSON.stringify(edit.body),
-          }));
-      if (!result.ok) return result;
-      if (edit.kind === 'create') created[edit.id] = Placement.parse(await result.json()).id;
-    }
-  }
 
   function listed(url: string) {
     const match = /^\/api\/homes\/([^/]+)\/layout\/proposals(?:\?(.*))?$/.exec(url);
@@ -49,9 +27,9 @@ export function fakeLayout(
       .filter(([key]) => key.startsWith(`${homeId}/`))
       .map(([, proposal]) => proposal)
       .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
-      .map(({ id, version, baseRevision, status, source, operations, placements }) => ({
+      .map(({ id, version, baseRevision, status, source, operations }) => ({
         ...{ id, version, baseRevision, status, source },
-        changes: operations.length + placements.length,
+        changes: operations.length,
       }));
   }
 
@@ -70,7 +48,7 @@ export function fakeLayout(
 
   return {
     findModel,
-    async request(url: string, method: string, body: unknown) {
+    request(url: string, method: string, body: unknown) {
       const waiting = method === 'GET' ? listed(url) : undefined;
       if (waiting) return json({ items: waiting });
       const match = /^\/api\/homes\/([^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
@@ -87,7 +65,6 @@ export function fakeLayout(
       const key = `${homeId}/${id}`;
       if (method === 'PUT') {
         const edits = LayoutEditInput.parse(body);
-        const placements = edits.placements ?? [];
         const resolved = resolveLayout(model, edits.operations);
         if (!resolved.ok)
           return json(
@@ -107,9 +84,8 @@ export function fakeLayout(
           baseRevision: baseline.revision,
           before: model,
           after: resolved.after,
-          affected: [...resolved.affected, ...placements.map(({ id }) => id)],
+          affected: resolved.affected,
           operations: edits.operations,
-          placements,
           consequences: resolved.consequences,
           source: edits.source,
           status: 'pending',
@@ -129,16 +105,13 @@ export function fakeLayout(
         proposals.set(key, decided.proposal);
         return json(decided.proposal);
       }
-      const created: Record<string, string> = {};
-      const failed = await applyPlacements(homeId, proposal, created);
-      if (failed) return failed;
       layouts.set(homeId, {
         model: proposal.after,
         revision: key,
         managed:
           (decision.action === 'accept' && Boolean(decision.manageLayout)) || baseline.managed,
       });
-      const next = accept(decided.proposal, key, created);
+      const next = accept(decided.proposal, key);
       proposals.set(key, next);
       return json(next);
     },

@@ -77,6 +77,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/env-status.sh all`: health, auth, deployed commit vs GitHub
 - `$S/screenshot.sh staging --out /tmp/staging.png`: render the 3D viewer in headless Chromium
 - `$S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'`: frame a use
+- `$S/status-publisher.sh staging`: the attic's CI board and backup shelf from `gh` and `kubectl`, every 60 s
+  (`docs/live.md` § Service status); `--once` for one round
 - `$S/seed.sh staging export > data/homes/home.seed.json`: staging's placements, overrides, notes → git (a PR of your own entries)
 - `$S/seed.sh staging diff`: drift between git's seed and staging (exit 5 on drift)
 - `$S/visual-diff.sh baseline /tmp/vd/*/first`: the baseline's hashes from a run's artifact, downloaded as above

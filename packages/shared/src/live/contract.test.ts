@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+  AGENT_ROSTER,
+  AGENT_SLOTS,
+  rosterName,
   LIVE_DEVICE_MAX_HEIGHT,
   LIVE_LIMITS,
   LiveDevice,
@@ -171,6 +174,47 @@ describe('the strict objects of the live contract', () => {
       expect(ok(LiveLeaseRequest, { entities: [{ ...asked, actorId: bad }] }), bad).toBe(false);
       expect(ok(LivePublish, { seq: 1, poses: [{ ...posed, actorId: bad }] }), bad).toBe(false);
     }
+  });
+
+  it('gives an agent its slot, role, activity and spot, and nobody and nothing else', () => {
+    const agent = { slot: 1, role: 'worker', activity: 'code', spotId: 'ground-floor-desk-1:1' };
+    const figure = { ...entity, category: 'agent', source: 'synthetic', agent };
+    delete (figure as Partial<typeof figure>).quality;
+    expect(LiveEntity.parse(figure)).toEqual(figure);
+    expect(LiveEntity.safeParse({ ...figure, agent: undefined }).error?.issues).toMatchObject([
+      { path: ['agent'], message: 'An agent, and only an agent, carries its agent fields' },
+    ]);
+    for (const category of ['person', 'robot', 'pet'])
+      expect(ok(LiveEntity, { ...figure, category }), category).toBe(false);
+    const asked = { category: 'agent', source: 'agent-activity', pose, agent };
+    expect(LiveLeaseRequest.parse({ entities: [asked] })).toEqual({ entities: [asked] });
+    const unposed = { category: 'agent', source: 'agent-activity' };
+    expect(ok(LiveLeaseRequest, { entities: [unposed] })).toBe(true);
+    expect(ok(LiveLeaseRequest, { entities: [{ ...unposed, agent }] })).toBe(false);
+    expect(ok(LiveLeaseRequest, { entities: [{ ...asked, agent: undefined }] })).toBe(false);
+    expect(ok(LiveLeaseRequest, { entities: [{ ...asked, category: 'person' }] })).toBe(false);
+    expect(ok(LivePublish, { seq: 1, poses: [{ ...posed, agent }] })).toBe(true);
+    for (const bad of [
+      { ...agent, slot: 0 },
+      { ...agent, slot: 9 },
+      { ...agent, slot: 1.5 },
+      { ...agent, role: 'reviewer' },
+      { ...agent, activity: 'sleep' },
+      { ...agent, spotId: 'a desk' },
+      { ...agent, name: 'Ada' },
+      { ...agent, title: 'Fix the stair' },
+      { slot: 1, role: 'worker', activity: 'code' },
+    ]) {
+      expect(ok(LiveEntity, { ...figure, agent: bad }), JSON.stringify(bad)).toBe(false);
+      expect(ok(LiveLeaseRequest, { entities: [{ ...asked, agent: bad }] })).toBe(false);
+      expect(ok(LivePublish, { seq: 1, poses: [{ ...posed, agent: bad }] })).toBe(false);
+    }
+  });
+
+  it('names the agent of every slot from an invented roster', () => {
+    expect(AGENT_ROSTER).toHaveLength(AGENT_SLOTS);
+    expect(new Set(AGENT_ROSTER).size).toBe(AGENT_SLOTS);
+    expect([1, 2, 3].map(rosterName)).toEqual(['Ada', 'Bo', 'Cy']);
   });
 
   it('takes a pose with or without a device, and a device only whole', () => {

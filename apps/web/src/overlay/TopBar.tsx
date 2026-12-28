@@ -13,6 +13,7 @@ interface Props {
   onLevelToggle(): void;
   onLevelDismiss(): void;
   tone: 'dark' | 'light';
+  inert?: boolean;
 }
 
 export function TopBar({
@@ -24,9 +25,10 @@ export function TopBar({
   onLevelToggle,
   onLevelDismiss,
   tone,
+  inert,
 }: Props) {
   return (
-    <div className="topbar" role="toolbar" aria-label="Mode and level">
+    <div className="topbar" role="toolbar" aria-label="Mode and level" inert={inert}>
       <div className="topbar-row">
         <span className="hud-mode">Orbit</span>
         <SkButton

@@ -2,7 +2,7 @@
 
 Each home has **one set of furniture**: its placements, stored per environment in the database (`userdata.placements`,
 [userdata.md](userdata.md)) and **versioned in git as the home's seed** (`data/homes/home.seed.json`). The viewer
-stages changes to that set for review ([§ What an edit saves](#what-an-edit-saves)). Every saved change of a piece
+saves each change of a piece at once ([§ What an edit saves](#what-an-edit-saves)). Every saved change of a piece
 is a history entry with its actor, so agents can read, change and undo it too (`uses.sh`, see `SKILL.md`). New furniture and fixtures are catalogue types in git ([adding a
 type](adding-piece-type.md)), reviewed by PR; their placements and basic parameters never go into `home.json`.
 
@@ -72,48 +72,46 @@ rooms:
 
 One chair in a Git-managed home, step by step:
 
-| You                   | In the viewer                  | In the database                                  | After a reload of the page         | After the next deployment |
-| --------------------- | ------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------- |
-| move the chair        | the chair is at the new spot   | nothing changed                                  | the chair is back (the page warns) | the seed's spot           |
-| **Review changes**    | before and after, side by side | a pending proposal; the chair's row is unchanged | the chair is back                  | the seed's spot           |
-| **Reject changes**    | the chair is back              | nothing changed                                  | the chair is back                  | the seed's spot           |
-| or **Accept changes** | the chair is at the new spot   | the new spot                                     | the chair is at the new spot       | **the seed's spot again** |
+| You               | In the viewer                | In the database                           | After a reload of the page   | After the next deployment |
+| ----------------- | ---------------------------- | ----------------------------------------- | ---------------------------- | ------------------------- |
+| move the chair    | the chair is at the new spot | the new spot, and an entry in its history | the chair is at the new spot | **the seed's spot again** |
+| `Ctrl+Z` (↶ Undo) | the chair is back            | the old spot, and an undo entry           | the chair is back            | the seed's spot           |
 
-The review has **Accept changes**, **Reject changes** and its ✕ (**Close the review, back to editing**), which keeps
-the draft and goes back to where the review was opened: the viewer, or the layout editor. **Refresh saved layout**
-shows only when the saved layout changed since the draft began (the api answers a conflict). Accepting makes an
-edit saved, not permanent: to keep
-the chair there, export the seed (`seed.sh staging export`) into a pull request to `data/homes`. For a home whose
-layout is app-managed the last cell is different:
+A change of a piece in the viewer is saved at once, one piece at a time, as every write of a piece is: the
+viewer's Edit mode, a piece page's **Save**, **Place**, **Remove**, **Restore** and **Undo**
+([catalog.md](catalog.md#uses-on-the-piece-page)), and a direct call of the api (`uses.sh`, `POST`/`PATCH`/
+`DELETE /placements`). There is no furniture review: **Review changes** is the
+[layout geometry's](userdata.md#layout-revisions) only. Saved is not kept: on staging, as on any Git-managed
+home, a saved edit is lost at the next deployment unless it is exported (`seed.sh staging export`) into a pull
+request to `data/homes`. For a home whose layout is app-managed the last cell is different:
 [what survives a deployment](deployment.md#what-survives-a-deployment).
-
-This is the viewer. Other writes have no draft and no review, and are saved when they are made: a piece page's
-**Save**, **Place**, **Remove**, **Restore** and **Undo** ([catalog.md](catalog.md#uses-on-the-piece-page)), and a
-direct call of the api (`uses.sh`, `POST`/`PATCH`/`DELETE /placements`). They survive a deployment on the same
-terms as an accepted edit.
 
 ## Saving in the web app
 
-`apps/web/src/placements/`: `usePlacements` loads `GET /placements?include=removed` into the editor.
+`apps/web/src/placements/`: `usePlacements` loads `GET /placements?include=removed` into the editor and hands
+every edit to `PlacementSync` (`sync.ts`), which writes it through
+[the save path](userdata.md#the-save-path-of-the-page): a create, an update with only the fields that changed
+and the `version` it read, or a removal. Every edit of the panel and the scene goes this way: place, move,
+rotate, mount, height, duplicate, delete and a piece's parameters (an update with only `params`).
 
-- The viewer uses `useStagedPlacements`: its edits stay in memory. `PlacementSync.proposal` (`sync.ts`) compares
-  the items by id with the server's last known copy and gives the creates, updates (with their `version`) and
-  removals as the placement edits of a [layout proposal](userdata.md#layout-revisions).
-- A change of a piece's parameters in the panel is a change of its `params`: an update with only `params` among
-  the placement edits.
-- **Accept changes** applies the reviewed edits, with any geometry of the same draft, in one transaction on the
-  api. A new item gets the server's id and name, and a removed one goes to the 30-day trash.
-- A draft is not stored: closing or reloading the tab loses it, so the page asks before it unloads.
-- When the tab becomes visible again and there is no draft, the placements are reloaded, so an agent's edits show
-  up.
-- `PlacementSync` can also write per piece through [the save path](userdata.md#the-save-path-of-the-page), with an
-  outbox in localStorage (`my-home:placement-ops:<homeId>`). The viewer hands it no edits; on load it still sends
-  what an outbox holds, except a change to a piece that was changed elsewhere since.
+- A drag is saved when it ends, not while it moves.
+- A new piece gets the server's id and name; a removed one goes to the 30-day trash.
+- Until its write is answered, a change waits in an outbox in localStorage (`my-home:placement-ops:<homeId>`):
+  offline it is tried again, signed out it waits for the sign-in, and a reload sends what the outbox holds.
+- A piece changed elsewhere since (another tab, an agent) is not overwritten: the stale `version` is refused,
+  the viewer shows the piece as it is now and says "Changed elsewhere". The same holds for an outbox change on
+  load.
+- When the tab becomes visible again and nothing is waiting to be saved, the placements are reloaded, so an
+  agent's edits show up.
 
 ### History and undo
 
-The viewer's undo/redo (`Ctrl+Z`, ↶ ↷) edits the draft and writes nothing. Once saved, each change of a piece is a
-server history entry (`uses.sh history <id>`); per-use history and undo across sessions are on the piece page.
+Every saved change of a piece is an entry of its history on the server (`uses.sh history <id>`, the piece
+page's History). The viewer's undo and redo (`Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y`, ↶ ↷) walk this tab's own
+saved changes, newest first (`placements/sessionUndo.ts`): an undo is `POST …/history/:entry/undo`, itself an
+entry (`action: undo`), and a redo undoes that undo. One undo is one saved write of a piece: a duplicate and its
+move are two. A change made elsewhere later on the same fields is not undone: the viewer says "Changed again
+later" and shows the piece as it is. Undo across sessions is on the piece page.
 
 ## Opening overrides in the house
 
@@ -231,14 +229,14 @@ with "Type default", or "Overridden" and **Reset to type default**. The RGB ligh
 inspector. The fields are a lazy chunk of their own (`param-controls`, `apps/web/src/panels/param-controls.ts`),
 which the viewer loads when a piece is selected in Edit and the piece page when it opens.
 
-- A change shows in the scene at once and is part of the draft, like a move: a slider or a colour dragged is one
-  step of the history when it is let go, and the review's Accept saves it as a change of the placement's
-  parameters ([§ Saving in the web app](#saving-in-the-web-app)).
+- A change shows in the scene at once and is saved like a move: a slider or a colour dragged is saved once, when
+  it is let go, as an update of the placement's parameters, and one `Ctrl+Z` undoes it
+  ([§ Saving in the web app](#saving-in-the-web-app)).
 - A value set back to the type's default is dropped from the placement's parameters.
 - The shared schema of the type's basic parameters (`basicOverridesSchema`) judges each value in the viewer before
-  it enters the draft (`apps/web/src/panels/paramValue.ts`; a refused one is said under the fields) and again in the api when the
+  it is saved (`apps/web/src/panels/paramValue.ts`; a refused one is said under the fields) and again in the api when the
   change is saved: a parameter the type does not have, or a value outside its range, changes nothing.
-- The piece page's per-use editor stays; it saves at once.
+- The piece page's per-use editor stays; it saves at once too.
 
 ### The colour of an RGB light
 

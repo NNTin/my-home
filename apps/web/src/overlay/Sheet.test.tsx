@@ -1,8 +1,20 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pointerEvent } from '../test/screen';
-import { nearestSnap, Sheet, sheetSize, type SheetSnap } from './Sheet';
+import { App } from '../App';
+import '../home-viewer/home-viewer';
+import { fakeApi } from '../test/fakeApi';
+import { enterEditMode, leaveEditMode } from '../test/editMode';
+import { pointerEvent, stubScreen } from '../test/screen';
+import { nearestSnap, Sheet, sheetSize, sheetTitle, type SheetSnap } from './Sheet';
+
+vi.mock('../scene/Scene', () => ({
+  Scene: () => (
+    <div data-testid="scene">
+      <canvas />
+    </div>
+  ),
+}));
 
 function Harness({ side = false, start = 'collapsed' }: { side?: boolean; start?: SheetSnap }) {
   const [snap, setSnap] = useState<SheetSnap>(start);
@@ -183,5 +195,92 @@ describe('Sheet', () => {
       fireEvent(bar, pointerEvent('pointerup', 500, 100));
       expect(snapOf()).toBe('half');
     });
+  });
+});
+
+describe('the sheet header on a phone', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    leaveEditMode();
+    window.history.replaceState(null, '', '/');
+  });
+
+  async function openApp(mode: Parameters<typeof stubScreen>[0], path = '/?hints=off') {
+    window.history.replaceState(null, '', path);
+    const turn = stubScreen(mode);
+    fakeApi();
+    render(<App />);
+    await screen.findByTestId('scene');
+    await turn.listening();
+  }
+
+  const expectTitle = async (title: string) => {
+    expect(
+      await within(header() as HTMLElement).findByRole('heading', { name: title }),
+    ).toBeVisible();
+    expect(within(header() as HTMLElement).getByRole('button', { name: 'Close the panel' }));
+    expect(screen.getAllByRole('heading', { name: title })).toHaveLength(1);
+  };
+
+  it('names every panel', () => {
+    expect(sheetTitle('view')).toBe('Views');
+    expect(sheetTitle('photos')).toBe('Photos');
+    expect(sheetTitle('furniture', true)).toBe('Add furniture');
+    expect(sheetTitle('furniture', false, 'Bed')).toBe('Bed');
+  });
+
+  it('holds the title of Views in the header row, beside the ✕', async () => {
+    await openApp('portrait', '/?hints=off&panel=view');
+    await expectTitle('Views');
+  });
+
+  it('holds the title of Photos in the header row, beside the ✕', async () => {
+    await openApp('portrait', '/?hints=off&panel=photos');
+    await expectTitle('Photos');
+  });
+
+  it('holds the title of Add furniture in the header row, beside the ✕', async () => {
+    enterEditMode();
+    await openApp('portrait');
+    fireEvent.click(await screen.findByRole('button', { name: 'Add furniture' }));
+    await screen.findByRole('region', { name: 'Add furniture' });
+    await expectTitle('Add furniture');
+  });
+});
+
+describe('what a full sheet covers', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
+  });
+
+  async function openFull(mode: 'portrait' | 'landscape') {
+    window.history.replaceState(null, '', '/?hints=off&panel=view&sheet=full');
+    const turn = stubScreen(mode);
+    fakeApi();
+    render(<App />);
+    await screen.findByTestId('scene');
+    await turn.listening();
+  }
+
+  const inert = (selector: string) => document.querySelector(selector)?.closest('[inert]') !== null;
+
+  it('upright, takes the top bar and the stage out of the Tab order, and gives them back', async () => {
+    await openFull('portrait');
+    expect(inert('.topbar')).toBe(true);
+    expect(inert('.stage-tools')).toBe(true);
+    expect(inert('[data-testid="scene"]')).toBe(true);
+    expect(inert('.sheet')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Make the panel smaller' }));
+    expect(inert('.topbar')).toBe(false);
+    expect(inert('.stage-tools')).toBe(false);
+    expect(inert('[data-testid="scene"]')).toBe(false);
+  });
+
+  it('held across, takes the stage’s controls out and leaves the top bar and the 3D view beside it', async () => {
+    await openFull('landscape');
+    expect(inert('.stage-tools')).toBe(true);
+    expect(inert('.topbar')).toBe(false);
+    expect(inert('[data-testid="scene"]')).toBe(false);
   });
 });

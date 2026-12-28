@@ -1,11 +1,10 @@
 import { useRuns } from '../scope/useRuns';
 import type { Placement } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { placementsApi } from '../api';
+import { placementsApi, usesApi } from '../api';
 import { session } from '../api/session';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
 import type { EditorItem } from '../editor/item';
-import { rebasePlacements } from './placementEdits';
 import {
   PlacementSync,
   type OpStore,
@@ -15,6 +14,8 @@ import {
 } from './sync';
 import { failed, type Problem } from '../problem/problem';
 import { firstPlacements } from './firstLoad';
+import type { HistoryClient } from './sessionUndo';
+import { useSessionUndo } from './useSessionUndo';
 
 const BUSY = 'Wait for the previous furniture sync, then retry.';
 
@@ -32,13 +33,14 @@ export function usePlacements(
   visibleAgain: number,
   api: PlacementsClient = placementsApi,
   ops?: OpStore,
-  staged = false,
+  historyApi: HistoryClient = usesApi,
 ) {
   const [editor, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Problem>();
   const [syncState, setSyncState] = useState<SyncState>({ status: 'saved', restored: false });
-
+  const history = useSessionUndo(homeId, historyApi);
+  const { written } = history;
   const sync = useMemo(
     () =>
       new PlacementSync({
@@ -47,8 +49,9 @@ export function usePlacements(
         ...(ops && { ops }),
         onChange: setSyncState,
         onSynced: (from, item) => dispatch({ type: 'synced', from, item }),
+        onWritten: written,
       }),
-    [homeId, api, ops],
+    [homeId, api, ops, written],
   );
 
   const started = useRef<PlacementSync>(undefined);
@@ -70,9 +73,9 @@ export function usePlacements(
   }, [api, homeId, sync]);
 
   useEffect(() => {
-    if (staged || loading || editor.drag) return;
+    if (loading || editor.drag) return;
     sync.edit(editor.items);
-  }, [editor.items, editor.drag, loading, staged, sync]);
+  }, [editor.items, editor.drag, loading, sync]);
 
   const latest = useRef(editor);
   useEffect(() => {
@@ -88,7 +91,7 @@ export function usePlacements(
   );
   useEffect(() => {
     const items = () => latest.current.items;
-    if (visibleAgain === 0 || !sync.idle || (staged && sync.proposal(items()).length)) return;
+    if (visibleAgain === 0 || !sync.idle) return;
     const run = resumes.start();
     const resume = async () => {
       try {
@@ -102,7 +105,7 @@ export function usePlacements(
     };
     void resume();
     return () => run.end();
-  }, [api, homeId, resumes, staged, sync, visibleAgain]);
+  }, [api, homeId, resumes, sync, visibleAgain]);
 
   const mounted = useRef(false);
   useEffect(() => {
@@ -115,43 +118,42 @@ export function usePlacements(
     };
   }, [sync]);
 
-  const proposal = useMemo(
-    () => (staged && !loading && !editor.drag ? sync.proposal(editor.items) : []),
-    [editor.drag, editor.items, loading, staged, sync],
-  );
   const view = useMemo<SyncView>(
-    () => ({
-      ...syncState,
-      ...(proposal.length > 0 && { status: 'draft' as const }),
-      dismissKept: () => sync.dismissKept(),
-    }),
-    [proposal.length, sync, syncState],
+    () => ({ ...syncState, dismissKept: () => sync.dismissKept() }),
+    [sync, syncState],
   );
+
+  const receive = (list: Placement[]) => {
+    const received = sync.settle(list);
+    if (!received) throw new Error(BUSY);
+    change({ type: 'refresh', items: received });
+  };
+
+  const steps = {
+    settle: () => sync.flush(),
+    saved: () => sync.idle,
+    reload: async () => {
+      const { items } = await api.list(homeId);
+      const received = sync.refresh(items);
+      if (received) change({ type: 'refresh', items: received });
+    },
+  };
+  const { session, undoing, undoError } = history;
+
   return {
     loading,
     error,
     editor,
     syncState: view,
-    before: () => sync.savedItems(),
-    versions: () => sync.savedVersions(),
-    changes: () => proposal,
-    discard: () => change({ type: 'refresh', items: sync.savedItems() }),
-    receive: (list: Placement[], created?: Record<string, string>) => {
-      const received = sync.settle(list);
-      if (!received) throw new Error(BUSY);
-      const selected = editor.selectedId && created?.[editor.selectedId];
-      change({ type: 'refresh', items: received });
-      if (selected) change({ type: 'select', id: selected });
-    },
-    rebase: (list: Placement[]) => {
-      const items = rebasePlacements(list, editor.items, proposal);
-      if (!sync.settle(list)) throw new Error(BUSY);
-      change({ type: 'refresh', items });
-    },
+    canUndo: session.canUndo && !undoing && !editor.drag,
+    canRedo: session.canRedo && !undoing && !editor.drag,
+    undoing,
+    undoError,
+    panelError: error ?? undoError,
+    undo: () => history.step('undo', steps),
+    redo: () => history.step('redo', steps),
+    receive,
     dispatch: change,
   };
 }
 export type PlacementsController = ReturnType<typeof usePlacements>;
-
-export const useStagedPlacements = (homeId: string, visibleAgain: number) =>
-  usePlacements(homeId, visibleAgain, placementsApi, undefined, true);

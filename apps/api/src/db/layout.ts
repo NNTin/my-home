@@ -1,11 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  HomeModel,
-  seedGeometryIssues,
-  describeGeometryIssue,
-  type HomeId,
-  type PlacementEdit,
-} from '@my-home/shared';
+import { HomeModel, seedGeometryIssues, describeGeometryIssue, type HomeId } from '@my-home/shared';
 import {
   accept,
   decide,
@@ -23,13 +17,17 @@ import {
   type LayoutEditInput,
 } from '@my-home/shared/layout';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
-import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
 import { sameJson } from './history';
 import { writeHomeProjection } from './homes';
-import { layoutHeads, layoutProposals, type StoredLayoutSnapshot } from './layout-schema';
-import { placementStore } from './placements';
+import {
+  layoutHeads,
+  layoutProposals,
+  type StoredLayoutInput,
+  type StoredLayoutOutcome,
+  type StoredLayoutSnapshot,
+} from './layout-schema';
 import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
@@ -77,7 +75,6 @@ function legacyOutcome(snapshot: StoredLayoutSnapshot): LayoutProposalOutcome {
     return {
       status: 'accepted',
       acceptedRevision: snapshot.acceptedRevision ?? snapshot.baseRevision,
-      createdPlacements: snapshot.createdPlacements ?? {},
     };
   if (snapshot.status === 'pending' && 'operations' in snapshot) return { status: 'pending' };
   return { status: 'rejected', reason: 'owner' };
@@ -91,15 +88,19 @@ function snapshotOf(content: LayoutProposalContent | StoredLayoutSnapshot) {
 }
 
 type StoredRow = {
-  input: LayoutEditInput;
+  input: StoredLayoutInput;
   snapshot: StoredLayoutSnapshot;
-  outcome: LayoutProposalOutcome | null;
+  outcome: StoredLayoutOutcome | null;
 };
 
-const readProposal = ({ input, snapshot, outcome }: StoredRow): LayoutProposal => ({
+const outcomeRead = (outcome: StoredLayoutOutcome): LayoutProposalOutcome =>
+  outcome.status === 'accepted'
+    ? { status: 'accepted', acceptedRevision: outcome.acceptedRevision }
+    : outcome;
+
+const readProposal = ({ snapshot, outcome }: StoredRow): LayoutProposal => ({
   ...snapshotOf(snapshot),
-  placements: input.placements ?? [],
-  ...(outcome ?? legacyOutcome(snapshot)),
+  ...(outcome ? outcomeRead(outcome) : legacyOutcome(snapshot)),
 });
 
 const latestOf = (
@@ -118,19 +119,15 @@ const statusOf = (): SQL<LayoutProposalStatus> => {
 
 function resolvedLayout(model: HomeModel, input: LayoutEditInput) {
   const resolved = resolveLayout(model, input.operations);
-  const placements = input.placements ?? [];
   const issues = resolved.ok
     ? []
     : resolved.issues.map(({ operation, path, message }) => ({
         path,
         message: operation === null ? message : `Operation ${operation + 1}: ${message}`,
       }));
-  if (new Set(placements.map(({ id }) => id)).size !== placements.length)
-    issues.push({ path: 'placements', message: 'A placement can only appear once in a proposal' });
   if (!resolved.ok || issues.length)
     throw refused('invalid', 'The proposed layout contains invalid changes', issues);
-  if (!resolved.affected.length && !placements.length)
-    throw refused('invalid', 'The proposal contains no changes');
+  if (!resolved.affected.length) throw refused('invalid', 'The proposal contains no changes');
   return resolved;
 }
 
@@ -173,24 +170,6 @@ async function writeLayout(tx: TxOf<Db>, model: HomeModel) {
   return revision;
 }
 
-async function applyPlacements(
-  tx: TxOf<Db>,
-  homeId: HomeId,
-  edits: readonly PlacementEdit[],
-  actor: ResolvedActor,
-  retentionDays: number,
-) {
-  const store = placementStore(tx, { retentionDays });
-  const created: [string, string][] = [];
-  for (const edit of edits) {
-    if (edit.kind === 'create')
-      created.push([edit.id, (await store.create(homeId, edit.body, actor)).id]);
-    if (edit.kind === 'update') await store.update(homeId, edit.id, edit.body, actor);
-    if (edit.kind === 'remove') await store.setRemoved(homeId, edit.id, true, actor, edit.version);
-  }
-  return created;
-}
-
 function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manageLayout: boolean) {
   if (proposal.baseRevision !== saved.revision) throw staleBase();
   if (proposal.source.kind === 'ar' && proposal.source.alignment !== 'verified')
@@ -203,21 +182,16 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
   return changesGeometry;
 }
 
-export function layoutStore(db: Db, retentionDays: number) {
+export function layoutStore(db: Db) {
   const accepted = async (
     tx: TxOf<Db>,
     saved: LayoutBaseline,
     proposal: PendingProposal,
-    {
-      homeId,
-      manageLayout,
-      actor,
-    }: { homeId: HomeId; manageLayout: boolean; actor: ResolvedActor },
+    manageLayout: boolean,
   ) => {
     const changesGeometry = ensureAcceptable(saved, proposal, manageLayout);
     const revision = changesGeometry ? await writeLayout(tx, proposal.after) : saved.revision;
-    const created = await applyPlacements(tx, homeId, proposal.placements, actor, retentionDays);
-    return accept(proposal, revision, Object.fromEntries(created));
+    return accept(proposal, revision);
   };
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
@@ -232,8 +206,7 @@ export function layoutStore(db: Db, retentionDays: number) {
           baseRevision: sql<string>`${snapshot} ->> 'baseRevision'`.as('base_revision'),
           source: sql<unknown>`${snapshot} -> 'source'`.as('source'),
           kind: sql<string>`${snapshot} -> 'source' ->> 'kind'`.as('kind'),
-          changes: sql<number>`coalesce(jsonb_array_length(${snapshot} -> 'operations'), 0)
-            + coalesce(jsonb_array_length(${layoutProposals.input} -> 'placements'), 0)`.as(
+          changes: sql<number>`coalesce(jsonb_array_length(${snapshot} -> 'operations'), 0)`.as(
             'changes',
           ),
         })
@@ -307,12 +280,8 @@ export function layoutStore(db: Db, retentionDays: number) {
           baseRevision: saved.revision,
           before: saved.model,
           after: resolved.after,
-          affected: [
-            ...resolved.affected,
-            ...(input.placements ?? []).map(({ id: placementId }) => placementId),
-          ],
+          affected: resolved.affected,
           operations: input.operations,
-          placements: input.placements ?? [],
           consequences,
           source: input.source,
         };
@@ -328,7 +297,7 @@ export function layoutStore(db: Db, retentionDays: number) {
         return proposal;
       });
     },
-    decide(homeId: HomeId, id: string, decision: LayoutDecision, actor: ResolvedActor) {
+    decide(homeId: HomeId, id: string, decision: LayoutDecision) {
       return atomically(db, async (tx) => {
         const saved = await current(tx, homeId, true);
         const row = found(await versionOf(tx, homeId, id), 'Layout proposal', id);
@@ -339,11 +308,12 @@ export function layoutStore(db: Db, retentionDays: number) {
         const next =
           decided.kind === 'reject'
             ? decided.proposal
-            : await accepted(tx, saved, decided.proposal, {
-                homeId,
-                manageLayout: decision.action === 'accept' && (decision.manageLayout ?? false),
-                actor,
-              });
+            : await accepted(
+                tx,
+                saved,
+                decided.proposal,
+                decision.action === 'accept' && (decision.manageLayout ?? false),
+              );
         await tx
           .update(layoutProposals)
           .set({ status: next.status, outcome: outcomeOf(next) })

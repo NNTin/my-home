@@ -27,8 +27,7 @@ export function useLayoutEditEntry(
   const [started, setStarted] = useState(Boolean(stored));
   const [mode, setMode] = useState<WorkbenchMode | undefined>(stored ? 'review' : undefined);
   const [geometryDirty, setGeometryDirty] = useState(false);
-  const placementEdits = placements.changes();
-  const dirty = geometryDirty || placementEdits.length > 0;
+  const dirty = geometryDirty;
   useEffect(() => {
     holdGeometryDraft(geometryDirty);
     return () => holdGeometryDraft(false);
@@ -97,18 +96,14 @@ export function useLayoutEditEntry(
           initialFloor={floor}
           mode={mode}
           onMode={setMode}
-          placementEdits={placementEdits}
-          beforeItems={placements.before()}
-          savedVersions={placements.versions()}
-          afterItems={placements.editor.items}
+          items={placements.editor.items}
           overrides={overrides}
           onDirty={setGeometryDirty}
-          onAccept={(model, items, created) => {
+          onAccept={(model, items) => {
             if (model) onSaved?.(model);
-            placements.receive(items, created);
+            placements.receive(items);
           }}
-          onRebase={placements.rebase}
-          onReject={placements.discard}
+          onReload={placements.receive}
           storedProposal={stored}
         />
       )}

@@ -3,9 +3,10 @@ import { Vector3, type Camera, type Object3D } from 'three';
 import { FurnitureToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { ItemToolbarSlot } from './FurnitureLayer';
 
-const TOOLBAR_HALF_WIDTH = 160;
-const TOOLBAR_HEIGHT = 48;
-const TOOLBAR_LIFT = 44;
+const TOOLBAR_HALF_WIDTH = 184;
+const TOOLBAR_HEIGHT = 96;
+const TOOLBAR_GAP = 12;
+const EDGE = 4;
 export const HUD_ROW_HEIGHT = 64;
 
 export function toolbarPosition(
@@ -15,12 +16,8 @@ export function toolbarPosition(
   const clamp = (value: number, min: number, max: number) =>
     max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
   return [
-    clamp(anchor[0], TOOLBAR_HALF_WIDTH + 4, size.width - TOOLBAR_HALF_WIDTH - 4),
-    clamp(
-      anchor[1] - TOOLBAR_LIFT,
-      TOOLBAR_HEIGHT / 2 + 4,
-      size.height - HUD_ROW_HEIGHT - TOOLBAR_HEIGHT / 2,
-    ),
+    clamp(anchor[0], TOOLBAR_HALF_WIDTH + EDGE, size.width - TOOLBAR_HALF_WIDTH - EDGE),
+    clamp(anchor[1] - TOOLBAR_GAP, TOOLBAR_HEIGHT + EDGE, size.height - HUD_ROW_HEIGHT),
   ];
 }
 
@@ -45,8 +42,10 @@ const placeToolbar = (
 
 function ItemToolbar({ height, toolbar }: { height: number; toolbar: FurnitureToolbarProps }) {
   return (
-    <Html position={[0, height, 0]} center zIndexRange={[9, 6]} calculatePosition={placeToolbar}>
-      <FurnitureToolbar {...toolbar} />
+    <Html position={[0, height, 0]} zIndexRange={[9, 6]} calculatePosition={placeToolbar}>
+      <div className="item-toolbar-float">
+        <FurnitureToolbar {...toolbar} />
+      </div>
     </Html>
   );
 }

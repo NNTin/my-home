@@ -111,7 +111,8 @@ A status element is a part of a piece that shows live state when a service is ma
 switch, a screen, a board node. `statusOf` (`packages/shared/src/catalog/status-of.ts`) gives them for a type id and
 its values, apart from the type definitions, so the catalogue pages load none of it. Each has an `id` unique in the
 piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the point `at` of its
-lit part in the piece's frame, so it moves and turns with the piece and follows its size.
+lit part in the piece's frame, so it moves and turns with the piece and follows its size. A screen also has the
+`size` of its face, width and height, which a status tints.
 
 Its **status id** is `<placement id>/<element id>` (`statusId`), for example
 `first-floor-server-rack-2/unit-14` or `first-floor-screen-wall-1/screen-2-3`. An element id is lower case words and
@@ -120,22 +121,46 @@ screens by row from the top and column from the left, nodes in workflow order). 
 placement keeps its id and the element its place: the id a service maps to.
 
 `placementStatus(placement)` (`packages/shared/src/model/status-ids.ts`) places them: one entry per element with its
-status id, placement, element, kind, level and position (`y` above the floor, the placement's elevation included).
+status id, placement, element, kind, level, position (`y` above the floor, the placement's elevation included),
+the placement's `rotationY` and a screen's `size`.
 A status id (`/`) and a spot id (`:`) never look alike.
 
 ### Status lights
 
 `SERVICE_STATUS` (`packages/shared/src/model/service-status.ts`, behind `@my-home/shared/live`) maps each of
-my-home's services to status ids, with a label and the window `staleAfterMs` after which its state is `unknown`:
+my-home's own components to status ids, with a label and the window `staleAfterMs` after which its state is
+`unknown`. Each environment's api shows its own environment's components, so staging's attic shows staging's:
 
-| Service  | Label    | Status ids                         | `staleAfterMs` |
-| -------- | -------- | ---------------------------------- | -------------- |
-| database | Database | `first-floor-server-rack-1/unit-2` | 45 s           |
+| Service     | Label       | Status ids                                                                    | `staleAfterMs` |
+| ----------- | ----------- | ----------------------------------------------------------------------------- | -------------- |
+| api         | API         | `first-floor-server-rack-1/unit-4`                                            | 45 s           |
+| web         | Web         | `first-floor-server-rack-1/unit-6`                                            | 45 s           |
+| database    | Database    | `first-floor-server-rack-1/unit-2`, `first-floor-storage-array-1/enclosure-1` | 45 s           |
+| render      | Render      | `first-floor-server-rack-2/unit-2`                                            | 45 s           |
+| masks       | Masks       | `first-floor-server-rack-2/unit-4`                                            | 45 s           |
+| ci          | CI          | `first-floor-automation-board-1/node-1` to `node-14`                          | 7 days         |
+| backups     | Backups     | `first-floor-backup-shelf-1/box-1-1` to `box-3-6`                             | 26 h           |
+| overview    | Overview    | `first-floor-screen-wall-2/screen-1-1`, the control room's overview wall      | derived        |
+| development | Development | `first-floor-screen-wall-1/screen-1-1`, the operations room's monitoring wall | derived        |
+| staging     | Staging     | `first-floor-screen-wall-1/screen-1-2`                                        | derived        |
+| production  | Production  | `first-floor-screen-wall-1/screen-1-3`                                        | derived        |
 
-An offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice. An
-element mapped to nothing stays as the catalogue draws it. The api's probe writes the state into the live feed
-([live.md](live.md#service-status)); the viewer draws a steady light at each element the feed has: green `ok`,
-amber `degraded`, red `down`, grey `unknown`, and a visually hidden list says "Database: ok".
+The five components are probed, and a status publisher writes CI and the backups. A derived service has no window and
+shows the worst state of the probed ones only (`worstState`: `down`, then `degraded`, `unknown`, `ok`). The api derives
+the overview and its own environment's screen; the other environments' screens stay as the catalogue draws them. An
+offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice, a probed
+service to a rack unit or an enclosure, CI to board nodes, the backups to boxes and a derived one to a screen. An
+element mapped to nothing stays as the catalogue draws it. The labels are fixed here; the probe targets are only in the
+api's configuration ([live.md](live.md#service-status)).
+
+The automation board has a node per top-level job of `ci.yml`, in the workflow's order (14, two rows from the top
+left, the second back from the right), and shows `develop`'s latest run: a failed job's node is red, a skipped one
+grey. The backup shelf's 18 boxes all show the last night's backup, and turn grey 26 h after it without a newer one
+([live.md](live.md#service-status)).
+
+The viewer colours each element the feed has, steadily: green `ok`, amber `degraded`, red `down`, grey `unknown`. A rack
+unit, an enclosure, a board node or a box gets a small light; a screen is tinted over its whole face. A visually hidden
+list says each service and its state ("Database: ok", "Overview: down").
 
 ## Activity spots
 
@@ -145,11 +170,12 @@ makes it:
 
 - **Derived** spots: every [agent spot](#agent-spots) of a placed piece, with its id `<placement id>:<n>` and its
   `placementId`. Moving or turning the piece moves its spot.
-- **Explicit** spots: the home model's `spots`, only for a place without a piece: the stair's arrival on the attic
-  landing (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`,
-  `wait`, room for three).
+- **Explicit** spots: the home model's `spots`, only for a place without a piece: the Reception beside the counter
+  (`ground-floor-reception-wait`, `wait`, room for four), the stair's arrival on the attic landing
+  (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`, `wait`, room
+  for three).
 
-Each `ActivitySpot` has an `id`, a `levelId`, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
+Each `ActivitySpot` has an `id`, a `levelId`, the `elevation` of that level's floor, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
 walk's convention, `0` facing `-z`), a `posture`, an `activity` of the vocabulary of [Agent spots](#agent-spots),
 an optional `placementId` and a `capacity` (one for a derived spot). Only rooms of a `digital` apartment have
 spots: the souterrain has none.
@@ -166,6 +192,7 @@ rack front and the reception counter has one (`packages/shared/src/model/activit
 | `cook`    | Kitchen                                                                          |
 | `build`   | Workshop                                                                         |
 | `idle`    | Lounge                                                                           |
+| `wait`    | Reception, Infra landing                                                         |
 | `operate` | Infra server room, Infra network room, Infra automation room, Infra storage room |
 | `monitor` | Infra operations room, Infra control room                                        |
 
@@ -191,15 +218,57 @@ and animations come later.
 
 ### Navigation
 
-`AGENT` (`apps/web/src/agent-spots/nav.ts`) is the walk's nav grid for a person: 0.25 m in radius, 1.8 m high, a
+`AGENT` (`apps/web/src/agents/nav.ts`) is the walk's nav grid for a person: 0.25 m in radius, 1.8 m high, a
 step of 0.2 m that the stair's risers (about 0.18 m) take, and no jump. `buildAgentNav` builds it over the walk
 world of the whole home, both floors and the stair between them; floor pieces block it, seats do not, as an agent
 sits on them. `pathBetween(nav, a, b)` finds the way from spot to spot, the same path search as the cats', and
 gives its points, its length and the levels it crosses.
 
-`apps/web/src/agent-spots/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
+`apps/web/src/agents/nav.test.ts` holds every spot to a nav node within 0.3 m that connects to the
 Reception's arrival, the attic's spots through the stair, and finds the way from the Reception up to the control
 room.
+
+### Allocation
+
+`allocateSpots(spots, agents, previous)` (`@my-home/shared/activity-spots`) gives each agent, by its `slot` and
+`activity`, a spot id; `previous` is the last answer. Agents are served in slot order:
+
+1. An agent whose spot is still there and is of its activity **keeps it**, so a worker keeps its desk.
+2. Otherwise it takes the **first free spot of its activity**: the activity's home room first, the room with the
+   most room for it (Office, Library, Meeting room, Operations room, Workshop, Reception, Lounge), then the others,
+   each by its level's elevation from the ground floor up, then room id, then spot id. A spot is free while fewer
+   agents stand at it than its `capacity`.
+3. When every spot of the activity is taken, it **overflows** into `wait` and then `idle` in the same order: the
+   Reception, the attic hallway, the Lounge. An overflowing agent keeps its `wait` or `idle` spot until one of its
+   activity is free. Beyond all of them it stands at the first `wait` spot.
+4. A spot that is gone (its piece trashed) frees its agent, who is allocated again.
+
+`packages/shared/src/model/spot-allocation.test.ts` pins it on the seed's spots: the first waiting agent at the
+Reception and the fifth in the attic hallway, the fifth reader in a Lounge armchair, the third monitoring agent at
+the automation room's desk.
+
+### Live agents
+
+Live agents are entities of the [live feed](live.md#the-contract) of category `agent`: each carries only a slot,
+a role, an activity and the `spotId` it is at, with the spot's floor pose. A figure's name comes from its slot,
+from the invented roster of `@my-home/shared/live` (`rosterName`: Ada, Bo, Cy, Dee, Eli, Flo, Gus, Hal), never
+from what the agent works on.
+
+**The synthetic agent.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for
+staging only), the api keeps one agent, source `synthetic`, slot 1, a `worker`, in each home that has a `code`, a
+`meet` and an `idle` spot (`apps/api/src/live/synthetic-agent.ts`). Every 30 s it moves to the next of an Office
+desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`), allocated as above, and it holds its
+lease with a keepalive every second. A home without one of the three loses its agent. With the flag off the feed
+has no agent, and the viewer loads nothing of them.
+
+**In the viewer** the live layer hands the agent entities to the figures' lazy chunk `agents/agent-layer`, loaded only when
+the feed has one. It draws the [placeholder figure](#agents) at the pose, with the spot's posture. When an agent's
+`spotId` changes, the figure walks from where it is along `pathBetween` on the `AGENT` nav at 1.2 m/s, standing,
+over the stair when the spots are on two floors, turns to the spot's yaw on the last 0.3 m and then takes the spot's
+posture (`apps/web/src/agents/walk.ts`, `live-tracks.ts`). The nav is built once, on the first walk, in idle
+slices, and kept for the page; until it is ready, or when no path is found, the figure appears at the new spot. A
+snapshot (a viewer that joins or reconnects) places every agent without walking. A figure on a hidden or cut-away
+level is hidden, and its walk goes on.
 
 ### The spots page
 

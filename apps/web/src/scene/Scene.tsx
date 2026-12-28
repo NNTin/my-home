@@ -29,6 +29,7 @@ import {
 import { ActorOverlay, ActorsInScene } from './ActorSlots';
 import { AgentsInScene, type AgentStaff } from './AgentSlots';
 import { LiveInScene, LiveOverlay } from './LiveSlots';
+import type { AgentNavInputs } from '../agents/live-agents';
 import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
@@ -81,6 +82,7 @@ export interface SceneProps {
         actors?: readonly HomeActor[] | undefined;
         agents?: AgentStaff | undefined;
         placements?: readonly (SpotPlacement & { elevation?: number | undefined })[];
+        spots?: AgentNavInputs | undefined;
         world?: WalkWorld;
       }
     | undefined;
@@ -193,6 +195,7 @@ export function Scene({
           visibility={visibility}
           frame={governor}
           placements={moving?.placements}
+          agents={moving?.spots}
         />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />

@@ -1,4 +1,4 @@
-import type { AgentPath } from './nav';
+import type { AgentPath } from '../agents/nav';
 import type { SpotsChecked, SpotsInput } from './spots-check';
 import type { FromSpotsWorker, ToSpotsWorker } from './spots-messages';
 

@@ -1913,6 +1913,10 @@
           "levelId": {
             "$ref": "#/components/schemas/IdInput"
           },
+          "elevation": {
+            "type": "number",
+            "description": "The floor of the spot's level, in metres."
+          },
           "roomId": {
             "anyOf": [
               {
@@ -1970,7 +1974,17 @@
             "maximum": 12
           }
         },
-        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "required": [
+          "id",
+          "levelId",
+          "elevation",
+          "roomId",
+          "at",
+          "yaw",
+          "posture",
+          "activity",
+          "capacity"
+        ],
         "additionalProperties": false,
         "description": "Where an agent stands, sits or lies to do something."
       },
@@ -3905,6 +3919,10 @@
           "levelId": {
             "$ref": "#/components/schemas/Id"
           },
+          "elevation": {
+            "type": "number",
+            "description": "The floor of the spot's level, in metres."
+          },
           "roomId": {
             "anyOf": [
               {
@@ -3962,7 +3980,17 @@
             "maximum": 12
           }
         },
-        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "required": [
+          "id",
+          "levelId",
+          "elevation",
+          "roomId",
+          "at",
+          "yaw",
+          "posture",
+          "activity",
+          "capacity"
+        ],
         "additionalProperties": false,
         "description": "Where an agent stands, sits or lies to do something."
       },
@@ -6697,287 +6725,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -7059,7 +6806,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status"
@@ -7461,287 +7207,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -7818,15 +7283,6 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
-                        },
-                        "createdPlacements": {
-                          "type": "object",
-                          "propertyNames": {
-                            "$ref": "#/components/schemas/Id"
-                          },
-                          "additionalProperties": {
-                            "$ref": "#/components/schemas/Id"
-                          }
                         }
                       },
                       "required": [
@@ -7837,12 +7293,10 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
-                        "acceptedRevision",
-                        "createdPlacements"
+                        "acceptedRevision"
                       ],
                       "additionalProperties": false
                     },
@@ -8241,287 +7695,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -8607,7 +7780,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
@@ -9280,275 +8452,6 @@
                       ]
                     }
                   },
-                  "placements": {
-                    "maxItems": 500,
-                    "type": "array",
-                    "items": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": ["create"]
-                            },
-                            "id": {
-                              "$ref": "#/components/schemas/IdInput"
-                            },
-                            "body": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "typeId": {
-                                      "$ref": "#/components/schemas/TypeIdInput"
-                                    },
-                                    "levelId": {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "default": 0,
-                                      "type": "number"
-                                    },
-                                    "params": {
-                                      "default": {},
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {}
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number",
-                                      "enum": [0]
-                                    }
-                                  },
-                                  "required": ["typeId", "levelId", "position", "mounting"],
-                                  "additionalProperties": false
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "typeId": {
-                                      "$ref": "#/components/schemas/TypeIdInput"
-                                    },
-                                    "levelId": {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "default": 0,
-                                      "type": "number"
-                                    },
-                                    "params": {
-                                      "default": {},
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {}
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall"]
-                                    },
-                                    "elevation": {
-                                      "type": "number",
-                                      "minimum": 0,
-                                      "maximum": 10
-                                    }
-                                  },
-                                  "required": ["typeId", "levelId", "position"],
-                                  "additionalProperties": false
-                                }
-                              ]
-                            }
-                          },
-                          "required": ["kind", "id", "body"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": ["update"]
-                            },
-                            "id": {
-                              "$ref": "#/components/schemas/IdInput"
-                            },
-                            "body": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "version": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "levelId": {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {}
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number",
-                                      "enum": [0]
-                                    }
-                                  },
-                                  "required": ["version", "mounting"],
-                                  "additionalProperties": false
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "version": {
-                                      "type": "integer",
-                                      "exclusiveMinimum": 0,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200
-                                    },
-                                    "levelId": {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {}
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall"]
-                                    },
-                                    "elevation": {
-                                      "type": "number",
-                                      "minimum": 0,
-                                      "maximum": 10
-                                    }
-                                  },
-                                  "required": ["version"],
-                                  "additionalProperties": false
-                                }
-                              ]
-                            }
-                          },
-                          "required": ["kind", "id", "body"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": ["remove"]
-                            },
-                            "id": {
-                              "$ref": "#/components/schemas/IdInput"
-                            },
-                            "version": {
-                              "type": "integer",
-                              "exclusiveMinimum": 0,
-                              "maximum": 9007199254740991
-                            }
-                          },
-                          "required": ["kind", "id", "version"],
-                          "additionalProperties": false
-                        }
-                      ]
-                    }
-                  },
                   "source": {
                     "oneOf": [
                       {
@@ -10015,287 +8918,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -10377,7 +8999,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status"
@@ -10779,287 +9400,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -11136,15 +9476,6 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
-                        },
-                        "createdPlacements": {
-                          "type": "object",
-                          "propertyNames": {
-                            "$ref": "#/components/schemas/Id"
-                          },
-                          "additionalProperties": {
-                            "$ref": "#/components/schemas/Id"
-                          }
                         }
                       },
                       "required": [
@@ -11155,12 +9486,10 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
-                        "acceptedRevision",
-                        "createdPlacements"
+                        "acceptedRevision"
                       ],
                       "additionalProperties": false
                     },
@@ -11559,287 +9888,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -11925,7 +9973,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
@@ -12678,287 +10725,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -13040,7 +10806,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status"
@@ -13442,287 +11207,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -13799,15 +11283,6 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
-                        },
-                        "createdPlacements": {
-                          "type": "object",
-                          "propertyNames": {
-                            "$ref": "#/components/schemas/Id"
-                          },
-                          "additionalProperties": {
-                            "$ref": "#/components/schemas/Id"
-                          }
                         }
                       },
                       "required": [
@@ -13818,12 +11293,10 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
-                        "acceptedRevision",
-                        "createdPlacements"
+                        "acceptedRevision"
                       ],
                       "additionalProperties": false
                     },
@@ -14222,287 +11695,6 @@
                             ]
                           }
                         },
-                        "placements": {
-                          "type": "array",
-                          "items": {
-                            "oneOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["create"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params",
-                                          "mounting"
-                                        ],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "typeId": {
-                                            "$ref": "#/components/schemas/TypeId"
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "default": 0,
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "default": {},
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": [
-                                          "typeId",
-                                          "levelId",
-                                          "position",
-                                          "rotationY",
-                                          "params"
-                                        ],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["update"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "body": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["ceiling"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "enum": [0]
-                                          }
-                                        },
-                                        "required": ["version", "mounting"],
-                                        "additionalProperties": false
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "version": {
-                                            "type": "integer",
-                                            "exclusiveMinimum": 0,
-                                            "maximum": 9007199254740991
-                                          },
-                                          "name": {
-                                            "type": "string",
-                                            "minLength": 1,
-                                            "maxLength": 200
-                                          },
-                                          "levelId": {
-                                            "$ref": "#/components/schemas/Id"
-                                          },
-                                          "position": {
-                                            "type": "object",
-                                            "properties": {
-                                              "x": {
-                                                "type": "number"
-                                              },
-                                              "z": {
-                                                "type": "number"
-                                              }
-                                            },
-                                            "required": ["x", "z"],
-                                            "additionalProperties": false
-                                          },
-                                          "rotationY": {
-                                            "type": "number"
-                                          },
-                                          "params": {
-                                            "type": "object",
-                                            "propertyNames": {
-                                              "type": "string"
-                                            },
-                                            "additionalProperties": {}
-                                          },
-                                          "mounting": {
-                                            "type": "string",
-                                            "enum": ["floor", "wall"]
-                                          },
-                                          "elevation": {
-                                            "type": "number",
-                                            "minimum": 0,
-                                            "maximum": 10
-                                          }
-                                        },
-                                        "required": ["version"],
-                                        "additionalProperties": false
-                                      }
-                                    ]
-                                  }
-                                },
-                                "required": ["kind", "id", "body"],
-                                "additionalProperties": false
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "kind": {
-                                    "type": "string",
-                                    "enum": ["remove"]
-                                  },
-                                  "id": {
-                                    "$ref": "#/components/schemas/Id"
-                                  },
-                                  "version": {
-                                    "type": "integer",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 9007199254740991
-                                  }
-                                },
-                                "required": ["kind", "id", "version"],
-                                "additionalProperties": false
-                              }
-                            ]
-                          }
-                        },
                         "consequences": {
                           "type": "array",
                           "items": {
@@ -14588,7 +11780,6 @@
                         "after",
                         "affected",
                         "operations",
-                        "placements",
                         "consequences",
                         "source",
                         "status",
@@ -36152,7 +33343,7 @@
                           },
                           "category": {
                             "type": "string",
-                            "enum": ["person", "robot", "pet"]
+                            "enum": ["person", "robot", "pet", "agent"]
                           },
                           "source": {
                             "type": "string",
@@ -36161,7 +33352,8 @@
                               "android-tracking",
                               "synthetic",
                               "vacuum",
-                              "camera-track"
+                              "camera-track",
+                              "agent-activity"
                             ]
                           },
                           "pose": {
@@ -36241,6 +33433,45 @@
                             "type": "string",
                             "maxLength": 64,
                             "pattern": "^[a-z0-9][a-z0-9-]*$"
+                          },
+                          "agent": {
+                            "type": "object",
+                            "properties": {
+                              "slot": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 8
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": ["orchestrator", "worker"]
+                              },
+                              "activity": {
+                                "type": "string",
+                                "enum": [
+                                  "code",
+                                  "type",
+                                  "browse",
+                                  "cook",
+                                  "eat",
+                                  "meet",
+                                  "read",
+                                  "build",
+                                  "idle",
+                                  "wait",
+                                  "operate",
+                                  "monitor",
+                                  "arrive"
+                                ]
+                              },
+                              "spotId": {
+                                "type": "string",
+                                "maxLength": 68,
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                              }
+                            },
+                            "required": ["slot", "role", "activity", "spotId"],
+                            "additionalProperties": false
                           },
                           "updatedAt": {
                             "type": "string",
@@ -36550,7 +33781,7 @@
                       "properties": {
                         "category": {
                           "type": "string",
-                          "enum": ["person", "robot", "pet"]
+                          "enum": ["person", "robot", "pet", "agent"]
                         },
                         "source": {
                           "type": "string",
@@ -36559,7 +33790,8 @@
                             "android-tracking",
                             "synthetic",
                             "vacuum",
-                            "camera-track"
+                            "camera-track",
+                            "agent-activity"
                           ]
                         },
                         "pose": {
@@ -36639,6 +33871,45 @@
                           "type": "string",
                           "maxLength": 64,
                           "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "agent": {
+                          "type": "object",
+                          "properties": {
+                            "slot": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["orchestrator", "worker"]
+                            },
+                            "activity": {
+                              "type": "string",
+                              "enum": [
+                                "code",
+                                "type",
+                                "browse",
+                                "cook",
+                                "eat",
+                                "meet",
+                                "read",
+                                "build",
+                                "idle",
+                                "wait",
+                                "operate",
+                                "monitor",
+                                "arrive"
+                              ]
+                            },
+                            "spotId": {
+                              "type": "string",
+                              "maxLength": 68,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                            }
+                          },
+                          "required": ["slot", "role", "activity", "spotId"],
+                          "additionalProperties": false
                         }
                       },
                       "required": ["category", "source"],
@@ -37032,6 +34303,45 @@
                           "type": "string",
                           "maxLength": 64,
                           "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "agent": {
+                          "type": "object",
+                          "properties": {
+                            "slot": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["orchestrator", "worker"]
+                            },
+                            "activity": {
+                              "type": "string",
+                              "enum": [
+                                "code",
+                                "type",
+                                "browse",
+                                "cook",
+                                "eat",
+                                "meet",
+                                "read",
+                                "build",
+                                "idle",
+                                "wait",
+                                "operate",
+                                "monitor",
+                                "arrive"
+                              ]
+                            },
+                            "spotId": {
+                              "type": "string",
+                              "maxLength": 68,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                            }
+                          },
+                          "required": ["slot", "role", "activity", "spotId"],
+                          "additionalProperties": false
                         }
                       },
                       "required": ["entityId", "pose"],
@@ -38089,6 +35399,261 @@
                     }
                   },
                   "required": ["statusCode", "error", "message", "kind", "reason"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/homes/{id}/live/status": {
+      "put": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "service": {
+                    "type": "string",
+                    "enum": ["ci", "backups"]
+                  },
+                  "observedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "status": {
+                    "minItems": 1,
+                    "maxItems": 32,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "statusId": {
+                          "type": "string",
+                          "maxLength": 128,
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\/[a-z]+(?:-[0-9]+)*$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": ["ok", "degraded", "down", "unknown"]
+                        }
+                      },
+                      "required": ["statusId", "state"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["service", "observedAt", "status"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/IdInput"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "statusId": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\/[a-z]+(?:-[0-9]+)*$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": ["ok", "degraded", "down", "unknown"]
+                          },
+                          "observedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": ["statusId", "state", "observedAt"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["status"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["refused"]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid",
+                        "forbidden",
+                        "too-large",
+                        "unsupported",
+                        "unfit",
+                        "too-many"
+                      ]
+                    }
+                  },
+                  "required": ["statusCode", "error", "message", "kind", "reason"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["refused"]
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid",
+                        "forbidden",
+                        "too-large",
+                        "unsupported",
+                        "unfit",
+                        "too-many"
+                      ]
+                    }
+                  },
+                  "required": ["statusCode", "error", "message", "kind", "reason"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["path", "message"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["gone"]
+                    }
+                  },
+                  "required": ["statusCode", "error", "message", "kind"],
                   "additionalProperties": false
                 }
               }

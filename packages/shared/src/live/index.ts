@@ -1,15 +1,28 @@
 import { z } from 'zod';
-import { ActorId } from '../model/actors';
+import { SPOT_ACTIVITIES } from '../catalog/spot-kinds';
+import { AgentRole, AgentSlot } from '../model/agent-roster';
+import { ActorId, SpotId } from '../model/actors';
 import { DOOR_OPEN_DEGREES } from '../model/door-swing';
 import { HomeId, Id } from '../model/home-model';
+import { PUBLISHED_SERVICES } from '../model/service-status';
 
-export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
+export {
+  AGENT_ROLES,
+  AGENT_ROSTER,
+  AGENT_SLOTS,
+  AgentRole,
+  AgentSlot,
+  rosterName,
+} from '../model/agent-roster';
+
+export const LIVE_CATEGORIES = ['person', 'robot', 'pet', 'agent'] as const;
 export const LIVE_SOURCES = [
   'walk',
   'android-tracking',
   'synthetic',
   'vacuum',
   'camera-track',
+  'agent-activity',
 ] as const;
 
 export const LIVE_LIFECYCLE = {
@@ -99,6 +112,20 @@ const onlyPetsAreKnown = {
   params: { path: ['actorId'], message: 'Only a pet can be known by its actor' },
 };
 
+export const LiveAgent = z.strictObject({
+  slot: AgentSlot,
+  role: AgentRole,
+  activity: z.enum(SPOT_ACTIVITIES),
+  spotId: SpotId,
+});
+export type LiveAgent = z.infer<typeof LiveAgent>;
+
+const onlyAgentsHaveAgents = {
+  check: ({ category, agent }: { category: LiveCategory; agent?: LiveAgent | undefined }) =>
+    (category === 'agent') === (agent !== undefined),
+  params: { path: ['agent'], message: 'An agent, and only an agent, carries its agent fields' },
+};
+
 export const LiveEntity = z
   .strictObject({
     entityId: LiveEntityId,
@@ -107,9 +134,11 @@ export const LiveEntity = z
     pose: LivePose,
     quality: LiveShownQuality.optional(),
     actorId: ActorId.optional(),
+    agent: LiveAgent.optional(),
     updatedAt: z.iso.datetime(),
   })
-  .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params);
+  .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params)
+  .refine(onlyAgentsHaveAgents.check, onlyAgentsHaveAgents.params);
 export type LiveEntity = z.infer<typeof LiveEntity>;
 
 export const LiveDoorAngle = z.number().min(0).max(DOOR_OPEN_DEGREES);
@@ -146,6 +175,19 @@ export const LiveStatus = z.strictObject({
 });
 export type LiveStatus = z.infer<typeof LiveStatus>;
 
+export const LiveStatusWrite = z.strictObject({
+  service: z.enum(PUBLISHED_SERVICES),
+  observedAt: z.iso.datetime(),
+  status: z
+    .array(z.strictObject({ statusId: LiveStatusId, state: LiveStatusState }))
+    .min(1)
+    .max(32),
+});
+export type LiveStatusWrite = z.infer<typeof LiveStatusWrite>;
+
+export const LiveStatusWritten = z.strictObject({ status: z.array(LiveStatus) });
+export type LiveStatusWritten = z.infer<typeof LiveStatusWritten>;
+
 const doors = z.array(LiveDoor).optional();
 const status = z.array(LiveStatus).optional();
 
@@ -176,8 +218,17 @@ export const LiveLeaseRequest = z.strictObject({
           pose: LivePose.optional(),
           quality: LiveQuality.optional(),
           actorId: ActorId.optional(),
+          agent: LiveAgent.optional(),
         })
-        .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params),
+        .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params)
+        .refine(
+          ({ category, pose, agent }) =>
+            category === 'agent' ? (pose === undefined) === (agent === undefined) : !agent,
+          {
+            path: ['agent'],
+            message: 'An agent carries its agent fields with its pose, and only an agent',
+          },
+        ),
     )
     .min(1)
     .max(LIVE_LIMITS.entitiesPerLease),
@@ -206,6 +257,7 @@ export const LivePublish = z
           pose: LivePose,
           quality: LiveQuality.optional(),
           actorId: ActorId.optional(),
+          agent: LiveAgent.optional(),
         }),
       )
       .max(LIVE_LIMITS.entitiesPerLease),

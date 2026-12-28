@@ -15,10 +15,12 @@ message, a client what it reads.
   optional tracking `quality`, for a pet an optional `actorId`, `updatedAt` (the api's time of the write that
   carried the pose) and a `source`.
   A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
-- **Category:** `person`, and `pet` for a cat or a dog the phone's camera sees during Locate
-  ([android.md](android.md#objects-in-ar)); `robot` is reserved.
-- **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking) and `camera-track`
-  (an animal tracked by the phone's camera); `synthetic` and `vacuum` are reserved. A value outside these lists is refused. Adding one is one line in
+- **Category:** `person`, `pet` for a cat or a dog the phone's camera sees during Locate
+  ([android.md](android.md#objects-in-ar)), and `agent` for an agent of the Agent HQ
+  ([agent-hq.md](agent-hq.md#live-agents)); `robot` is reserved.
+- **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking), `camera-track`
+  (an animal tracked by the phone's camera), `agent-activity` (the agents of the HQ) and `synthetic` (the api's own
+  agent behind `AGENT_HQ_LIVE`); `vacuum` is reserved. A value outside these lists is refused. Adding one is one line in
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
 - **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
   feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).
@@ -39,6 +41,13 @@ message, a client what it reads.
   with an `actorId` is refused. The phone's camera tracking sends it for a
   cat the phone has learned ([android.md](android.md#objects-in-ar)).
 
+- **Agent** (only for an `agent`, and always with its pose): `agent` `{ slot, role, activity, spotId }`, a strict
+  object: `slot` 1 to 8, `role` `orchestrator` or `worker`, `activity` one of the agent spots' activities
+  ([agent-hq.md](agent-hq.md#agent-spots)) and `spotId` the activity spot it is at. The pose is the spot's floor
+  pose: its point, its yaw and its level. A person, a robot or a pet with `agent`, an agent pose without it, or an
+  agent field the object does not know is refused, so nothing else of an agent (a name, a title, a host) can reach
+  a viewer. The figure's name comes from the slot ([agent-hq.md](agent-hq.md#live-agents)).
+
 Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
 publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat
 tracks). The **source** says where an entity's poses come from; the feed itself has no code for any source.
@@ -48,16 +57,17 @@ tracks). The **source** says where an entity's poses come from; the feed itself 
 Every request needs a signed-in identity (the edge's sign-in) and a
 home that exists. Outside production (development, tests) the sign-in is not needed.
 
-| Request                                                         | What                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
-| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities, doors?, status? }`, for polling                                                                                                         |
-| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
-| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
-| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
-| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
-| `PUT /api/homes/:id/live/doors/:openingId`                      | `{ angle, confidence }` → `200 { openingId, angle, confidence, observedAt }`; `404` when the opening is no hinged door with a leaf ([§ Live doors](#live-doors))                         |
-| `DELETE /api/homes/:id/live/doors/:openingId`                   | forgets a door's live angle (`204`), so viewers show the model's again; `404` when the door has none                                                                                     |
+| Request                                                         | What                                                                                                                                                                                         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                              |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities, doors?, status? }`, for polling                                                                                                             |
+| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }`     |
+| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive                 |
+| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                               |
+| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                                 |
+| `PUT /api/homes/:id/live/doors/:openingId`                      | `{ angle, confidence }` → `200 { openingId, angle, confidence, observedAt }`; `404` when the opening is no hinged door with a leaf ([§ Live doors](#live-doors))                             |
+| `DELETE /api/homes/:id/live/doors/:openingId`                   | forgets a door's live angle (`204`), so viewers show the model's again; `404` when the door has none                                                                                         |
+| `PUT /api/homes/:id/live/status`                                | `{ service, observedAt, status: [{ statusId, state }] }` from a status publisher → `200 { status }`; `400` for a status id its service does not map to ([§ Service status](#service-status)) |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
@@ -255,9 +265,13 @@ with its name over it, "Chili", and "Chili, seen 5 min ago" at its last known pl
 map and in the list of pets. The age counts on by itself, in whole minutes, hours and days
 (`live-feed/seen.ts`). An unknown cat, or an `actorId` the home has no actor for, is drawn nowhere. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
+An agent has no marker either: the live layer loads the agents' lazy chunk `agents/agent-layer` when the feed has one, and
+it draws the agent's figure at its spot and walks it to the next ([agent-hq.md](agent-hq.md#live-agents)). The walk
+map shows it as a dot.
+
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
-and "Something is moving here" for a robot; it lists no pet.
+"An agent is working here" for an agent, and "Something is moving here" for a robot; it lists no pet.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
@@ -300,24 +314,47 @@ state per status element, like a door's angle: `{ statusId, state, observedAt }`
 `unknown`, and `observedAt` the api's time of the last observation.
 
 - **The mapping** is `SERVICE_STATUS` of `@my-home/shared/live` (`model/service-status.ts`): per service a
-  `label`, its `statusIds` and `staleAfterMs`, how long an observation counts. The database is
-  `first-floor-server-rack-1/unit-2`, the first rack's bottom server, for 45 s. An offline test holds every status
-  id to a status element of the seed's placements (by `statusOf`), none twice, and every service to a window.
+  `label`, its `statusIds` and `staleAfterMs`, how long an observation counts: 45 s for each probed component
+  (api, web, database, render, masks), 7 days for CI on the automation board's 14 nodes, 26 h for the backups on
+  every box of the backup shelf. The overview and the environments' screens have none: they are derived
+  ([agent-hq.md](agent-hq.md#status-lights)). An offline test holds every status id to a status element of the
+  seed's placements (by `statusOf`), none twice.
 - **The store** keeps the latest state per status id in the api's memory, with no lease, until the next
   observation. Once a service's last observation is older than its `staleAfterMs`, the api sets its ids
   `unknown` itself, keeping `observedAt`, so a viewer needs no clock. Only changes of state are sent; the
   snapshot has the latest `observedAt`. The status is the environment's: every home's viewers get the same.
-- **The probe.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for staging
-  only), the api runs `select 1` on its own database every `LIVE_STATUS.probeEveryMs` (15 s): `ok`, `degraded`
-  when the answer took over 1 s or the probe failed once, `down` after two failures in a row; no answer within
-  10 s is a failure. Its target is the api's own `DATABASE_URL`, which no message names.
+- **The probes.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for staging
+  only), the api probes what it already talks to, each every `LIVE_STATUS.probeEveryMs` (15 s)
+  (`apps/api/src/live/services.ts`): itself (`ok` while it runs), its database (`select 1`), the web server
+  (`GET $WEB_URL/commit.txt`, the chart's web service), render (`GET $RENDER_URL/health`) and masks
+  (`GET $MASKS_URL/health`); a service whose address the api does not have is not probed, and its unit stays
+  unlit. A probe is `ok`, `degraded` when the answer took over 1 s or the probe failed once (an answer other than
+  2xx is a failure), `down` after two failures in a row; no answer within 10 s is a failure. Every change also
+  sets the overview and the api's own environment's screen to the worst probed state, in the same message. The
+  targets are the api's configuration; no message names one, and an api test holds a snapshot to the privacy
+  check.
+- **A status publisher** writes the services the api cannot probe, `ci` and `backups` (`PUBLISHED_SERVICES`), with
+  `PUT /api/homes/:id/live/status`: one service a request, a state for each of its status ids and the time of the
+  observation, `observedAt`. The api refuses (`400`) a status id the service does not map to, one named twice, one
+  of its ids left out, a state outside the four and a probed service. The window counts from `observedAt`, capped at
+  the api's time: an observation older than the window is stored `unknown` at once, so writing the same result again
+  never keeps it fresh. A published state sets no derived screen. The route needs the sign-in like every live route.
+- **The publisher** is `status-publisher.sh staging` of the `my-home-environments` skill, on the machine that runs
+  Orchestrator, with the agents' sign-in. Every 60 s it reads `develop`'s latest CI run that was not cancelled with
+  `gh` and writes `ci`: one state per top-level job of `ci.yml`, in the workflow's order, the worst of its matrix
+  and reusable-workflow jobs (`success` `ok`, `failure` and a timeout `down`, `cancelled` `degraded`, skipped
+  `unknown`); a job still running keeps its state of the run before. Its `observedAt` is the run's last update.
+  It reads the Jobs of the CronJob `postgres-backup` with `kubectl` and writes `backups`: the newest finished night,
+  `ok` or `down`, observed when it finished. Without `kubectl` it leaves `backups` out. Only states and times leave
+  the machine, never a job's log, name, URL or a secret.
 
 What a viewer sees: `live/status-store.ts`, in the live layer's chunk, keeps the status from the stream. Once it has
 one, the live layer loads the lazy chunk `live/live-status`, which draws one `InstancedMesh` of small unlit
-lights at the `placementStatus` positions of the status ids the feed has, a colour each: green `#3fb950` (`ok`),
+lights at the `placementStatus` positions of the status ids the feed has, and one of translucent tints over the
+screens' faces (a screen's `size`, turned with its placement), a colour each: green `#3fb950` (`ok`),
 amber `#d29922` (`degraded`), red `#f85149` (`down`) and grey `#6e7681` (`unknown`). They are steady, so the status
 draws no frames of its own, hide with their level, and are an overlay, left out of exported pictures. A visually
-hidden list (`live-status`) says each service's label and worst state ("Database: ok"). With the flag off the feed
+hidden list (`live-status`) says each service's label and worst state ("Database: ok", "Overview: ok"). With the flag off the feed
 has no status, and the chunk is never loaded.
 
 ## One api replica
