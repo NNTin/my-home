@@ -30,6 +30,7 @@ const context: PerfContext = {
   gpu: 'Mali-G715',
   viewport: { width: 390, height: 844 },
   devicePixelRatio: 2.63,
+  graphics: 'preset balanced',
   timerQuery: true,
   runSeconds: 4,
   soakSeconds: 120,

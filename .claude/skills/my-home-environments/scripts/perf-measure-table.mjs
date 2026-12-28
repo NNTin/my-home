@@ -19,6 +19,7 @@ export const MEASURE_TABLES = [
       ['GPU'],
       ['Screen'],
       ['Pixel ratio of the view'],
+      ['Graphics settings'],
       ['GPU time per frame'],
       ['Runs'],
     ],

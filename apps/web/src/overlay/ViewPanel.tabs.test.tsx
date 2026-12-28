@@ -69,7 +69,7 @@ describe('the tabs of the Views panel', () => {
     expect(graphicsNow(false)).toMatchObject({ shadows: false, lamps: 2, sunShadowMap: 4096 });
     expect(stored()).toEqual({ v: 1, value: { shadows: false, lamps: 2, sunShadowMap: 4096 } });
     const rendering = await tab('Rendering');
-    expect(rendering.getByText(/Custom: 3 options differ/)).toBeInTheDocument();
+    expect(rendering.getByText(/3 options differ from High/)).toBeInTheDocument();
     fireEvent.change(rendering.getByLabelText('Resolution'), { target: { value: '1' } });
     expect(graphicsNow(false).pixelRatio).toBe('1');
     const advanced = await tab('Advanced');
@@ -80,7 +80,7 @@ describe('the tabs of the Views panel', () => {
     expect(stored()).toEqual({ v: 1, value: {} });
     expect(fx.calm).toBe(false);
     delete (window as { SakugaFX?: unknown }).SakugaFX;
-    expect((await tab('Rendering')).queryByText(/Custom:/)).toBeNull();
+    expect((await tab('Rendering')).queryByText(/options? differs? from/)).toBeNull();
   });
 
   it('offer the graphics card, and a reload once it differs from the one the page started with', async () => {

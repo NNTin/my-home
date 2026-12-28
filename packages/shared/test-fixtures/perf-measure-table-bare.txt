@@ -8,6 +8,7 @@
 | GPU | not available |
 | Screen | 390×844 css px, ×2.63 |
 | Pixel ratio of the view | not available |
+| Graphics settings | preset balanced |
 | GPU time per frame | not available |
 | Runs | 4 s each; the continuous motion before the last one: 120 s |
 

@@ -8,13 +8,14 @@ is `StoredGraphics` of `@my-home/shared` (`packages/shared/src/model/browser-sto
 ## What is stored
 
 `my-home.graphics` holds `{ "v": 1, "value": { … } }`: only the options a person set, each by its name. An
-option that is not there has its device's default.
+option that is not there comes from the preset, or has its device's default.
 
 - **A field that does not parse is left out alone:** the others are kept.
 - **Another `v`** is not read: every option has its default. There is no migration and no older key is read.
 
 | Option                                                      | Values                                                                                                                                                    | Default: desktop, phone |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `preset`                                                    | `performance`, `balanced`, `high`, `cinematic` (§ Presets)                                                                                                | `high`, `balanced`      |
 | `quality`                                                   | `fast`, `auto`, `beautiful`                                                                                                                               | `beautiful`, `auto`     |
 | `gpu`                                                       | `auto`, `performance`, `battery`                                                                                                                          | `auto`                  |
 | `pixelRatio`                                                | `1`, `1.5`, `2`, `screen`                                                                                                                                 | `2`, `1.5`              |
@@ -55,15 +56,40 @@ With nothing stored a device draws with its defaults, and the visual diff shoots
 For each option, the first of:
 
 1. a value chosen in a control during this visit;
-2. the address, for one visit, never stored: `?quality=`, `?stepdown=off` (`stepDown: false`), `?backdrop=`;
+2. the address, for one visit, never stored: `?preset=`, `?quality=`, `?stepdown=off` (`stepDown: false`),
+   `?backdrop=`;
 3. the device's stored value, unless the address has `?graphics=default`;
-4. the device's default.
+4. for an option a preset sets, the preset's value (§ Presets);
+5. the device's default.
+
+The preset itself is found the same way, and without one it is the device's: High on a desktop, Balanced on a
+phone. An option set by hand, stored or chosen, so wins over its preset.
 
 `?graphics=default` is for the smokes and the visual diff: whatever a device has stored, the page draws with the
 defaults. A choice made on such a page is still stored, and wins for the rest of the visit.
 
 **Reset to defaults** stores an empty value and sets every option to its default for the visit, those of the
 address too.
+
+## Presets
+
+A preset sets these options, and the device's defaults are its preset's values (`graphics/presets.ts`):
+
+| Option                         | Performance | Balanced (phone) | High (desktop) | Cinematic   |
+| ------------------------------ | ----------- | ---------------- | -------------- | ----------- |
+| `quality`                      | `fast`      | `auto`           | `beautiful`    | `beautiful` |
+| `pixelRatio`                   | `1`         | `1.5`            | `2`            | `screen`    |
+| `antialiasing`                 | `fxaa`      | `best`           | `best`         | `best`      |
+| `lamps` / `shadowLamps`        | 2 / 0       | 6 / 0            | 12 / 4         | 12 / 4      |
+| `sunShadowMap` / `softShadows` | 1024 / off  | 1024 / on        | 2048 / on      | 4096 / on   |
+| `contactHardening`             | off         | off              | off            | on          |
+| `ambientOcclusion`             | `off`       | `high`           | `high`         | `ultra`     |
+| `tufts` / `surfaceNoise`       | off / off   | on / off         | on / on        | on / on     |
+| `contrast`                     | `off`       | `off`            | `medium`       | `medium`    |
+
+Choosing a preset stores it and removes the options it sets from the store and from the visit, so they take
+its values; the other options keep theirs. The control shows **Custom** when an option it sets differs from it;
+Custom is not stored and cannot be chosen. The governor's step-down steps the `quality` tier, never the preset.
 
 ## What each option changes
 
@@ -72,6 +98,7 @@ viewer and the Android AR scene draw with the device's defaults.
 
 | Option                 | Changes                                                                                                                                                                                                                                                                                                                     | Applies                                                       |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `preset`               | the options of § Presets that are not set by hand                                                                                                                                                                                                                                                                           | as each of those options does                                 |
 | `quality`, `stepDown`  | the tier policy and stepping down (`docs/mobile.md` § the Quality control); switching step-down off goes back to the setting at once                                                                                                                                                                                        | at once                                                       |
 | `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore                                                                                                                                                     | on the next load                                              |
 | `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                                                                                                                                                                     | at once                                                       |
@@ -105,11 +132,11 @@ The Views panel (`V`, `overlay/ViewPanel.tsx`) has five tabs. **View** is the na
 the room names, the plan colours and the show/hide groups. The other four are the settings, in their own lazy
 chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when one of them is opened:
 
-- **Rendering**: the graphics card, the quality, resolution and anti-aliasing, the group **Colour** (tone mapping,
+- **Rendering**: the preset (§ Presets), with a line that counts the options that differ from it or names the
+  device's default, the graphics card, the quality, resolution and anti-aliasing, the group **Colour** (tone mapping,
   exposure, white balance, contrast, dithering), and the group **Render mode (path
   tracing)** (samples, bounces, denoiser, largest width; on a phone or without WebGPU on a graphics card, the
-  sentence of **Render**). A line counts the options that differ from the device's defaults. A change of the
-  graphics card offers **Reload**: it is read once, when the canvas is made.
+  sentence of **Render**). A change of the graphics card offers **Reload**: it is read once, when the canvas is made.
 - **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, surface
   variation, and the shadows group (shadows, shadow quality, soft shadows, contact-hardening shadows, lamps with
   shadows).
@@ -130,7 +157,7 @@ shown.
 
 - `useGraphics(phone)`: the effective settings in a component; every user renders again when one changes.
 - `graphicsNow(phone)`: the same outside React (`applyEffectsSetting` before the first render).
-- `setGraphics(option, value)`, `resetGraphics()`: the only writes.
+- `setGraphics(option, value)`, `setPreset(preset)`, `resetGraphics()`: the only writes.
 - `resolveGraphics({ search, stored, chosen, phone })`: the order above, a pure function
   (`graphics/settings.test.ts` checks it by properties).
 - The module is in the main chunk, so the canvas and its lights are made with the stored settings (the pixel
