@@ -35,6 +35,7 @@ interface Item {
 
 interface Group {
   name: string;
+  all: string;
   items: Item[];
   setAll(shown: boolean): void;
 }
@@ -59,7 +60,8 @@ export function ViewPanel({
 
   const groups: Group[] = [
     {
-      name: 'Levels',
+      name: 'Hide a level',
+      all: 'All levels',
       items: [...scene.levels].reverse().map((l) => ({
         id: l.id,
         name: l.name,
@@ -70,6 +72,7 @@ export function ViewPanel({
     },
     {
       name: 'Apartments',
+      all: 'All apartments',
       items: scene.apartments.map((a) => ({
         id: a.id,
         name: a.name,
@@ -80,6 +83,7 @@ export function ViewPanel({
     },
     {
       name: 'Outdoor',
+      all: 'All outdoor',
       items: [
         ...scene.outdoorAreas.map((a) => ({
           id: a.id,
@@ -145,7 +149,7 @@ export function ViewPanel({
                 title={g.name}
                 note={`${count} of ${g.items.length} shown`}
               >
-                <div className="buttons" role="group" aria-label={`All ${g.name.toLowerCase()}`}>
+                <div className="buttons" role="group" aria-label={g.all}>
                   <SkButton
                     size="compact"
                     variant="secondary"

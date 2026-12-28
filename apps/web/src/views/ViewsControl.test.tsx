@@ -53,7 +53,7 @@ describe('the Views control', () => {
     expect(onView).toHaveBeenLastCalledWith(undefined);
   });
 
-  it('a cutaway of the modelled apartment has the Apartment focus switch between Level and Backdrop', () => {
+  it('a cutaway of the modelled apartment has the Apartment focus switch before Backdrop', () => {
     const on = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
     const focus = on.group.getByRole('switch', { name: 'Apartment focus' });
     expect(focus).toBeChecked();
@@ -61,10 +61,10 @@ describe('the Views control', () => {
       'title',
       'Frame the apartment and lower foreground walls.',
     );
-    const order = (a: Element, b: Element) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(order(on.group.getByLabelText('Level'), focus)).toBeTruthy();
-    expect(order(focus, on.group.getByLabelText('Backdrop'))).toBeTruthy();
+    expect(
+      focus.compareDocumentPosition(on.group.getByLabelText('Backdrop')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(focus);
     expect(on.onView).toHaveBeenLastCalledWith({
       kind: 'cutaway',
@@ -82,33 +82,16 @@ describe('the Views control', () => {
       levelId: 'souterrain',
       apartment: true,
     });
-    fireEvent.change(off.group.getByLabelText('Level'), { target: { value: 'first-floor' } });
-    expect(off.onView).toHaveBeenLastCalledWith({ kind: 'cutaway', levelId: 'first-floor' });
     cleanup();
 
     const upper = show({ kind: 'cutaway', levelId: 'ground-floor' });
     expect(upper.group.queryByRole('switch')).toBeNull();
-    fireEvent.change(upper.group.getByLabelText('Level'), { target: { value: 'souterrain' } });
-    expect(upper.onView).toHaveBeenLastCalledWith({
-      kind: 'cutaway',
-      levelId: 'souterrain',
-      apartment: true,
-    });
-    cleanup();
-
-    const kept = show({ kind: 'cutaway', levelId: 'souterrain', apartment: false });
-    fireEvent.change(kept.group.getByLabelText('Level'), { target: { value: 'souterrain' } });
-    expect(kept.onView).toHaveBeenLastCalledWith({
-      kind: 'cutaway',
-      levelId: 'souterrain',
-      apartment: false,
-    });
   });
 
-  it('a cutaway chooses its level', () => {
-    const cutaway = show({ kind: 'cutaway', levelId: 'souterrain' });
-    fireEvent.change(cutaway.group.getByLabelText('Level'), { target: { value: 'first-floor' } });
-    expect(cutaway.onView).toHaveBeenLastCalledWith({ kind: 'cutaway', levelId: 'first-floor' });
+  it('a cutaway has no Level field: the level button chooses its level', () => {
+    const cutaway = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
+    expect(cutaway.group.queryByLabelText('Level')).toBeNull();
+    expect(cutaway.group.queryByRole('combobox', { name: /level/i })).toBeNull();
     cutaway.group.getByLabelText('Backdrop');
   });
 

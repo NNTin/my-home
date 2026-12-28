@@ -87,6 +87,16 @@ export const cutawayView = (scene: Scene, levelId: string, apartment = true): Cu
   ...(modelledLevel(scene, levelId) && { apartment }),
 });
 
+export function levelCutaway(
+  scene: Scene,
+  view: NamedView | undefined,
+  levelIndex: number,
+): Cutaway | undefined {
+  if (view?.kind !== 'cutaway') return undefined;
+  const level = scene.levels.find((l) => l.index === levelIndex);
+  return level && cutawayView(scene, level.id, view.apartment ?? true);
+}
+
 export const focusLevel = (view: NamedView | undefined): string | undefined =>
   view?.kind === 'cutaway' && view.apartment ? view.levelId : undefined;
 

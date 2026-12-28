@@ -49,10 +49,10 @@
   },
   ".claude/skills/my-home-environments/scripts/mobile-smoke.mjs": {
     "size/complexity": {
-      "count": 46
+      "count": 43
     },
     "size/max-lines": {
-      "count": 1300
+      "count": 1268
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
@@ -990,10 +990,10 @@
       "count": 179
     },
     "size/max-component-lines": {
-      "count": 1171
+      "count": 1169
     },
     "size/max-lines": {
-      "count": 1086
+      "count": 1079
     },
     "size/max-state": {
       "count": 14

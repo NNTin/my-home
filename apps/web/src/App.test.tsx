@@ -87,7 +87,7 @@ describe('App', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Show up to level' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Level: Souterrain' })).toHaveFocus();
     await views();
-    const levels = within(screen.getByRole('group', { name: 'Levels' }));
+    const levels = within(screen.getByRole('group', { name: 'Hide a level' }));
     expect(levels.getByRole('checkbox', { name: 'Souterrain' })).toBeChecked();
     expect(levels.getByRole('checkbox', { name: 'Ground floor' })).not.toBeChecked();
     expect(levels.getByRole('checkbox', { name: 'First floor (attic)' })).not.toBeChecked();
@@ -140,7 +140,7 @@ describe('App', () => {
     fireEvent.click(apartments.getByRole('checkbox', { name: 'Ground-floor apartment' }));
     expect(levelsOf().has('ground-floor')).toBe(false);
 
-    const levels = within(screen.getByRole('group', { name: 'Levels' }));
+    const levels = within(screen.getByRole('group', { name: 'Hide a level' }));
     fireEvent.click(levels.getByRole('checkbox', { name: 'First floor (attic)' }));
     expect(levelsOf()).toEqual(new Set(['souterrain']));
     expect(shown()?.roofPlanes).toEqual([]);

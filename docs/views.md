@@ -18,16 +18,21 @@ its title and its sheet) and in the address.
   Dragging looks around.
 - A named view hides the compass letters and the room names, stands in a white studio (`studio-light`) and puts
   the plot on a neutral ground that fades into the backdrop. Nothing beyond the plot is modelled.
-- **Leaving a view:** turning or zooming the camera, or changing what is shown, leaves the view: the address
-  drops its parameters, and the letters and names return. Its light, backdrop, ground and cut stay until **Free**
-  in the Views control or **Reset view** beside Views, which also show again what was shown before.
+- **The level of a cutaway** is chosen on the level button (`LevelControl.tsx`, the one place to choose a level):
+  in a cutaway it moves the cutaway to that level, keeps Apartment focus as it was where the level has the
+  switch, and writes `level=`; opening a cutaway link shows its level on the button. **Roof** leaves the cutaway
+  and shows the whole house.
+- **Leaving a view:** turning or zooming the camera, or changing what is shown under Show / hide (such as
+  **Hide a level**, which hides single levels), leaves the view: the address drops its parameters, and the
+  letters and names return. Its light, backdrop, ground and cut stay until **Free** in the Views control or
+  **Reset view** beside Views, which also show again what was shown before.
 - `?view=` combines with `?quality=`. With `?focus=<useId>` the view gives its look and its field of view and
   the camera frames the use. With `?walk=` the walk comes first and the view opens when the walk is left.
 
 ## Apartment focus
 
-A cutaway of the level that is modelled inside has the switch **Apartment focus** in the Views control, between
-**Level** and **Backdrop**. It is on unless the link says `apartment=off`; the address always says which. A level
+A cutaway of the level that is modelled inside has the switch **Apartment focus** in the Views control, before
+**Backdrop**. It is on unless the link says `apartment=off`; the address always says which. A level
 that is not modelled inside has no switch and no parameter.
 
 - **On:** the camera fits the level's walls with 0.6 m around them, from the same side. The outer walls that
