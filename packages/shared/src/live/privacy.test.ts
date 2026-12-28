@@ -12,6 +12,14 @@ const entity = {
   quality: { state: 'tracking', confidence: 0.8 },
   updatedAt: at,
 } as const;
+const agent = {
+  entityId: 'Ag3_x-9AbcDeFgHi',
+  category: 'agent',
+  source: 'synthetic',
+  pose,
+  agent: { slot: 1, role: 'worker', activity: 'code', spotId: 'ground-floor-desk-1:1' },
+  updatedAt: at,
+} as const;
 const door = { openingId: 'ground-floor-door-3', angle: 30, confidence: 0.8, observedAt: at };
 const status = {
   statusId: 'first-floor-server-rack-1/unit-2',
@@ -20,8 +28,8 @@ const status = {
 } as const;
 
 export const ONE_OF_EACH: { [T in LiveMessage['type']]: Extract<LiveMessage, { type: T }> } = {
-  snapshot: { type: 'snapshot', entities: [entity], doors: [door], status: [status] },
-  pose: { type: 'pose', entity },
+  snapshot: { type: 'snapshot', entities: [entity, agent], doors: [door], status: [status] },
+  pose: { type: 'pose', entity: agent },
   door: { type: 'door', door },
   'door-gone': { type: 'door-gone', openingId: door.openingId },
   status: { type: 'status', status: [status, { ...status, state: 'unknown' }] },

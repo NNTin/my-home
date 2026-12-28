@@ -1,6 +1,6 @@
 import { HomeId } from '@my-home/shared';
 import type { ActivitySpot } from '@my-home/shared/activity-spots';
-import { LiveSnapshot, type LiveMessage } from '@my-home/shared/live';
+import { LiveSnapshot, privateLeak, type LiveMessage } from '@my-home/shared/live';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runRelease } from '../src/db/release';
 import { liveFeed } from '../src/live/feed';
@@ -110,6 +110,8 @@ describe('the synthetic agent', () => {
     await agents.tick();
     const posed = heard.flatMap((message) => (message.type === 'pose' ? [message.entity] : []));
     expect(posed.length).toBeGreaterThan(0);
+    for (const message of heard)
+      expect(privateLeak(message), JSON.stringify(message)).toBe(undefined);
     for (const entity of posed) {
       expect(Object.keys(entity).sort()).toEqual(
         ['agent', 'category', 'entityId', 'pose', 'source', 'updatedAt'].sort(),
