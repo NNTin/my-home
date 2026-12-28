@@ -19,9 +19,11 @@ takes less than a minute on this machine:
 | A new lazy chunk                                | its entry in `lazy` (`tools/eslint/layers.mjs`), its name in `LAZY_CHUNKS` (`apps/web/src/published/states.ts`), its `chunkLoaded` call and its budget in `apps/web/bundle-budget.json`; then `apps/web/src/published/entries.test.ts` |
 | A three.js element new to the app's JSX         | its class in `apps/web/src/controls/elements.ts` (the build of `check` fails on a list that differs), and `Canvas` from `controls/Canvas`; then `apps/web/src/controls/Canvas.test.ts`                                                 |
 | An assertion added to or renamed in a check     | its row in `.claude/skills/my-home-environments/src/checks/inventory.json`; then `.claude/skills/my-home-environments/src/checks/inventory.test.ts`                                                                                    |
-| More code in a chunk                            | no build: the step "Check the bundle budget" of `develop`'s last `check` prints each chunk's size and budget                                                                                                                           |
+| More code in a chunk                            | no build: the job `bundle` of `develop`'s last run prints each chunk's size and budget                                                                                                                                                 |
 
-A budget (a chunk, `viewer.html`, the draw calls, a counted perf budget) is not raised to make room: report it.
+A bundle budget (a chunk, `viewer.html`) that `bundle` fails on `develop` is raised by a pull request of its own
+from `develop`, measured, with the reason and the numbers before and after ([hud.md](design/hud.md), Raising a
+budget); the code grows. The draw calls and a counted perf budget are not raised to make room: report them.
 
 ## A measurement only another device can make
 

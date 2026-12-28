@@ -61,19 +61,24 @@ Pull requests target `develop`, the default branch. CI is one workflow per event
 [pull request workflow](../.github/workflows/pr.yml) runs these independent jobs on them, and `develop`'s ruleset
 requires them by these names:
 
-| Job             | What it establishes                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `check`         | Privacy and repository rules, lint, formatting, types, tests including PGlite and fixed-seed properties, build and bundle budgets |
-| `test-postgres` | The API tests also pass against a real PostgreSQL service                                                                         |
-| `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                                        |
-| `chart`         | The Helm chart passes lint and the deployment contract checks                                                                     |
+| Job             | What it establishes                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `check`         | Privacy and repository rules, lint, formatting, types, tests including PGlite and fixed-seed properties and the build |
+| `test-postgres` | The API tests also pass against a real PostgreSQL service                                                             |
+| `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                            |
+| `chart`         | The Helm chart passes lint and the deployment contract checks                                                         |
+
+The job `bundle` builds the web app and checks it against the bundle budgets (`pnpm check:bundle`,
+[loading.md](loading.md)). No ruleset requires it and no job waits for it: a red `bundle` stays visible as a failed
+job of the run, and the remedy is a measured raise of the budget by its own pull request from `develop`
+([testing.md](testing.md#before-a-push)).
 
 A pull request publishes no images, builds no preview and deploys nothing: `develop`'s run checks it in a browser
 after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
-and `chart`; `test-postgres`, `docker` and mutation are skipped. The `my-home-stacks` skill has the commands.
+and `chart`; `test-postgres`, `docker`, `bundle` and mutation are skipped. The `my-home-stacks` skill has the commands.
 
 The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. The
 `mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
@@ -124,8 +129,8 @@ what production runs, and only a commit whose whole run on `develop` passed gets
 
 ```mermaid
 flowchart TD
-  pr[pr.yml: check, test-postgres, docker, chart, mutation] --> merge[Squash-merge into develop]
-  merge --> run[develop.yml: publish, the preview and its checks; check and test-postgres beside them]
+  pr[pr.yml: check, test-postgres, docker, chart, mutation; bundle not required] --> merge[Squash-merge into develop]
+  merge --> run[develop.yml: publish, the preview and its checks; check, test-postgres and bundle beside them]
   run -->|All passed| promote[promote: main fast-forwards to this commit]
   run -->|A check failed| fix[Fix by the next pull request into develop]
   fix --> merge
@@ -134,8 +139,8 @@ flowchart TD
 
 - **Why `develop` checks again.** A pull request's checks ran on it merged into `develop` as `develop` was then.
   `develop` does not require a branch to be up to date, so two pull requests that each passed can break it together,
-  and the squash commit is a new commit. The [develop workflow](../.github/workflows/develop.yml) runs `check` and
-  `test-postgres` beside `publish` and the preview, not before them, so they cost the run no time. `docker` and
+  and the squash commit is a new commit. The [develop workflow](../.github/workflows/develop.yml) runs `check`,
+  `test-postgres` and `bundle` beside `publish` and the preview, not before them, so they cost the run no time. `docker` and
   `chart` do not run again: the preview installs the chart with the images `publish` built. Mutation runs on pull
   requests and in the nightly.
 - **One run at a time.** Runs on `develop` queue (the group `develop`): while one runs, only the newest push waits,
@@ -146,7 +151,8 @@ flowchart TD
   `main` with the GitHub App's token: `main`'s ruleset lets only that App update it, and a push with `GITHUB_TOKEN`
   would start no run. A `main` that holds the commit already is left alone; a `main` with commits that `develop`
   lacks is refused, because nothing but `promote` may push it. [deployment.md](deployment.md#the-preview-of-develop)
-  says how the App is set up.
+  says how the App is set up. `promote` does not wait for `bundle`: a budget that the code outgrew does not hold
+  `main` back, and its red job stays until the raise merges.
 - **No second build.** The [main workflow](../.github/workflows/main.yml) checks nothing again: `develop`'s run
   checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
   them only when no run of `develop` published that commit. A version tag or a manual run reuses them the same way.
