@@ -6,7 +6,7 @@ import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import type { Emitter } from '../lighting/lamps';
 import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
-import { graphicsDefaults, type Graphics } from '../graphics/settings';
+import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 import {
   useBeautifulExtras,
   useFrameLights,

@@ -3,7 +3,7 @@ import { fitShadowCamera } from './sunShadow';
 import type { Vec3 } from '../geom/types';
 import { assignPool, litEmitters, type Emitter } from './lamps';
 import type { LightRig } from './rig';
-import { graphicsDefaults, type Graphics } from '../graphics/settings';
+import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 
 const SUN_SHADOW_RADIUS = 1;
 const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
