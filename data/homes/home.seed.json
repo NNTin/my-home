@@ -1434,7 +1434,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.67,
-        "z": -9.77
+        "z": -9.7
       },
       "rotationY": -1.5707963267948966,
       "params": {
@@ -1442,8 +1442,8 @@
         "leg": "steel",
         "legAt": 0.1,
         "legInset": 0.18,
-        "open": 0.2,
-        "width": 0.2
+        "open": 0.34,
+        "width": 0.34
       }
     },
     {
@@ -1760,7 +1760,7 @@
       },
       "rotationY": 0,
       "params": {
-        "color": "#97856f",
+        "color": "#a7977e",
         "corner": "right",
         "depth": 0.27,
         "height": 2.03,
@@ -2001,11 +2001,11 @@
     {
       "id": "souterrain-downlight-11",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 1 (placeholder position)",
+      "name": "Living room · downlight 1",
       "levelId": "souterrain",
       "position": {
-        "x": 1.84,
-        "z": -5
+        "x": 1.05,
+        "z": -1.8
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2014,11 +2014,11 @@
     {
       "id": "souterrain-downlight-12",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 2 (placeholder position)",
+      "name": "Living room · downlight 2",
       "levelId": "souterrain",
       "position": {
-        "x": 4.56,
-        "z": -5
+        "x": 2.75,
+        "z": -1.8
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2027,11 +2027,11 @@
     {
       "id": "souterrain-downlight-13",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 3 (placeholder position)",
+      "name": "Living room · downlight 3",
       "levelId": "souterrain",
       "position": {
-        "x": 1.84,
-        "z": -3.2
+        "x": 4.45,
+        "z": -1.8
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2040,11 +2040,11 @@
     {
       "id": "souterrain-downlight-14",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 4 (placeholder position)",
+      "name": "Living room · downlight 4",
       "levelId": "souterrain",
       "position": {
-        "x": 4.56,
-        "z": -3.2
+        "x": 1.05,
+        "z": -3.45
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2053,11 +2053,11 @@
     {
       "id": "souterrain-downlight-15",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 5 (placeholder position)",
+      "name": "Living room · downlight 5",
       "levelId": "souterrain",
       "position": {
-        "x": 1.84,
-        "z": -1.4
+        "x": 2.75,
+        "z": -3.45
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2066,11 +2066,11 @@
     {
       "id": "souterrain-downlight-16",
       "typeId": "fixture.downlight",
-      "name": "Living room · downlight 6 (placeholder position)",
+      "name": "Living room · downlight 6",
       "levelId": "souterrain",
       "position": {
-        "x": 4.56,
-        "z": -1.4
+        "x": 4.45,
+        "z": -3.45
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -2397,7 +2397,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.57,
-        "z": -9.34
+        "z": -9.2
       },
       "rotationY": -1.5707963267948966,
       "params": {
@@ -2411,7 +2411,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.365,
-        "z": -8.47
+        "z": -8.425
       },
       "rotationY": -1.5707963267948966,
       "params": {
