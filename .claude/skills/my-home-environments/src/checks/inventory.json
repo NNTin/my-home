@@ -2220,19 +2220,7 @@
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "adding furniture leaves an unsaved draft",
-    "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "review shows the saved and draft 3D views one at a time, full width",
-    "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
-  },
-  {
-    "file": "mobile-smoke.mjs",
-    "name": "opening the comparison leaves the placement unsaved",
+    "name": "adding furniture saves it at once, with no review",
     "home": ["vitest"],
     "note": "state and the frame governor with a fake clock"
   },
@@ -2370,7 +2358,7 @@
   },
   {
     "file": "mobile-smoke.mjs",
-    "name": "placement accepts were answered in the browser",
+    "name": "each furniture change was saved at once, answered in the browser",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },

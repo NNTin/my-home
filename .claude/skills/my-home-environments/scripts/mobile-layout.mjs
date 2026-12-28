@@ -41,7 +41,7 @@ const stale = (current) => ({
   },
 });
 
-export function pieceWrite(placements, method, url, input) {
+function pieceWrite(placements, method, url, input) {
   const piece = PIECE.exec(url.pathname);
   if (!piece || method === 'GET') return null;
   const [, homeId, raw, restore] = piece;
