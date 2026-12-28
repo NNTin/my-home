@@ -35,7 +35,7 @@ const valueArb = (option: (typeof GRAPHICS_OPTIONS)[number]): fc.Arbitrary<unkno
     pixelRatio: ['1', '1.5', '2', 'screen'],
     antialiasing: ['best', 'fxaa', 'off'],
     lamps: [0, 2, 6, 12],
-    ambientOcclusion: ['high', 'low', 'off'],
+    ambientOcclusion: ['ultra', 'high', 'low', 'off'],
     sun: ['live', 'fixed'],
     sunMinute: [0, 1, 720, 1439],
     sunShadowMap: [1024, 2048, 4096],

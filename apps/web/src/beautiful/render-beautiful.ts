@@ -1,23 +1,33 @@
 import { N8AOPass } from 'n8ao';
-import type { Camera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
+import type { Camera, DirectionalLight, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { createTufts } from './tufts';
+import { shadeWithContact, type ContactShading } from './occlusion-shaders';
 import { chunkLoaded } from '../published/states';
 
 chunkLoaded('render-beautiful');
 
+export type OcclusionLevel = 'ultra' | 'high' | 'low' | 'off';
+
 export interface BeautifulExtras {
-  occlusion: 'high' | 'low' | 'off';
+  occlusion: OcclusionLevel;
   tufts: boolean;
+}
+
+export interface OcclusionFrame {
+  sun: DirectionalLight | undefined;
+  moving: boolean;
 }
 
 export interface AmbientOcclusion {
   readonly shades: boolean;
+  readonly shadesMoving: boolean;
   render(
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
     beauty: WebGLRenderTarget,
     into: WebGLRenderTarget,
+    frame: OcclusionFrame,
   ): void;
   dispose(): void;
 }
@@ -25,9 +35,72 @@ export interface AmbientOcclusion {
 const RADIUS = 0.6;
 const INTENSITY = 3;
 const FALLOFF = 1;
-const SAMPLES = { high: 32, low: 12 } as const;
-const DENOISE_SAMPLES = { high: 16, low: 8 } as const;
+const SAMPLES = { ultra: 48, high: 32, low: 12 } as const;
+const CONTACT_SAMPLES = { ultra: 12, high: 8, low: 4 } as const;
+const DENOISE_SAMPLES = { ultra: 16, high: 16, low: 8 } as const;
 const DENOISE_RADIUS = 12;
+
+type Level = keyof typeof SAMPLES;
+
+interface Shading {
+  readonly pass: N8AOPass;
+  readonly contact: ContactShading;
+  width: number;
+  height: number;
+}
+
+function shading(scene: Scene, camera: Camera, level: Level, halfRes: boolean): Shading {
+  const pass = new N8AOPass(scene, camera, 1, 1);
+  const own = pass.beautyRenderTarget;
+  const contact = shadeWithContact(pass, CONTACT_SAMPLES[level]);
+  const { configuration } = pass;
+  configuration.autoRenderBeauty = false;
+  pass.autoDetectTransparency = false;
+  configuration.transparencyAware = false;
+  configuration.accumulate = false;
+  configuration.gammaCorrection = false;
+  configuration.screenSpaceRadius = false;
+  configuration.aoRadius = RADIUS;
+  configuration.distanceFalloff = FALLOFF;
+  configuration.intensity = INTENSITY;
+  configuration.aoSamples = SAMPLES[level];
+  configuration.denoiseSamples = DENOISE_SAMPLES[level];
+  configuration.denoiseRadius = DENOISE_RADIUS;
+  configuration.halfRes = halfRes;
+  own.dispose();
+  return { pass, contact, width: 0, height: 0 };
+}
+
+function shade(
+  shaded: Shading,
+  renderer: WebGLRenderer,
+  frame: { scene: Scene; camera: Camera; sun: DirectionalLight | undefined },
+  beauty: WebGLRenderTarget,
+  into: WebGLRenderTarget,
+) {
+  const { pass } = shaded;
+  pass.scene = frame.scene;
+  pass.camera = frame.camera;
+  pass.beautyRenderTarget = beauty;
+  if (beauty.width !== shaded.width || beauty.height !== shaded.height) {
+    shaded.width = beauty.width;
+    shaded.height = beauty.height;
+    pass.setSize(shaded.width, shaded.height);
+  }
+  const { environment, environmentIntensity } = frame.scene;
+  shaded.contact.light(frame.camera, {
+    sun: frame.sun,
+    ambient: environment ? environmentIntensity : 0,
+  });
+  pass.render(renderer, into);
+}
+
+function release({ pass }: Shading) {
+  pass.writeTargetInternal?.dispose();
+  pass.readTargetInternal?.dispose();
+  pass.accumulationRenderTarget?.dispose();
+  pass.depthDownsampleTarget?.dispose();
+}
 
 export function createAmbientOcclusion(
   scene: Scene,
@@ -35,45 +108,24 @@ export function createAmbientOcclusion(
   phone: boolean,
   extras: BeautifulExtras = { occlusion: 'high', tufts: true },
 ): AmbientOcclusion {
-  const level = extras.occlusion === 'off' ? 'low' : extras.occlusion;
-  const pass = new N8AOPass(scene, camera, 1, 1);
-  const own = pass.beautyRenderTarget;
-  pass.configuration.autoRenderBeauty = false;
-  pass.autoDetectTransparency = false;
-  pass.configuration.transparencyAware = false;
-  pass.configuration.accumulate = false;
-  pass.configuration.gammaCorrection = false;
-  pass.configuration.screenSpaceRadius = false;
-  pass.configuration.aoRadius = RADIUS;
-  pass.configuration.distanceFalloff = FALLOFF;
-  pass.configuration.intensity = INTENSITY;
-  pass.configuration.aoSamples = SAMPLES[level];
-  pass.configuration.denoiseSamples = DENOISE_SAMPLES[level];
-  pass.configuration.denoiseRadius = DENOISE_RADIUS;
-  pass.configuration.halfRes = phone || level === 'low';
-  own.dispose();
+  const level: Level = extras.occlusion === 'off' ? 'low' : extras.occlusion;
+  const still = shading(scene, camera, level, phone || level === 'low');
+  const shadesMoving = !phone && level !== 'low';
+  let moving: Shading | undefined;
   const tufts = extras.tufts ? createTufts(scene) : undefined;
-  let width = 0;
-  let height = 0;
   return {
     shades: extras.occlusion !== 'off',
-    render(renderer, frameScene, frameCamera, beauty, into) {
-      pass.scene = frameScene;
-      pass.camera = frameCamera;
-      pass.beautyRenderTarget = beauty;
-      if (beauty.width !== width || beauty.height !== height) {
-        width = beauty.width;
-        height = beauty.height;
-        pass.setSize(width, height);
-      }
-      pass.render(renderer, into);
+    shadesMoving,
+    render(renderer, frameScene, frameCamera, beauty, into, frame) {
+      const shaded =
+        frame.moving && shadesMoving ? (moving ??= shading(scene, camera, level, true)) : still;
+      const drawn = { scene: frameScene, camera: frameCamera, sun: frame.sun };
+      shade(shaded, renderer, drawn, beauty, into);
     },
     dispose() {
       tufts?.dispose();
-      pass.writeTargetInternal?.dispose();
-      pass.readTargetInternal?.dispose();
-      pass.accumulationRenderTarget?.dispose();
-      pass.depthDownsampleTarget?.dispose();
+      release(still);
+      if (moving) release(moving);
     },
   };
 }

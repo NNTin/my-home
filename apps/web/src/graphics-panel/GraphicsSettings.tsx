@@ -128,6 +128,7 @@ function Lighting(props: Props) {
           option="ambientOcclusion"
           label="Ambient occlusion"
           choices={[
+            ['ultra', 'Ultra'],
             ['high', 'High'],
             ['low', 'Low'],
             ['off', 'Off'],

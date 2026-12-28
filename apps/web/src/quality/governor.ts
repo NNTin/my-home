@@ -16,6 +16,7 @@ const SAMPLES = 240;
 export const STEP_DOWN_FRAMES = 30;
 export const SLOW_FRAME_MS = 40;
 export const SLOW_REFINE_MS = 1000;
+export const MOVING_SHADE_MS = 17;
 
 export interface FrameReport {
   drawCalls: number;
@@ -90,6 +91,8 @@ export class FrameGovernor {
   private lastCounted = false;
   private readonly times: number[] = [];
   private run: number[] = [];
+  private shadeRun: number[] = [];
+  private shadeDropped = false;
   private frames = 0;
   private compileRuns = 0;
   private heldFrames = 0;
@@ -146,6 +149,8 @@ export class FrameGovernor {
     this.setting = setting;
     this.stepped = undefined;
     this.run = [];
+    this.shadeRun = [];
+    this.shadeDropped = false;
     this.refining = false;
     this.forced = true;
     this.loop?.requestFrame?.();
@@ -176,6 +181,11 @@ export class FrameGovernor {
     const effective = this.effective;
     if (effective === 'beautiful') return 'beautiful';
     return effective === 'auto' && this.refining ? 'beautiful' : 'fast';
+  }
+
+  get shadesMoving(): boolean {
+    const stepped = this.setting === 'beautiful' && this.stepped === 'auto';
+    return this.ready && stepped && !this.shadeDropped;
   }
 
   get shownTier(): Tier {
@@ -276,6 +286,7 @@ export class FrameGovernor {
       this.times.push(time);
       if (this.times.length > SAMPLES) this.times.shift();
       if (drawing.tier === 'beautiful' && !drawing.refined) this.run.push(time);
+      else if (drawing.tier === 'fast' && this.shadesMoving) this.measureShade(time);
     }
     this.lastFrameAt = now;
     this.lastCounted = true;
@@ -328,6 +339,14 @@ export class FrameGovernor {
     };
     if (this.loop?.whenDrawn) this.loop.whenDrawn(done);
     else done();
+  }
+
+  private measureShade(time: number) {
+    this.shadeRun.push(time);
+    if (this.shadeRun.length < STEP_DOWN_FRAMES) return;
+    const sorted = this.shadeRun.sort((a, b) => a - b);
+    this.shadeRun = [];
+    if ((percentile(sorted, 0.5) ?? 0) > MOVING_SHADE_MS) this.shadeDropped = true;
   }
 
   private stepTo(to: Quality) {

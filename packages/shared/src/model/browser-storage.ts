@@ -140,7 +140,7 @@ export const GraphicsChoice = z.object({
   dynamicLighting: z.boolean(),
   lamps: z.literal([0, 2, 6, 12]),
   environmentLight: z.boolean(),
-  ambientOcclusion: z.enum(['high', 'low', 'off']),
+  ambientOcclusion: z.enum(['ultra', 'high', 'low', 'off']),
   sun: z.enum(['live', 'fixed']),
   sunMinute: z.int().min(0).max(1439),
   shadows: z.boolean(),

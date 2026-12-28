@@ -81,7 +81,7 @@ A **tier** is what one frame contains.
 | Sun shadow        | One fitted static map                                                           | Same map, wider filter                                                                           | Traced                    |
 | Environment       | Neutral studio environment                                                      | Same                                                                                             | Same environment, traced  |
 | Lamps             | Phone: up to 6, no shadows. Desktop: up to 12, of which 4 cast shadows          | Same                                                                                             | All, traced               |
-| Ambient occlusion | No                                                                              | Yes                                                                                              | Traced                    |
+| Ambient occlusion | No, except a desktop's moving frames after a step down (§3.4)                   | Yes, with a contact term (§6.6)                                                                  | Traced                    |
 | Anti-aliasing     | No MSAA, a fixed FXAA step in the output pass, on every device                  | MSAA, 4 samples on every device                                                                  | By accumulation           |
 | Tone mapping      | The output pass's grading (§6.6), Neutral by default                            | Same                                                                                             | Neutral, no grading       |
 | Pixel ratio       | Up to 1.5 (phone), 2 (desktop)                                                  | Same caps                                                                                        | 1, at export size         |
@@ -129,6 +129,9 @@ The viewer protects itself. The frame governor (§4.3) watches frame times:
 
 - In `beautiful`, when the median of 30 consecutive moving frames is above **40 ms**, it behaves as `auto` for
   the rest of the visit.
+- On a desktop, `beautiful` that behaves as `auto` keeps ambient occlusion in its moving frames, at half
+  resolution and with the beautiful-only extras (§6.6). When the median of 30 of those frames is above
+  **17 ms**, they go without it for the rest of the visit. A phone's moving frames never have it.
 - In `auto`, when a refined frame takes longer than **1 s**, it behaves as `fast` for the rest of the visit.
 - A step down shows one toast ("Showing a faster view on this device") and is not remembered. Choosing a value
   in the Views panel clears it.
@@ -421,7 +424,9 @@ moving between rooms, compiles nothing.
 - **Warm-up:** after the scene is built, and again when the `render-beautiful` chunk arrives, everything is
   compiled ahead once, including the AO pass's own programs and the beautiful-only extras (which exist from
   then on and are only hidden in fast frames). The AO pass compiles its programs when it first runs, so its
-  warm-up is one beautiful frame that is not shown; frames turn beautiful when the GPU has drawn it.
+  warm-up is one beautiful frame that is not shown; frames turn beautiful when the GPU has drawn it. The
+  half-resolution AO of a desktop's moving frames after a step down (§3.4) warms up the same way, as one
+  unshown frame after the first refined frame that follows the step down; until then they go without it.
 - **The governor ignores a frame that compiled** when it judges frame times (§3.4), so a legitimate compile
   cannot trigger a step down.
 - **Check:** the `?perf` data carries the renderer's program count and a counter of compiles. The smoke
@@ -806,7 +811,7 @@ package requires three below 0.188 and would block upgrades of three; the addons
 | Pass              | Fast                                               | Beautiful                                                                         |
 | ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Scene into target | No MSAA                                            | 4 samples on every device                                                         |
-| Ambient occlusion | No                                                 | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
+| Ambient occlusion | No, except after a desktop's step down (§3.4)      | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
 | Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map                                                      |
 | Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                              |
 | FXAA              | Yes, after the output pass                         | No: the target has 4 samples                                                      |
@@ -820,13 +825,28 @@ package requires three below 0.188 and would block upgrades of three; the addons
   (D23).
 - **The AO pass** is given the frame's own multisampled target (colour and a depth texture) and writes the
   shaded frame, in linear light with its coverage, into a target the output pass reads. Its settings are fixed
-  in the chunk: a radius of 0.6 m, 32 samples, and a strength that shades where surfaces meet and leaves open
-  surfaces as bright as a fast frame draws them, so a view does not change brightness when it settles. A
-  tighter and stronger setting showed its samples as speckle in the overview of the whole plot, where the radius
-  is a few pixels. Translucent surfaces
-  write no depth and are shaded as what stands behind them. `n8ao` is pinned to an exact version: the viewer
-  relies on its fixed sample pattern (§6.7). It names the `postprocessing` package as a peer for a pass the
-  viewer does not use; that package is not installed, and the build resolves its one import to a stub (D32).
+  in the chunk: a radius of 0.6 m, 32 samples (48 at `ultra`, 12 at `low`), and a strength that shades where
+  surfaces meet and leaves open surfaces as bright as a fast frame draws them, so a view does not change
+  brightness when it settles. A tighter and stronger setting of that one radius showed its samples as speckle in
+  the overview of the whole plot, where the radius is a few pixels. Translucent surfaces write no depth and are
+  shaded as what stands behind them. `n8ao` is pinned to an exact version: the viewer relies on its fixed sample
+  pattern (§6.7). It names the `postprocessing` package as a peer for a pass the viewer does not use; that
+  package is not installed, and the build resolves its one import to a stub (D32).
+- **The contact term** is a second, short radius in the same pass: 8 more samples (12 at `ultra`, 4 at `low`)
+  within 0.12 m of the surface, turned and spaced by the two channels of the blue noise the 0.6 m samples leave,
+  and multiplied into the pass's AO at 1.5 times its strength. It draws the dark line under a sofa's leg, along
+  a cabinet's plinth and at the foot of a wall, which the 0.6 m radius spreads too thin to see. It fades out
+  where 0.12 m is under 3 to 8 of the pass's pixels, so the overview of the plot shows no speckle, and an open
+  surface has nothing within 0.12 m and keeps its brightness.
+- **The sun's share.** `n8ao` darkens the whole colour, the sun on the floor included. Its compositer lifts the
+  AO towards none by the share of direct sun in the light a surface gets: the sun's light on it, from the sun's
+  direction and intensity and its shadow map (the frame's own lookup, with its bias and filter), against the
+  environment's light by the surface's normal (the studio's light by height, `STUDIO_AMBIENT`, times the
+  environment's intensity). The AO so darkens the light of the environment and of the lamps: a sunlit patch
+  stays as bright as without AO, and a shadow keeps its depth. Without the sun's shadow (`shadows` off) every
+  surface facing the sun counts as lit, as the frame draws it.
+- **The patches** of the contact term and the sun's share are anchored to lines of the pinned `n8ao` shaders;
+  a unit test builds a real `N8AOPass` and fails when one of those lines has changed.
 - The sample counts are fixed as written. Nothing about anti-aliasing is decided at runtime: if a phone's
   refined frame is too slow, the governor steps down (§3.4); it does not change what a frame contains.
 - **Both tiers grade alike,** so a finish has the same colour in fast and beautiful. The output pass
@@ -1011,7 +1031,7 @@ a photo shows otherwise.
 | Item            | Design                                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | Slopes          | A sloped area is one smooth surface; the stepped contour bands go (D85)                                     |
-| Lawn            | `grass.lawn`, plus instanced tufts along lawn edges and within 6 m of the camera, beautiful tier only (D89) |
+| Lawn            | `grass.lawn`, plus instanced tufts along lawn edges and within 6 m of the camera, in AO-shaded frames (D89) |
 | Hedges, trees   | New parametric `garden` types, built from the shapes of §8.2 (D92, D94); none placed yet (D93)              |
 | Fences          | Posts and slats or mesh as merged geometry per fence kind (D86, D87)                                        |
 | Beyond the plot | A neutral ground plane into the backdrop (D53, D88). No neighbours, no real surroundings                    |
@@ -1323,7 +1343,7 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D86  | A fence's bays are filled per kind: `privacy` upright boards, `trellis` a diagonal lattice of laths cut to the bay, `chain-link` its translucent sheet between two rails                   | The photos show boards on the lane side (7a35c0c4, 1877b25d) and a lattice between brick pillars (8808ee82). Wire as geometry would be thousands of wires: the sheet stays (D58). A slat is an extruded outline in the fence's one finish, so a fence is still one mesh. The bays' boxes stay for walking, the minimap and the gate                                    |
 | D87  | The privacy fence's boards are grey (`#8a8780`), not the near black of the screen it was drawn as                                                                                          | The boards are bare weathered wood in the photos. A builder default like the other fence colours (D43): fences have no finish in the home model                                                                                                                                                                                                                        |
 | D88  | "Beyond the plot" is the ground of the named views (D53), unchanged; the free view keeps the plot as a block                                                                               | The named views built the plane, fading into the backdrop, for the views this step is judged in. The free view is seen from every side and from below the ground: a plane there would hide the block's sides                                                                                                                                                           |
-| D89  | The tufts are one instanced mesh the `render-beautiful` chunk puts into the scene; a fast frame draws it with no instances. The tier is read from the frame's target in the scene's hook   | In the scene from the chunk's arrival, so the warm-up compiles its program (§4.5); an instanced mesh without instances is no draw call. `Scene.onBeforeRender` gets the target, and only the beautiful tier's has a depth texture: no line of the main chunk, whose budget is used up                                                                                  |
+| D89  | The tufts are one instanced mesh the `render-beautiful` chunk puts into the scene; a frame without AO draws it with none. The tier is read from the frame's target in the scene's hook     | In the scene from the chunk's arrival, so the warm-up compiles its program (§4.5); an instanced mesh without instances is no draw call. `Scene.onBeforeRender` gets the target, and only a target the AO pass shades has a depth texture: no line of the main chunk, whose budget is used up                                                                           |
 | D90  | A tuft is four blades whose normals point up; it stands every 8 cm along a lawn's edges and in every 20 cm cell within 6 m of the eye, growing in from the rim; at most 8,192 tufts        | With normals that point up a tuft takes light and the sun's shadow as the lawn under it does, so it is no darker or lighter than its ground. Places, turns and sizes are a hash of the place: the same view is the same pixels (§6.7). A lawn drawn in its tint, without its texture yet, gets none                                                                    |
 | D91  | A finish's description and texture source are modules of their own (`definitions/*.about.ts`) behind the entry `@my-home/shared/finish-listing`; the library the viewer loads has neither  | Only the catalogue page, the asset manifest and the fetch tool read them. A bundler keeps a module where its first importer is, and the package's index is in the main chunk: an entry of its own is what moves them to the `CatalogPage` chunk, 1.19 kB of the main chunk's budget, which was used up (D22). Names stay: a finish choice shows them (D75)             |
 | D92  | `garden.hedge` is a row of rounded blocks of leaves, about a metre each and at most twelve, each reaching 8 cm into the next; plain parts, no finish                                       | A clipped hedge is a box with soft edges, and a run of several is not one smooth bar. Twelve rounded boxes are 3,600 of a piece's 5,000 triangles (D70), so a hedge of 12 m has blocks of a metre. No finish of the library is a leaf (the rule for plants); the blocks are one mesh                                                                                   |

@@ -18,6 +18,7 @@ import {
   Vector2,
   WebGLRenderTarget,
   type Camera,
+  type DirectionalLight,
   type Material,
   type Scene,
   type WebGLRenderer,
@@ -40,6 +41,13 @@ import {
 } from './grading';
 
 export type Antialiasing = 'best' | 'fxaa' | 'off';
+
+export type TargetKind = Tier | 'moving';
+
+export interface FrameLight {
+  sun?: DirectionalLight | undefined;
+  moving?: boolean;
+}
 
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
   tier === 'beautiful' && antialiasing === 'best' ? 4 : 0;
@@ -134,11 +142,13 @@ function fullScreenTriangle(material: Material): Mesh {
 }
 
 export class FrameOutput {
-  private readonly targets = new Map<Tier, WebGLRenderTarget>();
+  private readonly targets = new Map<TargetKind, WebGLRenderTarget>();
   private resolved: WebGLRenderTarget | undefined;
   private shaded: WebGLRenderTarget | undefined;
   private occlusion: AmbientOcclusion | undefined;
   private occlusionWarm = false;
+  private movingWarm = false;
+  private sun: DirectionalLight | undefined;
   private readonly warmed = warmedState();
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly graded = {
@@ -188,23 +198,23 @@ export class FrameOutput {
     this.targetType = floats ? HalfFloatType : UnsignedByteType;
   }
 
-  target(tier: Tier): WebGLRenderTarget {
+  target(kind: TargetKind): WebGLRenderTarget {
     const { width, height } = this.renderer.getDrawingBufferSize(this.size);
-    let target = this.targets.get(tier);
+    let target = this.targets.get(kind);
     if (!target) {
       const { stencil } = this;
       target = new WebGLRenderTarget(width, height, {
         type: this.targetType,
-        samples: targetSamples(tier, this.antialiasing),
+        samples: kind === 'moving' ? 0 : targetSamples(kind, this.antialiasing),
         depthBuffer: true,
         stencilBuffer: stencil,
       });
-      if (tier === 'beautiful') {
+      if (kind !== 'fast') {
         const type = stencil ? UnsignedInt248Type : UnsignedIntType;
         target.depthTexture = new DepthTexture(width, height, type);
         target.depthTexture.format = stencil ? DepthStencilFormat : DepthFormat;
       }
-      this.targets.set(tier, target);
+      this.targets.set(kind, target);
     } else if (target.width !== width || target.height !== height) {
       target.setSize(width, height);
     }
@@ -262,6 +272,7 @@ export class FrameOutput {
     this.occlusion?.dispose();
     this.occlusion = occlusion;
     this.occlusionWarm = false;
+    this.movingWarm = false;
   }
 
   setExposure(exposure: number) {
@@ -303,22 +314,42 @@ export class FrameOutput {
     set('backdropBottom', bottom);
   }
 
-  private draw(scene: Scene, camera: Camera, tier: Tier): { frame: WebGLRenderTarget; tier: Tier } {
+  private draw(
+    scene: Scene,
+    camera: Camera,
+    tier: Tier,
+    moving = false,
+  ): { frame: WebGLRenderTarget; tier: Tier } {
     const { renderer, occlusion } = this;
     const drawn: Tier = tier === 'beautiful' && occlusion ? 'beautiful' : 'fast';
-    const target = this.target(drawn);
+    const shadesMoving = drawn === 'fast' && moving && occlusion?.shadesMoving === true;
+    const target = this.target(shadesMoving ? 'moving' : drawn);
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    if (drawn === 'fast' || !occlusion?.shades) return { frame: target, tier: drawn };
+    if (!occlusion?.shades || (drawn === 'fast' && !shadesMoving))
+      return { frame: target, tier: drawn };
     const shaded = this.shadedTarget();
-    occlusion.render(renderer, scene, camera, target, shaded);
+    occlusion.render(renderer, scene, camera, target, shaded, {
+      sun: this.sun,
+      moving: shadesMoving,
+    });
     return { frame: shaded, tier: drawn };
   }
 
-  render(scene: Scene, camera: Camera, tier: Tier) {
+  private warmMoving(scene: Scene, camera: Camera, drawn: Tier, light: FrameLight) {
+    if (!light.moving || this.movingWarm || drawn !== 'beautiful') return;
+    if (!this.occlusion?.shadesMoving) return;
+    this.movingWarm = true;
+    this.draw(scene, camera, 'fast', true);
+    this.renderer.setRenderTarget(null);
+  }
+
+  render(scene: Scene, camera: Camera, tier: Tier, light: FrameLight = {}) {
     const { renderer } = this;
-    const { frame, tier: drawn } = this.draw(scene, camera, tier);
+    this.sun = light.sun;
+    const moving = light.moving === true && this.movingWarm;
+    const { frame, tier: drawn } = this.draw(scene, camera, tier, moving);
     tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
 
@@ -338,6 +369,7 @@ export class FrameOutput {
       renderer.setRenderTarget(null);
       renderer.render(this.outputQuad, this.camera);
     }
+    this.warmMoving(scene, camera, drawn, light);
   }
 
   async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {

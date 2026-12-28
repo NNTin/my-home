@@ -311,7 +311,7 @@ export function FrameLoop({
     }
     lights.setShadowFilter(tier === 'beautiful');
     gl.info.reset();
-    output.render(scene, camera, tier);
+    output.render(scene, camera, tier, { sun: lights.sun, moving: governor.shadesMoving });
     return lamps;
   };
   useEffect(() => {
