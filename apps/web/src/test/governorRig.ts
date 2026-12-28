@@ -1,4 +1,9 @@
-import { FrameGovernor, type FrameReport, type GovernorClock } from '../quality/governor';
+import {
+  FrameGovernor,
+  type FrameReport,
+  type GovernorClock,
+  type StepDown,
+} from '../quality/governor';
 import type { Quality } from '../quality/setting';
 
 export function fakeClock() {
@@ -52,7 +57,7 @@ export function setup(options: { setting?: Quality; ready?: boolean; stepDown?: 
   const { clock, advance } = fakeClock();
   const governor = new FrameGovernor(clock, { stepDown: options.stepDown ?? true });
   const seen: string[] = [];
-  const loop = { pending: false, requests: 0, steps: [] as Quality[] };
+  const loop = { pending: false, requests: 0, steps: [] as StepDown[] };
   governor.attach({
     onChange: (state, tier) => seen.push(`${state}/${tier}`),
     framePending: () => loop.pending,

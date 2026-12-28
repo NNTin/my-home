@@ -1,6 +1,6 @@
 import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
 import { modelReports, type ModelReport } from '../actors/report';
-import type { PerfData } from './governor';
+import type { PerfData, StepDown } from './governor';
 import { SCENE_STEPS } from '../loading/sceneSteps';
 
 export const BUDGETS = {
@@ -33,13 +33,19 @@ const modelRow = ({ id, bytes, triangles, fetchMs, parseMs, warmMs }: ModelRepor
 export const modelRows = (models: readonly ModelReport[] = modelReports()): PerfRow[] =>
   models.map(modelRow);
 
+const stepped = (step: StepDown) =>
+  step === 'movingOcclusion' ? 'moving frames without ambient occlusion' : `to ${step}`;
+
+const steppedDown = (steps: readonly StepDown[]) =>
+  steps.length ? `yes, ${steps.map(stepped).join(', then ')}` : 'no';
+
 export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
   const device = phone ? 'phone' : 'desktop';
   const calls = BUDGETS.drawCalls;
   const refined = BUDGETS.refinedFrameMs[device];
   return [
     { name: 'Setting', value: data.setting },
-    { name: 'Stepped down', value: data.steppedDown ? `yes, to ${data.steppedDown}` : 'no' },
+    { name: 'Stepped down', value: steppedDown(data.stepsDown) },
     {
       name: 'Tier',
       value: data.beautifulReady ? data.tier : `${data.tier} (beautiful not loaded)`,

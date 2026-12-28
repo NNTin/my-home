@@ -1,8 +1,16 @@
-import { Scene, PerspectiveCamera } from 'three';
+import { DirectionalLight, PerspectiveCamera, Scene, Texture, WebGLRenderTarget } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import type { AmbientOcclusion } from './render-beautiful';
+
+interface FakePass {
+  configuration: Record<string, unknown>;
+  contact: number;
+  renders: number;
+  lights: unknown[];
+}
 
 const made = vi.hoisted(() => ({
-  passes: [] as { configuration: Record<string, unknown> }[],
+  passes: [] as FakePass[],
   tufts: 0,
 }));
 
@@ -10,9 +18,23 @@ vi.mock('n8ao', () => ({
   N8AOPass: class {
     configuration: Record<string, unknown> = {};
     beautyRenderTarget = { dispose: () => undefined };
+    contact = 0;
+    renders = 0;
+    lights: unknown[] = [];
     constructor() {
       made.passes.push(this);
     }
+    setSize() {}
+    render() {
+      this.renders += 1;
+    }
+  },
+}));
+
+vi.mock('./occlusion-shaders', () => ({
+  shadeWithContact: (pass: FakePass, samples: number) => {
+    pass.contact = samples;
+    return { light: (_camera: unknown, light: unknown) => pass.lights.push(light) };
   },
 }));
 
@@ -25,16 +47,73 @@ vi.mock('./tufts', () => ({
 
 const { createAmbientOcclusion } = await import('./render-beautiful');
 
+type Renderer = Parameters<AmbientOcclusion['render']>[0];
+
+const renderer: Partial<Renderer> = {};
+
 describe('the beautiful frame’s extras', () => {
-  it('shade with 32 samples by default, 12 at half resolution when low, and not at all when off', () => {
+  it('shade with 32 and 8 contact samples by default, 48 and 12 at ultra, 12 and 4 at half resolution when low, and not at all when off', () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     expect(createAmbientOcclusion(scene, camera, false).shades).toBe(true);
-    expect(made.passes.at(-1)?.configuration).toMatchObject({ aoSamples: 32, halfRes: false });
+    expect(made.passes.at(-1)).toMatchObject({
+      configuration: { aoSamples: 32, halfRes: false },
+      contact: 8,
+    });
+    createAmbientOcclusion(scene, camera, false, { occlusion: 'ultra', tufts: true });
+    expect(made.passes.at(-1)).toMatchObject({
+      configuration: { aoSamples: 48, denoiseSamples: 16, halfRes: false },
+      contact: 12,
+    });
     createAmbientOcclusion(scene, camera, false, { occlusion: 'low', tufts: true });
-    expect(made.passes.at(-1)?.configuration).toMatchObject({ aoSamples: 12, halfRes: true });
+    expect(made.passes.at(-1)).toMatchObject({
+      configuration: { aoSamples: 12, halfRes: true },
+      contact: 4,
+    });
     const off = createAmbientOcclusion(scene, camera, false, { occlusion: 'off', tufts: true });
     expect(off.shades).toBe(false);
+  });
+
+  it('shade a desktop’s moving frames at high and ultra with a second pass at half resolution, made when first asked for', () => {
+    const scene = new Scene();
+    scene.environment = new Texture();
+    scene.environmentIntensity = 0.3;
+    const camera = new PerspectiveCamera();
+    const sun = new DirectionalLight();
+    const target = new WebGLRenderTarget(4, 4);
+    const occlusion = createAmbientOcclusion(scene, camera, false);
+    expect(occlusion.shadesMoving).toBe(true);
+    const still = made.passes.length;
+    const draw = (moving: boolean) =>
+      occlusion.render(renderer as Renderer, scene, camera, target, target, { sun, moving });
+    draw(false);
+    expect(made.passes).toHaveLength(still);
+    draw(true);
+    draw(true);
+    expect(made.passes).toHaveLength(still + 1);
+    const moving = made.passes.at(-1);
+    expect(moving).toMatchObject({ configuration: { aoSamples: 32, halfRes: true }, renders: 2 });
+    expect(made.passes[still - 1]).toMatchObject({ renders: 1, lights: [{ sun, ambient: 0.3 }] });
+  });
+
+  it('never shade a moving frame on a phone, at low or when off, and count no ambient light without an environment', () => {
+    const scene = new Scene();
+    scene.environmentIntensity = 0.3;
+    const camera = new PerspectiveCamera();
+    expect(createAmbientOcclusion(scene, camera, true).shadesMoving).toBe(false);
+    const low = createAmbientOcclusion(scene, camera, false, { occlusion: 'low', tufts: true });
+    const lowPass = made.passes.at(-1);
+    expect(low.shadesMoving).toBe(false);
+    const off = createAmbientOcclusion(scene, camera, false, { occlusion: 'off', tufts: true });
+    expect(off.shadesMoving).toBe(false);
+    const before = made.passes.length;
+    const target = new WebGLRenderTarget(4, 4);
+    low.render(renderer as Renderer, scene, camera, target, target, {
+      sun: undefined,
+      moving: true,
+    });
+    expect(made.passes).toHaveLength(before);
+    expect(lowPass?.lights).toEqual([{ sun: undefined, ambient: 0 }]);
   });
 
   it('grow the lawn’s tufts only when they are on', () => {

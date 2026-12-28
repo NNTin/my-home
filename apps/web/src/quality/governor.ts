@@ -2,10 +2,13 @@ import { createScope, latestWins, realClock as scopeClock, type Runs } from '../
 import { viewerRenders } from './renderCount';
 import { sceneSteps, type SceneSteps } from '../loading/sceneSteps';
 import type { Quality } from './setting';
+import { movingShadeGate } from './movingShade';
 
 export type Tier = 'fast' | 'beautiful';
 
 export type FrameState = 'moving' | 'settled';
+
+export type StepDown = Quality | 'movingOcclusion';
 
 export const SETTLE_MS = 200;
 
@@ -52,6 +55,7 @@ export interface PerfData extends FrameReport {
   refinedFrames: number;
   beautifulReady: boolean;
   steppedDown: Quality | undefined;
+  stepsDown: readonly StepDown[];
   viewerRenders: number;
   sceneSteps: SceneSteps;
 }
@@ -62,7 +66,7 @@ export interface GovernorLoop {
   requestFrame?(): void;
   beforeRefine?(): void;
   onStill?(): void;
-  onStepDown?(to: Quality): void;
+  onStepDown?(step: StepDown): void;
   whenDrawn?(done: () => void): void;
 }
 
@@ -90,6 +94,9 @@ export class FrameGovernor {
   private lastCounted = false;
   private readonly times: number[] = [];
   private run: number[] = [];
+  private readonly shade = movingShadeGate(STEP_DOWN_FRAMES);
+  private shadedMoving = false;
+  private steps: StepDown[] = [];
   private frames = 0;
   private compileRuns = 0;
   private heldFrames = 0;
@@ -146,6 +153,8 @@ export class FrameGovernor {
     this.setting = setting;
     this.stepped = undefined;
     this.run = [];
+    this.shade.reset();
+    this.steps = [];
     this.refining = false;
     this.forced = true;
     this.loop?.requestFrame?.();
@@ -156,6 +165,8 @@ export class FrameGovernor {
     this.stepDown = on;
     if (on) return;
     this.stepped = undefined;
+    this.steps = [];
+    this.shade.reset();
     this.loop?.requestFrame?.();
   }
 
@@ -176,6 +187,15 @@ export class FrameGovernor {
     const effective = this.effective;
     if (effective === 'beautiful') return 'beautiful';
     return effective === 'auto' && this.refining ? 'beautiful' : 'fast';
+  }
+
+  get shadesMoving(): boolean {
+    const stepped = this.setting === 'beautiful' && this.stepped === 'auto';
+    return this.ready && stepped && !this.steps.includes('movingOcclusion');
+  }
+
+  movingShaded(shaded: boolean) {
+    this.shadedMoving = shaded;
   }
 
   get shownTier(): Tier {
@@ -240,6 +260,7 @@ export class FrameGovernor {
   }
 
   frameStarted(): Tier {
+    this.shadedMoving = false;
     const ambient = this.ambient && !this.moving && !this.refining && !this.owed && !this.forced;
     this.ambient = false;
     if (ambient) {
@@ -276,6 +297,7 @@ export class FrameGovernor {
       this.times.push(time);
       if (this.times.length > SAMPLES) this.times.shift();
       if (drawing.tier === 'beautiful' && !drawing.refined) this.run.push(time);
+      else if (this.shadedMoving && this.shade.slow(time)) this.stepTo('movingOcclusion');
     }
     this.lastFrameAt = now;
     this.lastCounted = true;
@@ -330,11 +352,12 @@ export class FrameGovernor {
     else done();
   }
 
-  private stepTo(to: Quality) {
+  private stepTo(step: StepDown) {
     this.run = [];
     if (!this.stepDown) return;
-    this.stepped = to;
-    this.loop?.onStepDown?.(to);
+    if (step !== 'movingOcclusion') this.stepped = step;
+    this.steps.push(step);
+    this.loop?.onStepDown?.(step);
   }
 
   private unsettle() {
@@ -402,6 +425,7 @@ export class FrameGovernor {
       refinedFrames: this.refinedCount,
       beautifulReady: this.ready,
       steppedDown: this.stepped,
+      stepsDown: [...this.steps],
       viewerRenders: viewerRenders(),
       sceneSteps: sceneSteps(),
     };
