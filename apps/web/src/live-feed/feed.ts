@@ -11,6 +11,7 @@ const listeners = new Set<() => void>();
 let remote: readonly LiveEntity[] = NONE;
 let shownDoors: readonly LiveDoor[] = NO_DOORS;
 let received = 0;
+let snapshots = 0;
 
 function changed() {
   const shown = [...entities.values()].filter(({ entityId }) => !own.has(entityId));
@@ -25,6 +26,7 @@ function doorsChanged() {
 export function applyLiveMessage(message: LiveMessage): void {
   received += 1;
   if (message.type === 'snapshot') {
+    snapshots += 1;
     entities.clear();
     doors.clear();
     for (const entity of message.entities) entities.set(entity.entityId, entity);
@@ -52,6 +54,7 @@ export const liveFeed = {
   remote: () => remote,
   doors: () => shownDoors,
   received: () => received,
+  snapshots: () => snapshots,
   markOwn(entityId: string) {
     own.add(entityId);
     changed();

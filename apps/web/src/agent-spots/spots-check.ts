@@ -8,7 +8,7 @@ import { buildHome } from '../builder/buildHome';
 import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { toEditorItem } from '../placements/placementEdits';
-import { buildAgentNav, pathBetween, reachableFrom, spotNode, type AgentPath } from './nav';
+import { buildAgentNav, pathBetween, reachableFrom, spotNode, type AgentPath } from '../agents/nav';
 
 export interface SpotsInput {
   model: HomeModel;

@@ -39,6 +39,7 @@ import './live.css';
 import { MapDoors } from './live-doors';
 
 export { LiveDoorList, LiveDoors } from './live-doors';
+export { LiveAgentsSlot } from './agents-slot';
 
 chunkLoaded('live-layer');
 
@@ -98,6 +99,14 @@ export function markerStyle(quality: LiveEntity['quality']) {
 
 const NO_ENTITIES: readonly LiveEntity[] = [];
 
+function useFigures(): readonly LiveEntity[] {
+  const entities = useLiveEntities();
+  return useMemo(() => {
+    const figures = entities.filter(({ category }) => category !== 'pet' && category !== 'agent');
+    return figures.length ? figures : NO_ENTITIES;
+  }, [entities]);
+}
+
 function useMarked(): readonly LiveEntity[] {
   const entities = useLiveEntities();
   return useMemo(() => {
@@ -153,6 +162,7 @@ const Marker = memo(function Marker({ entity, materials, group, phone }: MarkerP
 }, looksTheSame);
 
 const ROSTER_TEXT = {
+  agent: 'An agent is working here',
   walking: 'Someone is walking here',
   tracked: 'Someone is here',
   limited: 'Someone is here, position uncertain',
@@ -160,6 +170,7 @@ const ROSTER_TEXT = {
 
 export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
   const { tracked, limited } = markerStyle(quality);
+  if (category === 'agent') return ROSTER_TEXT.agent;
   if (category !== 'person') return 'Something is moving here';
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
 }
@@ -177,7 +188,7 @@ export function LiveMarkers({
   frame?: FrameSource | undefined;
   placements?: StatusPlacements;
 }) {
-  const entities = useMarked();
+  const entities = useFigures();
   const lit = useLiveStatus().length > 0;
   useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);

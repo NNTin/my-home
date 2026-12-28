@@ -1,4 +1,4 @@
-import type { AgentPath } from './nav';
+import type { AgentPath } from '../agents/nav';
 import type { SpotsChecked, SpotsInput } from './spots-check';
 
 export type ToSpotsWorker =

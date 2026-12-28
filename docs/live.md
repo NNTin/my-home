@@ -15,10 +15,12 @@ message, a client what it reads.
   optional tracking `quality`, for a pet an optional `actorId`, `updatedAt` (the api's time of the write that
   carried the pose) and a `source`.
   A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
-- **Category:** `person`, and `pet` for a cat or a dog the phone's camera sees during Locate
-  ([android.md](android.md#objects-in-ar)); `robot` is reserved.
-- **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking) and `camera-track`
-  (an animal tracked by the phone's camera); `synthetic` and `vacuum` are reserved. A value outside these lists is refused. Adding one is one line in
+- **Category:** `person`, `pet` for a cat or a dog the phone's camera sees during Locate
+  ([android.md](android.md#objects-in-ar)), and `agent` for an agent of the Agent HQ
+  ([agent-hq.md](agent-hq.md#live-agents)); `robot` is reserved.
+- **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking), `camera-track`
+  (an animal tracked by the phone's camera), `agent-activity` (the agents of the HQ) and `synthetic` (the api's own
+  agent behind `AGENT_HQ_LIVE`); `vacuum` is reserved. A value outside these lists is refused. Adding one is one line in
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
 - **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
   feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).
@@ -38,6 +40,13 @@ message, a client what it reads.
   what makes two sources' observations one marker ([§ A known cat](#a-known-cat)). A person or a robot
   with an `actorId` is refused. The phone's camera tracking sends it for a
   cat the phone has learned ([android.md](android.md#objects-in-ar)).
+
+- **Agent** (only for an `agent`, and always with its pose): `agent` `{ slot, role, activity, spotId }`, a strict
+  object: `slot` 1 to 8, `role` `orchestrator` or `worker`, `activity` one of the agent spots' activities
+  ([agent-hq.md](agent-hq.md#agent-spots)) and `spotId` the activity spot it is at. The pose is the spot's floor
+  pose: its point, its yaw and its level. A person, a robot or a pet with `agent`, an agent pose without it, or an
+  agent field the object does not know is refused, so nothing else of an agent (a name, a title, a host) can reach
+  a viewer. The figure's name comes from the slot ([agent-hq.md](agent-hq.md#live-agents)).
 
 Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
 publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat
@@ -256,9 +265,13 @@ with its name over it, "Chili", and "Chili, seen 5 min ago" at its last known pl
 map and in the list of pets. The age counts on by itself, in whole minutes, hours and days
 (`live-feed/seen.ts`). An unknown cat, or an `actorId` the home has no actor for, is drawn nowhere. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
+An agent has no marker either: the live layer loads the agents' lazy chunk `agents/agent-layer` when the feed has one, and
+it draws the agent's figure at its spot and walks it to the next ([agent-hq.md](agent-hq.md#live-agents)). The walk
+map shows it as a dot.
+
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
-and "Something is moving here" for a robot; it lists no pet.
+"An agent is working here" for an agent, and "Something is moving here" for a robot; it lists no pet.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
