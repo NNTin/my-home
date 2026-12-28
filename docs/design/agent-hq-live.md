@@ -60,12 +60,22 @@ viewer only sees the activity.
 
 **Decided: the publisher.** It runs on the machine that runs Orchestrator, reads the session
 list locally every 5 s, and writes with the agents' existing sign-in (the `my-home-environments` skill's way in, a
-token from the environment, never in the repo). It takes one lease for its agents (8 at most, `entitiesPerLease`),
-writes a pose when an agent's spot changes and a keepalive every second, and deletes the lease when it stops.
+token from the environment, never in the repo). Its lease holds a fixed set of entities, so it holds all eight slots from the start:
+
+- **On start** it takes one lease with eight `agent` entities, one per slot, all without a pose, so none is shown
+  (`entitiesPerLease` is 8). A slot's entity id is the slot's for the lease's life.
+- **A session that starts** takes the lowest free slot, and the slot's entity appears with its first pose.
+- **A session that ends** is hidden (`hide`): viewers get `gone` (`removed`) and walk the figure out (`leave`); the
+  lease keeps the entity, never deleting it, and the slot is free.
+- **A new session in a freed slot** poses the same entity again; it appears under the same entity id with the slot's
+  roster name.
+- **Otherwise** it writes a pose when an agent's spot changes and a keepalive every second, and deletes the lease
+  when it stops. No session ever needs a second lease or a new one, so no figure walks out and back because another
+  agent came.
 
 ### Privacy
 
-Only three things about an agent leave the machine: a **slot** (`1` to `8`, the order in which the publisher first
+Only three things about an agent leave the machine: a **slot** (`1` to `8`, the lowest one free when the publisher first
 saw the session), a **role** (`orchestrator`, `worker`) and the **activity**. The figure's name comes from the slot,
 an invented roster fixed in the repo ("Ada", "Bo", "Cy", …, decided, question 2), never from the session's display name,
 which carries the issue's title. Never a prompt, a session's content, a branch, a path, an issue title, a hostname,
