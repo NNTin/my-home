@@ -20,7 +20,7 @@ import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
-import { textureFailed } from '../finishes/textures';
+import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
 
 export { useFrameControl, type FrameControl } from './frameControl';
@@ -59,7 +59,6 @@ export function endDamping(controls: Damped | null) {
 
 const STEPPED_DOWN = 'Showing a faster view on this device';
 const CHUNK_FAILED = 'The beautiful view could not be loaded';
-const TEXTURE_FAILED = 'Some surfaces could not be loaded';
 
 interface Pending {
   shadow: boolean;
@@ -178,24 +177,7 @@ export function FrameLoop({
   useGraphicsCompiles(lights, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
 
-  const textureNoticed = useRef(false);
-  useEffect(() => {
-    const textures = finishSet.textures;
-    governor.setMoving('textures', textures.pending > 0);
-    const off = textures.subscribe((event) => {
-      if (textureFailed(event) && !textureNoticed.current) {
-        textureNoticed.current = true;
-        notice.current?.(TEXTURE_FAILED);
-      }
-      governor.setMoving('textures', textures.pending > 0);
-    });
-    const unpaced = textures.pace({ waiting: invalidate, upload: (t) => gl.initTexture(t) });
-    return () => {
-      off();
-      unpaced();
-      governor.setMoving('textures', false);
-    };
-  }, [finishSet, governor, invalidate, gl]);
+  useTextureUploads(finishSet.textures, { governor, invalidate, gl, notice });
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
@@ -363,7 +345,6 @@ export function FrameLoop({
     }
     if (p.compiling) return void governor.frameHeld();
 
-    if (finishSet.textures.handOverNext()) invalidate();
     const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
     lampChanges.current += lamps.reassigned;
 

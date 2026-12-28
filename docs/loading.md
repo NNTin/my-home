@@ -155,8 +155,8 @@ list). Each is an exact budget of `perf-budgets.json`:
 - three API requests made under the loading screen;
 - no file of the pets or of the toggle's frames requested under it;
 - the texture files the first view asked for, under the loading screen or after it, and their bytes;
-- one texture image at most uploaded by a frame of the cold start (`scripts/gl-tally.mjs` counts the images each
-  frame of the scene's canvas uploads; the pets' atlases are uploaded between frames).
+- no texture image uploaded by a frame of the cold start (`scripts/gl-tally.mjs` counts the images each frame of
+  the scene's canvas uploads; the textures and the pets' atlases are uploaded between frames).
 
 On the phone the check also loads `/catalog` cold: no script of the 3D packages (`viewer-vendor`) is requested,
 an exact budget too, and it prints the number of scripts and their bytes as sent.
@@ -187,9 +187,10 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
   the page is idle, or at once in edit mode.
 - The first frame fills the bar: the dark backdrop goes, and the view is seen and used under the card while it
   plays its end. The screen never catches a tap (`pointer-events: none`).
-- The textures come after the first frame, each set on its surface by a frame of its own: a frame uploads at most
-  one arrived texture (`renderer.initTexture`) before it draws, and the view stays `moving` until every texture
-  asked for is drawn or has failed ([published-states.md](published-states.md#the-states)).
+- The textures come after the first frame, uploaded one per task between frames (`renderer.initTexture`) and
+  set on their surfaces as they are uploaded; the next frame draws every texture set since the last one, so a slow
+  frame never holds the next texture back. The view stays `moving` until every texture asked for is drawn or has
+  failed ([published-states.md](published-states.md#the-states)).
 - At the end the bar plays its end (the burst, ドン! and the check). `HOLD_MS` later the card leaves by shrinking.
   From a full bar until the card has gone, `data-app-boot` is `ending`.
 - A failure (an api error, no homes, an address with no page) takes the screen away at once, unfilled, with no

@@ -78,26 +78,33 @@ async function frameLoop() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   releaseOtherDevices('phone');
   order.length = 0;
 });
 
 describe('the frame loop and the textures that arrive', () => {
-  it('uploads one texture a frame, before that frame draws, until none waits', async () => {
+  it('uploads one texture a task between frames, and a frame draws all handed over before it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { drawn, textures } = await frameLoop();
     expect(textures.counts()).toEqual({ loaded: 0, failed: 0, pending: 3 });
-    await drawn.advanceFrames(1, 16);
-    expect(order).toEqual(['upload', 'draw']);
+    vi.advanceTimersToNextTimer();
+    expect(order).toEqual(['upload']);
     expect(textures.counts()).toEqual({ loaded: 1, failed: 0, pending: 2 });
-    await drawn.advanceFrames(3, 16);
-    expect(order).toEqual(['upload', 'draw', 'upload', 'draw', 'upload', 'draw', 'draw']);
+    vi.advanceTimersToNextTimer();
+    vi.advanceTimersToNextTimer();
+    expect(order).toEqual(['upload', 'upload', 'upload']);
     expect(textures.counts()).toEqual({ loaded: 3, failed: 0, pending: 0 });
+    await drawn.advanceFrames(1, 16);
+    expect(order).toEqual(['upload', 'upload', 'upload', 'draw']);
     await drawn.unmount();
   });
 
   it('hands over at once what still waits when it goes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { drawn, textures } = await frameLoop();
     await drawn.unmount();
+    vi.runAllTimers();
     expect(order).toEqual([]);
     expect(textures.counts()).toEqual({ loaded: 3, failed: 0, pending: 0 });
     expect(Object.keys(textures.maps('tile.oak-look')).sort()).toEqual([

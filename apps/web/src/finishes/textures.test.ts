@@ -390,7 +390,7 @@ describe('a texture whose first request fails on the way', () => {
   });
 });
 
-describe('textures handed over at the pace of the frames', () => {
+describe('textures handed over one at a time, at the pace of their uploads', () => {
   const paced = (device: DeviceClass) => {
     const loader = fake(device);
     const uploaded: Texture[] = [];
@@ -399,7 +399,7 @@ describe('textures handed over at the pace of the frames', () => {
     return { ...loader, uploaded, waiting, unpaced };
   };
 
-  it('holds what arrives until a frame takes it, and the view waits for it', async () => {
+  it('holds what arrives until the pacer takes it, and the view waits for it', async () => {
     const { textures, arrive, events, waiting } = paced('phone');
     textures.request('grass.lawn');
     await arrive('grass-lawn/color-512.webp');
@@ -409,7 +409,7 @@ describe('textures handed over at the pace of the frames', () => {
     expect(textures.counts()).toEqual({ loaded: 0, failed: 0, pending: 2 });
   });
 
-  it('uploads one texture a frame, with the failures that came before it, and is drawn in that frame', async () => {
+  it('uploads one texture a turn, with the failures that came before it', async () => {
     const { textures, arrive, fail, events, uploaded } = paced('desktop');
     textures.request('tile.oak-look');
     await fail('tile-oak-look/color-1024.webp');
@@ -441,7 +441,7 @@ describe('textures handed over at the pace of the frames', () => {
     expect(textures.pending).toBe(0);
   });
 
-  it('hands a file two finishes share to each in its own frame, the second the same image', async () => {
+  it('hands a file two finishes share to each in its own turn, the second the same image', async () => {
     const { textures, arrive, uploaded } = paced('phone');
     textures.request('tile.light-60');
     textures.request('tile.light-20x50');
@@ -454,7 +454,7 @@ describe('textures handed over at the pace of the frames', () => {
     expect(textures.maps('tile.light-20x50').color).toBe(uploaded[1]);
   });
 
-  it('hands everything over at once when its frames stop, and later files as they arrive', async () => {
+  it('hands everything over at once when its pacer stops, and later files as they arrive', async () => {
     const { textures, arrive, events, uploaded, unpaced } = paced('phone');
     textures.request('grass.lawn');
     await arrive('grass-lawn/color-512.webp');
@@ -468,7 +468,7 @@ describe('textures handed over at the pace of the frames', () => {
     expect(textures.maps('soil.plain')).toEqual({ color });
   });
 
-  it('asks the frames that take over for a frame, and the end of the old ones hands nothing over', async () => {
+  it('asks the pacer that takes over for a turn, and the end of the old one hands nothing over', async () => {
     const { textures, arrive, events, unpaced } = paced('phone');
     textures.request('grass.lawn');
     await arrive('grass-lawn/color-512.webp');
@@ -481,7 +481,7 @@ describe('textures handed over at the pace of the frames', () => {
     expect(events).toHaveLength(1);
   });
 
-  it('frees a texture still waiting for its frame when the set is freed', async () => {
+  it('frees a texture still waiting for its turn when the set is freed', async () => {
     const { textures, arrive, events } = paced('desktop');
     textures.request('tile.oak-look');
     const color = await arrive('tile-oak-look/color-1024.webp');

@@ -34,8 +34,8 @@ What each one means:
   can be used while the card plays its end and leaves. What waits for the loading screen (the pets, the toggle's
   frames) waits for `gone`.
 - **`view` settled:** no frame is pending, no source moves the view (orbit, a view's flight, the walk, a drag,
-  a section cut, the measuring HUD) and a frame has taken every texture asked for, drawn or failed: one that
-  arrives waits for the next frame, and a frame takes at most one
+  a section cut, the measuring HUD) and every texture asked for has been uploaded and drawn, or has failed: one
+  that arrives waits for its turn to be uploaded, one per task between frames
   ([loading.md](loading.md#it-shows-real-progress-only)). The camera moves only by
   drawing frames, so a settled view is also a camera at rest. A step down to "Fast" after a slow refined frame
   draws one more frame: the view settles after that frame, never between the two. A live agent's idle loop, such
