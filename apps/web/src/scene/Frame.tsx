@@ -205,7 +205,7 @@ export function FrameLoop({
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
-    const marks = frameMarks(canvas);
+    const marks = frameMarks(canvas, governor);
     const mark = () => {
       const p = pending.current;
       marks.mark(governor.state, governor.shownTier, {

@@ -97,6 +97,7 @@ export class FrameGovernor {
   private owed = false;
   private ambient = false;
   private forced = false;
+  private waiting: 'frame' | 'gpu' | undefined;
   private drawing: { tier: Tier; at: number; refined: boolean; ambient?: true } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
@@ -180,6 +181,26 @@ export class FrameGovernor {
     return this.sources.size > 0;
   }
 
+  get held(): string {
+    if (this.frameState === 'settled') return '';
+    const held = [...this.sources].sort();
+    if (this.owed) held.push('owed');
+    if (this.refining) held.push('refine');
+    if (this.waiting) held.push(this.waiting);
+    return held.length ? held.join(' ') : 'settling';
+  }
+
+  private heldBy: ((held: string) => void) | undefined;
+
+  watchHeld(tell: ((held: string) => void) | undefined) {
+    this.heldBy = tell;
+    tell?.(this.held);
+  }
+
+  private tell() {
+    this.heldBy?.(this.held);
+  }
+
   setMoving(source: string, moving: boolean) {
     const was = this.moving;
     if (moving) this.sources.add(source);
@@ -190,6 +211,7 @@ export class FrameGovernor {
       this.unsettle();
     } else this.armSettle();
     if (was && !this.moving) this.loop?.onStill?.();
+    this.tell();
   }
 
   compileStarted() {
@@ -230,10 +252,8 @@ export class FrameGovernor {
       this.frames += 1;
       this.last = report;
       this.lastCounted = false;
-      if (drawing.tier !== this.shown) {
-        this.shown = drawing.tier;
-        this.loop?.onChange(this.frameState, this.shown);
-      }
+      this.shown = drawing.tier;
+      this.loop?.onChange(this.frameState, this.shown);
       if (this.frameState === 'settled' && this.effective === 'auto' && this.ready)
         this.armSettle();
       return;
@@ -283,7 +303,10 @@ export class FrameGovernor {
 
   private whenDrawn(then: () => void, otherwise?: () => void) {
     const draw = this.draws.current;
+    this.waiting = 'gpu';
+    this.tell();
     const done = () => {
+      if (this.waiting === 'gpu') this.waiting = undefined;
       if (draw.ended) return;
       if (!this.moving) then();
       else otherwise?.();
@@ -304,20 +327,28 @@ export class FrameGovernor {
     if (this.frameState === 'moving') return;
     this.frameState = 'moving';
     this.loop?.onChange('moving', this.shown);
+    this.tell();
   }
 
   private settle() {
     this.settling.end();
     this.frameState = 'settled';
+    this.waiting = undefined;
     this.lastCounted = false;
     this.run = [];
     this.loop?.onChange('settled', this.shown);
+    this.tell();
   }
 
   private armSettle() {
     this.settling.start().after(SETTLE_MS, () => {
       if (this.moving) return;
-      if (this.owed || this.loop?.framePending()) return this.armSettle();
+      const pending = this.loop?.framePending() ?? false;
+      this.waiting = pending ? 'frame' : undefined;
+      if (this.owed || pending) {
+        this.tell();
+        return this.armSettle();
+      }
       this.lastCounted = false;
       this.run = [];
       if (
@@ -329,7 +360,7 @@ export class FrameGovernor {
         this.refining = true;
         this.loop.beforeRefine?.();
         this.loop.requestFrame();
-        return;
+        return this.tell();
       }
       this.whenDrawn(() => this.settle());
     });

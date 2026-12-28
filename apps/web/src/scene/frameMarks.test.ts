@@ -21,4 +21,21 @@ describe('the frame marks', () => {
     expect(publishedStates().view).toBeUndefined();
     expect(publishedStates().tier).toBeUndefined();
   });
+
+  it('say what holds the view: the governor, a frame still to come, or a compile', () => {
+    let tell: ((held: string) => void) | undefined;
+    const marks = frameMarks(document.createElement('canvas'), { watchHeld: (t) => (tell = t) });
+    tell?.('orbit textures');
+    marks.mark('moving', 'fast');
+    expect(publishedStates().held).toBe('orbit textures');
+    tell?.('');
+    marks.mark('settled', 'fast', { ahead: true });
+    expect(publishedStates()).toMatchObject({ view: 'moving', held: 'ahead' });
+    marks.mark('settled', 'fast', { held: true });
+    expect(publishedStates().held).toBe('compile');
+    marks.mark('settled', 'fast');
+    expect(publishedStates().view).toBe('settled');
+    expect(publishedStates().held).toBeUndefined();
+    marks.clear();
+  });
 });
