@@ -99,7 +99,7 @@ describe('the ratcheted rules in the configuration', () => {
         ),
         group,
       );
-    const ci = readFileSync(`${root}/.github/workflows/ci.yml`, 'utf8');
+    const ci = readFileSync(`${root}/.github/workflows/pr.yml`, 'utf8');
     assert.match(ci, /node tools\/eslint\/escapes\/ratchet\.mjs --diff "\$BASE" "\$HEAD"/);
   });
 });

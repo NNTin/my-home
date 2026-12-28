@@ -153,8 +153,8 @@ service to a rack unit or an enclosure, CI to board nodes, the backups to boxes 
 element mapped to nothing stays as the catalogue draws it. The labels are fixed here; the probe targets are only in the
 api's configuration ([live.md](live.md#service-status)).
 
-The automation board has a node per top-level job of `ci.yml`, in the workflow's order (14, two rows from the top
-left, the second back from the right), and shows `develop`'s latest run: a failed job's node is red, a skipped one
+The automation board has a node per top-level job of `develop.yml`, in the workflow's order (6, two rows of three from
+the top left, the second back from the right), and shows `develop`'s latest run: a failed job's node is red, a skipped one
 grey. The backup shelf's 18 boxes all show the last night's backup, and turn grey 26 h after it without a newer one
 ([live.md](live.md#service-status)).
 

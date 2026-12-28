@@ -93,16 +93,16 @@ describe('result.mjs', () => {
   });
 });
 
-describe('the job mutation-result of ci.yml', () => {
+describe('the job mutation-result of pr.yml', () => {
   const ci = readFileSync(
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.github/workflows/ci.yml'),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.github/workflows/pr.yml'),
     'utf8',
   );
   const job = jobBlocks(ci).find(({ name }) => name === 'mutation-result');
   const has = (line) => job?.lines.some((given) => given.trim() === line);
 
   it('is named exactly that, waits for the plan and every target, and always runs', () => {
-    assert.ok(job, 'ci.yml has no job mutation-result');
+    assert.ok(job, 'pr.yml has no job mutation-result');
     assert.equal(
       job.lines.some((line) => /^ {4}name:/.test(line)),
       false,

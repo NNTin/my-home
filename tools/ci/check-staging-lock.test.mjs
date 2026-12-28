@@ -59,7 +59,7 @@ describe('the lock between a deploy to staging and the nightly checks on staging
       nightly: nightly('staging', ''),
     });
     assert.equal(found.length, 2);
-    assert.match(found[0], /ci\.yml: the job deploy does not queue/);
+    assert.match(found[0], /main\.yml: the job deploy does not queue/);
     assert.match(found[1], /nightly\.yml: the job staging does not queue/);
   });
 

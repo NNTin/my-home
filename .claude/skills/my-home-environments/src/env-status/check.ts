@@ -42,7 +42,7 @@ export function githubView(gh: GhRunner, repo: string): GithubView {
     runs: async (filters) => {
       const runs = await ghJson(
         gh,
-        ['run', 'list', '-R', repo, '-w', 'ci.yml', '--json', RUN_FIELDS, ...filters],
+        ['run', 'list', '-R', repo, '-w', 'main.yml', '--json', RUN_FIELDS, ...filters],
         z.array(Run),
       );
       return runs.ok ? runs.value : null;

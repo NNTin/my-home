@@ -3,17 +3,9 @@ import { z } from 'zod';
 import { type StatusOf, worst } from './states';
 
 export const CI_JOBS = [
-  'changes',
   'check',
   'test-postgres',
-  'mutation-plan',
-  'mutation',
-  'mutation-result',
-  'docker',
-  'chart',
   'publish',
-  'deploy',
-  'staging-after-merge',
   'environment-checks',
   'promote',
   'visual-baseline',

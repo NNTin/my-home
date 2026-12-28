@@ -7,8 +7,6 @@ on:
         type: string
       revision:
         type: string
-      channel:
-        type: string
       api-digest:
         type: string
       web-digest:
@@ -24,12 +22,6 @@ on:
       deploy-result:
         type: string
       staging-release:
-        type: string
-      docs-only:
-        type: string
-      docs-files:
-        type: string
-      stack-note:
         type: string
 
 jobs:
@@ -437,7 +429,7 @@ jobs:
       - name: Are there visual-diff shards to merge?
         id: shards
         if: >-
-          inputs.target != 'main' && needs.staging-checks.result != 'skipped'
+          needs.staging-checks.result != 'skipped'
           && needs.staging-checks.result != 'cancelled' && env.TOKEN_SET == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -459,16 +451,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
-          CHANNEL: ${{ inputs.channel }}
           PUBLISH: ${{ inputs.publish-result }}
           DEPLOY: ${{ inputs.target == 'preview' && (needs.preview.outputs.built == 'true' && 'success' || needs.preview.result) || inputs.deploy-result }}
           WHERE: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
           CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
           CHECKS: ${{ contains(fromJSON('["failure","cancelled"]'), needs.perf.result) && needs.perf.result || needs.staging-checks.result }}
-          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-          DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
-          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
-          DOCS_ONLY: ${{ inputs.docs-only }}
-          DOCS_FILES: ${{ inputs.docs-files }}
-          STACK_NOTE: ${{ inputs.stack-note }}
         run: .claude/skills/my-home-environments/scripts/staging-checks-result.sh

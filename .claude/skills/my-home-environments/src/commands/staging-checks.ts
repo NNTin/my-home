@@ -46,8 +46,8 @@ import { SCRIPTS } from './screenshot';
 
 const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live|perf> <commit> [--out DIR] [--shard I/N]
 
-One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
-job of .github/workflows/ci.yml). All but mcp are browser checks and read-only (live writes only to the api's in-memory feed); mcp uses no browser, and
+One of the checks CI runs on develop's preview and on staging after a deploy (the \`staging-checks\`
+jobs of .github/workflows/environment-checks.yml). All but mcp are browser checks and read-only (live writes only to the api's in-memory feed); mcp uses no browser, and
 creates an access key and revokes it, as mcp-app does for its browser. Staging is shared and the latest deploy wins, so the check only
 counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
 the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page

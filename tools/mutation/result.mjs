@@ -3,10 +3,10 @@ import { fileURLToPath } from 'node:url';
 
 export const USAGE = `result.mjs
 
-The one result of a CI run's mutation jobs (the job \`mutation-result\` of .github/workflows/ci.yml), from the results
+The one result of a CI run's mutation jobs (the job \`mutation-result\` of .github/workflows/pr.yml), from the results
 of the jobs before it, in the environment:
   EVENT     the event of the run (pull_request, push, merge_group, …)
-  SCOPE     light for a pull request below the top of its stack (ci.yml's job changes), full otherwise
+  SCOPE     light for a pull request below the top of its stack (pr.yml's job changes), full otherwise
   PLAN      the result of the job mutation-plan      TARGETS  its output: the JSON list of the targets it planned
   MUTATION  the result of the mutation (<target>) jobs together
 Prints the verdict, and appends it to GITHUB_STEP_SUMMARY when set. Exit 0 when every planned target passed, or

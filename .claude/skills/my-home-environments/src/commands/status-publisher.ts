@@ -12,7 +12,7 @@ const USAGE = `status-publisher.sh staging [--once] [--every SECONDS] [--home ID
 The status publisher of the attic (docs/live.md § Service status): reads develop's latest CI run with gh and
 the nightly backup's Jobs (CronJob postgres-backup) with kubectl, and writes their states with
 PUT /api/homes/<home>/live/status under the agents' sign-in: the automation board's nodes, one per job of
-ci.yml in order, and the backup shelf's boxes. Only states and the time of the observation leave this machine,
+develop.yml in order, and the backup shelf's boxes. Only states and the time of the observation leave this machine,
 never a log, a URL or a secret. Without kubectl the backups are left out and the shelf goes grey after 26 h.
 
   --once            one round, then exit (0 when every source was written or skipped, 1 otherwise)

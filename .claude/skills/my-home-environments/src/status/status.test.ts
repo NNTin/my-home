@@ -9,8 +9,8 @@ import { backupStatus, type KubeJob } from './backups';
 import { CI_JOBS, type CiJob, type CiRun, ciStatus, latestRuns, topLevelJob } from './ci';
 import type { Tool } from '../client/tool';
 
-const ciYml = readFileSync(
-  new URL('../../../../../.github/workflows/ci.yml', import.meta.url),
+const developYml = readFileSync(
+  new URL('../../../../../.github/workflows/develop.yml', import.meta.url),
   'utf8',
 );
 const nodes = serviceStatus('ci')?.statusIds ?? [];
@@ -31,8 +31,8 @@ const stateOf = (write: LiveStatusWrite, job: (typeof CI_JOBS)[number]) =>
   write.status[CI_JOBS.indexOf(job)]?.state;
 
 describe('the CI board', () => {
-  it('has a node for every top-level job of ci.yml, in the order of the workflow', () => {
-    const jobs = ciYml.slice(ciYml.indexOf('\njobs:\n'));
+  it('has a node for every top-level job of develop.yml, in the order of the workflow', () => {
+    const jobs = developYml.slice(developYml.indexOf('\njobs:\n'));
     const ids = [...jobs.matchAll(/^ {2}([a-z0-9-]+):$/gm)].map((match) => match[1]);
     expect(ids).toEqual([...CI_JOBS]);
     expect(nodes).toHaveLength(CI_JOBS.length);
@@ -48,18 +48,18 @@ describe('the CI board', () => {
 
   it('turns a failed job red, a skipped one grey, and takes the worst part of a job', () => {
     const write = ciStatus(run(2, 'failure'), [
-      job('changes', 'success'),
       job('check', 'failure'),
-      job('deploy (staging)', 'skipped'),
+      job('test-postgres', 'success'),
+      job('visual-baseline', 'skipped'),
       job('environment-checks / preview', 'success'),
       job('environment-checks / staging-checks (walk)', 'cancelled'),
       job('environment-checks / staging-checks (mobile 1/3)', 'skipped'),
     ]);
     expect(LiveStatusWrite.parse(write).service).toBe('ci');
     expect(write.status.map(({ statusId }) => statusId)).toEqual(nodes);
-    expect(stateOf(write, 'changes')).toBe('ok');
+    expect(stateOf(write, 'test-postgres')).toBe('ok');
     expect(stateOf(write, 'check')).toBe('down');
-    expect(stateOf(write, 'deploy')).toBe('unknown');
+    expect(stateOf(write, 'visual-baseline')).toBe('unknown');
     expect(stateOf(write, 'environment-checks')).toBe('degraded');
     expect(stateOf(write, 'promote')).toBe('unknown');
     expect(write.observedAt).toBe('2026-12-28T09:00:00Z');
@@ -68,12 +68,16 @@ describe('the CI board', () => {
   it('shows a job still running with its state of the run before', () => {
     const write = ciStatus(
       run(3, null, 'in_progress'),
-      [job('changes', 'success'), job('check', null, 'in_progress'), job('docker', null, 'queued')],
-      [job('check', 'failure'), job('chart', 'success')],
+      [
+        job('test-postgres', 'success'),
+        job('check', null, 'in_progress'),
+        job('publish', null, 'queued'),
+      ],
+      [job('check', 'failure'), job('visual-baseline', 'success')],
     );
     expect(stateOf(write, 'check')).toBe('down');
-    expect(stateOf(write, 'docker')).toBe('unknown');
-    expect(stateOf(write, 'chart')).toBe('ok');
+    expect(stateOf(write, 'publish')).toBe('unknown');
+    expect(stateOf(write, 'visual-baseline')).toBe('ok');
     expect(stateOf(write, 'promote')).toBe('unknown');
   });
 
@@ -143,7 +147,7 @@ describe('status-publisher.sh', () => {
     const { gh } = fakeGh((args) =>
       args[0] === 'run'
         ? [run(7, 'failure')]
-        : { jobs: [job('changes', 'success'), job('check', 'failure')] },
+        : { jobs: [job('test-postgres', 'success'), job('check', 'failure')] },
     );
     const kubectl: Tool = async () => ({ missing: 'kubectl' });
     const io = captureIo();
@@ -162,7 +166,7 @@ describe('status-publisher.sh', () => {
     expect(puts).toHaveLength(1);
     const [put] = puts;
     expect(privateLeak(put)).toBeUndefined();
-    expect(io.output()).toBe(`T ci: 1 ok, 1 down, 12 unknown, observed 2026-12-28T09:00:00Z\n`);
+    expect(io.output()).toBe(`T ci: 1 down, 1 ok, 4 unknown, observed 2026-12-28T09:00:00Z\n`);
     expect(io.errors()).toContain('backups: skipped, kubectl is not installed here');
   });
 

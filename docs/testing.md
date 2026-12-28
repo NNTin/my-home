@@ -19,7 +19,7 @@ takes less than a minute on this machine:
 | A new lazy chunk                                | its entry in `lazy` (`tools/eslint/layers.mjs`), its name in `LAZY_CHUNKS` (`apps/web/src/published/states.ts`), its `chunkLoaded` call and its budget in `apps/web/bundle-budget.json`; then `apps/web/src/published/entries.test.ts` |
 | A three.js element new to the app's JSX         | its class in `apps/web/src/controls/elements.ts` (the build of `check` fails on a list that differs), and `Canvas` from `controls/Canvas`; then `apps/web/src/controls/Canvas.test.ts`                                                 |
 | An assertion added to or renamed in a check     | its row in `.claude/skills/my-home-environments/src/checks/inventory.json`; then `.claude/skills/my-home-environments/src/checks/inventory.test.ts`                                                                                    |
-| More code in a chunk                            | no build: the step "Check the bundle budget" of `main`'s last `check` prints each chunk's size and budget                                                                                                                              |
+| More code in a chunk                            | no build: the step "Check the bundle budget" of `develop`'s last `check` prints each chunk's size and budget                                                                                                                           |
 
 A budget (a chunk, `viewer.html`, the draw calls, a counted perf budget) is not raised to make room: report it.
 
@@ -126,7 +126,7 @@ tests: a change no test notices is a surviving mutant, behaviour nothing checks.
 
 | Where          | What runs                                                                                                                                                                           |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a pull request | the job `mutation` in `ci.yml`: every target it changes, in full, **blocking** below the target's floor; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
+| a pull request | the job `mutation` in `pr.yml`: every target it changes, in full, **blocking** below the target's floor; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
 | locally        | nothing: mutation runs in CI only                                                                                                                                                   |
 | the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target, the backstop and the trend                                                                   |
 
@@ -157,7 +157,7 @@ changes:
 
 The diff runs from the merge base with the pull request's base, the stack's base at the top of a stack, and
 `origin/<default branch>` when the event has no stack but a base other than the default branch (a stack top's first
-run), the rule `docs-only.ts` decides with (`baseOf`).
+run), the rule `baseOf` in `changed.mjs` decides with.
 
 So a night below a floor means the selection missed a change, such as one to a module the target only imports, a test
 helper or a dependency, or that two pull requests crossed the floor only together. A missed change is a CI bug: extend
