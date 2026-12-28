@@ -55,15 +55,16 @@ describe('the live contract', () => {
   it('refuses unknown categories and sources, and knows the reserved ones', () => {
     expect(LiveEntity.safeParse({ ...entity, category: 'ghost' }).success).toBe(false);
     expect(LiveEntity.safeParse({ ...entity, source: 'satellite' }).success).toBe(false);
-    expect(LIVE_CATEGORIES).toEqual(['person', 'robot', 'pet']);
+    expect(LIVE_CATEGORIES).toEqual(['person', 'robot', 'pet', 'agent']);
     expect(LIVE_SOURCES).toEqual([
       'walk',
       'android-tracking',
       'synthetic',
       'vacuum',
       'camera-track',
+      'agent-activity',
     ]);
-    for (const category of LIVE_CATEGORIES)
+    for (const category of LIVE_CATEGORIES.filter((c) => c !== 'agent'))
       expect(LiveEntity.safeParse({ ...entity, category }).success).toBe(true);
     for (const source of LIVE_SOURCES)
       expect(LiveEntity.safeParse({ ...entity, source }).success).toBe(true);

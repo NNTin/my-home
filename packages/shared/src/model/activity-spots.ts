@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spot-kinds';
+import { SPOT_ACTIVITIES, SPOT_POSTURES, type SpotActivity } from '../catalog/spot-kinds';
 import { HomeAgent, SPOT_CAPACITY_MAX, SpotId } from './actors';
+import type { AgentSlot } from './agent-roster';
 import { placementSpots, type SpotPlacement } from './agent-spots';
 import { LevelId, PlacementId, RoomId } from './dimensions';
 import { insideOutline, type HomeModel } from './home-model';
@@ -9,6 +10,7 @@ export const ActivitySpot = z
   .strictObject({
     id: SpotId,
     levelId: LevelId,
+    elevation: z.number().meta({ description: "The floor of the spot's level, in metres." }),
     roomId: RoomId.nullable(),
     at: z.strictObject({ x: z.number(), z: z.number() }),
     yaw: z.number(),
@@ -65,9 +67,14 @@ export function activitySpots(
   placements: readonly SpotPlacement[],
 ): ActivitySpot[] {
   const rooms = agentRooms(model);
+  const floors = new Map<string, number>(
+    model.levels.map((level) => [level.id, level.elevation.value]),
+  );
+  const elevation = (levelId: string) => floors.get(levelId) ?? 0;
   const derived = placements.flatMap(placementSpots).map((spot): ActivitySpot => ({
     id: spot.id,
     levelId: LevelId.parse(spot.levelId),
+    elevation: elevation(spot.levelId),
     roomId: roomOf(model, spot.levelId, spot.x, spot.z),
     at: { x: spot.x, z: spot.z },
     yaw: spot.yaw,
@@ -79,6 +86,7 @@ export function activitySpots(
   const explicit = (model.spots ?? []).map((spot): ActivitySpot => ({
     id: spot.id,
     levelId: spot.levelId,
+    elevation: elevation(spot.levelId),
     roomId: roomOf(model, spot.levelId, spot.at.x.value, spot.at.z.value),
     at: { x: spot.at.x.value, z: spot.at.z.value },
     yaw: (spot.yaw.value * Math.PI) / 180,
@@ -137,4 +145,78 @@ export function spotIssues(
     if (!seen.has(agent.spot))
       issues.push({ spotId: agent.spot, message: `Agent "${agent.id}" stands at no spot` });
   return issues;
+}
+
+export interface AllocatedAgent {
+  slot: AgentSlot;
+  activity: SpotActivity;
+}
+
+type Allocatable = Pick<ActivitySpot, 'id' | 'roomId' | 'elevation' | 'activity' | 'capacity'>;
+
+const OVERFLOW: readonly SpotActivity[] = ['wait', 'idle'];
+
+const before = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+function homeRoom(spots: readonly Allocatable[]): string | null {
+  const rooms = new Map<string, { room: string; capacity: number; elevation: number }>();
+  for (const spot of spots) {
+    if (!spot.roomId) continue;
+    const held = rooms.get(spot.roomId);
+    if (held) held.capacity += spot.capacity;
+    else rooms.set(spot.roomId, { room: spot.roomId, ...spot });
+  }
+  const [first] = [...rooms.values()].sort(
+    (a, b) => b.capacity - a.capacity || a.elevation - b.elevation || before(a.room, b.room),
+  );
+  return first?.room ?? null;
+}
+
+export function spotOrder<Spot extends Allocatable>(
+  spots: readonly Spot[],
+  activity: SpotActivity,
+): Spot[] {
+  const own = spots.filter((spot) => spot.activity === activity);
+  const home = homeRoom(own);
+  return own.sort(
+    (a, b) =>
+      Number(b.roomId === home) - Number(a.roomId === home) ||
+      a.elevation - b.elevation ||
+      before(a.roomId ?? '', b.roomId ?? '') ||
+      before(a.id, b.id),
+  );
+}
+
+export function allocateSpots(
+  spots: readonly Allocatable[],
+  agents: readonly AllocatedAgent[],
+  previous: ReadonlyMap<AgentSlot, string> = new Map(),
+): Map<AgentSlot, string> {
+  const byId = new Map(spots.map((spot) => [spot.id, spot]));
+  const used = new Map<string, number>();
+  const free = (spot: Allocatable) => (used.get(spot.id) ?? 0) < spot.capacity;
+  const take = (spot: Allocatable) => used.set(spot.id, (used.get(spot.id) ?? 0) + 1);
+  const taken = new Map<AgentSlot, string>();
+  const ordered = [...agents].sort((a, b) => a.slot - b.slot);
+  const rest: AllocatedAgent[] = [];
+  for (const agent of ordered) {
+    const kept = byId.get(previous.get(agent.slot) ?? '');
+    if (kept && kept.activity === agent.activity && free(kept)) {
+      take(kept);
+      taken.set(agent.slot, kept.id);
+    } else rest.push(agent);
+  }
+  const overflow = OVERFLOW.flatMap((activity) => spotOrder(spots, activity));
+  for (const agent of rest) {
+    const was = byId.get(previous.get(agent.slot) ?? '');
+    const spot =
+      spotOrder(spots, agent.activity).find(free) ??
+      (was && OVERFLOW.includes(was.activity) && free(was) ? was : undefined) ??
+      overflow.find(free) ??
+      overflow[0];
+    if (!spot) continue;
+    take(spot);
+    taken.set(agent.slot, spot.id);
+  }
+  return taken;
 }
