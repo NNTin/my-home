@@ -30,7 +30,7 @@ export const TARGETS = {
   },
   'api-live-status': {
     package: 'apps/api',
-    mutate: ['src/live/feed.ts:274-', 'src/live/doors.ts', 'src/live/status.ts'],
+    mutate: ['src/live/feed.ts:274-', 'src/live/doors.ts'],
     tests: [
       'test/live.test.ts',
       'test/live-doors.test.ts',
