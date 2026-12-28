@@ -11,6 +11,11 @@ export function useSceneTime() {
 export function useSceneTimeAt(fixedMinute: number | undefined, lapse?: LapseRate) {
   const [live, setLive] = useState(() => homeTime(Date.now()));
   const [override, setOverride] = useState<SceneTime>();
+  const [lapsed, setLapsed] = useState(lapse);
+  if (lapsed !== lapse) {
+    setLapsed(lapse);
+    if (lapse === undefined) setOverride(undefined);
+  }
   const fixed = useMemo(
     () =>
       fixedMinute === undefined

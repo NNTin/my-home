@@ -84,7 +84,7 @@ describe('a time lapse of the sun', () => {
     expect(result.current.time.minute).toBe(732);
   });
 
-  it('runs past midnight at 60x, and holds the time where it stops', () => {
+  it('runs past midnight at 60x, keeps its time when its speed changes, and stops back at the fixed time', () => {
     vi.useFakeTimers();
     const { result, rerender } = renderHook(
       ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(1439, lapse),
@@ -94,11 +94,30 @@ describe('a time lapse of the sun', () => {
       vi.advanceTimersByTime(2000);
     });
     expect(result.current.time.minute).toBe(1);
+    rerender({ lapse: 360 });
+    expect(result.current.time.minute).toBe(1);
     rerender({ lapse: undefined });
+    expect(result.current.time.minute).toBe(1439);
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(result.current.time.minute).toBe(1);
+    expect(result.current.time.minute).toBe(1439);
+  });
+
+  it('stops back at real time without a fixed sun', () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(undefined, lapse),
+      { initialProps: { lapse: 1440 as LapseRate | undefined } },
+    );
+    const live = result.current.time.minute;
+    act(() => {
+      vi.advanceTimersByTime(260);
+    });
+    expect(result.current.simulated).toBe(true);
+    rerender({ lapse: undefined });
+    expect(result.current.simulated).toBe(false);
+    expect(result.current.time.minute).toBe(live);
   });
 
   it('is started and stopped from the store, and not stored', () => {
@@ -112,10 +131,7 @@ describe('a time lapse of the sun', () => {
     const ran = result.current.time.minute;
     expect((ran - start + 1440) % 1440).toBe(6);
     act(() => stopLapse());
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(result.current.time.minute).toBe(ran);
+    expect(result.current.simulated).toBe(false);
     expect(localStorage.getItem('my-home.graphics') ?? '').not.toContain('lapse');
   });
 });
