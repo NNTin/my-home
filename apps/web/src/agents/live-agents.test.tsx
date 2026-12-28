@@ -24,7 +24,7 @@ const agent = (spotId: string, x: number, z: number, slot = 1): LiveEntity => ({
   category: 'agent',
   source: 'synthetic',
   pose: { position: { x, y: 0, z }, yaw: 0, levelId: 'ground-floor' },
-  agent: { slot: slot as 1, role: 'worker', activity: 'code', spotId },
+  agent: { slot, role: 'worker', activity: 'code', spotId },
   updatedAt: '2026-12-28T10:00:00.000Z',
 });
 
