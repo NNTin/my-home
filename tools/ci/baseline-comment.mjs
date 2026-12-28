@@ -19,12 +19,16 @@ import { BASELINE } from './baseline-pr.mjs';
 export const ATTACH_LIMIT = 50;
 export const BEFORE_RUNS = 4;
 
+export const MARKER = 'Posted by the job `visual-baseline`';
+
 export const USAGE = `baseline-comment.mjs <plan>
 
 After baseline-pr.mjs opened or updated the pull request from bot/visual-baseline (docs/ci.md § A pull request
 that changes views). <plan> is the file it wrote (COMMENT_PLAN): the pull request, the changed views, their
 hashes on develop and this run's shoots. It posts one comment on that pull request with a table of each changed
-view before and after, or edits the last one (gh pr comment --edit-last --create-if-none):
+view before and after. It edits its own comment (gh pr comment --edit-last) only when the newest comment of the
+token's user there is one it posted (the line "${MARKER}"); otherwise it posts a new one, so a comment of
+nntin-bot by hand is never overwritten:
 - After: <view>.png of this run's shoot.
 - Before: <view>.png of a visual-diff artifact of the runs named in the last commits of develop that changed
   ${BASELINE} ("Shot by <run url>"), only if its sha256 is the view's hash on develop. Artifacts are kept for 14
@@ -117,7 +121,7 @@ export function table(views, before, after, revision) {
         `| \`${view}\` | ${cell(view, 'before', before.has(view))} | ${cell(view, 'after', after.has(view))} |`,
     ),
     '',
-    '🤖 Posted by the job `visual-baseline` (`tools/ci/baseline-comment.mjs`); a newer run of `develop` edits it.',
+    `🤖 ${MARKER} (\`tools/ci/baseline-comment.mjs\`); a newer run of \`develop\` edits it.`,
     '',
   ].join('\n');
 }
@@ -203,6 +207,41 @@ function afterPictures(plan, work) {
 }
 
 /**
+ * @param {string} number
+ * @param {Deps} deps
+ */
+export function ownLastComment(number, { run, env, out }) {
+  const user = run('gh', ['api', 'user', '--jq', '.login'], { token: env.GH_TOKEN ?? '' });
+  const login = user.stdout.trim();
+  if (user.status !== 0 || !login) {
+    out("the token's user is unknown: a new comment");
+    return false;
+  }
+  const listed = run(
+    'gh',
+    [
+      'api',
+      '--paginate',
+      `repos/${env.GITHUB_REPOSITORY ?? ''}/issues/${number}/comments?per_page=100`,
+      '--jq',
+      `.[] | select(.user.login == ${JSON.stringify(login)}) | .body | @json`,
+    ],
+    { token: env.RUN_TOKEN ?? '' },
+  );
+  if (listed.status !== 0) {
+    out(`the comments of #${number} could not be listed: a new comment`);
+    return false;
+  }
+  const last = listed.stdout.trim().split('\n').filter(Boolean).at(-1);
+  if (!last) return false;
+  try {
+    return String(JSON.parse(last)).includes(MARKER);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * @param {string[]} args
  * @param {Deps & { read: (file: string) => string | null }} deps
  */
@@ -270,8 +309,7 @@ export function main(args, deps) {
       plan.number,
       '--repo',
       env.GITHUB_REPOSITORY ?? '',
-      '--edit-last',
-      '--create-if-none',
+      ...(ownLastComment(plan.number, deps) ? ['--edit-last'] : []),
       '--body-file',
       'comment.md',
       ...attach,

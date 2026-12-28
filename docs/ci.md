@@ -102,7 +102,7 @@ shoots of one build must still match. When a view changed, the job `visual-basel
 request from `bot/visual-baseline` into `develop`, or updates the open one, with the new hashes and each changed
 view in backticks. It takes only the shoots of visual-diff shards whose job passed. Its next step
 (`tools/ci/baseline-comment.mjs`) posts one comment on that pull request with a table of each changed view before
-and after, inline, and a newer run edits that comment. After is the view's `<view>.png` of this run's shoot;
+and after, inline. A newer run edits that comment while it is nntin-bot's newest there, else posts a new one. After is the view's `<view>.png` of this run's shoot;
 before is the picture from a `visual-diff-<sha>` artifact of the run named in the commits that set the hashes on
 `develop` ("Shot by <run url>"), only if its sha256 is the hash on `develop`. Artifacts are kept for 14 days and a
 view can be new: then the table says "not available". These renders are the only pictures CI uploads. The step

@@ -5,7 +5,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { ATTACH_LIMIT, isPlan, main, picturesOf, runsIn, table } from './baseline-comment.mjs';
+import {
+  ATTACH_LIMIT,
+  MARKER,
+  isPlan,
+  main,
+  picturesOf,
+  runsIn,
+  table,
+} from './baseline-comment.mjs';
 
 const REVISION = 'c'.repeat(40);
 /** @param {string} text */
@@ -23,7 +31,7 @@ function put(file, text) {
 /**
  * @param {{
  *   views?: string[], old?: Record<string, string>, token?: string, plan?: string | null,
- *   messages?: string, download?: (id: string) => boolean, comment?: number,
+ *   messages?: string, download?: (id: string) => boolean, comment?: number, mine?: string[] | null,
  * }} given
  */
 function run({
@@ -34,6 +42,7 @@ function run({
   messages = 'test(visual): the baseline (#9)\n\nShot by https://github.com/o/r/actions/runs/7.\0older (#5)\n\nfrom run 3',
   download = (id) => id === '7',
   comment = 0,
+  mine = [`table\n\n🤖 ${MARKER} (x)`],
 } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'baseline-comment-test-'));
   const shoot = path.join(root, 'shots', 'visual-diff-x-shard-1-of-1', 'first');
@@ -54,6 +63,11 @@ function run({
       /** @type {(typeof calls)[number]} */
       const call = { command, args, ...options };
       calls.push(call);
+      if (args[0] === 'api' && args[1] === 'user') return { status: 0, stdout: 'nntin-bot\n' };
+      if (args[0] === 'api' && args[1] === '--paginate')
+        return mine === null
+          ? { status: 1, stdout: '' }
+          : { status: 0, stdout: mine.map((body) => `${JSON.stringify(body)}\n`).join('') };
       if (args[0] === 'api') return { status: 0, stdout: messages };
       if (args[0] === 'run' && args[1] === 'download') {
         const id = args[2] ?? '';
@@ -99,8 +113,8 @@ describe('baseline-comment.mjs', () => {
       '--repo',
       'o/r',
       '--edit-last',
-      '--create-if-none',
       '--body-file',
+      'comment.md',
     ]);
     const attached = ran.posted.args.filter((_, at, all) => all[at - 1] === '--attach');
     assert.deepEqual(attached, [
@@ -120,6 +134,19 @@ describe('baseline-comment.mjs', () => {
     );
     assert.match(body, /\| `orbit` \| not available \| !\[orbit, after\]\(after\/orbit\.png\) \|/);
     assert.match(body, /\| `brand-new` \| not available \| !\[brand-new, after\]/);
+  });
+
+  it("posts a new comment when nntin-bot's newest comment there is not its own, or none", () => {
+    for (const mine of [[`a\n🤖 ${MARKER} (x)`, 'a note on why a view changed'], [], null]) {
+      const ran = run({ mine });
+      assert.equal(ran.code, 0);
+      assert.ok(ran.posted);
+      assert.ok(!ran.posted.args.includes('--edit-last'), JSON.stringify(mine));
+    }
+    const listing = run().calls.find((call) => call.args[1] === '--paginate');
+    assert.equal(listing?.token, 'run');
+    assert.match(listing?.args[2] ?? '', /^repos\/o\/r\/issues\/9\/comments/);
+    assert.match(listing?.args[4] ?? '', /select\(\.user\.login == "nntin-bot"\)/);
   });
 
   it('downloads with the run token, the newest named run first, and stops once every view is found', () => {
