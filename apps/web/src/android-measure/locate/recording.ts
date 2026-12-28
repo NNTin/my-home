@@ -15,6 +15,7 @@ import {
   RECORDING_FORMAT,
   type CorrectionLine,
   type PerfLine,
+  type ShownLine,
 } from '@my-home/shared/locate';
 import { unzipStored, zipStored } from '@my-home/shared/diagnostics';
 
@@ -128,6 +129,7 @@ export type RecordingLine = Timed &
     | ObjectsLine
     | PerfLine
     | CorrectionLine
+    | ShownLine
   );
 
 export interface Recording {

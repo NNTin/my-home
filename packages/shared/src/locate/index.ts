@@ -244,6 +244,12 @@ const perfLine = z.object({
   heapMb: z.number().nullable(),
 });
 
+const shownLine = z.object({
+  kind: z.literal('shown'),
+  view: z.enum(['home', 'shapes', 'camera']),
+  after: z.number(),
+});
+
 const correctionLine = z.object({
   kind: z.literal('correction'),
   source: z.enum(CORRECTION_SOURCES),
@@ -335,6 +341,7 @@ const body = z.discriminatedUnion('kind', [
   objectsLine,
   perfLine,
   correctionLine,
+  shownLine,
 ]);
 
 export const RecordingLine = z.intersection(z.object({ t: z.number() }), body);
@@ -365,3 +372,4 @@ export type RecordingHeader = z.infer<typeof RecordingHeader>;
 export type RecordingLine = z.infer<typeof RecordingLine>;
 export type PerfLine = z.infer<typeof perfLine>;
 export type CorrectionLine = z.infer<typeof correctionLine>;
+export type ShownLine = z.infer<typeof shownLine>;

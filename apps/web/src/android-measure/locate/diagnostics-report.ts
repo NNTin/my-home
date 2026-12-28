@@ -1,5 +1,5 @@
 import type { DiagnosticsMeta } from '@my-home/shared/diagnostics';
-import type { CorrectionLine, PerfLine } from '@my-home/shared/locate';
+import type { CorrectionLine, PerfLine, ShownLine } from '@my-home/shared/locate';
 import { quantile } from '../hands/stats';
 import type { Recording, RecordingLine } from './recording';
 
@@ -26,6 +26,27 @@ export interface DiagnosticsDigest {
   thermal: string[];
   corrections: Timed<CorrectionLine>[];
   worstSeconds: Timed<PerfLine>[];
+  views: ViewDigest;
+}
+
+export interface ViewDigest {
+  changes: number;
+  flickers: number;
+  frames: Record<ShownLine['view'], number>;
+}
+
+export const FLICKER_FRAMES = 3;
+
+export function viewDigest(shown: readonly ShownLine[]): ViewDigest {
+  const frames = { home: 0, shapes: 0, camera: 0 };
+  let flickers = 0;
+  shown.forEach((line, i) => {
+    const before = shown[i - 1];
+    if (!before) return;
+    frames[before.view] += line.after;
+    if (i > 1 && line.after <= FLICKER_FRAMES) flickers++;
+  });
+  return { changes: Math.max(0, shown.length - 1), flickers, frames };
 }
 
 export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
@@ -48,6 +69,7 @@ export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
       .filter((l) => l.dropped > 0 || l.longTasks > 0)
       .sort((a, b) => b.dropped - a.dropped || b.longTaskMs - a.longTaskMs)
       .slice(0, 5),
+    views: viewDigest(linesOf(recording, 'shown')),
   };
 }
 
@@ -85,6 +107,10 @@ function secondLines(d: DiagnosticsDigest, last: PerfLine | undefined): string[]
     `- page frames a second: ${spread(d.pageFrames)}; changes of the DOM overlay a second: ${spread(d.overlayChanges)}`,
     `- AR layer ${layer}, device pixel ratio ${or(last?.pixelRatio ?? null, '?')}, heap ${or(last?.heapMb ?? null, '?')} MB; thermal ${d.thermal.join(' → ') || 'unknown'}`,
   ];
+  const { views } = d;
+  lines.push(
+    `- the view shown: ${views.changes} changes, ${views.flickers} of them back within ${FLICKER_FRAMES} frames; frames of the home ${views.frames.home}, of the simple shapes ${views.frames.shapes}, of the camera ${views.frames.camera}`,
+  );
   if (d.worstSeconds.length === 0) return lines;
   lines.push('', '| at | AR frames | dropped | long tasks | viewer frames | overlay changes |');
   lines.push('| -- | --------- | ------- | ---------- | ------------- | --------------- |');

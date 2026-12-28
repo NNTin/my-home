@@ -190,6 +190,10 @@ describe('a run as it is sent', () => {
       [
         perfLine(1000, 30, 0, 30),
         perfLine(2000, 18, 12, 29),
+        { kind: 'shown', t: 100, view: 'camera', after: 0 },
+        { kind: 'shown', t: 1100, view: 'home', after: 30 },
+        { kind: 'shown', t: 1150, view: 'shapes', after: 40 },
+        { kind: 'shown', t: 1200, view: 'home', after: 2 },
         {
           kind: 'correction',
           t: 2100,
@@ -218,6 +222,9 @@ describe('a run as it is sent', () => {
       "the home viewer's own frames a second, under AR: median 29, p95 30, max 30",
     );
     expect(text).toContain('thermal none → light');
+    expect(text).toContain(
+      'the view shown: 3 changes, 1 of them back within 3 frames; frames of the home 40, of the simple shapes 2, of the camera 30',
+    );
     expect(text).toContain('| 2.0 s | 18 | 12 | 1 (90 ms) | 29 | 30 |');
     expect(text).toContain(
       '| 2.1 s | walk search | worker | snap | 40 cm | 0.0° | 0.7 | 0.1 | 55 ms |',

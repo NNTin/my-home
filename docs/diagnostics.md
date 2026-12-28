@@ -33,6 +33,7 @@ camera at 10 frames a second.
 | the localization                | `walk-search` (worker time, views, the best fit, margin, status), `attempt` and `check` of the older matcher, `walk-pose`, the depth it used |
 | each second                     | `perf`: AR frames, dropped frames, frame times, long tasks, the page's frames, the home viewer's own frames, its tier and pixel ratio        |
 |                                 | the DOM overlay's changes, the device pixel ratio, the AR layer's size, the thermal state, the JavaScript heap                               |
+| each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, and how many AR frames the view before it lasted                                   |
 | the app, the commit, the device | `diagnostics.json`: the app's version (inside the app), the deployed commit, the user agent, cores, memory and screen                        |
 
 - **Depth** is kept only where the matcher used it: the depth views of the walking localization and the reads of the
@@ -80,7 +81,7 @@ pnpm locate:replay --diagnostics /tmp/my-home-diagnostics/<id>.zip
 pnpm locate:replay /tmp/my-home-diagnostics/<id>.zip --map current --trajectory --live
 ```
 
-- `--diagnostics` prints the device, the timings of every second summed up, the worst seconds, and every correction
+- `--diagnostics` prints the device, the timings of every second summed up, the worst seconds, the changes of the view shown (those back within 3 frames as flicker), and every correction
   (`locate/diagnostics-report.ts`).
 - `--map current --trajectory` replays the walk's localization from the run's depth views in time order, as for a
   recording of the measuring page ([android.md](android.md#diagnosing-model-mismatches-with-replay)).
