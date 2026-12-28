@@ -11,42 +11,12 @@ import {
   type Quality,
 } from '@my-home/shared';
 import { readStored, storedValue, writeStored } from '../storage/stored';
+import { graphicsDefaults, type Graphics } from './defaults';
+
+export { graphicsDefaults, type Graphics } from './defaults';
 
 export const GRAPHICS_KEY = 'my-home.graphics';
 export const GRAPHICS_PARAMETER = 'graphics';
-
-export type Graphics = Omit<GraphicsChoice, 'backdrop'> & {
-  backdrop: GraphicsChoice['backdrop'] | undefined;
-};
-
-export function graphicsDefaults(phone: boolean): Graphics {
-  return {
-    quality: phone ? 'auto' : 'beautiful',
-    gpu: 'auto',
-    pixelRatio: phone ? '1.5' : '2',
-    antialiasing: 'best',
-    stepDown: true,
-    dynamicLighting: true,
-    lamps: phone ? 6 : 12,
-    environmentLight: true,
-    ambientOcclusion: 'high',
-    sun: 'live',
-    sunMinute: 720,
-    shadows: true,
-    sunShadowMap: phone ? 1024 : 2048,
-    softShadows: true,
-    shadowLamps: phone ? 0 : 4,
-    tufts: true,
-    effects: true,
-    motion: 'system',
-    backdrop: undefined,
-    renderSamples: 256,
-    renderBounces: 8,
-    denoiser: 'small',
-    renderWidth: 1920,
-    handDelegate: 'GPU',
-  };
-}
 
 export function graphicsAsked(search: string): GraphicsChosen {
   const params = new URLSearchParams(search);

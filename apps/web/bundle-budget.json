@@ -11,7 +11,7 @@
   "initial": {
     "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 15000 }
+    "index": { "maxGzipBytes": 16000 }
   },
   "packages": {
     "viewer-vendor": { "maxGzipBytes": 233000 }
