@@ -8,21 +8,21 @@ the shapes in `packages/shared/src/model/userdata.ts`, and the agents' script is
 
 ## What lives where
 
-| What                                                         | Where                                  | Changed by                       |
-| ------------------------------------------------------------ | -------------------------------------- | -------------------------------- |
-| Piece designs (types, parameters, limits, geometry)          | git: `packages/shared`, `apps/web`     | pull requests                    |
-| House structure, incl. every opening with its id, type, name | git: `data/homes/*.json`               | pull requests                    |
-| Furniture placements (one set per home)                      | database: `userdata.placements`        | the seed in git; drafts per env. |
-| Basic-parameter overrides of the openings (colour, sashes …) | database: `userdata.opening_overrides` | the seed in git; drafts per env. |
-| The history of every change, with its actor                  | database: `userdata.history`           | written with every change        |
-| Every furniture id ever issued                               | database: `userdata.issued_ids`        | written with every placement     |
-| Notes on types and uses (§ Notes)                            | database: `userdata.notes`             | the seed in git; drafts per env. |
-| Home settings: the magnetic declination (§ Home settings)    | database: `userdata.home_settings`     | the owner and agents, per env.   |
+| What                                                         | Where                                  | Changed by                      |
+| ------------------------------------------------------------ | -------------------------------------- | ------------------------------- |
+| Piece designs (types, parameters, limits, geometry)          | git: `packages/shared`, `apps/web`     | pull requests                   |
+| House structure, incl. every opening with its id, type, name | git: `data/homes/*.json`               | pull requests                   |
+| Furniture placements (one set per home)                      | database: `userdata.placements`        | the seed in git; edits per env. |
+| Basic-parameter overrides of the openings (colour, sashes …) | database: `userdata.opening_overrides` | the seed in git; edits per env. |
+| The history of every change, with its actor                  | database: `userdata.history`           | written with every change       |
+| Every furniture id ever issued                               | database: `userdata.issued_ids`        | written with every placement    |
+| Notes on types and uses (§ Notes)                            | database: `userdata.notes`             | the seed in git; edits per env. |
+| Home settings: the magnetic declination (§ Home settings)    | database: `userdata.home_settings`     | the owner and agents, per env.  |
 
 Placements, overrides and notes are **versioned in git** as the home's seed (`data/homes/home.seed.json`,
 [deployment.md](deployment.md#the-seed-comes-from-git)): every deploy makes the database match it, with history
-rows by actor `system` named `seed`. What the owner and agents change on an environment is a draft until it is exported
-(`seed.sh <env> export`) into a pull request. The exception is a home whose layout is
+rows by actor `system` named `seed`. What the owner and agents change on an environment is saved there at once, and lost at the
+next deploy unless it is exported (`seed.sh <env> export`) into a pull request. The exception is a home whose layout is
 [app-managed](#layout-revisions): a deploy leaves its placements, overrides and notes as they are in the database.
 [What survives a deployment](deployment.md#what-survives-a-deployment) has both cases.
 
@@ -296,19 +296,22 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
 
 There are three ways, and every editor names its own with one line under its heading (`SavingTag`):
 
-| Way                                  | Where                                                               | The line                                     |
-| ------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------- |
-| a draft, saved by the review         | furniture and geometry in the viewer's Edit mode, the layout review | "A change here stays a draft until reviewed" |
-| saved at once, with history and undo | a use's editor and **Place…** on the piece page                     | "Saved at once, and History can undo it"     |
-| saved at once, with no undo          | notes and photo links on the piece page, a photo's note and tags    | "Saved at once, with no undo"                |
+| Way                                  | Where                                                                                                    | The line                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| a draft, saved by the review         | layout geometry (walls, openings, rooms): **Edit layout** and the layout review                          | "A change here stays a draft until reviewed" |
+| saved at once, with history and undo | furniture: the viewer's Edit mode (its Furniture panel), a use's editor and **Place…** on the piece page | "Saved at once, and History can undo it"     |
+| saved at once, with no undo          | notes and photo links on the piece page, a photo's note and tags                                         | "Saved at once, with no undo"                |
 
-The viewer's status (the furniture panel, the badge in the stage tools and the line in Tools) reads "Draft: review
-to save" while it holds a draft of either kind, furniture or geometry, and "All changes saved" only when it holds
-none.
+Furniture is never a draft: each change of a piece is written at once, through the save path above, and the
+viewer's `Ctrl+Z` undoes it through the server's history ([furniture.md](furniture.md#history-and-undo)). The
+viewer's status (the furniture panel, the badge in the stage tools and the line in Tools) reads "Saving…" while a
+furniture change is on its way, "Draft: review to save" only while it holds a layout draft, and "All changes saved"
+when it holds neither.
 
 ## Layout revisions
 
-In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** sits in
+In the viewer, Edit mode keeps geometry changes (walls, openings, rooms) in a draft; furniture is saved at once
+and is never part of a proposal. **Edit layout** sits in
 the edit toolbar at the bottom right, beside **+ Add**. The layout draft is a list of
 [layout operations](#layout-operations): each drag or typed value adds one (repeated edits of the same
 thing merge), the 3D draft shows them as they would be saved, and **Undo last layout change** removes
@@ -331,7 +334,7 @@ the saved layout changed since the draft began.
 
 ```mermaid
 flowchart LR
-  Manual["Viewer draft"] --> Validate["Validate against the saved revision"]
+  Manual["Layout draft"] --> Validate["Validate against the saved revision"]
   AR["AR proposal"] --> Validate
   Validate --> Pending["Pending proposal version"]
   Pending --> Review["Before and After in 3D"]
@@ -350,7 +353,8 @@ It answers with the new baseline (`managed: false`), or refuses when the home ha
 The routes and their shapes are in `apps/api/openapi.json` (OpenAPI 3.1, generated; see the README). In an owner
 session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
 `PUT /api/homes/:homeId/layout/proposals/:proposalId` takes a `LayoutEditInput`
-(`@my-home/shared/layout`): `{ baseRevision, version, operations, placements?, source, levelId? }`.
+(`@my-home/shared/layout`): `{ baseRevision, version, operations, source, levelId? }`; a body with furniture
+(`placements`) is refused (400).
 The server resolves the [layout operations](#layout-operations) against the saved revision, checks the
 result and creates a pending version: the `LayoutProposal` with `before`, `after`, `affected`, the
 `operations` and their `consequences` (what followed, and the ceilings, stairs and furniture to check).
@@ -359,9 +363,10 @@ An invalid batch returns 400 with one issue per feature, its message starting wi
 `GET` at that path with `?version=` to read exact snapshots of an earlier version. `POST` to the same path
 with `/decision` and the reviewed version to accept or reject. A stale base or version returns a conflict.
 The same decision again answers with the proposal as it is; the other decision on a reviewed proposal is a
-conflict. A `LayoutProposal` is `pending`, `accepted` (with `acceptedRevision` and `createdPlacements`) or
+conflict. A `LayoutProposal` is `pending`, `accepted` (with `acceptedRevision`) or
 `rejected` (with `reason`: `owner`, or `returned-to-git` when the home went back to its layout in git). The
-stored snapshot is written once; the status and its outcome are columns of their own.
+stored snapshot is written once; the status and its outcome are columns of their own. A row's `input` and
+`outcome` may still hold placement edits and created ids; they are read past and never applied.
 After refreshing the baseline, the user reviews the retained draft again. A proposal stays pinned to the
 revision it was created against: once the saved layout has moved on, a new version for the same ID returns
 a `proposalBase` conflict, and the client starts a new proposal ID. AR proposals require verified alignment
