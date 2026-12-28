@@ -44,9 +44,20 @@ export type Antialiasing = 'best' | 'fxaa' | 'off';
 
 export type TargetKind = Tier | 'moving';
 
+export interface MovingShade {
+  readonly shadesMoving: boolean;
+  movingShaded(shaded: boolean): void;
+}
+
 export interface FrameLight {
   sun?: DirectionalLight | undefined;
-  moving?: boolean;
+  moving?: MovingShade | undefined;
+}
+
+interface Drawn {
+  frame: WebGLRenderTarget;
+  tier: Tier;
+  shadedMoving: boolean;
 }
 
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
@@ -314,12 +325,7 @@ export class FrameOutput {
     set('backdropBottom', bottom);
   }
 
-  private draw(
-    scene: Scene,
-    camera: Camera,
-    tier: Tier,
-    moving = false,
-  ): { frame: WebGLRenderTarget; tier: Tier } {
+  private draw(scene: Scene, camera: Camera, tier: Tier, moving = false): Drawn {
     const { renderer, occlusion } = this;
     const drawn: Tier = tier === 'beautiful' && occlusion ? 'beautiful' : 'fast';
     const shadesMoving = drawn === 'fast' && moving && occlusion?.shadesMoving === true;
@@ -328,17 +334,17 @@ export class FrameOutput {
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
     if (!occlusion?.shades || (drawn === 'fast' && !shadesMoving))
-      return { frame: target, tier: drawn };
+      return { frame: target, tier: drawn, shadedMoving: false };
     const shaded = this.shadedTarget();
     occlusion.render(renderer, scene, camera, target, shaded, {
       sun: this.sun,
       moving: shadesMoving,
     });
-    return { frame: shaded, tier: drawn };
+    return { frame: shaded, tier: drawn, shadedMoving: shadesMoving };
   }
 
   private warmMoving(scene: Scene, camera: Camera, drawn: Tier, light: FrameLight) {
-    if (!light.moving || this.movingWarm || drawn !== 'beautiful') return;
+    if (light.moving?.shadesMoving !== true || this.movingWarm || drawn !== 'beautiful') return;
     if (!this.occlusion?.shadesMoving) return;
     this.movingWarm = true;
     this.draw(scene, camera, 'fast', true);
@@ -348,8 +354,9 @@ export class FrameOutput {
   render(scene: Scene, camera: Camera, tier: Tier, light: FrameLight = {}) {
     const { renderer } = this;
     this.sun = light.sun;
-    const moving = light.moving === true && this.movingWarm;
-    const { frame, tier: drawn } = this.draw(scene, camera, tier, moving);
+    const moving = light.moving?.shadesMoving === true && this.movingWarm;
+    const { frame, tier: drawn, shadedMoving } = this.draw(scene, camera, tier, moving);
+    light.moving?.movingShaded(shadedMoving);
     tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
 

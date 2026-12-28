@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOVING_SHADE_MS, SLOW_FRAME_MS, STEP_DOWN_FRAMES } from './governor';
-import { setup } from '../test/governorRig';
+import { SLOW_FRAME_MS, STEP_DOWN_FRAMES } from './governor';
+import { MOVING_SHADE_MS } from './movingShade';
+import { report, setup } from '../test/governorRig';
 
 const slow = SLOW_FRAME_MS + 10;
 
@@ -10,7 +11,13 @@ function steppedDown(options: { ready?: boolean } = {}) {
   rig.frame(0);
   for (let i = 0; i < STEP_DOWN_FRAMES; i++) rig.frame(slow);
   expect(rig.loop.steps).toEqual(['auto']);
-  return rig;
+  const shaded = (ms: number, drawn = rig.governor.shadesMoving) => {
+    rig.advance(ms);
+    rig.tiers.push(rig.governor.frameStarted());
+    rig.governor.movingShaded(drawn);
+    rig.governor.frameDrawn(report());
+  };
+  return { ...rig, shaded };
 }
 
 describe('ambient occlusion in moving frames', () => {
@@ -25,25 +32,39 @@ describe('ambient occlusion in moving frames', () => {
     expect(tiers.at(-1)).toBe('fast');
   });
 
-  it('keeps shading while the median of 30 moving frames stays within 17 ms', () => {
-    const { governor, frame } = steppedDown();
-    for (let i = 0; i < 3 * STEP_DOWN_FRAMES; i++) frame(i % 3 === 0 ? 40 : MOVING_SHADE_MS);
+  it('keeps shading while the median of 30 shaded moving frames stays within 17 ms', () => {
+    const { governor, shaded, loop } = steppedDown();
+    for (let i = 0; i < 3 * STEP_DOWN_FRAMES; i++) shaded(i % 3 === 0 ? 40 : MOVING_SHADE_MS);
     expect(governor.shadesMoving).toBe(true);
+    expect(loop.steps).toEqual(['auto']);
   });
 
-  it('stops for the visit once the median is over 17 ms, until the setting changes', () => {
-    const { governor, frame } = steppedDown();
-    for (let i = 0; i < STEP_DOWN_FRAMES - 1; i++) frame(MOVING_SHADE_MS + 3);
+  it('steps down once more, logged as a step of its own, when the median is over 17 ms', () => {
+    const { governor, shaded, frame, loop } = steppedDown();
+    for (let i = 0; i < STEP_DOWN_FRAMES - 1; i++) shaded(MOVING_SHADE_MS + 3);
     expect(governor.shadesMoving).toBe(true);
-    frame(MOVING_SHADE_MS + 3);
+    shaded(MOVING_SHADE_MS + 3);
     expect(governor.shadesMoving).toBe(false);
-    for (let i = 0; i < STEP_DOWN_FRAMES; i++) frame(10);
-    expect(governor.shadesMoving).toBe(false);
+    expect(loop.steps).toEqual(['auto', 'movingOcclusion']);
+    expect(governor.perf()).toMatchObject({
+      steppedDown: 'auto',
+      stepsDown: ['auto', 'movingOcclusion'],
+    });
+    for (let i = 0; i < 2 * STEP_DOWN_FRAMES; i++) shaded(slow);
+    expect(loop.steps).toEqual(['auto', 'movingOcclusion']);
     governor.setSetting('auto');
     governor.setSetting('beautiful');
+    expect(governor.perf().stepsDown).toEqual([]);
     frame(0);
     for (let i = 0; i < STEP_DOWN_FRAMES; i++) frame(slow);
     expect(governor.shadesMoving).toBe(true);
+  });
+
+  it('counts only frames the output shaded, so a phone’s slow moving frames take no step', () => {
+    const { governor, shaded, loop } = steppedDown();
+    for (let i = 0; i < 2 * STEP_DOWN_FRAMES; i++) shaded(slow, false);
+    expect(governor.shadesMoving).toBe(true);
+    expect(loop.steps).toEqual(['auto']);
   });
 
   it('never shades moving frames for a setting of `auto` or `fast`, before the beautiful frame is ready, or without step-down', () => {
@@ -58,5 +79,6 @@ describe('ambient occlusion in moving frames', () => {
     const { governor } = steppedDown();
     governor.setStepDown(false);
     expect(governor.shadesMoving).toBe(false);
+    expect(governor.perf().stepsDown).toEqual([]);
   });
 });

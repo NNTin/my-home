@@ -26,6 +26,7 @@ const data: PerfData = {
   refinedFrames: 3,
   beautifulReady: true,
   steppedDown: undefined,
+  stepsDown: [],
   viewerRenders: 4,
   sceneSteps: {
     house: { runs: 1, ms: 203.6 },
@@ -125,6 +126,7 @@ describe('perfRows', () => {
         tier: 'fast',
         state: 'moving',
         steppedDown: 'fast',
+        stepsDown: ['fast'],
       },
       true,
     );
@@ -134,6 +136,22 @@ describe('perfRows', () => {
     expect(value('Tier')).toBe('fast (beautiful not loaded)');
     expect(value('View')).toBe('moving');
     expect(value('Stepped down')).toBe('yes, to fast');
+  });
+
+  it('lists each step down, a desktop’s moving frames losing their ambient occlusion among them', () => {
+    const rows = perfRows(
+      {
+        ...data,
+        setting: 'beautiful',
+        steppedDown: 'auto',
+        stepsDown: ['auto', 'movingOcclusion'],
+      },
+      false,
+    );
+    expect(rows.find((r) => r.name === 'Stepped down')?.value).toBe(
+      'yes, to auto, then moving frames without ambient occlusion',
+    );
+    expect(perfRows(data, false).find((r) => r.name === 'Stepped down')?.value).toBe('no');
   });
 });
 

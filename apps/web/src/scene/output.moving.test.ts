@@ -38,14 +38,18 @@ function rig(shadesMoving: boolean) {
   };
   const output = new FrameOutput(fake as Renderer);
   output.setAmbientOcclusion(occlusion);
+  const reported: boolean[] = [];
   const frame = (tier: 'fast' | 'beautiful', moving: boolean) =>
-    output.render(scene, camera, tier, { sun, moving });
-  return { output, frame, drawn, shaded, sun, bound: () => into };
+    output.render(scene, camera, tier, {
+      sun,
+      moving: { shadesMoving: moving, movingShaded: (done) => void reported.push(done) },
+    });
+  return { output, frame, drawn, shaded, sun, reported, bound: () => into };
 }
 
 describe('moving frames with ambient occlusion', () => {
   it('stay fast frames without it until a refined frame has warmed the moving pass', () => {
-    const { output, frame, drawn, shaded, sun, bound } = rig(true);
+    const { output, frame, drawn, shaded, sun, reported, bound } = rig(true);
     frame('fast', true);
     expect(shaded).toEqual([]);
     expect(drawn.at(-1)).toBe(output.target('fast'));
@@ -64,6 +68,7 @@ describe('moving frames with ambient occlusion', () => {
     frame('fast', false);
     expect(shaded).toHaveLength(3);
     expect(drawn.at(-1)).toBe(output.target('fast'));
+    expect(reported).toEqual([false, false, true, false]);
   });
 
   it('draw into a target of their own, with a depth texture and without samples', () => {
@@ -76,10 +81,11 @@ describe('moving frames with ambient occlusion', () => {
   });
 
   it('are never shaded where the occlusion cannot shade them, as on a phone', () => {
-    const { frame, shaded } = rig(false);
+    const { frame, shaded, reported } = rig(false);
     frame('beautiful', true);
     frame('fast', true);
     frame('fast', true);
     expect(shaded.map(({ frame }) => frame.moving)).toEqual([false]);
+    expect(reported).toEqual([false, false, false]);
   });
 });

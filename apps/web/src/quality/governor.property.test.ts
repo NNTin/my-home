@@ -111,8 +111,10 @@ function harness() {
       seen.changes.push({ state, tier, moving: governor.moving, setting: seen.setting }),
     framePending: () => false,
     requestFrame: () => void (seen.requests += 1),
-    onStepDown: (to) =>
-      seen.steps.push({ to, framesSinceSetting: seen.framesSinceSetting, segment: seen.segment }),
+    onStepDown: (to) => {
+      if (to !== 'movingOcclusion')
+        seen.steps.push({ to, framesSinceSetting: seen.framesSinceSetting, segment: seen.segment });
+    },
   });
   const frame = (gap: number, took: number, compiled: boolean) => {
     advance(gap);

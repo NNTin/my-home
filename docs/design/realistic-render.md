@@ -131,7 +131,9 @@ The viewer protects itself. The frame governor (§4.3) watches frame times:
   the rest of the visit.
 - On a desktop, `beautiful` that behaves as `auto` keeps ambient occlusion in its moving frames, at half
   resolution and with the beautiful-only extras (§6.6). When the median of 30 of those frames is above
-  **17 ms**, they go without it for the rest of the visit. A phone's moving frames never have it.
+  **17 ms**, the governor steps down once more, a step of its own (`movingOcclusion`): they go without it until
+  the setting changes, and the perf readout's `Stepped down` lists the step after the one to `auto`. Only frames
+  the AO pass shaded count. A phone's moving frames never have it.
 - In `auto`, when a refined frame takes longer than **1 s**, it behaves as `fast` for the rest of the visit.
 - A step down shows one toast ("Showing a faster view on this device") and is not remembered. Choosing a value
   in the Views panel clears it.
