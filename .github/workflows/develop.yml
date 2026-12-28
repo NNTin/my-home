@@ -259,9 +259,16 @@ jobs:
           SLUG: ${{ steps.app.outputs.app-slug }}
           REVISION: ${{ needs.publish.outputs.revision }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMENT_PLAN: ${{ runner.temp }}/baseline-comment.json
         run: |
           set -euo pipefail
           id=$(gh api "/users/$SLUG%5Bbot%5D" --jq .id)
           git config user.name "${SLUG}[bot]"
           git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
           node tools/ci/baseline-pr.mjs "$RUNNER_TEMP/shots" "$REVISION" "$RUN_URL"
+      - name: Show each changed view before and after in a comment on that pull request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.VISUAL_COMMENT_TOKEN }}
+          RUN_TOKEN: ${{ github.token }}
+        run: node tools/ci/baseline-comment.mjs "$RUNNER_TEMP/baseline-comment.json"
