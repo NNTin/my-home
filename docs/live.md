@@ -287,14 +287,16 @@ orchestrator and its workers, at most eight. Their publisher is `agent-publisher
 staging only, as `AGENT_HQ_LIVE` is.
 
 - **Reading:** every 5 s it reads `ao session ls --all --project my-home --json`: each session's role, status,
-  whether its agent is active, and its pull requests' CI; `ao review ls <session>` for a session with a pull
-  request, whether Orchestrator's reviewer is reading it; and whether one of the session's processes holds the
-  machine's heavy-job slot (`ao-heavy` exports `AO_HEAVY_ACTIVE=1` once it holds it; the publisher reads only that
-  and `AO_SESSION_ID` from a process's environment). Nothing else of a session is parsed.
+  whether its agent is active and when it last was (`lastActivityAt`), and its pull requests' CI;
+  `ao review ls <session>` for a session with a pull request, whether Orchestrator's reviewer is reading it; and
+  whether one of the session's processes holds the machine's heavy-job slot (`ao-heavy` exports `AO_HEAVY_ACTIVE=1`
+  once it holds it; the publisher reads only that and `AO_SESSION_ID` from a process's environment). Nothing else
+  of a session is parsed.
 - **Mapping** (`activityOf`): needs input or stuck `wait`; a heavy job `build`; the orchestrator working `meet`; a
   worker working `code`; a worker whose pull request is reviewed `read`; a worker waiting on the CI of its own pull
   request `monitor`; idle `idle`; done, merged or ended leaves. In this order: a working agent codes even while its
-  CI runs.
+  CI runs. An agent is working while it is active and for a minute after (`IDLE_AFTER_MS`), so a pause between its
+  turns does not walk its figure to the Lounge and back.
 - **Slots:** a session keeps its slot while it is there; a new one takes the lowest free slot. A slot freed in a
   round is free from the next one, so its figure walks out before another comes. A ninth session waits for a slot.
 - **Spots:** `allocateSpots` over `GET /api/homes/:id/agent-spots`, read every round, with the last round's spots

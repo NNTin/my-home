@@ -7,6 +7,11 @@ const ENDED_ACTIVITY = new Set(['exited']);
 const WAITING_STATUS = new Set(['needs_input', 'needs-input', 'stuck']);
 const WAITING_ACTIVITY = new Set(['waiting_input', 'blocked']);
 
+export const IDLE_AFTER_MS = 60_000;
+
+const activeNow = ({ activity, idleMs }: Observed) =>
+  activity === 'active' || (activity === 'idle' && idleMs !== null && idleMs < IDLE_AFTER_MS);
+
 export function activityOf(session: Observed): SpotActivity | null {
   if (
     session.terminated ||
@@ -16,7 +21,7 @@ export function activityOf(session: Observed): SpotActivity | null {
     return null;
   if (WAITING_STATUS.has(session.status) || WAITING_ACTIVITY.has(session.activity)) return 'wait';
   if (session.heavy) return 'build';
-  const active = session.activity === 'active';
+  const active = activeNow(session);
   if (session.role === 'orchestrator') return active ? 'meet' : 'idle';
   if (active) return 'code';
   if (session.reviewed) return 'read';
