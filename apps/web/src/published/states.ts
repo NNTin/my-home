@@ -12,6 +12,7 @@ export interface AppStates {
   native: 'absent' | 'binding' | 'bound' | 'lost';
   models: 'loading' | 'ready' | 'failed';
   actors: 'moving' | 'still';
+  nav: 'building' | 'ready';
   thumbnails: 'worker' | 'page';
   held: string;
 }

@@ -33,3 +33,10 @@
   stroke: var(--sk-ink);
   stroke-linecap: round;
 }
+
+.map-live-name {
+  paint-order: stroke;
+  stroke: var(--sk-card);
+  stroke-linejoin: round;
+  pointer-events: none;
+}

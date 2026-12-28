@@ -441,6 +441,38 @@ describe('the live markers', () => {
     expect(mark?.querySelector('title')?.textContent).toBe('Ada is working here');
   });
 
+  it('writes the names of agents who share a spot once, beside the first of them', () => {
+    const agentAt = (entityId: string, slot: number, spotId: string, x: number): LiveEntity => ({
+      ...entity(entityId, { yaw: 0, levelId: 'ground' }),
+      pose: { position: { x, y: 0, z: 0 }, yaw: 0, levelId: 'ground' },
+      category: 'agent',
+      source: 'agent-activity',
+      agent: { slot, role: 'worker', activity: 'wait', spotId },
+    });
+    applyLiveMessage({
+      type: 'snapshot',
+      entities: [
+        agentAt('agent-00005', 5, 'reception-wait', 0.6),
+        agentAt('agent-00001', 1, 'reception-wait', 0),
+        agentAt('agent-00002', 2, 'desk:1', 3),
+      ],
+    });
+    const { container } = render(
+      <svg>
+        <MapLive levelId="ground" groundLevelId="ground" metre={0.1} />
+      </svg>,
+    );
+    const named = [...container.querySelectorAll<SVGTextElement>('[data-name]')].map((text) => [
+      text.closest<SVGGElement>('.map-live')?.dataset.entity,
+      text.textContent,
+    ]);
+    expect(named).toEqual([
+      ['agent-00001', 'Ada, Eli'],
+      ['agent-00002', 'Bo'],
+    ]);
+    expect(container.querySelectorAll('.map-live')).toHaveLength(3);
+  });
+
   it('draws and lists nothing while nobody shares', async () => {
     act(() => applyLiveMessage({ type: 'snapshot', entities: [] }));
     const renderer = await ReactThreeTestRenderer.create(

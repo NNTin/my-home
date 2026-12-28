@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ComponentProps } from 'react';
-import type { AgentNavInputs } from '../agents/live-agents';
+import { lazy, Suspense, type ComponentProps, type RefObject } from 'react';
+import type { AgentNavInputs, Walker } from '../agents/live-agents';
 import type { HomeScene } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import { useDoorLayer } from './door-places';
@@ -21,6 +21,7 @@ export function LiveInScene({
   placements,
   agents,
   named = false,
+  walker,
 }: {
   scene: HomeScene;
   homeId: string | undefined;
@@ -29,6 +30,7 @@ export function LiveInScene({
   placements?: Markers['placements'];
   agents?: AgentNavInputs | undefined;
   named?: boolean | undefined;
+  walker?: Walker | undefined;
 }) {
   const doors = useDoorLayer(scene, visibility);
   return (
@@ -48,6 +50,7 @@ export function LiveInScene({
           visibility={visibility}
           frame={frame}
           named={named}
+          walker={walker}
         />
       )}
     </Suspense>
@@ -62,12 +65,13 @@ export const liveOf = (
         spots?: AgentNavInputs | undefined;
       }
     | undefined,
-  walk: unknown,
+  walk: { figure: RefObject<{ levelId?: string | undefined }> } | undefined,
 ) => ({
   homeId: moving?.id,
   placements: moving?.placements,
   agents: moving?.spots,
   named: walk !== undefined,
+  walker: walk?.figure,
 });
 
 export const LiveOverlay = () => (
