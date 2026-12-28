@@ -13,7 +13,7 @@ export const packages = [
       ['placements', 'editMode', 'quality', 'compass', 'measure'],
       ['photos'],
       ['walk', 'photos-panel'],
-      ['overlay', 'capture', 'android-app', 'colour-wheel', 'panels', 'agents'],
+      ['overlay', 'capture', 'android-app', 'colour-wheel', 'panels', 'agents', 'walk-hud'],
       ['scene'],
       ['views', 'layout-review'],
       [
@@ -40,6 +40,7 @@ export const packages = [
       'android-app/AndroidApp',
       'colour-wheel/colour-wheel',
       'panels/panels',
+      'walk-hud/walk-hud',
       'layout-review/LayoutWorkbench',
       'render-mode/render-path',
       'render-mode/render-denoise',

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import './home-viewer/home-viewer';
 import { shortLevelName } from './overlay/LevelControl';
@@ -7,6 +7,7 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi, homeSummary } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
+import { loadWalkHud } from './walk/LazyWalk';
 
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
@@ -45,6 +46,8 @@ async function open(
   await turn.listening();
   return { turn, api };
 }
+
+beforeAll(loadWalkHud);
 
 describe('shortLevelName', () => {
   it('shortens level names for the level switcher', () => {

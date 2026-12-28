@@ -60,6 +60,7 @@
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "agent-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
       "maxGzipBytes": 40000,
