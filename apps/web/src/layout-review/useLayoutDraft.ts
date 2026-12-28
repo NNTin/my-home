@@ -1,4 +1,4 @@
-import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
+import type { HomeModel, Placement } from '@my-home/shared';
 import type { LayoutBaseline, LayoutProposal } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { placementsApi } from '../api';
@@ -9,7 +9,6 @@ import { createScope, inScope, type Scope } from '../scope/scope';
 import { requireArBaseline, useArProposals } from './useArProposals';
 import { levelIn } from './gitLayout';
 import { layoutDecisions } from './layoutDecisions';
-import { furnitureReview } from './storedProposal';
 import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
@@ -21,19 +20,11 @@ export interface WorkbenchProps {
   initialFloor?: string | undefined;
   mode: WorkbenchMode | undefined;
   onMode(mode: WorkbenchMode | undefined): void;
-  placementEdits: PlacementEdit[];
-  beforeItems: EditorItem[];
-  savedVersions: ReadonlyMap<string, number>;
-  afterItems: EditorItem[];
+  items: EditorItem[];
   overrides: OverrideMap;
   onDirty(dirty: boolean): void;
-  onAccept(
-    model: HomeModel | undefined,
-    items: Placement[],
-    created?: Record<string, string>,
-  ): void;
-  onRebase(items: Placement[]): void;
-  onReject(): void;
+  onAccept(model: HomeModel | undefined, items: Placement[]): void;
+  onReload(items: Placement[]): void;
   storedProposal?: string | undefined;
 }
 
@@ -80,7 +71,7 @@ function useOperation() {
 }
 
 export function useLayoutDraft(props: WorkbenchProps) {
-  const { homeId, mode, onMode, placementEdits, onDirty } = props;
+  const { homeId, mode, onMode, onDirty } = props;
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
   const [id, setId] = useState(newProposal);
@@ -93,10 +84,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const draft = useOperationDraft(baseline?.model);
   const { operations, setOperations, staged, after, issues } = draft;
   const dirty = operations.length > 0;
-  const pinned = prepared?.stored ? prepared.proposal.placements : undefined;
-  const furniture = pinned ?? placementEdits;
-  const keyOf = (ops: unknown, edits: unknown, from: unknown) =>
-    JSON.stringify([ops, edits, from, baseline?.revision]);
+  const keyOf = (ops: unknown, from: unknown) => JSON.stringify([ops, from, baseline?.revision]);
   const ar = useArProposals({
     ...props,
     baseline,
@@ -108,16 +96,15 @@ export function useLayoutDraft(props: WorkbenchProps) {
       setOperations(loaded);
       if (!proposal) return;
       setId(proposal.id);
-      const key = keyOf(loaded, proposal.placements, proposal.source);
+      const key = keyOf(loaded, proposal.source);
       setPrepared({ proposal, key, stored: true });
       onMode('review');
     },
   });
   const source = ar.source ?? MANUAL;
-  const changes = keyOf(operations, furniture, source);
+  const changes = keyOf(operations, source);
   const reviewed = prepared?.key === changes ? prepared.proposal : undefined;
-  const unsaved = placementEdits.length > 0 || (dirty && !reviewed);
-  const items = furnitureReview(props, pinned, reviewed);
+  const unsaved = dirty && !reviewed;
 
   const loadBaseline = useEffectEvent(async (scope: Scope) => {
     try {
@@ -133,7 +120,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const selected = levelIn(baseline, floor);
 
   const prepare = useEffectEvent(() => {
-    if (!baseline || reviewed || (!dirty && !furniture.length)) return;
+    if (!baseline || reviewed || !dirty) return;
     void run(async (scope) => {
       await requireArBaseline(homeId, ar.scan?.modelSha256, scope.signal);
       const result = await attempt(() =>
@@ -144,7 +131,6 @@ export function useLayoutDraft(props: WorkbenchProps) {
             baseRevision: baseline.revision,
             version: prepared?.proposal.version ?? 0,
             operations,
-            placements: furniture,
             source,
             ...(ar.scan && { levelId: ar.scan.levelId }),
           },
@@ -152,7 +138,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         ),
       );
       const proposal = savedOrThrow(result);
-      if (!scope.ended) setPrepared({ proposal, key: changes, stored: pinned !== undefined });
+      if (!scope.ended) setPrepared({ proposal, key: changes, stored: prepared?.stored ?? false });
     });
   });
   const review = mode === 'review';
@@ -188,7 +174,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
       if (scope.ended) return;
       await requireArBaseline(homeId, ar.scan?.modelSha256, scope.signal);
       if (scope.ended) return;
-      props.onRebase(items);
+      props.onReload(items);
       setBaseline(current);
       setPrepared(undefined);
       setId(newProposal());
@@ -200,14 +186,13 @@ export function useLayoutDraft(props: WorkbenchProps) {
     baseline,
     before: reviewed?.before ?? baseline?.model,
     after: review ? (reviewed?.after ?? after) : after,
-    ...items,
-    hasChanges: dirty || furniture.length > 0 || placementEdits.length > 0,
+    hasChanges: dirty,
     staged,
     selected,
     setFloor,
     dirty,
     busy,
-    error: error ?? said(items.blocked) ?? misfit(issues[0]),
+    error: error ?? misfit(issues[0]),
     newer,
     review,
     reviewed,

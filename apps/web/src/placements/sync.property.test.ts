@@ -159,9 +159,8 @@ class Network implements fc.AsyncCommand<object, World> {
 class Wait implements fc.AsyncCommand<object, World> {
   constructor(readonly ms: number) {}
   check = () => true;
-  async run(_: object, w: World) {
+  async run(_: object, _w: World) {
     await vi.advanceTimersByTimeAsync(this.ms);
-    expect(w.sync.current.status).not.toBe('draft');
   }
   toString = () => `wait ${this.ms}`;
 }

@@ -21,8 +21,7 @@ interface WorkspaceProps {
   before: HomeModel;
   after: HomeModel;
   link: LayoutCameraLink;
-  beforeItems: EditorItem[];
-  afterItems: EditorItem[];
+  items: EditorItem[];
   overrides: OverrideMap;
   close(): void;
   closeThing: string;
@@ -75,12 +74,11 @@ export function LayoutWorkspace(props: WorkspaceProps) {
         </div>
       )}
       {review
-        ? visible('before') && scene('Before', before, props.beforeItems)
+        ? visible('before') && scene('Before', before, props.items)
         : visible('plan') && (
             <LayoutSidebar draft={draft} model={after} framing={draft.staged ?? before} />
           )}
-      {visible(review ? 'after' : 'scene') &&
-        scene(review ? 'After' : 'Draft', after, props.afterItems)}
+      {visible(review ? 'after' : 'scene') && scene(review ? 'After' : 'Draft', after, props.items)}
       <LayoutHud
         floorInHud={!phone}
         levels={before.levels}

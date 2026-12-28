@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import { EditBadge } from '../editMode/EditToggle';
-import { canRedo, canUndo } from '../editor/editorState';
 import { EditActions } from '../overlay/EditActions';
 import { useLayoutEditEntry, type LayoutEditProps } from './LayoutEditEntry';
 
@@ -18,7 +17,7 @@ export function editToolsMode(editing: boolean, walking: boolean, rendering: boo
 
 export function ViewerEditTools({ mode, tone, open, onAdd, ...layout }: Props) {
   const active = mode === 'editing';
-  const { editor, dispatch } = layout.placements;
+  const { placements } = layout;
   const entry = useLayoutEditEntry(layout, tone);
   return (
     <>
@@ -29,11 +28,11 @@ export function ViewerEditTools({ mode, tone, open, onAdd, ...layout }: Props) {
           leading={entry.buttons}
           tone={tone}
           open={open}
-          canUndo={canUndo(editor)}
-          canRedo={canRedo(editor)}
+          canUndo={placements.canUndo}
+          canRedo={placements.canRedo}
           onAdd={onAdd}
-          onUndo={() => dispatch({ type: 'undo' })}
-          onRedo={() => dispatch({ type: 'redo' })}
+          onUndo={() => void placements.undo()}
+          onRedo={() => void placements.redo()}
         />
       )}
     </>

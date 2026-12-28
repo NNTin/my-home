@@ -10,14 +10,27 @@ const quiet: StageStatus = { loading: false, save: 'saved', edited: false, photo
 afterEach(() => holdGeometryDraft(false));
 
 describe('the saving status of the viewer', () => {
-  it('has one label for a held draft, of furniture or of the layout', () => {
-    expect(stageStatusText({ ...quiet, save: 'draft' })).toEqual({ text: DRAFT_HELD, warn: false });
+  it('says "Draft: review to save" only for a layout draft, never for furniture', () => {
     expect(stageStatusText({ ...quiet, geometryDraft: true })).toEqual({
       text: DRAFT_HELD,
       warn: false,
     });
-    expect(saveStatusText('draft', false)).toBe(DRAFT_HELD);
     expect(saveStatusText('saved', true)).toBe(DRAFT_HELD);
+    const furniture = [
+      'saved',
+      'pending',
+      'saving',
+      'offline',
+      'signed-out',
+      'rejected',
+      'conflict',
+    ] as const;
+    for (const save of furniture) {
+      expect(saveStatusText(save, false)).not.toBe(DRAFT_HELD);
+      for (const edited of [true, false]) {
+        expect(stageStatusText({ ...quiet, save, edited })?.text).not.toBe(DRAFT_HELD);
+      }
+    }
   });
 
   it('never says everything is saved while it holds a draft', () => {
@@ -55,11 +68,14 @@ describe('the saving status of the viewer', () => {
 });
 
 describe('the label of how a change is saved', () => {
-  it('names the way in Edit, and is left out in view mode', () => {
+  it('says at the furniture panel in Edit that furniture is saved at once, and is left out in view mode', () => {
     const { rerender } = render(<SaveStatus status="saved" loading={false} editing />);
-    expect(screen.getByText(SAVING_WAY.draft)).toHaveAttribute('data-saving', 'draft');
-    rerender(<SaveStatus status="saved" loading={false} editing={false} />);
+    expect(screen.getByText(SAVING_WAY.undo)).toHaveAttribute('data-saving', 'undo');
+    expect(screen.getByText('Saved at once, and History can undo it')).toBeInTheDocument();
     expect(screen.queryByText(SAVING_WAY.draft)).toBeNull();
+    expect(screen.queryByText(/stays a draft/)).toBeNull();
+    rerender(<SaveStatus status="saved" loading={false} editing={false} />);
+    expect(screen.queryByText(SAVING_WAY.undo)).toBeNull();
   });
 
   it('has three ways, each with words of its own', () => {

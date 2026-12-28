@@ -34,26 +34,17 @@ const status = () =>
     .find((node) => node.classList.contains('save-status'))?.textContent;
 const waitSaved = () =>
   vi.waitFor(() => expect(status()).toBe('All changes saved'), { timeout: 3000 });
-async function review() {
-  fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
-  const accept = await screen.findByRole('button', { name: 'Accept changes' });
-  await vi.waitFor(() => expect(accept).toBeEnabled());
-  return accept;
-}
-async function save() {
-  fireEvent.click(await review());
-  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  await waitSaved();
-}
+const save = waitSaved;
 const key = (k: string, mods: Partial<KeyboardEventInit> = {}) =>
   fireEvent.keyDown(window, { key: k, ...mods });
 
 async function renderApp() {
   enterEditMode();
-  render(<App />);
+  const rendered = render(<App />);
   await screen.findByTestId('scene');
   openFurniture();
   await vi.waitFor(() => expect(status()).not.toBe('Loading furniture…'));
+  return rendered;
 }
 
 const showSouterrain = () => {
@@ -117,10 +108,12 @@ describe('furniture editor', () => {
     expect(fireEvent.keyDown(field, { key: 'Backspace' })).toBe(true);
     expect(furniture()).toHaveLength(1);
     field.remove();
+    await save();
     expect(fireEvent.keyDown(window, { key: 'Backspace' })).toBe(false);
     expect(furniture()).toHaveLength(0);
+    await save();
     key('z', { ctrlKey: true });
-    expect(furniture()).toHaveLength(1);
+    await vi.waitFor(() => expect(furniture()).toHaveLength(1));
     const id = furniture()[0]!.id;
     scene((h) => h.onSelect(id));
     key('Delete');
@@ -205,11 +198,13 @@ describe('furniture editor', () => {
 
     fireEvent.change(height, { target: { value: '150' } });
     fireEvent.keyDown(height, { key: 'Enter' });
-    expect(status()).toBe('Draft: review to save');
-    expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 });
-    key('z', { ctrlKey: true });
+    expect(status()).not.toBe('Draft: review to save');
     await waitSaved();
-    expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 });
+    expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.5 });
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() =>
+      expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 }),
+    );
 
     await place(/Downlight/);
     await save();
@@ -221,7 +216,7 @@ describe('furniture editor', () => {
     expect(l!.position[1] - c!.position[1]).toBeCloseTo(2.5 - 1.33);
   });
 
-  it('changes a piece’s colour in the panel: shown in the scene, a draft until Accept saves it', async () => {
+  it('changes a piece’s colour in the panel: shown in the scene and saved at once', async () => {
     const api = fakeApi({ placements: [testPlacement()] });
     await renderApp();
     scene((h) => h.onSelect('souterrain-bed-1'));
@@ -232,20 +227,18 @@ describe('furniture editor', () => {
     const shown = JSON.stringify(furniture()[0]?.parts);
     fireEvent.change(hex, { target: { value: '#112233' } });
     expect(JSON.stringify(furniture()[0]?.parts)).not.toBe(shown);
-    expect(status()).toBe('Draft: review to save');
-    expect(api.placements.get('souterrain-bed-1')?.params).toEqual({});
     expect(params.getByText('Overridden')).toBeInTheDocument();
-    const accept = await review();
-    fireEvent.click(accept);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitSaved();
     expect(api.placements.get('souterrain-bed-1')?.params).toEqual({ color: '#112233' });
     fireEvent.click(
       params.getByRole('button', { name: `Reset ${label.toLowerCase()} to type default` }),
     );
-    expect(status()).toBe('Draft: review to save');
-    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(api.placements.get('souterrain-bed-1')?.params).toEqual({}));
     await waitSaved();
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() =>
+      expect(api.placements.get('souterrain-bed-1')?.params).toEqual({ color: '#112233' }),
+    );
   });
 
   it('offers a piece’s parameters only in Edit', async () => {
@@ -259,7 +252,7 @@ describe('furniture editor', () => {
     );
   });
 
-  it('stages move, rotate, duplicate, delete, undo and redo before saving one batch', async () => {
+  it('saves move, rotate, duplicate and delete at once; Ctrl+Z undoes the saved changes newest first', async () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
@@ -267,6 +260,7 @@ describe('furniture editor', () => {
       target: { value: 'souterrain-living-room' },
     });
     await place(/Chair/);
+    await save();
     const id = furniture()[0]!.id;
     const start = furniture()[0]!.position;
     scene(
@@ -276,30 +270,53 @@ describe('furniture editor', () => {
       (h) => h.onDragEnd(),
     );
     expect(furniture()[0]!.position).toEqual([-3.5, -1.2, -2.5]);
+    await save();
+    expect(api.placements.get(id)?.position).toEqual({ x: -3.5, z: -2.5 });
     key('r');
-    expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
+    await save();
+    expect(api.placements.get(id)?.rotationY).toBeCloseTo(Math.PI / 2);
     expect(fireEvent.keyDown(window, { key: 'd', ctrlKey: true })).toBe(true);
     key('D', { shiftKey: true });
-    expect(furniture()).toHaveLength(2);
+    await vi.waitFor(() => expect(api.placements.size).toBe(2));
+    await save();
     key('Delete');
     expect(furniture()).toHaveLength(1);
-    expect(api.placements.size).toBe(0);
-    for (let i = 0; i < 4; i++) key('z', { ctrlKey: true });
-    expect(furniture()[0]!.position).toEqual(start);
-    expect(furniture()[0]!.rotationY).toBe(0);
-    key('z', { ctrlKey: true });
-    expect(furniture()).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
-
-    key('Z', { ctrlKey: true, shiftKey: true });
-    key('y', { ctrlKey: true });
-    expect(furniture()[0]!.position).toEqual([-3.5, -1.2, -2.5]);
+    await vi.waitFor(() =>
+      expect([...api.placements.values()].filter((p) => p.trash === null)).toHaveLength(1),
+    );
     await save();
-    expect(api.calls('PUT', /layout\/proposals/)).toHaveLength(1);
-    expect(api.calls('POST', /decision$/)).toHaveLength(1);
-    expect([...api.placements.values()]).toMatchObject([
-      { position: { x: -3.5, z: -2.5 }, version: 1 },
-    ]);
+
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(furniture()).toHaveLength(2));
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(furniture()).toHaveLength(1));
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(furniture()[0]!.rotationY).toBe(0));
+    key('z', { ctrlKey: true });
+    await vi.waitFor(() => expect(furniture()[0]!.position).toEqual(start));
+    expect(api.placements.get(id)?.position).not.toEqual({ x: -3.5, z: -2.5 });
+    expect(api.history.filter((e) => e.action === 'undo')).toHaveLength(4);
+
+    key('y', { ctrlKey: true });
+    await vi.waitFor(() => expect(furniture()[0]!.position).toEqual([-3.5, -1.2, -2.5]));
+    expect(api.placements.get(id)?.position).toEqual({ x: -3.5, z: -2.5 });
+    expect(api.calls('PUT', /layout\/proposals/)).toHaveLength(0);
+  });
+
+  it('keeps a move after the tab is reloaded', async () => {
+    const api = fakeApi({ placements: [testPlacement()] });
+    const { unmount } = await renderApp();
+    scene(
+      (h) => h.onMoveStart('souterrain-bed-1'),
+      (h) => h.onMove('souterrain-bed-1', [-3.2, 2.5]),
+      (h) => h.onDragEnd(),
+    );
+    await save();
+    expect(api.placements.get('souterrain-bed-1')?.position).toEqual({ x: -3.2, z: 2.5 });
+    unmount();
+    lastScene = undefined;
+    await renderApp();
+    await vi.waitFor(() => expect(furniture()[0]!.position).toEqual([-3.2, -1.2, 2.5]));
   });
 
   it('rotates with the handle in steps or freely, and refuses a move into another piece', async () => {
@@ -425,89 +442,35 @@ describe('furniture editor', () => {
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
   });
 
-  it('preserves the draft when the decision request fails and saves on retry', async () => {
+  it('never takes furniture into the review: no Review changes, no proposal, nothing to leave', async () => {
     const api = fakeApi({ placements: [testPlacement()] });
     await renderApp();
     scene((h) => h.onSelect('souterrain-bed-1'));
     key('r');
-    const accept = await review();
-    const real = api.fetch.getMockImplementation()!;
-    api.fetch.mockImplementation((url, init) =>
-      url.endsWith('/decision') ? Promise.reject(new TypeError('offline')) : real(url, init),
-    );
-    fireEvent.click(accept);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The layout change did not go through. The server could not be reached.',
-    );
-    expect(screen.queryByRole('button', { name: 'Refresh saved layout' })).toBeNull();
-    expect(api.placements.get('souterrain-bed-1')?.rotationY).toBe(0);
-    expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
-    api.fetch.mockImplementation(real);
-    fireEvent.click(accept);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(status()).not.toBe('Draft: review to save');
+    await save();
     expect(api.placements.get('souterrain-bed-1')?.rotationY).toBeCloseTo(Math.PI / 2);
+    expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull();
+    expect(panel().queryByText(/stays a draft/)).toBeNull();
+    expect(panel().getByText('Saved at once, and History can undo it')).toBeInTheDocument();
+    expect(api.calls('PUT', /layout\/proposals/)).toHaveLength(0);
+    const leave = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(false);
   });
 
-  it('reviews with Accept, Reject and a ✕ back to editing, the draft kept', async () => {
-    fakeApi({ placements: [testPlacement()] });
-    await renderApp();
-    scene((h) => h.onSelect('souterrain-bed-1'));
-    key('r');
-    await review();
-    const dialog = within(screen.getByRole('dialog', { name: 'Review changes' }));
-    const decisions = dialog
-      .getAllByRole('button')
-      .map((b) => b.getAttribute('label') ?? b.textContent?.trim())
-      .filter((name) => /Accept|Reject|Close|Continue|Refresh/.test(name ?? ''));
-    expect(decisions).toEqual([
-      'Close the review, back to editing',
-      'Accept changes',
-      'Reject changes',
-    ]);
-    fireEvent.click(dialog.getByRole('button', { name: 'Close the review, back to editing' }));
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(furniture()[0]?.rotationY).toBeCloseTo(Math.PI / 2);
-    expect(screen.getByRole('button', { name: 'Review changes' })).toBeInTheDocument();
-  });
-
-  it('returns from a review opened in the layout editor to the layout editor', async () => {
-    fakeApi({ placements: [testPlacement()] });
-    await renderApp();
-    scene((h) => h.onSelect('souterrain-bed-1'));
-    key('r');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
-    await screen.findByRole('heading', { name: 'Edit layout' });
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
-    );
-    await screen.findByRole('heading', { name: 'Review changes' });
-    fireEvent.click(screen.getByRole('button', { name: 'Close the review, back to editing' }));
-    await screen.findByRole('heading', { name: 'Edit layout' });
-  });
-
-  it('refreshes a stale comparison with the draft still pending', async () => {
+  it('does not overwrite a piece changed in another tab since: it says so and shows theirs', async () => {
     const api = fakeApi({ placements: [testPlacement()] });
     await renderApp();
     api.touch('souterrain-bed-1', { rotationY: Math.PI });
     scene((h) => h.onSelect('souterrain-bed-1'));
     key('r');
-    fireEvent.click(await review());
-    expect(await screen.findByRole('alert')).toHaveTextContent(/changed somewhere else/);
-    expect(screen.getByText(/stale/)).not.toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh saved layout' }));
-    await screen.findByRole('heading', { name: 'Edit layout' });
-    expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Review changes' }),
-    );
-    const accept = await screen.findByRole('button', { name: 'Accept changes' });
-    await vi.waitFor(() => expect(accept).toBeEnabled());
-    fireEvent.click(accept);
-    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await vi.waitFor(() => expect(status()).toBe('Changed elsewhere'));
     expect(api.placements.get('souterrain-bed-1')).toMatchObject({
-      rotationY: Math.PI / 2,
-      version: 3,
+      rotationY: Math.PI,
+      version: 2,
     });
+    expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI);
   });
 
   it('keeps and flags items whose type, level or room is gone, or whose params are ignored', async () => {

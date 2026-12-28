@@ -4,8 +4,8 @@ import { PROBE_PATH, session, watchSession } from '../api/session';
 import { fakeApi } from '../test/fakeApi';
 import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
-import type { Placement } from '@my-home/shared';
-import type { OpStore, Outbox, PendingOp, PlacementsClient } from './sync';
+import type { EditorItem } from '../editor/item';
+import type { OpStore, Outbox, PendingOp } from './sync';
 import { useOpeningOverrides } from './useOpeningOverrides';
 import { usePlacements, useVisibleAgain } from './usePlacements';
 
@@ -100,11 +100,6 @@ describe('usePlacements', () => {
     expect(result.current.editor.selectedId).toBe('souterrain-bed-1');
     expect(api.placements.size).toBe(1);
 
-    act(() => result.current.dispatch({ type: 'undo' }));
-    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.trash).not.toBeNull());
-    act(() => result.current.dispatch({ type: 'redo' }));
-    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.trash).toBeNull());
-    expect(api.calls('POST', /\/placements$/)).toHaveLength(1);
     await waitFor(() => expect(result.current.syncState.status).toBe('saved'));
   });
 
@@ -159,115 +154,109 @@ describe('usePlacements', () => {
   });
 });
 
-const resumable = (opened: Placement[]) => {
-  const waiting: Array<(items: Placement[]) => void> = [];
-  let opens = 0;
-  const unused = () => Promise.reject(new Error('a staged edit is not saved'));
-  const api: PlacementsClient = {
-    list: () =>
-      opens++ === 0
-        ? Promise.resolve({ items: opened })
-        : new Promise((resolve) => waiting.push((items) => resolve({ items }))),
-    create: unused,
-    update: unused,
-    remove: unused,
-    restore: unused,
-  };
-  return {
-    api,
-    get waiting() {
-      return waiting.length;
-    },
-    answer: (items: Placement[]) => act(async () => waiting.shift()?.(items)),
-  };
-};
-
-const openStaged = async (opened: Placement[]) => {
-  const server = resumable(opened);
-  const hook = renderHook(
-    ({ visible }) => usePlacements('mock-home', visible, server.api, ops, true),
-    { initialProps: { visible: 0 } },
-  );
-  await waitFor(() => expect(hook.result.current.loading).toBe(false));
-  const [original] = hook.result.current.editor.items;
-  if (!original) throw new Error('the bed did not load');
-  return { ...hook, server, original };
-};
-
-describe('usePlacements, staged, when a tab resumes', () => {
-  const bed = testPlacement();
+describe('usePlacements, the viewer’s undo through the server’s history', () => {
   const moved = { x: -2, z: 2 };
-  const elsewhere = testPlacement({ position: { x: -1, z: 1 }, version: 2 });
 
-  it('keeps a move made while the resumed list is on its way, with its proposal and undo', async () => {
-    const { result, rerender, server, original } = await openStaged([bed]);
-    rerender({ visible: 1 });
-    expect(server.waiting).toBe(1);
-    const move = { ...original, position: moved };
-    act(() => result.current.dispatch({ type: 'edit', label: 'Move', items: [move] }));
-    await server.answer([elsewhere]);
-    expect(result.current.editor.items).toEqual([move]);
-    expect(result.current.before()).toEqual([original]);
-    expect(result.current.changes()).toMatchObject([
-      { kind: 'update', id: bed.id, body: { version: bed.version, position: moved } },
-    ]);
-    expect(result.current.syncState.status).toBe('draft');
-    act(() => result.current.dispatch({ type: 'undo' }));
-    expect(result.current.editor.items).toEqual([original]);
-    expect(result.current.changes()).toEqual([]);
-    act(() => result.current.dispatch({ type: 'redo' }));
-    expect(result.current.editor.items).toEqual([move]);
-  });
-
-  it('neither cancels a drag nor moves its start when the resumed list arrives during it', async () => {
-    const { result, rerender, server, original } = await openStaged([bed]);
-    rerender({ visible: 1 });
-    act(() => result.current.dispatch({ type: 'dragStart', id: original.id }));
+  const opened = async () => {
+    const api = fakeApi({ placements: [testPlacement()] });
+    const hook = renderHook(() => usePlacements('mock-home', 0, undefined, ops));
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    const [bed] = hook.result.current.editor.items;
+    if (!bed) throw new Error('the bed did not load');
+    return { api, ...hook, bed };
+  };
+  const move = async (
+    result: { current: ReturnType<typeof usePlacements> },
+    bed: EditorItem,
+    api: ReturnType<typeof fakeApi>,
+  ) => {
     act(() =>
-      result.current.dispatch({ type: 'dragMove', item: { ...original, position: moved } }),
+      result.current.dispatch({
+        type: 'edit',
+        label: 'Move',
+        items: [{ ...bed, position: moved }],
+      }),
     );
-    await server.answer([elsewhere]);
-    expect(result.current.editor.drag).toEqual({ id: original.id, before: original });
-    expect(result.current.editor.items[0]?.position).toEqual(moved);
-    act(() => result.current.dispatch({ type: 'dragEnd' }));
-    expect(result.current.changes()).toHaveLength(1);
-    act(() => result.current.dispatch({ type: 'undo' }));
-    expect(result.current.editor.items).toEqual([original]);
-    act(() => result.current.dispatch({ type: 'redo' }));
-    expect(result.current.editor.items[0]?.position).toEqual(moved);
+    await waitFor(() => expect(api.placements.get(bed.id)?.position).toEqual(moved));
+    await waitFor(() => expect(result.current.canUndo).toBe(true));
+  };
+
+  it('saves a move at once, so a reload of the tab keeps it', async () => {
+    const { api, result, unmount, bed } = await opened();
+    await move(result, bed, api);
+    expect(result.current.syncState.status).toBe('saved');
+    unmount();
+    const again = renderHook(() => usePlacements('mock-home', 0, undefined, memoryOps()));
+    await waitFor(() => expect(again.result.current.loading).toBe(false));
+    expect(again.result.current.editor.items[0]?.position).toEqual(moved);
   });
 
-  it.each(['receive', 'rebase'] as const)(
-    'lets no older resumed list replace a newer list taken by %s',
-    async (take) => {
-      const { result, rerender, server } = await openStaged([bed]);
-      rerender({ visible: 1 });
-      act(() => result.current[take]([elsewhere]));
-      await server.answer([bed]);
-      expect(result.current.editor.items[0]?.position).toEqual(elsewhere.position);
-      expect(result.current.before()[0]?.position).toEqual(elsewhere.position);
-      expect(result.current.changes()).toEqual([]);
-    },
-  );
+  it('puts a moved piece back on undo, with an undo entry in its history, and redoes it', async () => {
+    const { api, result, bed } = await opened();
+    await move(result, bed, api);
+    const update = api.history.find((e) => e.action === 'update' && e.useId === bed.id);
+    await act(() => result.current.undo());
+    expect(api.placements.get(bed.id)?.position).toEqual(bed.position);
+    expect(result.current.editor.items[0]?.position).toEqual(bed.position);
+    const undone = api.history.filter((e) => e.action === 'undo');
+    expect(undone).toHaveLength(1);
+    expect(undone[0]?.undoesId).toBe(update?.id);
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canRedo).toBe(true);
+    expect(api.calls('PATCH', /placements/)).toHaveLength(1);
 
-  it('gives a clean editor the changed list from the server', async () => {
-    const { result, rerender, server } = await openStaged([bed]);
-    rerender({ visible: 1 });
-    act(() => result.current.dispatch({ type: 'select', id: bed.id }));
-    await server.answer([elsewhere]);
-    expect(result.current.editor.items[0]?.position).toEqual(elsewhere.position);
-    expect(result.current.before()[0]?.position).toEqual(elsewhere.position);
-    expect(result.current.changes()).toEqual([]);
+    await act(() => result.current.redo());
+    expect(api.placements.get(bed.id)?.position).toEqual(moved);
+    expect(result.current.editor.items[0]?.position).toEqual(moved);
+    expect(api.history.filter((e) => e.action === 'undo').at(-1)?.undoesId).toBe(undone[0]?.id);
+    expect(result.current.canUndo).toBe(true);
   });
 
-  it('asks nothing and keeps a draft made before the tab resumed', async () => {
-    const { result, rerender, server, original } = await openStaged([bed]);
-    const move = { ...original, position: moved };
-    act(() => result.current.dispatch({ type: 'edit', label: 'Move', items: [move] }));
-    rerender({ visible: 1 });
-    expect(server.waiting).toBe(0);
-    expect(result.current.editor.items).toEqual([move]);
-    expect(result.current.editor.history.past).toHaveLength(1);
-    expect(result.current.changes()).toHaveLength(1);
+  it('undoes a placed piece into the trash, and redo brings it back', async () => {
+    const api = fakeApi();
+    const { result } = renderHook(() => usePlacements('mock-home', 0, undefined, ops));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const temp = editorItem({ id: 'new-1', name: '' });
+    act(() =>
+      result.current.dispatch({ type: 'edit', label: 'Place', items: [temp], selectedId: 'new-1' }),
+    );
+    await waitFor(() => expect(result.current.canUndo).toBe(true));
+    await act(() => result.current.undo());
+    expect(api.placements.get('souterrain-bed-1')?.trash).not.toBeNull();
+    expect(result.current.editor.items).toEqual([]);
+    await act(() => result.current.redo());
+    expect(api.placements.get('souterrain-bed-1')?.trash).toBeNull();
+    expect(result.current.editor.items.map((i) => i.id)).toEqual(['souterrain-bed-1']);
+    expect(api.calls('POST', /\/placements$/)).toHaveLength(1);
+  });
+
+  it('says so, and changes nothing, when the piece was moved elsewhere since', async () => {
+    const { api, result, bed } = await opened();
+    await move(result, bed, api);
+    const elsewhere = { x: 1, z: 1 };
+    api.touch(bed.id, { position: elsewhere });
+    await act(() => result.current.undo());
+    expect(api.placements.get(bed.id)?.position).toEqual(elsewhere);
+    expect(result.current.editor.items[0]?.position).toEqual(elsewhere);
+    expect(result.current.undoError?.sentence).toMatch(/^Changed again later/);
+  });
+
+  it('does not overwrite a piece another tab changed since: the outdated version is refused', async () => {
+    const { api, result, bed } = await opened();
+    const elsewhere = { x: 1, z: 1 };
+    api.touch(bed.id, { position: elsewhere });
+    act(() =>
+      result.current.dispatch({
+        type: 'edit',
+        label: 'Move',
+        items: [{ ...bed, position: moved }],
+      }),
+    );
+    await waitFor(() => expect(result.current.syncState.status).toBe('conflict'));
+    expect(api.calls('PATCH', /placements/)).toHaveLength(1);
+    expect(api.placements.get(bed.id)?.position).toEqual(elsewhere);
+    expect(result.current.editor.items[0]?.position).toEqual(elsewhere);
+    expect(result.current.syncState.changedElsewhere).toEqual([bed.name]);
+    expect(result.current.canUndo).toBe(false);
   });
 });

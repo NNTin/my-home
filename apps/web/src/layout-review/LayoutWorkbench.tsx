@@ -69,8 +69,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
           before={before}
           after={review ? after : (preview ?? after)}
           link={link}
-          beforeItems={draft.beforeItems}
-          afterItems={draft.afterItems}
+          items={props.items}
           overrides={props.overrides}
           close={close}
           closeThing={thing}
@@ -98,9 +97,7 @@ function ReviewActions({ draft, hasChanges }: { draft: Draft; hasChanges: boolea
   const [manage, setManage] = useState(false);
   const { reviewed, busy, uncertain, baseline, dirty } = draft;
   const needsManage = dirty && baseline?.managed === false;
-  const canAccept = Boolean(
-    reviewed && (!needsManage || manage) && !uncertain && !busy && !draft.blocked,
-  );
+  const canAccept = Boolean(reviewed && (!needsManage || manage) && !uncertain && !busy);
   return (
     <>
       <ArEvidence proposal={draft.reviewed} />

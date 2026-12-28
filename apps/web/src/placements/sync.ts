@@ -5,14 +5,12 @@ import {
   type Placement,
   type UpdatePlacementBody,
 } from '@my-home/shared';
-import type { PlacementEdit } from '@my-home/shared';
 import type { EditorItem } from '../editor/item';
 import {
   canonical,
   changedFields,
   createBody,
   pendingOps,
-  proposalEdit,
   toEditorItem,
   updateBody,
   type Known,
@@ -30,7 +28,7 @@ const whyNot = (failure: Failure): Problem =>
 export { opStore, type KeptOp, type OpStore, type Outbox } from './outbox';
 
 export type SyncStatus =
-  'saved' | 'draft' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
+  'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
 
 export interface SyncState {
   status: SyncStatus;
@@ -43,8 +41,6 @@ export interface SyncState {
 export interface SyncView extends SyncState {
   dismissKept(): void;
 }
-
-type SyncedState = SyncState & { status: Exclude<SyncStatus, 'draft'> };
 
 export interface PlacementsClient {
   list(homeId: string): Promise<ListPlacementsResponse>;
@@ -60,6 +56,7 @@ export interface SyncOptions {
   ops?: OpStore;
   onChange(state: SyncState): void;
   onSynced(from: string, item: EditorItem | undefined): void;
+  onWritten?(placement: Placement): void;
   retryMs?: number;
 }
 
@@ -74,7 +71,7 @@ export class PlacementSync {
   private kept: KeptOp[] = [];
   private done: string | undefined;
   private readonly loop: SaveLoop;
-  private state: SyncedState = { status: 'saved', restored: false };
+  private state: SyncState = { status: 'saved', restored: false };
   private readonly ops: OpStore;
   private readonly retryMs: number;
   private readonly saved = publisher('save');
@@ -157,11 +154,6 @@ export class PlacementSync {
     );
   }
 
-  proposal(items: readonly EditorItem[]): PlacementEdit[] {
-    const desired = new Map(items.map((item) => [item.id, item]));
-    return pendingOps(this.known, desired).flatMap((op) => proposalEdit(this.known, op));
-  }
-
   edit(items: readonly EditorItem[]) {
     const next = new Map<string, EditorItem>();
     for (const item of items) {
@@ -221,7 +213,7 @@ export class PlacementSync {
     this.ops.write(this.options.homeId, { ops: this.pending(), kept: this.kept });
   }
 
-  private set(state: SyncedState) {
+  private set(state: SyncState) {
     this.state = state;
     this.saved.set(state.status);
     this.options.onChange(state);
@@ -229,11 +221,11 @@ export class PlacementSync {
 
   private update() {
     const { restored, error, changedElsewhere } = this.state;
-    const base: SyncedState = { status: 'saved', restored };
+    const base: SyncState = { status: 'saved', restored };
     if (changedElsewhere) base.changedElsewhere = changedElsewhere;
     if (this.kept.length > 0) base.kept = this.kept;
     const open = this.pending();
-    let next: SyncedState;
+    let next: SyncState;
     if (open.length > 0 && this.loop.offline && !this.loop.signedOut) {
       next = { ...base, status: 'offline' };
     } else if (open.length > 0 && this.loop.busy) next = { ...base, status: 'saving' };
@@ -273,7 +265,7 @@ export class PlacementSync {
           if (op.op === 'create') {
             const { item } = op;
             const created = await api.create(homeId, createBody(item));
-            this.remember(created);
+            this.written(created);
             this.aliases.set(op.id, created.id);
             const now = this.desired.get(op.id);
             this.desired = new Map(
@@ -288,20 +280,20 @@ export class PlacementSync {
             return;
           }
           if (op.op === 'delete') {
-            this.remember(await api.remove(homeId, op.id, op.baseVersion));
+            this.written(await api.remove(homeId, op.id, op.baseVersion));
             return;
           }
           let version = op.baseVersion;
           if (op.restore) {
             const restored = await api.restore(homeId, op.id);
-            this.remember(restored);
+            this.written(restored);
             version = restored.version;
           }
           const k = this.known.get(op.id);
           if (!k) return;
           const body = changedFields(k.item, op.item);
           if (Object.keys(body).length === 0) return;
-          this.remember(await api.update(homeId, op.id, updateBody(version, body)));
+          this.written(await api.update(homeId, op.id, updateBody(version, body)));
         };
         await perform();
         this.done = sameChange(op);
@@ -313,6 +305,11 @@ export class PlacementSync {
         this.state = { ...this.state, error: whyNot(failure) };
       },
     });
+  }
+
+  private written(p: Placement) {
+    this.remember(p);
+    this.options.onWritten?.(p);
   }
 
   private remember(p: Placement) {
