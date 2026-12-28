@@ -945,6 +945,24 @@
     "now": "apps/api/test/live-feed.test.ts: expires a lease after the last accepted write, keepalives included"
   },
   {
+    "file": "live-agents-check.mjs",
+    "name": "the home has an arrival, a wait spot and a desk on one floor",
+    "home": ["browser"],
+    "note": "a precondition of the agent's journey"
+  },
+  {
+    "file": "live-agents-check.mjs",
+    "name": "a live agent stands, walks to a desk, and walks out through the Reception when gone",
+    "home": ["browser"],
+    "note": "the figure's states in Walk, read from its name's data-state; the state logic is in vitest (figure-drawer.test.ts, live-tracks.test.ts)"
+  },
+  {
+    "file": "live-agents-check.mjs",
+    "name": "a live agent stands, walks to a desk, and walks out",
+    "home": ["browser"],
+    "note": "the same journey, failed by a wait that ran out"
+  },
+  {
     "file": "live-viewers.mjs",
     "name": "B sees where the walk stopped",
     "home": ["perf"],

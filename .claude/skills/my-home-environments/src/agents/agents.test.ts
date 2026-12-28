@@ -248,6 +248,26 @@ describe('a round', () => {
     expect(next.shown.has(2)).toBe(false);
   });
 
+  it('queues agents who share a spot behind each other, the lowest slot in front', () => {
+    const waiting = (id: string) =>
+      session({ id, status: 'needs_input', activity: 'waiting_input' });
+    const idle = (id: string) => session({ id, status: 'idle', activity: 'idle' });
+    const round = plan(
+      [waiting('a'), waiting('b'), idle('c'), idle('d'), idle('e'), waiting('f')],
+      SPOTS,
+    );
+    [1, 2, 5, 6].forEach((slot, index) => {
+      const shown = round.shown.get(slot);
+      expect(shown?.agent.spotId).toBe('reception-wait');
+      expect(shown?.pose.position.x).toBeCloseTo(5 + Math.sin(0.5) * 0.6 * index, 6);
+      expect(shown?.pose.position.z).toBeCloseTo(1 + Math.cos(0.5) * 0.6 * index, 6);
+    });
+    expect([3, 4].map((slot) => round.shown.get(slot)?.agent.spotId)).toEqual([
+      'lounge-sofa-1',
+      'lounge-sofa-2',
+    ]);
+  });
+
   it('does not hand a new session in a freed slot the spot of the one before', () => {
     const first = plan([session({ id: 'a', status: 'idle', activity: 'idle' })], SPOTS);
     const gone = plan([], SPOTS, first);

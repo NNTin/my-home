@@ -576,6 +576,24 @@
       }
     },
     {
+      "id": "ground-floor-bed-1",
+      "typeId": "furniture.bed",
+      "name": "HQ lounge · daybed",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.4,
+        "z": -0.86
+      },
+      "rotationY": 1.5708,
+      "params": {
+        "color": "#c9a27a",
+        "headboard": "none",
+        "length": 2,
+        "mattressColor": "#dfe6dc",
+        "width": 0.9
+      }
+    },
+    {
       "id": "ground-floor-bookshelf-1",
       "typeId": "furniture.bookshelf",
       "name": "HQ library · bookshelf 1",

@@ -14,6 +14,7 @@ export interface DrawView {
   view: LevelView;
   camera: Camera;
   size: { width: number; height: number };
+  nameLevel?: string | undefined;
 }
 
 type Parts = Record<FigurePart, Matrix4>;
@@ -56,7 +57,7 @@ export function createFigureDrawer(): FigureDrawer {
     keep(entityIds) {
       for (const id of meshes.keys()) if (!entityIds.has(id)) meshes.delete(id);
     },
-    draw(tracks, now, { view, camera, size }) {
+    draw(tracks, now, { view, camera, size, nameLevel }) {
       let looping = false;
       let count = 0;
       for (const track of tracks) {
@@ -69,7 +70,11 @@ export function createFigureDrawer(): FigureDrawer {
         if (drawer.groups.has(track.entityId)) drawPlain(track, step, shown, parts, now);
         else if (shown && drawer.instances.body) drawInstance(count++, step, parts);
         const tag = drawer.tags.get(track.entityId);
-        if (tag) placeTag(tag, step, shown && parts.head, camera, size);
+        const named = shown && (nameLevel === undefined || step.levelId === nameLevel);
+        if (tag) {
+          tag.dataset.state = state;
+          placeTag(tag, step, named && parts.head, camera, size);
+        }
       }
       for (const name of FIGURE_PARTS) {
         const mesh = drawer.instances[name];

@@ -300,7 +300,8 @@ staging only, as `AGENT_HQ_LIVE` is.
 - **Slots:** a session keeps its slot while it is there; a new one takes the lowest free slot. A slot freed in a
   round is free from the next one, so its figure walks out before another comes. A ninth session waits for a slot.
 - **Spots:** `allocateSpots` over `GET /api/homes/:id/agent-spots`, read every round, with the last round's spots
-  as `previous`, so a worker keeps its desk.
+  as `previous`, so a worker keeps its desk. Agents at one spot are posed at their places in its queue
+  (`spotPlace`, [agent-hq.md](agent-hq.md#allocation)).
 - **The lease of eight slots:** on start one lease of eight pose-less `agent` entities, source `agent-activity`,
   the slot's entity at the slot's index. A session that takes a slot poses its entity with its spot's floor pose
   and its `agent` fields; one that ends is hidden (`hide`), never deleted; the next session in the slot poses the

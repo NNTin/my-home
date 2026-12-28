@@ -1,3 +1,4 @@
+import { checkAgents } from './live-agents-check.mjs';
 import { checkFeed } from './live-feed-check.mjs';
 import { checkViewers } from './live-viewers.mjs';
 import { siteBase } from './site-base.mjs';
@@ -11,7 +12,7 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(name);
 };
 
-const LIMIT_MS = 12 * 60_000;
+const LIMIT_MS = 16 * 60_000;
 setTimeout(() => {
   console.log(
     `FAILED: the live check ran over ${LIMIT_MS / 60_000} min; it stopped at the step after the last line above`,
@@ -21,7 +22,9 @@ setTimeout(() => {
 
 const { home, api } = await checkFeed(check, base);
 const model = await api('GET', `/api/homes/${home.id}`);
-await checkViewers(check, { base, host: new URL(base).host, token, homeId: home.id, model });
+const host = new URL(base).host;
+await checkViewers(check, { base, host, token, homeId: home.id, model });
+await checkAgents(check, { base, host, token, homeId: home.id, api });
 if (failures.length) {
   console.log(`FAILED: ${failures.length} check(s): ${failures.join('; ')}`);
   process.exit(1);

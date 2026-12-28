@@ -48,6 +48,7 @@ const PAGE_GLOBALS = {
   'walk-requests.mjs': ['document', 'window'],
   'signed-out-look.mjs': ['document', 'getComputedStyle', 'Event'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
+  'live-agents-check.mjs': ['document', 'window', 'MutationObserver'],
   'live-exit-trace.mjs': ['window'],
   'live-exit-timing.mjs': ['window'],
   'live-move-trace.mjs': ['document', 'window', 'MutationObserver'],

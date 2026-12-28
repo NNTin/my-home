@@ -2,13 +2,14 @@ import type { HomeModel } from '@my-home/shared';
 import { activitySpots } from '@my-home/shared/activity-spots';
 import { AGENT_SLOTS, type LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LevelView } from '../actors/levels';
 import { agentBlockers, AGENT, type AgentNav } from './nav';
 import type { HomeScene } from '../builder/buildHome';
 import type { EditorItem } from '../editor/item';
 import type { EditorContext } from '../editor/operations';
 import { buildNavSteps } from '../models/walking/nav';
+import { publisher } from '../published/states';
 import { createScope, type Scope } from '../scope/scope';
 import { buildWalkWorld } from '../walk/world';
 import {
@@ -39,33 +40,47 @@ function useAgentNav(inputs: AgentNavInputs, scene: HomeScene) {
   const scope = useRef<Scope | undefined>(undefined);
   const latest = useRef({ inputs, scene });
   latest.current = { inputs, scene };
-  useEffect(() => () => scope.current?.end(), []);
-  const build = useCallback((ready: () => void) => {
-    if (nav.current || scope.current) return;
-    const own = createScope();
-    scope.current = own;
-    const {
-      inputs: { model, ctx, items },
-      scene: built,
-    } = latest.current;
-    let steps: ReturnType<typeof buildNavSteps> | undefined;
-    const floorOf = new Map(built.levels.map((level) => [level.id, level.elevation]));
-    const slice = () => {
-      const until = performance.now() + SLICE_MS;
-      steps ??= buildNavSteps(buildWalkWorld(model, built, agentBlockers(ctx, items)), AGENT);
-      for (;;) {
-        const step = steps.next();
-        if (step.done) {
-          nav.current = { nav: step.value, floorOf };
-          return ready();
+  const [state] = useState(() => publisher('nav'));
+  useEffect(
+    () => () => {
+      scope.current?.end();
+      state.clear();
+    },
+    [state],
+  );
+  const build = useCallback(
+    (ready: () => void) => {
+      if (nav.current || scope.current) return;
+      const own = createScope();
+      scope.current = own;
+      state.set('building');
+      const {
+        inputs: { model, ctx, items },
+        scene: built,
+      } = latest.current;
+      let steps: ReturnType<typeof buildNavSteps> | undefined;
+      const floorOf = new Map(built.levels.map((level) => [level.id, level.elevation]));
+      const slice = () => {
+        const until = performance.now() + SLICE_MS;
+        steps ??= buildNavSteps(buildWalkWorld(model, built, agentBlockers(ctx, items)), AGENT);
+        for (;;) {
+          const step = steps.next();
+          if (step.done) {
+            nav.current = { nav: step.value, floorOf };
+            state.set('ready');
+            return ready();
+          }
+          if (performance.now() >= until) return void own.idle(slice, SLICE_MS);
         }
-        if (performance.now() >= until) return void own.idle(slice, SLICE_MS);
-      }
-    };
-    own.idle(slice, SLICE_MS);
-  }, []);
+      };
+      own.idle(slice, SLICE_MS);
+    },
+    [state],
+  );
   return { nav, build };
 }
+
+export type Walker = Readonly<RefObject<{ levelId?: string | undefined }>>;
 
 interface LiveAgentsProps {
   entities: readonly LiveEntity[];
@@ -76,6 +91,7 @@ interface LiveAgentsProps {
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: { ambientFrame?(): void } | undefined;
   named?: boolean | undefined;
+  walker?: Walker | undefined;
 }
 
 function useFollowed(
@@ -116,7 +132,7 @@ function useFollowed(
 }
 
 export function LiveAgents(props: LiveAgentsProps) {
-  const { visibility, frame, named = false, scene } = props;
+  const { visibility, frame, named = false, scene, walker } = props;
   const materials = useFigureMaterials();
   const geometries = useFigureGeometries();
   const invalidate = useThree((s) => s.invalidate);
@@ -145,7 +161,12 @@ export function LiveAgents(props: LiveAgentsProps) {
     const now = performance.now();
     const all = tracks.current as Map<string, Track>;
     const busy = settle(all, now);
-    const { looping } = drawer.draw(all.values(), now, { view, camera, size });
+    const { looping } = drawer.draw(all.values(), now, {
+      view,
+      camera,
+      size,
+      nameLevel: walker?.current?.levelId,
+    });
     lay(all.values());
     if (busy) wake(WALK_FPS);
     else if (looping) wake();

@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SpotActivity } from '../catalog/spot-kinds';
-import { activitySpots, allocateSpots, spotOrder, type AllocatedAgent } from './activity-spots';
+import {
+  activitySpots,
+  allocateSpots,
+  placeOrder,
+  spotOrder,
+  spotPlace,
+  type AllocatedAgent,
+} from './activity-spots';
 import type { AgentSlot } from './agent-roster';
 import { HomeModel } from './home-model';
 import { HomeSeed } from './home-seed';
@@ -118,9 +125,10 @@ describe('allocating spots to the live agents', () => {
     expect(again.get(8)).toBe('first-floor-hallway-wait');
     const crowded = [...allocateSpots(spots, all('type', 12)).values()];
     const at = (id: string) => crowded.filter((spot) => spot === id).length;
-    expect(at('ground-floor-reception-wait')).toBe(4 + 3);
+    expect(at('ground-floor-reception-wait')).toBe(4 + 2);
     expect(at('first-floor-hallway-wait')).toBe(3);
-    expect(crowded.filter((spot) => roomOf.get(spot) === 'ground-floor-lounge')).toHaveLength(2);
+    expect(crowded.filter((spot) => roomOf.get(spot) === 'ground-floor-lounge')).toHaveLength(3);
+    expect(at('ground-floor-bed-1:1')).toBe(1);
   });
 
   it('frees the agent of a trashed piece and allocates it again', () => {
@@ -132,5 +140,34 @@ describe('allocating spots to the live agents', () => {
   it('takes the overflow when an activity has no spot of its own', () => {
     expect(allocateSpots(spots, all('type', 1)).get(1)).toBe('ground-floor-reception-wait');
     expect(allocateSpots([], all('code', 1)).size).toBe(0);
+  });
+});
+
+describe('the places of the agents who share a spot', () => {
+  it('queues them behind the spot, 0.6 m apart, facing the way it faces', () => {
+    const wait = spots.find((spot) => spot.id === 'ground-floor-reception-wait');
+    if (!wait) throw new Error('no Reception wait');
+    expect(spotPlace(wait, 0)).toEqual(wait.at);
+    const third = spotPlace(wait, 2);
+    expect(third.x).toBeCloseTo(wait.at.x, 6);
+    expect(third.z).toBeCloseTo(wait.at.z + 1.2, 6);
+    const hallway = spots.find((spot) => spot.id === 'first-floor-hallway-wait');
+    if (!hallway) throw new Error('no hallway wait');
+    expect(spotPlace(hallway, 1).x).toBeCloseTo(hallway.at.x - 0.6, 6);
+    expect(spotPlace(hallway, 1).z).toBeCloseTo(hallway.at.z, 6);
+  });
+
+  it('numbers the agents at each spot in slot order', () => {
+    const taken = allocateSpots(spots, [
+      ...all('wait', 2),
+      ...all('code', 1, 3),
+      ...all('wait', 1, 4),
+    ]);
+    expect([...placeOrder(taken)].sort(([a], [b]) => a - b)).toEqual([
+      [1, 0],
+      [2, 1],
+      [3, 0],
+      [4, 2],
+    ]);
   });
 });

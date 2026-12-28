@@ -1,6 +1,8 @@
-import { onTheSeat } from '../spots';
+import { FACING_THE_PIECE, onTheSeat, sizeOfSpots } from '../spots';
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, length } from './specs';
+
+const LIE_FROM_FOOT = 0.25;
 
 export const bed = defineType({
   id: 'furniture.bed',
@@ -22,6 +24,14 @@ export const bed = defineType({
   snapping: { wall: 'back' },
   footprint: 'rectangle',
   allowance: { above: 0.4 },
+  spots: (values) => [
+    {
+      at: [0, sizeOfSpots(values).depth / 2 - LIE_FROM_FOOT],
+      yaw: FACING_THE_PIECE,
+      posture: 'lie',
+      activity: 'idle',
+    },
+  ],
 });
 
 export const wardrobe = defineType({

@@ -44,6 +44,22 @@ export function rosterText({
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
 }
 
+export function spotNames(entities: readonly LiveEntity[]): Map<string, string> {
+  const atSpot = new Map<string, LiveEntity[]>();
+  for (const entity of entities) {
+    if (!entity.agent) continue;
+    const key = `${entity.pose.levelId ?? ''} ${entity.agent.spotId}`;
+    atSpot.set(key, [...(atSpot.get(key) ?? []), entity]);
+  }
+  const names = new Map<string, string>();
+  for (const sharing of atSpot.values()) {
+    const queue = sharing.sort((a, b) => (a.agent?.slot ?? 0) - (b.agent?.slot ?? 0));
+    const [front] = queue;
+    if (front) names.set(front.entityId, queue.map(agentName).join(', '));
+  }
+  return names;
+}
+
 function headingCone(x: number, z: number, yaw: number, length: number): string {
   const side = (turn: number) =>
     `${(x - Math.sin(yaw + turn) * length).toFixed(2)} ${(z - Math.cos(yaw + turn) * length).toFixed(2)}`;
@@ -78,48 +94,52 @@ export function MapLive({
   turn?: number | undefined;
 }) {
   const entities = useMarked();
-  const marks = entities
-    .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
-    .map((entity) => {
-      const { entityId, pose, quality } = entity;
-      const { x, z } = pose.position;
-      const colour = colourOf(entityId);
-      const { tracked, limited } = markerStyle(quality);
-      const kind = figureKind(entity);
-      const turn = pose.yaw === undefined ? 0 : (-pose.yaw * 180) / Math.PI;
-      return (
-        <g
-          key={entityId}
-          className="map-live"
-          data-entity={entityId}
-          data-figure={kind}
-          style={{ fill: colour }}
-          opacity={limited ? 0.4 : 1}
-        >
-          {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
-          <g transform={`rotate(${turn.toFixed(1)} ${x.toFixed(2)} ${z.toFixed(2)})`}>
-            {MAP_ICON[kind](x, z, metre)}
-          </g>
-          {tracked && (
-            <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
-          )}
-          {entity.category === 'agent' && (
-            <>
-              <title>{rosterText(entity)}</title>
+  const here = entities.filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId);
+  const names = spotNames(here);
+  const marks = here.map((entity) => {
+    const { entityId, pose, quality } = entity;
+    const { x, z } = pose.position;
+    const colour = colourOf(entityId);
+    const { tracked, limited } = markerStyle(quality);
+    const kind = figureKind(entity);
+    const turn = pose.yaw === undefined ? 0 : (-pose.yaw * 180) / Math.PI;
+    return (
+      <g
+        key={entityId}
+        className="map-live"
+        data-entity={entityId}
+        data-figure={kind}
+        style={{ fill: colour }}
+        opacity={limited ? 0.4 : 1}
+      >
+        {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
+        <g transform={`rotate(${turn.toFixed(1)} ${x.toFixed(2)} ${z.toFixed(2)})`}>
+          {MAP_ICON[kind](x, z, metre)}
+        </g>
+        {tracked && (
+          <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
+        )}
+        {entity.category === 'agent' && (
+          <>
+            <title>{rosterText(entity)}</title>
+            {names.has(entityId) && (
               <text
+                className="map-live-name"
                 x={x + 4 * metre}
                 y={z + 2 * metre}
                 fontSize={7 * metre}
+                strokeWidth={2 * metre}
                 transform={`rotate(${(-turnText).toFixed(2)} ${x.toFixed(2)} ${z.toFixed(2)})`}
                 data-name
               >
-                {agentName(entity)}
+                {names.get(entityId)}
               </text>
-            </>
-          )}
-        </g>
-      );
-    });
+            )}
+          </>
+        )}
+      </g>
+    );
+  });
   return (
     <>
       <MapDoors levelId={levelId} swings={swings} metre={metre} />

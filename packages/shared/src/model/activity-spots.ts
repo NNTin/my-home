@@ -220,3 +220,24 @@ export function allocateSpots(
   }
   return taken;
 }
+
+export const PLACE_GAP = 0.6;
+
+export function spotPlace(
+  spot: Pick<ActivitySpot, 'at' | 'yaw'>,
+  index: number,
+): { x: number; z: number } {
+  const back = index * PLACE_GAP;
+  return { x: spot.at.x + Math.sin(spot.yaw) * back, z: spot.at.z + Math.cos(spot.yaw) * back };
+}
+
+export function placeOrder(allocated: ReadonlyMap<AgentSlot, string>): Map<AgentSlot, number> {
+  const seen = new Map<string, number>();
+  const order = new Map<AgentSlot, number>();
+  for (const [slot, spotId] of [...allocated].sort(([a], [b]) => a - b)) {
+    const index = seen.get(spotId) ?? 0;
+    seen.set(spotId, index + 1);
+    order.set(slot, index);
+  }
+  return order;
+}

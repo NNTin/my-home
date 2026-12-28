@@ -1,5 +1,5 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
-import { activitySpots, type ActivitySpot } from '@my-home/shared/activity-spots';
+import { activitySpots, spotPlace, type ActivitySpot } from '@my-home/shared/activity-spots';
 import type { LiveEntity } from '@my-home/shared/live';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
@@ -94,6 +94,22 @@ describe('the walk of a live agent', () => {
     expect(track.walk).toBeUndefined();
     expect(stepOf(track, 1e9)).toMatchObject({ x: chair.at.x, z: chair.at.z, yaw: chair.yaw });
     expect(track.rest.posture).toBe('sit');
+  });
+
+  it('walks up to the front of a queue when the one before it leaves', () => {
+    const wait = known(spots.get('ground-floor-reception-wait'));
+    const second = at(wait.id);
+    second.pose = { ...second.pose, position: { ...spotPlace(wait, 1), y: wait.elevation } };
+    const first = follow(new Map(), [second]).tracks;
+    expect(stepOf(known(first.get('agent-entity-1')), 0).z).toBeCloseTo(wait.at.z + 0.6);
+    const { tracks } = follow(first, [at(wait.id)], { now: 1000 });
+    const track = known(tracks.get('agent-entity-1'));
+    const walk = known(track.walk);
+    expect(walk.length).toBeGreaterThanOrEqual(0.6 - 1e-6);
+    expect(walk.length).toBeLessThan(1.2);
+    expect(stepOf(track, 1000 + walkMs(walk) + 1)).toMatchObject({ x: wait.at.x, z: wait.at.z });
+    const still = follow(tracks, [at(wait.id)], { now: 1500 }).tracks;
+    expect(known(still.get('agent-entity-1')).walk?.start).toBe(1000);
   });
 
   it('walks up the stair to a spot on the attic, on both levels on the way', () => {
