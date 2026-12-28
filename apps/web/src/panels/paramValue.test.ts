@@ -1,6 +1,6 @@
 import { catalog } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
-import { withParam } from './params';
+import { withParam } from './paramValue';
 
 describe('a parameter changed in the viewer', () => {
   it('sets a basic parameter of the type, by the shared schema', () => {

@@ -8,7 +8,7 @@ import {
   type ParamValues,
 } from '@my-home/shared';
 import { withOverride } from './playground';
-import { BasicControl } from '../panels/ParamControls';
+import { BasicControl } from './LazyBasicControl';
 import { SavingTag } from '../hud/SavingTag';
 import { SkButton } from '../hud/SkButton';
 

@@ -10,7 +10,7 @@ import {
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { openingOverridesApi, placementsApi, type Failure as RequestFailure } from '../api';
 import { attempt, type Outcome } from '../save';
-import { BasicControl } from '../panels/ParamControls';
+import { BasicControl } from './LazyBasicControl';
 import { overrideSummary, contextOfUse } from './uses';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';

@@ -40,6 +40,7 @@ export const packages = [
       'android-app/AndroidApp',
       'colour-wheel/colour-wheel',
       'panels/panels',
+      'panels/param-controls',
       'walk-hud/walk-hud',
       'layout-review/LayoutWorkbench',
       'render-mode/render-path',

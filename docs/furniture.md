@@ -227,14 +227,16 @@ set, as one placement.
 In edit mode the Furniture panel of a selected piece shows its basic parameters (colour, size, count, choice, …):
 the fields of the piece page's per-use editor (`apps/web/src/panels/ParamControls.tsx`, with the type's labels), each
 with "Type default", or "Overridden" and **Reset to type default**. The RGB light colour keeps its own button
-([§ The colour of an RGB light](#the-colour-of-an-rgb-light)). They load with the panels' lazy chunk.
+([§ The colour of an RGB light](#the-colour-of-an-rgb-light)), the only parameter of the phone's compact
+inspector. The fields are a lazy chunk of their own (`param-controls`, `apps/web/src/panels/param-controls.ts`),
+which the viewer loads when a piece is selected in Edit and the piece page when it opens.
 
 - A change shows in the scene at once and is part of the draft, like a move: a slider or a colour dragged is one
   step of the history when it is let go, and the review's Accept saves it as a change of the placement's
   parameters ([§ Saving in the web app](#saving-in-the-web-app)).
 - A value set back to the type's default is dropped from the placement's parameters.
 - The shared schema of the type's basic parameters (`basicOverridesSchema`) judges each value in the viewer before
-  it enters the draft (`apps/web/src/editor/params.ts`; a refused one is a notice) and again in the api when the
+  it enters the draft (`apps/web/src/panels/paramValue.ts`; a refused one is said under the fields) and again in the api when the
   change is saved: a parameter the type does not have, or a value outside its range, changes nothing.
 - The piece page's per-use editor stays; it saves at once.
 

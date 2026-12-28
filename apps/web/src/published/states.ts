@@ -40,6 +40,7 @@ export const LAZY_CHUNKS = [
   'android-measure',
   'colour-wheel',
   'panels',
+  'param-controls',
   'LayoutWorkbench',
   'live-layer',
   'agent-layer',

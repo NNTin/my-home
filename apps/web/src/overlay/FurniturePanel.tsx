@@ -1,13 +1,8 @@
 import { SurfaceHead } from '../hud/SurfaceHead';
-import {
-  rgbLightParam,
-  type CatalogType,
-  type ParamValues,
-  type PlacementMounting,
-} from '@my-home/shared';
+import type { ParamValues, PlacementMounting } from '@my-home/shared';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
-import { lazy, Suspense, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { EditorSettings } from '../editor/operations';
 import type { SyncView } from '../placements/sync';
 import { SaveStatus } from './SaveStatus';
@@ -20,42 +15,13 @@ import type { Problem } from '../problem/problem';
 
 export type { RoomInfo };
 
-const LightColour = lazy(async (): Promise<{ default: ComponentType<ColourProps> }> => {
-  try {
-    return { default: (await import('../colour-wheel/colour-wheel')).TypeLightColour };
-  } catch {
-    return { default: () => null };
-  }
-});
-
 const PieceParams = lazy(async () => {
   try {
-    return { default: (await import('../panels/panels')).PieceParams };
+    return { default: (await import('../panels/param-controls')).PieceParams };
   } catch {
     return { default: () => null };
   }
 });
-
-interface ColourProps {
-  light: { typeId: string; key: string };
-  value: string;
-  onInput(hex: string): void;
-  onChange(hex: string): void;
-}
-
-export interface LightInfo {
-  key: string;
-  typeId: string;
-  colour: string;
-}
-
-export function lightOf(resolved: { type: CatalogType; values: ParamValues } | undefined): {
-  light?: LightInfo;
-} {
-  const key = resolved && rgbLightParam(resolved.type);
-  if (!resolved || key === undefined) return {};
-  return { light: { key, typeId: resolved.type.id, colour: String(resolved.values[key]) } };
-}
 
 export interface SelectedInfo {
   name: string;
@@ -68,7 +34,6 @@ export interface SelectedInfo {
   elevation: number;
   hangsAt: number;
   params: { typeId: string; overrides: ParamValues };
-  light?: LightInfo;
 }
 
 export interface PieceInfo {
@@ -101,8 +66,7 @@ interface Props {
   onDelete(): void;
   onElevation(elevation: number): void;
   onMounting(mounting: PlacementMounting): void;
-  onLightColour?(key: string, hex: string, live: boolean): void;
-  onParam?(key: string, value: string | number | undefined, live: boolean): void;
+  onParams?(params: ParamValues, live: boolean, label: string): void;
   settings: EditorSettings;
   onSettings(settings: EditorSettings): void;
   flagged: FlaggedItem[];
@@ -194,23 +158,6 @@ function Mounting({ selected, props }: { selected: SelectedInfo; props: Props })
     </div>
   );
 }
-function EditFields({ selected, props }: { selected: SelectedInfo; props: Props }) {
-  return (
-    <>
-      <Mounting selected={selected} props={props} />
-      {props.onParam && (
-        <Suspense fallback={null}>
-          <PieceParams
-            typeId={selected.params.typeId}
-            overrides={selected.params.overrides}
-            onParam={props.onParam}
-          />
-        </Suspense>
-      )}
-    </>
-  );
-}
-
 const rotationSteps = [90, 45, 15, 0];
 
 export function FurniturePanel(props: Props) {
@@ -235,14 +182,14 @@ export function FurniturePanel(props: Props) {
           ))}
         </>
       )}
-      {props.editing && !compact && <EditFields selected={selected} props={props} />}
-      {props.editing && selected.light && props.onLightColour && (
+      {props.editing && !compact && <Mounting selected={selected} props={props} />}
+      {props.editing && props.onParams && (
         <Suspense fallback={null}>
-          <LightColour
-            light={selected.light}
-            value={selected.light.colour}
-            onInput={(hex) => props.onLightColour?.(selected.light!.key, hex, true)}
-            onChange={(hex) => props.onLightColour?.(selected.light!.key, hex, false)}
+          <PieceParams
+            typeId={selected.params.typeId}
+            overrides={selected.params.overrides}
+            lightOnly={compact}
+            onParams={props.onParams}
           />
         </Suspense>
       )}

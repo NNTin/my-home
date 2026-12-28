@@ -17,7 +17,7 @@ import {
   type PendingOp,
 } from './sync';
 import { proposalEdit } from './placementEdits';
-import { withParam } from '../editor/params';
+import { withParam } from '../panels/paramValue';
 
 fakeTime();
 

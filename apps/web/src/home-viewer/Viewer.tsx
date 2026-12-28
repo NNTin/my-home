@@ -6,6 +6,7 @@ import {
   northBearingOf,
   planRoomAt,
   type HomeModel,
+  type ParamValues,
   type PlacementMounting,
   type HomeSummary,
   type PhotoRequest,
@@ -597,14 +598,11 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         items.map((i) => (i.id === mounted.id ? mounted : i)),
       );
     },
-    param(key: string, value: string | number | undefined, live: boolean, label = 'Parameter') {
+    params(next: ParamValues, live: boolean, label: string) {
       if (!editing || !selectedItem) return;
-      const steps = paramSteps(selectedItem, editor.drag?.id, { key, value, live, label });
-      if ('reason' in steps) showNotice(steps.reason);
-      else for (const step of steps) dispatch(step);
+      for (const step of paramSteps(selectedItem, editor.drag?.id, next, live, label))
+        dispatch(step);
     },
-    colour: (key: string, hex: string, live: boolean) =>
-      commands.param(key, hex, live, 'Light colour'),
     relocate(id: string) {
       const item = items.find((i) => i.id === id);
       if (!item || !level) return;
@@ -1085,8 +1083,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         onDelete={commands.remove}
         onElevation={commands.elevate}
         onMounting={commands.mount}
-        onLightColour={commands.colour}
-        onParam={commands.param}
+        onParams={commands.params}
         settings={settings}
         onSettings={setSettings}
         flagged={flagged}
