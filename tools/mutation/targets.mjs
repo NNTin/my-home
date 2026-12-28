@@ -21,6 +21,7 @@ export const TARGETS = {
       'test/live-feed.test.ts',
       'test/live-feed.property.test.ts',
       'test/live-last-known.test.ts',
+      'test/live-status.test.ts',
       'test/live-identity.test.ts',
       'test/live-identity.property.test.ts',
     ],
