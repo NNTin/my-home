@@ -1434,7 +1434,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.67,
-        "z": -9.77
+        "z": -9.7
       },
       "rotationY": -1.5707963267948966,
       "params": {
@@ -1442,8 +1442,8 @@
         "leg": "steel",
         "legAt": 0.1,
         "legInset": 0.18,
-        "open": 0.2,
-        "width": 0.2
+        "open": 0.34,
+        "width": 0.34
       }
     },
     {
@@ -2397,7 +2397,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.57,
-        "z": -9.34
+        "z": -9.2
       },
       "rotationY": -1.5707963267948966,
       "params": {
@@ -2411,7 +2411,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 12.365,
-        "z": -8.47
+        "z": -8.425
       },
       "rotationY": -1.5707963267948966,
       "params": {
