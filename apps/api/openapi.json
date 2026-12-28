@@ -33481,6 +33481,32 @@
                             }
                           ]
                         },
+                        "workMs": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "p50": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "p95": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "max": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": ["p50", "p95", "max"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "longTasks": {
                           "type": "integer",
                           "minimum": 0,
@@ -33494,6 +33520,29 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "viewerMs": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "arFrames": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "firstFixMs": {
                           "anyOf": [
@@ -33549,9 +33598,12 @@
                         "xrFrames",
                         "dropped",
                         "frameMs",
+                        "workMs",
                         "longTasks",
                         "longTaskMs",
                         "viewerFrames",
+                        "viewerMs",
+                        "arFrames",
                         "firstFixMs",
                         "corrections",
                         "thermal",
@@ -34053,6 +34105,32 @@
                                   }
                                 ]
                               },
+                              "workMs": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "p50": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "p95": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "max": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": ["p50", "p95", "max"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "longTasks": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -34066,6 +34144,29 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 9007199254740991
+                              },
+                              "viewerMs": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "arFrames": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
                               "firstFixMs": {
                                 "anyOf": [
@@ -34121,9 +34222,12 @@
                               "xrFrames",
                               "dropped",
                               "frameMs",
+                              "workMs",
                               "longTasks",
                               "longTaskMs",
                               "viewerFrames",
+                              "viewerMs",
+                              "arFrames",
                               "firstFixMs",
                               "corrections",
                               "thermal",

@@ -8,17 +8,50 @@ export const viewerRenders = () => viewer;
 
 export interface ViewerFrames {
   count: number;
+  beautiful: number;
+  ms: number;
   tier: string | null;
   pixelRatio: number | null;
 }
 
-const frames: ViewerFrames = { count: 0, tier: null, pixelRatio: null };
-
-export function countViewerFrame<T extends string>(tier: T, pixelRatio: number): T {
-  frames.count += 1;
-  frames.tier = tier;
-  frames.pixelRatio = pixelRatio;
-  return tier;
+interface Drawing {
+  domElement: object;
+  getPixelRatio(): number;
 }
 
-export const viewerFrames = (): ViewerFrames => ({ ...frames });
+const blankFrames = (): ViewerFrames => ({
+  count: 0,
+  beautiful: 0,
+  ms: 0,
+  tier: null,
+  pixelRatio: null,
+});
+const home = blankFrames();
+const ar = blankFrames();
+const arCanvases = new WeakSet<object>();
+
+export function drawsAr(canvas: object): void {
+  arCanvases.add(canvas);
+}
+
+export function countViewerFrame<T extends string, R>(
+  gl: Drawing,
+  tier: T,
+  draw: (tier: T) => R,
+): R {
+  const frames = arCanvases.has(gl.domElement) ? ar : home;
+  const began = performance.now();
+  try {
+    return draw(tier);
+  } finally {
+    frames.count += 1;
+    if (tier === 'beautiful') frames.beautiful += 1;
+    frames.ms += performance.now() - began;
+    frames.tier = tier;
+    frames.pixelRatio = gl.getPixelRatio();
+  }
+}
+
+export const viewerFrames = (): ViewerFrames => ({ ...home });
+
+export const arViewFrames = (): ViewerFrames => ({ ...ar });

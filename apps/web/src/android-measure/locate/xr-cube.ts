@@ -23,7 +23,7 @@ import { objectsWanted } from './objects/setting';
 import type { ObjectsLine } from './objects/types';
 import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
-import type { ShownLine } from '@my-home/shared/locate';
+import type { ShownLine, ShownWhy } from '@my-home/shared/locate';
 import { shownViews } from './shown-view';
 
 const NOTHING = { triangles: [], lines: [] };
@@ -212,14 +212,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       viewState = `simple shapes (${message(error)}; ${message(failed)})`;
     }
   };
-  const walk = (
-    layer: XRWebGLLayer,
-    xrView: XRView,
-    plan: PlanTransform | null,
-    floorY: number,
-  ): boolean => {
-    const view = ar;
-    if (!view || (!plan && warmed >= WARM_FRAMES)) return false;
+  const aim = (view: ArView, xrView: XRView, plan: PlanTransform | null, floorY: number) => {
     const { matrix } = xrView.transform;
     const toHome = xrToHome(
       plan ?? { yaw: 0, tx: start.x - (matrix[12] ?? 0), tz: start.z - (matrix[14] ?? 0), ty: 0 },
@@ -234,21 +227,33 @@ export function startCubeScene(options: CubeSceneOptions) {
       cube: quiet ? null : { ...carry.cube, y: start.y, held: carry.held },
       doors: doors?.angles ?? NO_DOORS,
     });
+  };
+  const walk = (
+    layer: XRWebGLLayer,
+    xrView: XRView,
+    plan: PlanTransform | null,
+    floorY: number,
+  ): ShownWhy => {
+    const view = ar;
+    if (!plan && (!view || warmed >= WARM_FRAMES)) return 'no pose';
+    if (!view) return 'off';
+    aim(view, xrView, plan, floorY);
     try {
       const drawn = view.render(performance.now() / 1000, {
         framebuffer: plan ? layer.framebuffer : null,
         width: layer.framebufferWidth,
         height: layer.framebufferHeight,
       });
-      if (drawn && !plan) warmed++;
-      if (!drawn || !plan) return false;
+      if (drawn === 'drawn' && !plan) warmed++;
+      if (!plan) return 'no pose';
+      if (drawn !== 'drawn') return drawn;
       viewState = 'on';
       shown.walk++;
       shown.size = `${layer.framebufferWidth} × ${layer.framebufferHeight}`;
-      return true;
+      return 'drawn';
     } catch (error) {
       drop(view, error);
-      return false;
+      return plan ? 'off' : 'no pose';
     }
   };
 
@@ -290,8 +295,9 @@ export function startCubeScene(options: CubeSceneOptions) {
       const watching = doors?.text ? `${doors.text} · ` : '';
       return `${measuring}${watching}${note}${view}`;
     },
-    begin(frame: XRFrame) {
+    begin(frame: XRFrame, tracked: boolean) {
       xrFrame = frame;
+      if (!tracked) showing('camera', 'no tracking');
       opened?.settle();
     },
     draw(
@@ -313,8 +319,9 @@ export function startCubeScene(options: CubeSceneOptions) {
       const at = { plan, floorY, now: performance.now() };
       carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, at);
       if (context) drawSkeleton(context, walked ? null : seen.hand, tracker.closed);
-      walked = walk(layer, xrView, plan, floorY);
-      showing(walked ? 'home' : plan ? 'shapes' : 'camera');
+      const why = walk(layer, xrView, plan, floorY);
+      walked = why === 'drawn';
+      showing(walked ? 'home' : plan ? 'shapes' : 'camera', why);
       if (!walked) {
         if (plan) shown.simple++;
         paintSimple(layer, xrView, plan, floorY, lines);

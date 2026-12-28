@@ -225,18 +225,33 @@ const search = {
 const frameTimes = z.object({ p50: z.number(), p95: z.number(), max: z.number() });
 
 export const CORRECTION_SOURCES = ['first fix', 'check', 'walk search', 'reset'] as const;
+export const SHOWN_WHY = [
+  'drawn',
+  'no tracking',
+  'no pose',
+  'loading',
+  'nothing drawn',
+  'off',
+] as const;
 
 const perfLine = z.object({
   kind: z.literal('perf'),
   frames: z.number(),
   dropped: z.number(),
   frameMs: frameTimes.nullable(),
+  lateMs: frameTimes.nullable(),
+  workMs: frameTimes.nullable(),
+  busyMs: z.number(),
   longTasks: z.number(),
   longTaskMs: z.number(),
   pageFrames: z.number(),
   viewerFrames: z.number(),
+  viewerMs: z.number(),
+  viewerBeautiful: z.number(),
   viewerTier: nullableString,
   viewerPixelRatio: z.number().nullable(),
+  arFrames: z.number(),
+  arMs: z.number(),
   overlayChanges: z.number(),
   pixelRatio: z.number(),
   layer: z.object({ width: z.number(), height: z.number() }).nullable(),
@@ -247,6 +262,7 @@ const perfLine = z.object({
 const shownLine = z.object({
   kind: z.literal('shown'),
   view: z.enum(['home', 'shapes', 'camera']),
+  why: z.enum(SHOWN_WHY),
   after: z.number(),
 });
 
@@ -373,3 +389,4 @@ export type RecordingLine = z.infer<typeof RecordingLine>;
 export type PerfLine = z.infer<typeof perfLine>;
 export type CorrectionLine = z.infer<typeof correctionLine>;
 export type ShownLine = z.infer<typeof shownLine>;
+export type ShownWhy = ShownLine['why'];

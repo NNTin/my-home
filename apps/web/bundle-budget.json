@@ -77,7 +77,7 @@
     "perf-measure": { "maxGzipBytes": 10000, "required": true },
     "thumbnail-worker": { "maxGzipBytes": 100000, "required": true },
     "thumbnail-renderer": { "maxGzipBytes": 165000, "required": true },
-    "android-locate": { "maxGzipBytes": 35000, "required": true },
+    "android-locate": { "maxGzipBytes": 36000, "required": true },
     "xr-objects": { "maxGzipBytes": 13000, "required": true },
     "xr-doors": { "maxGzipBytes": 4000, "required": true },
     "objects-worker": {

@@ -100,7 +100,18 @@ export function locateDiagnostics(record: boolean, scope: Scope, overlay: HTMLEl
       facts = factsOf(watching);
       return recorder;
     },
-    frame: (time: number) => capture?.frame(time),
+    timed(run: XRFrameRequestCallback): XRFrameRequestCallback {
+      const watched = capture;
+      if (!watched) return run;
+      return (time, frame) => {
+        watched.frame(time);
+        try {
+          run(time, frame);
+        } finally {
+          watched.worked();
+        }
+      };
+    },
     layer: (layer: XRWebGLLayer) =>
       capture?.layer({ width: layer.framebufferWidth, height: layer.framebufferHeight }),
     correct(correction: Correction, at: { x: number; z: number }): PlanTransform {

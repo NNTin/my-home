@@ -364,8 +364,7 @@ export function FrameLoop({
     if (p.compiling) return void governor.frameHeld();
 
     if (finishSet.textures.handOverNext()) invalidate();
-    const tier = countViewerFrame(governor.frameStarted(), gl.getPixelRatio());
-    const lamps = drawFrame(tier);
+    const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
     lampChanges.current += lamps.reassigned;
 
     const late = newPrograms(gl, p.programs);

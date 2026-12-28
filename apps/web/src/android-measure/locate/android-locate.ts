@@ -401,10 +401,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     };
 
     const onFrame = (time: number, frame: XRFrame) => {
-      session.requestAnimationFrame(onFrame);
-      diagnostics.frame(time);
+      session.requestAnimationFrame(tick);
       const pose = frame.getViewerPose(space);
       const view = pose?.emulatedPosition ? undefined : pose?.views[0];
+      shown.begin(frame, view !== undefined);
       if (!view) {
         if (walking?.lost()) recorder?.line({ kind: 'reset', transform: null });
         showStatus();
@@ -432,7 +432,6 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
-      shown.begin(frame);
       recordCamera?.(view, frame, space);
 
       if (phase === 'floor' || (walking && !fixed))
@@ -651,7 +650,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
 
       renderFrame(view);
     };
-    session.requestAnimationFrame(onFrame);
+    const tick = diagnostics.timed(onFrame);
+    session.requestAnimationFrame(tick);
     await finished;
   } catch (error) {
     result.error = message(error);
