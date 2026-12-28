@@ -47,6 +47,7 @@ export interface LevelView {
 
 export interface FrameSource {
   setMoving(source: string, moving: boolean): void;
+  ambientFrame?(): void;
 }
 
 const ROSTER_MS = 100;

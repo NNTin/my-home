@@ -95,7 +95,9 @@ export class FrameGovernor {
   private heldFrames = 0;
   private refining = false;
   private owed = false;
-  private drawing: { tier: Tier; at: number; refined: boolean } | undefined;
+  private ambient = false;
+  private forced = false;
+  private drawing: { tier: Tier; at: number; refined: boolean; ambient?: true } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
   private refinedMs: number | undefined;
@@ -143,6 +145,7 @@ export class FrameGovernor {
     this.stepped = undefined;
     this.run = [];
     this.refining = false;
+    this.forced = true;
     this.loop?.requestFrame?.();
   }
 
@@ -150,6 +153,7 @@ export class FrameGovernor {
     if (ready === this.ready) return;
     this.ready = ready;
     this.refining = false;
+    this.forced = true;
     this.loop?.requestFrame?.();
   }
 
@@ -194,10 +198,23 @@ export class FrameGovernor {
 
   frameHeld() {
     this.heldFrames += 1;
+    this.ambient = false;
+  }
+
+  ambientFrame() {
+    this.ambient = true;
   }
 
   frameStarted(): Tier {
+    const ambient = this.ambient && !this.moving && !this.refining && !this.owed && !this.forced;
+    this.ambient = false;
+    if (ambient) {
+      const tier = this.tier();
+      this.drawing = { tier, at: this.clock.now(), refined: false, ambient: true };
+      return tier;
+    }
     this.owed = false;
+    this.forced = false;
     this.draws.start();
     this.unsettle();
     const tier = this.tier();
@@ -209,6 +226,18 @@ export class FrameGovernor {
     const now = this.clock.now();
     const drawing = this.drawing ?? { tier: this.tier(), at: now, refined: false };
     this.drawing = undefined;
+    if (drawing.ambient) {
+      this.frames += 1;
+      this.last = report;
+      this.lastCounted = false;
+      if (drawing.tier !== this.shown) {
+        this.shown = drawing.tier;
+        this.loop?.onChange(this.frameState, this.shown);
+      }
+      if (this.frameState === 'settled' && this.effective === 'auto' && this.ready)
+        this.armSettle();
+      return;
+    }
     const counted = this.lastFrameAt !== undefined && this.lastCounted && !report.compiled;
     if (counted) {
       const time = now - this.lastFrameAt!;

@@ -42,6 +42,26 @@ export function restOf(
   };
 }
 
+const restKey = ({ x, y, z, yaw, levelId, posture }: Rest) =>
+  `${x} ${y} ${z} ${yaw} ${levelId ?? ''} ${posture}`;
+
+export function shownKey(tracks: Iterable<Track>): string {
+  const keys: string[] = [];
+  for (const { entityId, name, spotId, activity, rest, walk, leave } of tracks)
+    keys.push(
+      [
+        entityId,
+        name,
+        spotId,
+        activity ?? '',
+        restKey(rest),
+        walk ? `${walk.start} ${restKey(walk.to)}` : '',
+        leave ? `leave ${leave.fadeAt ?? ''}` : '',
+      ].join('|'),
+    );
+  return keys.join('\n');
+}
+
 export function stepOf(track: Track, now: number): Step {
   return track.walk ? walkAt(track.walk, now).at : track.rest;
 }

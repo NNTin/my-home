@@ -2,13 +2,17 @@ import type { HomeModel } from '@my-home/shared';
 import type { EditorItem } from '../editor/item';
 import type { EditorContext } from '../editor/operations';
 import { lazy, Suspense, type ComponentProps } from 'react';
+import { loadingGone } from '../loading/loading';
 import type { WalkWorld } from '../walk/world';
 
 type Layer = typeof import('../agents/agent-layer');
 type LayerProps = ComponentProps<Layer['default']>;
 export type AgentStaff = LayerProps['staff'];
 
-const AgentLayer = lazy(() => import('../agents/agent-layer'));
+const AgentLayer = lazy(async () => {
+  await loadingGone();
+  return import('../agents/agent-layer');
+});
 
 export function AgentsInScene({
   staff,
