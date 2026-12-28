@@ -3,6 +3,7 @@ import {
   LIVE_LAST_KNOWN,
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
+  type LiveAgent,
   type LiveCategory,
   type LiveDoor,
   type LiveDoorObservation,
@@ -21,6 +22,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { refused } from '../core/errors';
 import { systemClock, type LiveClock } from './clock';
 import { doorBook } from './doors';
+import { checkFields } from './fields';
 import { take } from './limit';
 import { statusBook } from './status';
 
@@ -32,6 +34,7 @@ interface Shown {
   pose: LivePose;
   quality?: LiveShownQuality;
   actorId?: ActorId;
+  agent?: LiveAgent;
   updatedAt: string;
 }
 
@@ -83,16 +86,18 @@ const publicEntity = (entity: Entity): LiveEntity | undefined =>
         pose: entity.shown.pose,
         ...(entity.shown.quality && { quality: entity.shown.quality }),
         ...(entity.shown.actorId !== undefined && { actorId: entity.shown.actorId }),
+        ...(entity.shown.agent && { agent: entity.shown.agent }),
         updatedAt: entity.shown.updatedAt,
       };
 
 const shownOf = (
-  { pose, quality, actorId }: Omit<LivePublish['poses'][number], 'entityId'>,
+  { pose, quality, actorId, agent }: Omit<LivePublish['poses'][number], 'entityId'>,
   updatedAt: string,
 ): Shown => ({
   pose,
   ...(quality && { quality }),
   ...(actorId !== undefined && { actorId }),
+  ...(agent && { agent }),
   updatedAt,
 });
 
@@ -357,7 +362,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
       };
       const updatedAt = new Date(clock.now()).toISOString();
       const placed: { entity: Entity; shown: Shown }[] = [];
-      for (const { category, source, pose, quality, actorId } of request.entities) {
+      for (const { category, source, pose, quality, actorId, agent } of request.entities) {
         const entityId = token(12);
         lease.entityIds.add(entityId);
         const entity: Entity = {
@@ -368,7 +373,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
           sentAt: Number.NEGATIVE_INFINITY,
         };
         home.entities.set(entityId, entity);
-        if (pose) placed.push({ entity, shown: shownOf({ pose, quality, actorId }, updatedAt) });
+        if (pose)
+          placed.push({ entity, shown: shownOf({ pose, quality, actorId, agent }, updatedAt) });
       }
       home.leases.set(lease.leaseId, lease);
       renew(homeId, home, lease);
@@ -396,11 +402,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
       const touched = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
       const foreign = touched.find((entityId) => !lease.entityIds.has(entityId));
       if (foreign) throw refused('forbidden', `Entity "${foreign}" is not this lease's`);
-      const named = input.poses.find(
-        ({ entityId, actorId }) =>
-          actorId !== undefined && home.entities.get(entityId)?.category !== 'pet',
-      );
-      if (named) throw refused('invalid', `Entity "${named.entityId}" is not a pet`);
+      checkFields(input.poses, (entityId) => home.entities.get(entityId)?.category);
       if (input.seq <= lease.seq) return { outcome: 'stale', accepted: false, seq: lease.seq };
       lease.seq = input.seq;
       renew(homeId, home, lease);

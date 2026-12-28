@@ -1913,6 +1913,10 @@
           "levelId": {
             "$ref": "#/components/schemas/IdInput"
           },
+          "elevation": {
+            "type": "number",
+            "description": "The floor of the spot's level, in metres."
+          },
           "roomId": {
             "anyOf": [
               {
@@ -1970,7 +1974,17 @@
             "maximum": 12
           }
         },
-        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "required": [
+          "id",
+          "levelId",
+          "elevation",
+          "roomId",
+          "at",
+          "yaw",
+          "posture",
+          "activity",
+          "capacity"
+        ],
         "additionalProperties": false,
         "description": "Where an agent stands, sits or lies to do something."
       },
@@ -3905,6 +3919,10 @@
           "levelId": {
             "$ref": "#/components/schemas/Id"
           },
+          "elevation": {
+            "type": "number",
+            "description": "The floor of the spot's level, in metres."
+          },
           "roomId": {
             "anyOf": [
               {
@@ -3962,7 +3980,17 @@
             "maximum": 12
           }
         },
-        "required": ["id", "levelId", "roomId", "at", "yaw", "posture", "activity", "capacity"],
+        "required": [
+          "id",
+          "levelId",
+          "elevation",
+          "roomId",
+          "at",
+          "yaw",
+          "posture",
+          "activity",
+          "capacity"
+        ],
         "additionalProperties": false,
         "description": "Where an agent stands, sits or lies to do something."
       },
@@ -36152,7 +36180,7 @@
                           },
                           "category": {
                             "type": "string",
-                            "enum": ["person", "robot", "pet"]
+                            "enum": ["person", "robot", "pet", "agent"]
                           },
                           "source": {
                             "type": "string",
@@ -36161,7 +36189,8 @@
                               "android-tracking",
                               "synthetic",
                               "vacuum",
-                              "camera-track"
+                              "camera-track",
+                              "agent-activity"
                             ]
                           },
                           "pose": {
@@ -36241,6 +36270,45 @@
                             "type": "string",
                             "maxLength": 64,
                             "pattern": "^[a-z0-9][a-z0-9-]*$"
+                          },
+                          "agent": {
+                            "type": "object",
+                            "properties": {
+                              "slot": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 8
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": ["orchestrator", "worker"]
+                              },
+                              "activity": {
+                                "type": "string",
+                                "enum": [
+                                  "code",
+                                  "type",
+                                  "browse",
+                                  "cook",
+                                  "eat",
+                                  "meet",
+                                  "read",
+                                  "build",
+                                  "idle",
+                                  "wait",
+                                  "operate",
+                                  "monitor",
+                                  "arrive"
+                                ]
+                              },
+                              "spotId": {
+                                "type": "string",
+                                "maxLength": 68,
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                              }
+                            },
+                            "required": ["slot", "role", "activity", "spotId"],
+                            "additionalProperties": false
                           },
                           "updatedAt": {
                             "type": "string",
@@ -36550,7 +36618,7 @@
                       "properties": {
                         "category": {
                           "type": "string",
-                          "enum": ["person", "robot", "pet"]
+                          "enum": ["person", "robot", "pet", "agent"]
                         },
                         "source": {
                           "type": "string",
@@ -36559,7 +36627,8 @@
                             "android-tracking",
                             "synthetic",
                             "vacuum",
-                            "camera-track"
+                            "camera-track",
+                            "agent-activity"
                           ]
                         },
                         "pose": {
@@ -36639,6 +36708,45 @@
                           "type": "string",
                           "maxLength": 64,
                           "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "agent": {
+                          "type": "object",
+                          "properties": {
+                            "slot": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["orchestrator", "worker"]
+                            },
+                            "activity": {
+                              "type": "string",
+                              "enum": [
+                                "code",
+                                "type",
+                                "browse",
+                                "cook",
+                                "eat",
+                                "meet",
+                                "read",
+                                "build",
+                                "idle",
+                                "wait",
+                                "operate",
+                                "monitor",
+                                "arrive"
+                              ]
+                            },
+                            "spotId": {
+                              "type": "string",
+                              "maxLength": 68,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                            }
+                          },
+                          "required": ["slot", "role", "activity", "spotId"],
+                          "additionalProperties": false
                         }
                       },
                       "required": ["category", "source"],
@@ -37032,6 +37140,45 @@
                           "type": "string",
                           "maxLength": 64,
                           "pattern": "^[a-z0-9][a-z0-9-]*$"
+                        },
+                        "agent": {
+                          "type": "object",
+                          "properties": {
+                            "slot": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": ["orchestrator", "worker"]
+                            },
+                            "activity": {
+                              "type": "string",
+                              "enum": [
+                                "code",
+                                "type",
+                                "browse",
+                                "cook",
+                                "eat",
+                                "meet",
+                                "read",
+                                "build",
+                                "idle",
+                                "wait",
+                                "operate",
+                                "monitor",
+                                "arrive"
+                              ]
+                            },
+                            "spotId": {
+                              "type": "string",
+                              "maxLength": 68,
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(:[1-9][0-9]{0,2})?$"
+                            }
+                          },
+                          "required": ["slot", "role", "activity", "spotId"],
+                          "additionalProperties": false
                         }
                       },
                       "required": ["entityId", "pose"],
