@@ -22,6 +22,7 @@ const Run = z.object({
   frameMs: z.array(z.number()),
   gpuMs: z.array(z.number()),
   switchMs: z.number().exactOptional(),
+  switchLinks: z.number().exactOptional(),
   drawCalls: z.number(),
   triangles: z.number(),
   pointLights: z.number(),

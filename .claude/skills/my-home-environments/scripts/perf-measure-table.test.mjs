@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   framesCounted,
+  LIGHT_WHAT_IFS,
+  lightChanges,
+  lightChecks,
+  linkedByLights,
   measureGaps,
   MEASURE_TABLES,
   ratioOfWhatIf,
@@ -45,6 +49,40 @@ describe('whether the table of the measure page is complete', () => {
     assert.equal(ratioOfWhatIf(bare), undefined);
   });
 
+  it('reads the first frame after each light change and the programs it linked', () => {
+    assert.deepEqual(
+      lightChanges(full),
+      LIGHT_WHAT_IFS.map((name) => ({ name, firstFrameMs: 420, linked: 0 })),
+    );
+    assert.equal(linkedByLights(full), 0);
+    assert.deepEqual(lightChecks(full), { linked: 0, firstFrames: [420, 420, 420, 420] });
+    const linking = full
+      .replace(/(\| No lamps \|.*\| )420\.0 ms \| 0 \|/, (_, lead) => `${lead}1104.0 ms | 3 |`)
+      .replace(/(\| Shadows off \|.*\| )0 \|/, (_, lead) => `${lead}1,204 |`);
+    assert.deepEqual(lightChanges(linking)[2], { name: 'No lamps', firstFrameMs: 1104, linked: 3 });
+    assert.equal(linkedByLights(linking), 1207);
+  });
+
+  it('counts the light what-ifs alone, and none of a table without them', () => {
+    const others = full.replace(
+      /(\| Antialiasing \(FXAA\) off \|.*\| )0 \|/,
+      (_, lead) => `${lead}2 |`,
+    );
+    assert.notEqual(others, full);
+    assert.equal(linkedByLights(others), 0);
+    assert.ok(LIGHT_WHAT_IFS.every((name) => MEASURE_TABLES[2].rows.some(([row]) => row === name)));
+    assert.deepEqual(
+      lightChanges(bare),
+      LIGHT_WHAT_IFS.map((name) => ({ name, firstFrameMs: undefined, linked: undefined })),
+    );
+    assert.equal(linkedByLights(bare), undefined);
+    assert.deepEqual(lightChecks(bare), {
+      linked: 'not available',
+      firstFrames: [undefined, undefined, undefined, undefined],
+    });
+    assert.equal(linkedByLights(without(full, '| Environment light off |')), undefined);
+  });
+
   it('names a missing heading', () => {
     for (const { heading } of MEASURE_TABLES)
       assert.deepEqual(
@@ -78,7 +116,7 @@ describe('whether the table of the measure page is complete', () => {
   it('names a row with a cell too few, one too many or an empty one', () => {
     const short = full.replace('| Shadows off | 15.0 ms |', '| Shadows off |');
     assert.deepEqual(measureGaps(short), [
-      '#### What if (fast tier, the first view turning): the row "Shadows off" has 5 cells, not 6',
+      '#### What if (fast tier, the first view turning): the row "Shadows off" has 6 cells, not 7',
     ]);
     const long = full.replace('| Before |', '| Before | 1 |');
     assert.deepEqual(measureGaps(long), [

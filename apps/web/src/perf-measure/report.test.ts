@@ -156,12 +156,18 @@ describe('the table of the measure page', () => {
     expect(whatIf[0]?.[3]).toBe(NOT_AVAILABLE);
   });
 
-  it('ranks each what-if against the plain run of the first view', () => {
+  it('ranks each what-if against the plain run of the first view, and counts the programs it linked', () => {
     const report = perfReport(
       context,
       kept([
         run({ frameMs: [20, 20, 20], gpuMs: [10, 10] }),
-        run({ whatIf: 'shadows-off', frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420 }),
+        run({
+          whatIf: 'shadows-off',
+          frameMs: [15, 15, 15],
+          gpuMs: [6, 6],
+          switchMs: 420,
+          switchLinks: 3,
+        }),
         run({ whatIf: 'lamps-0', frameMs: [10, 10], gpuMs: [] }),
       ]),
     );
@@ -176,7 +182,7 @@ describe('the table of the measure page', () => {
       'Environment light off',
       'Output grading off',
     ]);
-    expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—']);
+    expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—']);
     expect(rows[1]).toEqual([
       'Shadows off',
       '15.0 ms',
@@ -184,6 +190,7 @@ describe('the table of the measure page', () => {
       '6.0 ms',
       '−4.0 ms (−40%)',
       '420.0 ms',
+      '3',
     ]);
     expect(rows[3]?.slice(1, 5)).toEqual([
       '10.0 ms',
@@ -191,7 +198,8 @@ describe('the table of the measure page', () => {
       NOT_AVAILABLE,
       NOT_AVAILABLE,
     ]);
-    expect(rows[2]?.slice(1)).toEqual(Array.from({ length: 5 }, () => NOT_AVAILABLE));
+    expect(rows[2]?.slice(1)).toEqual(Array.from({ length: 6 }, () => NOT_AVAILABLE));
+    expect(rows[3]?.at(-1)).toBe(NOT_AVAILABLE);
   });
 
   it('keeps a what-if and the run after the motion out of the rows by tier and path', () => {
@@ -337,7 +345,7 @@ describe('the table of the measure page', () => {
           run({ path: 'walk' }),
           ...PERF_TIERS.slice(1).flatMap((tier) => PERF_PATHS.map((path) => run({ tier, path }))),
           ...PERF_WHAT_IFS.map((whatIf) =>
-            run({ whatIf, frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420 }),
+            run({ whatIf, frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420, switchLinks: 0 }),
           ),
           run({ afterSoak: true, frameMs: [22, 22, 30] }),
         ],
@@ -391,7 +399,10 @@ describe('the table of the measure page', () => {
   });
 
   it('is made of what the stored runs hold: the schema takes what the page keeps', () => {
-    const value = kept([run({ whatIf: 'ratio-1', switchMs: 12 }), run({ afterSoak: true })]);
+    const value = kept([
+      run({ whatIf: 'ratio-1', switchMs: 12, switchLinks: 0 }),
+      run({ afterSoak: true }),
+    ]);
     expect(KeptPerf.safeParse({ v: 1, value }).success).toBe(true);
     expect(
       KeptPerf.safeParse({ v: 1, value: { ...value, runs: [{ tier: 'slow' }] } }).success,

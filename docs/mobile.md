@@ -259,7 +259,10 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
 - In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps
   instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off, the output
   pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
-  grading costs). Each is put back after its run, and its row says what the change cost in its first frame.
+  grading costs). A light what-if asks the frame loop for that graphics setting, which the lights the view has
+  show at once ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row
+  says what the change cost in its first frame and how many shader programs were linked from the change to the
+  start of its run.
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text
@@ -269,7 +272,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   out, so a row never holds the other tier's frames.
 
 The staging checks run the page once on a phone's screen with runs of 2 s (`perf-smoke.sh`, the part
-`measure`) and check only that the table is complete: without a GPU its times mean nothing.
+`measure`): the table must be complete and its light what-ifs must link no program (a counted budget), and the
+first frame after each light change is a timed value. Without a GPU its other times mean nothing.
 
 Anything new that moves the camera or an object from outside React and the orbit controls (a timer, a sensor)
 must call `invalidate()`, or the picture stays as it was until the next input. Anything new that casts a shadow

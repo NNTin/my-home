@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { Graphics } from '../graphics/settings';
 import { studioEnvironment } from '../lighting/environment';
+import { environmentIntensity, type LightRig } from '../lighting/rig';
 import { lightOptions, SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
-import type { FrameControl } from './frameControl';
+import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
 
 type CreateOcclusion = (
@@ -30,27 +31,51 @@ export function useStudioEnvironment(gl: WebGLRenderer, get: () => { scene: Scen
   }, [gl, get]);
 }
 
-export function useFrameLights(settings: Graphics, invalidate: () => void): SceneLights {
-  const { lamps, shadowLamps, shadows, sunShadowMap } = lightOptions(settings);
-  const lights = useMemo(
-    () =>
-      new SceneLights({
-        lamps,
-        shadowLamps,
-        shadows,
-        sunShadowMap,
-        softShadows: true,
-        dynamic: true,
-      }),
-    [lamps, shadowLamps, shadows, sunShadowMap],
-  );
+export interface FrameLights {
+  lights: SceneLights;
+  askLights(asked: LightsAsked | undefined): void;
+  showSettings(): boolean;
+  environment(rig: LightRig, eye: boolean): number;
+}
+
+const LIGHT_SETTINGS = [
+  'lamps',
+  'shadowLamps',
+  'shadows',
+  'sunShadowMap',
+  'softShadows',
+  'dynamicLighting',
+  'environmentLight',
+] as const;
+
+export function useFrameLights(
+  settings: Graphics,
+  eye: boolean,
+  invalidate: () => void,
+): FrameLights {
+  const [lights] = useState(() => new SceneLights(lightOptions(settings)));
+  const asked = useRef<LightsAsked | undefined>(undefined);
   useEffect(() => () => lights.dispose(), [lights]);
+  const shownKey = LIGHT_SETTINGS.map((name) => settings[name]).join();
+  useLayoutEffect(() => invalidate(), [invalidate, shownKey]);
   useLayoutEffect(() => {
-    lights.setSoftShadows(settings.softShadows);
-    lights.setDynamic(settings.dynamicLighting);
+    lights.regather();
     invalidate();
-  }, [lights, settings.softShadows, settings.dynamicLighting, invalidate]);
-  return lights;
+  }, [lights, eye, invalidate]);
+  const askLights = useCallback(
+    (next: LightsAsked | undefined) => {
+      asked.current = next;
+      invalidate();
+    },
+    [invalidate],
+  );
+  const shown = (): Graphics => (asked.current ? { ...settings, ...asked.current } : settings);
+  return {
+    lights,
+    askLights,
+    showSettings: () => lights.setOptions(lightOptions(shown())),
+    environment: (rig, under) => (shown().environmentLight ? environmentIntensity(rig, under) : 0),
+  };
 }
 
 export function useGraphicsCompiles(

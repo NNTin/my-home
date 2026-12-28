@@ -1,6 +1,7 @@
 import { KEPT_PERF_VERSION, KeptPerf, PERF_WHAT_IFS } from '@my-home/shared/perf-measure';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FrameGovernor } from '../quality/governor';
+import type { LightsAsked } from '../scene/frameControl';
 import { outputSwitches } from '../scene/output';
 import { createScope } from '../scope/scope';
 import { readStored, storedValue, writeStored } from '../storage/stored';
@@ -19,6 +20,7 @@ const at = (step: number | undefined, more = '&run=1&soak=0') => {
 
 interface Seen {
   whatIfs: (string | undefined)[];
+  lights: (LightsAsked | undefined)[];
   ratios: (number | undefined)[];
   whole: boolean[];
   fxaa: boolean[];
@@ -26,7 +28,7 @@ interface Seen {
 }
 
 function view(): Seen {
-  const seen: Seen = { whatIfs: [], ratios: [], whole: [], fxaa: [], grading: [] };
+  const seen: Seen = { whatIfs: [], lights: [], ratios: [], whole: [], fxaa: [], grading: [] };
   bridge.ready = true;
   bridge.governor = new FrameGovernor();
   bridge.drawn = 0;
@@ -36,6 +38,7 @@ function view(): Seen {
   bridge.whatIf = undefined;
   bridge.setWhole = (whole) => seen.whole.push(whole);
   bridge.setRatio = (ratio) => seen.ratios.push(ratio);
+  bridge.setLights = (asked) => seen.lights.push(asked);
   bridge.invalidate = () => {
     bridge.drawn += 1;
     bridge.drawnAt = performance.now();
@@ -108,6 +111,16 @@ describe('the frame time page, part by part', () => {
     expect(seen.whole.slice(0, 3)).toEqual([false, true, false]);
     expect(new Set(seen.whatIfs)).toEqual(new Set([undefined, ...PERF_WHAT_IFS]));
     expect(seen.ratios.filter((ratio) => ratio === 1)).toHaveLength(1);
+    expect(seen.lights.filter((asked) => asked !== undefined)).toEqual([
+      { shadows: false },
+      { lamps: 2 },
+      { lamps: 0 },
+      { environmentLight: false },
+    ]);
+    expect(value?.runs.filter((run) => run.whatIf).map((run) => run.switchLinks)).toEqual(
+      PERF_WHAT_IFS.map(() => 0),
+    );
+    expect(value?.runs.some((run) => !run.whatIf && 'switchLinks' in run)).toBe(false);
     expect(seen.fxaa.some((on) => !on)).toBe(true);
     expect(seen.fxaa.at(-1)).toBe(true);
     expect(seen.grading.some((on) => !on)).toBe(true);
@@ -119,6 +132,7 @@ describe('the frame time page, part by part', () => {
     const seen = view();
     await finished(0);
     expect(bridge.whatIf).toBeUndefined();
+    expect(seen.lights.at(-1)).toBeUndefined();
     expect(outputSwitches.fxaa).toBe(true);
     expect(outputSwitches.grading).toBe(true);
     expect(seen.ratios.at(-1)).toBeUndefined();

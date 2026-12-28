@@ -1,4 +1,12 @@
 const NUMBER = /^\d[\d,]*$/;
+const MILLISECONDS = /^(\d[\d,]*(?:\.\d+)?) ms$/;
+
+export const LIGHT_WHAT_IFS = [
+  'Shadows off',
+  'Two lamps instead of the pool',
+  'No lamps',
+  'Environment light off',
+];
 
 export const MEASURE_TABLES = [
   {
@@ -26,7 +34,7 @@ export const MEASURE_TABLES = [
   },
   {
     heading: '#### What if (fast tier, the first view turning)',
-    width: 6,
+    width: 7,
     rows: [
       ['Now'],
       ['Shadows off'],
@@ -123,4 +131,31 @@ export function ratioOfWhatIf(markdown) {
   const row = rows.find((cells) => cells[0] === 'Pixel ratio of the view');
   const found = /; ([\d.]+) in its what-if$/.exec(row?.[1] ?? '');
   return found ? Number(found[1]) : undefined;
+}
+
+const countOf = (cell = '') => (NUMBER.test(cell) ? Number(cell.replaceAll(',', '')) : undefined);
+const msOf = (cell = '') => {
+  const found = MILLISECONDS.exec(cell);
+  return found ? Number(found[1].replaceAll(',', '')) : undefined;
+};
+
+export function lightChanges(markdown) {
+  const rows = sectionOf(markdown, MEASURE_TABLES[2].heading)?.rows ?? [];
+  return LIGHT_WHAT_IFS.map((name) => {
+    const cells = rows.find((row) => row[0] === name) ?? [];
+    return { name, firstFrameMs: msOf(cells[5]), linked: countOf(cells[6]) };
+  });
+}
+
+export function linkedByLights(markdown) {
+  const changes = lightChanges(markdown);
+  if (changes.some(({ linked }) => linked === undefined)) return undefined;
+  return changes.reduce((sum, { linked }) => sum + linked, 0);
+}
+
+export function lightChecks(markdown) {
+  return {
+    linked: linkedByLights(markdown) ?? 'not available',
+    firstFrames: lightChanges(markdown).map(({ firstFrameMs }) => firstFrameMs),
+  };
 }

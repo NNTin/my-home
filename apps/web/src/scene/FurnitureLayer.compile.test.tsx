@@ -52,6 +52,7 @@ function control() {
     useStencil: vi.fn(),
     beautifulReady: () => Promise.resolve(false),
     drawNow: vi.fn(),
+    askLights: vi.fn(),
   };
   const layer = (items: FurnitureView[]) => (
     <FrameContext.Provider value={frame}>

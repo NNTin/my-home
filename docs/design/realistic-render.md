@@ -412,17 +412,18 @@ moving between rooms, compiles nothing.
 
 | What three.js keys programs on     | How the design keeps it fixed                                                                                                                                                                                                                                                             |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Number of lights of each type      | A fixed **lamp pool** per device, created once (§6.4). Lamps are moved, never added or removed                                                                                                                                                                                            |
-| Number of lights that cast shadows | Fixed per device: the sun everywhere, plus 4 pool lamps on a desktop, in both tiers                                                                                                                                                                                                       |
+| Number of lights of each type      | A **lamp pool** made once per canvas, for its lamps setting (§6.4). Lamps are moved and dimmed, never removed; fewer lamps leave the rest dark, and only more lamps than the pool has add lights, once, compiled ahead                                                                    |
+| Number of lights that cast shadows | Made with the pool: the sun everywhere, plus 4 pool lamps on a desktop, in both tiers. A shadow switched off fades (its intensity, a uniform) and draws no map; only more shadows than were made add casters, once, compiled ahead                                                        |
 | Shadow map type                    | One type per device (§6.2); the tiers differ only in the filter radius                                                                                                                                                                                                                    |
-| Environment                        | Present in both tiers; its intensity is a uniform                                                                                                                                                                                                                                         |
+| Environment                        | Present in both tiers and every setting; its intensity is a uniform, 0 with the environment light off                                                                                                                                                                                     |
 | Texture maps of a material         | One size per device (§5.3). Every map slot of a finish holds a 1 × 1 placeholder until its file arrives, so arrival swaps a texture and not a program. Every textured finish of a device has the same slots (colour, normal, and roughness on a desktop), whatever maps its set has (D45) |
 | Tone mapping, output colour space  | **Every** frame is drawn into an offscreen target and brought to the canvas by the output pass. Material shaders never tone-map                                                                                                                                                           |
 | Anti-aliasing samples              | A property of the target, not of programs: two targets are kept                                                                                                                                                                                                                           |
 
 - **Things that do change programs are view changes,** and happen rarely: switching a section on or off
-  (a clipping plane), a finish appearing for the first time, the first highlight of a piece. Each is
-  **compiled ahead** with `renderer.compileAsync` while the previous frame stays on screen.
+  (a clipping plane), a finish appearing for the first time, the first highlight of a piece, a light setting
+  beyond the lights the canvas was made with (D122). Each is **compiled ahead** with `renderer.compileAsync`
+  while the previous frame stays on screen.
 - **Warm-up:** after the scene is built, and again when the `render-beautiful` chunk arrives, everything is
   compiled ahead once, including the AO pass's own programs and the beautiful-only extras (which exist from
   then on and are only hidden in fast frames). The AO pass compiles its programs when it first runs, so its
@@ -751,19 +752,24 @@ drawn.
   in candela and a range. `fixture.downlight` is the first. The declaration is `emits(values)` of the type's
   piece module, next to `parts`, because the colour follows a parameter (D27). The rig's lamp factor turns
   candela into the scene's intensity.
-- **A fixed lamp pool.** The scene holds a fixed number of point lights, created once: **6 on a phone, 12 on
-  a desktop**. They are never added or removed. Each frame's pool is assigned to the emitters nearest the
-  orbit target by **moving** the lights and setting their colour, intensity and range; a pool light with no
-  emitter has intensity 0. The number of lights the shaders see therefore never changes (§4.5). In a view
+- **A fixed lamp pool.** The scene holds a fixed number of point lights, made once with the canvas for its
+  lamps setting: **6 on a phone, 12 on a desktop** by default (`docs/graphics.md`). They are never removed: a
+  setting of fewer lamps leaves the others dark, and only one of more lamps than the pool has adds lights, once,
+  compiled ahead. Each frame's pool is assigned to the emitters nearest the orbit target by **moving** the
+  lights and setting their colour, intensity and range; a pool light with no emitter has intensity 0. The
+  number of lights the shaders see therefore never changes as the view moves (§4.5). In a view
   from inside a room (eye level, walking in first person) the pool gathers around the eye instead. The pool
   is the only artificial light: every lit pool light is at a placed fixture's emitter, and none is at the
   viewer.
 - **The same lamps in both tiers.** Fast and beautiful frames light the same emitters at the same intensity,
   so a view does not change brightness when it settles into a refined frame.
 - **Lamp shadows depend on the device, not the tier.** On a desktop, 4 pool lights cast shadows, in fast and
-  in beautiful frames alike; they are assigned to the 4 nearest lit emitters. Their maps are static: redrawn
-  when a caster or the assignment changes, not per frame. While something moves a caster (a furniture drag, the
-  walking figure in the overview) only the sun's map follows it; the lamps' maps are drawn once it rests (D28).
+  in beautiful frames alike; they are assigned to the 4 nearest lit emitters. They are the pool's first
+  lights, so a pool light's index is three.js's index of it, in its uniforms and its shadow map, for the
+  canvas's life. A lamp shadow that a setting switches off fades (its intensity 0), draws no map and changes no
+  program (D122). Their maps are static: redrawn when a caster or the assignment changes, not per frame. While
+  something moves a caster (a furniture drag, the walking figure in the overview) only the sun's map follows it;
+  the lamps' maps are drawn once it rests (D28).
   The exception is a lamp that is itself moved: its map belongs to its place, so dragging a downlight that
   casts a shadow draws that one map with each frame of the drag. It is rare and one map of the four.
 - **A phone never draws a lamp shadow,** in any tier and any setting. The sun's is its only shadow map
@@ -1125,6 +1131,7 @@ textures load (D116). If they do not load, or the network fails, the still is th
 | Point lights in the lamp pool, every tier                        | 6                           | 12                                             |
 | Lights with shadows, every tier                                  | 1 (sun): no lamp shadows    | 5 (sun and 4 pool lamps)                       |
 | Shader programs compiled by a tier switch or a lamp reassignment | 0                           | 0                                              |
+| Shader programs compiled by a light setting within the pool      | 0                           | 0                                              |
 | Main chunk growth over `d4df5df`                                 | ≤ 85 kB gzipped, see hud.md | same                                           |
 | `render-beautiful` chunk                                         | ≤ 150 kB gzipped            | same                                           |
 | `render-path` chunk                                              | not offered                 | ≤ 340 kB gzipped; never loaded before "Render" |
@@ -1160,8 +1167,9 @@ in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 do
 | Texture download, memory         | The manifest test of §5.3 sums, per device, exactly the files that device fetches (one size per set) and computes their memory. A second test of the texture loader asserts that a device never requests the other size                            | `pnpm test` (CI)       |
 | Chunk sizes                      | `tools/check-bundle.mjs` reads the build output and compares with `apps/web/bundle-budget.json`                                                                                                                                                    | CI, after `pnpm build` |
 | No static import of a lazy chunk | The same script fails if `render-beautiful` or `render-path` code is in the main chunk                                                                                                                                                             | CI, after `pnpm build` |
-| Lamp pool, lights with shadows   | A unit test of the lamp pool: its size per device never changes, unassigned lights have intensity 0, a phone's pool has no shadow caster, a desktop's has 4, and both tiers get the same assignment                                                | `pnpm test` (CI)       |
+| Lamp pool, lights with shadows   | Unit tests of the lamp pool: unassigned lights have intensity 0, a phone's pool has no shadow caster, a desktop's has 4, both tiers get the same assignment, and a setting the pool holds keeps three.js's light state                             | `pnpm test` (CI)       |
 | No compile on a tier switch      | `mobile-smoke.sh` reads the program count and the compile counter from the `?perf` data: unchanged across fast → beautiful → fast and across a walk into the next room; and the count of shadow-casting lights after a refined frame: 1 on a phone | Smokes on staging      |
+| No compile on a light setting    | The measure page's light what-ifs (shadows off, two lamps, no lamps, environment light off): `perf-smoke.sh` counts the programs they link, budgeted at 0 on a phone, and times each one's first frame                                             | Smokes on staging      |
 | Frame times                      | The `?perf` readout on real devices (§10.3)                                                                                                                                                                                                        | Owner-only check       |
 
 ### 10.3 Measuring on real devices
@@ -1194,7 +1202,9 @@ and while walking it stands clear of the walk controls.
   emitters assigned by moving lights, the same assignment in fast and beautiful, shadow casters fixed (none on
   a phone, 4 on a desktop), and a range that ends at the emitter's room. No light but the sun and the pool,
   none at the eye in a lit room, a room without a lamp or outdoors; a step changes no lamp by more than its
-  slope, and a light changes hands only while dark, with more emitters than lights on either pool.
+  slope, and a light changes hands only while dark, with more emitters than lights on either pool. A light
+  setting the pool holds changes nothing three.js keys programs on (`lighting/sceneLights.programs.test.ts`);
+  one beyond it adds lights once, after the ones there, and three.js's light `i` stays the pool's light `i`.
 - Textures: the loader requests one size per device and never the other; a failed file leaves the tint.
 - The governor ignores a frame that compiled when it judges frame times.
 - Web tests never load a texture and never need WebGL.
@@ -1214,6 +1224,7 @@ at its default size, and of the mock home. A PR that changes a design on purpose
   most 6 lit lamps and one light with a shadow. The program count and the compile counter are the same
   before and after fast → beautiful → fast, and after walking into the next room (§4.5).
 - `walk-smoke.sh`: walking draws fast frames and refines on stop.
+- `perf-smoke.sh`: on a phone, the light what-ifs of the measure page link no program (§10.2).
 - `visual-diff.sh`: the orbit views pin `quality=fast`. The tiers: `default-beautiful` and `phone-auto` after
   settling. The three named views in `fast` and in `beautiful`: `cutaway-*`, `section-*` and `eye-*`; `walk-fast`
   is the first room of walk mode. It waits for the settled frame (§6.7), with `?stepdown=off`.
@@ -1378,3 +1389,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D119 | Resting placed furniture merges its opaque meshes across pieces, one per material; a piece keeps its meshes hidden for the pointer and draws them when selected, colliding or translucent  | Every placement cost one to four draw calls, so each new piece met the phone's budget: the default view goes from 250 to 118. A ray still hits a hidden mesh, so picking and dragging need no second path. Merged glass would have one order whatever the camera, where pieces are sorted by distance                                                                  |
 | D120 | Neutral is the tone mapper of every device by default; AgX and ACES are choices, scaled to draw 18 % grey as Neutral. A desktop adds `medium` contrast, a phone none; both dither          | AgX and ACES moved the finishes of the souterrain by up to 13.6 and 8.8 (CIEDE2000) from Neutral, Neutral with `medium` contrast by at most 2.1 (§6.6). A phone keeps its picture and its cost; the dither costs a few operations a pixel and keeps dark walls from banding                                                                                            |
 | D121 | The tone mapper and whether white balance, contrast and dither are on are defines of the output program; their values are uniforms                                                         | A step that is off costs nothing, a value can be dragged without linking, and no tier switch links the output program                                                                                                                                                                                                                                                  |
+| D122 | Light settings are uniforms of the lights the canvas was made with; one beyond them adds lights after them or makes the next ones cast shadows, once. Casters come first                   | A change in the graphics panel or on the measure page compiles no program; a pool light keeps three.js's index, which a lamp's own uniforms and shadow map can rely on                                                                                                                                                                                                 |

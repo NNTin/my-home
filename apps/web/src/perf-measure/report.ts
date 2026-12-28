@@ -63,6 +63,7 @@ export function delta(from: number | undefined, to: number | undefined): string 
 }
 
 const count = (value: number) => value.toLocaleString('en-US');
+const counted = (value: number | undefined) => (value === undefined ? NOT_AVAILABLE : count(value));
 const megabytes = (bytes: number | undefined) =>
   bytes === undefined ? NOT_AVAILABLE : `${(bytes / 1_000_000).toFixed(1)} MB`;
 
@@ -127,6 +128,7 @@ function whatIfRow(
     ms(gpu?.median),
     same ? SAME : delta(baseGpu?.median, gpu?.median),
     same ? SAME : ms(run?.switchMs),
+    same ? SAME : counted(run?.switchLinks),
   ];
 }
 
@@ -244,6 +246,7 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
         'GPU time, median',
         'Against now',
         'First frame after the change',
+        'Programs linked by the change',
       ],
       [
         whatIfRow('Now', now, now, true),
@@ -282,6 +285,6 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
     '',
     ...longFrames(kept),
     '',
-    'Frame time: from one drawn frame of the view to the next. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.',
+    'Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.',
   ].join('\n');
 }

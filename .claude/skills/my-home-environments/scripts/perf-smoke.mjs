@@ -16,8 +16,8 @@ import { catalogueCold } from './perf-catalogue.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
-import { framesCounted, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
-import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
+import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
+import { MEASURE_DEVICE, partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
 import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
@@ -264,7 +264,7 @@ async function actorBudgets(device, { page, requests }) {
 }
 
 async function measureChecks(browser, homeId) {
-  const context = await browser.newContext(DEVICES.phone);
+  const context = await browser.newContext(DEVICES[MEASURE_DEVICE]);
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
@@ -294,6 +294,9 @@ async function measureChecks(browser, homeId) {
       ratioOfWhatIf(table) === 1,
       `drawn at ${ratioOfWhatIf(table)}`,
     );
+    const { linked, firstFrames } = lightChecks(table);
+    counted(MEASURE_DEVICE, 'programs linked by the light what-ifs of the measure page', linked);
+    timed('the measure page: the first frame after a light change', firstFrames);
     check('the measure page: logs no page error', !errors.length, errors[0] ?? '');
   } finally {
     await context.close();

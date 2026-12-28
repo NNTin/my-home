@@ -5,7 +5,7 @@ import { Box3, type Light, type Vector3, type WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import type { Emitter } from '../lighting/lamps';
-import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
+import { rigBackdrop, type LightRig } from '../lighting/rig';
 import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 import {
   useBeautifulExtras,
@@ -17,6 +17,7 @@ import type { FrameGovernor, Tier } from '../quality/governor';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
+import { shadowDrawn } from '../lighting/sceneLights';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
@@ -75,6 +76,8 @@ export type BeautifulChunk = () => Promise<
   Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
 >;
 
+const LIGHTS_GREW: Partial<Pending> = { compile: true, shadow: true, lampShadows: true };
+
 function holdForCompile(p: Pending, governor: FrameGovernor) {
   p.compile = false;
   p.compiling = true;
@@ -124,7 +127,8 @@ export function FrameLoop({
   useEffect(() => () => output.dispose(), [output]);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
-  const lights = useFrameLights(settings, invalidate);
+  const lit = useFrameLights(settings, eye, invalidate);
+  const { lights, askLights } = lit;
   useStudioEnvironment(gl, get);
   const notice = useRef(onNotice);
   useEffect(() => {
@@ -172,8 +176,9 @@ export function FrameLoop({
       },
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
+      askLights,
     }),
-    [governor, invalidate, finishSet, output, lights],
+    [governor, invalidate, finishSet, output, lights, askLights],
   );
   useGraphicsCompiles(lights, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
@@ -283,10 +288,6 @@ export function FrameLoop({
     pending.current.shadow = true;
     invalidate();
   }, [lights, output, rig, eye, invalidate]);
-  useLayoutEffect(() => {
-    lights.regather();
-    invalidate();
-  }, [lights, eye, invalidate]);
   useEffect(() => invalidate(), [emitters, invalidate]);
 
   const bounds = useMemo(() => new Box3(), []);
@@ -300,7 +301,7 @@ export function FrameLoop({
       emitters,
       focus: eye || !target ? at : vec3(target),
     });
-    scene.environmentIntensity = settings.environmentLight ? environmentIntensity(rig, eye) : 0;
+    scene.environmentIntensity = lit.environment(rig, eye);
     if (p.shadow) {
       p.shadow = false;
       lights.fitSunShadow(casterBounds(scene, bounds));
@@ -336,6 +337,7 @@ export function FrameLoop({
   });
   useFrame(({ scene, camera }) => {
     const p = pending.current;
+    if (lit.showSettings()) Object.assign(p, LIGHTS_GREW);
     if (p.compile) {
       holdForCompile(p, governor);
       remark.current?.();
@@ -374,7 +376,7 @@ export function FrameLoop({
     scene.traverseVisible((o) => {
       const light = o as Light;
       if (!light.isLight) return;
-      if (light.castShadow) shadowLights += 1;
+      if (shadowDrawn(light)) shadowLights += 1;
       if (light.intensity > 0 && light.position.distanceTo(camera.position) < AT_EYE)
         lightsAtEye += 1;
     });

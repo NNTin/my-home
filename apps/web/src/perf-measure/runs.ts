@@ -12,6 +12,7 @@ import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
 import { intervals } from './report';
 import { bridge } from './rig';
+import { lightsAsked } from './what-if';
 
 const WARM_MS = 500;
 const WARM_STEP_MS = 400;
@@ -51,13 +52,14 @@ function motion(path: PerfPath, on: boolean) {
 
 function change(whatIf: PerfWhatIf | undefined) {
   bridge.whatIf = whatIf;
+  bridge.setLights(lightsAsked(whatIf));
   bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
   outputSwitches.grading = whatIf !== 'grading-off';
   bridge.invalidate();
 }
 
-async function changed(whatIf: PerfWhatIf): Promise<number | undefined> {
+async function changed(whatIf: PerfWhatIf | undefined): Promise<number | undefined> {
   const from = performance.now();
   const drawn = bridge.drawn;
   change(whatIf);
@@ -78,7 +80,12 @@ async function warmed() {
   }
 }
 
-type Recorded = Omit<PerfRun, 'tier' | 'path' | 'whatIf' | 'afterSoak' | 'switchMs'>;
+const linked = () => governor().perf().compiles;
+
+type Recorded = Omit<
+  PerfRun,
+  'tier' | 'path' | 'whatIf' | 'afterSoak' | 'switchMs' | 'switchLinks'
+>;
 
 async function recorded(tier: PerfTier, ms: number): Promise<Recorded | undefined> {
   if (governor().tier() !== tier) return undefined;
@@ -114,17 +121,20 @@ export async function run(
 ): Promise<PerfRun | undefined> {
   bridge.setWhole(path === 'house');
   bridge.relist = true;
+  const links = linked();
   const switchMs = whatIf ? await changed(whatIf) : undefined;
   motion(path, true);
   await warmed();
+  const switchLinks = linked() - links;
   const measured = await recorded(tier, ms);
   motion(path, false);
-  change(undefined);
+  if (whatIf) await changed(undefined);
+  else change(undefined);
   if (!measured) return undefined;
   return {
     tier,
     path,
-    ...(whatIf && { whatIf }),
+    ...(whatIf && { whatIf, switchLinks }),
     ...(switchMs !== undefined && { switchMs: rounded(switchMs) }),
     ...measured,
   };
