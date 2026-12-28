@@ -595,8 +595,8 @@ during those checks, including the runner hosting kind.
 - **The App** (the owner, once): a GitHub App of the owner's account, installed on this repository alone, with no
   webhook and the repository permissions Contents, Pull requests and Workflows (read and write; Workflows because a
   fast-forward can carry `.github/workflows/` changes). Its client ID is the variable `PROMOTE_APP_CLIENT_ID`, a
-  private key of it the secret `PROMOTE_APP_PRIVATE_KEY`; `promote` and `visual-baseline` take their token from
-  them, and fail without them, so `main` does not move. `develop` is the default branch, whose ruleset requires
+  private key of it the secret `PROMOTE_APP_PRIVATE_KEY`; `promote`, `visual-baseline` and `auto-merge.yml` take their
+  token from them, and fail without them, so `main` does not move and the baseline's pull request does not merge. `develop` is the default branch, whose ruleset requires
   `check`, `test-postgres`, `docker` and `chart`; the ruleset of `main` restricts updates and lets only the App
   bypass it.
 - **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their

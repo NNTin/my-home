@@ -98,7 +98,7 @@ export function body(views, revision, url) {
     '',
     "Each one changed because a pull request merged into `develop` since the baseline was last set changed what it shows. The comment below shows each one before and after; the pictures are also in that run's artifact `visual-diff-" +
       revision +
-      "` (each shard's `first/`). Merge this when every change is meant. A newer run of `develop` updates this pull request and its comment.",
+      "` (each shard's `first/`). It merges itself once its checks pass, unless it flaps (`docs/ci.md` § A pull request that changes views). A newer run of `develop` updates this pull request and its comment.",
     '',
     '🤖 Opened by the job `visual-baseline` (`tools/ci/baseline-pr.mjs`)',
     '',

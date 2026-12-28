@@ -108,8 +108,28 @@ before is the picture from a `visual-diff-<sha>` artifact of the run named in th
 view can be new: then the table says "not available". These renders are the only pictures CI uploads. The step
 alone holds the secret `VISUAL_COMMENT_TOKEN` ([deployment.md](deployment.md#the-secret-visual_comment_token));
 without it the step warns and comments nothing, and a failed upload is an error of the step that leaves the pull
-request and the job as they are. The owner looks at the comment and merges the pull request. Until then every run
-of `develop` reports the same views, and a view that changes again updates that pull request.
+request and the job as they are. Until it merges, every run of `develop` reports the same views, and a view that
+changes again updates that pull request.
+
+The pull request merges itself. When a run of the [pull request workflow](../.github/workflows/pr.yml) on
+`bot/visual-baseline` passes, the [auto-merge workflow](../.github/workflows/auto-merge.yml) runs `develop`'s
+`tools/ci/baseline-merge.mjs`, which never checks out the pull request. It squash-merges the pull request at that
+head with the App's token, so `develop`'s run starts, when:
+
+- it is the App's: opened by `my-home-promote[bot]` from this repository into `develop`, every commit by it;
+- it changes `visual-baseline.json` alone, at most one line per view and the browser line each way, and the file
+  still holds only `browser` and `views`;
+- every check on its head passed or was skipped, `check`, `test-postgres`, `docker`, `chart` and `mutation-result`
+  among them;
+- it is not flapping: a commit landed on `develop` between the last commit that set the baseline and the commit
+  whose run shot the new hashes.
+
+Nobody looks at the pictures first; the comment stays on the merged pull request. A baseline that flaps (the same
+commits drew a view differently in two runs) is held: the job labels it `baseline-hold` and comments why, and it
+waits for someone to find the cause. A pull request on that branch that is not the App's baseline fails the job and
+is not merged. A view that changed by mistake is fixed by a pull request that reverts the baseline's commit
+together with the fix of the render. Dependabot's pull requests are merged by hand. `gh workflow run
+auto-merge.yml` runs the job again for the open pull request's head.
 
 ## Closing an issue
 
