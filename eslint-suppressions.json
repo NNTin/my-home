@@ -1396,10 +1396,10 @@
   },
   "apps/web/src/scene/Frame.tsx": {
     "size/max-component-lines": {
-      "count": 159
+      "count": 141
     },
     "size/max-state": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/web/src/scene/RoomLabels.test.tsx": {
