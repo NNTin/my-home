@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentProps } from 'react';
 import type { Minimap as EagerMinimap } from './Minimap';
 import type { WalkHud as EagerWalkHud } from './WalkHud';
 
-const walkHud = () => import('./walk-hud');
+const walkHud = () => import('../walk-hud/walk-hud');
 const LazyMinimap = lazy(async () => ({ default: (await walkHud()).Minimap }));
 const LazyWalkHud = lazy(async () => ({ default: (await walkHud()).WalkHud }));
 
