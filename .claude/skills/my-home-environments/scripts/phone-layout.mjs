@@ -1,4 +1,5 @@
 import { openPhonePanel } from './smoke-page.mjs';
+import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { sheetAt } from './waits.mjs';
 
@@ -99,7 +100,7 @@ export function readHints() {
   };
 }
 
-export function readPieceBar(name) {
+export function readPieceBar({ name, scene }) {
   const bar = document.querySelector('.item-toolbar-float .item-toolbar');
   const label = bar?.querySelector('.item-toolbar-name');
   const text = label?.firstChild;
@@ -110,10 +111,19 @@ export function readPieceBar(name) {
   };
   const badge = document.querySelector('.edit-badge');
   const chip = badge?.shadowRoot?.querySelector('[part~="chip"]') ?? badge;
+  const float = bar?.closest('.item-toolbar-float');
+  const canvas = document.querySelector(scene);
   const seen = {
     badge: frame(chip),
     walk: frame(document.querySelector('.hud-walk')),
     width: window.innerWidth,
+    placed: {
+      anchor: float?.dataset.anchor,
+      r3fSize: float?.dataset.view,
+      canvas: canvas && `${canvas.clientWidth}x${canvas.clientHeight}`,
+      dpr: window.devicePixelRatio,
+      view: document.documentElement.dataset.appView,
+    },
   };
   if (!text || text.nodeType !== Node.TEXT_NODE) return seen;
   const before = text.data;
@@ -254,7 +264,7 @@ export async function firstRunHintsChecks(page, check) {
 }
 
 export async function pieceBarChecks(page, check) {
-  const seen = await page.evaluate(readPieceBar, PIECE_NAME);
+  const seen = await page.evaluate(readPieceBar, { name: PIECE_NAME, scene: SCENE });
   check(
     `the piece bar shows a ${PIECE_NAME.length}-character name whole at ${seen.width} px`,
     seen.bar !== undefined && seen.shown === PIECE_NAME && wholeName(seen),
@@ -263,7 +273,9 @@ export async function pieceBarChecks(page, check) {
   check(
     'the piece bar stays on the screen',
     seen.bar !== undefined && seen.bar.left >= 0 && seen.bar.right <= seen.width,
-    seen.bar ? `${Math.round(seen.bar.left)}–${Math.round(seen.bar.right)} px` : 'no piece bar',
+    seen.bar
+      ? `${Math.round(seen.bar.left)}–${Math.round(seen.bar.right)} px, ${JSON.stringify(seen.placed)}`
+      : 'no piece bar',
   );
   check(
     'the Edit mode badge clears Walk',

@@ -1485,7 +1485,6 @@ async function smoke(out, homeId) {
       return active();
     };
     const [placed] = active();
-    await atRest();
     const { from, onScene } = await fingerUnderToolbar(page, toolbar);
     check('a finger just under the toolbar is on the 3D view, not on a control', onScene);
     void touch('touchStart', from.x, from.y);
@@ -1536,14 +1535,15 @@ async function smoke(out, homeId) {
     );
     check('the toolbar rotates it', turned.rotationY !== moved.rotationY);
 
-    await atRest();
-    await touch('touchStart', dropped.x, dropped.y);
+    const { from: held } = await fingerUnderToolbar(page, toolbar);
+    await touch('touchStart', held.x, held.y);
     await snapped('half');
     await touch('touchEnd');
     await snapped('half');
     check(
       'a long press opens the furniture panel on the item',
       (await snap()) === 'half' && (await furniture.getByLabel('Selected item').isVisible()),
+      `${Math.round(held.x)}, ${Math.round(held.y)}`,
     );
     const [stayed] = active();
     check(

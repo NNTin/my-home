@@ -2,7 +2,7 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { sendsPlacements, withPlacements } from './placements-fake.mjs';
 import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { saved } from './waits.mjs';
+import { saved, watchDuring } from './waits.mjs';
 
 const REVISION = 'mobile-smoke-layout';
 
@@ -188,8 +188,27 @@ export const underToolbar = (box) => ({
   y: box.y + box.height + TOOLBAR_GAP_ABOVE_THE_PIECE + FINGER_INTO_THE_PIECE_CLEAR_OF_THE_BUTTONS,
 });
 
+const QUIET_MS = 600;
+
+const toolbarBox = () => {
+  const box = document.querySelector('.item-toolbar-float .item-toolbar')?.getBoundingClientRect();
+  return box && [box.x, box.y, box.width, box.height].map((side) => Math.round(side * 2));
+};
+
+export async function toolbarAtRest(page, toolbar, { timeout = TIMEOUT.REACTS } = {}) {
+  const until = Date.now() + timeout;
+  for (;;) {
+    const { changes, last } = await watchDuring(page, QUIET_MS, toolbarBox);
+    if (changes === 0 && last) return toolbar.boundingBox();
+    if (Date.now() > until)
+      throw new Error(
+        `the piece and the camera to come to rest: its toolbar at ${JSON.stringify(last)}`,
+      );
+  }
+}
+
 export async function fingerUnderToolbar(page, toolbar) {
-  const from = underToolbar(await toolbar.boundingBox());
+  const from = underToolbar(await toolbarAtRest(page, toolbar));
   const onScene = await page.evaluate(
     ({ x, y, scene }) => document.elementFromPoint(x, y)?.matches(scene) ?? false,
     { ...from, scene: SCENE },
