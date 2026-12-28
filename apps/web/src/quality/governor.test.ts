@@ -432,6 +432,63 @@ describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
     expect(order).toEqual(['end damping', 'frame']);
   });
 
+  it('draws the one frame the loop still owes the view before it settles, and asks once', () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock);
+    const order: string[] = [];
+    let owed = true;
+    governor.attach({
+      onChange: (state) => order.push(state),
+      framePending: () => false,
+      requestFrame: () => order.push('frame'),
+      beforeSettle: () => {
+        order.push('asked');
+        const was = owed;
+        owed = false;
+        return was;
+      },
+    });
+    governor.setSetting('fast');
+    order.length = 0;
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    advance(SETTLE_MS);
+    advance(SETTLE_MS);
+    expect(order).toEqual(['asked', 'frame']);
+    expect(governor.state).toBe('moving');
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    advance(SETTLE_MS);
+    expect(order).toEqual(['asked', 'frame', 'asked', 'settled']);
+    advance(10 * SETTLE_MS);
+    expect(order).toHaveLength(4);
+  });
+
+  it('readies the loop for a settle that refines, and owes it no frame but the refined one', () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock);
+    const order: string[] = [];
+    governor.attach({
+      onChange: () => undefined,
+      framePending: () => false,
+      requestFrame: () => order.push('frame'),
+      beforeRefine: () => order.push('refine'),
+      beforeSettle: () => order.push('asked') > 0,
+    });
+    governor.setSetting('auto');
+    governor.setBeautifulReady(true);
+    order.length = 0;
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    advance(SETTLE_MS);
+    expect(order).toEqual(['refine', 'asked', 'frame']);
+    governor.frameStarted();
+    governor.frameDrawn(report());
+    advance(10 * SETTLE_MS);
+    expect(order).toEqual(['refine', 'asked', 'frame']);
+    expect(governor.state).toBe('settled');
+  });
+
   it('marks the canvas with the tier on screen as soon as a frame changes it', () => {
     const { governor, advance, frame, seen, drawRequested } = setup({
       setting: 'auto',

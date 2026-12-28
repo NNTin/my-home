@@ -20,6 +20,7 @@ export function graphicsDefaults(phone: boolean): Graphics {
     shadows: true,
     sunShadowMap: phone ? 1024 : 2048,
     softShadows: true,
+    contactHardening: false,
     shadowLamps: phone ? 0 : 4,
     tufts: true,
     effects: true,

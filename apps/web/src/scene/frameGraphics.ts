@@ -9,6 +9,7 @@ import { lightOptions, SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
+import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -33,6 +34,7 @@ export function useStudioEnvironment(gl: WebGLRenderer, get: () => { scene: Scen
 
 export interface FrameLights {
   lights: SceneLights;
+  sunShadow: SunShadowFrames;
   askLights(asked: LightsAsked | undefined): void;
   showSettings(): boolean;
   environment(rig: LightRig, eye: boolean): number;
@@ -44,18 +46,24 @@ const LIGHT_SETTINGS = [
   'shadows',
   'sunShadowMap',
   'softShadows',
+  'contactHardening',
   'dynamicLighting',
   'environmentLight',
 ] as const;
 
 export function useFrameLights(
   settings: Graphics,
-  eye: boolean,
   invalidate: () => void,
+  { eye, interior }: Omit<SunViewer, 'lights'>,
 ): FrameLights {
   const [lights] = useState(() => new SceneLights(lightOptions(settings)));
   const asked = useRef<LightsAsked | undefined>(undefined);
   useEffect(() => () => lights.dispose(), [lights]);
+  const [sunShadow] = useState(() => new SunShadowFrames());
+  useLayoutEffect(
+    () => sunShadow.follow({ lights, eye, interior }),
+    [sunShadow, lights, eye, interior],
+  );
   const shownKey = LIGHT_SETTINGS.map((name) => settings[name]).join();
   useLayoutEffect(() => invalidate(), [invalidate, shownKey]);
   useLayoutEffect(() => {
@@ -72,6 +80,7 @@ export function useFrameLights(
   const shown = (): Graphics => (asked.current ? { ...settings, ...asked.current } : settings);
   return {
     lights,
+    sunShadow,
     askLights,
     showSettings: () => lights.setOptions(lightOptions(shown())),
     environment: (rig, under) => (shown().environmentLight ? environmentIntensity(rig, under) : 0),

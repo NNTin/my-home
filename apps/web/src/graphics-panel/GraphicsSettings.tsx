@@ -159,6 +159,12 @@ function Lighting(props: Props) {
           label="Soft shadows"
           tip="The sun’s shadow has soft edges in beautiful frames"
         />
+        <Switch
+          {...props}
+          option="contactHardening"
+          label="Contact-hardening shadows"
+          tip="With soft shadows: the sun’s shadow is sharp where it meets what casts it and softer farther away, in beautiful frames"
+        />
         <Pick
           {...props}
           option="shadowLamps"

@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Vector3, type Light } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, type Light } from 'three';
 import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
-import { deviceLights, lightOptions, SceneLights, shadowDrawn } from './sceneLights';
+import { CONTACT_RADIUS } from './contactShadow';
+import {
+  BIAS_TEXELS,
+  CONTACT_REACH,
+  deviceLights,
+  lightOptions,
+  normalReach,
+  SceneLights,
+  shadowDrawn,
+  SUN_SHADOW_RADIUS,
+} from './sceneLights';
 
 const OUTLINES: Record<string, [number, number][]> = {
   a: [
@@ -325,11 +335,11 @@ describe('the scene lights after a light setting changes', () => {
   const made = (change: Partial<Graphics> = {}) => {
     const l = new SceneLights(asked(change));
     l.setRig(rigFor({ kind: 'free' }));
+    l.gatherSunShadow(room());
     return l;
   };
   const drawn = (l: SceneLights) => [l.sun, ...l.shadowCasters];
   const settle = (l: SceneLights) => drawn(l).forEach((x) => (x.shadow.needsUpdate = false));
-  const bounds = new Box3(new Vector3(-1, 0, 0), new Vector3(14, 3, 4));
 
   it('lights at most the lamps asked for, from the first slots, as lights made for them would', () => {
     const l = made();
@@ -357,7 +367,7 @@ describe('the scene lights after a light setting changes', () => {
     expect(l.setOptions(asked({ shadows: false }))).toBe(false);
     expect(casting(l)).toEqual(drawn(l));
     expect(casting(l).filter(shadowDrawn)).toEqual([]);
-    l.fitSunShadow(bounds);
+    l.fitSunShadow(undefined, true);
     l.redrawLampShadows();
     expect(l.update(inA).shadowsMoved).toBe(false);
     expect(drawn(l).some((x) => x.shadow.needsUpdate)).toBe(false);
@@ -376,7 +386,7 @@ describe('the scene lights after a light setting changes', () => {
     l.setOptions(asked({ shadows: false }));
     settle(l);
     const far = l.sun.shadow.camera.far;
-    l.fitSunShadow(new Box3(new Vector3(-30, 0, -30), new Vector3(30, 9, 30)));
+    l.fitSunShadow(undefined, true);
     expect(l.sun.shadow.camera.far).not.toBe(far);
     expect(l.sun.shadow.needsUpdate).toBe(false);
   });
@@ -409,5 +419,144 @@ describe('the scene lights after a light setting changes', () => {
     expect(l.setOptions(asked({ lamps: 2, shadows: false }))).toBe(false);
     expect(l.setOptions(asked({}))).toBe(false);
     expect(all(l)).toHaveLength(13);
+  });
+});
+
+function room() {
+  const root = new Group();
+  const box = (size: Vec3, at: Vec3) => {
+    const mesh = new Mesh(new BoxGeometry(...size), new MeshBasicMaterial());
+    mesh.position.set(...at);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  };
+  root.add(
+    box([20, 0.2, 14], [0, -0.1, 0]),
+    box([2, 0.8, 1], [1, 0.4, 0]),
+    box([0.3, 3, 14], [-10, 1.5, 0]),
+  );
+  return root;
+}
+
+function fitted(graphics: Graphics = graphicsDefaults(false)) {
+  const l = new SceneLights(lightOptions(graphics));
+  l.setRig(rigFor({ kind: 'free' }));
+  l.gatherSunShadow(room());
+  l.fitSunShadow(undefined);
+  return l;
+}
+
+function lookingDown() {
+  const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 200);
+  camera.position.set(1, 2, 1.5);
+  camera.lookAt(1, 0, 0.5);
+  camera.updateMatrixWorld();
+  return { camera };
+}
+
+const texelOf = (l: SceneLights) => {
+  const { camera, mapSize } = l.sun.shadow;
+  return (
+    Math.max(camera.right - camera.left, camera.top - camera.bottom) /
+    Math.min(mapSize.x, mapSize.y)
+  );
+};
+
+const GOLDEN_ANGLE = 2.399963229728653;
+const PHASES = [0, 0.13, 0.37, 0.5, 0.71, 0.93];
+const DISC = Array.from({ length: 16 * 5 }, (_, k) => {
+  const phi = (Math.floor(k / 5) / 16) * 2 * Math.PI;
+  const i = k % 5;
+  return Math.cos(i * GOLDEN_ANGLE + phi) * Math.sqrt((i + 0.5) / 5);
+});
+
+function selfShadowed(
+  degrees: number,
+  normalBias: number,
+  toward: number,
+  radius: number,
+  texel: number,
+): boolean {
+  const theta = (degrees * Math.PI) / 180;
+  const slope = Math.tan(theta);
+  return PHASES.some((phase) => {
+    const start = phase * texel;
+    const x = start + normalBias * Math.sin(theta);
+    const depth = -normalBias * Math.cos(theta) - toward;
+    return DISC.some((offset) => {
+      const first = (Math.floor((x + offset * radius * texel) / texel - 0.5) + 0.5) * texel;
+      return [first, first + texel].some((centre) => depth > (centre - start) * slope + 1e-12);
+    });
+  });
+}
+
+describe('the sun’s shadow offsets', () => {
+  it('reach so far that no flat surface shadows itself under the widest filter, at any angle', () => {
+    for (const softShadows of [true, false]) {
+      const l = fitted({ ...graphicsDefaults(false), softShadows });
+      l.setShadowFilter(true);
+      const { camera, normalBias, bias, radius } = l.sun.shadow;
+      const toward = -bias * (camera.far - camera.near);
+      const texel = texelOf(l);
+      const angles = Array.from({ length: 90 }, (_, degrees) => degrees);
+      expect(angles.filter((d) => selfShadowed(d, normalBias, toward, radius, texel))).toEqual([]);
+      expect(angles.some((d) => selfShadowed(d, normalBias / 2, toward, radius, texel))).toBe(true);
+    }
+  });
+
+  it('lean half a texel toward the light, so a shadow meets what casts it', () => {
+    const l = fitted();
+    const { camera, bias } = l.sun.shadow;
+    expect(-bias * (camera.far - camera.near)).toBeCloseTo(BIAS_TEXELS * texelOf(l), 12);
+  });
+
+  it('follow the texels of the fit: a view fitted tighter is offset less', () => {
+    const l = fitted();
+    const whole = l.sun.shadow.normalBias;
+    const reach = whole / texelOf(l);
+    l.fitSunShadow(lookingDown());
+    expect(l.sunShadowKind).toBe('view');
+    expect(l.sun.shadow.normalBias).toBeLessThan(whole / 2);
+    expect(l.sun.shadow.normalBias / texelOf(l)).toBeCloseTo(reach, 12);
+  });
+
+  it('narrow with the filter when soft shadows go off', () => {
+    const l = fitted();
+    const soft = l.sun.shadow.normalBias;
+    l.setOptions(lightOptions({ ...graphicsDefaults(false), softShadows: false }));
+    expect(l.sun.shadow.normalBias).toBeLessThan(soft);
+    expect(l.sun.shadow.normalBias / texelOf(l)).toBeCloseTo(normalReach(false, false), 12);
+  });
+});
+
+describe('the sun’s shadow map', () => {
+  it('is drawn again when its fit changes or a redraw is asked, and not otherwise', () => {
+    const l = fitted();
+    const view = lookingDown();
+    l.sun.shadow.needsUpdate = false;
+    l.fitSunShadow(view);
+    expect(l.sun.shadow.needsUpdate).toBe(true);
+    l.sun.shadow.needsUpdate = false;
+    l.fitSunShadow(view);
+    expect(l.sun.shadow.needsUpdate).toBe(false);
+    l.fitSunShadow(view, true);
+    expect(l.sun.shadow.needsUpdate).toBe(true);
+  });
+
+  it('hardens at the contact in a beautiful frame only with contact hardening and soft shadows on', () => {
+    const desktop = graphicsDefaults(false);
+    expect(lightOptions(desktop).contactHardening).toBe(false);
+    expect(lightOptions({ ...desktop, contactHardening: true }).contactHardening).toBe(true);
+    const unsoft = { ...desktop, contactHardening: true, softShadows: false };
+    expect(lightOptions(unsoft).contactHardening).toBe(false);
+    const unshadowed = { ...desktop, contactHardening: true, shadows: false };
+    expect(lightOptions(unshadowed).contactHardening).toBe(false);
+    const l = fitted({ ...desktop, contactHardening: true });
+    l.setShadowFilter(true);
+    expect(l.sun.shadow.radius).toBe(CONTACT_RADIUS);
+    l.setShadowFilter(false);
+    expect(l.sun.shadow.radius).toBe(SUN_SHADOW_RADIUS);
+    expect(l.sun.shadow.normalBias / texelOf(l)).toBeCloseTo(CONTACT_REACH, 12);
   });
 });

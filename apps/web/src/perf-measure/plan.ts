@@ -1,5 +1,6 @@
 import {
-  PERF_WHAT_IFS,
+  PERF_BEAUTIFUL_WHAT_IFS,
+  PERF_FAST_WHAT_IFS,
   type PerfPath,
   type PerfTier,
   type PerfWhatIf,
@@ -70,12 +71,10 @@ export function planned({ tier, walk }: Phase): Planned[] {
     { kind: 'run', path: 'first' },
     { kind: 'run', path: 'house' },
   ];
-  if (tier !== 'fast') return paths;
-  return [
-    ...paths,
-    ...PERF_WHAT_IFS.map((whatIf): Planned => ({ kind: 'run', path: 'first', whatIf })),
-    { kind: 'soak' },
-  ];
+  const whatIfs = (ids: readonly PerfWhatIf[]) =>
+    ids.map((whatIf): Planned => ({ kind: 'run', path: 'first', whatIf }));
+  if (tier !== 'fast') return [...paths, ...whatIfs(PERF_BEAUTIFUL_WHAT_IFS)];
+  return [...paths, ...whatIfs(PERF_FAST_WHAT_IFS), { kind: 'soak' }];
 }
 
 export const seconds = (asked: Asked): number =>

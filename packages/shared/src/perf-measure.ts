@@ -4,7 +4,7 @@ export const KEPT_PERF_VERSION = 1;
 
 export const PERF_TIERS = ['fast', 'beautiful'] as const;
 export const PERF_PATHS = ['first', 'house', 'walk'] as const;
-export const PERF_WHAT_IFS = [
+export const PERF_FAST_WHAT_IFS = [
   'shadows-off',
   'lamps-2',
   'lamps-0',
@@ -13,6 +13,8 @@ export const PERF_WHAT_IFS = [
   'environment-off',
   'grading-off',
 ] as const;
+export const PERF_BEAUTIFUL_WHAT_IFS = ['shadow-pcss-off'] as const;
+export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...PERF_BEAUTIFUL_WHAT_IFS] as const;
 
 const Run = z.object({
   tier: z.enum(PERF_TIERS),

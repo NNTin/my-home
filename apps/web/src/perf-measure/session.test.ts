@@ -1,4 +1,4 @@
-import { KEPT_PERF_VERSION, KeptPerf, PERF_WHAT_IFS } from '@my-home/shared/perf-measure';
+import { KEPT_PERF_VERSION, KeptPerf, PERF_FAST_WHAT_IFS } from '@my-home/shared/perf-measure';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FrameGovernor } from '../quality/governor';
 import type { LightsAsked } from '../scene/frameControl';
@@ -104,12 +104,12 @@ describe('the frame time page, part by part', () => {
     expect(value?.runs.map((run) => [run.path, run.whatIf, run.afterSoak])).toEqual([
       ['first', undefined, undefined],
       ['house', undefined, undefined],
-      ...PERF_WHAT_IFS.map((whatIf) => ['first', whatIf, undefined]),
+      ...PERF_FAST_WHAT_IFS.map((whatIf) => ['first', whatIf, undefined]),
       ['first', undefined, true],
     ]);
     expect(value?.runs.every((run) => run.tier === 'fast')).toBe(true);
     expect(seen.whole.slice(0, 3)).toEqual([false, true, false]);
-    expect(new Set(seen.whatIfs)).toEqual(new Set([undefined, ...PERF_WHAT_IFS]));
+    expect(new Set(seen.whatIfs)).toEqual(new Set([undefined, ...PERF_FAST_WHAT_IFS]));
     expect(seen.ratios.filter((ratio) => ratio === 1)).toHaveLength(1);
     expect(seen.lights.filter((asked) => asked !== undefined)).toEqual([
       { shadows: false },
@@ -118,7 +118,7 @@ describe('the frame time page, part by part', () => {
       { environmentLight: false },
     ]);
     expect(value?.runs.filter((run) => run.whatIf).map((run) => run.switchLinks)).toEqual(
-      PERF_WHAT_IFS.map(() => 0),
+      PERF_FAST_WHAT_IFS.map(() => 0),
     );
     expect(value?.runs.some((run) => !run.whatIf && 'switchLinks' in run)).toBe(false);
     expect(seen.fxaa.some((on) => !on)).toBe(true);

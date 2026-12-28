@@ -1032,11 +1032,6 @@
       "count": 10
     }
   },
-  "apps/web/src/lighting/sunShadow.ts": {
-    "escapes/no-non-null": {
-      "count": 1
-    }
-  },
   "apps/web/src/loading/loading.test.ts": {
     "escapes/no-non-null": {
       "count": 6
@@ -1396,7 +1391,7 @@
   },
   "apps/web/src/scene/Frame.tsx": {
     "size/max-component-lines": {
-      "count": 141
+      "count": 140
     },
     "size/max-state": {
       "count": 2

@@ -7,6 +7,7 @@ describe('the light settings a what-if asks for', () => {
     expect(lightsAsked('lamps-2')).toEqual({ lamps: 2 });
     expect(lightsAsked('lamps-0')).toEqual({ lamps: 0 });
     expect(lightsAsked('environment-off')).toEqual({ environmentLight: false });
+    expect(lightsAsked('shadow-pcss-off')).toEqual({ contactHardening: false });
   });
 
   it('asks for none without a what-if, or for one that is not about the lights', () => {
