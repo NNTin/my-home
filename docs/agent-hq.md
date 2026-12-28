@@ -258,8 +258,10 @@ from what the agent works on.
 staging only), the api keeps one agent, source `synthetic`, slot 1, a `worker`, in each home that has a `code`, a
 `meet` and an `idle` spot (`apps/api/src/live/synthetic-agent.ts`). Every 30 s it moves to the next of an Office
 desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`), allocated as above, and it holds its
-lease with a keepalive every second. A home without one of the three loses its agent. With the flag off the feed
-has no agent, and the viewer loads nothing of them.
+lease with a keepalive every second. A home without one of the three loses its agent. It steps aside while the
+home's feed shows an agent from Orchestrator (source `agent-activity`, below): its keepalive deletes its lease
+within a second, and its first move once none is shown brings it back to an Office desk, so slot 1 is not drawn
+twice. With the flag off the feed has no agent, and the viewer loads nothing of them.
 
 **Orchestrator's sessions.** `agent-publisher.sh staging` of the `my-home-environments` skill, beside
 Orchestrator, shows the project's sessions as agents of source `agent-activity` in slots 1 to 8 of one lease: at

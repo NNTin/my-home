@@ -46,6 +46,11 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
 
   const caller = (agent: Walking) => ({ owner: SYNTHETIC_OWNER, secret: agent.secret });
 
+  const realAgentsIn = (homeId: HomeId) =>
+    feed
+      .snapshot(homeId)
+      .some(({ category, source }) => category === 'agent' && source === 'agent-activity');
+
   const lease = (homeId: HomeId, pose: LivePose, agent: LiveAgent) => {
     const made = feed.lease(homeId, SYNTHETIC_OWNER, {
       entities: [{ category: 'agent', source: 'synthetic', pose, agent }],
@@ -73,6 +78,7 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
   const move = async (homeId: HomeId) => {
     const all = await spots(homeId);
     if (stopped) return;
+    if (realAgentsIn(homeId)) return leave(homeId);
     const held = walking.get(homeId);
     if (!SYNTHETIC_ROUND.every((activity) => all.some((spot) => spot.activity === activity)))
       return leave(homeId);
@@ -137,7 +143,8 @@ export function syntheticAgents({ feed, clock, homes, spots, failed }: Synthetic
       every(LIVE_LIFECYCLE.keepaliveMs, () => {
         for (const [homeId, held] of walking)
           try {
-            write(homeId, held, false);
+            if (realAgentsIn(homeId)) leave(homeId);
+            else write(homeId, held, false);
           } catch (error) {
             failed(error);
           }
