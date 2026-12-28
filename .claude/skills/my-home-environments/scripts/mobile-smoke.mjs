@@ -5,6 +5,7 @@ import { graphicsTabChecks } from './graphics-checks.mjs';
 import { firstRunHintsChecks, phoneLayoutChecks, pieceBarChecks } from './phone-layout.mjs';
 import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { answerWithoutCookies } from './signed-out-proxy.mjs';
 import {
   fingerUnderToolbar,
   interceptMobileLayout,
@@ -721,36 +722,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   }
 }
 
-const NOT_PASSED_ON = new Set([
-  'set-cookie',
-  'content-encoding',
-  'content-length',
-  'transfer-encoding',
-  'connection',
-]);
-
-async function answerWithoutCookies(route, headers) {
-  const request = route.request();
-  try {
-    const answer = await fetch(request.url(), {
-      method: request.method(),
-      headers,
-      redirect: 'manual',
-    });
-    const kept = {};
-    answer.headers.forEach((value, name) => {
-      if (!NOT_PASSED_ON.has(name)) kept[name] = value;
-    });
-    await route.fulfill({
-      status: answer.status,
-      headers: kept,
-      body: Buffer.from(await answer.arrayBuffer()),
-    });
-  } catch {
-    await route.abort();
-  }
-}
-
 async function signedOutChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
   const where = `on a ${device}`;
@@ -764,6 +735,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
   const blocked = [];
   const unsigned = new WeakSet();
   let answers = [];
+  const proxied = [];
   const answered = (request, how) =>
     unsigned.has(request) && answers.push(`${new URL(request.url()).pathname} ${how}`);
   context.on('response', (response) => answered(response.request(), response.status()));
@@ -788,13 +760,14 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     const headers = { ...request.headers() };
     delete headers.authorization;
     if (signed) headers.authorization = `Bearer ${token}`;
-    return answerWithoutCookies(route, headers);
+    return answerWithoutCookies(route, headers, { failed: (line) => proxied.push(line) });
   });
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  const phase = () => (tokenFor === 'all' ? 'signed in' : 'signed out');
+  page.on('pageerror', (error) => errors.push(`${phase()}, pageerror: ${error.message}`));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    if (message.type() === 'error') errors.push(`${phase()}, console: ${message.text()}`);
   });
   const cdp = await context.newCDPSession(page);
   const manifestUrl = async () => (await cdp.send('Page.getAppManifest')).url ?? '';
@@ -917,7 +890,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     check(
       `${where}: no console or page errors while signed out (no blocked redirect to the sign-on)`,
       errors.length === 0,
-      errors.slice(0, 5).map(redact).join(' | '),
+      [...proxied, ...errors.slice(0, 5)].map(redact).join(' | '),
     );
     check(`${where}: nothing was written`, blocked.length === 0, blocked.join(', '));
   } finally {
