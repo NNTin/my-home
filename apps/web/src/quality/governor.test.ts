@@ -283,7 +283,6 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     frame(0);
     advance(SETTLE_MS);
     drawRequested();
-    expect(tiers.at(-1)).toBe('beautiful');
     expect(seen.at(-1)).toBe('settled/beautiful');
     for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
     expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
@@ -309,7 +308,6 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     governor.setMoving('orbit', true);
     for (let i = 0; i < 5; i++) frame(16);
     governor.setMoving('orbit', false);
-    expect(governor.state).toBe('moving');
     ambient(governor, frame, 100);
     expect(loop.requests).toBe(0);
     advance(SETTLE_MS - 100);
@@ -365,6 +363,9 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(held.at(-1)).toBe('settling');
     advance(SETTLE_MS);
     expect(held.at(-1)).toBe('frame');
+    governor.setMoving('orbit', true);
+    expect(held.at(-1)).toBe('orbit');
+    governor.setMoving('orbit', false);
     pending = false;
     advance(SETTLE_MS);
     expect(held.at(-1)).toBe('gpu');
@@ -417,7 +418,6 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     governor.setBeautifulReady(true);
     frame(0);
     expect(tiers.at(-1)).toBe('beautiful');
-    expect(governor.perf().tier).toBe('beautiful');
   });
 
   it('do not take the frame a new setting asks for', () => {

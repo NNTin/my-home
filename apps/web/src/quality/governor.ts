@@ -207,6 +207,7 @@ export class FrameGovernor {
     else this.sources.delete(source);
     if (moving) {
       this.refining = false;
+      this.waiting = undefined;
       this.draws.start();
       this.unsettle();
     } else this.armSettle();
