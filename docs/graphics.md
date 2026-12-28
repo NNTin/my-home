@@ -56,6 +56,30 @@ defaults. A choice made on such a page is still stored, and wins for the rest of
 **Reset to defaults** stores an empty value and sets every option to its default for the visit, those of the
 address too.
 
+## What each option changes
+
+The home viewer draws with these settings (`scene/Scene.tsx` reads them and passes them down); the MCP App's
+viewer and the Android AR scene draw with the device's defaults.
+
+| Option                 | Changes                                                                                                                                                                 | Applies                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `quality`, `stepDown`  | the tier policy and stepping down (`docs/mobile.md` § the Quality control); switching step-down off goes back to the setting at once                                    | at once                                 |
+| `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore | on the next load                        |
+| `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                 | at once                                 |
+| `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `fxaa`: FXAA on every frame; `off`: neither                                                                   | at once, after linking the FXAA program |
+| `lamps`, `shadowLamps` | the pool of point lights and how many of them cast a shadow (at most the pool): each lamp and each shadow is shader work on every pixel                                 | after rebuilding the lights and linking |
+| `shadows`              | `false`: no light casts a shadow, the sun included; no shadow map is drawn                                                                                              | after rebuilding the lights and linking |
+| `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                             | after rebuilding the lights             |
+| `softShadows`          | the sun shadow's wider filter in beautiful frames                                                                                                                       | at once                                 |
+| `dynamicLighting`      | `true`: the lamps nearest the view are chosen again as the camera moves; `false`: they are chosen once for a view (a new view, a jump or eye level choose again)        | at once                                 |
+| `environmentLight`     | the studio environment's light on every surface; off, only the sun and the lamps light the home                                                                         | at once                                 |
+| `ambientOcclusion`     | beautiful frames' ambient occlusion: `high` 32 samples, `low` 12 at half resolution, `off` none                                                                         | after rebuilding it and linking         |
+| `tufts`                | the grass tufts of beautiful frames                                                                                                                                     | after rebuilding them and linking       |
+| `sun`, `sunMinute`     | `fixed`: the sun stands at that minute of today instead of the live clock; the scene clock still scrubs it, and its reset goes back to the fixed minute                 | at once                                 |
+
+A change that links programs holds the next frame until they are linked (the warm-up of `scene/Frame.tsx`), so
+moving the view after it links none.
+
 ## In code
 
 - `useGraphics(phone)`: the effective settings in a component; every user renders again when one changes.

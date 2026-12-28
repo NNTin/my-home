@@ -233,7 +233,8 @@ takes longer than a second. It says so once ("Showing a faster view on this devi
 control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows, at the top centre below the "Edit mode" badge, what a frame costs on the
 device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
-clipboard as a markdown table, with the commit, the mode, the viewport, this device's budgets and how often
+clipboard as a markdown table, with the commit, the mode, the viewport, the graphics settings that differ from the device's defaults
+(`docs/graphics.md`), this device's budgets and how often
 the `Viewer` component has rendered (a camera move renders it never) and what each step of the scene's build
 cost (`Scene build`: runs and milliseconds of the house, the furniture, the shell, the walking world and the
 collision flags; each run is also a `scene:` measure of `performance.measure` for the browser's own tools), to

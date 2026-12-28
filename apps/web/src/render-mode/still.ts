@@ -18,6 +18,7 @@ import {
   type TraceScene,
 } from './traceScene';
 import type { TraceInputs } from '../views/traceInputs';
+import { gpuPower, graphicsNow } from '../graphics/settings';
 
 export const STILL_MAX_WIDTH = 1920;
 
@@ -153,6 +154,7 @@ export class Still {
         samples: SAMPLE_TARGET,
         bounces: BOUNCES,
         denoiser: await denoiser,
+        ...gpuPower(graphicsNow(false).gpu),
       });
       if (this.disposed) {
         made.dispose();

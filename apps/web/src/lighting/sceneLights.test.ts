@@ -3,7 +3,8 @@ import type { Light } from 'three';
 import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
-import { SceneLights } from './sceneLights';
+import { graphicsDefaults } from '../graphics/settings';
+import { deviceLights, lightOptions, SceneLights } from './sceneLights';
 
 const OUTLINES: Record<string, [number, number][]> = {
   a: [
@@ -34,7 +35,7 @@ const emitters = [
 ];
 
 function lights(phone: boolean) {
-  const made = new SceneLights(phone);
+  const made = new SceneLights(deviceLights(phone));
   made.setRig(rigFor({ kind: 'free' }));
   return made;
 }
@@ -163,7 +164,9 @@ describe('the scene lights', () => {
     for (const phone of [true, false]) {
       const l = lights(phone);
       expect(all(l)).toEqual([l.sun, ...l.lamps]);
-      expect(Object.values(l).filter((value) => (value as Light).isLight)).toEqual([l.sun]);
+      expect(Object.values(l).filter((value) => (value as Light | undefined)?.isLight)).toEqual([
+        l.sun,
+      ]);
     }
   });
 
@@ -274,8 +277,43 @@ describe('the scene lights', () => {
   });
 
   it('lights no lamp when the rig turns them off', () => {
-    const l = new SceneLights(true);
+    const l = new SceneLights(deviceLights(true));
     l.setRig({ ...rigFor({ kind: 'free' }), lamps: { on: false, intensity: 1 } });
     expect(l.update({ emitters, focus: [0, 0, 2] }).lit).toBe(0);
+  });
+
+  it('follow the graphics settings: no shadows, fewer lamps, a larger sun map', () => {
+    const desktop = graphicsDefaults(false);
+    const off = new SceneLights(lightOptions({ ...desktop, shadows: false }));
+    expect(casting(off)).toHaveLength(0);
+    const two = new SceneLights(lightOptions({ ...desktop, lamps: 2, shadowLamps: 4 }));
+    expect(two.lamps).toHaveLength(2);
+    expect(two.shadowCasters).toHaveLength(2);
+    const none = new SceneLights(lightOptions({ ...desktop, lamps: 0 }));
+    expect(none.lamps).toHaveLength(0);
+    expect(casting(none)).toEqual([none.sun]);
+    const sharp = new SceneLights(lightOptions({ ...desktop, sunShadowMap: 4096 }));
+    expect(sharp.sun.shadow.mapSize.x).toBe(4096);
+  });
+
+  it('keep the lamps chosen for the view when dynamic lighting is off', () => {
+    const l = lights(true);
+    l.setDynamic(false);
+    l.update({ emitters, focus: [0, 0, 2] });
+    const held = [...l.assignment];
+    l.update({ emitters, focus: [12, 0, 2] });
+    expect(l.assignment).toEqual(held);
+    l.regather();
+    l.update({ emitters, focus: [12, 0, 2] });
+    expect(l.assignment).not.toEqual(held);
+  });
+
+  it('draw the sun shadow sharp in a beautiful frame when soft shadows are off', () => {
+    const l = lights(false);
+    l.setShadowFilter(true);
+    const soft = l.sun.shadow.radius;
+    l.setSoftShadows(false);
+    l.setShadowFilter(true);
+    expect(l.sun.shadow.radius).toBeLessThan(soft);
   });
 });

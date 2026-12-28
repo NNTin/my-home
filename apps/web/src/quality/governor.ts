@@ -124,7 +124,7 @@ export class FrameGovernor {
   };
   private loop: GovernorLoop | undefined;
   private readonly clock: GovernorClock;
-  private readonly stepDown: boolean;
+  private stepDown: boolean;
 
   constructor(clock: GovernorClock = realClock, options: { stepDown?: boolean } = {}) {
     this.clock = clock;
@@ -146,6 +146,14 @@ export class FrameGovernor {
     this.run = [];
     this.refining = false;
     this.forced = true;
+    this.loop?.requestFrame?.();
+  }
+
+  setStepDown(on: boolean) {
+    if (on === this.stepDown) return;
+    this.stepDown = on;
+    if (on) return;
+    this.stepped = undefined;
     this.loop?.requestFrame?.();
   }
 

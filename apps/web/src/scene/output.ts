@@ -28,11 +28,15 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 
-export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
+export type Antialiasing = 'best' | 'fxaa' | 'off';
+
+export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
+  tier === 'beautiful' && antialiasing === 'best' ? 4 : 0;
 
 export const outputSwitches = { fxaa: true };
 
-export const usesFxaa = (tier: Tier): boolean => outputSwitches.fxaa && targetSamples(tier) === 0;
+export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
+  outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
 
 const OUTPUT_VERTEX = `
   precision highp float;
@@ -133,6 +137,7 @@ export class FrameOutput {
   private readonly fxaaQuad = fullScreenTriangle(this.fxaaMaterial);
   private readonly size = new Vector2();
   private stencil = false;
+  private antialiasing: Antialiasing = 'best';
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
 
@@ -150,7 +155,7 @@ export class FrameOutput {
       const { stencil } = this;
       target = new WebGLRenderTarget(width, height, {
         type: this.targetType,
-        samples: targetSamples(tier),
+        samples: targetSamples(tier, this.antialiasing),
         depthBuffer: true,
         stencilBuffer: stencil,
       });
@@ -194,6 +199,14 @@ export class FrameOutput {
     return this.shaded;
   }
 
+  setAntialiasing(antialiasing: Antialiasing): boolean {
+    if (antialiasing === this.antialiasing) return false;
+    this.antialiasing = antialiasing;
+    for (const target of this.targets.values()) target.dispose();
+    this.targets.clear();
+    return true;
+  }
+
   useStencil() {
     if (this.stencil) return;
     this.stencil = true;
@@ -231,7 +244,7 @@ export class FrameOutput {
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    if (drawn === 'fast' || !occlusion) return { frame: target, tier: drawn };
+    if (drawn === 'fast' || !occlusion?.shades) return { frame: target, tier: drawn };
     const shaded = this.shadedTarget();
     occlusion.render(renderer, scene, camera, target, shaded);
     return { frame: shaded, tier: drawn };
@@ -243,7 +256,7 @@ export class FrameOutput {
     tier = drawn;
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
-    if (usesFxaa(tier)) {
+    if (usesFxaa(tier, this.antialiasing)) {
       const resolved = this.resolvedTarget();
       renderer.setRenderTarget(resolved);
       renderer.render(this.outputQuad, this.camera);
@@ -265,7 +278,7 @@ export class FrameOutput {
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
     const ready: Promise<unknown>[] = [sceneReady];
-    if (usesFxaa('fast')) {
+    if (usesFxaa('fast', this.antialiasing)) {
       renderer.setRenderTarget(this.resolvedTarget());
       ready.push(renderer.compileAsync(this.outputQuad, this.camera));
       renderer.setRenderTarget(null);

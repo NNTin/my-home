@@ -11,6 +11,8 @@ import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
 import { DPR, PHONE_DPR } from '../scene/Frame';
 import {
   customised,
+  gpuPower,
+  graphicsLine,
   graphicsDefaults,
   graphicsNow,
   GRAPHICS_KEY,
@@ -218,5 +220,21 @@ describe('the graphics settings', () => {
   it('name the options that differ from the device’s default', () => {
     expect(customised({ quality: 'fast', lamps: 12, shadows: false }, false)).toEqual(['shadows']);
     expect(customised({ lamps: 6 }, true)).toEqual([]);
+  });
+});
+
+describe('the graphics line of the perf readout', () => {
+  it('says defaults, or each option that differs from the device’s default', () => {
+    expect(graphicsLine(graphicsDefaults(true), true)).toBe('defaults');
+    expect(graphicsLine({ ...graphicsDefaults(false), lamps: 2, shadows: false }, false)).toBe(
+      'lamps 2, shadows false',
+    );
+    expect(graphicsLine({ ...graphicsDefaults(false), quality: 'fast' }, false)).toBe('defaults');
+  });
+
+  it('maps the graphics card to a power preference only when one is chosen', () => {
+    expect(gpuPower('auto')).toEqual({});
+    expect(gpuPower('performance')).toEqual({ powerPreference: 'high-performance' });
+    expect(gpuPower('battery')).toEqual({ powerPreference: 'low-power' });
   });
 });

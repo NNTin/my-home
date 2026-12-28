@@ -120,6 +120,7 @@ export interface PerfContext {
   canvas: { width: number; height: number } | undefined;
   userAgent: string;
   time: Date;
+  graphics?: string;
 }
 
 const version = (found: RegExpMatchArray | null, parts = 1) =>
@@ -171,6 +172,7 @@ export function perfReport(data: PerfData, context: PerfContext): string {
     },
     { name: 'Canvas', value: context.canvas ? `${size(context.canvas)} px` : 'unknown' },
     { name: 'Mode', value: context.view },
+    { name: 'Graphics settings', value: context.graphics ?? 'defaults' },
   ];
   const lines = [
     `| \`?perf=1\` | Measured | Budget (${device}) |`,
