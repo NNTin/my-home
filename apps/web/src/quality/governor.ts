@@ -253,7 +253,7 @@ export class FrameGovernor {
       this.last = report;
       this.lastCounted = false;
       this.shown = drawing.tier;
-      this.loop?.onChange(this.frameState, this.shown);
+      queueMicrotask(() => this.loop?.onChange(this.frameState, this.shown));
       if (this.frameState === 'settled' && this.effective === 'auto' && this.ready)
         this.armSettle();
       return;

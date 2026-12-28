@@ -261,20 +261,21 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     frame(ms);
   };
 
-  it('keeps a settled view settled, at the tier on screen', () => {
+  it('keeps a settled view settled, at the tier on screen', async () => {
     const { governor, advance, seen, frame, tiers } = setup({ setting: 'beautiful', ready: true });
     frame(0);
     advance(SETTLE_MS);
     expect(governor.state).toBe('settled');
     const told = [...seen];
     for (let i = 0; i < 50; i++) ambient(governor, frame, 100);
+    await Promise.resolve();
     expect(governor.state).toBe('settled');
     expect(new Set(seen.slice(told.length))).toEqual(new Set(['settled/beautiful']));
     expect(told.at(-1)).toBe('settled/beautiful');
     expect(tiers.slice(-1)).toEqual(['beautiful']);
   });
 
-  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', () => {
+  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', async () => {
     const { governor, advance, seen, frame, loop, tiers, drawRequested } = setup({
       setting: 'auto',
       ready: true,
@@ -286,6 +287,7 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(seen.at(-1)).toBe('settled/beautiful');
     for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
     expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
+    await Promise.resolve();
     expect(governor.state).toBe('settled');
     expect(seen.at(-1)).toBe('settled/fast');
     expect(loop.requests).toBe(0);
@@ -317,7 +319,7 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(governor.state).toBe('settled');
   });
 
-  it('mark the view anew when drawn, so a settle told while one was still to come is told again', () => {
+  it('mark the view anew after the frame, so a settle told while one was still to come is told again', async () => {
     const { clock, advance } = fakeClock();
     const governor = new FrameGovernor(clock);
     let pending = false;
@@ -336,9 +338,10 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(governor.state).toBe('settled');
     expect(view).toBe('moving');
     governor.ambientFrame();
-    pending = false;
     governor.frameStarted();
     governor.frameDrawn(report());
+    pending = false;
+    await Promise.resolve();
     expect(view).toBe('settled');
   });
 
