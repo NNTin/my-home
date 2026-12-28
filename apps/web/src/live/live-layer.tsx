@@ -38,6 +38,7 @@ import './live.css';
 import { MapDoors } from './live-doors';
 
 export { LiveDoorList, LiveDoors } from './live-doors';
+export { LiveAgentsSlot } from './agents-slot';
 
 chunkLoaded('live-layer');
 
@@ -46,10 +47,6 @@ const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStat
 const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
 
 type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
-type Agents = typeof import('../agents/agent-layer');
-const LiveAgents = lazy(async () => ({
-  default: (await import('../agents/agent-layer')).LiveAgents,
-}));
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -97,14 +94,6 @@ export function markerStyle(quality: LiveEntity['quality']) {
 }
 
 const NO_ENTITIES: readonly LiveEntity[] = [];
-
-function useAgents(): readonly LiveEntity[] {
-  const entities = useLiveEntities();
-  return useMemo(() => {
-    const agents = entities.filter(({ category }) => category === 'agent');
-    return agents.length ? agents : NO_ENTITIES;
-  }, [entities]);
-}
 
 function useFigures(): readonly LiveEntity[] {
   const entities = useLiveEntities();
@@ -180,19 +169,6 @@ export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 
   if (category === 'agent') return ROSTER_TEXT.agent;
   if (category !== 'person') return 'Something is moving here';
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
-}
-
-export function LiveAgentsSlot(
-  props: Omit<ComponentProps<Agents['LiveAgents']>, 'entities' | 'snapshot'>,
-) {
-  const agents = useAgents();
-  const snapshot = useSyncExternalStore(liveFeed.subscribe, liveFeed.snapshots);
-  if (!agents.length) return null;
-  return (
-    <Suspense fallback={null}>
-      <LiveAgents entities={agents} snapshot={snapshot} {...props} />
-    </Suspense>
-  );
 }
 
 export function LiveMarkers({

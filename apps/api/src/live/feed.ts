@@ -3,7 +3,6 @@ import {
   LIVE_LAST_KNOWN,
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
-  type LiveAgent,
   type LiveCategory,
   type LiveDoor,
   type LiveDoorObservation,
@@ -14,7 +13,6 @@ import {
   type LivePose,
   type LivePublish,
   type LivePublished,
-  type LiveShownQuality,
   type LiveSnapshot,
   type LiveSource,
 } from '@my-home/shared/live';
@@ -22,21 +20,13 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { refused } from '../core/errors';
 import { systemClock, type LiveClock } from './clock';
 import { doorBook } from './doors';
-import { checkFields } from './fields';
+import { checkFields, shownOf, type Shown } from './fields';
 import { take } from './limit';
 import { statusBook } from './status';
 
 export { systemClock, type LiveClock } from './clock';
 
 export type LiveViewer = (message: LiveMessage) => void;
-
-interface Shown {
-  pose: LivePose;
-  quality?: LiveShownQuality;
-  actorId?: ActorId;
-  agent?: LiveAgent;
-  updatedAt: string;
-}
 
 interface Entity {
   readonly entityId: string;
@@ -89,17 +79,6 @@ const publicEntity = (entity: Entity): LiveEntity | undefined =>
         ...(entity.shown.agent && { agent: entity.shown.agent }),
         updatedAt: entity.shown.updatedAt,
       };
-
-const shownOf = (
-  { pose, quality, actorId, agent }: Omit<LivePublish['poses'][number], 'entityId'>,
-  updatedAt: string,
-): Shown => ({
-  pose,
-  ...(quality && { quality }),
-  ...(actorId !== undefined && { actorId }),
-  ...(agent && { agent }),
-  updatedAt,
-});
 
 const CLAIMS = ['tracking', 'limited', 'last-known'] as const;
 const claimOf = ({ shown, behind }: Entity) =>

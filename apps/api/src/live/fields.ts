@@ -1,4 +1,11 @@
-import type { LiveCategory, LivePublish } from '@my-home/shared/live';
+import type { ActorId } from '@my-home/shared';
+import type {
+  LiveAgent,
+  LiveCategory,
+  LivePose,
+  LivePublish,
+  LiveShownQuality,
+} from '@my-home/shared/live';
 import { refused } from '../core/errors';
 
 export function checkFields(
@@ -18,3 +25,22 @@ export function checkFields(
       `Entity "${unlike.entityId}" carries agent fields if and only if it is an agent`,
     );
 }
+
+export interface Shown {
+  pose: LivePose;
+  quality?: LiveShownQuality;
+  actorId?: ActorId;
+  agent?: LiveAgent;
+  updatedAt: string;
+}
+
+export const shownOf = (
+  { pose, quality, actorId, agent }: Omit<LivePublish['poses'][number], 'entityId'>,
+  updatedAt: string,
+): Shown => ({
+  pose,
+  ...(quality && { quality }),
+  ...(actorId !== undefined && { actorId }),
+  ...(agent && { agent }),
+  updatedAt,
+});
