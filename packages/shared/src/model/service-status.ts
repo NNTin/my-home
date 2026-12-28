@@ -31,7 +31,7 @@ const RACK_1 = 'first-floor-server-rack-1';
 const RACK_2 = 'first-floor-server-rack-2';
 const MONITORING_WALL = 'first-floor-screen-wall-1';
 
-export const CI_BOARD_NODES = 6;
+export const CI_BOARD_NODES = 7;
 export const BACKUP_SHELF = { levels: 3, boxes: 6 } as const;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
