@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { BACKDROPS, type GraphicsChoice, type GraphicsOption } from '@my-home/shared';
+import { BACKDROPS } from '@my-home/shared';
 import {
   clearGraphics,
   customised,
@@ -7,7 +6,6 @@ import {
   setGraphics,
   useGraphics,
   useStoredGraphics,
-  type Graphics,
 } from '../graphics/settings';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
@@ -19,96 +17,11 @@ import { clockText } from '../lighting/sceneTime';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
+import { Group, Pick, Segments, Switch, type Props } from './GraphicsFields';
+import { RenderSettings } from './RenderSettings';
 
 export const GRAPHICS_TABS = ['rendering', 'lighting', 'environment', 'advanced'] as const;
 export type GraphicsTabId = (typeof GRAPHICS_TABS)[number];
-
-type Choices<K extends GraphicsOption> = readonly (readonly [GraphicsChoice[K], string])[];
-
-type Props = { graphics: Graphics; phone: boolean };
-
-function Pick<K extends GraphicsOption>({
-  option,
-  label,
-  choices,
-  graphics,
-}: Props & { option: K; label: string; choices: Choices<K> }) {
-  const shown = graphics[option];
-  return (
-    <label className="field">
-      {label}{' '}
-      <SkField size="compact">
-        <select
-          value={String(shown)}
-          onChange={(e) => {
-            const found = choices.find(([value]) => String(value) === e.target.value);
-            if (found) setGraphics(option, found[0]);
-          }}
-        >
-          {choices.map(([value, text]) => (
-            <option key={String(value)} value={String(value)}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </SkField>
-    </label>
-  );
-}
-
-function Segments<K extends GraphicsOption>({
-  option,
-  label,
-  choices,
-  graphics,
-  phone,
-}: Props & { option: K; label: string; choices: Choices<K> }) {
-  return (
-    <SkSegmented
-      label={label}
-      size={phone ? 'compact' : undefined}
-      value={String(graphics[option])}
-      options={choices.map(([value, text]) => ({ value: String(value), label: text }))}
-      onChange={(picked) => {
-        const found = choices.find(([value]) => String(value) === picked);
-        if (found) setGraphics(option, found[0]);
-      }}
-    />
-  );
-}
-
-type Switchable = {
-  [K in GraphicsOption]: GraphicsChoice[K] extends boolean ? K : never;
-}[GraphicsOption];
-
-function Switch({
-  option,
-  label,
-  tip,
-  graphics,
-}: Props & { option: Switchable; label: string; tip: string }) {
-  return (
-    <SkToggle
-      className="toggle"
-      size="compact"
-      label={label}
-      title={tip}
-      checked={graphics[option]}
-      onChange={(on) => setGraphics(option, on)}
-    >
-      {label}
-    </SkToggle>
-  );
-}
-
-function Group({ legend, children }: { legend: string; children: ReactNode }) {
-  return (
-    <fieldset className="graphics-group">
-      <legend>{legend}</legend>
-      {children}
-    </fieldset>
-  );
-}
 
 function GraphicsCard(props: Props) {
   return (
@@ -173,6 +86,7 @@ function Rendering({ quality, onQuality, ...props }: Props & TabProps) {
           ]}
         />
       </Group>
+      <RenderSettings {...props} />
     </>
   );
 }

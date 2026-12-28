@@ -1,4 +1,4 @@
-import { gpuPower, graphicsNow, type GpuPower } from '../graphics/settings';
+import { gpuPower, graphicsNow, type GpuPower } from './settings';
 
 export type RenderSupport = 'ok' | 'software' | 'none';
 

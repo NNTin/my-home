@@ -1,13 +1,13 @@
 import type { PerspectiveCamera } from 'three';
 import { latestWins, type Scope } from '../scope/scope';
 import {
-  BOUNCES,
   loadDenoiser,
   SAMPLE_TARGET,
   Trace,
   type DenoiserSource,
   type TraceCheckpoint,
   type TraceProgress,
+  type Weights,
 } from './tracer';
 import {
   buildTraceScene,
@@ -18,12 +18,34 @@ import {
   type TraceScene,
 } from './traceScene';
 import type { TraceInputs } from '../views/traceInputs';
-import { gpuPower, graphicsNow } from '../graphics/settings';
+import { gpuPower, graphicsNow, type Graphics, type GpuPower } from '../graphics/settings';
 
 export const STILL_MAX_WIDTH = 1920;
 
-export function stillSize(width: number, height: number): { width: number; height: number } {
-  const scale = Math.min(1, STILL_MAX_WIDTH / Math.max(1, width));
+export interface StillSettings {
+  samples: number;
+  bounces: number;
+  weights: Weights | undefined;
+  maxWidth: number;
+  power: { powerPreference?: GpuPower };
+}
+
+export const stillSettings = (graphics: Graphics): StillSettings => ({
+  samples: graphics.renderSamples,
+  bounces: graphics.renderBounces,
+  weights: graphics.denoiser === 'off' ? undefined : graphics.denoiser,
+  maxWidth: graphics.renderWidth,
+  power: gpuPower(graphics.gpu),
+});
+
+export const DENOISER_OFF = 'the denoiser is off in the graphics settings';
+
+export function stillSize(
+  width: number,
+  height: number,
+  maxWidth = STILL_MAX_WIDTH,
+): { width: number; height: number } {
+  const scale = Math.min(1, maxWidth / Math.max(1, width));
   return {
     width: Math.max(16, Math.floor(width * scale)),
     height: Math.max(16, Math.floor(height * scale)),
@@ -31,6 +53,7 @@ export function stillSize(width: number, height: number): { width: number; heigh
 }
 
 export interface StillProgress extends TraceProgress {
+  target: number;
   seconds: number;
   running: boolean;
   settling: boolean;
@@ -44,6 +67,7 @@ export const NO_PROGRESS: StillProgress = {
   samples: 0,
   average: 0,
   done: false,
+  target: SAMPLE_TARGET,
   seconds: 0,
   running: true,
   settling: false,
@@ -55,7 +79,8 @@ export interface StillParts {
   texturesArrived: typeof whenTexturesArrived;
   build: typeof buildTraceScene;
   createTrace: typeof Trace.create;
-  loadDenoiser: () => Promise<DenoiserSource>;
+  loadDenoiser: (weights: Weights) => Promise<DenoiserSource>;
+  settings: () => StillSettings;
 }
 
 const PARTS: StillParts = {
@@ -63,7 +88,8 @@ const PARTS: StillParts = {
   texturesArrived: whenTexturesArrived,
   build: buildTraceScene,
   createTrace: (canvas, settings) => Trace.create(canvas, settings),
-  loadDenoiser: () => loadDenoiser('small'),
+  loadDenoiser: (weights) => loadDenoiser(weights),
+  settings: () => stillSettings(graphicsNow(false)),
 };
 
 export class Still {
@@ -113,9 +139,13 @@ export class Still {
     }
   }
 
-  private async denoiserIfItLoads() {
+  private async denoiserIfItLoads(weights: Weights | undefined) {
+    if (weights === undefined) {
+      this.undenoised = DENOISER_OFF;
+      return undefined;
+    }
     try {
-      return await this.parts.loadDenoiser();
+      return await this.parts.loadDenoiser(weights);
     } catch (error) {
       this.undenoised = error instanceof Error ? error.message : String(error);
       return undefined;
@@ -133,11 +163,18 @@ export class Still {
       for (const mesh of meshes) mesh.geometry.dispose();
     };
     this.undenoised = undefined;
-    const denoiser = this.denoiserIfItLoads();
+    const settings = parts.settings();
+    const denoiser = this.denoiserIfItLoads(settings.weights);
     await parts.texturesArrived(inputs.materials, traceFinishes(meshes));
     if (run.ended) return drop();
-    const size = stillSize(view.width, view.height);
-    const key = `${size.width}x${size.height}`;
+    const size = stillSize(view.width, view.height, settings.maxWidth);
+    const key = [
+      size.width,
+      size.height,
+      settings.samples,
+      settings.bounces,
+      settings.weights,
+    ].join(' ');
     if (!this.trace || this.size !== key || this.trace.lost !== undefined) {
       this.trace?.dispose();
       this.trace = undefined;
@@ -151,10 +188,10 @@ export class Still {
       this.host.replaceChildren(canvas, this.shownImage);
       const made = await parts.createTrace(canvas, {
         ...size,
-        samples: SAMPLE_TARGET,
-        bounces: BOUNCES,
+        samples: settings.samples,
+        bounces: settings.bounces,
         denoiser: await denoiser,
-        ...gpuPower(graphicsNow(false).gpu),
+        ...settings.power,
       });
       if (this.disposed) {
         made.dispose();
@@ -202,7 +239,14 @@ export class Still {
     if (!trace || !built || this.traced !== this.shown)
       return this.halted ? { ...NO_PROGRESS, running: false } : NO_PROGRESS;
     if (trace.lost !== undefined)
-      return { ...NO_PROGRESS, ...trace.progress, seconds: 0, running: false, failed: trace.lost };
+      return {
+        ...NO_PROGRESS,
+        ...trace.progress,
+        target: trace.settings.samples,
+        seconds: 0,
+        running: false,
+        failed: trace.lost,
+      };
     const { progress, running, settling } = trace;
     if (!trace.denoised && this.denoised > 0) this.showDenoised(false);
     const undenoised = trace.denoised
@@ -215,6 +259,7 @@ export class Still {
     if (!running) this.endedAt ??= this.now();
     return {
       ...progress,
+      target: trace.settings.samples,
       seconds: ((this.endedAt ?? this.now()) - this.startedAt) / 1000,
       running,
       settling,

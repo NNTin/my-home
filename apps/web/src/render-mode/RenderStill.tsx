@@ -5,7 +5,6 @@ import type { PerspectiveCamera } from 'three';
 import { download } from '../views/exportImage';
 import { imageName } from '../views/named';
 import { NO_PROGRESS, Still, type StillProgress } from './still';
-import { SAMPLE_TARGET } from './tracer';
 import type { TraceInputs } from '../views/traceInputs';
 import './render-mode.css';
 import { SkButton } from '../hud/SkButton';
@@ -27,12 +26,11 @@ export const statusText = (p: StillProgress): string => {
   const time = `${p.seconds.toFixed(0)} s`;
   const raw = p.undenoised !== undefined && p.samples > 0 ? ' (not denoised)' : '';
   if (p.done) return `Done: ${p.samples} samples in ${time}${raw}`;
-  if (p.settling) return `Stopped at ${p.samples} of ${SAMPLE_TARGET} samples, ${time}: denoising`;
-  if (!p.running) return `Stopped at ${p.samples} of ${SAMPLE_TARGET} samples, ${time}${raw}`;
-  if (p.stage === 'denoising')
-    return `Denoising at ${p.samples} of ${SAMPLE_TARGET} samples, ${time}`;
+  if (p.settling) return `Stopped at ${p.samples} of ${p.target} samples, ${time}: denoising`;
+  if (!p.running) return `Stopped at ${p.samples} of ${p.target} samples, ${time}${raw}`;
+  if (p.stage === 'denoising') return `Denoising at ${p.samples} of ${p.target} samples, ${time}`;
   if (p.stage === 'rendering')
-    return `Rendering: ${p.samples} of ${SAMPLE_TARGET} samples, ${time}${raw}`;
+    return `Rendering: ${p.samples} of ${p.target} samples, ${time}${raw}`;
   return p.stage === 'compiling' ? `Preparing the tracer, ${time}` : 'Preparing the scene';
 };
 
