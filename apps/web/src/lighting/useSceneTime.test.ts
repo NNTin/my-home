@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SceneTime } from './sceneTime';
-import { useHeldSceneTime, useSceneTimeAt } from './useSceneTime';
+import { setLapse, stopLapse, type LapseRate } from './timeLapse';
+import { useHeldSceneTime, useSceneTime, useSceneTimeAt } from './useSceneTime';
 
 const at = (minute: number): SceneTime => ({ day: Date.UTC(2026, 5, 15), minute, offset: 120 });
 
@@ -53,5 +54,84 @@ describe('the scene time with a fixed sun', () => {
 
   it('follows the live clock without one', () => {
     expect(renderHook(() => useSceneTimeAt(undefined)).result.current.simulated).toBe(false);
+  });
+});
+
+describe('a time lapse of the sun', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('moves the scene one minute at a time at its rate, one render a scene minute', () => {
+    vi.useFakeTimers();
+    let renders = 0;
+    const { result } = renderHook(
+      ({ lapse }: { lapse: LapseRate | undefined }) => {
+        renders += 1;
+        return useSceneTimeAt(720, lapse);
+      },
+      { initialProps: { lapse: 360 } },
+    );
+    const before = renders;
+    for (let step = 0; step < 6; step++)
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+    expect(result.current.time.minute).toBe(726);
+    expect(result.current.simulated).toBe(true);
+    expect(renders - before).toBe(6);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.time.minute).toBe(732);
+  });
+
+  it('runs past midnight at 60x, keeps its time when its speed changes, and stops back at the fixed time', () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(1439, lapse),
+      { initialProps: { lapse: 60 as LapseRate | undefined } },
+    );
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(result.current.time.minute).toBe(1);
+    rerender({ lapse: 360 });
+    expect(result.current.time.minute).toBe(1);
+    rerender({ lapse: undefined });
+    expect(result.current.time.minute).toBe(1439);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current.time.minute).toBe(1439);
+  });
+
+  it('stops back at real time without a fixed sun', () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(
+      ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(undefined, lapse),
+      { initialProps: { lapse: 1440 as LapseRate | undefined } },
+    );
+    const live = result.current.time.minute;
+    act(() => {
+      vi.advanceTimersByTime(260);
+    });
+    expect(result.current.simulated).toBe(true);
+    rerender({ lapse: undefined });
+    expect(result.current.simulated).toBe(false);
+    expect(result.current.time.minute).toBe(live);
+  });
+
+  it('is started and stopped from the store, and not stored', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSceneTime());
+    const start = result.current.time.minute;
+    act(() => setLapse(1440));
+    act(() => {
+      vi.advanceTimersByTime(260);
+    });
+    const ran = result.current.time.minute;
+    expect((ran - start + 1440) % 1440).toBe(6);
+    act(() => stopLapse());
+    expect(result.current.simulated).toBe(false);
+    expect(localStorage.getItem('my-home.graphics') ?? '').not.toContain('lapse');
   });
 });

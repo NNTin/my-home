@@ -15,6 +15,7 @@ import { useHost } from '../hud/useElement';
 import { clockMinute, clockText, wrapMinute } from '../lighting/sceneTime';
 import { useCloseLayer } from '../keys/closeLayers';
 import { inScope } from '../scope/scope';
+import { stopLapse, useLapse } from '../lighting/timeLapse';
 
 const TURN = Math.PI * 2;
 const SIZE = 168;
@@ -51,7 +52,8 @@ const TICKS = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 export function ClockMode({ simulated }: { simulated: boolean }) {
-  const mode = simulated ? 'Simulated' : 'Live';
+  const lapse = useLapse();
+  const mode = lapse ? `Time lapse, ${lapse}×` : simulated ? 'Simulated' : 'Live';
   return (
     <span className="scene-clock-mode" aria-hidden="true">
       <svg
@@ -91,9 +93,10 @@ export function SceneClock(props: SceneClockProps) {
   const outlet = useClockOutlet();
   const hidden = useClockHidden();
   const shown = useRef<Element>(null);
+  const lapse = useLapse();
   useCloseLayer(props.onToggle, shown, props.open && !hidden);
   if (hidden) return null;
-  const clock = <Clock {...props} />;
+  const clock = <Clock {...props} onToggle={lapse ? stopLapse : props.onToggle} />;
   return outlet ? createPortal(clock, outlet) : clock;
 }
 

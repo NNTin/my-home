@@ -1,4 +1,5 @@
 import { OrbitControls } from '@react-three/drei';
+import { useLapse } from '../lighting/timeLapse';
 import { useThree, type RootState } from '@react-three/fiber';
 import { Canvas } from '../controls/Canvas';
 import {
@@ -212,6 +213,12 @@ export function useFrameGovernor(quality: Quality, busy: boolean, stepDown = tru
     governor.setMoving('view', busy);
     return () => governor.setMoving('view', false);
   }, [governor, busy]);
+  const lapse = useLapse();
+  useEffect(() => {
+    if (lapse === undefined) return;
+    governor.setMoving('lapse', true);
+    return () => governor.setMoving('lapse', false);
+  }, [governor, lapse]);
   return governor;
 }
 
@@ -220,17 +227,20 @@ export function SceneOrbit({
   enabled = true,
   governor,
   onOrbit,
+  calm = false,
 }: {
   target: Vec3;
   enabled?: boolean;
   governor: FrameGovernor;
   onOrbit?: (() => void) | undefined;
+  calm?: boolean;
 }) {
   const held = useRef(false);
   useTimedDamping();
   return (
     <OrbitControls
       makeDefault
+      enableDamping={!calm}
       target={target}
       maxPolarAngle={Math.PI * 0.95}
       enabled={enabled}

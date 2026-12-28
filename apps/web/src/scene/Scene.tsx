@@ -35,6 +35,7 @@ import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
 import { walkEye, WalkRig, type WalkRigProps } from './WalkRig';
+import { useCalmCamera } from '../graphics/calm';
 import { useDragMotion } from '../walk/useDragProbe';
 import { useMeasurePages } from './measurePages';
 
@@ -150,6 +151,7 @@ export function Scene({
   const rose = useMemo(() => ({ ref: roseRef, northBearing }), [northBearing]);
   const eye = walkEye(walk) || viewpoint !== undefined || rigView?.kind === 'eye';
   const graphics = useGraphics(touch);
+  const calm = useCalmCamera();
   const governor = useFrameGovernor(quality, busy, graphics.stepDown);
   useDragMotion(governor);
   const measuring = useMeasurePages(scene, asked, governor, walk?.view === 'first');
@@ -187,6 +189,7 @@ export function Scene({
           enabled={walk?.view !== 'first' && !viewpoint}
           governor={governor}
           onOrbit={onOrbit}
+          calm={calm}
         />
         {walk && <WalkRig {...walk} rose={rose} />}
         <LiveInScene

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { BACKDROPS } from '@my-home/shared';
 import {
   clearGraphics,
@@ -14,6 +15,8 @@ import { SkSlider } from '../hud/SkSlider';
 import { SkToggle } from '../hud/SkToggle';
 import { resetGraphicsSettings, useMotionSetting } from '../hud/effects';
 import { clockText } from '../lighting/sceneTime';
+import { LAPSE_RATES, setLapse, stopLapse, useLapse } from '../lighting/timeLapse';
+import { nativePort } from '../native/port';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
@@ -176,6 +179,39 @@ const BACKDROP_LABEL = {
   'studio-dark': 'Studio, dark',
 };
 
+function SunMode(props: Props) {
+  const lapse = useLapse();
+  const size = props.phone ? 'compact' : undefined;
+  return (
+    <>
+      <SkSegmented
+        label="Sun"
+        size={size}
+        value={lapse === undefined ? props.graphics.sun : 'lapse'}
+        options={[
+          { value: 'live', label: 'Real time' },
+          { value: 'fixed', label: 'Fixed time' },
+          { value: 'lapse', label: 'Time lapse' },
+        ]}
+        onChange={(next) => {
+          if (next === 'lapse') return setLapse(lapse ?? LAPSE_RATES[0]);
+          stopLapse();
+          setGraphics('sun', next === 'fixed' ? 'fixed' : 'live');
+        }}
+      />
+      {lapse !== undefined && (
+        <SkSegmented
+          label="Time lapse speed"
+          size={size}
+          value={String(lapse)}
+          options={LAPSE_RATES.map((rate) => ({ value: String(rate), label: `${rate}×` }))}
+          onChange={(next) => setLapse(LAPSE_RATES.find((rate) => String(rate) === next))}
+        />
+      )}
+    </>
+  );
+}
+
 function Environment(props: Props) {
   const { backdrop, sun, sunMinute } = props.graphics;
   return (
@@ -203,15 +239,7 @@ function Environment(props: Props) {
         </label>
       </Group>
       <Group legend="Time and sun">
-        <Segments
-          {...props}
-          option="sun"
-          label="Sun"
-          choices={[
-            ['live', 'Real time'],
-            ['fixed', 'Fixed time'],
-          ]}
-        />
+        <SunMode {...props} />
         {sun === 'fixed' && (
           <SkSlider
             label={`Fixed time, ${clockText(sunMinute)}`}
@@ -227,9 +255,12 @@ function Environment(props: Props) {
   );
 }
 
+const insideApp = () => nativePort.state() !== 'absent';
+
 function Advanced(props: Props) {
   const [motion, setMotion] = useMotionSetting();
   const perf = usePerfShown();
+  const app = useSyncExternalStore(nativePort.onChange, insideApp);
   return (
     <>
       <Group legend="Performance">
@@ -262,6 +293,19 @@ function Advanced(props: Props) {
           onChange={(next) => setMotion(next === 'calm' ? 'calm' : 'system')}
         />
       </Group>
+      {app && (
+        <Group legend="Hand tracking">
+          <Segments
+            {...props}
+            option="handDelegate"
+            label="Hand tracking runs on"
+            choices={[
+              ['GPU', 'Graphics card'],
+              ['CPU', 'Processor'],
+            ]}
+          />
+        </Group>
+      )}
       <div className="buttons">
         <SkButton size="compact" variant="secondary" onClick={resetGraphicsSettings}>
           Reset to defaults

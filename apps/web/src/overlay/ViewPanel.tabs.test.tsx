@@ -1,9 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import '../home-viewer/home-viewer';
 import { graphicsNow, GRAPHICS_KEY } from '../graphics/settings';
 import { CHUNKS_ATTRIBUTE } from '../published/states';
+import { watchNative } from '../native/port';
+import { lapseRate } from '../lighting/timeLapse';
 import { fakeApi, homeSummary } from '../test/fakeApi';
 
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
@@ -104,5 +106,36 @@ describe('the tabs of the Views panel', () => {
     fireEvent.click(environment.getByLabelText('Fixed time'));
     expect(graphicsNow(false).sun).toBe('fixed');
     expect(environment.getByRole('slider', { name: /Fixed time, 12:00/ })).toBeInTheDocument();
+  });
+
+  it('offer hand tracking in Advanced only inside the Android app', async () => {
+    await open();
+    const outside = await tab('Advanced');
+    expect(outside.queryByRole('group', { name: 'Hand tracking' })).toBeNull();
+    const stop = watchNative(window.location.origin);
+    const { port1, port2 } = new MessageChannel();
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', { origin: window.location.origin, ports: [port2] }),
+      );
+    });
+    const inside = within(await screen.findByRole('group', { name: 'Hand tracking' }));
+    fireEvent.click(inside.getByLabelText('Processor'));
+    expect(graphicsNow(true).handDelegate).toBe('CPU');
+    port1.close();
+    stop();
+  });
+
+  it('run a time lapse of the sun at a speed, never stored, and stop it', async () => {
+    await open();
+    const environment = await tab('Environment');
+    fireEvent.click(environment.getByLabelText('Time lapse'));
+    expect(lapseRate()).toBe(60);
+    fireEvent.click(environment.getByLabelText('1440×'));
+    expect(lapseRate()).toBe(1440);
+    expect(localStorage.getItem(GRAPHICS_KEY) ?? '').not.toContain('1440');
+    fireEvent.click(environment.getByLabelText('Real time'));
+    expect(lapseRate()).toBeUndefined();
+    expect(environment.queryByLabelText('1440×')).toBeNull();
   });
 });

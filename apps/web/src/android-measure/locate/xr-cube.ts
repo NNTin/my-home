@@ -1,7 +1,7 @@
 import type { HomeModel, ParamValues, Placement } from '@my-home/shared';
 import { Matrix4 } from 'three';
 import { createScope } from '../../scope/scope';
-import { DEFAULT_DELEGATE } from '../hands-report';
+import { storedHands } from '../hands-report';
 import type { CubeReport } from '../locate-report';
 import { viewRay } from '../hands/geometry';
 import { createHands, type Hands } from '../hands/landmarker';
@@ -118,7 +118,7 @@ export function startCubeScene(options: CubeSceneOptions) {
 
   const loadHands = async () => {
     try {
-      const created = await createHands(DEFAULT_DELEGATE);
+      const created = await createHands(storedHands().delegate);
       if (life.ended) {
         created.close();
         return;

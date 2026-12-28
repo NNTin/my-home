@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { inScope } from '../scope/scope';
-import { atSceneMinute, homeTime, MINUTE_MS, type SceneTime } from './sceneTime';
+import { atSceneMinute, homeTime, MINUTE_MS, wrapMinute, type SceneTime } from './sceneTime';
+import { lapseStepMs, useLapse, type LapseRate } from './timeLapse';
 import { fixedSunMinute, useGraphics } from '../graphics/settings';
 
 export function useSceneTime() {
-  return useSceneTimeAt(fixedSunMinute(useGraphics(false)));
+  return useSceneTimeAt(fixedSunMinute(useGraphics(false)), useLapse());
 }
 
-export function useSceneTimeAt(fixedMinute: number | undefined) {
+export function useSceneTimeAt(fixedMinute: number | undefined, lapse?: LapseRate) {
   const [live, setLive] = useState(() => homeTime(Date.now()));
   const [override, setOverride] = useState<SceneTime>();
+  const [lapsed, setLapsed] = useState(lapse);
+  if (lapsed !== lapse) {
+    setLapsed(lapse);
+    if (lapse === undefined) setOverride(undefined);
+  }
   const fixed = useMemo(
     () =>
       fixedMinute === undefined
@@ -35,6 +41,18 @@ export function useSceneTimeAt(fixedMinute: number | undefined) {
       scope.after(MINUTE_MS - (Date.now() % MINUTE_MS), tick);
     });
   }, [override]);
+
+  useEffect(() => {
+    if (lapse === undefined) return;
+    return inScope((scope) => {
+      scope.every(lapseStepMs(lapse), () =>
+        setOverride((previous) => {
+          const time = previous ?? fixed ?? homeTime(Date.now());
+          return atSceneMinute(time, wrapMinute(time.minute + 1));
+        }),
+      );
+    });
+  }, [lapse, fixed]);
 
   return {
     time: override ?? fixed ?? live,
