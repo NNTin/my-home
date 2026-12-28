@@ -72,7 +72,7 @@ describe('the job properties of nightly.yml, a finder', () => {
   it('runs every package after one failed, and leaves the result to night.sh properties', () => {
     assert.ok(properties);
     for (const line of [
-      'pnpm -r --no-bail --report-summary --workspace-concurrency=1 test',
+      'pnpm -r --no-bail --no-sort --report-summary --workspace-concurrency=1 test',
       'echo "exit=$?" >> "$GITHUB_OUTPUT"',
       'PROPERTY_REPORTS: ${{ github.workspace }}/property-reports',
       '.claude/skills/my-home-environments/scripts/night.sh properties --exit "$SUITES_EXIT"',
@@ -81,6 +81,39 @@ describe('the job properties of nightly.yml, a finder', () => {
       'path: night-lane.json',
     ])
       assert.ok(has(properties, line), line);
+  });
+
+  it('runs the packages that depend on a failed one too: pnpm skips them in its sorted order', () => {
+    const suites = stepsOf(properties).find(({ name }) => name.startsWith('The vitest suites'));
+    const command = suites?.run.find((line) => line.startsWith('pnpm -r '));
+    assert.ok(command, 'the suites step runs pnpm -r');
+    const dir = mkdtempSync(path.join(tmpdir(), 'nightly-suites-'));
+    writeFileSync(path.join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - "p/*"\n');
+    writeFileSync(path.join(dir, 'package.json'), '{"name":"root","private":true}');
+    const pkg = (name, test, dependencies = {}) => {
+      mkdirSync(path.join(dir, 'p', name), { recursive: true });
+      writeFileSync(
+        path.join(dir, 'p', name, 'package.json'),
+        JSON.stringify({ name, private: true, dependencies, scripts: { test } }),
+      );
+    };
+    pkg('shared', 'exit 1');
+    pkg('web', 'exit 0', { shared: 'workspace:*' });
+    const env = { ...process.env, CI: '', npm_config_offline: 'true' };
+    const install = spawnSync('pnpm', ['install', '--offline'], {
+      cwd: dir,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(install.status, 0, install.stderr);
+    const ran = spawnSync('bash', ['-c', command], { cwd: dir, env, encoding: 'utf8' });
+    assert.notEqual(ran.status, 0);
+    const status = JSON.parse(
+      readFileSync(path.join(dir, 'pnpm-exec-summary.json'), 'utf8'),
+    ).executionStatus;
+    const of = (name) => status[path.join(dir, 'p', name)]?.status;
+    assert.equal(of('shared'), 'failure');
+    assert.equal(of('web'), 'passed');
   });
 
   it('alone may write issues: no other job of the night, and not the workflow', () => {

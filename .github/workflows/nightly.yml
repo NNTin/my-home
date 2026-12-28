@@ -51,7 +51,7 @@ jobs:
         id: suites
         run: |
           set +e
-          pnpm -r --no-bail --report-summary --workspace-concurrency=1 test
+          pnpm -r --no-bail --no-sort --report-summary --workspace-concurrency=1 test
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: A counterexample opens or updates its issue, and anything else that failed fails
         id: lane
