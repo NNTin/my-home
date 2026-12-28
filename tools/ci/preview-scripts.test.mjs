@@ -199,6 +199,30 @@ printf '%s\\n' "$STUB_HEAD"`,
       assert.doesNotMatch(jobOf(develop, id), /^ {4}needs:/m, `${id} waits for nothing`);
   });
 
+  it('checks the bundle budget in a job of its own that nothing waits for, on develop and on a pull request', () => {
+    for (const [file, workflow] of [
+      ['develop.yml', develop],
+      ['pr.yml', pr],
+    ]) {
+      const bundle = jobOf(workflow, 'bundle');
+      assert.match(bundle, /^ {8}run: pnpm check:bundle$/m, `${file} checks the budget in bundle`);
+      assert.doesNotMatch(
+        jobOf(workflow, 'check'),
+        /check:bundle/,
+        `${file}: check leaves it to bundle`,
+      );
+      assert.doesNotMatch(
+        workflow,
+        /^ {4}needs: (?:bundle|\[[^\]]*\bbundle\b[^\]]*\])$/m,
+        `${file}: nothing needs bundle`,
+      );
+    }
+    assert.match(
+      jobOf(pr, 'bundle'),
+      /^ {4}if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.scope != 'light' \}\}$/m,
+    );
+  });
+
   it("versions a chart by the run's id, which grows across workflows, not by its run number, which restarts with a file", () => {
     const deploy = jobOf(main, 'deploy');
     assert.match(deploy, /^ {10}version="0\.1\.0-\$CHANNEL\.\$GITHUB_RUN_ID"$/m);

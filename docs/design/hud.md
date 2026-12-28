@@ -889,7 +889,7 @@ As `AGENTS.md` says: CI verifies, the machine writes the change.
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | The core stamped into every element              | `pnpm --filter @my-home/sakuga-vfx test` (`tools/build.mjs --check`), in `check`; new elements in `NAMES`       |
 | The app's build of `sakuga-hud` (§9.4)           | A unit test of the plugin, in `check`                                                                           |
-| Sizes                                            | `pnpm check:bundle` in `check`, with the `sakuga-hud` entry                                                     |
+| Sizes                                            | `pnpm check:bundle` in `bundle`, with the `sakuga-hud` entry                                                    |
 | The wrappers                                     | jsdom tests with the fallback elements (§7.5)                                                                   |
 | A new element's reactions                        | Frame sheets with `look.mjs` (desktop, 390 px, reduced motion), in the PR; one run at a time through `ao-heavy` |
 | Touch and keys on the elements                   | `tools/test.mjs` on the package's gallery, with the new elements added                                          |
