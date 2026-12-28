@@ -3,9 +3,8 @@
 The two designed floors come alive: the owner's agents appear in the Agent Headquarters and walk between activity
 spots to show what they are doing, and the attic's equipment lights up with the state of the services
 ([agent-hq.md](../agent-hq.md)). This document answers the open questions of that work with a recommendation each,
-and splits it into issues with a first slice. The choices that are the owner's are listed in
-[§ The owner's decisions](#the-owners-decisions); nothing below waits on them but the real agent publisher and the
-services beyond my-home's own.
+and splits it into issues with a first slice. The owner has decided the choices that were
+theirs ([§ The owner's decisions](#the-owners-decisions)); every recommendation below follows them.
 
 It builds on what exists: the activity spots, the `AGENT` nav and `pathBetween`, the agent figures and their lazy
 layer, the [status ids](../agent-hq.md#status-ids) and `statusOf` (kept apart from the type definitions), and the live feed with its leases ([live.md](../live.md)).
@@ -32,8 +31,8 @@ layer, the [status ids](../agent-hq.md#status-ids) and `statusOf` (kept apart fr
 
 ### Which agents, which activity
 
-The agents are the owner's Orchestrator sessions of this project: the orchestrator and its workers (owner question
-1). Orchestrator knows for each session its `kind` (orchestrator, worker), its `status` (for example `working`,
+The agents are the owner's Orchestrator sessions of this project: the orchestrator and its workers (decided by the owner,
+question 1). Orchestrator knows for each session its `kind` (orchestrator, worker), its `status` (for example `working`,
 `needs-input`, `stuck`, `done`) and whether its agent is active or idle. CI runs are not agents: they are scheduled
 jobs and belong on the attic's automation board (§ 4).
 
@@ -59,7 +58,7 @@ viewer only sees the activity.
 | **A publisher beside Orchestrator pushes to the live feed** | the state never leaves the machine but as the mapped activity; the api needs no credential for Orchestrator or GitHub; it is "a new source is a publisher" of live.md | one more process to run; it needs a sign-in to the environment                                    |
 | The api polls Orchestrator                                  | nothing to run beside it                                                                                                                                              | the cluster would reach into the owner's machine with a credential; the raw state reaches the api |
 
-**Recommended: the publisher.** It runs on the machine that runs Orchestrator (owner question 4), reads the session
+**Decided: the publisher.** It runs on the machine that runs Orchestrator, reads the session
 list locally every 5 s, and writes with the agents' existing sign-in (the `my-home-environments` skill's way in, a
 token from the environment, never in the repo). It takes one lease for its agents (8 at most, `entitiesPerLease`),
 writes a pose when an agent's spot changes and a keepalive every second, and deletes the lease when it stops.
@@ -68,7 +67,7 @@ writes a pose when an agent's spot changes and a keepalive every second, and del
 
 Only three things about an agent leave the machine: a **slot** (`1` to `8`, the order in which the publisher first
 saw the session), a **role** (`orchestrator`, `worker`) and the **activity**. The figure's name comes from the slot,
-an invented roster fixed in the repo ("Ada", "Bo", "Cy", …, owner question 2), never from the session's display name,
+an invented roster fixed in the repo ("Ada", "Bo", "Cy", …, decided, question 2), never from the session's display name,
 which carries the issue's title. Never a prompt, a session's content, a branch, a path, an issue title, a hostname,
 a secret or a token. The contract enforces it: the agent's fields are a strict object of enums and small numbers,
 so the api refuses a write with any string it does not know.
@@ -147,8 +146,7 @@ The home model's `agents` are a separate, static list; with the feed on they are
 
 ### Which services, from where
 
-**Recommended first:** my-home's own components, whose names are public in `charts/my-home` already (owner
-question 5). Each environment's api reports its own environment, so staging shows staging's services:
+**Decided:** my-home's own components first, whose names are public in `charts/my-home` already. Each environment's api reports its own environment, so staging shows staging's services:
 
 | Service  | Status from                                                             | Status ids                                                           |
 | -------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -169,7 +167,7 @@ question 5). Each environment's api reports its own environment, so staging show
 | an uptime check from outside                | the staging checks already do it on deploy; not continuous                                               |
 | CI and nightly results                      | a status publisher on the owner's machine reads them with `gh` and pushes, like the agents               |
 
-Services beyond my-home's own come only if the owner wants them; then their names and their mapping live in a
+Services beyond my-home's own come only when the owner asks for them; then their names and their mapping live in a
 cluster ConfigMap, never in this repository.
 
 ### The mapping
@@ -232,19 +230,19 @@ These feeds tell what runs where, so:
 ## The flag
 
 `AGENT_HQ_LIVE` (the api's environment, a boolean, off by default) switches on the synthetic agent and the api's
-probes. The chart sets it for staging only (owner question 6). The viewer needs no flag of its own: with the flag off
+probes. The chart sets it for staging only (decided, question 6). The viewer needs no flag of its own: with the flag off
 the feed has no agent and no status, and the viewer loads nothing new.
 
 ## The owner's decisions
 
-Each with the recommendation the design follows until the owner decides:
+The owner took every recommendation:
 
 1. **Which agents:** the Orchestrator sessions of this project only, at most eight.
 2. **Their names:** an invented roster name per slot and the role, never a session's display name or its issue.
 3. **What leaves the machine:** a slot, a role and a coarse activity, nothing else.
 4. **The publisher:** a process on the machine that runs Orchestrator, with the agents' sign-in.
 5. **Which services:** my-home's own first; others only with their names and mapping outside the repository.
-6. **Production:** staging only until the owner asks for production.
+6. **Production:** staging only; production only when the owner asks for it.
 
 ## Implementation issues
 
@@ -258,7 +256,7 @@ Each with the recommendation the design follows until the owner decides:
    light in the viewer, the hidden list. The privacy check of § 5 on every message type, and `no-store` on the new
    routes. Visible on staging.
 3. **The agent publisher.** The process beside Orchestrator: read sessions, map with the table of § 1, allocate,
-   publish; the roster names; the Reception's `wait` spot. Waits on the owner's decisions.
+   publish; the roster names; the Reception's `wait` spot.
 4. **The figure's states.** Arms, `walk`, `type`, `leave`; instancing beyond two agents; names over the figures in
    Walk; idle loops at a low frame rate.
 5. **My-home's services.** The mapping of § 4 for api, web, database, render and masks, the overview screen, the
@@ -266,5 +264,5 @@ Each with the recommendation the design follows until the owner decides:
 6. **CI and backups on the board.** A status publisher for `develop`'s jobs on the automation board's nodes and the
    nightly backup on the backup shelf.
 
-1 and 2 are independent and start now; 3 waits on the owner, 4 on 1, 5 on 2, 6 on 2. They are filed as issues once this design
+1 and 2 are independent and start first; 3 and 4 wait on 1, 5 and 6 on 2. They are filed as issues once this design
 and the activity spots' work are merged.
