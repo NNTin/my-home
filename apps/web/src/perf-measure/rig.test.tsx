@@ -15,6 +15,7 @@ vi.mock('../scene/output', () => ({
   FrameOutput: class {
     beautiful = false;
     setAntialiasing = () => true;
+    setRenderScale = () => false;
     setGrading = () => false;
     setExposure = () => undefined;
     setBackdrop = () => undefined;

@@ -22,6 +22,7 @@ vi.mock('./output', () => ({
   FrameOutput: class {
     beautiful = false;
     setAntialiasing = () => true;
+    setRenderScale = () => false;
     setGrading = (given: unknown) => {
       grading.given.push(given);
       return grading.links;

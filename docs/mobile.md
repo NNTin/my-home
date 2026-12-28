@@ -263,7 +263,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   time of a frame where the browser has `EXT_disjoint_timer_query_webgl2`, the draw calls, the triangles and
   the lights.
 - In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps
-  instead of the pool, no lamps, pixel ratio 1, the antialiasing (FXAA) off, the environment light off, the output
+  instead of the pool, no lamps, pixel ratio 1, the render scale at 0.75 (the phone's fast frame at the
+  `renderScale` Performance may choose), the antialiasing (FXAA) off, the environment light off, the output
   pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
   grading costs), the surface noise off (where Surface variation is on: its row is what the noise costs). In the
   beautiful tier it is run with the sun's contact-hardening edge drawn with the fixed soft filter instead

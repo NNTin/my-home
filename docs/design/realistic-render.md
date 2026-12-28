@@ -82,9 +82,9 @@ A **tier** is what one frame contains.
 | Environment       | Neutral studio environment                                                      | Same                                                                                             | Same environment, traced  |
 | Lamps             | Phone: up to 6, no shadows. Desktop: up to 12, of which 4 cast shadows          | Same                                                                                             | All, traced               |
 | Ambient occlusion | No, except a desktop's moving frames after a step down (§3.4)                   | Yes, with a contact term (§6.6)                                                                  | Traced                    |
-| Anti-aliasing     | No MSAA, a fixed FXAA step in the output pass, on every device                  | MSAA, 4 samples on every device                                                                  | By accumulation           |
+| Anti-aliasing     | No MSAA, a fixed FXAA step in the output pass, on every device                  | MSAA, 4 samples on every device; with `supersampled`, 16 frames averaged at rest (§3.3)          | By accumulation           |
 | Tone mapping      | The output pass's grading (§6.6), Neutral by default                            | Same                                                                                             | Neutral, no grading       |
-| Pixel ratio       | Up to 1.5 (phone), 2 (desktop)                                                  | Same caps                                                                                        | 1, at export size         |
+| Pixel ratio       | Up to 1.5 (phone), 2 (desktop); the scene drawn at the render scale (§6.6)      | Same caps                                                                                        | 1, at export size         |
 | Code              | Main chunk                                                                      | Main chunk, plus the lazy chunk `render-beautiful` for the AO pass and the beautiful-only extras | Lazy chunk `render-path`  |
 
 Fast has finishes, merged geometry, the environment and lit lamps.
@@ -122,6 +122,17 @@ frame at the full pixel-ratio cap and then stops. The idle state still draws not
 The view counts as settled (§4.3) when that frame **has been drawn by the GPU**, not when it was handed to it:
 the governor waits on a fence, without holding the page. The refined frame's time, which §3.4 judges, runs
 until then (D30).
+
+**A supersampled still** (`antialiasing: supersampled`, Cinematic) replaces the last frame at rest in the
+`beautiful` setting. Before the view settles, the governor asks the frame loop whether a frame is owed (the
+same question the sun's shadow asks); the output pass owes one when its last frame was beautiful and was not a
+still. That frame draws the beautiful frame 16 times, each with the projection moved by a fixed part of a
+pixel (a Halton sequence of bases 2 and 3, centred on the pixel), and shows their average from a float target.
+Edges, thin legs and shadow edges get 64 samples where the MSAA target has 4. It is never a moving frame and
+it is not counted in the medians of §3.4; a view that moves before it is drawn draws a plain frame. It is drawn
+where the GPU has float targets, not in `auto` (a phone's refined frame stays one frame) and not for a frame
+drawn at rest for something that moves by itself. An exported image is a still too. The perf readout's
+`Supersampled still` gives its time until the GPU has drawn it (D125).
 
 ### 3.4 Stepping down
 
@@ -840,6 +851,7 @@ package requires three below 0.188 and would block upgrades of three; the addons
 | Pass              | Fast                                               | Beautiful                                                                         |
 | ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Scene into target | No MSAA                                            | 4 samples on every device                                                         |
+| Still at rest     | No                                                 | With `supersampled`: 16 jittered frames, averaged (§3.3)                          |
 | Ambient occlusion | No, except after a desktop's step down (§3.4)      | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
 | Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map; with contact hardening 0.75 to 16 texels (§6.2)     |
 | Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                              |
@@ -848,6 +860,11 @@ package requires three below 0.188 and would block upgrades of three; the addons
 - **Fast frames are anti-aliased by FXAA,** one fixed step after the output pass, on the tone-mapped image: their
   target has no MSAA, and moving frames must not show stair-stepped edges (D21). A desktop's fast frames once had
   4 samples; on a software renderer they cost 1.7 times as much as with FXAA, so the fast tier uses FXAA everywhere.
+  SMAA, three.js' `SMAAPass`, is not used (D127).
+- **The render scale** (`renderScale`, 0.5 to 1) sizes the targets: the scene, the AO and the still are drawn
+  at that share of the canvas's pixels across and down, and the output pass scales the frame up with a linear
+  filter. The canvas keeps its pixel ratio, so the HUD and text stay sharp (D126). The measuring page's
+  what-if `scale-0.75` draws at 0.75 of the setting.
 - **The backdrop is laid in by the output pass.** The target is cleared transparent and holds coverage in its
   alpha; the output pass tone-maps the frame and lays it over the backdrop colour. The backdrop so keeps its exact
   colour whatever the tone mapping, and glass or an anti-aliased edge in front of it blends with it as displayed
@@ -920,7 +937,8 @@ package requires three below 0.188 and would block upgrades of three; the addons
 
 The pixel-exact tooling (`visual-diff.sh`) must keep working.
 
-- Every tier draws the same pixels for the same commit, view and viewport: no temporal accumulation, no
+- Every tier draws the same pixels for the same commit, view and viewport: no temporal accumulation but a
+  fixed one at rest (the supersampled still: 16 frames, a jitter with no time in it, D125), no
   time-based noise, no animation that does not settle. The dither of the output pass is a fixed pattern by pixel
   position.
 - A capture waits for `data-frame="settled"` on the canvas (§4.3) instead of a fixed time, and for
@@ -1415,3 +1433,6 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D122 | Light settings are uniforms of the lights the canvas was made with; one beyond them adds lights after them or makes the next ones cast shadows, once. Casters come first                   | A change in the graphics panel or on the measure page compiles no program; a pool light keeps three.js's index, which a lamp's own uniforms and shadow map can rely on                                                                                                                                                                                                 |
 | D123 | The sun's map is fitted to what the view can see when it settles or jumps, and covers everything while a moving view leaves that part; its offsets are per texel of the fit                | A map over the whole plot has 4 cm texels on a phone; one over the seen part is two to four times sharper there. A receiver outside the map takes the full sun, so from inside the house the fit takes what its outer openings show. Offsets per texel keep a shadow on its caster as the texels shrink, where fixed centimetres lift it off                           |
 | D124 | Contact hardening draws every shadow map as raw depth and replaces three's basic branches, not the comparing ones                                                                          | A blocker search needs depths, which a comparing map cannot give; three's PCF programs stay as they were, and the lamps keep a filter as wide as before                                                                                                                                                                                                                |
+| D125 | Cinematic's still at rest is the average of 16 frames with a fixed sub-pixel jitter, drawn as the frame owed before the view settles; not in `auto`, not in a moving frame                 | A fixed count and a jitter without time keep two shots byte-identical (§6.7), which temporal accumulation would not. Owed like the sun's settle frame, it waits for no new state and never counts in the step-down medians. 16 frames of the beautiful tier are 0.2 to 1 s on a desktop, once per rest; a phone's refined frame stays one frame                        |
+| D126 | The render scale is the size of the targets, scaled up by the output pass; the canvas keeps its pixel ratio                                                                                | Lowering the pixel ratio would blur the overlays drawn on the canvas with the scene. The output pass already samples the frame with a linear filter, so the scale costs no pass and no program; FXAA runs on the frame at its own size                                                                                                                                 |
+| D127 | No SMAA: fast frames keep FXAA                                                                                                                                                             | three.js' `SMAAPass` is 41 kB gzipped, its area and search textures embedded, against FXAA's 2 kB, and three passes with two more targets against one. Fast frames are moving frames, where its sharper edges show least; at rest High has 4 samples and Cinematic the still                                                                                           |

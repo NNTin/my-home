@@ -180,6 +180,7 @@ describe('the table of the measure page', () => {
       'Two lamps instead of the pool',
       'No lamps',
       'Pixel ratio 1',
+      'Render scale 0.75',
       'Antialiasing (FXAA) off',
       'Environment light off',
       'Output grading off',
