@@ -2,7 +2,15 @@ import type { Point, Room, RoomId, Wall, WallId } from './home-model';
 import { alongWalls, dimensionOf, onWall, SLACK_M, vec, type Provenance } from './layout-geometry';
 import { refuse, touch, type LayoutDraft } from './layout-move-wall';
 import type { LayoutConsequence } from './layout-operations';
-import { distanceToSegment, length, pointInPolygon, sub, type Vec2 } from './plan-maths';
+import {
+  distanceToSegment,
+  dot,
+  length,
+  pointInPolygon,
+  scale,
+  sub,
+  type Vec2,
+} from './plan-maths';
 
 const ON_SIDE_M = 0.01;
 const SAME_M = 0.001;
@@ -28,6 +36,20 @@ function sideOf(points: readonly Vec2[], p: Vec2) {
   return points.findIndex(
     (a, i) => distanceToSegment(p, a, points[(i + 1) % points.length] ?? a) <= ON_SIDE_M,
   );
+}
+
+function alongSide(points: readonly Vec2[], from: Vec2, to: Vec2) {
+  const span = length(sub(to, from));
+  const along = scale(sub(to, from), 1 / (span || 1));
+  const place = (p: Vec2) => {
+    const r = sub(p, from);
+    return { at: dot(r, along), off: Math.abs(r[0] * along[1] - r[1] * along[0]) };
+  };
+  return points.some((p, k) => {
+    const [a, b] = [p, points[(k + 1) % points.length] ?? p].map(place);
+    if (!a || !b || a.off > ON_SIDE_M || b.off > ON_SIDE_M) return false;
+    return Math.min(Math.max(a.at, b.at), span) - Math.max(Math.min(a.at, b.at), 0) > ON_SIDE_M;
+  });
 }
 
 function corners(from: number, to: number, count: number) {
@@ -105,6 +127,8 @@ export function splitRoom(
   const middle: Vec2 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
   if (i === j || near(from, to) || !pointInPolygon(middle, points))
     return refuse(draft, index, room.id, `The split must run across room "${room.id}"`);
+  if (alongSide(points, from, to))
+    return refuse(draft, index, room.id, `The split runs along a side of room "${room.id}"`);
   const start = pointAt(from, provenance);
   const end = pointAt(to, provenance);
   const pick = (ks: number[]) => ks.flatMap((k) => room.outline[k] ?? []);
