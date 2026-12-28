@@ -5,7 +5,10 @@ import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/sce
 import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
 import { settled, until } from '../../my-home-environments/scripts/waits.mjs';
 
-const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;
+const { SITE_BASE, SITE_HOST, SITE_TOKEN = '', SUN_MINUTE = '' } = process.env;
+const FIXED_SUN = SUN_MINUTE
+  ? JSON.stringify({ v: 1, value: { sun: 'fixed', sunMinute: Number(SUN_MINUTE) } })
+  : '';
 const [out, home, width, height, opacity, ...ids] = process.argv.slice(2);
 const HIDE_UI = `* { visibility: hidden !important; } ${SCENE}, img.photo-overlay { visibility: visible !important; }`;
 
@@ -25,6 +28,11 @@ try {
         headers: { ...request.headers(), authorization: `Bearer ${SITE_TOKEN}` },
       });
     });
+    if (FIXED_SUN) {
+      await context.addInitScript((stored) => {
+        localStorage.setItem('my-home.graphics', stored);
+      }, FIXED_SUN);
+    }
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(redact(e.message)));

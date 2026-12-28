@@ -12,6 +12,7 @@ export const GeneratedImageKind = z.enum([
   'perspective',
   'cleanup',
   'texture',
+  'restyle',
   'model-render',
 ]);
 export type GeneratedImageKind = z.infer<typeof GeneratedImageKind>;
@@ -77,7 +78,7 @@ const generatedFields = {
   purgeAt: Timestamp.nullable(),
 };
 
-const CODEX_KINDS = ['geometry', 'perspective', 'cleanup', 'texture'] as const;
+const CODEX_KINDS = ['geometry', 'perspective', 'cleanup', 'texture', 'restyle'] as const;
 
 export const GeneratedImage = z.discriminatedUnion('generator', [
   z.object({
@@ -196,7 +197,13 @@ export const RecordImageGenerationLimitBody = z.strictObject({
 });
 export type RecordImageGenerationLimitBody = z.input<typeof RecordImageGenerationLimitBody>;
 
-export const ImageGenerationSkill = z.enum(['geometry', 'perspectives', 'cleanup', 'texture']);
+export const ImageGenerationSkill = z.enum([
+  'geometry',
+  'perspectives',
+  'cleanup',
+  'texture',
+  'restyle',
+]);
 export type ImageGenerationSkill = z.infer<typeof ImageGenerationSkill>;
 
 export const ImageGenerationOutcome = z.enum([

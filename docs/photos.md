@@ -417,7 +417,8 @@ camera marker, answers no request and is not in the photo lists. The design is
 | `media.image_generation_attempts`                                 | one row per call of the provider, with its outcome                                                 |
 
 - **Id:** `ai-<uuid>`, issued by the server, so an id alone says that the image is generated.
-- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, or `model-render` (a render of the model, generator
+- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, `restyle` (a model render drawn again as an
+  architectural render, the "after" of a rendering change), or `model-render` (a render of the model, generator
   `my-home`: the one the app keeps with a walk photo, or the one an agent shoots as a source). A texture is
   stored at a higher quality; like every image it is scaled down only above 2560 px.
 - **Sources** are soft references of the same home, checked when the image is uploaded. Read back, each has a

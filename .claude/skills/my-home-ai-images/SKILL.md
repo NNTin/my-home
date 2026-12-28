@@ -26,13 +26,14 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 - `$A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]`: an `ai-` id is a cleanup
 - `$A/ai-image.sh staging perspectives <photo-id>... --object "the white cabinet with two doors, without the machine on it" [--views front,right,back,top]`
 - `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks" [--metres 0.6]`
+- `$A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look "soft contact shadows under the furniture"]`
 - `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
 - `$A/ai-image.sh staging download [--dir DIR] [--thumbnail] <ai-id>...`
 
 The scripts start TypeScript commands in `src/` (the workspace package `.claude/skills`, so `pnpm install` first);
 wrong arguments are exit 2, as in my-home-environments' SKILL.md § Exit codes.
 
-Each of the four kinds makes **one image** in about a minute, uploads it to staging and prints its id,
+Each of the five kinds makes **one image** in about a minute, uploads it to staging and prints its id,
 `ai-<uuid>`. Nothing stays on this machine. To look at it, `download` saves `<ai-id>.webp` and `<ai-id>.json`
 into a new temp directory (or `--dir`, never inside the repository): convert it
 (`convert x.webp -resize 1600x1600 x.jpg`), and delete the directory when done.
@@ -53,6 +54,7 @@ into a new temp directory (or `--dir`, never inside the repository): convert it
 | an object's parts and construction, for a catalogue type              | `perspectives` | one sheet, the object alone, an orthographic view per panel                                                         |
 | a surface's material and pattern, to choose a finish or to show on it | `texture`      | a square texture that tiles, evenly lit                                                                             |
 | where the walls, floor, edges and objects are in a photo              | `geometry`     | the photo with planes coloured, edges and corners in white, openings outlined red, furniture orange                 |
+| how a rendering change could look, before it is built                 | `restyle`      | a render of the model from a photo's pose ("before", stored), drawn again as an architectural render ("after")      |
 | **a size, a position, or anything a photo does not show**             | none           | ask for a photo (`photo-requests.sh`, [workflow](../my-home-photo-modelling/references/workflow.md#photo-requests)) |
 
 Ask for an image only when you have looked at the photos and can say what it will settle. A photo that already
@@ -71,8 +73,8 @@ better", no batch over a room's photos.
 3. `perspectives` of one object that becomes a type or gets new parameters, from two photos of it: its parts and
    their arrangement (a sink's bowl, drainer, knob and tap).
 
-Then go back to the photos for every value. `status` first: when Codex is blocked or capped, skip the images and
-work from the photos alone.
+Then go back to the photos for every value. `status` first: when Codex is blocked or capped, wait for the time it
+names (§ Limits).
 
 ## What a generated image is good for
 
@@ -159,6 +161,15 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
   the image is listed with the photo in the app and by `list --source photo:<id>`. A cleanup that is rejected
   or in the trash is refused. Its lines follow a redrawn room: what the
   cleanup invented behind the mess gets edges too, so find every point again on the photo.
+- **Restyle** is the "after" of a before/after for a change of the renderer (light, shadows, materials, tone
+  mapping), never a source for modelling. It shoots the model from a photo's pose with the sun fixed at
+  `--minute` (default 720, noon), stores that shot as a `model-render` image (the "before"; `params.sunMinute`,
+  the pose and the deployed commit) and sends **only the render** to Codex, never the photo. `--look` names the
+  one improvement to show ("soft contact shadows under the furniture", "warm 2700 K lamp light"); without it
+  the image shows all of them. `restyle <the render's ai- id> --look …` restyles the same "before" again, with no
+  new shot, so several improvements share one before. Its structure is checked against the render like a
+  cleanup's (exit 4 when the room moved). Cite the render's and the restyle's ids side by side; the "after" of
+  the change itself is a new render of the same pose and minute on the change's commit.
 - **Cleanup is checked**: the script compares the edges of the result with the photo's
   (`structure-check.sh`) and deletes a result whose room moved (exit 4). The score is stored with the image
   (`params.structure`; 1 is a perfect match, the minimum is 0.6). It catches a room that was reframed, zoomed
@@ -171,13 +182,14 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
 Codex image generation runs on the owner's ChatGPT plan and its usage limit is harsh.
 
 - **One call at a time** on this machine (a lock; a call is network-bound, so it runs outside `ao-heavy`).
-- **At most 20 Codex calls in 24 hours**, counted across all workers in staging's database; plan for 4 or fewer
-  in one task.
+- **At most 20 Codex calls in 24 hours**, counted across all workers in staging's database: a safeguard of the
+  script, not the plan's limit, which is not known. Ask for the images a task needs, one per question.
 - **Blocked:** when Codex reports its usage limit, the script records in staging's database when it resets, and
   no worker sends a request until then. `status` shows it. An estimated time (Codex gave none) is one hour. When
   staging cannot be asked, no request is sent either (exit 1).
-- **Exit 75** (blocked or capped): carry on without the image, from the real photos, and say so in your report.
-  Never wait, loop, retry or work around it, and never delete the recorded block.
+- **Exit 75** (blocked or capped): stop the work that needs the image and wait until the block ends (`status`
+  names the time; the cap frees a call when the oldest is 24 hours old), with one wake-up at that time, then go
+  on. Never send requests in a loop to find out, never work around the block, and never delete it.
 - **Exit 3:** refused, by the script (a request about people or the location) or by Codex. Do not rephrase to get
   past it. **Exit 4:** the result had another shape than asked for, or a cleanup moved the room, and was
   deleted; one more try is allowed. **Exit 1:** an error; read the message before anything else.

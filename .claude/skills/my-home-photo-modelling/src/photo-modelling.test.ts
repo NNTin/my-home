@@ -463,12 +463,15 @@ describe('overlay-shots.sh and tools.sh (scripts.test.sh)', () => {
       playwright: () => '/x/playwright',
     }));
 
-  it.each([[[]], [['--viewport', 'big', 'abc']], [['--opacity', '2', 'abc']]])(
-    'overlay-shots %j is a usage error',
-    async (args) => {
-      expect((await run(overlay(), ['staging', ...args])).code).toBe(EXIT.usage);
-    },
-  );
+  it.each([
+    [[]],
+    [['--viewport', 'big', 'abc']],
+    [['--opacity', '2', 'abc']],
+    [['--minute', '1440', 'abc']],
+    [['--minute', 'noon', 'abc']],
+  ])('overlay-shots %j is a usage error', async (args) => {
+    expect((await run(overlay(), ['staging', ...args])).code).toBe(EXIT.usage);
+  });
 
   it('overlay-shots refuses an output inside the repository', async () => {
     expect((await run(overlay(), ['staging', '--out', path.join(REPO, 'shots'), 'abc'])).code).toBe(
