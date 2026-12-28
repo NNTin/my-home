@@ -121,26 +121,26 @@ describe('spot validation', () => {
     expect(spotIssues(home, placements, body(outside))[0]?.message).toBe('In no room of its level');
   });
 
-  it('holds explicit spots and agents of the home model to their rules', () => {
+  it('holds explicit spots and agents of the home model to unique ids and known levels', () => {
     expect(variant(() => undefined).success).toBe(true);
     const spotsOf = (m: Record<string, unknown>) => m.spots as Record<string, unknown>[];
     expect(
       variant((m) => {
         const [spot] = spotsOf(m);
-        if (spot)
-          spot.at = { x: { value: 100, source: 'designed' }, z: { value: 0, source: 'designed' } };
+        if (spot) spot.levelId = 'no-such-level';
       }).success,
     ).toBe(false);
-    expect(variant((m) => (m.agents = [{ id: 'ada', name: 'Ada', spot: 'nowhere' }])).success).toBe(
-      false,
-    );
-    expect(
-      variant((m) => (m.agents = [{ id: 'ada', name: 'Ada', spot: 'first-floor-hallway-wait' }]))
-        .success,
-    ).toBe(true);
     expect(
       variant((m) => (m.agents = [{ id: 'chili', name: 'Ada', spot: 'first-floor-hallway-wait' }]))
         .success,
     ).toBe(false);
+    expect(
+      variant((m) => {
+        const [spot] = spotsOf(m);
+        if (spot)
+          spot.at = { x: { value: 100, source: 'designed' }, z: { value: 0, source: 'designed' } };
+        m.agents = [{ id: 'ada', name: 'Ada', spot: 'nowhere' }];
+      }).success,
+    ).toBe(true);
   });
 });

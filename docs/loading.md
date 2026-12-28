@@ -39,7 +39,9 @@ so none waits for the one that imports it:
 A deploy that changes only the app leaves `vendor` where it is: a returning browser keeps its copy and its
 compiled code, and fetches `index` alone (about a third of the three). The split is the groups of
 `build.rolldownOptions.output.codeSplitting` in `apps/web/vite.config.ts`; a chunk asked for later is cut as
-before.
+before. One more group, `registry`, keeps the catalogue's registry of the web pieces together with `effective`
+from `@my-home/shared`: the agent layer needs `effective` alone, and without the group it would be a chunk of its
+own that the viewer and the piece page load beside the registry.
 
 `apps/web/bundle-budget.json` holds them: `main` is the three together, `initial` gives each its own budget, and
 `pnpm check:bundle` fails on an initial chunk without one, on one that `index.html` does not request, and on a

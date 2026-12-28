@@ -162,8 +162,8 @@ active placements; the api and the page check it with the same schema: unique sp
 `spotIssues(model, placements, answer)` adds what needs the home: a level it has, a placement that exists on the
 same level, the spot inside the room it names, and every agent at a spot. An agent whose spot is gone, as when its
 piece is trashed or its spot lies outside a digital apartment, is still answered: the page lists it among the issues
-and draws no figure for it. The home model holds its explicit spots inside a room of their
-level and its agents at a spot it has, or at a derived id.
+and draws no figure for it. The home model holds unique ids for its spots and agents, and
+its explicit spots on a level it has; a spot in no room and an agent at no spot are issues of the spots page.
 
 ### Agents
 
@@ -191,7 +191,9 @@ room.
 `/agent-spots` draws the plan of each floor with its spots: the activity's icon, a line for the facing, and the
 agents. Choose two spots, or click them on the plans, to draw the path between them over both floors. Below the
 plans it lists the issues: those of `spotIssues`, a spot with no room to stand, a spot not reachable from the
-entrance.
+entrance. A worker (`apps/web/src/agent-spots/spots-worker.ts`) builds the house, the walk world and the
+navigation from the home and its placements, checks the spots and answers each path: as a bundle of its own it
+shares no chunk with the viewer or the piece page.
 
 ## The attic: Services and Infrastructure
 

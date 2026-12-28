@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spots';
+import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spot-kinds';
 import { HomeAgent, SPOT_CAPACITY_MAX, SpotId } from './actors';
 import { placementSpots, type SpotPlacement } from './agent-spots';
 import { LevelId, PlacementId, RoomId } from './dimensions';
-import type { HomeModel } from './home-model';
-import { roomAt } from './photos';
+import { insideOutline, type HomeModel } from './home-model';
 
 export const ActivitySpot = z
   .strictObject({
@@ -52,7 +51,7 @@ export interface SpotIssue {
 }
 
 const roomOf = (model: SpotModel, levelId: string, x: number, z: number): RoomId | null =>
-  roomAt(model, levelId, { x, z })?.id ?? null;
+  model.rooms.find((r) => r.levelId === levelId && insideOutline(x, z, r.outline))?.id ?? null;
 
 export function agentRooms(model: SpotModel): Set<string> {
   const digital = new Set(model.apartments.filter((a) => a.kind === 'digital').map((a) => a.id));

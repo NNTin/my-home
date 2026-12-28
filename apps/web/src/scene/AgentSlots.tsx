@@ -3,18 +3,16 @@ import { lazy, Suspense, type ComponentProps } from 'react';
 import type { WalkWorld } from '../walk/world';
 
 type Layer = typeof import('../agents/agent-layer');
-type LayerProps = ComponentProps<Layer['AgentLayer']>;
+type LayerProps = ComponentProps<Layer['default']>;
 export type AgentStaff = LayerProps['staff'];
 
-const AgentLayer = lazy(async () => ({
-  default: (await import('../agents/agent-layer')).AgentLayer,
-}));
+const AgentLayer = lazy(() => import('../agents/agent-layer'));
 
 export function AgentsInScene({
   staff,
   ...view
 }: Omit<LayerProps, 'staff'> & { staff?: AgentStaff | undefined }) {
-  if (!staff?.model.agents?.length) return null;
+  if (!staff) return null;
   return (
     <Suspense fallback={null}>
       <AgentLayer staff={staff} {...view} />

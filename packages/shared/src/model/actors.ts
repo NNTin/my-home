@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spots';
+import { SPOT_ACTIVITIES, SPOT_POSTURES } from '../catalog/spot-kinds';
 import { Bearing, LevelId, Point } from './dimensions';
 
 export const MODEL_IDS = ['cat.chili', 'cat.pepper'] as const;

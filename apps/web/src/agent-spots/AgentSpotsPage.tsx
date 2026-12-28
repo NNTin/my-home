@@ -1,9 +1,10 @@
 import type { HomeAgent } from '@my-home/shared';
 import type { ActivitySpot } from '@my-home/shared/activity-spots';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { chunkLoaded } from '../published/states';
+import { inScope } from '../scope/scope';
 import { href, keptQuery, Link, useDocumentTitle } from '../routing';
-import { pathBetween, type AgentPath } from './nav';
+import type { AgentPath } from './nav';
 import { ACTIVITY_ICONS, facingEnd, levelPlans, pathOnLevel, type LevelPlan } from './plan';
 import { useAgentSpotsData, useCheckedSpots, type Checked } from './useAgentSpots';
 import './agent-spots.css';
@@ -135,14 +136,22 @@ function Spots({
   checked: Checked;
   plans: LevelPlan[];
 }) {
-  const [from, setFrom] = useState<string | undefined>(checked.start?.id);
+  const [from, setFrom] = useState<string | undefined>(checked.start);
   const [to, setTo] = useState<string>();
   const byId = useMemo(() => new Map(spots.map((s) => [s.id, s])), [spots]);
   const [a, b] = [from && byId.get(from), to && byId.get(to)];
-  const path = useMemo(
-    () => (a && b ? pathBetween(checked.agents, a, b) : undefined),
-    [a, b, checked.agents],
+  const [found, setFound] = useState<{ key: string; path: AgentPath | undefined }>();
+  const key = a && b ? `${a.id} ${b.id}` : undefined;
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        if (!a || !b) return;
+        const path = await checked.checker.path(a.id, b.id);
+        if (!scope.ended) setFound({ key: `${a.id} ${b.id}`, path });
+      }),
+    [a, b, checked.checker],
   );
+  const path = key !== undefined && found?.key === key ? found.path : undefined;
   const pick = (id: string) => {
     if (!from || to) {
       setFrom(id);

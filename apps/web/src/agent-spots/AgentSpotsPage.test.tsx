@@ -8,12 +8,26 @@ import { fetchBootstrap } from '../api';
 import { testPlacement } from '../test/fixtures';
 import AgentSpotsPage from './AgentSpotsPage';
 import { agentSpotsApi } from '../api/agent-spots';
+import type { SpotsInput } from './spots-check';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   fetchBootstrap: vi.fn(),
 }));
 vi.mock('../api/agent-spots', () => ({ agentSpotsApi: { get: vi.fn() } }));
+vi.mock('./spots-client', async () => {
+  const { checkSpots } = await import('./spots-check');
+  return {
+    spotsClient: (input: SpotsInput) => {
+      const checker = checkSpots(input);
+      return {
+        checked: Promise.resolve(checker.checked),
+        path: (from: string, to: string) => Promise.resolve(checker.path(from, to)),
+        close: () => {},
+      };
+    },
+  };
+});
 
 const model = HomeModel.parse({
   ...structuredClone(realHomeJson),
@@ -79,7 +93,7 @@ describe('the agent spots page', () => {
     const control = answer.spots.find((s) => s.roomId === 'first-floor-control-room');
     if (!control) throw new Error('no control room spot');
     fireEvent.change(to, { target: { value: control.id } });
-    expect(screen.getByText(/ m over ground-floor, first-floor$/)).toBeDefined();
+    expect(await screen.findByText(/ m over ground-floor, first-floor$/)).toBeDefined();
     expect(plan('ground-floor').querySelector('.agent-path')).not.toBeNull();
     expect(plan('first-floor').querySelector('.agent-path')).not.toBeNull();
     const wait = within(plan('first-floor')).getByRole('button', {
@@ -90,7 +104,7 @@ describe('the agent spots page', () => {
     fireEvent.click(
       within(plan('first-floor')).getByRole('button', { name: /^first-floor-stair-arrival/ }),
     );
-    expect(screen.getByText(/ m over first-floor$/)).toBeDefined();
+    expect(await screen.findByText(/ m over first-floor$/)).toBeDefined();
   }, 30000);
 
   it('says why when the spots cannot be loaded', async () => {

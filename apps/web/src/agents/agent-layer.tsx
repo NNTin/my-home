@@ -12,7 +12,7 @@ export interface AgentStaff {
   placements: readonly SpotPlacement[];
 }
 
-export function AgentLayer({
+export default function AgentLayer({
   staff,
   levels,
   visibility,
