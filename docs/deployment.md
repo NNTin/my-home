@@ -387,6 +387,17 @@ with the home it runs in; a test fails on one that has none.
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
 - A pull request from a fork is not deployed and so not checked.
+- **Documentation only:** a pull request whose every changed file (all its commits, against its base; for the top
+  of a stack, every pull request of the stack, against `develop`, as its merge brings them all; for a pull request
+  based on another branch without a stack in its event, such as a stack's first run, against `develop` too) is on the
+  allow-list of `docs-only.sh` (`docs/**`, `*.md` at the root, the skills' `.md` outside their `scripts/` and
+  `tests/`, `packages/sakuga-vfx/AGENTS.md`), like every pull request, is not published or deployed. `check`,
+  `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
+  `staging-checks-result` passes with the heading "browser checks skipped: this pull request changes
+  documentation only" and the list of files. Not on the list, on purpose: `data/**` (what the views draw),
+  `apps/web/src/finishes/ASSETS.md` (a test reads it), images, `.github/**`, `charts/**`, any `package.json`.
+  An error or an unreadable diff runs everything; pushes, tags and dispatches always do. The base branch's copy of
+  the script judges, so a pull request that changes the list is judged by the list it changes.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.

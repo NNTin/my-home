@@ -157,7 +157,7 @@ changes:
 
 The diff runs from the merge base with the pull request's base, the stack's base at the top of a stack, and
 `origin/<default branch>` when the event has no stack but a base other than the default branch (a stack top's first
-run), as `rangeOf` in `changed.mjs` reads the event.
+run), the rule `docs-only.ts` decides with (`baseOf`).
 
 So a night below a floor means the selection missed a change, such as one to a module the target only imports, a test
 helper or a dependency, or that two pull requests crossed the floor only together. A missed change is a CI bug: extend

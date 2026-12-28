@@ -297,6 +297,7 @@ jobs:
     with:
       target: staging
       revision: ${{ needs.publish.outputs.revision }}
+      channel: ${{ needs.publish.outputs.channel }}
       api-digest: ${{ needs.publish.outputs.api-digest }}
       web-digest: ${{ needs.publish.outputs.web-digest }}
       render-digest: ${{ needs.publish.outputs.render-digest }}

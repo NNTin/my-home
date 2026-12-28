@@ -259,12 +259,19 @@ Exit 0 when the jobs could be listed (whether or not one failed), 1 when they co
 
 export function inputsOf(env: NodeJS.ProcessEnv): ResultInputs {
   return {
+    channel: env.CHANNEL ?? '',
     publish: env.PUBLISH ?? '',
     deploy: env.DEPLOY ?? '',
     checks: env.CHECKS ?? '',
+    fork: env.FORK === 'true',
+    dependabot: env.DEPENDABOT === 'true',
     tokenSet: env.TOKEN_SET === 'true',
+    docsOnly: env.DOCS_ONLY === 'true',
+    docsFiles: env.DOCS_FILES ?? '',
+    stackNote: env.STACK_NOTE ?? '',
     preview: env.WHERE === 'preview',
     cloudflareSet: env.CLOUDFLARE_SET === 'true',
+    pullRequest: env.PULL_REQUEST === 'true',
   };
 }
 
@@ -275,16 +282,21 @@ export function stagingChecksResult(deps: () => CiDeps = processCiDeps): Command
 
 The one result of a CI run's browser checks (the job \`staging-checks-result\` of
 .github/workflows/environment-checks.yml), from the results of the jobs before it, in the environment:
-  PUBLISH, DEPLOY, CHECKS  their jobs' results    TOKEN_SET  true when NNTIN_BOT_TOKEN is set
+  CHANNEL   publish's channel (staging, develop, main or empty)  PUBLISH, DEPLOY, CHECKS  their jobs' results
+  FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
+  DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
+  DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
+  STACK_NOTE set for a pull request below the top of its stack (pr.yml's job changes): it passes, saying so
+  PULL_REQUEST true for any pull request: none is deployed, develop's run checks it after the merge, so it passes
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
   WHERE     preview for a push to develop, whose checks run on its own cluster (DEPLOY is then the result of the
             job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
             preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
-GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed; 1 when a shard failed, was cancelled or
-skipped though staging was deployed, the deploy did not happen, or the token is not set. It runs on a push to
-develop (the preview, .github/workflows/develop.yml) and on a tag or manual run (staging, main.yml); no pull
-request calls it.`,
+GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
+(a push to main, a fork's or Dependabot's pull request, documentation only, a pull request below the top of its
+stack: said so, never as "passed"); 1 when a shard
+failed, was cancelled or skipped though staging was deployed, the deploy did not happen, or the token is not set.`,
     async main(args, io) {
       if (args.length) throw new UsageError('no arguments: the results are in the environment');
       const run = deps();

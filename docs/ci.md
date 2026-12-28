@@ -68,8 +68,9 @@ requires them by these names:
 | `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                                        |
 | `chart`         | The Helm chart passes lint and the deployment contract checks                                                                     |
 
-A pull request publishes no images, builds no preview and deploys nothing: `develop`'s run checks it in a browser
-after the merge ([From develop to main](#from-develop-to-main)).
+A pull request publishes no images, builds no preview and deploys nothing: its browser checks pass as skipped
+(`staging-checks-result`, which also names a pull request that changes documentation only), and `develop`'s run
+checks it in a browser after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
@@ -142,6 +143,10 @@ flowchart TD
 - **No second build.** The [main workflow](../.github/workflows/main.yml) checks nothing again: `develop`'s run
   checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
   them only when no run of `develop` published that commit. A version tag or a manual run reuses them the same way.
+- **A tag or a manual run checks nothing first.** A `v*` tag or a `workflow_dispatch` of `main.yml` deploys its
+  commit to the shared staging without `check`, `test-postgres`, `docker` or `chart` having passed for it; only the
+  staging checks run, after the deploy. A commit of `develop` or `main` passed them already; any other branch has
+  only its pull request's run, if it has one.
 - **The catalogue** checks the piece pages that the commits since `main` touched (`CATALOG_SINCE`: the job
   fetches both with `tools/ci/fetch.mjs` and lists the files with `git diff --name-only origin/main...<sha>`).
 

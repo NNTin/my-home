@@ -62,12 +62,19 @@ export function shardTable(shards: readonly Shard[]): string {
 }
 
 export interface ResultInputs {
+  readonly channel: string;
   readonly publish: string;
   readonly deploy: string;
   readonly checks: string;
+  readonly fork: boolean;
+  readonly dependabot: boolean;
   readonly tokenSet: boolean;
+  readonly docsOnly: boolean;
+  readonly docsFiles: string;
+  readonly stackNote: string;
   readonly preview: boolean;
   readonly cloudflareSet: boolean;
+  readonly pullRequest: boolean;
 }
 
 export type Shards =
@@ -79,25 +86,89 @@ export interface Result {
   readonly annotation: string;
 }
 
+export function docsOnlyResult(files: string): Result {
+  const list = files
+    .split('\n')
+    .filter((file) => file !== '')
+    .map((file) => `- ${file}\n`)
+    .join('');
+  return {
+    passed: true,
+    summary: `### browser checks skipped: this pull request changes documentation only\n\nNot deployed, nothing checked. The files:\n\n${list}\n`,
+    annotation: '::notice::browser checks skipped: this pull request changes documentation only',
+  };
+}
+
+export function lowerInStackResult(note: string): Result {
+  return {
+    passed: true,
+    summary: `### browser checks skipped: ${note}\n\nNot deployed, nothing checked here: the top pull request's run checks this change.\n`,
+    annotation: `::notice::browser checks skipped: ${note}`,
+  };
+}
+
+export function pullRequestResult(): Result {
+  return {
+    passed: true,
+    summary:
+      "### browser checks skipped: a pull request runs none\n\nNot deployed, nothing checked here: after the merge, develop's run checks it on its preview (docs/ci.md § From develop to main).\n",
+    annotation:
+      "::notice::browser checks skipped: develop's run checks this pull request after the merge",
+  };
+}
+
 export function needsShards(inputs: ResultInputs): boolean {
+  if (inputs.pullRequest) return false;
+  if (inputs.stackNote !== '') return false;
+  if (inputs.docsOnly || inputs.fork || inputs.channel === 'main') return false;
   if (inputs.publish !== 'success' || inputs.deploy !== 'success') return false;
   if (!inputs.tokenSet) return false;
   return !(inputs.preview && !inputs.cloudflareSet);
 }
 
+function skippedResult(inputs: ResultInputs): Result | null {
+  if (inputs.docsOnly) return docsOnlyResult(inputs.docsFiles);
+  if (inputs.stackNote !== '') return lowerInStackResult(inputs.stackNote);
+  if (inputs.pullRequest && !inputs.fork) return pullRequestResult();
+  return null;
+}
+
 export function result(inputs: ResultInputs, shards: Shards | null): Result {
+  const skipped = skippedResult(inputs);
+  if (skipped) return skipped;
   const where = inputs.preview ? 'the preview' : 'staging';
   let table = '';
-  const verdict = (passed: boolean, text: string, detail: string): Result => ({
+  const verdict = (passed: boolean, text: string, detail: string, notice = ''): Result => ({
     passed,
     summary: `### Browser checks on ${where}: ${text}\n\n${detail ? `${detail}\n\n` : ''}${table}`,
-    annotation: passed ? '' : `::error::browser checks on ${where}: ${text}`,
+    annotation: passed ? notice : `::error::browser checks on ${where}: ${text}`,
   });
+  if (inputs.fork)
+    return verdict(
+      true,
+      'not run',
+      'A pull request from a fork is not deployed, so nothing was checked.',
+    );
+  if (inputs.channel === 'main') {
+    return verdict(
+      true,
+      'not run',
+      "A push to main deploys production and staging; the browser checks ran on develop's preview of this commit.",
+    );
+  }
   if (inputs.publish !== 'success' || inputs.deploy !== 'success') {
     return verdict(
       false,
       'not run, the deploy did not happen',
       `publish: ${inputs.publish || 'none'}, deploy: ${inputs.deploy || 'none'}.`,
+    );
+  }
+  if (!inputs.tokenSet && inputs.dependabot) {
+    return verdict(
+      true,
+      "skipped, Dependabot's pull requests get no secrets",
+      'Nothing was checked: this is no pass.',
+      "::notice::Dependabot's pull requests get no secrets: the browser checks were skipped.",
     );
   }
   if (!inputs.tokenSet) {

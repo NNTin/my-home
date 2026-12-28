@@ -1,7 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { baseOf, decide, documentation, judge, pullRequestOf } from '../client/docs-only';
 import {
   chartRelease,
   type CiDeps,
@@ -294,9 +296,11 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
       GITHUB_STEP_SUMMARY: summary,
       GITHUB_REPOSITORY: 'o/r',
       RUN_ID: '42',
+      CHANNEL: 'staging',
       PUBLISH: 'success',
       DEPLOY: 'success',
       CHECKS: 'success',
+      FORK: 'false',
       TOKEN_SET: 'true',
     };
     const { code, io } = await run(
@@ -362,6 +366,35 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     );
   });
 
+  it("a pull request passes without a deploy: develop's run checks it after the merge", async () => {
+    const r = await verdict({
+      PULL_REQUEST: 'true',
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: 'staging',
+    });
+    expect([r.code, r.first]).toEqual([
+      EXIT.ok,
+      '### browser checks skipped: a pull request runs none',
+    ]);
+    expect(r.summary).toContain("develop's run checks it on its preview");
+  });
+
+  it("a fork's pull request and a push to main pass without running", async () => {
+    const fork = await verdict({
+      FORK: 'true',
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: '',
+    });
+    expect([fork.code, fork.first]).toEqual([EXIT.ok, '### Browser checks on staging: not run']);
+    const main = await verdict({ CHANNEL: 'main', CHECKS: 'skipped' });
+    expect(main.code).toBe(EXIT.ok);
+    expect(main.summary).toContain("the browser checks ran on develop's preview of this commit");
+  });
+
   it('on the preview: passes when every shard passed; fails without the Cloudflare token, saying where to read how', async () => {
     const passed = await verdict({ WHERE: 'preview', CLOUDFLARE_SET: 'true' });
     expect([passed.code, passed.first]).toEqual([
@@ -374,6 +407,16 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
       '### Browser checks on the preview: FAILED, the secret CLOUDFLARE_API_TOKEN is not set',
     ]);
     expect(unset.summary).toContain('§ The preview of develop');
+    expect(
+      (
+        await verdict({
+          WHERE: 'preview',
+          CLOUDFLARE_SET: 'false',
+          TOKEN_SET: 'false',
+          DEPENDABOT: 'true',
+        })
+      ).code,
+    ).toBe(EXIT.ok);
     const down = await verdict({
       WHERE: 'preview',
       CLOUDFLARE_SET: 'true',
@@ -385,7 +428,7 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     );
   });
 
-  it('without the token the checks fail, as an error naming where to set it', async () => {
+  it('without the token a pull request of ours fails, as an error naming where to set it', async () => {
     const r = await verdict({ TOKEN_SET: 'false' });
     expect([r.code, r.first]).toEqual([
       EXIT.error,
@@ -395,5 +438,295 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     expect(r.io.output()).toContain(
       '::error::browser checks on staging: FAILED, the secret NNTIN_BOT_TOKEN is not set',
     );
+  });
+
+  it("Dependabot's pull request gets no secrets: skipped, not passed; with the token it is checked like any other", async () => {
+    const skipped = await verdict({ TOKEN_SET: 'false', DEPENDABOT: 'true' });
+    expect([skipped.code, skipped.first]).toEqual([
+      EXIT.ok,
+      "### Browser checks on staging: skipped, Dependabot's pull requests get no secrets",
+    ]);
+    expect((await verdict({ TOKEN_SET: 'true', DEPENDABOT: 'true' })).first).toBe(
+      '### Browser checks on staging: passed',
+    );
+    expect(
+      (
+        await verdict({
+          TOKEN_SET: 'false',
+          FORK: 'true',
+          PUBLISH: 'skipped',
+          DEPLOY: 'skipped',
+          CHECKS: 'skipped',
+          CHANNEL: '',
+        })
+      ).code,
+    ).toBe(EXIT.ok);
+  });
+
+  it('documentation only passes, lists the files and never says passed', async () => {
+    const r = await verdict({
+      DOCS_ONLY: 'true',
+      DOCS_FILES: 'docs/deployment.md\nAGENTS.md',
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: '',
+    });
+    expect([r.code, r.first]).toEqual([
+      EXIT.ok,
+      '### browser checks skipped: this pull request changes documentation only',
+    ]);
+    expect(r.summary).toContain('- AGENTS.md');
+    expect(r.summary).toContain('- docs/deployment.md');
+    expect(r.summary.toLowerCase()).not.toContain('passed');
+    expect((await verdict({ DOCS_ONLY: 'false' })).first).toBe(
+      '### Browser checks on staging: passed',
+    );
+    expect(
+      (await verdict({ DOCS_ONLY: '', PUBLISH: 'skipped', DEPLOY: 'skipped', CHECKS: 'skipped' }))
+        .code,
+    ).toBe(EXIT.error);
+  });
+
+  it('a pull request below the top of its stack passes, says why and never says passed', async () => {
+    const note = 'pull request 2 of 4 in stack 676: its browser checks run on the top pull request';
+    const r = await verdict({
+      STACK_NOTE: note,
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: '',
+    });
+    expect([r.code, r.first]).toEqual([EXIT.ok, `### browser checks skipped: ${note}`]);
+    expect(r.summary).toContain("the top pull request's run checks this change");
+    expect(r.summary.toLowerCase()).not.toContain('passed');
+    expect(
+      (await verdict({ STACK_NOTE: '', PUBLISH: 'skipped', DEPLOY: 'skipped', CHECKS: 'skipped' }))
+        .code,
+    ).toBe(EXIT.error);
+  });
+});
+
+describe('docs-only (docs-only.test.sh)', () => {
+  const skips = (...paths: string[]) => judge(paths.join('\n')).docsOnly;
+
+  it.each([
+    [['docs/deployment.md']],
+    [['docs/design/hud/notes.md', 'docs/design/hud/mock-phone.jpg']],
+    [['AGENTS.md', 'README.md', 'CLAUDE.md']],
+    [['.claude/skills/my-home-environments/SKILL.md']],
+    [['.claude/skills/my-home-photo-modelling/references/measuring.md']],
+    [['packages/sakuga-vfx/AGENTS.md']],
+  ])('%j is documentation only', (paths) => {
+    expect(skips(...paths)).toBe(true);
+  });
+
+  it.each([
+    [['docs/deployment.md', 'apps/web/src/main.tsx']],
+    [['apps/web/src/main.tsx']],
+    [['.claude/skills/my-home-environments/scripts/notes.md']],
+    [['.claude/skills/my-home-environments/tests/README.md']],
+    [['.claude/skills/my-home-environments/src/notes.md']],
+    [['.claude/skills/my-home-environments/scripts/staging-checks.sh']],
+    [['apps/web/src/finishes/ASSETS.md']],
+    [['packages/sakuga-vfx/button/README.md']],
+    [['data/homes/home.seed.json']],
+    [['.github/workflows/ci.yml']],
+    [['charts/my-home/values.yaml']],
+    [['package.json']],
+    [['apps/web/public/icons/icon-192.png']],
+    [[]],
+    [['', ' ']],
+  ])('%j runs everything', (paths) => {
+    expect(skips(...paths)).toBe(false);
+  });
+
+  it('names the file that is not documentation', () => {
+    expect(judge('docs/a.md\napps/x.ts\n').lines.at(-1)).toBe('not docs-only: apps/x.ts');
+    expect(documentation('docs/a.md')).toBe(true);
+  });
+
+  it('compares a branch with its merge base, every commit, renames and deletions counted', () => {
+    const repo = mkdtempSync(path.join(tmpdir(), 'docs-only-'));
+    const g = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-C',
+          repo,
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          ...args,
+        ],
+        {
+          stdio: 'pipe',
+        },
+      );
+    g('init', '-q', '-b', 'main');
+    mkdirSync(path.join(repo, 'docs'));
+    mkdirSync(path.join(repo, 'apps'));
+    writeFileSync(path.join(repo, 'docs/a.md'), 'a\n');
+    writeFileSync(path.join(repo, 'apps/x.ts'), 'x\n');
+    writeFileSync(path.join(repo, 'apps/y.ts'), 'y\n');
+    g('add', '-A');
+    g('commit', '-qm', 'base');
+    const verdictOf = (base: string, head: string) => {
+      const result = decide([base, head], () => '', repo);
+      return typeof result === 'string' ? result : result.docsOnly;
+    };
+    g('checkout', '-qb', 'docs');
+    writeFileSync(path.join(repo, 'docs/a.md'), 'a\nb\n');
+    g('commit', '-qam', 'one');
+    writeFileSync(path.join(repo, 'README.md'), 'c\n');
+    g('add', '-A');
+    g('commit', '-qm', 'two');
+    expect(verdictOf('main', 'docs')).toBe(true);
+    g('checkout', '-qb', 'then-code');
+    writeFileSync(path.join(repo, 'apps/x.ts'), 'x\nz\n');
+    g('commit', '-qam', 'code');
+    writeFileSync(path.join(repo, 'docs/a.md'), 'a\nb\nd\n');
+    g('commit', '-qam', 'docs again');
+    expect(verdictOf('main', 'then-code')).toBe(false);
+    g('checkout', '-q', 'main');
+    g('checkout', '-qb', 'rename');
+    g('mv', 'apps/y.ts', 'docs/y.md');
+    g('commit', '-qm', 'rename');
+    expect(verdictOf('main', 'rename')).toBe(false);
+    g('checkout', '-q', 'main');
+    g('checkout', '-qb', 'delete');
+    g('rm', '-q', 'apps/x.ts');
+    g('commit', '-qm', 'delete');
+    expect(verdictOf('main', 'delete')).toBe(false);
+    g('checkout', '-q', 'main');
+    g('checkout', '-qb', 'nothing');
+    expect(verdictOf('main', 'nothing')).toBe(false);
+    g('checkout', '-q', 'main');
+    writeFileSync(path.join(repo, 'apps/x.ts'), 'x\ne\n');
+    g('commit', '-qam', 'main moves on');
+    expect(verdictOf('main', 'docs')).toBe(true);
+    expect(verdictOf('no-such-ref', 'docs')).toBe(false);
+  });
+
+  describe('a pull request event (--event): the top of a stack is judged over the whole stack', () => {
+    const repo = mkdtempSync(path.join(tmpdir(), 'docs-only-stack-'));
+    const g = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-C',
+          repo,
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          '-c',
+          'commit.gpgsign=false',
+          ...args,
+        ],
+        { encoding: 'utf8', stdio: 'pipe' },
+      ).trim();
+    const commit = (file: string, text: string) => {
+      mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+      writeFileSync(path.join(repo, file), text);
+      g('add', '-A');
+      g('commit', '-qm', file);
+      return g('rev-parse', 'HEAD');
+    };
+    g('init', '-q', '-b', 'main');
+    const main = commit('docs/a.md', 'a\n');
+    g('checkout', '-qb', 'code');
+    const code = commit('apps/x.ts', 'x\n');
+    g('checkout', '-qb', 'docs-on-code');
+    const docsOnCode = commit('docs/b.md', 'b\n');
+    g('checkout', '-q', main);
+    g('checkout', '-qb', 'docs-1');
+    const docs1 = commit('README.md', 'r\n');
+    g('checkout', '-qb', 'docs-2');
+    const docs2 = commit('docs/c.md', 'c\n');
+    g('update-ref', 'refs/remotes/origin/main', main);
+    let events = 0;
+    const event = (pullRequest: object) => {
+      const file = path.join(repo, '..', `${path.basename(repo)}-event-${(events += 1)}.json`);
+      writeFileSync(
+        file,
+        JSON.stringify({ pull_request: pullRequest, repository: { default_branch: 'main' } }),
+      );
+      const result = decide(['--event', file], () => '', repo);
+      return typeof result === 'string' ? result : result.docsOnly;
+    };
+    const stack = (position: number, size: number) => ({
+      number: 676,
+      position,
+      size,
+      base: { ref: 'main', sha: main },
+    });
+
+    it('runs everything on the top whose own layer is documentation only but a layer below is not', () => {
+      const top = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 2),
+      };
+      expect(baseOf(pullRequestOf({ pull_request: top }))).toBe(main);
+      expect(event(top)).toBe(false);
+    });
+
+    it('runs everything on a stackless run whose base is a code branch, like the first run of a stack before its link', () => {
+      const first = { base: { ref: 'code', sha: code }, head: { sha: docsOnCode } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: first, repository: { default_branch: 'main' } })),
+      ).toBe('origin/main');
+      expect(event(first)).toBe(false);
+      expect(event({ ...first, stack: null })).toBe(false);
+    });
+
+    it('skips a lone documentation-only pull request on main, as before', () => {
+      const lone = { base: { ref: 'main', sha: main }, head: { sha: docs1 } };
+      expect(
+        baseOf(pullRequestOf({ pull_request: lone, repository: { default_branch: 'main' } })),
+      ).toBe(main);
+      expect(event(lone)).toBe(true);
+      expect(event({ ...lone, stack: null })).toBe(true);
+    });
+
+    it('keeps a pull request below the top judged by its own layer', () => {
+      const middle = {
+        base: { ref: 'code', sha: code },
+        head: { sha: docsOnCode },
+        stack: stack(2, 3),
+      };
+      expect(baseOf(pullRequestOf({ pull_request: middle }))).toBe(code);
+      expect(event(middle)).toBe(true);
+    });
+
+    it('skips the top of a stack that is documentation only throughout: its merge brings only documentation', () => {
+      expect(
+        event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 }, stack: stack(2, 2) }),
+      ).toBe(true);
+      expect(event({ base: { ref: 'docs-1', sha: docs1 }, head: { sha: docs2 } })).toBe(true);
+    });
+
+    it('runs everything on an event it cannot read', () => {
+      expect(event({ head: { sha: docs1 } })).toBe(false);
+      expect(event({ base: { ref: 'docs-1' }, head: { sha: docs2 } })).toBe(false);
+      expect(
+        event({ base: { sha: docs1 }, head: { sha: docs2 }, stack: { position: 2, size: 2 } }),
+      ).toBe(false);
+      expect(decide(['--event', path.join(repo, 'no-such.json')], () => '', repo)).toMatchObject({
+        docsOnly: false,
+      });
+      expect(decide(['--event'], () => '')).toBe('usage');
+      expect(decide(['--event', 'a', 'b'], () => '')).toBe('usage');
+    });
+  });
+
+  it('no argument, or a stray option, is a usage error that runs everything', () => {
+    expect(decide([], () => '')).toBe('usage');
+    expect(decide(['--files', 'x'], () => '')).toBe('usage');
+    expect(decide(['--help'], () => '')).toBe('help');
   });
 });
