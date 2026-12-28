@@ -95,7 +95,8 @@ export class FrameGovernor {
   private heldFrames = 0;
   private refining = false;
   private owed = false;
-  private drawing: { tier: Tier; at: number; refined: boolean } | undefined;
+  private ambient = false;
+  private drawing: { tier: Tier; at: number; refined: boolean; ambient?: true } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
   private refinedMs: number | undefined;
@@ -196,7 +197,18 @@ export class FrameGovernor {
     this.heldFrames += 1;
   }
 
+  ambientFrame() {
+    this.ambient = true;
+  }
+
   frameStarted(): Tier {
+    const ambient = this.ambient && !this.moving && !this.refining && !this.owed;
+    this.ambient = false;
+    if (ambient) {
+      const tier = this.frameState === 'settled' ? this.shown : this.tier();
+      this.drawing = { tier, at: this.clock.now(), refined: false, ambient: true };
+      return tier;
+    }
     this.owed = false;
     this.draws.start();
     this.unsettle();
@@ -209,6 +221,12 @@ export class FrameGovernor {
     const now = this.clock.now();
     const drawing = this.drawing ?? { tier: this.tier(), at: now, refined: false };
     this.drawing = undefined;
+    if (drawing.ambient) {
+      this.frames += 1;
+      this.last = report;
+      this.lastCounted = false;
+      return;
+    }
     const counted = this.lastFrameAt !== undefined && this.lastCounted && !report.compiled;
     if (counted) {
       const time = now - this.lastFrameAt!;

@@ -1,7 +1,7 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
 import type { LiveEntity } from '@my-home/shared/live';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
@@ -9,7 +9,7 @@ import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { seedItem } from '../test/fixtures';
 import { InstancedMesh, Mesh, type MeshStandardMaterial } from 'three';
-import { FIGURE } from './figure';
+import { FIGURE, LOOP_FPS } from './figure';
 import { figureDrawCalls, figureLayout } from './figure-layout';
 import { LiveAgents } from './live-agents';
 import type { Track } from './live-tracks';
@@ -93,6 +93,31 @@ describe('the live agents', () => {
     expect(layer.map(({ instance }) => instance.name)).toEqual(['Ada', 'instanced-agents']);
     const body = layer[0]?.children[0]?.instance as Mesh;
     expect((body.material as MeshStandardMaterial).transparent).toBe(true);
+    await renderer.unmount();
+  });
+});
+
+describe('the frames of a working agent', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it('loops at its own low rate with ambient frames, and never holds the view moving', async () => {
+    const frame = { setMoving: vi.fn(), ambientFrame: vi.fn() };
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveAgents
+        entities={[agent('ground-floor-desk-1:1', 3.6, -9.53)]}
+        snapshot={1}
+        inputs={inputs}
+        scene={scene}
+        frame={frame}
+      />,
+    );
+    vi.useFakeTimers();
+    await renderer.advanceFrames(1, 16);
+    expect(frame.ambientFrame).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000 / LOOP_FPS);
+    expect(frame.ambientFrame).toHaveBeenCalledTimes(1);
+    expect(frame.setMoving).not.toHaveBeenCalledWith('agents', true);
+    vi.useRealTimers();
     await renderer.unmount();
   });
 });

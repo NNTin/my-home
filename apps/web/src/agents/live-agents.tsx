@@ -73,7 +73,7 @@ interface LiveAgentsProps {
   inputs: AgentNavInputs;
   scene: HomeScene;
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
-  frame?: { setMoving(source: string, moving: boolean): void } | undefined;
+  frame?: { setMoving(source: string, moving: boolean): void; ambientFrame?(): void } | undefined;
   named?: boolean | undefined;
 }
 
@@ -128,7 +128,8 @@ export function LiveAgents(props: LiveAgentsProps) {
   );
   const tracks = useFollowed(props, lay);
   const moving = useRef(false);
-  const wake = useLoopFrames(invalidate);
+  const ambient = useCallback(() => frame?.ambientFrame?.(), [frame]);
+  const wake = useLoopFrames(invalidate, ambient);
   useNameTags(named, layout, drawer.tags);
   const view: LevelView = {
     levels: scene.levels,

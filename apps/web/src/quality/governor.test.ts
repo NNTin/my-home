@@ -255,6 +255,61 @@ describe('the frame governor', () => {
   });
 });
 
+describe('ambient frames, a figure that loops at its own low rate', () => {
+  const ambient = (governor: FrameGovernor, frame: (ms: number) => void, ms: number) => {
+    governor.ambientFrame();
+    frame(ms);
+  };
+
+  it('keeps a settled view settled, at the tier on screen', () => {
+    const { governor, advance, seen, frame, tiers } = setup({ setting: 'beautiful', ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(governor.state).toBe('settled');
+    const told = [...seen];
+    for (let i = 0; i < 50; i++) ambient(governor, frame, 100);
+    expect(governor.state).toBe('settled');
+    expect(seen).toEqual(told);
+    expect(told.at(-1)).toBe('settled/beautiful');
+    expect(tiers.slice(-1)).toEqual(['beautiful']);
+  });
+
+  it('lets a view that rests settle though they come every 100 ms', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    ambient(governor, frame, 100);
+    expect(governor.state).toBe('moving');
+    ambient(governor, frame, 100);
+    advance(1);
+    expect(governor.state).toBe('settled');
+  });
+
+  it('are frames like any other while something moves the view, and a frame after them unsettles', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    advance(SETTLE_MS);
+    governor.setMoving('orbit', true);
+    ambient(governor, frame, 100);
+    governor.setMoving('orbit', false);
+    expect(governor.state).toBe('moving');
+    advance(SETTLE_MS);
+    expect(governor.state).toBe('settled');
+    ambient(governor, frame, 100);
+    frame(100);
+    expect(governor.state).toBe('moving');
+  });
+
+  it('do not take the place of the refined frame `auto` asked for', () => {
+    const { governor, advance, frame, loop, tiers } = setup({ setting: 'auto', ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(1);
+    ambient(governor, frame, 0);
+    expect(tiers.slice(-1)).toEqual(['beautiful']);
+    expect(governor.state).toBe('settled');
+  });
+});
+
 describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
   it('`fast` draws fast frames, moving and at rest', () => {
     const { governor, advance, frame, tiers, loop } = setup({ setting: 'fast', ready: true });
