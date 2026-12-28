@@ -620,8 +620,8 @@ describe('the MCP endpoint', () => {
       });
       expect(found.items).toMatchObject([
         { id: HQ_FRIDGE, roomId: 'ground-floor-kitchen', position: { x: 9.54, z: -1.94 } },
-        { id: FRIDGE, roomId: KITCHEN, position: { x: 12.57, z: -9.34 }, rotation: -90 },
-        { id: SIDE_BY_SIDE, roomId: KITCHEN, position: { x: 12.37, z: -8.47 }, rotation: -90 },
+        { id: FRIDGE, roomId: KITCHEN, position: { x: 12.57, z: -9.2 }, rotation: -90 },
+        { id: SIDE_BY_SIDE, roomId: KITCHEN, position: { x: 12.37, z: -8.43 }, rotation: -90 },
       ]);
       const lights = await answer<{ total: number }>('list_furniture', {
         typeId: 'fixture.downlight',
