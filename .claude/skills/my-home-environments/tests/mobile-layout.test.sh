@@ -123,4 +123,24 @@ const finger = underToolbar(toolbar);
 assert.equal(finger.x, toolbar.x + toolbar.width / 2);
 assert.ok(finger.y - (toolbar.y + toolbar.height) > 12 + 16, `${finger.y}`);
 console.log('ok    the finger starts below the toolbar and its gap, on the piece, clear of its buttons');
+
+const { toolbarAtRest } = await import(
+  pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'mobile-layout.mjs')).href
+);
+const watched = (windows) => {
+  let seen = 0;
+  return { evaluate: async () => windows[Math.min(seen++, windows.length - 1)] };
+};
+const at = { ...toolbar, x: 12 };
+const box = { boundingBox: async () => at };
+assert.equal(
+  await toolbarAtRest(watched([{ changes: 4, last: [1] }, { changes: 1, last: [2] }, { changes: 0, last: [2] }]), box),
+  at,
+);
+await assert.rejects(
+  toolbarAtRest(watched([{ changes: 3, last: [1] }]), box, { timeout: 0 }),
+  /the piece and the camera to come to rest/,
+);
+await assert.rejects(toolbarAtRest(watched([{ changes: 0, last: undefined }]), box, { timeout: 0 }), /come to rest/);
+console.log('ok    the finger waits for the piece and the camera to rest, not for the whole view');
 JS

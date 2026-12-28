@@ -3,7 +3,12 @@ import { act, fireEvent, render, renderHook, screen, within } from '@testing-lib
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import '../home-viewer/home-viewer';
-import { HUD_ROW_HEIGHT, toolbarInView, toolbarPosition } from '../scene/ItemToolbar';
+import {
+  HUD_ROW_HEIGHT,
+  markToolbarInputs,
+  toolbarInView,
+  toolbarPosition,
+} from '../scene/ItemToolbar';
 import { markerScale, markerTapRadius } from '../scene/PhotoMarkers';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi } from '../test/fakeApi';
@@ -199,6 +204,12 @@ describe('toolbarPosition', () => {
   });
   it('is centred in a view narrower than itself', () => {
     expect(toolbarPosition([10, 300], { width: 300, height: 600 })[0]).toBe(150);
+  });
+
+  it('leaves its inputs on the toolbar for the phone smoke to print', () => {
+    const float = document.createElement('div');
+    markToolbarInputs(float, [88.4, 301.6], { width: 176, height: 844 });
+    expect(float.dataset).toMatchObject({ anchor: '88,302', view: '176x844' });
   });
 });
 

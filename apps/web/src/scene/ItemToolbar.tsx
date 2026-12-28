@@ -1,4 +1,5 @@
 import { Html } from '@react-three/drei';
+import { useCallback, useRef } from 'react';
 import { Vector3, type Camera, type Object3D } from 'three';
 import { FurnitureToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { ItemToolbarSlot } from './FurnitureLayer';
@@ -26,31 +27,51 @@ export const toolbarInView = (ndc: { x: number; y: number; z: number }) =>
 const TOOLBAR_VIEW_MARGIN = 1.15;
 const OUT_OF_VIEW: [number, number] = [-10000, -10000];
 
+export function markToolbarInputs(
+  float: HTMLElement,
+  anchor: [number, number],
+  size: { width: number; height: number },
+) {
+  const at = anchor.map(Math.round).join(',');
+  const view = `${size.width}x${size.height}`;
+  if (float.dataset.anchor !== at) float.dataset.anchor = at;
+  if (float.dataset.view !== view) float.dataset.view = view;
+}
+
 const projected = new Vector3();
 const placeToolbar = (
   anchor: Object3D,
   camera: Camera,
   size: { width: number; height: number },
+  float: HTMLElement | null,
 ) => {
   projected.setFromMatrixPosition(anchor.matrixWorld).project(camera);
+  const onScreen: [number, number] = [
+    (projected.x + 1) * (size.width / 2),
+    (1 - projected.y) * (size.height / 2),
+  ];
+  if (float) markToolbarInputs(float, onScreen, size);
   if (!toolbarInView(projected)) return OUT_OF_VIEW;
-  return toolbarPosition(
-    [(projected.x + 1) * (size.width / 2), (1 - projected.y) * (size.height / 2)],
-    size,
-  );
+  return toolbarPosition(onScreen, size);
 };
 
 const WRAPPER_OVER_THE_PIECE_TAKES_NO_TOUCH = { pointerEvents: 'none' } as const;
 
 function ItemToolbar({ height, toolbar }: { height: number; toolbar: FurnitureToolbarProps }) {
+  const float = useRef<HTMLDivElement>(null);
+  const place = useCallback(
+    (anchor: Object3D, camera: Camera, size: { width: number; height: number }) =>
+      placeToolbar(anchor, camera, size, float.current),
+    [],
+  );
   return (
     <Html
       position={[0, height, 0]}
       zIndexRange={[9, 6]}
-      calculatePosition={placeToolbar}
+      calculatePosition={place}
       style={WRAPPER_OVER_THE_PIECE_TAKES_NO_TOUCH}
     >
-      <div className="item-toolbar-float">
+      <div className="item-toolbar-float" ref={float}>
         <FurnitureToolbar {...toolbar} />
       </div>
     </Html>
