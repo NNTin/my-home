@@ -717,6 +717,19 @@ describe('stepping down (§3.4)', () => {
     expect(loop.steps).toEqual(['auto']);
   });
 
+  it('goes back to the setting when step-down is switched off, and steps down no more', () => {
+    const { governor, frame, loop } = setup({ setting: 'beautiful', ready: true });
+    governor.setMoving('orbit', true);
+    frame(0);
+    for (let i = 0; i < STEP_DOWN_FRAMES; i++) frame(slow);
+    expect(governor.perf().steppedDown).toBe('auto');
+    governor.setStepDown(false);
+    expect(governor.perf().steppedDown).toBeUndefined();
+    for (let i = 0; i < STEP_DOWN_FRAMES * 2; i++) frame(slow);
+    expect(governor.effective).toBe('beautiful');
+    expect(loop.steps).toEqual(['auto']);
+  });
+
   it('does not step down at 40 ms, nor for a few slow frames among fast ones', () => {
     const { governor, frame, loop } = setup({ setting: 'beautiful', ready: true });
     governor.setMoving('orbit', true);

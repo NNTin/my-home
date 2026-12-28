@@ -4,10 +4,15 @@ import { createScope, latestWins, type Runs, type Scope } from '../scope/scope';
 import { Box3, type Light, type Vector3, type WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
-import { studioEnvironment } from '../lighting/environment';
 import type { Emitter } from '../lighting/lamps';
 import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
-import { SceneLights } from '../lighting/sceneLights';
+import { graphicsDefaults, type Graphics } from '../graphics/defaults';
+import {
+  useBeautifulExtras,
+  useFrameLights,
+  useGraphicsCompiles,
+  useStudioEnvironment,
+} from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
@@ -104,6 +109,7 @@ export function FrameLoop({
   beautiful,
   beautifulChunk,
   onNotice,
+  graphics,
   children,
 }: {
   governor: FrameGovernor;
@@ -114,8 +120,10 @@ export function FrameLoop({
   beautiful: boolean;
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
+  graphics?: Graphics | undefined;
   children: ReactNode;
 }) {
+  const settings = graphics ?? graphicsDefaults(phone);
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
@@ -123,17 +131,8 @@ export function FrameLoop({
   useEffect(() => () => output.dispose(), [output]);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
-  const lights = useMemo(() => new SceneLights(phone), [phone]);
-  useEffect(() => () => lights.dispose(), [lights]);
-  useLayoutEffect(() => {
-    const { scene } = get();
-    const environment = studioEnvironment(gl);
-    scene.environment = environment.texture;
-    return () => {
-      scene.environment = null;
-      environment.dispose();
-    };
-  }, [gl, get]);
+  const lights = useFrameLights(settings, invalidate);
+  useStudioEnvironment(gl, get);
   const notice = useRef(onNotice);
   useEffect(() => {
     notice.current = onNotice;
@@ -183,6 +182,8 @@ export function FrameLoop({
     }),
     [governor, invalidate, finishSet, output, lights],
   );
+  useGraphicsCompiles(lights, output, settings.antialiasing, control);
+  const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
 
   const textureNoticed = useRef(false);
   useEffect(() => {
@@ -259,12 +260,14 @@ export function FrameLoop({
       if (life.current?.ended) return;
       chunk.current = 'here';
       const { scene, camera } = get();
-      output.setAmbientOcclusion(createAmbientOcclusion(scene, camera, phone));
+      output.setAmbientOcclusion(
+        createAmbientOcclusion(scene, camera, phone, extras.made(createAmbientOcclusion)),
+      );
       pending.current.compile = true;
       invalidate();
     };
     void load();
-  }, [get, output, phone, invalidate, beautifulChunk]);
+  }, [get, output, phone, invalidate, beautifulChunk, extras]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
@@ -304,7 +307,7 @@ export function FrameLoop({
       emitters,
       focus: eye || !target ? at : vec3(target),
     });
-    scene.environmentIntensity = environmentIntensity(rig, eye);
+    scene.environmentIntensity = settings.environmentLight ? environmentIntensity(rig, eye) : 0;
     if (p.shadow) {
       p.shadow = false;
       lights.fitSunShadow(casterBounds(scene, bounds));

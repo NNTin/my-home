@@ -8,6 +8,7 @@ import { checkpoints } from './measure';
 import { createPathTracer, withoutDenoiser, type PathTracer } from './pathtracer';
 import type { TraceScene } from './traceScene';
 import { latestWins } from '../scope/scope';
+import type { GpuPower } from '../graphics/settings';
 
 export type Weights = 'small' | 'default';
 
@@ -25,6 +26,7 @@ export interface TraceSettings {
   bounces: number;
   megakernel?: boolean;
   denoiser?: DenoiserSource | undefined;
+  powerPreference?: GpuPower;
 }
 
 export const SAMPLE_TARGET = 256;
@@ -157,6 +159,7 @@ export class Trace {
       alpha: true,
       antialias: false,
       trackTimestamp: true,
+      ...(settings.powerPreference ? { powerPreference: settings.powerPreference } : {}),
     });
     await renderer.init();
     renderer.setPixelRatio(1);

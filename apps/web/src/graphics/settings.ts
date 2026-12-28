@@ -59,6 +59,25 @@ export function customised(stored: GraphicsChosen, phone: boolean): GraphicsOpti
   );
 }
 
+export function graphicsLine(graphics: Graphics, phone: boolean): string {
+  const defaults = graphicsDefaults(phone);
+  const changed = GRAPHICS_OPTIONS.filter(
+    (option) => option !== 'quality' && graphics[option] !== defaults[option],
+  ).map((option) => `${option} ${String(graphics[option])}`);
+  return changed.length === 0 ? 'defaults' : changed.join(', ');
+}
+
+export const fixedSunMinute = (graphics: Graphics): number | undefined =>
+  graphics.sun === 'fixed' ? graphics.sunMinute : undefined;
+
+export type GpuPower = 'high-performance' | 'low-power';
+
+export function gpuPower(gpu: Graphics['gpu']): { powerPreference?: GpuPower } {
+  if (gpu === 'performance') return { powerPreference: 'high-performance' };
+  if (gpu === 'battery') return { powerPreference: 'low-power' };
+  return {};
+}
+
 interface State {
   stored: GraphicsChosen;
   chosen: Partial<Record<GraphicsOption, unknown>>;

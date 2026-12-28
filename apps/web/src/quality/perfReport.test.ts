@@ -166,7 +166,7 @@ describe('perfReport', () => {
   });
 
   it('starts with the context to compare runs', () => {
-    expect(lines.slice(2, 9)).toEqual([
+    expect(lines.slice(2, 10)).toEqual([
       ['Commit', 'e49f812', ''],
       ['Time', '2026-11-21T10:15:30Z', ''],
       ['Device class', 'phone', ''],
@@ -174,6 +174,7 @@ describe('perfReport', () => {
       ['Viewport', '844×390, device pixel ratio 2.63', ''],
       ['Canvas', '1688×780 px', ''],
       ['Mode', 'walk, first person, level "Souterrain"', ''],
+      ['Graphics settings', 'defaults', ''],
     ]);
   });
 
@@ -186,7 +187,7 @@ describe('perfReport', () => {
       name: 'Texture files',
       value: '9, 2 failed',
     });
-    expect(lines.slice(9, -2)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
+    expect(lines.slice(10, -2)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
     expect(lines.at(-2)).toEqual(['Viewer renders', '4', 'none for a camera move']);
     expect(lines).toContainEqual(['Setting', 'auto', '']);
     expect(lines).toContainEqual(['Tier', 'beautiful', '']);

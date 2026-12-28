@@ -4,6 +4,7 @@ import { deployedCommit } from '../api';
 import { useEffect, useRef, useState } from 'react';
 import type { FrameGovernor, PerfData } from '../quality/governor';
 import { perfReport, perfRows, perfView, type PerfViewSource } from '../quality/perfReport';
+import { graphicsLine, graphicsNow } from '../graphics/settings';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
@@ -73,6 +74,7 @@ export function PerfReadout({ governor, phone, source }: PerfReadoutProps) {
       canvas: canvas ? { width: canvas.width, height: canvas.height } : undefined,
       userAgent: navigator.userAgent,
       time: new Date(),
+      graphics: graphicsLine(graphicsNow(phone), phone),
     });
     try {
       if (!navigator.clipboard?.writeText) throw new Error('no clipboard');

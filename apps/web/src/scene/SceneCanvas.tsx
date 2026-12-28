@@ -1,7 +1,16 @@
 import { OrbitControls } from '@react-three/drei';
 import { useThree, type RootState } from '@react-three/fiber';
 import { Canvas } from '../controls/Canvas';
-import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import type { Graphics } from '../graphics/settings';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import { orbitControls, useTimedDamping } from '../controls/orbit';
@@ -195,8 +204,9 @@ export function FrameView({
 }
 
 export function useFrameGovernor(quality: Quality, busy: boolean, stepDown = true): FrameGovernor {
-  const governor = useMemo(() => new FrameGovernor(undefined, { stepDown }), [stepDown]);
+  const [governor] = useState(() => new FrameGovernor(undefined, { stepDown }));
   useEffect(() => () => governor.dispose(), [governor]);
+  useEffect(() => governor.setStepDown(stepDown), [governor, stepDown]);
   useEffect(() => governor.setSetting(quality), [governor, quality]);
   useEffect(() => {
     governor.setMoving('view', busy);
@@ -242,6 +252,15 @@ export function SceneOrbit({
 
 const ALL_LIT: ReadonlySet<string> = new Set();
 
+const POWER = {
+  auto: 'default',
+  performance: 'high-performance',
+  battery: 'low-power',
+} as const satisfies Record<Graphics['gpu'], WebGLPowerPreference>;
+
+export const pixelRatio = (choice: Graphics['pixelRatio']): [number, number] =>
+  choice === 'screen' ? [1, Math.max(1, window.devicePixelRatio || 1)] : [1, Number(choice)];
+
 export interface SceneCanvasProps {
   scene: HomeScene;
   visibility?: Visibility | undefined;
@@ -264,6 +283,7 @@ export interface SceneCanvasProps {
   lightsOff?: ReadonlySet<string> | undefined;
   beautifulChunk?: BeautifulChunk | undefined;
   touchAction?: 'none' | 'pan-y';
+  graphics?: Graphics | undefined;
   children?: ReactNode;
 }
 
@@ -289,8 +309,11 @@ export function SceneCanvas({
   lightsOff = ALL_LIT,
   beautifulChunk,
   touchAction = 'none',
+  graphics,
   children,
 }: SceneCanvasProps) {
+  const [powerPreference] = useState(() => POWER[graphics?.gpu ?? 'auto']);
+  const dpr = graphics ? pixelRatio(graphics.pixelRatio) : touch ? PHONE_DPR : DPR;
   const look = rigView?.kind === 'section' ? rigView.look : undefined;
   const rigKind = rigView?.kind ?? (eye ? 'eye' : 'free');
   const rig = useMemo(() => {
@@ -326,9 +349,9 @@ export function SceneCanvas({
   return (
     <Canvas
       camera={{ position: initialCamera(scene.bounds), fov: ORBIT_FOV, near: NEAR, far: 500 }}
-      dpr={touch ? PHONE_DPR : DPR}
+      dpr={dpr}
       frameloop="demand"
-      gl={{ antialias: false }}
+      gl={{ antialias: false, powerPreference }}
       shadows={{ type: PCFShadowMap }}
       onCreated={({ camera, size, gl }) => {
         camera.position.set(...initialCamera(scene.bounds, size.width / size.height));
@@ -348,6 +371,7 @@ export function SceneCanvas({
         beautiful={quality !== 'fast'}
         beautifulChunk={beautifulChunk}
         onNotice={onNotice}
+        graphics={graphics}
       >
         <ShellMeshes
           scene={scene}

@@ -1,6 +1,6 @@
 import type { HomeActor, SpotPlacement } from '@my-home/shared';
 import type { WalkWorld } from '../walk/world';
-import { lazy, Suspense, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { distance, metres } from '../measure/measure';
 import { MeasureRig, type MeasureRigProps } from '../measure/MeasureRig';
 import type { HomeScene } from '../builder/buildHome';
@@ -14,6 +14,7 @@ import type { Backdrop, RigView } from '../lighting/rig';
 import { usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { PHONE_DPR } from './Frame';
+import { useGraphics } from '../graphics/settings';
 import type { FurnitureHandlers, FurnitureView } from './FurnitureLayer';
 import { itemToolbar } from './ItemToolbar';
 import type { FrameRequest } from '../placements/focus';
@@ -148,10 +149,8 @@ export function Scene({
   const northUpRef = useRef<() => void>(undefined);
   const rose = useMemo(() => ({ ref: roseRef, northBearing }), [northBearing]);
   const eye = walkEye(walk) || viewpoint !== undefined || rigView?.kind === 'eye';
-  const [stepDown] = useState(
-    () => new URLSearchParams(window.location.search).get('stepdown') !== 'off',
-  );
-  const governor = useFrameGovernor(quality, busy, stepDown);
+  const graphics = useGraphics(touch);
+  const governor = useFrameGovernor(quality, busy, graphics.stepDown);
   useDragMotion(governor);
   const measuring = useMeasurePages(scene, asked, governor, walk?.view === 'first');
   const visibility = measuring.visibility;
@@ -178,6 +177,7 @@ export function Scene({
         planColours={planColours}
         lightsOff={lightsOff}
         beautifulChunk={beautifulChunk}
+        graphics={graphics}
       >
         {roomOutline && <RoomOutline outline={roomOutline.outline} y={roomOutline.y} />}
         <CompassMarkers markers={markers} hidden={lettersHidden} />
