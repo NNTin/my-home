@@ -589,7 +589,9 @@ describe('edit mode on a phone', () => {
     expect(furniture()[0]!.position).toEqual(before);
     fireEvent.click(within(view).getByRole('button', { name: 'Bed: details' }));
     expect(screen.getByRole('region', { name: 'Panels' })).toHaveClass('sheet-half');
-    expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Panels' })).getByRole('heading', { name: 'Bed' }),
+    ).toBeInTheDocument();
     expect(
       within(panel().getByLabelText('Selected item')).getByRole('link', {
         name: /Open piece page: Bed/,
@@ -602,7 +604,9 @@ describe('edit mode on a phone', () => {
     fireEvent.click(toggle());
     act(() => lastScene!.handlers.onLongPress!('bed-1'));
 
-    expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Panels' })).getByRole('heading', { name: 'Bed' }),
+    ).toBeInTheDocument();
     expect(panel().queryByRole('link')).not.toBeInTheDocument();
     fireEvent.click(panel().getByRole('button', { name: /^Details/ }));
     expect(panel().getByRole('link', { name: /Open piece page: Bed/ })).toBeInTheDocument();

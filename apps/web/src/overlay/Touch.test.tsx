@@ -1,5 +1,5 @@
 import { RoomId, typeId } from '@my-home/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import '../home-viewer/home-viewer';
@@ -11,7 +11,7 @@ import { enterEditMode } from '../test/editMode';
 import { testPhoto, testPlacement } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
 import { FurnitureToolbar } from './FurnitureToolbar';
-import { HINTS_SEEN_KEY } from './Hints';
+import { HINTS_SEEN_KEY, useNoticeAfter } from './Hints';
 import { stageStatusText } from './StageTools';
 import { useKeyboardViewport } from './useKeyboardViewport';
 
@@ -136,7 +136,7 @@ describe('furniture by touch', () => {
     act(() => lastScene!.toolbar!.onMore());
     expect(sheet()).toHaveClass('sheet-half');
     const inspector = within(screen.getByRole('region', { name: 'Furniture' }));
-    expect(inspector.getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
+    expect(within(sheet()).getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
     expect(inspector.getByLabelText('Selected item')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
@@ -184,18 +184,18 @@ describe('FurnitureToolbar', () => {
 
 describe('toolbarPosition', () => {
   const view = { width: 390, height: 600 };
-  it('floats above the item', () => {
-    expect(toolbarPosition([195, 300], view)).toEqual([195, 256]);
+  it('puts the bar’s foot above the item, so the bar leaves it in sight', () => {
+    expect(toolbarPosition([195, 300], view)).toEqual([195, 288]);
   });
   it('stays inside the view near its edges', () => {
-    expect(toolbarPosition([10, 300], view)[0]).toBe(164);
-    expect(toolbarPosition([385, 300], view)[0]).toBe(226);
-    expect(toolbarPosition([195, 20], view)[1]).toBe(28);
-    expect(toolbarPosition([195, 900], view)[1]).toBe(512);
+    expect(toolbarPosition([10, 300], view)[0]).toBe(188);
+    expect(toolbarPosition([385, 300], view)[0]).toBe(202);
+    expect(toolbarPosition([195, 20], view)[1]).toBe(100);
+    expect(toolbarPosition([195, 900], view)[1]).toBe(536);
   });
   it('keeps clear of the row of controls at the bottom of the view (Edit, Views, Tools)', () => {
     const [, y] = toolbarPosition([340, 590], view);
-    expect(y + 24).toBeLessThanOrEqual(view.height - HUD_ROW_HEIGHT);
+    expect(y).toBeLessThanOrEqual(view.height - HUD_ROW_HEIGHT);
   });
   it('is centred in a view narrower than itself', () => {
     expect(toolbarPosition([10, 300], { width: 300, height: 600 })[0]).toBe(150);
@@ -336,6 +336,22 @@ describe('first-run hints', () => {
     await open('portrait');
     expect(hints()).not.toBeInTheDocument();
     expect(localStorage.getItem(HINTS_SEEN_KEY)).toBeNull();
+  });
+
+  it('holds a notice back until they are closed, and shows no notice twice', () => {
+    const first = { message: 'Showing a faster view on this device' };
+    const { result, rerender } = renderHook(
+      ({ waiting, notice }: { waiting: boolean; notice: { message: string } | undefined }) =>
+        useNoticeAfter(waiting, notice),
+      { initialProps: { waiting: true, notice: undefined as { message: string } | undefined } },
+    );
+    expect(result.current).toBeUndefined();
+    rerender({ waiting: true, notice: first });
+    expect(result.current).toBeUndefined();
+    rerender({ waiting: false, notice: first });
+    expect(result.current).toBe(first);
+    rerender({ waiting: true, notice: first });
+    expect(result.current).toBe(first);
   });
 
   it('is not shown while walking', async () => {

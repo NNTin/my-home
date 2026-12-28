@@ -828,6 +828,54 @@
     "note": "layout at 390 px and across, and touch"
   },
   {
+    "file": "phone-layout.mjs",
+    "name": "${held}: nothing lies under the top inset of ${inset.top} px, the sheet closed",
+    "home": ["browser"],
+    "note": "layout under an emulated notch, upright and across"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "${held}: nothing lies under the top inset of ${inset.top} px, the sheet full",
+    "home": ["browser"],
+    "note": "layout under an emulated notch, upright and across"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "${held}: no control a full sheet covers takes the focus",
+    "home": ["browser"],
+    "note": "inert in a real layout, upright and across"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "${held}: the open level switcher stays beside the sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "on first run nothing covers the hints’ close control",
+    "home": ["browser"],
+    "note": "layout at 390 px, what lies on top"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "the piece bar shows a ${PIECE_NAME.length}-character name whole at ${seen.width} px",
+    "home": ["browser"],
+    "note": "text layout at 390 px"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "the piece bar stays on the screen",
+    "home": ["browser"],
+    "note": "layout at 390 px"
+  },
+  {
+    "file": "phone-layout.mjs",
+    "name": "the Edit mode badge clears Walk",
+    "home": ["browser"],
+    "note": "layout at 390 px"
+  },
+  {
     "file": "light-smoke.mjs",
     "name": "${where}: the figure starts in front of the door",
     "home": ["browser"],
@@ -1889,25 +1937,25 @@
     "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "phone-layout.mjs",
     "name": "the first-run hints show",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "phone-layout.mjs",
     "name": "the phone hints fit their copy and have no empty scroll area",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "phone-layout.mjs",
     "name": "the hints copy uses the shared scrollbar theme when space is limited",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
-    "file": "mobile-smoke.mjs",
+    "file": "phone-layout.mjs",
     "name": "the ✕ closes the hints",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"

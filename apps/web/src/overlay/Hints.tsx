@@ -15,13 +15,22 @@ function seen(): boolean {
   }
 }
 
-export function Hints() {
+export function useFirstRunHints() {
   const [open, setOpen] = useState(() => !switchedOff() && !seen());
-  if (!open) return null;
   const dismiss = () => {
     setOpen(false);
     storedIfPossible(() => window.localStorage.setItem(HINTS_SEEN_KEY, new Date().toISOString()));
   };
+  return { open, dismiss };
+}
+
+export function useNoticeAfter<T>(waiting: boolean, notice: T): T {
+  const [passed, setPassed] = useState(notice);
+  if (!waiting && passed !== notice) setPassed(notice);
+  return waiting ? passed : notice;
+}
+
+export function Hints({ onClose }: { onClose(): void }) {
   return (
     <aside className="hints" aria-label="How to use the viewer">
       <ul>
@@ -38,7 +47,7 @@ export function Hints() {
           photos.
         </li>
       </ul>
-      <SkClose thing="the hints" className="hints-ok" onClose={dismiss} />
+      <SkClose thing="the hints" className="hints-ok" onClose={onClose} />
     </aside>
   );
 }

@@ -44,6 +44,7 @@ const PAGE_GLOBALS = {
   'perf-walk.mjs': ['document', 'window', 'performance', 'MutationObserver'],
   'cutaway-controls.mjs': ['window'],
   'full-sheet.mjs': ['document', 'Node'],
+  'phone-layout.mjs': ['document', 'Node', 'window'],
   'walk-requests.mjs': ['document', 'window'],
   'signed-out-look.mjs': ['document', 'getComputedStyle', 'Event'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],

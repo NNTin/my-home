@@ -105,6 +105,8 @@ describe('phone layout', () => {
     vi.useFakeTimers();
     try {
       act(() => lastScene!.onNotice!(message));
+      expect(screen.queryByText(message)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Close the hints' }));
       expect(screen.getByText(message)).toBeVisible();
       const sceneWithNotice = lastScene;
       act(() => {
@@ -178,8 +180,8 @@ describe('phone layout', () => {
     act(() => lastScene!.pieces!.onSelectPiece('souterrain-patio-door'));
     const details = screen.getByRole('button', { name: /: details$/ });
     fireEvent.click(details);
-    const inspector = within(region('Furniture')!);
-    expect(inspector.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(within(sheet()).getByRole('heading', { level: 2 })).toBeVisible();
+    expect(within(region('Furniture')!).queryByRole('heading')).toBeNull();
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('28%');
     closePanel();
     expect(details).toHaveFocus();

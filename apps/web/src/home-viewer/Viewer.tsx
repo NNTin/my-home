@@ -16,6 +16,7 @@ import { PetInspector } from '../overlay/PetInspector';
 import { useSelectedPet } from '../overlay/useSelectedPet';
 import { useNotice } from '../hud/notice';
 import { SkNotice } from '../hud/SkToast';
+import { usePhoneChrome } from '../overlay/phoneChrome';
 import {
   lazy,
   Suspense,
@@ -71,7 +72,7 @@ import { FurniturePanel, type PieceInfo, type RoomInfo } from '../overlay/Furnit
 import { PieceToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import { Hints } from '../overlay/Hints';
 import { usePhoneSheet } from '../overlay/phoneSheet';
-import { Sheet, sheetSize, type SheetSnap } from '../overlay/Sheet';
+import { Sheet, sheetSize, sheetTitle, type SheetSnap } from '../overlay/Sheet';
 import { StageTools } from '../overlay/StageTools';
 import { ToolsMenu } from '../overlay/ToolsMenu';
 import { TopBar } from '../overlay/TopBar';
@@ -781,6 +782,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const toggleLevel = () => {
     const covered = surface === 'views' || surface === 'tools' || surface === 'map';
     if (!sheet.isOpen('level') && !mobile && covered) setSurface(undefined);
+    if (!sheet.isOpen('level') && layout === 'landscape' && snap === 'full') setSnap('half');
     sheet.toggle('level');
   };
   const toggleSurface = (next: Surface) => {
@@ -1137,10 +1139,6 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       rendering={rendering}
     />
   );
-  const panelTitle =
-    addOpen || compactInspector
-      ? undefined
-      : { view: 'Views', furniture: 'Furniture', photos: 'Photos', requests: 'Requests' }[panel];
   const toolbar: FurnitureToolbarProps | undefined =
     mobile && !walking && editing && selectedItem
       ? {
@@ -1157,6 +1155,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       : undefined;
   const side = layout === 'landscape';
   const sheetShown = mobile && !walking;
+  const { stage, covers, hints, notice: toast } = usePhoneChrome(sheetShown, snap, side, notice);
   const sheetVars = sheetShown && {
     '--sheet-size': sheetSize(snap, side, compactInspector),
     '--stage-inset': sheetSize(snap === 'full' ? 'half' : snap, side, compactInspector),
@@ -1185,10 +1184,11 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           onLevelToggle={toggleLevel}
           onLevelDismiss={() => sheet.close('level')}
           tone={hudTone}
+          inert={covers === 'everything'}
         />
       )}
       <div className="viewer-main">
-        <div className="stage">
+        <div className="stage" ref={stage}>
           <Scene
             scene={shownScene}
             visibility={visibility}
@@ -1267,7 +1267,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               onDone={stopMeasure}
             />
           )}
-          <SkNotice className="viewer-toast" notice={notice} duration={4} />
+          <SkNotice className="viewer-toast" notice={toast} duration={4} />
           {sheet.isOpen('connect') && (
             <Suspense fallback={null}>
               <ConnectAiPanel onClose={closeConnect} />
@@ -1373,7 +1373,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 tools={toolsMenu}
                 tone={hudTone}
               />
-              <Hints />
+              {hints.open && <Hints onClose={hints.dismiss} />}
             </>
           )}
           {walkView && (
@@ -1416,7 +1416,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         {!walking &&
           (mobile ? (
             <Sheet
-              title={panelTitle}
+              title={sheetTitle(panel, addOpen, compactInspector ? labelled?.name : undefined)}
               snap={snap}
               onSnap={changeSheetSnap}
               side={side}
