@@ -148,11 +148,15 @@ The `perf` check counts this order on a phone and a desktop, from the page's own
 (`scripts/cold-start.mjs`, through a `PerformanceObserver`: the check's frozen clock empties `performance`'s own
 list). Each is an exact budget of `perf-budgets.json`:
 
-- two API requests sent before the main chunk had arrived (the check names the home in the address);
+- one API request sent before the main chunk had arrived, the bootstrap (the check names the home in the
+  address);
 - three scripts requested after the main chunk while the loading screen is up: the readout of `?perf=1`, which
   the check itself turns on, and the two chunks it imports. Without `?perf=1` there is none;
-- nine API requests made under the loading screen;
-- no file of the pets or of the toggle's frames requested under it.
+- three API requests made under the loading screen;
+- no file of the pets or of the toggle's frames requested under it;
+- the texture files the first view asked for, under the loading screen or after it, and their bytes;
+- one texture image at most uploaded by a frame of the cold start (`scripts/gl-tally.mjs` counts the images each
+  frame of the scene's canvas uploads; the pets' atlases are uploaded between frames).
 
 On the phone the check also loads `/catalog` cold: no script of the 3D packages (`viewer-vendor`) is requested,
 an exact budget too, and it prints the number of scripts and their bytes as sent.
@@ -165,16 +169,15 @@ all requests under the loading screen is printed and not a budget: it moves by o
 `apps/web/src/loading/loading.ts` drives the bar once the main chunk runs. A load follows a **plan** of steps, each
 worth part of the bar, and a step moves only when what it names has arrived, never on a timer:
 
-| plan                         | step       | when it is done                                                                      | share |
-| ---------------------------- | ---------- | ------------------------------------------------------------------------------------ | ----- |
-| `viewer` (`/`)               | `app`      | the main chunk runs (the bar sits at 0 until then)                                   | 25 %  |
-|                              | `homes`    | the bootstrap has arrived                                                            | 5 %   |
-|                              | `home`     | the bootstrap holds a home                                                           | 15 %  |
-|                              | `views`    | the lazy chunk of the named views has arrived or failed                              | 5 %   |
-|                              | `scene`    | the first frame is drawn (`scene/Frame.tsx`)                                         | 15 %  |
-|                              | `textures` | the texture files the first frame asked for, arrived or failed, in part as they come | 35 %  |
-| `page` (`/catalog`, a piece) | `app`      | the main chunk runs                                                                  | 50 %  |
-|                              | `page`     | the page's lazy chunk has arrived                                                    | 50 %  |
+| plan                         | step    | when it is done                                         | share |
+| ---------------------------- | ------- | ------------------------------------------------------- | ----- |
+| `viewer` (`/`)               | `app`   | the main chunk runs (the bar sits at 0 until then)      | 25 %  |
+|                              | `homes` | the bootstrap has arrived                               | 5 %   |
+|                              | `home`  | the bootstrap holds a home                              | 15 %  |
+|                              | `views` | the lazy chunk of the named views has arrived or failed | 5 %   |
+|                              | `scene` | the first frame is drawn (`scene/Frame.tsx`)            | 50 %  |
+| `page` (`/catalog`, a piece) | `app`   | the main chunk runs                                     | 50 %  |
+|                              | `page`  | the page's lazy chunk has arrived                       | 50 %  |
 
 - The bar is full when every step is done, and only then. A step never goes back.
 - The home's document, its opening overrides and its placements are asked for together. Before the viewer mounts,
@@ -182,9 +185,13 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
   and gives the main thread back after `TURN_MS` of work, so the bar keeps moving. The viewer's first render takes
   what was prepared (`scene/prepared.ts`): the house is built once for a load. The collision flags are taken when
   the page is idle, or at once in edit mode.
-- Once the first frame is drawn the dark backdrop goes, and the view is seen under the card while the textures
-  come. The screen never catches a tap (`pointer-events: none`).
+- The first frame fills the bar: the dark backdrop goes, and the view is seen and used under the card while it
+  plays its end. The screen never catches a tap (`pointer-events: none`).
+- The textures come after the first frame, each set on its surface by a frame of its own: a frame uploads at most
+  one arrived texture (`renderer.initTexture`) before it draws, and the view stays `moving` until every texture
+  asked for is drawn or has failed ([published-states.md](published-states.md#the-states)).
 - At the end the bar plays its end (the burst, ドン! and the check). `HOLD_MS` later the card leaves by shrinking.
+  From a full bar until the card has gone, `data-app-boot` is `ending`.
 - A failure (an api error, no homes, an address with no page) takes the screen away at once, unfilled, with no
   end: the page says what went wrong. A step that never comes (no WebGL) lets it go after `GIVE_UP_MS`.
 - A later load (the catalogue's chunk the first time it is opened, the viewer again after the catalogue) makes the

@@ -41,6 +41,16 @@ export type TextureEvent = FinishTextureEvent | CustomTextureEvent;
 export const textureFailed = (event: TextureEvent) =>
   !event.texture && !('custom' in event && event.unavailable);
 
+export interface TexturePacer {
+  waiting(): void;
+  upload(texture: Texture): void;
+}
+
+interface Arrival {
+  texture?: Texture;
+  handOver(): void;
+}
+
 type Repeat = readonly [across: number, up: number];
 
 export class FinishTextures {
@@ -49,6 +59,8 @@ export class FinishTextures {
   private readonly files = new Map<string, Promise<Texture>>();
   private readonly customs = new Map<string, Texture | undefined>();
   private readonly listeners = new Set<(event: TextureEvent) => void>();
+  private readonly arrivals: Arrival[] = [];
+  private pacer: TexturePacer | undefined;
   private inFlight = 0;
   private done = 0;
   private failures = 0;
@@ -79,16 +91,26 @@ export class FinishTextures {
         this.inTime(this.loadCustom(custom.imageId, TEXTURE_SIZES[this.device]), custom.imageId),
       );
     } catch {
-      return this.settle(0, 1, { custom: key });
+      return this.arrived({ handOver: () => this.settle(0, 1, { custom: key }) });
     }
-    if (!texture) return this.settle(0, 0, { custom: key, unavailable: true });
+    if (!texture) {
+      return this.arrived({
+        handOver: () => this.settle(0, 0, { custom: key, unavailable: true }),
+      });
+    }
     if (this.disposed) return texture.dispose();
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.repeat.set(1 / custom.metres, -1 / custom.metres);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 4;
-    this.customs.set(key, texture);
-    this.settle(1, 0, { custom: key, texture });
+    const made = texture;
+    this.arrived({
+      texture: made,
+      handOver: () => {
+        this.customs.set(key, made);
+        this.settle(1, 0, { custom: key, texture: made });
+      },
+    });
   }
 
   custom(custom: CustomTexture): Texture | undefined {
@@ -117,7 +139,9 @@ export class FinishTextures {
     try {
       texture = await loading;
     } catch {
-      return this.settle(0, own, { finish: finishId, map: file.map });
+      return this.arrived({
+        handOver: () => this.settle(0, own, { finish: finishId, map: file.map }),
+      });
     }
     if (this.disposed) return shared ? undefined : texture.dispose();
     if (shared) {
@@ -128,8 +152,44 @@ export class FinishTextures {
     texture.repeat.set(across, -up);
     texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
     texture.anisotropy = 4;
-    this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: texture });
-    this.settle(own, 0, { finish: finishId, map: file.map, texture });
+    const made = texture;
+    this.arrived({
+      texture: made,
+      handOver: () => {
+        this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: made });
+        this.settle(own, 0, { finish: finishId, map: file.map, texture: made });
+      },
+    });
+  }
+
+  pace(pacer: TexturePacer): () => void {
+    this.pacer = pacer;
+    if (this.arrivals.length > 0) pacer.waiting();
+    return () => {
+      if (this.pacer !== pacer) return;
+      this.pacer = undefined;
+      for (const arrival of this.arrivals.splice(0)) arrival.handOver();
+    };
+  }
+
+  handOverNext(): boolean {
+    let uploaded = false;
+    for (let next = this.arrivals[0]; next; next = this.arrivals[0]) {
+      if (next.texture) {
+        if (uploaded) break;
+        uploaded = true;
+        this.pacer?.upload(next.texture);
+      }
+      this.arrivals.shift();
+      next.handOver();
+    }
+    return this.arrivals.length > 0;
+  }
+
+  private arrived(arrival: Arrival) {
+    if (!this.pacer) return arrival.handOver();
+    this.arrivals.push(arrival);
+    this.pacer.waiting();
   }
 
   private fetch(file: TextureFile): Promise<Texture> {
@@ -201,6 +261,7 @@ export class FinishTextures {
   dispose() {
     this.disposed = true;
     this.listeners.clear();
+    for (const { texture } of this.arrivals.splice(0)) texture?.dispose();
     for (const maps of this.loaded.values()) {
       for (const texture of Object.values(maps)) texture.dispose();
     }

@@ -100,6 +100,8 @@ async function openViewer(browser, device, homeId, { open = frozenPage, live = f
       performance.now() - started,
     ]);
   const cold = await page.evaluate(readColdStart);
+  if (open === frozenPage)
+    timed(`on a ${device}: from the page's start to a usable first view`, [cold.usableAt]);
   return { context, page, requests, loading, cold };
 }
 
@@ -168,6 +170,11 @@ async function viewBudgets(device, { context, page, requests, loading, cold }) {
     console.log(`      waited for ${late.length} request(s) still loading: ${late.join(', ')}`);
     await settled(page, { tier: 'fast' });
   }
+  const { images } = await page.evaluate(readTally);
+  counted(device, 'texture images uploaded by one frame of the cold start, at most', images.most);
+  console.log(
+    `      on a ${device}: ${images.frames} frames uploaded a texture image, ${images.outside} images were uploaded outside a frame; the first view was usable at ${Math.round(cold.usableAt)} ms, the loading screen gone at ${Math.round(cold.bootGoneAt)} ms`,
+  );
   const first = await page.evaluate(() => window.__myHomePerf?.());
   counted(device, 'lamps lit in the first view', first?.litLamps);
   counted(device, 'lights casting a shadow in the first view', first?.shadowLights);

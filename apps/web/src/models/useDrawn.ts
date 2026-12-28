@@ -1,6 +1,6 @@
 import type { ModelId } from '@my-home/shared';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleGeometry,
   CylinderGeometry,
@@ -119,7 +119,7 @@ export function useDrawn(
   );
   const warming = useRef<{ since: number; frame: number | undefined } | undefined>(undefined);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!drawn.length) return;
     for (const model of new Set(drawn.map((item) => item.model))) {
       if (model.texture) gl.initTexture(model.texture);

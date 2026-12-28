@@ -2,7 +2,7 @@ import { createScope, type Scope } from '../scope/scope';
 import { publish } from '../published/states';
 
 export const PLANS = {
-  viewer: { app: 0.25, homes: 0.05, home: 0.15, views: 0.05, scene: 0.15, textures: 0.35 },
+  viewer: { app: 0.25, homes: 0.05, home: 0.15, views: 0.05, scene: 0.5 },
   page: { app: 0.5, page: 0.5 },
 } as const;
 
@@ -34,7 +34,7 @@ interface ProgressElement extends HTMLElement {
 
 interface Session {
   plan: Plan;
-  done: Map<string, number>;
+  done: Set<string>;
   ending: boolean;
   scope: Scope;
 }
@@ -89,9 +89,8 @@ function value(s: Session): number {
   let sum = 0;
   let complete = true;
   for (const [step, weight] of Object.entries(PLANS[s.plan])) {
-    const done = s.done.get(step) ?? 0;
-    sum += weight * done;
-    if (done < 1) complete = false;
+    if (s.done.has(step)) sum += weight;
+    else complete = false;
   }
   return complete ? 1 : Math.min(0.99, sum);
 }
@@ -105,6 +104,7 @@ function remove(s: Session) {
 
 function end(s: Session, bar: HTMLElement) {
   s.ending = true;
+  publish('boot', 'ending');
   s.scope.after(ENDED_BY_MS, () => remove(s));
   const leave = () => {
     if (session !== s) return;
@@ -123,7 +123,7 @@ function end(s: Session, bar: HTMLElement) {
 
 function show(s: Session) {
   const { boot, bar } = screen();
-  if ((s.done.get(SHOWN[s.plan]) ?? 0) >= 1) boot.setAttribute('data-backdrop', 'off');
+  if (s.done.has(SHOWN[s.plan])) boot.setAttribute('data-backdrop', 'off');
   const v = value(s);
   if (upgraded(bar)) bar.set(v);
   if (v >= 1 && !s.ending) end(s, bar);
@@ -139,7 +139,7 @@ export function beginLoading(plan: Plan): void {
   if (upgraded(bar)) bar.reset();
   const s: Session = {
     plan,
-    done: new Map([['app', 1]]),
+    done: new Set(['app']),
     ending: false,
     scope: createScope(),
   };
@@ -148,12 +148,10 @@ export function beginLoading(plan: Plan): void {
   show(s);
 }
 
-export function loadingProgress(step: Step, fraction = 1): void {
+export function loadingProgress(step: Step): void {
   const s = session;
-  if (!s || s.ending || !(step in PLANS[s.plan])) return;
-  const f = Math.max(s.done.get(step) ?? 0, Math.min(1, Math.max(0, fraction)));
-  if (f === s.done.get(step)) return;
-  s.done.set(step, f);
+  if (!s || s.ending || !(step in PLANS[s.plan]) || s.done.has(step)) return;
+  s.done.add(step);
   show(s);
 }
 

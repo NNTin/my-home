@@ -49,7 +49,27 @@ test('a cold start that asks early and holds back', () => {
     [COLD_START.late]: 0,
     [COLD_START.api]: 3,
     [COLD_START.held]: 0,
+    [COLD_START.textures]: 0,
+    [COLD_START.textureBytes]: 0,
   });
+});
+
+test("the texture files the first view asked for and their bytes, before the loading screen went or after, and never a pet's", () => {
+  const texture = (path, startTime, encodedBodySize) => ({
+    ...resource(path, startTime),
+    encodedBodySize,
+  });
+  const counts = coldStartCounts(
+    page([
+      ...good,
+      texture('/assets/color-512-Ab_1.webp', 1200, 48_952),
+      texture('/assets/normal-1024-x-512-y.webp', 5400, 63_584),
+      texture('/assets/pepper-coat-a-512-b.webp', 5020, 310_018),
+    ]),
+  );
+  assert.equal(counts[COLD_START.textures], 2);
+  assert.equal(counts[COLD_START.textureBytes], 112_536);
+  assert.equal(counts[COLD_START.held], 0);
 });
 
 test('data asked for only once the main chunk ran is not counted as early', () => {
@@ -107,6 +127,7 @@ test('every count has its budget on both devices', () => {
 test('the page is watched without its performance list, which a frozen clock empties, and timed on the clock it had before one', (t) => {
   const observers = {};
   const attributes = {};
+  let now = 4321;
   const globals = {
     window: {},
     document: {
@@ -132,7 +153,7 @@ test('the page is watched without its performance list, which a frozen clock emp
     },
     performance: {
       getEntriesByType: () => [],
-      now: () => 4321,
+      now: () => now,
     },
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -148,11 +169,18 @@ test('the page is watched without its performance list, which a frozen clock emp
   observers.resources({ getEntries: () => [resource('/assets/main-1.js', 20, 540), ...good] });
   observers.boot();
   assert.equal(readColdStart().bootGoneAt, undefined);
+  attributes['data-app-boot'] = 'ending';
+  observers.boot();
+  assert.equal(readColdStart().usableAt, 4321);
+  assert.equal(readColdStart().bootGoneAt, undefined);
+  assert.equal(observers.disconnected, undefined);
+  now = 5432;
   attributes['data-app-boot'] = 'gone';
   observers.boot();
   const read = readColdStart();
   assert.equal(observers.disconnected, true);
-  assert.equal(read.bootGoneAt, 4321);
+  assert.equal(read.usableAt, 4321);
+  assert.equal(read.bootGoneAt, 5432);
   assert.equal(read.main, MAIN);
   assert.equal(read.resources.length, good.length + 1);
   assert.equal(coldStartCounts({ ...read, bootGoneAt: 5000 })[COLD_START.early], 2);
