@@ -57,6 +57,8 @@ const pod = (environment, origin) =>
     '          value: "true"',
     '        - name: MCP_APP_ENABLED',
     '          value: "true"',
+    '        - name: AGENT_HQ_LIVE',
+    `          value: "${environment === 'staging'}"`,
     '        - name: RENDER_URL',
     '          value: "http://my-home-render:3100"',
   ].join('\n');
@@ -136,6 +138,30 @@ test('an environment fails on the first broken rule, by name', () => {
       ),
     ),
     'staging: chart renders infrastructure kinds',
+  );
+});
+
+test('AGENT_HQ_LIVE is on for staging only', () => {
+  assert.equal(
+    firstFailure(
+      environmentChecks(
+        'production',
+        stamped('production', 'https://home.nntin.xyz').replaceAll(
+          'value: "false"',
+          'value: "true"',
+        ),
+      ),
+    ),
+    'production: AGENT_HQ_LIVE is not false',
+  );
+  assert.equal(
+    firstFailure(
+      environmentChecks(
+        'staging',
+        stamped('staging', 'https://home-staging.nntin.xyz').replace('AGENT_HQ_LIVE', 'OTHER'),
+      ),
+    ),
+    'staging: AGENT_HQ_LIVE is not true',
   );
 });
 

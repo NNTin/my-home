@@ -22,12 +22,13 @@ export function AgentsInScene({
 
 export function movingOf(
   model: AgentStaff['model'] & { id: string; actors?: readonly HomeActor[] | undefined },
-  placements: readonly SpotPlacement[],
+  placements: readonly (SpotPlacement & { elevation?: number | undefined })[],
   world: WalkWorld | undefined,
 ) {
   return {
     id: model.id,
     actors: model.actors,
+    placements,
     ...(model.agents?.length && { agents: { model, placements } }),
     ...(world && { world }),
   };

@@ -47,6 +47,7 @@ const EnvSchema = z.object({
   RENDER_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   MASKS_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
+  AGENT_HQ_LIVE: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   ENVIRONMENT_NAME: z.preprocess(
     emptyToUndefined,
     z.enum(['development', 'staging', 'production']).default('development'),
@@ -81,6 +82,7 @@ export type Config = {
   masksUrl: string | undefined;
   publicOrigin: string;
   environmentName: 'development' | 'staging' | 'production';
+  agentHqLive: boolean;
 };
 
 const LOCAL_ORIGIN = 'http://localhost:5173';
@@ -163,6 +165,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     masksUrl: e.MASKS_URL?.replace(/\/+$/, ''),
     publicOrigin: publicOrigin(e.PUBLIC_ORIGIN, mcpEnabled, e.NODE_ENV === 'production'),
     environmentName: e.ENVIRONMENT_NAME,
+    agentHqLive: e.AGENT_HQ_LIVE,
   };
 }
 

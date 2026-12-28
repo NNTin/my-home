@@ -115,6 +115,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-measure/locate/objects/xr-objects` | `android-measure/locate/xr-cube.ts`                                  |
 | `android-measure/locate/doors/xr-doors`     | `android-measure/locate/xr-cube.ts`                                  |
 | `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                           |
+| `live/live-status`                          | `live/live-layer.tsx`                                                |
 | `live/live-share`                           | `walk/WalkMoving.tsx`                                                |
 | `agents/agent-layer`                        | `scene/AgentSlots.tsx`                                               |
 | `models/model-layer`                        | `scene/ActorSlots.tsx`                                               |

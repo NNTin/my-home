@@ -4,11 +4,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
   Fragment,
+  lazy,
   memo,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
+  type ComponentProps,
   type ReactNode,
 } from 'react';
 import type { Group } from 'three';
@@ -16,6 +19,7 @@ import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import { useSeenInStore } from './seen-cats';
+import { useLiveStatus } from './status-store';
 import {
   colourOf,
   GLIDE_MS,
@@ -36,6 +40,12 @@ import { MapDoors } from './live-doors';
 export { LiveDoorList, LiveDoors } from './live-doors';
 
 chunkLoaded('live-layer');
+
+const statusChunk = () => import('./live-status');
+const StatusLights = lazy(async () => ({ default: (await statusChunk()).LiveStatusLights }));
+const StatusList = lazy(async () => ({ default: (await statusChunk()).LiveStatusList }));
+
+type StatusPlacements = ComponentProps<typeof StatusLights>['placements'];
 
 export interface LevelView {
   readonly levels: readonly { id: string; index: number }[];
@@ -155,13 +165,16 @@ export function LiveMarkers({
   levels,
   visibility,
   frame,
+  placements,
 }: {
   homeId: string | undefined;
   levels: LevelView['levels'];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: FrameSource | undefined;
+  placements?: StatusPlacements;
 }) {
   const entities = useMarked();
+  const lit = useLiveStatus().length > 0;
   useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
   const view: LevelView = useMemo(
@@ -263,6 +276,11 @@ export function LiveMarkers({
 
   return (
     <group userData={OVERLAY}>
+      {lit && (
+        <Suspense fallback={null}>
+          <StatusLights placements={placements} levels={levels} visibility={visibility} />
+        </Suspense>
+      )}
       {entities.map((entity) => (
         <Marker
           key={entity.entityId}
@@ -287,37 +305,45 @@ const fixed = (value: number | undefined, digits: number) =>
 
 export function LiveRoster(): ReactNode {
   const entities = useMarked();
+  const lit = useLiveStatus().length > 0;
   useSyncExternalStore(roster.subscribe, roster.version);
   return (
-    <ul
-      className="live-roster"
-      data-testid="live-roster"
-      data-received={liveFeed.received()}
-      aria-label="People sharing their position"
-    >
-      {entities.map((entity) => {
-        const { entityId, category, pose, quality } = entity;
-        const at = drawn.get(entityId);
-        const to = [pose.position.x.toFixed(2), pose.position.z.toFixed(2), fixed(pose.yaw, 3)];
-        return (
-          <li
-            key={entityId}
-            data-entity={entityId}
-            data-category={category}
-            data-quality={quality?.state ?? ''}
-            data-x={fixed(at?.x, 2)}
-            data-y={fixed(at?.y, 2)}
-            data-z={fixed(at?.z, 2)}
-            data-yaw={fixed(at?.yaw, 3)}
-            data-level={at?.levelId ?? ''}
-            data-shown={at ? String(at.shown) : ''}
-            data-to={to.join(' ')}
-          >
-            {rosterText(entity)}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {lit && (
+        <Suspense fallback={null}>
+          <StatusList />
+        </Suspense>
+      )}
+      <ul
+        className="live-roster"
+        data-testid="live-roster"
+        data-received={liveFeed.received()}
+        aria-label="People sharing their position"
+      >
+        {entities.map((entity) => {
+          const { entityId, category, pose, quality } = entity;
+          const at = drawn.get(entityId);
+          const to = [pose.position.x.toFixed(2), pose.position.z.toFixed(2), fixed(pose.yaw, 3)];
+          return (
+            <li
+              key={entityId}
+              data-entity={entityId}
+              data-category={category}
+              data-quality={quality?.state ?? ''}
+              data-x={fixed(at?.x, 2)}
+              data-y={fixed(at?.y, 2)}
+              data-z={fixed(at?.z, 2)}
+              data-yaw={fixed(at?.yaw, 3)}
+              data-level={at?.levelId ?? ''}
+              data-shown={at ? String(at.shown) : ''}
+              data-to={to.join(' ')}
+            >
+              {rosterText(entity)}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 

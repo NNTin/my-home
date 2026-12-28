@@ -38,9 +38,9 @@ export function applyLiveMessage(message: LiveMessage): void {
   } else if (message.type === 'door-gone') {
     doors.delete(message.openingId);
     doorsChanged();
-  } else {
+  } else if (message.type === 'gone') {
     entities.delete(message.entityId);
-  }
+  } else return;
   changed();
 }
 

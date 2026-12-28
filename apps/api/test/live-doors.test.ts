@@ -59,7 +59,14 @@ describe('live doors in the feed', () => {
     expect(again.at(-1)).toEqual({ type: 'door-gone', openingId: 'door-a' });
     expect(heard.some(({ type }) => type === 'door-gone')).toBe(false);
     stopAgain();
-    expect(feed.size()).toEqual({ homes: 0, leases: 0, entities: 0, viewers: 0, doors: 0 });
+    expect(feed.size()).toEqual({
+      homes: 0,
+      leases: 0,
+      entities: 0,
+      viewers: 0,
+      doors: 0,
+      status: 0,
+    });
   });
 
   it('refuses more door writes a second per home than the limit, and takes them again later', () => {

@@ -125,6 +125,15 @@
             }
           }
         },
+        "agentHqLive": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["staging", "production"],
+          "properties": {
+            "staging": { "type": "boolean" },
+            "production": { "type": "boolean" }
+          }
+        },
         "resources": { "$ref": "#/$defs/resources" }
       }
     },

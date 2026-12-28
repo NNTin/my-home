@@ -1,4 +1,4 @@
-import type { HomeActor } from '@my-home/shared';
+import type { HomeActor, SpotPlacement } from '@my-home/shared';
 import type { WalkWorld } from '../walk/world';
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { distance, metres } from '../measure/measure';
@@ -80,6 +80,7 @@ export interface SceneProps {
         id: string;
         actors?: readonly HomeActor[] | undefined;
         agents?: AgentStaff | undefined;
+        placements?: readonly (SpotPlacement & { elevation?: number | undefined })[];
         world?: WalkWorld;
       }
     | undefined;
@@ -186,7 +187,13 @@ export function Scene({
           onOrbit={onOrbit}
         />
         {walk && <WalkRig {...walk} rose={rose} />}
-        <LiveInScene homeId={moving?.id} scene={scene} visibility={visibility} frame={governor} />
+        <LiveInScene
+          homeId={moving?.id}
+          scene={scene}
+          visibility={visibility}
+          frame={governor}
+          placements={moving?.placements}
+        />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}

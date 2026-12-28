@@ -107,7 +107,7 @@ world's nav grid for an agent 0.25 m in radius, with no step over 0.2 m and no j
 
 ## Status ids
 
-A status element is a part of a piece that will show live state, once a service is mapped to it: a rack unit, a
+A status element is a part of a piece that shows live state when a service is mapped to it: a rack unit, a
 switch, a screen, a board node. `statusOf` (`packages/shared/src/catalog/status-of.ts`) gives them for a type id and
 its values, apart from the type definitions, so the catalogue pages load none of it. Each has an `id` unique in the
 piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the point `at` of its
@@ -122,6 +122,20 @@ placement keeps its id and the element its place: the id a service maps to.
 `placementStatus(placement)` (`packages/shared/src/model/status-ids.ts`) places them: one entry per element with its
 status id, placement, element, kind, level and position (`y` above the floor, the placement's elevation included).
 A status id (`/`) and a spot id (`:`) never look alike.
+
+### Status lights
+
+`SERVICE_STATUS` (`packages/shared/src/model/service-status.ts`, behind `@my-home/shared/live`) maps each of
+my-home's services to status ids, with a label and the window `staleAfterMs` after which its state is `unknown`:
+
+| Service  | Label    | Status ids                         | `staleAfterMs` |
+| -------- | -------- | ---------------------------------- | -------------- |
+| database | Database | `first-floor-server-rack-1/unit-2` | 45 s           |
+
+An offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice. An
+element mapped to nothing stays as the catalogue draws it. The api's probe writes the state into the live feed
+([live.md](live.md#service-status)); the viewer draws a steady light at each element the feed has: green `ok`,
+amber `degraded`, red `down`, grey `unknown`, and a visually hidden list says "Database: ok".
 
 ## Activity spots
 

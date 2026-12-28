@@ -25,7 +25,9 @@ import { bootstrapRoutes } from './routes/bootstrap';
 import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
 import { liveRoutes } from './routes/live';
-import { liveFeed, type LiveFeed } from './live/feed';
+import { liveFeed, systemClock, type LiveClock, type LiveFeed } from './live/feed';
+import { probeEvery } from './live/probe';
+import { serviceStatus } from '@my-home/shared/live';
 import { noteRoutes } from './routes/notes';
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
@@ -64,6 +66,7 @@ export interface AppDeps {
   describe?: (app: AppInstance) => PromiseLike<unknown>;
   gitHome?: GitHome;
   live?: LiveFeed;
+  liveClock?: LiveClock;
   masks?: AskMasks;
 }
 
@@ -91,6 +94,19 @@ export async function buildApp(
           failed: (why) => logger.warn({ why }, 'the mask service gave no answer'),
         }));
 
+  const liveClock = deps.liveClock ?? systemClock;
+  const live = deps.live ?? liveFeed(liveClock);
+  app.addHook('onClose', async () => live.stop());
+  const databaseStatus = serviceStatus('database');
+  if (config.agentHqLive && databaseStatus) {
+    const stop = probeEvery(liveClock, {
+      ping: () => database.ping(),
+      observe: (state) => live.observeStatus(databaseStatus, state),
+      failed: (err) => logger.warn({ err }, 'the database probe failed'),
+    });
+    app.addHook('onClose', async () => stop());
+  }
+
   await app.register(
     async (api) => {
       await api.register(
@@ -116,7 +132,7 @@ export async function buildApp(
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
       await api.register(androidRoutes(database.db, config, deps.now));
-      await api.register(liveRoutes(database.db, config, deps.live ?? liveFeed()));
+      await api.register(liveRoutes(database.db, config, live));
       await api.register(appearanceRoutes(database.db, config, masks));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
