@@ -198,6 +198,7 @@ export class FrameGovernor {
 
   frameHeld() {
     this.heldFrames += 1;
+    this.ambient = false;
   }
 
   ambientFrame() {

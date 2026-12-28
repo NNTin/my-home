@@ -296,6 +296,16 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(seen.at(-1)).toBe('settled/beautiful');
   });
 
+  it('a frame held for a compile drops the ambient mark, so the frame after it is a real one', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    advance(SETTLE_MS);
+    governor.ambientFrame();
+    governor.frameHeld();
+    frame(0);
+    expect(governor.state).toBe('moving');
+  });
+
   it('lets a view that rests settle though they come every 100 ms', () => {
     const { governor, advance, frame } = setup();
     frame(0);
