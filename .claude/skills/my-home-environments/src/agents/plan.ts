@@ -1,4 +1,9 @@
-import { type ActivitySpot, allocateSpots } from '@my-home/shared/activity-spots';
+import {
+  type ActivitySpot,
+  allocateSpots,
+  placeOrder,
+  spotPlace,
+} from '@my-home/shared/activity-spots';
 import type { AgentSlot, LivePose } from '@my-home/shared/live';
 import { activityOf, assignSlots } from './activity';
 import type { Shown } from './lease';
@@ -11,11 +16,10 @@ export interface Plan {
 
 export const NO_PLAN: Plan = { slots: new Map(), shown: new Map() };
 
-export const poseAt = (spot: ActivitySpot): LivePose => ({
-  position: { x: spot.at.x, y: spot.elevation, z: spot.at.z },
-  yaw: spot.yaw,
-  levelId: spot.levelId,
-});
+export const poseAt = (spot: ActivitySpot, index = 0): LivePose => {
+  const { x, z } = spotPlace(spot, index);
+  return { position: { x, y: spot.elevation, z }, yaw: spot.yaw, levelId: spot.levelId };
+};
 
 export function plan(
   sessions: readonly Observed[],
@@ -41,11 +45,15 @@ export function plan(
   }
   const allocated = allocateSpots(spots, agents, previous);
   const byId = new Map(spots.map((spot) => [spot.id, spot]));
+  const places = placeOrder(allocated);
   const shown = new Map<AgentSlot, Shown>();
   for (const { slot, activity, role } of agents) {
     const spot = byId.get(allocated.get(slot) ?? '');
     if (!spot) continue;
-    shown.set(slot, { agent: { slot, role, activity, spotId: spot.id }, pose: poseAt(spot) });
+    shown.set(slot, {
+      agent: { slot, role, activity, spotId: spot.id },
+      pose: poseAt(spot, places.get(slot)),
+    });
   }
   return { slots, shown };
 }

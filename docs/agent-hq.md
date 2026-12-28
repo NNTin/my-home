@@ -69,7 +69,7 @@ The furniture is designed too: catalogue types placed in the seed (`ground-floor
 | Meeting room | a conference table with eight chairs, a wall screen                                              |
 | Kitchen      | a counter with a sink and a hob under the window, a fridge, a table for four                     |
 | Workshop     | two workbenches with pegboards, a 3D printer on one, a tool cabinet                              |
-| Lounge       | a sofa, two armchairs, nesting coffee tables, a rug                                              |
+| Lounge       | a sofa, two armchairs, nesting coffee tables, a rug, a daybed along the south wall               |
 | Reception    | a counter facing the entrance, a coat rack                                                       |
 
 ## Agent spots
@@ -181,7 +181,8 @@ an optional `placementId` and a `capacity` (one for a derived spot). Only rooms 
 spots: the souterrain has none.
 
 Every room of both floors has a spot of its purpose, and every desk, console, table seat, workbench, sofa seat,
-rack front and the reception counter has one (`packages/shared/src/model/activity-spots.test.ts`):
+rack front and the reception counter has one (`packages/shared/src/model/activity-spots.test.ts`). A bed has one
+to lie on (`idle`), 0.25 m in from its foot and facing its head: the Lounge's daybed is the HQ's only one.
 
 | Activity  | Rooms                                                                            |
 | --------- | -------------------------------------------------------------------------------- |
@@ -243,6 +244,12 @@ room.
    activity is free. Beyond all of them it stands at the first `wait` spot.
 4. A spot that is gone (its piece trashed) frees its agent, who is allocated again.
 
+Agents who share a spot stand in a queue behind it, in slot order: `spotPlace(spot, n)` is the place of the
+`n`-th, 0.6 m behind the one before it, facing the way the spot faces, and `placeOrder` numbers them. The
+publisher poses each agent at its place, so no two stand on one point and their names do not cover each other;
+when one leaves, those behind it walk up. `apps/web/src/agents/nav.test.ts` holds every place a spot has room for
+to a free nav node reached from the Reception.
+
 `packages/shared/src/model/spot-allocation.test.ts` pins it on the seed's spots: the first waiting agent at the
 Reception and the fifth in the attic hallway, the fifth reader in a Lounge armchair, the third monitoring agent at
 the automation room's desk.
@@ -257,7 +264,7 @@ from what the agent works on.
 **The synthetic agent.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for
 staging only), the api keeps one agent, source `synthetic`, slot 1, a `worker`, in each home that has a `code`, a
 `meet` and an `idle` spot (`apps/api/src/live/synthetic-agent.ts`). Every 30 s it moves to the next of an Office
-desk (`code`), a Meeting room chair (`meet`) and a Lounge sofa seat (`idle`), allocated as above, and it holds its
+desk (`code`), a Meeting room chair (`meet`) and the Lounge's daybed (`idle`, lying), allocated as above, and it holds its
 lease with a keepalive every second. A home without one of the three loses its agent. It steps aside while the
 home's feed shows an agent from Orchestrator (source `agent-activity`, below): its keepalive deletes its lease
 within a second, and its first move once none is shown brings it back to an Office desk, so slot 1 is not drawn
@@ -304,8 +311,11 @@ A fading figure is drawn on its own, with transparent copies of the materials. S
 calls: `apps/web/src/scene/budgets.test.ts` holds the first view with them to the phone's 150 and every floor's view
 to its 250 for the whole house.
 
-**Names.** In Walk each figure has its roster name over its head, a label of the page that follows the figure.
-The walk map writes the name beside the agent's dot, and the visually hidden list says "Ada is working here".
+**Names.** In Walk each figure on the walker's level has its roster name over its head, a label of the page that
+follows the figure; the floors hide the figures of other levels, so their names are not shown. The label carries
+the figure's state (`data-state`: `stand`, `walk`, `sit`, `type`, `lie`, `leave`), which the staging check `live`
+reads. The walk map writes the names of the agents at one spot once, beside the first of them ("Ada, Eli"), and
+the visually hidden list says "Ada is working here".
 
 ### The spots page
 

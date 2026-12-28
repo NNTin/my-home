@@ -92,6 +92,9 @@ const placed = ({ x, z, levelId }: Pick<Step, 'x' | 'z' | 'levelId'>) => ({
   at: { x, z },
 });
 
+const samePlace = (a: Rest, b: Rest) =>
+  a.levelId === b.levelId && Math.hypot(a.x - b.x, a.z - b.z) < 0.01;
+
 function leaving(
   known: Track,
   { nav, exit, now }: FollowOptions,
@@ -130,7 +133,7 @@ export function followAgents(
     const track: Track = { entityId, name, spotId: agent.spotId, activity: agent.activity, rest };
     tracks.set(entityId, track);
     if (!known || placeAll || known.leave) continue;
-    if (known.spotId === agent.spotId) {
+    if (known.spotId === agent.spotId && samePlace(known.rest, rest)) {
       if (known.walk) track.walk = { ...known.walk, to: rest };
       continue;
     }

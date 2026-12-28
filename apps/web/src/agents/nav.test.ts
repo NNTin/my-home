@@ -1,5 +1,5 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
-import { activitySpots } from '@my-home/shared/activity-spots';
+import { activitySpots, spotPlace } from '@my-home/shared/activity-spots';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
@@ -70,5 +70,20 @@ describe('agent navigation across the ground floor and the attic', () => {
   it('finds no path to a point off the grid', () => {
     const away = { levelId: byId('first-floor-hallway-wait').levelId, at: { x: 50, z: 50 } };
     expect(pathBetween(agents, byId('first-floor-hallway-wait'), away)).toBeUndefined();
+  });
+
+  it('has a free place on the grid for every agent a spot has room for, each reached from the Reception', () => {
+    const shared = spots.filter((spot) => spot.capacity > 1);
+    expect(shared.map(({ id }) => id).sort()).toEqual([
+      'first-floor-hallway-wait',
+      'ground-floor-reception-wait',
+    ]);
+    const missed = shared.flatMap((spot) =>
+      Array.from({ length: spot.capacity }, (_, index) => {
+        const node = spotNode(agents, { levelId: spot.levelId, at: spotPlace(spot, index) });
+        return node !== undefined && reached.has(node) ? [] : [`${spot.id} #${index}`];
+      }).flat(),
+    );
+    expect(missed).toEqual([]);
   });
 });
