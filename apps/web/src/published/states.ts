@@ -41,6 +41,7 @@ export const LAZY_CHUNKS = [
   'colour-wheel',
   'panels',
   'param-controls',
+  'graphics-settings',
   'LayoutWorkbench',
   'live-layer',
   'live-status',

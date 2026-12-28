@@ -105,6 +105,13 @@ export function setGraphics<K extends GraphicsOption>(option: K, value: Graphics
   publish({ stored: { ...stored, [option]: value }, chosen: { ...chosen, [option]: value } });
 }
 
+export function clearGraphics(option: GraphicsOption): void {
+  const { stored, chosen } = current();
+  const kept: GraphicsChosen = { ...stored };
+  delete kept[option];
+  publish({ stored: kept, chosen: { ...chosen, [option]: undefined } });
+}
+
 export function resetGraphics(): void {
   const chosen = Object.fromEntries(GRAPHICS_OPTIONS.map((option) => [option, undefined]));
   publish({ stored: {}, chosen });

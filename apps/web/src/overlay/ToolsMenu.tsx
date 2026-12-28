@@ -7,10 +7,7 @@ import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkPanel } from '../hud/SkPanel';
-import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import { href, keptQuery } from '../routing';
-import { SkToggle } from '../hud/SkToggle';
-import { EffectsSwitch } from './QualityControl';
 import { useStageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
 import { MeasureLinks } from './MeasureLinks';
@@ -75,7 +72,6 @@ export function ToolsMenu({
   clock,
   onClose,
 }: ToolsMenuProps) {
-  const perf = usePerfShown();
   useBindings();
   const said = useStageStatusText(status);
   return (
@@ -147,9 +143,9 @@ export function ToolsMenu({
           </SkButton>
         )}
       </fieldset>
-      <fieldset className="tools-settings">
-        <legend>Settings</legend>
-        {clock && (
+      {clock && (
+        <fieldset className="tools-settings">
+          <legend>Settings</legend>
           <div className="buttons">
             <SkButton
               size="compact"
@@ -160,9 +156,8 @@ export function ToolsMenu({
               {clock.text} <ClockMode simulated={clock.simulated} />
             </SkButton>
           </div>
-        )}
-        <EffectsSwitch />
-      </fieldset>
+        </fieldset>
+      )}
       <fieldset className="tools-help">
         <legend>Help</legend>
         <Suspense fallback={null}>
@@ -177,15 +172,6 @@ export function ToolsMenu({
       </fieldset>
       <fieldset className="tools-diagnostics">
         <legend>Diagnostics</legend>
-        <SkToggle
-          className="toggle"
-          size="compact"
-          label="Performance readout"
-          checked={perf}
-          onChange={setPerfShown}
-        >
-          Performance readout
-        </SkToggle>
         <MeasureLinks />
       </fieldset>
     </SkPanel>

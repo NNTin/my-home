@@ -70,7 +70,8 @@ describe('App', () => {
     expect(lastScene?.quality).toBe('fast');
     expect(storedQuality()).toBeNull();
     await views();
-    const quality = within(screen.getByRole('group', { name: 'Quality' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Rendering' }));
+    const quality = within(await screen.findByRole('group', { name: 'Quality' }));
     expect(quality.getByLabelText('Fast')).toBeChecked();
     fireEvent.click(quality.getByLabelText('Auto'));
     expect(lastScene?.quality).toBe('auto');
@@ -415,7 +416,7 @@ describe('App', () => {
     expect(chip).toHaveFocus();
   });
 
-  it('has help, Effects and the diagnostics in Tools', async () => {
+  it('has help and the diagnostics in Tools, and Effects and the readout in the Advanced tab of Views', async () => {
     stubApi();
     render(<App />);
     await tools();
@@ -424,17 +425,16 @@ describe('App', () => {
     const groups = [...region.querySelectorAll('fieldset')];
     expect(groups.map((g) => g.querySelector('legend')?.textContent)).toEqual([
       'Go to',
-      'Settings',
       'Help',
       'Diagnostics',
     ]);
     const group = (name: string) => within(menu.getByRole('group', { name }));
     expect(group('Go to').getByRole('button', { name: /^Photos/ })).toBeInTheDocument();
     expect(group('Go to').getByRole('button', { name: 'Measure a distance' })).toBeInTheDocument();
-    expect(group('Settings').getByRole('switch', { name: 'Effects' })).toBeInTheDocument();
+    expect(menu.queryByRole('switch', { name: 'Effects' })).toBeNull();
+    expect(menu.queryByRole('switch', { name: 'Performance readout' })).toBeNull();
     expect(await group('Help').findByRole('group', { name: 'Gestures' })).toBeInTheDocument();
     expect(region.querySelector('.tools-status ~ .tools-go')).not.toBeNull();
-    expect(menu.getByRole('switch', { name: 'Effects' })).toBeChecked();
     expect(await menu.findByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
     expect(await menu.findByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent(
       'Shift+D',
@@ -442,7 +442,11 @@ describe('App', () => {
     expect(menu.getAllByRole('status').map((status) => status.textContent)).toContainEqual(
       expect.stringMatching(/saved|Loading/),
     );
-    const perf = menu.getByRole('switch', { name: 'Performance readout' });
+    await views();
+    fireEvent.click(screen.getByRole('tab', { name: 'Advanced' }));
+    const advanced = within(await screen.findByRole('tabpanel', { name: 'Advanced' }));
+    expect(await advanced.findByRole('switch', { name: 'Effects' })).toBeChecked();
+    const perf = advanced.getByRole('switch', { name: 'Performance readout' });
     expect(perf).not.toBeChecked();
     fireEvent.click(perf);
     expect(perf).toBeChecked();

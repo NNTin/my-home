@@ -80,6 +80,25 @@ viewer and the Android AR scene draw with the device's defaults.
 A change that links programs holds the next frame until they are linked (the warm-up of `scene/Frame.tsx`), so
 moving the view after it links none.
 
+## Where they are set
+
+The Views panel (`V`, `overlay/ViewPanel.tsx`) has five tabs. **View** is the named views, Save image, Render,
+the room names, the plan colours and the show/hide groups. The other four are the settings, in their own lazy
+chunk `graphics-settings` (`overlay/GraphicsSettings.tsx`), loaded when one of them is opened:
+
+- **Rendering**: the graphics card, the quality, resolution and anti-aliasing. A line counts the options that
+  differ from the device's defaults. A change of the graphics card or the resolution offers **Reload**: both are
+  read once, when the canvas is made.
+- **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, and the
+  shadows group (shadows, shadow quality, soft shadows, lamps with shadows).
+- **Environment**: the backdrop ("The view's own" clears the stored one) and the sun: real time, or a fixed
+  time of day in steps of 15 minutes.
+- **Advanced**: automatic step-down, the performance readout, Effects, reduced motion ("Follow the system" or
+  "Always calm") and **Reset to defaults**, which stores no option.
+
+`?tab=rendering|lighting|environment|advanced` opens the panel's tab; the panel opens again on the tab last
+shown.
+
 ## In code
 
 - `useGraphics(phone)`: the effective settings in a component; every user renders again when one changes.

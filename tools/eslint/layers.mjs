@@ -41,6 +41,7 @@ export const packages = [
       'colour-wheel/colour-wheel',
       'panels/panels',
       'panels/param-controls',
+      'overlay/graphics-settings',
       'walk-hud/walk-hud',
       'layout-review/LayoutWorkbench',
       'render-mode/render-path',

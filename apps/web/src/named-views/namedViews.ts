@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
 import type { Visibility } from '../builder/visibility';
-import { backdropRequested, type Backdrop } from '../lighting/rig';
+import { useGraphics } from '../graphics/settings';
 import { loadingProgress } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import type { SaveImage, ViewCamera } from '../views/ImageExport';
@@ -18,7 +18,6 @@ export type NamedViewsState = {
   readonly chunk: Views | undefined;
   readonly asked: boolean;
   readonly view: ShownView | undefined;
-  readonly backdrop: Backdrop | undefined;
   readonly saving: boolean;
   readonly rendering: boolean;
 };
@@ -30,7 +29,6 @@ export type NamedViewsAction =
   | { type: 'replace'; view: NamedView }
   | { type: 'close' }
   | { type: 'leave' }
-  | { type: 'backdrop'; backdrop: Backdrop | undefined }
   | { type: 'render'; on: boolean }
   | { type: 'toggleRender' }
   | { type: 'saving'; on: boolean };
@@ -39,7 +37,6 @@ export const initialNamedViews = (search: string): NamedViewsState => ({
   chunk: undefined,
   asked: new URLSearchParams(search).get('view') !== null,
   view: undefined,
-  backdrop: backdropRequested(search),
   saving: false,
   rendering: false,
 });
@@ -68,8 +65,6 @@ export function namedViewsReducer(
       return withView(state, undefined);
     case 'leave':
       return state.view?.on ? withView(state, { ...state.view, on: false }) : state;
-    case 'backdrop':
-      return { ...state, backdrop: action.backdrop };
     case 'render':
       return state.rendering === action.on ? state : { ...state, rendering: action.on };
     case 'toggleRender':
@@ -122,7 +117,6 @@ export function useNamedViews() {
       leave: () => {
         if (viewOn.current) dispatch({ type: 'leave' });
       },
-      chooseBackdrop: (backdrop: Backdrop | undefined) => dispatch({ type: 'backdrop', backdrop }),
       render: (on: boolean) => dispatch({ type: 'render', on }),
       toggleRender: () => dispatch({ type: 'toggleRender' }),
     }),
@@ -144,5 +138,6 @@ export function useNamedViews() {
     };
     void saved();
   };
-  return { ...state, saveImage, viewCamera, saveRender, save, ...actions };
+  const { backdrop } = useGraphics(false);
+  return { ...state, backdrop, saveImage, viewCamera, saveRender, save, ...actions };
 }

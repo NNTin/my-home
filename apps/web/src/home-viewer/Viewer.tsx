@@ -1125,8 +1125,6 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           namedViews.replace(next);
         else openView(next);
       }}
-      backdrop={shownBackdrop}
-      onBackdrop={namedViews.chooseBackdrop}
       levelId={view && view.view.kind !== 'cutaway' ? undefined : level?.id}
       saving={saving}
       onSave={() =>

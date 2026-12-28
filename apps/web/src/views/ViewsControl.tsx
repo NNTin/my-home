@@ -4,7 +4,6 @@ import { SkSegmented } from '../hud/SkSegmented';
 import { SkSlider } from '../hud/SkSlider';
 import { SkToggle } from '../hud/SkToggle';
 import type { HomeScene } from '../builder/buildHome';
-import { BACKDROPS, type Backdrop } from '../lighting/rig';
 import {
   defaultView,
   eyeRooms,
@@ -21,20 +20,12 @@ const LABEL: Record<ViewKind, string> = {
   eye: 'Eye level',
 };
 
-const BACKDROP_LABEL: Record<Backdrop, string> = {
-  sky: 'Sky',
-  'studio-light': 'Studio, light',
-  'studio-dark': 'Studio, dark',
-};
-
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 export interface ViewsControlProps {
   scene: HomeScene;
   view: NamedView | undefined;
   onView(view: NamedView | undefined): void;
-  backdrop: Backdrop;
-  onBackdrop(backdrop: Backdrop): void;
   levelId?: string | undefined;
   onSave(): void;
   saving: boolean;
@@ -46,8 +37,6 @@ export function ViewsControl({
   scene,
   view,
   onView,
-  backdrop,
-  onBackdrop,
   levelId,
   onSave,
   saving,
@@ -140,21 +129,6 @@ export function ViewsControl({
           </SkField>
         </label>
       )}
-      <label className="field">
-        Backdrop{' '}
-        <SkField size="compact">
-          <select
-            value={backdrop}
-            onChange={(e) => onBackdrop(BACKDROPS.find((b) => b === e.target.value) ?? backdrop)}
-          >
-            {BACKDROPS.map((b) => (
-              <option key={b} value={b}>
-                {BACKDROP_LABEL[b]}
-              </option>
-            ))}
-          </select>
-        </SkField>
-      </label>
       <div className="buttons">
         <SkButton variant="secondary" size="compact" onClick={onSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save image'}

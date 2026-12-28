@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { cutawayControlChecks } from './cutaway-controls.mjs';
 import { fullSheetChecks } from './full-sheet.mjs';
+import { graphicsTabChecks } from './graphics-checks.mjs';
 import { firstRunHintsChecks, phoneLayoutChecks, pieceBarChecks } from './phone-layout.mjs';
 import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -316,6 +317,7 @@ async function tierSwitch(page, { device, where, perf, settled }) {
       await button.click();
     }
   }
+  await page.getByRole('tab', { name: 'Rendering' }).click();
   const group = page.getByRole('group', { name: 'Quality' });
   await group.waitFor({ timeout: TIMEOUT.REACTS }).catch(() => {});
   const choose = async (name) => {
@@ -344,6 +346,7 @@ async function tierSwitch(page, { device, where, perf, settled }) {
     end.compiles === start.compiles && end.programs === start.programs,
     `${start.programs} programs (${start.compiles} compiled) before, ${end.programs} (${end.compiles}) after`,
   );
+  await page.getByRole('tab', { name: 'View' }).click();
 }
 
 async function lampWalk(page, { device, base, homeId, perf, settled }) {
@@ -572,6 +575,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     );
 
     await cutawayControlChecks(page, check, { phone, where, perf, settled });
+    await graphicsTabChecks(page, check, { phone, where });
 
     const eye = await open('view=eye', () => mainThreadAnswers(page, settled));
     check(
@@ -1292,30 +1296,26 @@ async function smoke(out, homeId) {
         ),
     );
     await named('of the Views panel');
+    await page.getByRole('tab', { name: 'Rendering' }).tap();
     const quality = page.getByRole('group', { name: 'Quality' });
-    if ((await quality.count()) === 0) {
-      console.log('skip  the Quality control: a build before #110');
-    } else {
-      const names = await quality
-        .getByRole('radio')
-        .evaluateAll((radios) =>
-          radios.map(
-            (r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim(),
-          ),
-        );
-      check(
-        'the Views panel offers the quality setting in the same words as a desktop',
-        names.join(', ') === 'Fast, Auto, Beautiful',
-        names.join(', '),
+    const names = await quality
+      .getByRole('radio')
+      .evaluateAll((radios) =>
+        radios.map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim()),
       );
-      check('a phone starts on "Auto"', await quality.getByLabel('Auto').isChecked());
-      await quality.getByLabel('Fast', { exact: true }).tap();
-      check(
-        'a chosen quality is remembered on the device',
-        (await page.evaluate(() => localStorage['my-home.graphics']))?.includes('quality":"fast'),
-      );
-      await quality.getByLabel('Auto').tap();
-    }
+    check(
+      'the Views panel offers the quality setting in the same words as a desktop',
+      names.join(', ') === 'Fast, Auto, Beautiful',
+      names.join(', '),
+    );
+    check('a phone starts on "Auto"', await quality.getByLabel('Auto').isChecked());
+    await quality.getByLabel('Fast', { exact: true }).tap();
+    check(
+      'a chosen quality is remembered on the device',
+      (await page.evaluate(() => localStorage['my-home.graphics']))?.includes('quality":"fast'),
+    );
+    await quality.getByLabel('Auto').tap();
+    await page.getByRole('tab', { name: 'View' }).tap();
     const half = await box(SCENE);
     check(
       'the 3D view ends where the open sheet begins',

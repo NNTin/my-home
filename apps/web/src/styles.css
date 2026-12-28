@@ -208,6 +208,11 @@ body {
   color: var(--sk-dim);
 }
 
+.view-tabs {
+  overflow-x: auto;
+  margin-bottom: 0.5rem;
+}
+
 .panel .save-status.offline,
 .panel .save-status.rejected,
 .panel .save-status.conflict {

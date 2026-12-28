@@ -10,22 +10,19 @@ const home = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
 
 function show(view?: NamedView, saving = false) {
   const onView = vi.fn();
-  const onBackdrop = vi.fn();
   const onSave = vi.fn();
   render(
     <ViewsControl
       scene={home}
       view={view}
       onView={onView}
-      backdrop={view ? 'studio-light' : 'sky'}
-      onBackdrop={onBackdrop}
       levelId="ground-floor"
       onSave={onSave}
       saving={saving}
     />,
   );
   const group = within(screen.getByRole('group', { name: 'Views' }));
-  return { onView, onBackdrop, onSave, group };
+  return { onView, onSave, group };
 }
 
 describe('the Views control', () => {
@@ -53,7 +50,7 @@ describe('the Views control', () => {
     expect(onView).toHaveBeenLastCalledWith(undefined);
   });
 
-  it('a cutaway of the modelled apartment has the Apartment focus switch before Backdrop', () => {
+  it('a cutaway of the modelled apartment has the Apartment focus switch before Save image', () => {
     const on = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
     const focus = on.group.getByRole('switch', { name: 'Apartment focus' });
     expect(focus).toBeChecked();
@@ -62,7 +59,7 @@ describe('the Views control', () => {
       'Frame the apartment and lower foreground walls.',
     );
     expect(
-      focus.compareDocumentPosition(on.group.getByLabelText('Backdrop')) &
+      focus.compareDocumentPosition(on.group.getByRole('button', { name: 'Save image' })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     fireEvent.click(focus);
@@ -92,7 +89,7 @@ describe('the Views control', () => {
     const cutaway = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
     expect(cutaway.group.queryByLabelText('Level')).toBeNull();
     expect(cutaway.group.queryByRole('combobox', { name: /level/i })).toBeNull();
-    cutaway.group.getByLabelText('Backdrop');
+    cutaway.group.getByRole('button', { name: 'Save image' });
   });
 
   it('the eye chooses its room among those modelled inside', () => {
@@ -125,17 +122,8 @@ describe('the Views control', () => {
     );
   });
 
-  it('chooses the backdrop', () => {
-    const { onBackdrop, group } = show();
-    const backdrop = group.getByLabelText('Backdrop');
-    expect(backdrop).toHaveValue('sky');
-    expect(
-      within(backdrop)
-        .getAllByRole('option')
-        .map((o) => o.textContent),
-    ).toEqual(['Sky', 'Studio, light', 'Studio, dark']);
-    fireEvent.change(backdrop, { target: { value: 'studio-dark' } });
-    expect(onBackdrop).toHaveBeenLastCalledWith('studio-dark');
+  it('leaves the backdrop to the graphics settings', () => {
+    expect(show().group.queryByLabelText('Backdrop')).toBeNull();
   });
 
   it('"Save image" saves the view, and waits while one is being drawn', () => {
@@ -155,8 +143,6 @@ describe('"Render" in the Views control', () => {
         scene={home}
         view={undefined}
         onView={vi.fn()}
-        backdrop="sky"
-        onBackdrop={vi.fn()}
         onSave={vi.fn()}
         saving={false}
         onRender={onRender}

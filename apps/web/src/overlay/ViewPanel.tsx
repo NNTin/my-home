@@ -2,11 +2,11 @@ import { SurfaceHead } from '../hud/SurfaceHead';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkToggle } from '../hud/SkToggle';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { HomeScene } from '../builder/buildHome';
 import { toggleId, type Visibility } from '../builder/visibility';
 import type { Quality } from '../quality/setting';
-import { QualityControl } from './QualityControl';
+import { SkTabs } from '../hud/SkTabs';
 import { SkFold } from '../hud/SkFold';
 import { SkPanel } from '../hud/SkPanel';
 
@@ -26,6 +26,28 @@ interface Props {
   onClose?: (() => void) | undefined;
 }
 
+const GraphicsTab = lazy(async () => ({
+  default: (await import('./graphics-settings')).GraphicsTab,
+}));
+
+export const VIEW_TABS = [
+  { value: 'view', label: 'View' },
+  { value: 'rendering', label: 'Rendering' },
+  { value: 'lighting', label: 'Lighting' },
+  { value: 'environment', label: 'Environment' },
+  { value: 'advanced', label: 'Advanced' },
+] as const;
+type ViewTab = (typeof VIEW_TABS)[number]['value'];
+
+const tabAsked = (search: string): ViewTab =>
+  VIEW_TABS.find((t) => t.value === new URLSearchParams(search).get('tab'))?.value ?? 'view';
+
+let lastTab: ViewTab | undefined;
+
+export function resetViewTabForTests(): void {
+  lastTab = undefined;
+}
+
 interface Item {
   id: string;
   name: string;
@@ -38,6 +60,28 @@ interface Group {
   all: string;
   items: Item[];
   setAll(shown: boolean): void;
+}
+
+function ViewToggle({
+  label,
+  on,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  onChange(on: boolean): void;
+}) {
+  return (
+    <SkToggle
+      className="toggle"
+      size="compact"
+      label={label}
+      checked={on}
+      onChange={() => onChange(!on)}
+    >
+      {label}
+    </SkToggle>
+  );
 }
 
 export function ViewPanel({
@@ -55,6 +99,12 @@ export function ViewPanel({
   phone = true,
   onClose,
 }: Props) {
+  const [tab, setTab] = useState<ViewTab>(() => lastTab ?? tabAsked(window.location.search));
+  const choose = (next: string) => {
+    const found = VIEW_TABS.find((t) => t.value === next)?.value ?? 'view';
+    lastTab = found;
+    setTab(found);
+  };
   const set = (patch: Partial<Visibility>) => onChange({ ...visibility, ...patch });
   const hidden = (all: { id: string }[], shown: boolean) => (shown ? [] : all.map((x) => x.id));
 
@@ -106,82 +156,70 @@ export function ViewPanel({
   return (
     <SkPanel className="overlay panel view-panel" label="Views">
       <SurfaceHead title="Views" thing="Views" onClose={onClose} />
-      <SkToggle
-        className="toggle"
-        size="compact"
-        label="Room names"
-        checked={visibility.showRoomNames}
-        onChange={() => onRoomNames(!visibility.showRoomNames)}
-      >
-        Room names
-      </SkToggle>
-      <SkToggle
-        className="toggle"
-        size="compact"
-        label="Compass letters"
-        checked={compassLetters}
-        onChange={() => onCompassLetters(!compassLetters)}
-      >
-        Compass letters
-      </SkToggle>
-      <SkToggle
-        className="toggle"
-        size="compact"
-        label="Plan colours"
-        checked={planColours}
-        onChange={() => onPlanColours(!planColours)}
-      >
-        Plan colours
-      </SkToggle>
-      {views}
-      <QualityControl quality={quality} onChange={onQuality} phone={phone} />
-      <fieldset className="show-hide">
-        <legend>Show / hide</legend>
-        {groups
-          .filter((g) => g.items.length > 0)
-          .map((g) => {
-            const count = g.items.filter((i) => i.shown).length;
-            return (
-              <SkFold
-                key={g.name}
-                className="toggle-group"
-                size="compact"
-                title={g.name}
-                note={`${count} of ${g.items.length} shown`}
-              >
-                <div className="buttons" role="group" aria-label={g.all}>
-                  <SkButton
+      <div className="view-tabs">
+        <SkTabs label="Views and graphics" tabs={VIEW_TABS} value={tab} onChange={choose} />
+      </div>
+      {tab !== 'view' ? (
+        <div role="tabpanel" aria-label={VIEW_TABS.find((t) => t.value === tab)?.label}>
+          <Suspense fallback={<p className="note">Loading…</p>}>
+            <GraphicsTab tab={tab} phone={phone} quality={quality} onQuality={onQuality} />
+          </Suspense>
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="View">
+          <ViewToggle label="Room names" on={visibility.showRoomNames} onChange={onRoomNames} />
+          <ViewToggle label="Compass letters" on={compassLetters} onChange={onCompassLetters} />
+          <ViewToggle label="Plan colours" on={planColours} onChange={onPlanColours} />
+          {views}
+          <fieldset className="show-hide">
+            <legend>Show / hide</legend>
+            {groups
+              .filter((g) => g.items.length > 0)
+              .map((g) => {
+                const count = g.items.filter((i) => i.shown).length;
+                return (
+                  <SkFold
+                    key={g.name}
+                    className="toggle-group"
                     size="compact"
-                    variant="secondary"
-                    onClick={() => g.setAll(true)}
-                    disabled={count === g.items.length}
+                    title={g.name}
+                    note={`${count} of ${g.items.length} shown`}
                   >
-                    Show all
-                  </SkButton>
-                  <SkButton
-                    size="compact"
-                    variant="secondary"
-                    onClick={() => g.setAll(false)}
-                    disabled={count === 0}
-                  >
-                    Hide all
-                  </SkButton>
-                </div>
-                {g.items.map((i) => (
-                  <SkCheckbox
-                    key={i.id}
-                    className="toggle"
-                    size="compact"
-                    checked={i.shown}
-                    onChange={i.toggle}
-                  >
-                    {i.name}
-                  </SkCheckbox>
-                ))}
-              </SkFold>
-            );
-          })}
-      </fieldset>
+                    <div className="buttons" role="group" aria-label={g.all}>
+                      <SkButton
+                        size="compact"
+                        variant="secondary"
+                        onClick={() => g.setAll(true)}
+                        disabled={count === g.items.length}
+                      >
+                        Show all
+                      </SkButton>
+                      <SkButton
+                        size="compact"
+                        variant="secondary"
+                        onClick={() => g.setAll(false)}
+                        disabled={count === 0}
+                      >
+                        Hide all
+                      </SkButton>
+                    </div>
+                    {g.items.map((i) => (
+                      <SkCheckbox
+                        key={i.id}
+                        className="toggle"
+                        size="compact"
+                        checked={i.shown}
+                        onChange={i.toggle}
+                      >
+                        {i.name}
+                      </SkCheckbox>
+                    ))}
+                  </SkFold>
+                );
+              })}
+          </fieldset>
+        </div>
+      )}
     </SkPanel>
   );
 }
