@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { FRONT_LAYER, paintOn } from './front-paint.mjs';
+import { FRONT_LAYER, FRONT_PAINT, paintOn } from './front-paint.mjs';
 
 const paint = (nodeName, dur, extra = {}) => ({
   ph: 'X',
@@ -14,6 +15,14 @@ const paint = (nodeName, dur, extra = {}) => ({
 });
 
 describe('Paint on the front effects layer', () => {
+  it('is budgeted by the nightly relative to the reference scene, as a time bound to the rendering', () => {
+    const budgets = JSON.parse(
+      readFileSync(new URL('nightly-budgets.json', import.meta.url), 'utf8'),
+    );
+    assert.ok(budgets.relative.includes(FRONT_PAINT));
+    assert.equal(budgets.absolute[FRONT_PAINT], undefined);
+  });
+
   it('adds the Paint events of canvas.sakuga-fx only', () => {
     const events = [
       paint(FRONT_LAYER, 9_000),
