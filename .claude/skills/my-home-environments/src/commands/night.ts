@@ -12,6 +12,7 @@ import { CheckError, type Command, type Io, type Result, UsageError } from '../e
 import {
   afterLane,
   annotationOf,
+  baselineAtOf,
   failedSteps,
   type Issue,
   lateFindings,
@@ -242,6 +243,7 @@ async function summary(run: NightDeps, args: readonly string[], io: Io): Promise
     ...(aged && { findings }),
     ...(standings.length > 0 && { burnIn: standings }),
     ...(burnIn.refused.length > 0 && { refused: [...burnIn.refused] }),
+    baselineAt: baselineAtOf(lanes),
   };
   await writeFile(record, `${JSON.stringify(night, null, 2)}\n`);
   const text = summaryOf(night, previous);

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EXIT } from '../exit';
 import {
   afterLane,
+  baselineAtOf,
   environmentCause,
   failedSteps,
   issueOf,
@@ -150,6 +151,7 @@ describe('what staging runs tonight', () => {
       lane: 'staging',
       result: 'pass',
       cause: '',
+      commit: MAIN,
     });
   });
 
@@ -495,6 +497,19 @@ describe('the table a person reads', () => {
       'The night before on develop (run 41): FAIL, with lanes not counted.',
     );
   });
+
+  it('names the commit whose visual baseline the views on staging were compared with', () => {
+    const staging = { lane: 'staging', result: 'pass' as const, cause: '', commit: MAIN };
+    const shot = { lane: 'checks (visual-diff 1/4)', result: 'pass' as const, cause: '' };
+    expect(baselineAtOf([staging, shot])).toBe(MAIN);
+    expect(baselineAtOf([staging])).toBeUndefined();
+    expect(baselineAtOf([{ ...staging, result: 'not-counted' }, shot])).toBeUndefined();
+    const night = { ...before('pass', false), run: '42', reason: 'Why.' };
+    expect(summaryOf({ ...night, baselineAt: MAIN }, null)).toContain(
+      `The views on staging were compared with the visual baseline at \`${MAIN}\`, the commit staging runs (main's head).`,
+    );
+    expect(summaryOf(night, null)).not.toContain('visual baseline');
+  });
 });
 
 describe('night.sh staging', () => {
@@ -503,7 +518,12 @@ describe('night.sh staging', () => {
     const { code } = await w.run('staging', '--out', w.file('lane.json'));
     expect(code).toBe(EXIT.ok);
     expect(w.output()).toBe(`commit=${MAIN}\nrelease=0.1.0+abc\ncounted=true\nresult=pass\n`);
-    expect(w.json('lane.json')).toEqual({ lane: 'staging', result: 'pass', cause: '' });
+    expect(w.json('lane.json')).toEqual({
+      lane: 'staging',
+      result: 'pass',
+      cause: '',
+      commit: MAIN,
+    });
     expect(w.summary()).toContain(`staging at \`${MAIN}\``);
   });
 

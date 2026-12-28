@@ -366,6 +366,28 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.summary()).toContain(`"default": "${'b'.repeat(64)}",`);
   });
 
+  it('with VISUAL_BASELINE_FILE the shots are judged by that baseline, and VISUAL_BASELINE_AT names its commit', async () => {
+    const at = mkdtempSync(path.join(tmpdir(), 'baseline-at-'));
+    const file = path.join(at, 'visual-baseline.json');
+    writeFileSync(file, JSON.stringify({ browser: BROWSER, views: { default: 'c'.repeat(64) } }));
+    const env = { VISUAL_BASELINE_FILE: file, VISUAL_BASELINE_AT: 'f'.repeat(40) };
+    const w = world({ table: TABLE_SAME, env });
+    expect((await w.run('visual-diff', 'abc')).code).toBe(EXIT.error);
+    expect(w.summary()).toContain(`Against the baseline at \`${'f'.repeat(40)}\` (${BROWSER}):`);
+    expect(w.summary()).toMatch(
+      /^\| default \| CHANGED \| baseline cccccccccccc, shot aaaaaaaaaaaa \|$/m,
+    );
+    const matching = world({
+      table: TABLE_SAME,
+      shot: { views: { default: 'c'.repeat(64) } },
+      env,
+    });
+    expect((await matching.run('visual-diff', 'abc')).code).toBe(EXIT.ok);
+    const plain = world({ table: TABLE_SAME });
+    await plain.run('visual-diff', 'abc');
+    expect(plain.summary()).toContain(`Against the baseline (${BROWSER}):`);
+  });
+
   it('with VISUAL_BASELINE=report a changed view is reported, not failed; the shots against each other still gate', async () => {
     const changed = { views: { default: 'b'.repeat(64) } };
     const env = { VISUAL_BASELINE: 'report' };
