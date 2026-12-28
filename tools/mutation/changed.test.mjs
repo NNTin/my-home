@@ -151,6 +151,13 @@ describe('the range a pull request mutates', () => {
     );
   });
 
+  it('is its own base below the top of a stack', () => {
+    assert.deepEqual(
+      rangeOf(event('below', { position: 2, size: 3, base: { sha: 'stack-base' } })),
+      { base: 'own-base', head: 'head' },
+    );
+  });
+
   it("is origin/<default> without a stack in its event and another base, as on a stack top's first run", () => {
     assert.deepEqual(rangeOf(event('below')), { base: 'origin/main', head: 'head' });
   });

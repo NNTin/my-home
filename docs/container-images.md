@@ -11,22 +11,22 @@ Four images are built from the Dockerfiles in this repository (build context: th
 
 ## Triggers and tags
 
-Images are built and pushed by the `publish` job in `.github/workflows/ci.yml`, after the `check`,
-`test-postgres`, `docker` and `chart` jobs pass. Every published build is then deployed (see
-[deployment.md](deployment.md)).
+Images are built and pushed by the `publish` job of `.github/workflows/develop.yml` on a push to `develop`, beside
+`check` and `test-postgres`. The `publish` job of `.github/workflows/main.yml` tags those images by their digests and
+builds them only when no run of `develop` built that commit. Every published build is then deployed (see
+[deployment.md](deployment.md)). A pull request publishes nothing.
 
-| Event                                   | Tags pushed                    | Deployed to |
-| --------------------------------------- | ------------------------------ | ----------- |
-| Push to `main`                          | `:main`, `:sha-<short>`        | production  |
-| Pull request from a branch of this repo | `:pr-<number>`, `:sha-<short>` | staging     |
-| Push of a `v*` tag                      | `:vX.Y.Z`                      | staging     |
-| `v*` tag on a commit in `main`          | additionally `:latest`         |             |
-| Manual dispatch (`workflow_dispatch`)   | `:sha-<short>`                 | staging     |
-| Pull request from a fork                | nothing; built and tested only | nothing     |
+| Event                          | Tags pushed                | Deployed to            |
+| ------------------------------ | -------------------------- | ---------------------- |
+| Push to `develop`              | `:develop`, `:sha-<short>` | its run's preview      |
+| Push to `main`                 | `:main`, `:sha-<short>`    | production and staging |
+| Push of a `v*` tag             | `:vX.Y.Z`                  | staging                |
+| `v*` tag on a commit in `main` | additionally `:latest`     |                        |
+| Manual run of `main.yml`       | `:sha-<short>`             | staging                |
+| Pull request                   | nothing; built and tested  | nothing                |
 
-- `:main` always points at the newest `main` build; `:sha-<short>` pins one specific commit
-  (for pull requests, the PR's head commit).
-- Pull requests never get `:main` or `:latest`. Old pull request images are deleted weekly by
+- `:main` always points at the newest `main` build; `:sha-<short>` pins one specific commit.
+- Old pull request images are deleted weekly by
   `.github/workflows/cleanup-packages.yml` (older than 14 days, the newest 10 are kept).
 - Version tags follow semver (`v1.2.3`). A tag pushed from a branch other than `main` gets only
   `:vX.Y.Z`, never `:latest`.

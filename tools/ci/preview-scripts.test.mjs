@@ -14,28 +14,34 @@ function stubbed(tool, script) {
 
 describe('the preview workflow', () => {
   const workflows = new URL('../../.github/workflows/', import.meta.url);
-  const ci = readFileSync(new URL('ci.yml', workflows), 'utf8');
+  const develop = readFileSync(new URL('develop.yml', workflows), 'utf8');
+  const main = readFileSync(new URL('main.yml', workflows), 'utf8');
+  const pr = readFileSync(new URL('pr.yml', workflows), 'utf8');
+  const jobOf = (workflow, id) => workflow.split(`\n  ${id}:\n`)[1]?.split(/\n {2}\S/)[0] ?? '';
   const environment = readFileSync(new URL('environment-checks.yml', workflows), 'utf8');
   const environmentJob = (id) => environment.split(`\n  ${id}:\n`)[1]?.split(/\n {2}\S/)[0] ?? '';
 
   it('queues the reusable workflow after publishing images and keeps the preview jobs inside it', () => {
-    const caller = ci.split('\n  environment-checks:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
-    assert.match(caller, /^ {4}needs: \[changes, publish, deploy\]$/m);
+    const caller = jobOf(develop, 'environment-checks');
+    assert.match(caller, /^ {4}needs: publish$/m);
+    assert.match(caller, /^ {6}target: preview$/m);
     assert.match(caller, /^ {4}uses: \.\/\.github\/workflows\/environment-checks\.yml$/m);
     assert.match(caller, /\n {4}concurrency:\n {6}group: .*'my-home-preview'.*\n {6}queue: max\n/);
     for (const id of ['preview', 'preview-ready', 'staging-checks', 'staging-checks-result']) {
       const definition = new RegExp(`^ {2}${id}:$`, 'm');
       assert.match(environment, definition);
-      assert.doesNotMatch(ci, definition);
+      for (const workflow of [develop, main, pr]) assert.doesNotMatch(workflow, definition);
     }
   });
 
   it('only adds the MCP app shard when the published revision has its smoke test', () => {
-    assert.match(
-      ci,
-      /\[\[ -x \.claude\/skills\/my-home-environments\/scripts\/mcp-app-smoke\.sh \]\]/,
-    );
-    assert.match(ci, /mcp-app-smoke: \$\{\{ needs\.publish\.outputs\.mcp-app-smoke \}\}/);
+    for (const workflow of [develop, main]) {
+      assert.match(
+        workflow,
+        /\[\[ -x \.claude\/skills\/my-home-environments\/scripts\/mcp-app-smoke\.sh \]\]/,
+      );
+      assert.match(workflow, /mcp-app-smoke: \$\{\{ needs\.publish\.outputs\.mcp-app-smoke \}\}/);
+    }
     const smokeLists = /inputs\.mcp-app-smoke == 'true' && '(\[[^']+\])' \|\| '(\[[^']+\])'/.exec(
       environment,
     );
@@ -74,13 +80,13 @@ describe('the preview workflow', () => {
   });
 
   it('profiles a drag on staging after a merge, in the job that has a browser already, and nothing else of perf', () => {
-    const job = ci.split('\n  staging-after-merge:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    const job = jobOf(main, 'staging-after-merge');
     const step = job.split('\n      - ').at(-1) ?? '';
     assert.match(step, /^name: The drag profile on staging, the baseline of main$/m);
     assert.match(step, /^ {10}PERF_ONLY: drag$/m);
     assert.match(step, /staging-checks\.sh" perf "\$REVISION" --out staging-checks$/m);
     assert.doesNotMatch(step, /--shard/);
-    assert.match(job, /^ {6}&& needs\.publish\.outputs\.target == 'main'$/m);
+    assert.match(job, /^ {6}&& needs\.publish\.outputs\.channel == 'main'$/m);
   });
 
   it('only allows preview jobs for the current PR head', () => {
@@ -161,50 +167,59 @@ printf '%s\\n' "$STUB_HEAD"`,
   });
 
   it('publishes and previews pushes to develop only, never a pull request', () => {
-    const publish = ci.split('\n  publish:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    assert.match(develop, /^on:\n {2}push:\n {4}branches: \[develop\]\n\n/m);
     assert.match(
-      publish,
-      /github\.event_name != 'pull_request' && github\.event_name != 'merge_group'/,
+      main,
+      /^on:\n {2}push:\n {4}branches: \[main\]\n {4}tags: \['v\*'\]\n {2}workflow_dispatch:\n\n/m,
     );
-    assert.match(publish, /\[ "\$channel" = develop \] && target=preview/);
-    assert.match(ci, /^ {4}branches: \[main, develop\]$/m);
+    assert.match(pr, /^on:\n {2}pull_request:\n\n/m);
+    for (const id of ['publish', 'deploy', 'environment-checks', 'promote'])
+      assert.doesNotMatch(pr, new RegExp(`^ {2}${id}:$`, 'm'));
+    assert.match(jobOf(develop, 'publish'), /echo "tags=sha-\$\{revision:0:7\} develop"/);
+    assert.doesNotMatch(develop, /^ {2}deploy:$/m);
   });
 
-  it('promotes to main only after every check of develop passed, the preview included', () => {
-    const promote = ci.split('\n  promote:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
-    assert.match(promote, /^ {4}needs: \[publish, environment-checks\]$/m);
-    assert.match(promote, /github\.ref == 'refs\/heads\/develop'/);
+  it('keeps the checks a ruleset requires, under the same names, on every pull request', () => {
+    for (const id of ['check', 'test-postgres', 'docker', 'chart', 'mutation-result']) {
+      const job = jobOf(pr, id);
+      assert.ok(job, `pr.yml has no job ${id}`);
+      assert.doesNotMatch(job, /^ {4}name:/m, `a name: would rename the check ${id}`);
+    }
+  });
+
+  it('promotes to main only after every check of develop passed, the preview included, and the checks beside it', () => {
+    const promote = jobOf(develop, 'promote');
+    assert.match(promote, /^ {4}needs: \[check, test-postgres, publish, environment-checks\]$/m);
     assert.match(
       promote,
-      /needs\.publish\.result == 'success' && needs\.environment-checks\.result == 'success'/,
+      /needs\.check\.result == 'success' && needs\.test-postgres\.result == 'success'\n {6}&& needs\.publish\.result == 'success' && needs\.environment-checks\.result == 'success'/,
     );
     assert.match(promote, /node tools\/ci\/promote\.mjs "\$REVISION"$/m);
+    for (const id of ['check', 'test-postgres', 'publish'])
+      assert.doesNotMatch(jobOf(develop, id), /^ {4}needs:/m, `${id} waits for nothing`);
   });
 
-  it('runs every job after publish on a promoted push too, where the jobs before publish are skipped', () => {
-    const jobs = ci.split('\njobs:\n')[1]?.split(/\n {2}(?=[a-z0-9-]+:\n)/) ?? [];
-    const afterPublish = jobs.filter((job) =>
-      /^ {4}needs: (?:publish|\[[^\]]*\bpublish\b[^\]]*\])$/m.test(job),
-    );
-    assert.deepEqual(
-      afterPublish.map((job) => job.split(':')[0]),
-      ['deploy', 'staging-after-merge', 'environment-checks', 'promote', 'visual-baseline'],
-    );
-    for (const job of afterPublish)
+  it('runs every job after publish, whatever the jobs beside it did', () => {
+    const after = (workflow) =>
+      (workflow.split('\njobs:\n')[1]?.split(/\n {2}(?=[a-z0-9-]+:\n)/) ?? []).filter((job) =>
+        /^ {4}needs: (?:publish|\[[^\]]*\bpublish\b[^\]]*\])$/m.test(job),
+      );
+    const names = (jobs) => jobs.map((job) => job.split(':')[0]);
+    assert.deepEqual(names(after(develop)), ['environment-checks', 'promote', 'visual-baseline']);
+    assert.deepEqual(names(after(main)), ['deploy', 'staging-after-merge', 'environment-checks']);
+    for (const job of [...after(develop), ...after(main)])
       assert.match(
         job,
         /^ {4}if: (?:\$\{\{ |>-\n {6})?(?:!cancelled\(\)|always\(\))/m,
-        `${job.split(':')[0]} has no status function, so a skipped check before publish skips it`,
+        `${job.split(':')[0]} has no status function, so a skipped job before it skips it`,
       );
-    const condition = (/** @type {string} */ id) =>
-      (jobs.find((job) => job.startsWith(`${id}:`)) ?? '').split('\n    runs-on:')[0] ?? '';
     assert.match(
-      condition('deploy'),
-      /needs\.publish\.result == 'success' && needs\.publish\.outputs\.target != 'preview'/,
+      jobOf(main, 'deploy'),
+      /^ {4}if: \$\{\{ !cancelled\(\) && needs\.publish\.result == 'success' \}\}$/m,
     );
     assert.match(
-      condition('staging-after-merge'),
-      /needs\.publish\.result == 'success' && needs\.deploy\.result == 'success'\n\s+&& needs\.publish\.outputs\.target == 'main'/,
+      jobOf(main, 'staging-after-merge'),
+      /needs\.publish\.result == 'success' && needs\.deploy\.result == 'success'\n\s+&& needs\.publish\.outputs\.channel == 'main'/,
     );
   });
 

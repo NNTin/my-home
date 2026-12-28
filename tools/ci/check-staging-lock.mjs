@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const CI = '.github/workflows/ci.yml';
+export const CI = '.github/workflows/main.yml';
 export const NIGHTLY = '.github/workflows/nightly.yml';
 export const NIGHTLY_STAGING = './.github/workflows/nightly-staging.yml';
 

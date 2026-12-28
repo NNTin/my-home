@@ -1,0 +1,307 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      revision: ${{ steps.ref.outputs.revision }}
+      channel: ${{ steps.ref.outputs.channel }}
+      environments: ${{ steps.ref.outputs.environments }}
+      api-digest: ${{ steps.api.outputs.digest || steps.reuse.outputs.api }}
+      web-digest: ${{ steps.web.outputs.digest || steps.reuse.outputs.web }}
+      render-digest: ${{ steps.render.outputs.digest || steps.reuse.outputs.render }}
+      masks-digest: ${{ steps.masks.outputs.digest || steps.reuse.outputs.masks }}
+      mcp-app-smoke: ${{ steps.ref.outputs.mcp-app-smoke }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch main, which a release tag is checked against
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node tools/ci/fetch.mjs "$GITHUB_SHA" main
+      - name: Resolve revision, channel and tags
+        id: ref
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          short=${revision:0:7}
+          channel=staging environments='["staging"]'
+          tags=(sha-$short)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            channel=main environments='["production","staging"]'
+            tags+=(main)
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tags=("${GITHUB_REF#refs/tags/}")
+            git merge-base --is-ancestor "$revision" origin/main && tags+=(latest)
+          fi
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "environments=$environments" >> "$GITHUB_OUTPUT"
+          echo "tags=${tags[*]}" >> "$GITHUB_OUTPUT"
+          if [[ -x .claude/skills/my-home-environments/scripts/mcp-app-smoke.sh ]]; then
+            echo "mcp-app-smoke=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Publishing $revision to $channel as: ${tags[*]}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image tags
+        id: tags
+        env:
+          TAGS: ${{ steps.ref.outputs.tags }}
+        run: |
+          for app in api web render masks; do
+            echo "$app<<EOF" >> "$GITHUB_OUTPUT"
+            for tag in $TAGS; do echo "ghcr.io/nntin/my-home-$app:$tag" >> "$GITHUB_OUTPUT"; done
+            echo "EOF" >> "$GITHUB_OUTPUT"
+          done
+      - name: The images develop's run built and checked, when it published this commit
+        id: reuse
+        env:
+          REVISION: ${{ steps.ref.outputs.revision }}
+          TAGS: ${{ steps.ref.outputs.tags }}
+        run: |
+          set -euo pipefail
+          short=${REVISION:0:7}
+          declare -A digests
+          for app in api web render masks; do
+            if ! manifest=$(docker buildx imagetools inspect "ghcr.io/nntin/my-home-$app:sha-$short" --format '{{json .Manifest}}' 2>/dev/null); then
+              echo "::notice::ghcr.io/nntin/my-home-$app:sha-$short does not exist, no run of develop built $short: the images are built here"
+              exit 0
+            fi
+            digests[$app]=$(jq -r .digest <<<"$manifest")
+          done
+          for app in api web render masks; do
+            for tag in $TAGS; do
+              docker buildx imagetools create --tag "ghcr.io/nntin/my-home-$app:$tag" "ghcr.io/nntin/my-home-$app@${digests[$app]}"
+            done
+            echo "$app=${digests[$app]}" >> "$GITHUB_OUTPUT"
+          done
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+          echo "### The images of develop's run at $short, tagged $TAGS: nothing built again" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish api image
+        id: api
+        if: steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.api }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Publish web image
+        id: web
+        if: steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.web }}
+          build-args: VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Publish render image
+        id: render
+        if: steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/render/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.render }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-from: type=gha,scope=render
+          cache-to: type=gha,scope=render,mode=max
+      - name: Publish masks image
+        id: masks
+        if: steps.reuse.outputs.reused != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/masks/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.masks }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-from: type=gha,scope=masks
+          cache-to: type=gha,scope=masks,mode=max
+
+  deploy:
+    name: deploy (${{ matrix.environment }})
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(needs.publish.outputs.environments) }}
+    outputs:
+      release-staging: ${{ steps.chart.outputs.release-staging }}
+      release-production: ${{ steps.chart.outputs.release-production }}
+    permissions:
+      contents: read
+      packages: write
+    environment:
+      name: ${{ matrix.environment }}
+      url: ${{ matrix.environment == 'production' && 'https://home.nntin.xyz' || 'https://home-staging.nntin.xyz' }}
+    concurrency:
+      group: ${{ matrix.environment }}
+      queue: max
+    env:
+      REVISION: ${{ needs.publish.outputs.revision }}
+      CHANNEL: ${{ matrix.environment == 'production' && 'main' || 'staging' }}
+      HOST: ${{ matrix.environment == 'production' && 'home.nntin.xyz' || 'home-staging.nntin.xyz' }}
+      ENVIRONMENT: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.2.4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - name: Publish chart
+        id: chart
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API_DIGEST: ${{ needs.publish.outputs.api-digest }}
+          WEB_DIGEST: ${{ needs.publish.outputs.web-digest }}
+          RENDER_DIGEST: ${{ needs.publish.outputs.render-digest }}
+          MASKS_DIGEST: ${{ needs.publish.outputs.masks-digest }}
+        run: |
+          set -euo pipefail
+          version="0.1.0-$CHANNEL.$GITHUB_RUN_NUMBER"
+          python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST" "$RENDER_DIGEST" "$MASKS_DIGEST"
+          python3 tools/stamp-chart-environment.py "$ENVIRONMENT"
+          printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
+          printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
+          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+          release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
+          echo "release-$ENVIRONMENT=$release" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit \`$REVISION\` → $ENVIRONMENT (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait until the environment runs this commit as this release
+        env:
+          RELEASE: ${{ steps.chart.outputs.release }}
+        run: .claude/skills/my-home-environments/scripts/wait-for-release.sh "$HOST" "$REVISION" "$RELEASE"
+
+  staging-after-merge:
+    needs: [publish, deploy]
+    if: >-
+      !cancelled() && needs.publish.result == 'success' && needs.deploy.result == 'success'
+      && needs.publish.outputs.channel == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVISION: ${{ needs.publish.outputs.revision }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      MCP_EDGE: required
+      MCP_APP: required
+      MCP_RENDER: required
+      TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - name: The real edge lets MCP through on staging
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+        run: |
+          if [ "$TOKEN_SET" != true ]; then
+            echo "::error::The secret NNTIN_BOT_TOKEN is not set: staging was not checked after the merge (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
+            exit 1
+          fi
+          "$SCRIPTS/staging-checks.sh" mcp "$REVISION" --out staging-checks
+      - name: The Playwright version of the lockfile
+        id: playwright
+        run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium for the workspace's Playwright
+        run: |
+          set -euo pipefail
+          if ! "$SCRIPTS/screenshot.sh" --check; then
+            (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
+            "$SCRIPTS/screenshot.sh" --check
+          fi
+      - name: The MCP App and its pictures on staging, drawn by staging's own render service
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+        run: |
+          "$SCRIPTS/staging-checks.sh" mcp-app "$REVISION" --out staging-checks
+      - name: The drag profile on staging, the baseline of main
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+          PERF_ONLY: drag
+        run: |
+          "$SCRIPTS/staging-checks.sh" perf "$REVISION" --out staging-checks
+
+  environment-checks:
+    needs: [publish, deploy]
+    if: always() && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
+    uses: ./.github/workflows/environment-checks.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    secrets: inherit
+    with:
+      target: staging
+      revision: ${{ needs.publish.outputs.revision }}
+      api-digest: ${{ needs.publish.outputs.api-digest }}
+      web-digest: ${{ needs.publish.outputs.web-digest }}
+      render-digest: ${{ needs.publish.outputs.render-digest }}
+      masks-digest: ${{ needs.publish.outputs.masks-digest }}
+      mcp-app-smoke: ${{ needs.publish.outputs.mcp-app-smoke }}
+      publish-result: ${{ needs.publish.result }}
+      deploy-result: ${{ needs.deploy.result }}
+      staging-release: ${{ needs.deploy.outputs.release-staging }}

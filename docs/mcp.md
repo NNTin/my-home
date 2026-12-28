@@ -300,7 +300,7 @@ anything on an environment: the revoked row stays in AI access until the api pur
 (`USERDATA_TRASH_RETENTION_DAYS`).
 
 **The edge exception is live on both hosts, and the `staging-checks` job sets `MCP_EDGE: required`**
-(`.github/workflows/ci.yml`): a login on `/api/mcp` fails the check, so losing the exception is caught. Run by
+(`.github/workflows/environment-checks.yml`): a login on `/api/mcp` fails the check, so losing the exception is caught. Run by
 hand without that variable, `mcp.sh staging check` prints a skip instead.
 
 ## Never exposed

@@ -129,8 +129,7 @@ The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands
 the smokes' launchers (`walk`, `camera`, `compass`, `light`, `mobile`, `catalog`, `mcp-app`, and
 `mcp-app-host.sh`; a smoke or `screenshot.sh` exits with its browser program's code), `mcp.sh`, and CI's
 `chart-release.sh`, `wait-for-release.sh`, `visual-diff-shards.sh`, `staging-checks-result.sh` and `failed-checks.sh`.
-`docs-only.sh` is one file without a dependency (`src/client/docs-only.ts`, run by Node alone), because CI runs the
-base's copy before anything is installed; it keeps its own contract: 0 documentation only, 1 anything else. Each smoke declares the
+Each smoke declares the
 environments it runs on in `src/smokes/table.ts`: `catalog-smoke.sh` takes staging and the preview only. Wrong arguments, and a write refused for want of
 `--allow-write`, are exit 2; an API answer of HTTP 400 or more is exit 22, and one of another shape than the
 `@my-home/shared` schema is exit 1 naming the field. Their logic is

@@ -16,14 +16,14 @@ Authentik single sign-on (`auth.nntin.xyz`); only `GET /api/health/live` is publ
 
 ```mermaid
 flowchart LR
-  dev[push to develop] --> ci[CI: check, test, docker, chart]
-  tag[v* tag / dispatch] --> ci
-  ci --> pub[publish: images :sha-* :develop :v*]
-  main[push to main by promote] --> reuse[publish: develop's images tagged :main]
-  reuse --> dep[deploy job<br/>one per environment]
-  pub -->|tag, dispatch| dep
-  pub -->|develop| pre[preview job<br/>kind cluster in the runner]
+  dev[develop.yml: push to develop] --> pub[publish: images :sha-* :develop]
+  dev --> ci[check, test-postgres]
+  pub --> pre[preview job<br/>kind cluster in the runner]
   pre -->|every check passed| promote[promote: main fast-forwards]
+  ci -->|passed| promote
+  main[main.yml: push to main by promote] --> reuse[publish: develop's images tagged :main]
+  tag[main.yml: v* tag / dispatch] --> reuse
+  reuse --> dep[deploy job<br/>one per environment]
   dep -->|chart 0.1.0-main.N| ghcr[(GHCR)]
   dep -->|chart 0.1.0-staging.N| ghcr
   ghcr -->|Flux, every 2 min| prod[production]
@@ -386,17 +386,6 @@ with the home it runs in; a test fails on one that has none.
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
 - A pull request from a fork is not deployed and so not checked.
-- **Documentation only:** a pull request whose every changed file (all its commits, against its base; for the top
-  of a stack, every pull request of the stack, against `develop`, as its merge brings them all; for a pull request
-  based on another branch without a stack in its event, such as a stack's first run, against `develop` too) is on the
-  allow-list of `docs-only.sh` (`docs/**`, `*.md` at the root, the skills' `.md` outside their `scripts/` and
-  `tests/`, `packages/sakuga-vfx/AGENTS.md`), like every pull request, is not published or deployed. `check`,
-  `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
-  `staging-checks-result` passes with the heading "browser checks skipped: this pull request changes
-  documentation only" and the list of files. Not on the list, on purpose: `data/**` (what the views draw),
-  `apps/web/src/finishes/ASSETS.md` (a test reads it), images, `.github/**`, `charts/**`, any `package.json`.
-  An error or an unreadable diff runs everything; pushes, tags and dispatches always do. The base branch's copy of
-  the script judges, so a pull request that changes the list is judged by the list it changes.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.
@@ -550,7 +539,7 @@ during those checks, including the runner hosting kind.
   run (`workflow_dispatch` of a branch has none either) it asks GitHub for the head (`pulls/<n>`, `head.sha`) and
   fails a superseded commit, should a pull request ever publish again.
 - **A newer push to `develop` waits for the run before it** and replaces a push that waits already. The shards
-  run with `!cancelled()`, not `always()`, though `deploy` is skipped: a job that runs "always" ignores a cancel.
+  run with `!cancelled()`, not `always()`: a job that runs "always" ignores a cancel.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` holds until that limit, less 2
   minutes to take the preview down, counted from the job's own start as GitHub lists it. The checks start only
   after `perf`'s shards, so their wait and a quicker build leave the checks more time, never the job. The hold
@@ -600,8 +589,9 @@ during those checks, including the runner hosting kind.
 
 ## Deploy something to staging
 
-- **Reset staging to `main`**: `gh workflow run ci.yml -R NNTin/my-home --ref main`.
-- **A branch or tag without a pull request**: `gh workflow run ci.yml -R NNTin/my-home --ref <branch-or-tag>`.
+- **Reset staging to `main`**: `gh workflow run main.yml -R NNTin/my-home --ref main`.
+- **A branch or tag without a pull request**: `gh workflow run main.yml -R NNTin/my-home --ref <branch-or-tag>`.
+  It checks nothing first: it deploys the images `develop`'s run built for that commit, or builds them.
 - **A pull request from a fork** is built and tested, but never published or deployed. A maintainer who has
   reviewed it can push the branch to this repository and dispatch it (or open a same-repo pull request).
 

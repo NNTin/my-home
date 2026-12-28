@@ -3,10 +3,6 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import {
-  baseOf,
-  pullRequestOf,
-} from '../../.claude/skills/my-home-environments/src/client/docs-only.ts';
 import { FLOORS } from './ratchet.mjs';
 import { mutateEntries, REPO } from './targets.mjs';
 
@@ -72,9 +68,26 @@ const git = (args) =>
     maxBuffer: 64 << 20,
   });
 
+const field = (value, key) =>
+  typeof value === 'object' && value !== null ? value[key] : undefined;
+const text = (value, key) => {
+  const found = field(value, key);
+  return typeof found === 'string' ? found : '';
+};
+
 export function rangeOf(event) {
-  const pullRequest = pullRequestOf(event);
-  return { base: baseOf(pullRequest), head: pullRequest.head };
+  const pullRequest = field(event, 'pull_request');
+  const own = text(field(pullRequest, 'base'), 'sha');
+  const head = text(field(pullRequest, 'head'), 'sha');
+  const stack = field(pullRequest, 'stack');
+  if (stack) {
+    const top = field(stack, 'position') === field(stack, 'size');
+    return { base: top ? text(field(stack, 'base'), 'sha') : own, head };
+  }
+  const trunk = text(field(event, 'repository'), 'default_branch');
+  if (trunk && text(field(pullRequest, 'base'), 'ref') !== trunk)
+    return { base: `origin/${trunk}`, head };
+  return { base: own, head };
 }
 
 export async function targetsAt(commit) {

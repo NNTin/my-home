@@ -57,8 +57,9 @@ Keep house location, photos, recordings and smoke screenshots out of public repo
 
 ## What a pull request runs
 
-Pull requests target `develop`, the default branch. The [CI workflow](../.github/workflows/ci.yml) runs these
-independent jobs on them, and `develop`'s ruleset requires them:
+Pull requests target `develop`, the default branch. CI is one workflow per event: the
+[pull request workflow](../.github/workflows/pr.yml) runs these independent jobs on them, and `develop`'s ruleset
+requires them by these names:
 
 | Job             | What it establishes                                                                                                               |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,8 +68,8 @@ independent jobs on them, and `develop`'s ruleset requires them:
 | `docker`        | The API, web and render images build and the Compose smoke tests exercise the packaged app                                        |
 | `chart`         | The Helm chart passes lint and the deployment contract checks                                                                     |
 
-A pull request publishes no images and builds no preview: its browser checks pass as skipped, and `develop`'s run
-checks it after the merge ([From develop to main](#from-develop-to-main)).
+A pull request publishes no images, builds no preview and deploys nothing: `develop`'s run checks it in a browser
+after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
@@ -115,25 +116,32 @@ what production runs, and only a commit whose whole run on `develop` passed gets
 
 ```mermaid
 flowchart TD
-  pr[Pull request: check, test-postgres, docker, chart, mutation] --> merge[Squash-merge into develop]
-  merge --> run[Run on develop: the same jobs, publish, the preview and its checks]
+  pr[pr.yml: check, test-postgres, docker, chart, mutation] --> merge[Squash-merge into develop]
+  merge --> run[develop.yml: publish, the preview and its checks; check and test-postgres beside them]
   run -->|All passed| promote[promote: main fast-forwards to this commit]
   run -->|A check failed| fix[Fix by the next pull request into develop]
   fix --> merge
-  promote --> deploy[Run on main: the same images, deployed to production and staging]
+  promote --> deploy[main.yml: the same images, deployed to production and staging]
 ```
 
-- **One run at a time.** Runs on `develop` queue by their branch (`ci-refs/heads/develop`): while one runs, only
-  the newest push waits, and a newer one replaces it. So one run checks every pull request merged meanwhile, and
-  a failure names the commits since `main` (`git log --oneline origin/main..<sha>`).
-- **The fast-forward.** The job `promote` ([`tools/ci/promote.mjs`](../tools/ci/promote.mjs)) pushes the commit to
+- **Why `develop` checks again.** A pull request's checks ran on it merged into `develop` as `develop` was then.
+  `develop` does not require a branch to be up to date, so two pull requests that each passed can break it together,
+  and the squash commit is a new commit. The [develop workflow](../.github/workflows/develop.yml) runs `check` and
+  `test-postgres` beside `publish` and the preview, not before them, so they cost the run no time. `docker` and
+  `chart` do not run again: the preview installs the chart with the images `publish` built. Mutation runs on pull
+  requests and in the nightly.
+- **One run at a time.** Runs on `develop` queue (the group `develop`): while one runs, only the newest push waits,
+  and a newer one replaces it. So one run checks every pull request merged meanwhile, and a failure names the commits
+  since `main` (`git log --oneline origin/main..<sha>`).
+- **The fast-forward.** When `check`, `test-postgres`, `publish` and `environment-checks` passed, the job `promote`
+  ([`tools/ci/promote.mjs`](../tools/ci/promote.mjs)) pushes the commit to
   `main` with the GitHub App's token: `main`'s ruleset lets only that App update it, and a push with `GITHUB_TOKEN`
   would start no run. A `main` that holds the commit already is left alone; a `main` with commits that `develop`
   lacks is refused, because nothing but `promote` may push it. [deployment.md](deployment.md#the-preview-of-develop)
   says how the App is set up.
-- **No second build.** The run on `main` skips `check`, `test-postgres`, `docker` and `chart`: `develop`'s run
+- **No second build.** The [main workflow](../.github/workflows/main.yml) checks nothing again: `develop`'s run
   checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
-  them only when no run of `develop` published that commit.
+  them only when no run of `develop` published that commit. A version tag or a manual run reuses them the same way.
 - **The catalogue** checks the piece pages that the commits since `main` touched (`CATALOG_SINCE`: the job
   fetches both with `tools/ci/fetch.mjs` and lists the files with `git diff --name-only origin/main...<sha>`).
 
@@ -147,8 +155,7 @@ authentication contract. The preview has no copy of staging's private media or h
 
 ```mermaid
 flowchart TD
-  push[Push to develop] --> checks[Check, Postgres, Docker and chart]
-  checks --> publish[Publish images pinned by digest]
+  push[Push to develop] --> publish[Publish images pinned by digest]
   publish --> host[GitHub runner starts kind, Postgres and Helm]
   host --> tunnel[Open the tunnel to the edge stand-in]
   tunnel --> ready[Verify the public commit and release]
@@ -156,7 +163,7 @@ flowchart TD
   perf -->|After success or failure| matrix[Run the staging checks on separate runners]
   matrix --> hold[Wait for all shards in this attempt]
   hold --> cleanup[Remove the tunnel, DNS record and cluster]
-  cleanup --> result[Collect results: promote main when every check passed]
+  cleanup --> result[Collect results: promote main when they and check and test-postgres passed]
 ```
 
 The [environment workflow](../.github/workflows/environment-checks.yml) holds the preview phase. One run of
@@ -195,9 +202,9 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 
 | Trigger                                     | Destination and purpose                                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push to `develop`                           | Run every check, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                  |
+| Push to `develop`                           | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).  |
 | Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.  |
-| Version tag or manual CI dispatch           | Deploy to staging and run the staging checks there.                                                                                                             |
+| Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                             |
 | [Nightly](../.github/workflows/nightly.yml) | Run random-seed properties and mutation testing on GitHub runners. Exercise the full catalogue, live timing, performance and both visual tiers against staging. |
 
 The home server schedules the nightly inside its heavy-job slot. The [staging jobs](../.github/workflows/nightly-staging.yml)
