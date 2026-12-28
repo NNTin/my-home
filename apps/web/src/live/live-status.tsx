@@ -9,7 +9,10 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
 import { actorLevel, type LevelView } from '../actors/levels';
-import { useLiveStatus } from '../live-feed/feed';
+import { chunkLoaded } from '../published/states';
+import { useLiveStatus } from './status-store';
+
+chunkLoaded('live-status');
 
 export type StatusPlacement = SpotPlacement & { elevation?: number | undefined };
 
@@ -58,7 +61,7 @@ export function LiveStatusLights({
   visibility,
 }: {
   placements: readonly StatusPlacement[] | undefined;
-  levels: LevelView['levels'];
+  levels: readonly { id: string; index: number; elevation?: number }[];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
 }) {
   const status = useLiveStatus();
@@ -79,7 +82,7 @@ export function LiveStatusLights({
     const node = mesh.current;
     if (!node) return;
     const view: LevelView = {
-      levels,
+      levels: levels.map((level) => ({ ...level, elevation: level.elevation ?? 0 })),
       maxLevelIndex: visibility?.maxLevelIndex ?? levels.length,
       hiddenLevels: visibility?.hiddenLevels ?? [],
     };

@@ -312,12 +312,13 @@ state per status element, like a door's angle: `{ statusId, state, observedAt }`
   when the answer took over 1 s or the probe failed once, `down` after two failures in a row; no answer within
   10 s is a failure. Its target is the api's own `DATABASE_URL`, which no message names.
 
-What a viewer sees: `live/live-status.tsx`, in the live layer's chunk, draws one `InstancedMesh` of small unlit
+What a viewer sees: `live/status-store.ts`, in the live layer's chunk, keeps the status from the stream. Once it has
+one, the live layer loads the lazy chunk `live/live-status`, which draws one `InstancedMesh` of small unlit
 lights at the `placementStatus` positions of the status ids the feed has, a colour each: green `#3fb950` (`ok`),
 amber `#d29922` (`degraded`), red `#f85149` (`down`) and grey `#6e7681` (`unknown`). They are steady, so the status
 draws no frames of its own, hide with their level, and are an overlay, left out of exported pictures. A visually
 hidden list (`live-status`) says each service's label and worst state ("Database: ok"). With the flag off the feed
-has no status and nothing is drawn.
+has no status, and the chunk is never loaded.
 
 ## One api replica
 

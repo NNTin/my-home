@@ -6,7 +6,7 @@ import { act } from 'react';
 import { Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import realSeedJson from '../../../../data/homes/home.seed.json';
-import { applyLiveMessage, liveFeed } from '../live-feed/feed';
+import { applyLiveStatus, clearLiveStatus } from './status-store';
 import {
   LiveStatusLights,
   LiveStatusList,
@@ -32,7 +32,7 @@ const database = SERVICE_STATUS.find(({ service }) => service === 'database');
 if (!database) throw new Error('no database in the mapping');
 
 afterEach(() => {
-  act(() => applyLiveMessage({ type: 'snapshot', entities: [] }));
+  act(() => applyLiveStatus({ type: 'snapshot', entities: [] }));
 });
 
 describe('the status lights', () => {
@@ -58,7 +58,7 @@ describe('the status lights', () => {
   });
 
   it('draws one steady instanced light a status, coloured by state, hidden with its level', async () => {
-    act(() => applyLiveMessage({ type: 'snapshot', entities: [], status: [shown('ok')] }));
+    act(() => applyLiveStatus({ type: 'snapshot', entities: [], status: [shown('ok')] }));
     const renderer = await ReactThreeTestRenderer.create(
       <LiveStatusLights placements={placements} levels={levels} />,
     );
@@ -76,7 +76,7 @@ describe('the status lights', () => {
     expect(position.x).toBeCloseTo(light?.x ?? 0);
 
     await ReactThreeTestRenderer.act(async () =>
-      applyLiveMessage({ type: 'status', status: [shown('unknown')] }),
+      applyLiveStatus({ type: 'status', status: [shown('unknown')] }),
     );
     mesh().getColorAt(0, colour);
     expect(`#${colour.getHexString()}`).toBe(STATUS_COLOURS.unknown);
@@ -106,13 +106,13 @@ describe('the status in words', () => {
   it('says each service and its state, follows changes and is gone with the stream', () => {
     const { container } = render(<LiveStatusList />);
     expect(container.textContent).toBe('');
-    act(() => applyLiveMessage({ type: 'snapshot', entities: [], status: [shown('ok')] }));
+    act(() => applyLiveStatus({ type: 'snapshot', entities: [], status: [shown('ok')] }));
     expect(container.querySelector('[data-testid="live-status"]')?.textContent).toBe(
       'Database: ok',
     );
-    act(() => applyLiveMessage({ type: 'status', status: [shown('down')] }));
+    act(() => applyLiveStatus({ type: 'status', status: [shown('down')] }));
     expect(container.querySelector('li')?.dataset['state']).toBe('down');
-    act(() => liveFeed.clear());
+    act(() => clearLiveStatus());
     expect(container.textContent).toBe('');
   });
 });

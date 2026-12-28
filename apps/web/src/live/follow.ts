@@ -4,6 +4,7 @@ import { session } from '../api/session';
 import { applyLiveMessage, liveFeed } from '../live-feed/feed';
 import { publisher } from '../published/states';
 import { createScope, type Clock, realClock } from '../scope/scope';
+import { applyLiveStatus, clearLiveStatus } from './status-store';
 
 export interface LiveSource extends EventTarget {
   readonly readyState: number;
@@ -52,9 +53,11 @@ export function followLiveFeed(
       if (!message) return;
       wait = RETRY_MS;
       applyLiveMessage(message);
+      applyLiveStatus(message);
     });
     run.listen(source, 'error', () => {
       liveFeed.clear();
+      clearLiveStatus();
       state.set(source.readyState === CLOSED ? 'closed' : 'connecting');
       if (source.readyState !== CLOSED) return;
       run.end();
@@ -63,6 +66,9 @@ export function followLiveFeed(
     });
   };
   connect();
-  scope.onEnd(() => liveFeed.clear());
+  scope.onEnd(() => {
+    liveFeed.clear();
+    clearLiveStatus();
+  });
   return () => scope.end();
 }
