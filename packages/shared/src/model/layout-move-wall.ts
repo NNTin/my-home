@@ -1,10 +1,12 @@
 import type { HomeModel, Opening, Point, Room, Wall } from './home-model';
 import {
-  alongWalls,
   axesOf,
   dimensionOf,
   movePoint,
   onWall,
+  overlapAlong,
+  outsideWall,
+  parallelWalls,
   railShift,
   SAME_M,
   SLACK_M,
@@ -43,6 +45,34 @@ interface Move {
   provenance: Provenance;
 }
 
+const gapTo = (point: Vec2, walls: readonly Wall[]) =>
+  Math.min(...walls.map((wall) => outsideWall(point, wall)));
+
+function heldElsewhere(point: Vec2, move: Move, others: Wall[], ties: boolean) {
+  const gap = gapTo(point, move.line);
+  if (gap < -SAME_M || (!ties && gap <= SAME_M)) return false;
+  return others.some(
+    (other) =>
+      move.line.some((wall) => parallelWalls(wall, other)) &&
+      onWall(point, other) &&
+      (ties ? outsideWall(point, other) <= gap + SAME_M : outsideWall(point, other) < gap),
+  );
+}
+
+function sideFollows(a: Vec2, b: Vec2, move: Move, others: Wall[]) {
+  const along = Math.max(...move.line.map((wall) => overlapAlong(a, b, wall)));
+  if (along <= SLACK_M) return false;
+  const gap = Math.max(gapTo(a, move.line), gapTo(b, move.line));
+  if (gap < -SAME_M) return true;
+  return !others.some((other) => {
+    const length = overlapAlong(a, b, other);
+    if (length <= SLACK_M || !move.line.some((wall) => parallelWalls(wall, other))) return false;
+    const there = Math.max(outsideWall(a, other), outsideWall(b, other));
+    const closer = gap > SAME_M && there < gap - SAME_M;
+    return closer || (Math.abs(there - gap) <= SAME_M && length > along);
+  });
+}
+
 function movedLine(move: Move, others: Wall[]) {
   const delta = scale(move.normal, move.by);
   const endShift = (point: Point): Vec2 => {
@@ -59,7 +89,10 @@ function movedLine(move: Move, others: Wall[]) {
 function followingWalls(move: Move, others: Wall[]) {
   const onLine = (point: Point) => move.line.some((wall) => onWall(vec(point), wall));
   return others.flatMap((wall) => {
-    const ends = [wall.start, wall.end].map(onLine);
+    const both = onLine(wall.start) && onLine(wall.end);
+    const ends = [wall.start, wall.end].map(
+      (point) => onLine(point) && !heldElsewhere(vec(point), move, others, both),
+    );
     const shift = ends.some(Boolean) && railShift(axesOf(wall).along, move.normal, move.by);
     if (!shift) return [];
     const start = ends[0] ? movePoint(wall.start, shift, move.provenance) : wall.start;
@@ -68,16 +101,17 @@ function followingWalls(move: Move, others: Wall[]) {
   });
 }
 
-function followingRoom(room: Room, move: Move, reach: number): Room | undefined {
+function followingRoom(room: Room, move: Move, others: Wall[], reach: number): Room | undefined {
   const points = room.outline.map(vec);
   const count = points.length;
   const at = (i: number) => points[((i % count) + count) % count] ?? [0, 0];
   const delta = scale(move.normal, move.by);
   const follows = points.map(
     (here, i) =>
-      move.line.some((wall) => onWall(here, wall, reach)) ||
-      alongWalls(at(i - 1), here, move.line) ||
-      alongWalls(here, at(i + 1), move.line),
+      (move.line.some((wall) => onWall(here, wall, reach)) &&
+        !heldElsewhere(here, move, others, false)) ||
+      sideFollows(at(i - 1), here, move, others) ||
+      sideFollows(here, at(i + 1), move, others),
   );
   if (!follows.some(Boolean)) return undefined;
   const outline = room.outline.map((point, i) => {
@@ -127,7 +161,7 @@ export function moveWallLine(
   const reach = Math.max(...level.map(({ thickness }) => thickness.value)) / 2 + SLACK_M;
   const rooms = model.rooms
     .filter(({ levelId }) => levelId === wall.levelId)
-    .flatMap((room) => followingRoom(room, move, reach) ?? []);
+    .flatMap((room) => followingRoom(room, move, others, reach) ?? []);
   const moved = new Map([...movedLine(move, others), ...followed].map((next) => [next.id, next]));
   const openings = model.openings.flatMap((opening) => {
     const after = moved.get(opening.wallId);

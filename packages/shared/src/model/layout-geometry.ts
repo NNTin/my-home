@@ -59,6 +59,12 @@ export function onWall(point: Vec2, wall: Wall, reach = SLACK_M) {
   );
 }
 
+export const outsideWall = (point: Vec2, wall: Wall) =>
+  Math.abs(placeOnWall(point, wall).across) - wall.thickness.value / 2;
+
+export const parallelWalls = (a: Wall, b: Wall) =>
+  Math.abs(dot(axesOf(a).normal, axesOf(b).along)) <= 0.02;
+
 export const samePoint = (a: Vec2, b: Vec2) => length(sub(a, b)) <= SLACK_M;
 
 function collinear(a: Wall, b: Wall) {
@@ -103,20 +109,20 @@ export function outlineWinding(points: readonly Vec2[]) {
   return Math.sign(area);
 }
 
-export function alongWalls(a: Vec2, b: Vec2, walls: readonly Wall[]) {
+export function overlapAlong(a: Vec2, b: Vec2, wall: Wall) {
   const run = sub(b, a);
   const direction = scale(run, 1 / (length(run) || 1));
-  return walls.some((wall) => {
-    const axes = axesOf(wall);
-    if (Math.abs(dot(direction, axes.normal)) > 0.02) return false;
-    const ends = [a, b].map((p) => placeOnWall(p, wall));
-    if (ends.some(({ across }) => Math.abs(across) > wall.thickness.value / 2 + SLACK_M))
-      return false;
-    const from = Math.min(...ends.map(({ along }) => along));
-    const to = Math.max(...ends.map(({ along }) => along));
-    return Math.min(to, axes.length) - Math.max(from, 0) > SLACK_M;
-  });
+  const axes = axesOf(wall);
+  if (Math.abs(dot(direction, axes.normal)) > 0.02) return 0;
+  const ends = [a, b].map((p) => placeOnWall(p, wall));
+  if (ends.some(({ across }) => Math.abs(across) > wall.thickness.value / 2 + SLACK_M)) return 0;
+  const from = Math.min(...ends.map(({ along }) => along));
+  const to = Math.max(...ends.map(({ along }) => along));
+  return Math.max(0, Math.min(to, axes.length) - Math.max(from, 0));
 }
+
+export const alongWalls = (a: Vec2, b: Vec2, walls: readonly Wall[]) =>
+  walls.some((wall) => overlapAlong(a, b, wall) > SLACK_M);
 
 type Pair = [number, number];
 const cross = (a: Pair, b: Pair, c: Pair) =>

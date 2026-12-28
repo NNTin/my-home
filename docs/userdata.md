@@ -402,8 +402,9 @@ Each operation may carry `source` (default `measured`) and `note`, the provenanc
 
 A wall move carries the line it belongs to (the collinear walls of its kind joined end to end), the ends of the
 walls that meet it, the room sides along it and the corners on it. A point slides along the wall or room side it
-belongs to, so a T-junction stays a T-junction. A door or window keeps its place in the room when its wall grows
-or shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
+belongs to, so a T-junction stays a T-junction. A wall moved up to a parallel wall leaves what lies on that wall's
+face there: a point or room side within reach of both belongs to the closer wall, and on a tie a room side to the
+wall it runs along most. A door or window keeps its place in the room when its wall grows or shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
 
 The result is refused when it would:
 
@@ -411,7 +412,8 @@ The result is refused when it would:
   editable), or pull a room side off the exterior wall it lies on;
 - make rooms overlap, fold a room over itself, give it a side shorter than 0.3 m, or pull a room side off its
   wall;
-- shorten a wall below 0.1 m, turn it round, or detach it from a wall it met;
+- shorten a wall below 0.1 m, turn it round, detach it from a wall it met, or push it into a parallel wall beside
+  it (touching is fine);
 - put a door or window past its wall's end or top, over another opening or across a wall that meets its wall;
   widths are 0.3–4 m, heights 0.3–3 m, sills 0–2.5 m;
 - break a home model rule (catalogue types, names, references).
