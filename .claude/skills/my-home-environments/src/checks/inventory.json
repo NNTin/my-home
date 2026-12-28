@@ -2262,6 +2262,12 @@
   },
   {
     "file": "mobile-smoke.mjs",
+    "name": "a finger just under the toolbar is on the 3D view, not on a control",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
     "name": "dragging the item with a finger moves it",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"

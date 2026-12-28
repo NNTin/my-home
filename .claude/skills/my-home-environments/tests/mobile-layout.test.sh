@@ -93,4 +93,34 @@ assert.deepEqual(blocked, [
 ]);
 assert.deepEqual(fetched, [['GET', home], ['GET', home + '/placements']]);
 console.log('ok    the mobile fixture answers each furniture write in the browser, with the version check');
+
+const { pieceWritten, underToolbar } = await import(
+  pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'mobile-layout.mjs')).href
+);
+const answer = (method, pathname, answered) => ({
+  url: () => `https://${host}${pathname}`,
+  status: () => answered,
+  request: () => ({ method: () => method }),
+});
+for (const [method, pathname, answered] of [
+  ['POST', home + '/placements', 201],
+  ['PATCH', piece, 200],
+  ['DELETE', piece + '?version=2', 200],
+  ['POST', piece + '/restore', 200],
+])
+  assert.equal(pieceWritten(answer(method, pathname, answered)), true, `${method} ${pathname}`);
+for (const [method, pathname, answered] of [
+  ['GET', home + '/placements', 200],
+  ['PATCH', piece, 409],
+  ['PUT', proposalUrl, 200],
+  ['PUT', home + '/opening-overrides/door-1', 200],
+])
+  assert.equal(pieceWritten(answer(method, pathname, answered)), false, `${method} ${pathname}`);
+console.log('ok    a saved move, add, delete or undo is each a piece write the phone smoke waits for');
+
+const toolbar = { x: 12, y: 195, width: 366, height: 83 };
+const finger = underToolbar(toolbar);
+assert.equal(finger.x, toolbar.x + toolbar.width / 2);
+assert.ok(finger.y - (toolbar.y + toolbar.height) > 12 + 16, `${finger.y}`);
+console.log('ok    the finger starts below the toolbar and its gap, on the piece, clear of its buttons');
 JS
