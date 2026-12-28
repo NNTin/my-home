@@ -81,6 +81,7 @@ export function gpuPower(gpu: Graphics['gpu']): { powerPreference?: GpuPower } {
 interface State {
   stored: GraphicsChosen;
   chosen: Partial<Record<GraphicsOption, unknown>>;
+  loadedGpu: Graphics['gpu'];
 }
 
 const read = (): GraphicsChosen =>
@@ -90,12 +91,18 @@ let state: State | undefined;
 const listeners = new Set<() => void>();
 
 function current(): State {
-  state ??= { stored: read(), chosen: {} };
+  if (!state) {
+    const stored = read();
+    const { gpu } = resolveGraphics({ search: window.location.search, stored, phone: false });
+    state = { stored, chosen: {}, loadedGpu: gpu };
+  }
   return state;
 }
 
-function publish(next: State) {
-  state = next;
+export const gpuAtLoad = (): Graphics['gpu'] => current().loadedGpu;
+
+function publish(next: Omit<State, 'loadedGpu'>) {
+  state = { ...next, loadedGpu: current().loadedGpu };
   writeStored(GRAPHICS_KEY, StoredGraphics, { v: GRAPHICS_VERSION, value: next.stored });
   for (const listener of listeners) listener();
 }
@@ -103,6 +110,13 @@ function publish(next: State) {
 export function setGraphics<K extends GraphicsOption>(option: K, value: GraphicsChoice[K]): void {
   const { stored, chosen } = current();
   publish({ stored: { ...stored, [option]: value }, chosen: { ...chosen, [option]: value } });
+}
+
+export function clearGraphics(option: GraphicsOption): void {
+  const { stored, chosen } = current();
+  const kept: GraphicsChosen = { ...stored };
+  delete kept[option];
+  publish({ stored: kept, chosen: { ...chosen, [option]: undefined } });
 }
 
 export function resetGraphics(): void {

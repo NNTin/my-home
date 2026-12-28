@@ -31,8 +31,7 @@ its title and its sheet) and in the address.
 
 ## Apartment focus
 
-A cutaway of the level that is modelled inside has the switch **Apartment focus** in the Views control, before
-**Backdrop**. It is on unless the link says `apartment=off`; the address always says which. A level
+A cutaway of the level that is modelled inside has the switch **Apartment focus** in the Views control. It is on unless the link says `apartment=off`; the address always says which. A level
 that is not modelled inside has no switch and no parameter.
 
 - **On:** the camera fits the level's walls with 0.6 m around them, from the same side. The outer walls that
@@ -78,8 +77,9 @@ it is on, **Save image** saves the still. `docs/render-mode.md` has what it need
 ## Backdrop
 
 `sky` (the flat blue of the free view), `studio-light` (white, the named views' default) and `studio-dark`
-(charcoal: daylight on a dark ground, not an evening). Chosen in the Views control, or by
-`?backdrop=sky|studio-light|studio-dark` for a visit. It is not remembered.
+(charcoal: daylight on a dark ground, not an evening). Chosen in the Environment tab of the Views panel, where it is one of
+the graphics settings remembered on the device (`docs/graphics.md`), or by `?backdrop=sky|studio-light|studio-dark`
+for a visit. Without a choice each view has its own: the named views `studio-light`, the free view `sky`.
 
 ## Cut caps
 

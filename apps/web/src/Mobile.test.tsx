@@ -203,7 +203,9 @@ describe('phone layout', () => {
     await open('portrait');
     expect(lastScene?.quality).toBe('auto');
     openPanel('Views');
-    const quality = within(within(region('Views')!).getByRole('group', { name: 'Quality' }));
+    const views = region('Views') ?? document.body;
+    fireEvent.click(within(views).getByRole('tab', { name: 'Rendering' }));
+    const quality = within(await within(views).findByRole('group', { name: 'Quality' }));
     expect(quality.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Fast',
       'Auto',

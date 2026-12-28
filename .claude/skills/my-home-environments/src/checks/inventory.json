@@ -2796,5 +2796,29 @@
     "name": "on a ${device}: the control without movement rebuilt nothing",
     "home": ["perf"],
     "note": "counted: the control of the drag profile, the same frames without a drag"
+  },
+  {
+    "file": "graphics-checks.mjs",
+    "name": "${where}: the Lighting tab loads the graphics settings' chunk",
+    "home": ["browser"],
+    "note": "the deployed bundle's lazy chunk"
+  },
+  {
+    "file": "graphics-checks.mjs",
+    "name": "${where}: switching Shadows off stores it on the device",
+    "home": ["browser"],
+    "note": "the real storage of a browser"
+  },
+  {
+    "file": "graphics-checks.mjs",
+    "name": "${where}: after a reload${phone ? '' : ' and V'} the Lighting tab still has Shadows off",
+    "home": ["browser"],
+    "note": "a reload in a browser and the V key"
+  },
+  {
+    "file": "graphics-checks.mjs",
+    "name": "${where}: Reset to defaults brings Shadows back and stores no option",
+    "home": ["browser"],
+    "note": "the real storage of a browser"
   }
 ]

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EffectsSwitch } from '../overlay/QualityControl';
-import { GRAPHICS_KEY } from '../graphics/settings';
+import { GRAPHICS_KEY, graphicsNow, setGraphics } from '../graphics/settings';
+import { resetGraphicsSettings } from './effects';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -50,6 +51,31 @@ describe('the Effects switch', () => {
     fireEvent.click(effects);
     vi.advanceTimersByTime(2000);
     expect(effects).toBeChecked();
+    expect(fx.calm).toBe(false);
+  });
+});
+
+describe('Reset to defaults', () => {
+  it('brings the effects back at once after Effects off or Always calm', () => {
+    vi.useFakeTimers();
+    const fx = stubSakuga();
+    render(<EffectsSwitch />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Effects' }));
+    vi.advanceTimersByTime(2000);
+    setGraphics('motion', 'calm');
+    expect(fx.calm).toBe(true);
+    resetGraphicsSettings();
+    expect(graphicsNow(false)).toMatchObject({ effects: true, motion: 'system' });
+    expect(fx.calm).toBe(false);
+  });
+
+  it('cancels an Effects off that is still flipping', () => {
+    vi.useFakeTimers();
+    const fx = stubSakuga();
+    render(<EffectsSwitch />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Effects' }));
+    resetGraphicsSettings();
+    vi.advanceTimersByTime(2000);
     expect(fx.calm).toBe(false);
   });
 });

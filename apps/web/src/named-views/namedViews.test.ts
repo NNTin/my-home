@@ -33,12 +33,10 @@ const run = (state: NamedViewsState, ...actions: NamedViewsAction[]) =>
 const START = initialNamedViews('');
 
 describe('the named views owner', () => {
-  it('reads a view asked and a backdrop from the address', () => {
-    expect(initialNamedViews('?view=cutaway-level-0&backdrop=sky')).toMatchObject({
-      asked: true,
-      backdrop: 'sky',
-    });
-    expect(START).toMatchObject({ asked: false, view: undefined, backdrop: undefined });
+  it('reads a view asked from the address; the backdrop is a graphics setting', () => {
+    expect(initialNamedViews('?view=cutaway-level-0&backdrop=sky')).toMatchObject({ asked: true });
+    expect(START).toMatchObject({ asked: false, view: undefined });
+    expect('backdrop' in START).toBe(false);
   });
 
   it('opens a view and keeps the visibility from before the first one through the next', () => {

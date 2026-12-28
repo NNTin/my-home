@@ -8,6 +8,7 @@ import './catalog-pieces/builders';
 import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
 import { resetGraphicsForTests } from './graphics/settings';
+import { resetViewTabForTests } from './overlay/ViewPanel';
 
 provideCatalog(allTypes);
 
@@ -36,4 +37,5 @@ afterEach(() => {
   resetLoadingForTests();
   resetSessionForTests();
   resetGraphicsForTests();
+  resetViewTabForTests();
 });

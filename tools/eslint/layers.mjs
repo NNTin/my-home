@@ -14,7 +14,7 @@ export const packages = [
       ['photos'],
       ['walk', 'photos-panel'],
       ['overlay', 'capture', 'android-app', 'colour-wheel', 'panels', 'agents', 'walk-hud'],
-      ['scene'],
+      ['scene', 'graphics-panel'],
       ['views', 'layout-review'],
       [
         'render-mode',
@@ -41,6 +41,7 @@ export const packages = [
       'colour-wheel/colour-wheel',
       'panels/panels',
       'panels/param-controls',
+      'graphics-panel/graphics-settings',
       'walk-hud/walk-hud',
       'layout-review/LayoutWorkbench',
       'render-mode/render-path',

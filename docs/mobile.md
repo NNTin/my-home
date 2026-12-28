@@ -41,8 +41,8 @@ right of the top bar's second row, clear of **Walk**) and
 **Tools**. Views and Tools are icons with a HUD tooltip that names them (a long press shows it). **Tools** opens a
 menu above them: the home selector and the save status at its top, then four groups with small headings: **Go
 to** (**Photos**, **Catalogue**, **Connect AI**, **Furniture controls**, **Views**, **Requests**, and **Measure a
-distance** a step below them), **Settings** (the scene clock, **Effects**), **Help** (gestures, keyboard
-shortcuts, the Android app) and **Diagnostics** (the performance readout, the measuring pages). A choice of a
+distance** a step below them), **Settings** (the scene clock, where the scene has one), **Help** (gestures, keyboard
+shortcuts, the Android app) and **Diagnostics** (the measuring pages). A choice of a
 panel opens its sheet and closes the menu. Escape or Tools again closes the menu and returns focus to Tools.
 
 Every measuring page (`?render=measure`, `?hud=measure`, `?perf=measure`, `?android=measure`) has the paper
@@ -59,8 +59,8 @@ Full-bleed at rest: the mode, **Walk** and the level switcher at the upper left;
 Every icon without text in the corners (Reset view, Views, Tools, Floor overview, Undo, Redo) has a HUD tooltip
 that names it, with its key, on hover and on keyboard focus (`tip` of `sakuga-icon-button`, `docs/hud.md`). The corners take no input themselves, so drags,
 clicks and the wheel reach the 3D view between the controls. One surface opens at a time, at the right: **Views**
-(the Views panel: named views, backdrop, Save image, Render, room names, plan colours, quality and Effects, the
-show/hide groups), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
+(the Views panel: its View tab has the named views, Save image, Render, room names, plan colours and the
+show/hide groups; its other tabs are the graphics settings, `docs/graphics.md`), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
 ends. On a phone the selected window, door, gate or item shows a chip at the top, under the level button: its name
@@ -208,10 +208,10 @@ On a phone (the same condition as the phone layout) the 3D view also:
   (a desktop's frames have 4 samples).
 
 The **Views** group of the Views panel opens the named views (the isometric cutaway with its **Apartment focus**
-switch, the cross-section with its slider, eye level in a room), chooses the backdrop and saves the view as an image; **Reset view** goes back to
+switch, the cross-section with its slider, eye level in a room), and saves the view as an image; **Reset view** goes back to
 the free view (`docs/views.md`).
 
-The **Quality** control of the Views panel (`fast`, `auto`, `beautiful`: "Fast", "Auto", "Beautiful", the same
+The **Quality** control of the Views panel's Rendering tab (`fast`, `auto`, `beautiful`: "Fast", "Auto", "Beautiful", the same
 words on a phone and a desktop) says which tier is drawn when; a phone starts on "Auto". It is one of the graphics
 settings, remembered on the device (`docs/graphics.md`), and `?quality=` sets it for one visit
 (`docs/design/realistic-render.md` §3):

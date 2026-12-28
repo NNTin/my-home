@@ -72,7 +72,7 @@ describe('named views in the viewer', () => {
     expect(lastScene?.labels).toEqual([]);
     expect(screen.getByRole('switch', { name: 'Room names' })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: 'Compass letters' })).not.toBeChecked();
-    expect(views.getByLabelText('Backdrop')).toHaveValue('sky');
+    expect(views.queryByLabelText('Backdrop')).toBeNull();
     expect(window.location.search).toBe('');
   });
 
@@ -181,7 +181,7 @@ describe('named views in the viewer', () => {
     const focus = () => views.getByRole('switch', { name: 'Apartment focus' });
     expect(focus()).toBeChecked();
     expect(
-      focus().compareDocumentPosition(views.getByLabelText('Backdrop')) &
+      focus().compareDocumentPosition(views.getByRole('button', { name: 'Save image' })) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(lastScene?.visibility).toMatchObject({ showTerrain: false });
@@ -263,17 +263,31 @@ describe('named views in the viewer', () => {
     expect(levelsShown()).toEqual(new Set(['souterrain']));
   });
 
-  it('the backdrop is chosen in the control, or by ?backdrop= for a visit', async () => {
-    const views = await open('/?backdrop=studio-dark');
+  it('the backdrop is chosen in the Environment tab and kept, or by ?backdrop= for a visit', async () => {
+    await open('/?backdrop=studio-dark');
     expect(lastScene?.backdrop).toBe('studio-dark');
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('tone', 'light');
-    expect(views.getByLabelText('Backdrop')).toHaveValue('studio-dark');
-    fireEvent.change(views.getByLabelText('Backdrop'), { target: { value: 'studio-light' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Environment' }));
+    const backdrop = await screen.findByLabelText('Backdrop');
+    expect(backdrop).toHaveValue('studio-dark');
+    fireEvent.change(backdrop, { target: { value: 'studio-light' } });
     expect(lastScene?.backdrop).toBe('studio-light');
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('tone', 'dark');
-    fireEvent.change(views.getByLabelText('Backdrop'), { target: { value: 'sky' } });
-    fireEvent.click(views.getByRole('radio', { name: 'Cutaway' }));
+    fireEvent.change(backdrop, { target: { value: 'sky' } });
+    expect(JSON.parse(localStorage.getItem('my-home.graphics') ?? 'null')).toEqual({
+      v: 1,
+      value: { backdrop: 'sky' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'View' }));
+    fireEvent.click(
+      within(await screen.findByRole('group', { name: 'Views' })).getByRole('radio', {
+        name: 'Cutaway',
+      }),
+    );
     expect(lastScene?.backdrop).toBe('sky');
+    fireEvent.click(screen.getByRole('tab', { name: 'Environment' }));
+    fireEvent.change(await screen.findByLabelText('Backdrop'), { target: { value: '' } });
+    expect(lastScene?.backdrop).toBe('studio-light');
   });
 
   it('with ?focus= the view gives its look and field of view, and the camera frames the use', async () => {

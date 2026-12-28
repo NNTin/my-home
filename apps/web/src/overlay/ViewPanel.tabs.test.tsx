@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+import '../home-viewer/home-viewer';
+import { graphicsNow, GRAPHICS_KEY } from '../graphics/settings';
+import { CHUNKS_ATTRIBUTE } from '../published/states';
+import { fakeApi, homeSummary } from '../test/fakeApi';
+
+vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
+
+const chunks = () => document.documentElement.getAttribute(CHUNKS_ATTRIBUTE) ?? '';
+const stored = () => JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? 'null') as unknown;
+
+async function open(path = '/') {
+  fakeApi({ homes: [homeSummary('mock-home', 'Mock home')], models: {} });
+  window.history.replaceState(null, '', path);
+  render(<App />);
+  await screen.findByTestId('scene');
+  const button = screen.getByRole('button', { name: 'Views' });
+  if (button.getAttribute('aria-pressed') === 'false') fireEvent.click(button);
+  return within(await screen.findByRole('region', { name: 'Views' }));
+}
+
+async function tab(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name }));
+  const panel = await screen.findByRole('tabpanel', { name });
+  await waitFor(() => expect(within(panel).queryByText('Loading…')).toBeNull());
+  return within(panel);
+}
+
+afterEach(() => {
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('the tabs of the Views panel', () => {
+  it('open on View, and load the graphics chunk only when another tab is chosen', async () => {
+    const panel = await open();
+    expect(panel.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'View',
+      'Rendering',
+      'Lighting',
+      'Environment',
+      'Advanced',
+    ]);
+    expect(panel.getByRole('tabpanel', { name: 'View' })).toBeInTheDocument();
+    expect(chunks()).not.toContain('graphics-settings');
+    await tab('Lighting');
+    expect(chunks()).toContain('graphics-settings');
+  });
+
+  it('open a tab asked by ?tab=, and keep the last one chosen for the visit', async () => {
+    await open('/?panel=view&tab=environment');
+    expect(await screen.findByRole('tabpanel', { name: 'Environment' })).toBeInTheDocument();
+    await tab('Advanced');
+    fireEvent.click(screen.getByRole('button', { name: 'Close Views' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Views' }));
+    expect(await screen.findByRole('tabpanel', { name: 'Advanced' })).toBeInTheDocument();
+  });
+
+  it('store each option, show Custom, and reset to the defaults', async () => {
+    await open();
+    const lighting = await tab('Lighting');
+    fireEvent.click(lighting.getByRole('switch', { name: 'Shadows' }));
+    fireEvent.change(lighting.getByLabelText('Lamps lit at once'), { target: { value: '2' } });
+    fireEvent.change(lighting.getByLabelText('Shadow quality'), { target: { value: '4096' } });
+    expect(graphicsNow(false)).toMatchObject({ shadows: false, lamps: 2, sunShadowMap: 4096 });
+    expect(stored()).toEqual({ v: 1, value: { shadows: false, lamps: 2, sunShadowMap: 4096 } });
+    const rendering = await tab('Rendering');
+    expect(rendering.getByText(/Custom: 3 options differ/)).toBeInTheDocument();
+    fireEvent.change(rendering.getByLabelText('Resolution'), { target: { value: '1' } });
+    expect(graphicsNow(false).pixelRatio).toBe('1');
+    const advanced = await tab('Advanced');
+    const fx = ((window as { SakugaFX?: { calm: boolean } }).SakugaFX = { calm: false });
+    fireEvent.click(advanced.getByLabelText('Always calm'));
+    expect(fx.calm).toBe(true);
+    fireEvent.click(advanced.getByRole('button', { name: 'Reset to defaults' }));
+    expect(stored()).toEqual({ v: 1, value: {} });
+    expect(fx.calm).toBe(false);
+    delete (window as { SakugaFX?: unknown }).SakugaFX;
+    expect((await tab('Rendering')).queryByText(/Custom:/)).toBeNull();
+  });
+
+  it('offer the graphics card, and a reload once it differs from the one the page started with', async () => {
+    await open();
+    const rendering = await tab('Rendering');
+    expect(rendering.queryByRole('button', { name: 'Reload' })).toBeNull();
+    const card = within(rendering.getByRole('group', { name: 'Graphics card' }));
+    fireEvent.click(card.getByLabelText('Performance'));
+    expect(graphicsNow(false).gpu).toBe('performance');
+    expect(rendering.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    await tab('Lighting');
+    const again = await tab('Rendering');
+    expect(again.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+    fireEvent.click(
+      within(again.getByRole('group', { name: 'Graphics card' })).getByLabelText('Auto'),
+    );
+    expect(again.queryByRole('button', { name: 'Reload' })).toBeNull();
+  });
+
+  it('fix the sun at a time of day', async () => {
+    await open();
+    const environment = await tab('Environment');
+    fireEvent.click(environment.getByLabelText('Fixed time'));
+    expect(graphicsNow(false).sun).toBe('fixed');
+    expect(environment.getByRole('slider', { name: /Fixed time, 12:00/ })).toBeInTheDocument();
+  });
+});
