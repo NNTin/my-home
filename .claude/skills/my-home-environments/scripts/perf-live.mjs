@@ -1,5 +1,5 @@
 import { readTally } from './gl-tally.mjs';
-import { onStream } from './live-exit-trace.mjs';
+import { longTasksOf, onStream } from './live-exit-trace.mjs';
 import { apiOf, openStream } from './live-feed-check.mjs';
 import { sampleLine, traceMoves } from './live-move-trace.mjs';
 import { timed } from './parts.mjs';
@@ -9,6 +9,7 @@ import { reacted, settled, until } from './waits.mjs';
 const MOVES = 5;
 const KEEP_ALIVE_MS = 1000;
 const EXPIRED_MS = 15_000;
+const GONE_POLL_MS = 100;
 
 const num = (value) => (typeof value === 'object' && value !== null ? value.value : value);
 
@@ -58,7 +59,16 @@ export async function share(api, homeId, at) {
 
 const ago = (ms) => (ms === undefined ? 'never' : `${Math.round(ms)} ms`);
 
-export function goneLine({ entityId, waited, roster, gone, entities, lastWrite, expiryMs }) {
+function busiest(tasks) {
+  if (!Array.isArray(tasks)) return `B's long tasks unread: ${tasks}`;
+  if (!tasks.length) return 'B had no long task during the wait';
+  const top = tasks.reduce((most, task) => (task.ms > most.ms ? task : most));
+  const when = top.at < 0 ? `${-top.at} ms before` : `${top.at} ms after`;
+  const count = `${tasks.length} long task${tasks.length === 1 ? '' : 's'}`;
+  return `B's longest task ${top.ms} ms, ${when} the stop (${count})`;
+}
+
+export function goneLine({ entityId, waited, roster, tasks, gone, entities, lastWrite, expiryMs }) {
   const li = roster.li
     ? `still lists it (quality ${roster.li.quality || 'none'}, shown ${roster.li.shown || 'no'})`
     : 'no longer lists it';
@@ -78,7 +88,7 @@ export function goneLine({ entityId, waited, roster, gone, entities, lastWrite, 
   const write = lastWrite
     ? `the check's last write was sent ${ago(-lastWrite.sent)} and answered ${ago(-lastWrite.answered)} before the stop, so the lease expires about ${ago(lastWrite.answered + expiryMs)} after it`
     : `the check made no write`;
-  return `the first marker gone, after ${ago(waited)}: B's roster ${li}, data-received ${roster.received ?? 'none'}; ${heard}; ${held}; ${write}`;
+  return `the first marker gone, after ${ago(waited)}: B's roster ${li}, data-received ${roster.received ?? 'none'}; ${busiest(tasks)}; ${heard}; ${held}; ${write}`;
 }
 
 async function goneTrace(page, { api, homeId, shared }) {
@@ -87,6 +97,7 @@ async function goneTrace(page, { api, homeId, shared }) {
     if (message.type === 'gone' && message.entityId === shared.entityId)
       heard.push({ reason: message.reason, at: performance.now() });
   });
+  const busy = await longTasksOf(page);
   await shared.stop();
   const stopped = performance.now();
   const wall = Date.now();
@@ -107,11 +118,13 @@ async function goneTrace(page, { api, homeId, shared }) {
           })),
         (error) => error.message,
       );
+      const tasks = await busy.read({ from: stopped }).catch((error) => error.message);
       const last = shared.lastWrite();
       return goneLine({
         entityId: shared.entityId,
         waited: performance.now() - stopped,
         roster,
+        tasks,
         gone: heard[0] && { ...heard[0], at: heard[0].at - stopped },
         entities,
         lastWrite: last && { sent: last.sent - stopped, answered: last.answered - stopped },
@@ -142,6 +155,12 @@ export async function sampleMoves(centre, { settle, move, see }) {
 const roster = (entityId, shown) =>
   `document.querySelector('[data-testid=live-roster] li[data-entity="${entityId}"]${shown ? '[data-shown="true"]' : ''}')`;
 
+export const goneWait = (page, entityId) =>
+  until(page, 'the first marker gone', `${roster(entityId)} === null`, undefined, {
+    timeout: EXPIRED_MS,
+    polling: GONE_POLL_MS,
+  });
+
 export async function liveBudgets(page, { base, homeId, model, counted }) {
   const api = apiOf(base);
   const at = centreOf(model);
@@ -157,13 +176,7 @@ export async function liveBudgets(page, { base, homeId, model, counted }) {
   const first = await marker('the first marker drawn');
   const leaving = await goneTrace(page, { api, homeId, shared: first.shared });
   try {
-    await until(
-      page,
-      'the first marker gone',
-      `${roster(first.shared.entityId)} === null`,
-      undefined,
-      { timeout: EXPIRED_MS },
-    );
+    await goneWait(page, first.shared.entityId);
   } catch (error) {
     console.log(`      (${await leaving.line()})`);
     throw error;

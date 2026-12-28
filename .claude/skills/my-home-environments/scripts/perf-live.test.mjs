@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import { goneLine, sampleMoves, share } from './perf-live.mjs';
+import { goneLine, goneWait, sampleMoves, share } from './perf-live.mjs';
 
 describe('the marker the perf check shares', () => {
   beforeEach(() => mock.timers.enable({ apis: ['setInterval'] }));
@@ -77,6 +77,10 @@ describe('the line of a first marker that stays', () => {
       entityId: 'someone',
       waited: 15000,
       roster: { received: '42', li: { quality: 'tracking', shown: 'true' } },
+      tasks: [
+        { at: -500, ms: 90 },
+        { at: 4800, ms: 2300 },
+      ],
       gone: undefined,
       entities: [
         { entityId: 'someone', category: 'person', age: 9100 },
@@ -88,6 +92,7 @@ describe('the line of a first marker that stays', () => {
     assert.equal(
       line,
       "the first marker gone, after 15000 ms: B's roster still lists it (quality tracking, shown true), data-received 42; " +
+        "B's longest task 2300 ms, 4800 ms after the stop (2 long tasks); " +
         "B's stream carried no gone for it; the api holds it among someone (person, pose written 9100 ms before the stop), " +
         "agent (agent, pose written 200 ms before the stop); the check's last write was sent 180 ms and answered 60 ms " +
         'before the stop, so the lease expires about 4940 ms after it',
@@ -99,15 +104,54 @@ describe('the line of a first marker that stays', () => {
       entityId: 'someone',
       waited: 15000,
       roster: { received: null, li: null },
+      tasks: 'page.evaluate: Target page, context or browser has been closed',
       gone: { reason: 'expired', at: 5070 },
       entities: 'GET /live: HTTP 502',
       lastWrite: undefined,
       expiryMs: 5000,
     });
     assert.match(line, /B's roster no longer lists it, data-received none/);
+    assert.match(line, /B's long tasks unread: page\.evaluate: Target page/);
     assert.match(line, /B's stream said gone \(expired\) 5070 ms after the stop/);
     assert.match(line, /the api's live entities unread: GET \/live: HTTP 502/);
     assert.match(line, /the check made no write/);
+  });
+
+  it('says when B had no long task, and when its longest came before the stop', () => {
+    const line = (tasks) =>
+      goneLine({
+        entityId: 'someone',
+        waited: 15000,
+        roster: { received: '5', li: null },
+        tasks,
+        gone: undefined,
+        entities: [],
+        lastWrite: undefined,
+        expiryMs: 5000,
+      });
+    assert.match(line([]), /data-received 5; B had no long task during the wait; /);
+    assert.match(
+      line([{ at: -1200, ms: 400 }]),
+      /B's longest task 400 ms, 1200 ms before the stop \(1 long task\)/,
+    );
+  });
+});
+
+describe('the wait for the first marker gone', () => {
+  it("polls B's roster on a timer, not on B's frames, which a GPU that lags behind can hold back for seconds", async () => {
+    const asked = [];
+    const page = {
+      waitForFunction: async (predicate, arg, options) => void asked.push({ predicate, options }),
+    };
+    await goneWait(page, 'someone');
+    assert.equal(asked.length, 1);
+    const [{ predicate, options }] = asked;
+    assert.equal(
+      predicate,
+      `document.querySelector('[data-testid=live-roster] li[data-entity="someone"]') === null`,
+    );
+    assert.equal(options.polling, 100);
+    assert.equal(options.timeout, 15000);
   });
 });
 
