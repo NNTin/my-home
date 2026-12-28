@@ -1,8 +1,17 @@
 import { HomeModel, wallLength, type Opening, type Wall } from './home-model';
 import { formatPath } from './issues';
-import { axesOf, onWall, placeOnWall, SLACK_M, vec } from './layout-geometry';
+import {
+  axesOf,
+  onWall,
+  outsideWall,
+  parallelWalls,
+  placeOnWall,
+  SAME_M,
+  SLACK_M,
+  vec,
+} from './layout-geometry';
 import { LAYOUT_LIMITS, type LayoutOperationIssue } from './layout-operations';
-import { dot } from './plan-maths';
+import { add, dot, scale, type Vec2 } from './plan-maths';
 
 import { rooms, type Report, type Touched } from './layout-rooms';
 
@@ -44,6 +53,11 @@ function wallShapes(before: HomeModel, after: HomeModel, touched: Touched, repor
   }
 }
 
+function meets(point: Vec2, wall: Wall, other: Wall) {
+  if (!onWall(point, other)) return false;
+  return !parallelWalls(wall, other) || outsideWall(point, other) <= SAME_M;
+}
+
 function touching(model: HomeModel) {
   const result = new Map<string, Set<string>>();
   for (const wall of model.walls) {
@@ -52,7 +66,7 @@ function touching(model: HomeModel) {
       ['start', wall.start],
       ['end', wall.end],
     ] as const) {
-      const ids = level.filter((other) => onWall(vec(point), other)).map(({ id }) => id);
+      const ids = level.filter((other) => meets(vec(point), wall, other)).map(({ id }) => id);
       result.set(`${wall.id}:${end}`, new Set(ids));
     }
   }
@@ -62,12 +76,19 @@ function touching(model: HomeModel) {
 function junctions(before: HomeModel, after: HomeModel, touched: Touched, report: Report) {
   const was = touching(before);
   const now = touching(after);
+  const walls = byId(after.walls);
+  const besideKept = (wall: Wall, ids: Set<string>, kept: Set<string>) =>
+    [...kept].some((id) => {
+      const other = walls.get(id);
+      return ids.has(id) && other !== undefined && parallelWalls(wall, other);
+    });
   for (const [key, ids] of was) {
     const [wallId = ''] = key.split(':');
     const kept = now.get(key);
-    const lost = [...ids].find(
-      (id) => kept && !kept.has(id) && after.walls.some((w) => w.id === id),
-    );
+    const lost = [...ids].find((id) => {
+      const wall = walls.get(id);
+      return kept && wall && !kept.has(id) && !besideKept(wall, ids, kept);
+    });
     if (lost)
       report(
         wallId,
@@ -75,6 +96,31 @@ function junctions(before: HomeModel, after: HomeModel, touched: Touched, report
         `Wall "${wallId}" would come loose from wall "${lost}"`,
         touched.get(wallId) ?? touched.get(lost),
       );
+  }
+}
+
+function sideBySide(model: HomeModel) {
+  const pairs = new Map<string, [Wall, Wall]>();
+  model.walls.forEach((a, i) => {
+    for (const b of model.walls.slice(i + 1)) {
+      if (a.levelId !== b.levelId || !parallelWalls(a, b)) continue;
+      const { across } = placeOnWall(scale(add(vec(b.start), vec(b.end)), 0.5), a);
+      if (Math.abs(across) >= (a.thickness.value + b.thickness.value) / 2 - SAME_M) continue;
+      const along = [b.start, b.end].map((point) => placeOnWall(vec(point), a).along);
+      const overlap =
+        Math.min(Math.max(...along), axesOf(a).length) - Math.max(Math.min(...along), 0);
+      if (overlap > SLACK_M) pairs.set(`${a.id}|${b.id}`, [a, b]);
+    }
+  });
+  return pairs;
+}
+
+function overlaps(before: HomeModel, after: HomeModel, touched: Touched, report: Report) {
+  const was = sideBySide(before);
+  for (const [key, [a, b]] of sideBySide(after)) {
+    if (was.has(key) || !(touched.has(a.id) || touched.has(b.id))) continue;
+    const [wall, other] = touched.has(a.id) ? [a, b] : [b, a];
+    report(wall.id, `walls.${wall.id}`, `Wall "${wall.id}" would run into wall "${other.id}"`);
   }
 }
 
@@ -201,6 +247,7 @@ export function checkLayout(
   fixedGeometry(before, after, report);
   wallShapes(before, after, touched, report);
   junctions(before, after, touched, report);
+  overlaps(before, after, touched, report);
   rooms(before, after, touched, report, reshaped);
   openings(before, after, touched, report);
   if (!issues.length) modelRules(after, touched, report);

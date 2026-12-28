@@ -8,7 +8,7 @@ import {
   splitOf,
 } from '../../test-fixtures/layout-arbitraries';
 import { propertyConfig } from '../../test-fixtures/property';
-import { HomeModel, OpeningId, type Polygon, RoomId, WallId } from './home-model';
+import { HomeModel, OpeningId, type Polygon, RoomId, type Wall, WallId } from './home-model';
 import { validRoomOutline } from './layout-geometry';
 import { LayoutOperations, type LayoutOperation } from './layout-operations';
 import { resolveLayout } from './layout-resolve';
@@ -98,6 +98,18 @@ const areaByLevel = (model: HomeModel) => {
   return totals;
 };
 
+const WALL_MOVES: [string, number][] = [
+  ['first-floor-wall-landing-stairwell-east', 1.011],
+  ['first-floor-wall-landing-stairwell-east', 1.03],
+  ['first-floor-wall-landing-stairwell-east', -1.03],
+  ['ground-floor-wall-office-library', 1.031],
+];
+const wallMoves = (interior: readonly Wall[]) =>
+  WALL_MOVES.flatMap(([id, by]): [Wall, number][] => {
+    const wall = interior.find((w) => w.id === id);
+    return wall ? [[wall, by]] : [];
+  });
+
 describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
   const interior = home.walls.filter(({ kind }) => kind === 'interior');
 
@@ -147,7 +159,7 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
           expect(back, `back by ${-by}`).toBeDefined();
           if (back) expectSameGeometry(back, home);
         }),
-        propertyConfig('pure'),
+        { ...propertyConfig<[Wall, number]>('pure'), examples: wallMoves(interior) },
       );
     },
     TIMEOUT,
@@ -326,6 +338,24 @@ describe('the counterexamples the properties found', () => {
     ]);
     expect(issues).toContainEqual(
       expect.objectContaining({ operation: 1, id: 'souterrain-wall-recess-return' }),
+    );
+  });
+
+  it('refuses to push a wall into a parallel wall beside it', () => {
+    const issues = issuesOf(house, [
+      {
+        kind: 'moveWall',
+        wallId: WallId.parse('first-floor-wall-landing-stairwell-east'),
+        by: -1.09,
+      },
+    ]);
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        operation: 0,
+        id: 'first-floor-wall-landing-stairwell-east',
+        message:
+          'Wall "first-floor-wall-landing-stairwell-east" would run into wall "first-floor-wall-landing-network"',
+      }),
     );
   });
 
