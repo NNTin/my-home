@@ -3,6 +3,7 @@ import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { traceExit } from './live-exit-trace.mjs';
+import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -187,7 +188,8 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     const [walkerId] = (await watcher.evaluate(readRoster)).map((entry) => entry.id);
     const trace = await traceExit({ walker, watcher, homeId });
     await trace.ready();
-    const stop = trace.begin();
+    const probe = await clickProbe(walker);
+    const called = trace.begin();
     const released = walker
       .waitForRequest(
         (request) =>
@@ -195,21 +197,34 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         { timeout: TIMEOUT.REACTS },
       )
       .then(
-        () => Math.round(performance.now() - stop),
+        () => performance.now(),
         () => null,
       );
     await leaveWalk(walker);
-    const stopped = await markers(watcher, 0, stop).catch(() => null);
-    const releasedAfter = await released;
+    const stopped = await markers(watcher, 0, called).catch(() => null);
+    const releasedAt = await released;
     const { gone, busiest } = await trace.end(walkerId);
-    const verdict = exitVerdict(stopped, gone);
-    const said = gone ? `${gone.reason} at ${gone.at} ms` : 'no gone';
+    const { click, frames } = await probe.read();
+    console.log(
+      "      (leaving Walk: the lines above count from the click() call, the check's line from A's click event)",
+    );
+    const exit = exitTiming({
+      called,
+      click,
+      frames,
+      stopped: stopped === null ? null : called + stopped,
+      gone: gone && { ...gone, at: called + gone.at },
+      released: releasedAt,
+    });
+    const verdict = exitVerdict(exit.stopped, exit.gone);
+    const said = exit.gone ? `${exit.gone.reason} at ${exit.gone.at} ms` : 'no gone';
+    const slow = exit.slow.length ? `; slow: ${exit.slow.join(', ')}` : '';
     check(
       "leaving Walk removes A's marker",
-      stopped !== null && verdict !== 'gone late',
-      `${verdict}: B's marker gone ${stopped ?? 'never'} ms after the click; B's stream: ${said} (budget ${GONE_MS} ms); A sent its release ${releasedAfter ?? 'never'} ms after the click; B's longest task ${busiest} ms`,
+      exit.stopped !== null && verdict !== 'gone late',
+      `${verdict}: B's marker gone ${exit.stopped ?? 'never'} ms after A's click event; B's stream: ${said} (budget ${GONE_MS} ms); A sent its release ${exit.released ?? 'never'} ms after the click event; the click event came ${exit.clickAfter ?? 'never'} ms after the click() call, A's longest frame gap ${exit.gap} ms; B's longest task ${busiest} ms${slow}`,
     );
-    timed(GONE, [gone?.reason === 'removed' ? gone.at : null]);
+    timed(GONE, [exit.gone?.reason === 'removed' ? exit.gone.at : null]);
     const entered = performance.now();
     const leased = walker
       .waitForResponse(
