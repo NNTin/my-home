@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import vm from 'node:vm';
 import { parseShard, shardOf, weights } from './parts.mjs';
-import { overLimit, partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
+import { overLimit, partLimits, perfPlan, sharesLive, viewerPage } from './perf-plan.mjs';
 
 const LIMITS = JSON.parse(readFileSync(new URL('perf-limits.json', import.meta.url), 'utf8'));
 const MEASURED = {
@@ -136,5 +137,32 @@ describe('the parts of the perf check and their time limits', () => {
     const two = shardOf(parts, parseShard('2/2'), () => 1);
     assert.deepEqual([...one, ...two].sort(), ['desktop', 'phone']);
     assert.equal(one.length, 1);
+  });
+});
+
+describe("the perf viewer's page", () => {
+  it("fixes the date and leaves the frames and timers to Chrome, so a wait on a frame waits on the app's", async () => {
+    const at = new Date('2026-06-15T11:00:00Z');
+    const scripts = [];
+    let clocked = false;
+    const page = {
+      get clock() {
+        clocked = true;
+        return { setFixedTime: async () => {}, install: async () => {} };
+      },
+    };
+    const context = {
+      addInitScript: async ({ content }) => void scripts.push(content),
+      newPage: async () => page,
+    };
+    assert.equal(await viewerPage(context, at), page);
+    assert.equal(clocked, false);
+    const own = { requestAnimationFrame() {}, setTimeout() {}, performance: { now: () => 1 } };
+    const window = vm.createContext({ self: { origin: 'https://home.example' }, ...own });
+    for (const script of scripts) vm.runInContext(script, window);
+    assert.equal(vm.runInContext('Date.now()', window), at.getTime());
+    assert.equal(vm.runInContext('new Date().getTime()', window), at.getTime());
+    assert.equal(vm.runInContext('new Date(0).getTime()', window), 0);
+    for (const [name, value] of Object.entries(own)) assert.equal(window[name], value);
   });
 });

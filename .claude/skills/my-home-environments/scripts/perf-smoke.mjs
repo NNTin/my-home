@@ -17,11 +17,10 @@ import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
 import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
-import { MEASURE_DEVICE, partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
+import { MEASURE_DEVICE, partLimits, perfPlan, sharesLive, viewerPage } from './perf-plan.mjs';
 import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
-import { fixedDatePage, frozenPage } from './smoke-page.mjs';
 import { slowFactor, TIMEOUT } from './timeouts.mjs';
 import { settled, stateIs, until } from './waits.mjs';
 
@@ -72,7 +71,7 @@ const viewerQuery = (homeId) =>
     home: homeId,
   });
 
-async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
+async function openViewer(browser, device, homeId, { live = false, timesStart = true } = {}) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
   await addSiteScript(context, watchBoot);
@@ -86,7 +85,7 @@ async function openViewer(browser, device, homeId, { open = frozenPage, live = f
     requests.count++;
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await open(context, REFERENCE_TIME);
+  const page = await viewerPage(context, REFERENCE_TIME);
   const query = viewerQuery(homeId);
   const started = performance.now();
   await page.goto(new URL(`/?${query}`, base).href, {
@@ -95,12 +94,12 @@ async function openViewer(browser, device, homeId, { open = frozenPage, live = f
   });
   await loadingScreenGone(page, TIMEOUT.SETTLE);
   await settled(page, { tier: 'fast' });
-  if (open === frozenPage)
+  if (timesStart)
     timed(`on a ${device}: from the page's start to a settled first view`, [
       performance.now() - started,
     ]);
   const cold = await page.evaluate(readColdStart);
-  if (open === frozenPage)
+  if (timesStart)
     timed(`on a ${device}: from the page's start to a usable first view`, [cold.usableAt]);
   return { context, page, requests, loading, cold };
 }
@@ -344,7 +343,7 @@ async function main() {
         }
       }
       limits.doing('opening the viewer for the drag profile');
-      const dragged = await openViewer(browser, device, home.id, { open: fixedDatePage });
+      const dragged = await openViewer(browser, device, home.id, { timesStart: false });
       limits.doing('profiling a drag');
       await dragProfile(device, dragged, check);
       await dragged.context.close();

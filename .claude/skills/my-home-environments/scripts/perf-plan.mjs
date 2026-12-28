@@ -1,3 +1,5 @@
+import { fixedDatePage } from './smoke-page.mjs';
+
 export const MEASURE_DEVICE = 'phone';
 
 export function perfPlan(devices, only = '') {
@@ -9,6 +11,8 @@ export function perfPlan(devices, only = '') {
 }
 
 export const sharesLive = (device) => device === 'desktop';
+
+export const viewerPage = fixedDatePage;
 
 export const overLimit = (part, seconds, doing) =>
   `the ${part} part of the perf check ran over its ${seconds} s${doing ? ` while ${doing}` : ''} (perf-limits.json)`;
