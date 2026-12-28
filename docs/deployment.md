@@ -493,6 +493,20 @@ To set it (the owner, once, and again when the token expires):
 The token is given to the one step that runs the check, never printed (the scripts redact it), and is not
 available to pull requests from forks or from Dependabot.
 
+### The secret `VISUAL_COMMENT_TOKEN`
+
+The job `visual-baseline` shows each changed view before and after in a comment on the pull request from
+`bot/visual-baseline` ([ci.md](ci.md#a-pull-request-that-changes-views)), uploading the pictures with
+`gh pr comment --attach`. GitHub refuses that upload with the App's token and with `GITHUB_TOKEN` (cli/cli#14309),
+so the comment step alone takes the repository secret `VISUAL_COMMENT_TOKEN`: a personal access token (classic)
+of **nntin-bot** with the scope `public_repo` and an expiry; nntin-bot needs write access to this repository. The
+App still pushes the branch and opens the pull request, so that CI starts. `NNTIN_BOT_TOKEN` keeps no scope.
+Without the secret the step warns and comments nothing; the pull request is the same.
+
+To set it (the owner, once, and again when the token expires): as **nntin-bot**, Settings → Developer settings →
+Personal access tokens → Tokens (classic), scope `public_repo`, then
+`gh secret set VISUAL_COMMENT_TOKEN --repo NNTin/my-home` and paste it.
+
 ## The preview of develop
 
 Every push to `develop` gets a Kubernetes cluster of its own for its checks, in the runner of the job
