@@ -274,6 +274,28 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(tiers.slice(-1)).toEqual(['beautiful']);
   });
 
+  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', () => {
+    const { governor, advance, seen, frame, loop, tiers, drawRequested } = setup({
+      setting: 'auto',
+      ready: true,
+    });
+    frame(0);
+    advance(SETTLE_MS);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(seen.at(-1)).toBe('settled/beautiful');
+    for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
+    expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
+    expect(governor.state).toBe('settled');
+    expect(seen.at(-1)).toBe('settled/fast');
+    expect(loop.requests).toBe(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(1);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(seen.at(-1)).toBe('settled/beautiful');
+  });
+
   it('lets a view that rests settle though they come every 100 ms', () => {
     const { governor, advance, frame } = setup();
     frame(0);
