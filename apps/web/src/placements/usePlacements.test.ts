@@ -241,6 +241,35 @@ describe('usePlacements, the viewer’s undo through the server’s history', ()
     expect(result.current.undoError?.sentence).toMatch(/^Changed again later/);
   });
 
+  it('keeps an unsaved move when undo is pressed before its retry, and undoes nothing', async () => {
+    const { api, result, bed } = await opened();
+    await move(result, bed, api);
+    const served = globalThis.fetch;
+    let down = true;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      down && init?.method === 'PATCH'
+        ? Promise.resolve(new Response('{"message":"down"}', { status: 503 }))
+        : served(input, init),
+    );
+    const later = { x: 3, z: -1 };
+    act(() =>
+      result.current.dispatch({
+        type: 'edit',
+        label: 'Move',
+        items: [{ ...bed, position: later }],
+      }),
+    );
+    await waitFor(() => expect(result.current.syncState.status).toBe('offline'));
+    await act(() => result.current.undo());
+    expect(result.current.undoError?.sentence).toBe('Wait for the furniture to save, then undo.');
+    expect(api.history.filter((e) => e.action === 'undo')).toEqual([]);
+    expect(result.current.editor.items[0]?.position).toEqual(later);
+    expect(ops.read('mock-home').ops).toHaveLength(1);
+    expect(api.placements.get(bed.id)?.position).toEqual(moved);
+    expect(result.current.canUndo).toBe(true);
+    down = false;
+  });
+
   it('does not overwrite a piece another tab changed since: the outdated version is refused', async () => {
     const { api, result, bed } = await opened();
     const elsewhere = { x: 1, z: 1 };

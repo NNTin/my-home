@@ -131,9 +131,10 @@ export function usePlacements(
 
   const steps = {
     settle: () => sync.flush(),
+    saved: () => sync.idle,
     reload: async () => {
       const { items } = await api.list(homeId);
-      const received = sync.settle(items);
+      const received = sync.refresh(items);
       if (received) change({ type: 'refresh', items: received });
     },
   };

@@ -1,12 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Placement } from '@my-home/shared';
-import { failed, type Problem } from '../problem/problem';
+import { failed, problem, type Problem } from '../problem/problem';
 import { SessionUndo, type HistoryClient } from './sessionUndo';
 
 export interface UndoSteps {
   settle(): Promise<void>;
+  saved(): boolean;
   reload(): Promise<void>;
 }
+
+const UNSAVED = problem('Wait for the furniture to save, then undo.');
 
 export function useSessionUndo(homeId: string, historyApi: HistoryClient) {
   const [, setTurn] = useState(0);
@@ -31,6 +34,10 @@ export function useSessionUndo(homeId: string, historyApi: HistoryClient) {
     setUndoError(undefined);
     try {
       await steps.settle();
+      if (!steps.saved()) {
+        setUndoError(UNSAVED);
+        return;
+      }
       const said = await session[way]();
       if (said) setUndoError(said);
       await steps.reload();
