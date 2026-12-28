@@ -67,12 +67,21 @@ const OUTPUT_FRAGMENT = `
   }`;
 
 const GPU_POLL_MS = 25;
+export const FENCE_WAIT_MS = 1000;
 const WARM_UP_WAIT_MS = 10_000;
 
-export function gpuIdle(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  maxMs: number,
-): Promise<void> {
+export type GpuFence = Pick<
+  WebGL2RenderingContext,
+  | 'fenceSync'
+  | 'flush'
+  | 'clientWaitSync'
+  | 'deleteSync'
+  | 'finish'
+  | 'SYNC_GPU_COMMANDS_COMPLETE'
+  | 'TIMEOUT_EXPIRED'
+>;
+
+export function gpuIdle(gl: WebGLRenderingContext | GpuFence, maxMs: number): Promise<void> {
   if (!('fenceSync' in gl)) return Promise.resolve();
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!sync) return Promise.resolve();
@@ -82,8 +91,10 @@ export function gpuIdle(
   return new Promise((resolve) => {
     const look = () => {
       const status = gl.clientWaitSync(sync, 0, 0);
-      const waiting = status === gl.TIMEOUT_EXPIRED && performance.now() - started < maxMs;
-      if (waiting) return void polls.after(GPU_POLL_MS, look);
+      const signalled = status !== gl.TIMEOUT_EXPIRED;
+      const waited = performance.now() - started >= Math.min(maxMs, FENCE_WAIT_MS);
+      if (!signalled && !waited) return void polls.after(GPU_POLL_MS, look);
+      if (!signalled) gl.finish();
       gl.deleteSync(sync);
       resolve();
     };

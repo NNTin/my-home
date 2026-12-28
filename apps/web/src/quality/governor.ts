@@ -98,6 +98,7 @@ export class FrameGovernor {
   private ambient = false;
   private forced = false;
   private waiting: 'frame' | 'gpu' | undefined;
+  private cuts = 0;
   private drawing: { tier: Tier; at: number; refined: boolean; ambient?: true } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
@@ -195,7 +196,9 @@ export class FrameGovernor {
     if (this.owed) held.push('owed');
     if (this.refining) held.push('refine');
     if (this.waiting) held.push(this.waiting);
-    return held.length ? held.join(' ') : 'settling';
+    if (!held.length) held.push('settling');
+    if (this.cuts) held.push(`cut=${this.cuts}`);
+    return held.join(' ');
   }
 
   private heldBy: ((held: string) => void) | undefined;
@@ -316,7 +319,10 @@ export class FrameGovernor {
     this.tell();
     const done = () => {
       if (this.waiting === 'gpu') this.waiting = undefined;
-      if (draw.ended) return;
+      if (draw.ended) {
+        this.cuts += 1;
+        return this.tell();
+      }
       if (!this.moving) then();
       else otherwise?.();
     };
@@ -343,6 +349,7 @@ export class FrameGovernor {
     this.settling.end();
     this.frameState = 'settled';
     this.waiting = undefined;
+    this.cuts = 0;
     this.lastCounted = false;
     this.run = [];
     this.loop?.onChange('settled', this.shown);
