@@ -14,7 +14,23 @@ export const TARGETS = {
   },
   'api-live-feed': {
     package: 'apps/api',
-    mutate: ['src/live/feed.ts', 'src/live/fields.ts', 'src/live/doors.ts', 'src/live/limit.ts'],
+    mutate: ['src/live/feed.ts:1-273', 'src/live/fields.ts', 'src/live/limit.ts'],
+    tests: [
+      'test/live.test.ts',
+      'test/live-doors.test.ts',
+      'test/live-feed.test.ts',
+      'test/live-feed.property.test.ts',
+      'test/live-last-known.test.ts',
+      'test/live-status.test.ts',
+      'test/live-identity.test.ts',
+      'test/live-identity.property.test.ts',
+      'test/live-agents.test.ts',
+    ],
+    postgres: true,
+  },
+  'api-live-status': {
+    package: 'apps/api',
+    mutate: ['src/live/feed.ts:274-', 'src/live/doors.ts', 'src/live/status.ts'],
     tests: [
       'test/live.test.ts',
       'test/live-doors.test.ts',

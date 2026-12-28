@@ -184,7 +184,7 @@ jobs:
     needs: mutation-plan
     if: needs.mutation-plan.outputs.targets != '' && needs.mutation-plan.outputs.targets != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -214,14 +214,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Stryker on ${{ matrix.target }}, two workers, at most 11 minutes
+      - name: Stryker on ${{ matrix.target }}, two workers, at most 9 minutes
         working-directory: ${{ matrix.package }}
         env:
           POSTGRES: ${{ matrix.postgres && 'true' || 'false' }}
         run: |
           set -euo pipefail
           if [ "$POSTGRES" = true ]; then export DATABASE_URL=postgres://myhome:myhome@localhost:5432/myhome; fi
-          timeout 11m "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run "$GITHUB_WORKSPACE/tools/mutation/$TARGET.stryker.mjs"
+          timeout 9m "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run "$GITHUB_WORKSPACE/tools/mutation/$TARGET.stryker.mjs"
       - name: The score against its floor, and the surviving mutants
         if: always()
         run: |
