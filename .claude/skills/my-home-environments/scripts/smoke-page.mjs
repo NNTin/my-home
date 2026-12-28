@@ -166,6 +166,8 @@ export async function fixedDatePage(context, time) {
   return context.newPage();
 }
 
+export const mobilePage = fixedDatePage;
+
 export async function recordState(page, name) {
   const attribute = `data-app-${name}`;
   await page.evaluate((watched) => {
