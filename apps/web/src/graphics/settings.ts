@@ -3,17 +3,20 @@ import {
   BACKDROPS,
   GRAPHICS_OPTIONS,
   GRAPHICS_VERSION,
+  PRESETS,
   QUALITIES,
   StoredGraphics,
   type GraphicsChoice,
   type GraphicsChosen,
   type GraphicsOption,
+  type Preset,
   type Quality,
 } from '@my-home/shared';
 import { readStored, storedValue, writeStored } from '../storage/stored';
-import { graphicsDefaults, type Graphics } from './defaults';
+import { presetDefaults, type Graphics } from './defaults';
+import { devicePreset, PRESET_OPTIONS, PRESET_VALUES } from './presets';
 
-export { graphicsDefaults, type Graphics } from './defaults';
+export { graphicsDefaults, presetDefaults, type Graphics } from './defaults';
 
 export const GRAPHICS_KEY = 'my-home.graphics';
 export const GRAPHICS_PARAMETER = 'graphics';
@@ -21,6 +24,8 @@ export const GRAPHICS_PARAMETER = 'graphics';
 export function graphicsAsked(search: string): GraphicsChosen {
   const params = new URLSearchParams(search);
   const asked: GraphicsChosen = {};
+  const preset = PRESETS.find((p) => p === params.get('preset'));
+  if (preset) asked.preset = preset;
   const quality = QUALITIES.find((q) => q === params.get('quality'));
   if (quality) asked.quality = quality;
   if (params.get('stepdown') === 'off') asked.stepDown = false;
@@ -42,7 +47,9 @@ export interface GraphicsSource {
 export function resolveGraphics({ search, stored, chosen = {}, phone }: GraphicsSource): Graphics {
   const asked = graphicsAsked(search);
   const kept = storedIgnored(search) ? {} : (stored ?? {});
-  const resolved: Record<string, unknown> = { ...graphicsDefaults(phone) };
+  const picked = 'preset' in chosen ? chosen.preset : (asked.preset ?? kept.preset);
+  const preset = PRESETS.find((p) => p === picked) ?? devicePreset(phone);
+  const resolved: Record<string, unknown> = { ...presetDefaults(preset) };
   for (const option of GRAPHICS_OPTIONS) {
     const value =
       option in chosen ? chosen[option] : (asked[option] ?? kept[option] ?? resolved[option]);
@@ -51,20 +58,21 @@ export function resolveGraphics({ search, stored, chosen = {}, phone }: Graphics
   return resolved as Graphics;
 }
 
-export function customised(stored: GraphicsChosen, phone: boolean): GraphicsOption[] {
-  const defaults = graphicsDefaults(phone);
+export function customised(graphics: Graphics): GraphicsOption[] {
+  const base = presetDefaults(graphics.preset);
   return GRAPHICS_OPTIONS.filter(
-    (option) =>
-      option !== 'quality' && stored[option] !== undefined && stored[option] !== defaults[option],
+    (option) => option !== 'preset' && graphics[option] !== base[option],
   );
 }
 
-export function graphicsLine(graphics: Graphics, phone: boolean): string {
-  const defaults = graphicsDefaults(phone);
-  const changed = GRAPHICS_OPTIONS.filter(
-    (option) => option !== 'quality' && graphics[option] !== defaults[option],
-  ).map((option) => `${option} ${String(graphics[option])}`);
-  return changed.length === 0 ? 'defaults' : changed.join(', ');
+export const shownPreset = (graphics: Graphics): Preset | 'custom' =>
+  PRESET_OPTIONS.every((option) => graphics[option] === PRESET_VALUES[graphics.preset][option])
+    ? graphics.preset
+    : 'custom';
+
+export function graphicsLine(graphics: Graphics): string {
+  const changed = customised(graphics).map((option) => `${option} ${String(graphics[option])}`);
+  return [`preset ${graphics.preset}`, ...(changed.length ? [changed.join(', ')] : [])].join('; ');
 }
 
 export const fixedSunMinute = (graphics: Graphics): number | undefined =>
@@ -112,6 +120,14 @@ export function setGraphics<K extends GraphicsOption>(option: K, value: Graphics
   publish({ stored: { ...stored, [option]: value }, chosen: { ...chosen, [option]: value } });
 }
 
+export function setPreset(preset: Preset): void {
+  const { stored, chosen } = current();
+  const kept: GraphicsChosen = { ...stored, preset };
+  for (const option of PRESET_OPTIONS) delete kept[option];
+  const cleared = Object.fromEntries(PRESET_OPTIONS.map((option) => [option, undefined]));
+  publish({ stored: kept, chosen: { ...chosen, ...cleared, preset } });
+}
+
 export function clearGraphics(option: GraphicsOption): void {
   const { stored, chosen } = current();
   const kept: GraphicsChosen = { ...stored };
@@ -150,10 +166,6 @@ export function useGraphics(phone: boolean): Graphics {
     chosen: now.chosen,
     phone,
   });
-}
-
-export function useStoredGraphics(): GraphicsChosen {
-  return useSyncExternalStore(subscribe, snapshot, snapshot).stored;
 }
 
 export function resetGraphicsForTests(): void {

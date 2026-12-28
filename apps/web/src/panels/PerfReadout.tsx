@@ -74,7 +74,7 @@ export function PerfReadout({ governor, phone, source }: PerfReadoutProps) {
       canvas: canvas ? { width: canvas.width, height: canvas.height } : undefined,
       userAgent: navigator.userAgent,
       time: new Date(),
-      graphics: graphicsLine(graphicsNow(phone), phone),
+      graphics: graphicsLine(graphicsNow(phone)),
     });
     try {
       if (!navigator.clipboard?.writeText) throw new Error('no clipboard');

@@ -1,5 +1,7 @@
 import { deployedCommit } from '../api';
 import { KEPT_PERF_VERSION, KeptPerf, type PerfKept } from '@my-home/shared/perf-measure';
+import { graphicsLine, graphicsNow } from '../graphics/settings';
+import { MOBILE_QUERY } from '../hud/useLayoutMode';
 import { shortUserAgent } from '../quality/perfReport';
 import type { Scope } from '../scope/scope';
 import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
@@ -54,6 +56,7 @@ const context = async (ask: Asked): Promise<PerfContext> => ({
   gpu: bridge.gpu,
   viewport: { width: innerWidth, height: innerHeight },
   devicePixelRatio,
+  graphics: graphicsLine(graphicsNow(window.matchMedia?.(MOBILE_QUERY).matches ?? false)),
   timerQuery: bridge.timer?.supported ?? false,
   runSeconds: ask.runSeconds,
   soakSeconds: ask.soakSeconds,

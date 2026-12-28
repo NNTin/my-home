@@ -23,6 +23,7 @@ export interface PerfContext {
   gpu: string | undefined;
   viewport: { width: number; height: number };
   devicePixelRatio: number;
+  graphics: string;
   timerQuery: boolean;
   runSeconds: number;
   soakSeconds: number;
@@ -211,6 +212,7 @@ function about(context: PerfContext, runs: readonly PerfRun[]): string[] {
       ['GPU', context.gpu ?? NOT_AVAILABLE],
       ['Screen', `${viewport.width}×${viewport.height} css px, ×${context.devicePixelRatio}`],
       ['Pixel ratio of the view', ratios(runs)],
+      ['Graphics settings', context.graphics],
       [
         'GPU time per frame',
         context.timerQuery ? 'measured (EXT_disjoint_timer_query_webgl2)' : NOT_AVAILABLE,

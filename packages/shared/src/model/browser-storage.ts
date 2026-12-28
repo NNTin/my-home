@@ -125,6 +125,10 @@ export const QUALITIES = ['fast', 'auto', 'beautiful'] as const;
 export const Quality = z.enum(QUALITIES);
 export type Quality = z.infer<typeof Quality>;
 
+export const PRESETS = ['performance', 'balanced', 'high', 'cinematic'] as const;
+export const Preset = z.enum(PRESETS);
+export type Preset = z.infer<typeof Preset>;
+
 export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
 export const TONE_MAPPINGS = ['neutral', 'agx', 'aces'] as const;
 export const CONTRASTS = ['off', 'low', 'medium', 'high'] as const;
@@ -132,6 +136,7 @@ export const EXPOSURE_STOPS = { min: -2, max: 2 } as const;
 export const WHITE_BALANCE_KELVIN = { min: 4000, neutral: 6500, max: 12000 } as const;
 
 export const GraphicsChoice = z.object({
+  preset: Preset,
   quality: Quality,
   gpu: z.enum(['auto', 'performance', 'battery']),
   pixelRatio: z.enum(['1', '1.5', '2', 'screen']),

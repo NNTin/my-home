@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   GRAPHICS_OPTIONS,
   GraphicsChoice,
+  PRESETS,
   StoredGraphics,
   type GraphicsChosen,
 } from '@my-home/shared';
@@ -19,9 +20,13 @@ import {
   resetGraphics,
   resetGraphicsForTests,
   resolveGraphics,
+  presetDefaults,
   setGraphics,
+  setPreset,
+  shownPreset,
   storedGraphics,
 } from './settings';
+import { devicePreset, PRESET_OPTIONS, PRESET_VALUES } from './presets';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -30,6 +35,7 @@ afterEach(() => {
 
 const valueArb = (option: (typeof GRAPHICS_OPTIONS)[number]): fc.Arbitrary<unknown> => {
   const samples: Record<string, unknown[]> = {
+    preset: ['performance', 'balanced', 'high', 'cinematic'],
     quality: ['fast', 'auto', 'beautiful'],
     gpu: ['auto', 'performance', 'battery'],
     pixelRatio: ['1', '1.5', '2', 'screen'],
@@ -78,6 +84,9 @@ const chosenArb: fc.Arbitrary<GraphicsChosen> = fc
 
 const searchArb = fc
   .record({
+    preset: fc.option(fc.constantFrom('performance', 'balanced', 'high', 'cinematic', 'custom'), {
+      nil: undefined,
+    }),
     quality: fc.option(fc.constantFrom('fast', 'auto', 'beautiful', 'ultra'), { nil: undefined }),
     stepdown: fc.option(fc.constantFrom('off', 'on'), { nil: undefined }),
     graphics: fc.option(fc.constantFrom('default', 'other'), { nil: undefined }),
@@ -87,6 +96,17 @@ const searchArb = fc
     for (const [key, value] of Object.entries(params)) if (value) search.set(key, value);
     return `?${search}`;
   });
+
+const presetOf = (
+  params: URLSearchParams,
+  stored: GraphicsChosen,
+  chosen: GraphicsChosen,
+  phone: boolean,
+) =>
+  chosen.preset ??
+  PRESETS.find((p) => p === params.get('preset')) ??
+  (params.get('graphics') === 'default' ? undefined : stored.preset) ??
+  devicePreset(phone);
 
 describe('the graphics settings', () => {
   it('give exactly the viewer’s numbers when nothing is stored', () => {
@@ -122,7 +142,9 @@ describe('the graphics settings', () => {
           const graphics = resolveGraphics({ search, stored, chosen, phone });
           const params = new URLSearchParams(search);
           const ignored = params.get('graphics') === 'default';
-          const defaults = graphicsDefaults(phone);
+          const preset = presetOf(params, stored, chosen, phone);
+          const defaults = presetDefaults(preset);
+          expect(graphics.preset).toBe(preset);
           const askedQuality = ['fast', 'auto', 'beautiful'].find(
             (q) => q === params.get('quality'),
           );
@@ -139,7 +161,7 @@ describe('the graphics settings', () => {
               defaults.stepDown,
           );
           for (const option of GRAPHICS_OPTIONS) {
-            if (option === 'quality' || option === 'stepDown') continue;
+            if (option === 'preset' || option === 'quality' || option === 'stepDown') continue;
             expect(graphics[option]).toBe(
               chosen[option] ?? (ignored ? undefined : stored[option]) ?? defaults[option],
             );
@@ -221,19 +243,99 @@ describe('the graphics settings', () => {
     });
   });
 
-  it('name the options that differ from the device’s default', () => {
-    expect(customised({ quality: 'fast', lamps: 12, shadows: false }, false)).toEqual(['shadows']);
-    expect(customised({ lamps: 6 }, true)).toEqual([]);
+  it('name the options that differ from the preset', () => {
+    const high = presetDefaults('high');
+    expect(customised({ ...high, quality: 'fast', lamps: 12, shadows: false })).toEqual([
+      'quality',
+      'shadows',
+    ]);
+    expect(customised(graphicsDefaults(true))).toEqual([]);
+    expect(customised({ ...presetDefaults('performance'), lamps: 6 })).toEqual(['lamps']);
+  });
+});
+
+describe('the graphics presets', () => {
+  it('are this device’s defaults at Balanced on a phone and High on a desktop', () => {
+    expect(PRESET_VALUES.balanced).toEqual({
+      quality: 'auto',
+      pixelRatio: '1.5',
+      antialiasing: 'best',
+      lamps: POOL_SIZE.phone,
+      shadowLamps: SHADOW_LAMPS.phone,
+      sunShadowMap: 1024,
+      softShadows: true,
+      contactHardening: false,
+      ambientOcclusion: 'high',
+      tufts: true,
+      surfaceNoise: false,
+      contrast: 'off',
+    });
+    expect(PRESET_VALUES.high).toEqual({
+      quality: 'beautiful',
+      pixelRatio: '2',
+      antialiasing: 'best',
+      lamps: POOL_SIZE.desktop,
+      shadowLamps: SHADOW_LAMPS.desktop,
+      sunShadowMap: 2048,
+      softShadows: true,
+      contactHardening: false,
+      ambientOcclusion: 'high',
+      tufts: true,
+      surfaceNoise: true,
+      contrast: 'medium',
+    });
+    expect(graphicsDefaults(true)).toEqual(presetDefaults('balanced'));
+    expect(graphicsDefaults(false)).toEqual(presetDefaults('high'));
+  });
+
+  it('set every option they name to a value of the schema', () => {
+    for (const preset of PRESETS)
+      for (const option of PRESET_OPTIONS)
+        expect(GraphicsChoice.shape[option].safeParse(PRESET_VALUES[preset][option]).success).toBe(
+          true,
+        );
+  });
+
+  it('take the address’s preset for a visit, and never store it', () => {
+    window.history.replaceState(null, '', '/?preset=performance');
+    expect(graphicsNow(false)).toEqual(presetDefaults('performance'));
+    expect(window.localStorage.getItem(GRAPHICS_KEY)).toBeNull();
+  });
+
+  it('set their options when chosen, and an option set by hand wins over them', () => {
+    window.localStorage.setItem(
+      GRAPHICS_KEY,
+      JSON.stringify({ v: 1, value: { lamps: 2, shadows: false } }),
+    );
+    window.history.replaceState(null, '', '/?quality=fast');
+    setGraphics('tufts', false);
+    setPreset('cinematic');
+    expect(graphicsNow(false)).toEqual({ ...presetDefaults('cinematic'), shadows: false });
+    expect(storedGraphics()).toEqual({ shadows: false, preset: 'cinematic' });
+    expect(shownPreset(graphicsNow(false))).toBe('cinematic');
+    setGraphics('lamps', 6);
+    expect(graphicsNow(false).lamps).toBe(6);
+    expect(graphicsNow(false).sunShadowMap).toBe(4096);
+    expect(shownPreset(graphicsNow(false))).toBe('custom');
+    resetGraphicsForTests();
+    window.history.replaceState(null, '', '/?preset=performance');
+    expect(graphicsNow(false).lamps).toBe(6);
+    expect(graphicsNow(false).pixelRatio).toBe('1');
+  });
+
+  it('show custom only when an option they set differs', () => {
+    expect(shownPreset(graphicsDefaults(true))).toBe('balanced');
+    expect(shownPreset({ ...presetDefaults('high'), shadows: false })).toBe('high');
+    expect(shownPreset({ ...presetDefaults('high'), contrast: 'off' })).toBe('custom');
   });
 });
 
 describe('the graphics line of the perf readout', () => {
-  it('says defaults, or each option that differs from the device’s default', () => {
-    expect(graphicsLine(graphicsDefaults(true), true)).toBe('defaults');
-    expect(graphicsLine({ ...graphicsDefaults(false), lamps: 2, shadows: false }, false)).toBe(
-      'lamps 2, shadows false',
+  it('names the preset, then each option that differs from it', () => {
+    expect(graphicsLine(graphicsDefaults(true))).toBe('preset balanced');
+    expect(graphicsLine({ ...graphicsDefaults(false), lamps: 2, shadows: false })).toBe(
+      'preset high; lamps 2, shadows false',
     );
-    expect(graphicsLine({ ...graphicsDefaults(false), quality: 'fast' }, false)).toBe('defaults');
   });
 
   it('maps the graphics card to a power preference only when one is chosen', () => {

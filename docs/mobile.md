@@ -237,7 +237,7 @@ takes longer than a second. It says so once ("Showing a faster view on this devi
 control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows, at the top centre below the "Edit mode" badge, what a frame costs on the
 device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
-clipboard as a markdown table, with the commit, the mode, the viewport, the graphics settings that differ from the device's defaults
+clipboard as a markdown table, with the commit, the mode, the viewport, the graphics preset and the settings that differ from it
 (`docs/graphics.md`), this device's budgets and how often
 the `Viewer` component has rendered (a camera move renders it never) and what each step of the scene's build
 cost (`Scene build`: runs and milliseconds of the house, the furniture, the shell, the walking world and the
@@ -271,7 +271,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   change cost in its first frame and how many shader programs were linked from the change to the start of its run.
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
-- The page ends with a **markdown table** and **Copy the table**; where the clipboard is not available the text
+- The page ends with a **markdown table** and **Copy the table**, its first rows the commit, the device, the GPU,
+  the screen, the pixel ratio and the graphics preset with the settings that differ from it; where the clipboard is not available the text
   is selected by touching it. A value the device or the browser cannot give reads **not available**, never a
   guess; long animation frames are listed where the browser reports them. A beautiful load waits up to 90 s for
   the beautiful tier's chunk and its compile; a run that was not drawn in its tier from start to end is left

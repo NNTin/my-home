@@ -1,13 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { BACKDROPS } from '@my-home/shared';
-import {
-  clearGraphics,
-  customised,
-  gpuAtLoad,
-  setGraphics,
-  useGraphics,
-  useStoredGraphics,
-} from '../graphics/settings';
+import { clearGraphics, gpuAtLoad, setGraphics, useGraphics } from '../graphics/settings';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSegmented } from '../hud/SkSegmented';
@@ -22,6 +15,7 @@ import type { Quality } from '../quality/setting';
 import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
 import { ColourSettings } from './ColourSettings';
 import { Group, Pick, Segments, Switch, type Props } from './GraphicsFields';
+import { PresetSettings } from './PresetSettings';
 import { RenderSettings } from './RenderSettings';
 
 export const GRAPHICS_TABS = ['rendering', 'lighting', 'environment', 'advanced'] as const;
@@ -55,18 +49,11 @@ function GraphicsCard(props: Props) {
 }
 
 function Rendering({ quality, onQuality, ...props }: Props & TabProps) {
-  const stored = useStoredGraphics();
-  const custom = customised(stored, props.phone).length;
   return (
     <>
+      <PresetSettings {...props} />
       <GraphicsCard {...props} />
       <QualityControl quality={quality} onChange={onQuality} phone={props.phone} />
-      {custom > 0 && (
-        <p className="note">
-          Custom: {custom} {custom === 1 ? 'option differs' : 'options differ'} from this device’s
-          defaults.
-        </p>
-      )}
       <Group legend="Picture">
         <Pick
           {...props}

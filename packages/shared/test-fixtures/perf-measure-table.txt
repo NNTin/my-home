@@ -8,6 +8,7 @@
 | GPU | Mali-G715 |
 | Screen | 390×844 css px, ×2.63 |
 | Pixel ratio of the view | 1.5; 1.5 in its what-if |
+| Graphics settings | preset balanced |
 | GPU time per frame | measured (EXT_disjoint_timer_query_webgl2) |
 | Runs | 4 s each; the continuous motion before the last one: 120 s |
 
