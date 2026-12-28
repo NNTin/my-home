@@ -4,7 +4,6 @@ import {
   clearGraphics,
   customised,
   gpuAtLoad,
-  resetGraphics,
   setGraphics,
   useGraphics,
   useStoredGraphics,
@@ -15,7 +14,7 @@ import { SkField } from '../hud/SkField';
 import { SkSegmented } from '../hud/SkSegmented';
 import { SkSlider } from '../hud/SkSlider';
 import { SkToggle } from '../hud/SkToggle';
-import { useMotionSetting } from '../hud/effects';
+import { resetGraphicsSettings, useMotionSetting } from '../hud/effects';
 import { clockText } from '../lighting/sceneTime';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
@@ -350,7 +349,7 @@ function Advanced(props: Props) {
         />
       </Group>
       <div className="buttons">
-        <SkButton size="compact" variant="secondary" onClick={resetGraphics}>
+        <SkButton size="compact" variant="secondary" onClick={resetGraphicsSettings}>
           Reset to defaults
         </SkButton>
       </div>

@@ -71,8 +71,13 @@ describe('the tabs of the Views panel', () => {
     fireEvent.change(rendering.getByLabelText('Resolution'), { target: { value: '1' } });
     expect(graphicsNow(false).pixelRatio).toBe('1');
     const advanced = await tab('Advanced');
+    const fx = ((window as { SakugaFX?: { calm: boolean } }).SakugaFX = { calm: false });
+    fireEvent.click(advanced.getByLabelText('Always calm'));
+    expect(fx.calm).toBe(true);
     fireEvent.click(advanced.getByRole('button', { name: 'Reset to defaults' }));
     expect(stored()).toEqual({ v: 1, value: {} });
+    expect(fx.calm).toBe(false);
+    delete (window as { SakugaFX?: unknown }).SakugaFX;
     expect((await tab('Rendering')).queryByText(/Custom:/)).toBeNull();
   });
 

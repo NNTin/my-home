@@ -1,7 +1,13 @@
 import { afterEffects } from '../loading/loading';
 import { latestWins } from '../scope/scope';
 import { sakuga } from './sakuga';
-import { graphicsNow, setGraphics, useGraphics, type Graphics } from '../graphics/settings';
+import {
+  graphicsNow,
+  resetGraphics,
+  setGraphics,
+  useGraphics,
+  type Graphics,
+} from '../graphics/settings';
 
 const FLIP_MS = 1500;
 const choices = latestWins();
@@ -12,6 +18,13 @@ export const calmWanted = ({ effects, motion }: Pick<Graphics, 'effects' | 'moti
 export function applyEffectsSetting(): void {
   const fx = sakuga();
   if (fx && calmWanted(graphicsNow(false))) fx.calm = true;
+}
+
+export function resetGraphicsSettings(): void {
+  choices.start();
+  resetGraphics();
+  const fx = sakuga();
+  if (fx) fx.calm = calmWanted(graphicsNow(false));
 }
 
 export function useEffectsSetting(): [boolean, (on: boolean) => void] {
