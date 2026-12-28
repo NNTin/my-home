@@ -464,7 +464,7 @@ with every picture.
   catalogue and the builder are the rest; the catalogue's texts are not in it
   (`@my-home/shared/catalog-listing`, [adding-piece-type.md](../adding-piece-type.md#the-texts)). Of the HTML,
   the Sakuga button with its core is 55 kB as text.
-- **The budget is 471 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
+- **The budget is 472.9 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`).
 - **The build leaves out what the view never shows** (`vite.mcp-app.config.ts`, `mcp-app-plugin.ts`):
   - _three's classes it does not use._ fiber's `Canvas` registers the whole of three as elements, so a bundler
     can drop none of it. The view's build takes that one line out of fiber, and `mcp-app/main.tsx` registers
