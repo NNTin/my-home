@@ -300,24 +300,32 @@ state per status element, like a door's angle: `{ statusId, state, observedAt }`
 `unknown`, and `observedAt` the api's time of the last observation.
 
 - **The mapping** is `SERVICE_STATUS` of `@my-home/shared/live` (`model/service-status.ts`): per service a
-  `label`, its `statusIds` and `staleAfterMs`, how long an observation counts. The database is
-  `first-floor-server-rack-1/unit-2`, the first rack's bottom server, for 45 s. An offline test holds every status
-  id to a status element of the seed's placements (by `statusOf`), none twice, and every service to a window.
+  `label`, its `statusIds` and `staleAfterMs`, how long an observation counts: 45 s for each probed component
+  (api, web, database, render, masks). The overview and the environments' screens have none: they are derived
+  ([agent-hq.md](agent-hq.md#status-lights)). An offline test holds every status id to a status element of the
+  seed's placements (by `statusOf`), none twice.
 - **The store** keeps the latest state per status id in the api's memory, with no lease, until the next
   observation. Once a service's last observation is older than its `staleAfterMs`, the api sets its ids
   `unknown` itself, keeping `observedAt`, so a viewer needs no clock. Only changes of state are sent; the
   snapshot has the latest `observedAt`. The status is the environment's: every home's viewers get the same.
-- **The probe.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for staging
-  only), the api runs `select 1` on its own database every `LIVE_STATUS.probeEveryMs` (15 s): `ok`, `degraded`
-  when the answer took over 1 s or the probe failed once, `down` after two failures in a row; no answer within
-  10 s is a failure. Its target is the api's own `DATABASE_URL`, which no message names.
+- **The probes.** With `AGENT_HQ_LIVE` on (the api's environment, off by default; the chart sets it for staging
+  only), the api probes what it already talks to, each every `LIVE_STATUS.probeEveryMs` (15 s)
+  (`apps/api/src/live/services.ts`): itself (`ok` while it runs), its database (`select 1`), the web server
+  (`GET $WEB_URL/commit.txt`, the chart's web service), render (`GET $RENDER_URL/health`) and masks
+  (`GET $MASKS_URL/health`); a service whose address the api does not have is not probed, and its unit stays
+  unlit. A probe is `ok`, `degraded` when the answer took over 1 s or the probe failed once (an answer other than
+  2xx is a failure), `down` after two failures in a row; no answer within 10 s is a failure. Every change also
+  sets the overview and the api's own environment's screen to the worst probed state, in the same message. The
+  targets are the api's configuration; no message names one, and an api test holds a snapshot to the privacy
+  check.
 
 What a viewer sees: `live/status-store.ts`, in the live layer's chunk, keeps the status from the stream. Once it has
 one, the live layer loads the lazy chunk `live/live-status`, which draws one `InstancedMesh` of small unlit
-lights at the `placementStatus` positions of the status ids the feed has, a colour each: green `#3fb950` (`ok`),
+lights at the `placementStatus` positions of the status ids the feed has, and one of translucent tints over the
+screens' faces (a screen's `size`, turned with its placement), a colour each: green `#3fb950` (`ok`),
 amber `#d29922` (`degraded`), red `#f85149` (`down`) and grey `#6e7681` (`unknown`). They are steady, so the status
 draws no frames of its own, hide with their level, and are an overlay, left out of exported pictures. A visually
-hidden list (`live-status`) says each service's label and worst state ("Database: ok"). With the flag off the feed
+hidden list (`live-status`) says each service's label and worst state ("Database: ok", "Overview: ok"). With the flag off the feed
 has no status, and the chunk is never loaded.
 
 ## One api replica

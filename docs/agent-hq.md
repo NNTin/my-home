@@ -111,7 +111,8 @@ A status element is a part of a piece that shows live state when a service is ma
 switch, a screen, a board node. `statusOf` (`packages/shared/src/catalog/status-of.ts`) gives them for a type id and
 its values, apart from the type definitions, so the catalogue pages load none of it. Each has an `id` unique in the
 piece, a `kind` (`unit`, `device`, `screen`, `node`, `box` or `module`, `STATUS_KINDS`) and the point `at` of its
-lit part in the piece's frame, so it moves and turns with the piece and follows its size.
+lit part in the piece's frame, so it moves and turns with the piece and follows its size. A screen also has the
+`size` of its face, width and height, which a status tints.
 
 Its **status id** is `<placement id>/<element id>` (`statusId`), for example
 `first-floor-server-rack-2/unit-14` or `first-floor-screen-wall-1/screen-2-3`. An element id is lower case words and
@@ -120,22 +121,38 @@ screens by row from the top and column from the left, nodes in workflow order). 
 placement keeps its id and the element its place: the id a service maps to.
 
 `placementStatus(placement)` (`packages/shared/src/model/status-ids.ts`) places them: one entry per element with its
-status id, placement, element, kind, level and position (`y` above the floor, the placement's elevation included).
+status id, placement, element, kind, level, position (`y` above the floor, the placement's elevation included),
+the placement's `rotationY` and a screen's `size`.
 A status id (`/`) and a spot id (`:`) never look alike.
 
 ### Status lights
 
 `SERVICE_STATUS` (`packages/shared/src/model/service-status.ts`, behind `@my-home/shared/live`) maps each of
-my-home's services to status ids, with a label and the window `staleAfterMs` after which its state is `unknown`:
+my-home's own components to status ids, with a label and the window `staleAfterMs` after which its state is
+`unknown`. Each environment's api shows its own environment's components, so staging's attic shows staging's:
 
-| Service  | Label    | Status ids                         | `staleAfterMs` |
-| -------- | -------- | ---------------------------------- | -------------- |
-| database | Database | `first-floor-server-rack-1/unit-2` | 45 s           |
+| Service     | Label       | Status ids                                                                    | `staleAfterMs` |
+| ----------- | ----------- | ----------------------------------------------------------------------------- | -------------- |
+| api         | API         | `first-floor-server-rack-1/unit-4`                                            | 45 s           |
+| web         | Web         | `first-floor-server-rack-1/unit-6`                                            | 45 s           |
+| database    | Database    | `first-floor-server-rack-1/unit-2`, `first-floor-storage-array-1/enclosure-1` | 45 s           |
+| render      | Render      | `first-floor-server-rack-2/unit-2`                                            | 45 s           |
+| masks       | Masks       | `first-floor-server-rack-2/unit-4`                                            | 45 s           |
+| overview    | Overview    | `first-floor-screen-wall-2/screen-1-1`, the control room's overview wall      | derived        |
+| development | Development | `first-floor-screen-wall-1/screen-1-1`, the operations room's monitoring wall | derived        |
+| staging     | Staging     | `first-floor-screen-wall-1/screen-1-2`                                        | derived        |
+| production  | Production  | `first-floor-screen-wall-1/screen-1-3`                                        | derived        |
 
-An offline test holds every mapped id to a status element of the seed's placements (`statusOf`), none twice. An
-element mapped to nothing stays as the catalogue draws it. The api's probe writes the state into the live feed
-([live.md](live.md#service-status)); the viewer draws a steady light at each element the feed has: green `ok`,
-amber `degraded`, red `down`, grey `unknown`, and a visually hidden list says "Database: ok".
+The five components are probed; a derived service has no window and shows the worst state of the probed ones
+(`worstState`: `down`, then `degraded`, `unknown`, `ok`). The api derives the overview and its own environment's
+screen; the other environments' screens stay as the catalogue draws them. An offline test holds every mapped id to a
+status element of the seed's placements (`statusOf`), none twice, a probed service to a rack unit or an enclosure
+and a derived one to a screen. An element mapped to nothing stays as the catalogue draws it. The labels are fixed
+here; the probe targets are only in the api's configuration ([live.md](live.md#service-status)).
+
+The viewer colours each element the feed has, steadily: green `ok`, amber `degraded`, red `down`, grey `unknown`. A
+rack unit or an enclosure gets a small light; a screen is tinted over its whole face. A visually hidden list says
+each service and its state ("Database: ok", "Overview: down").
 
 ## Activity spots
 
