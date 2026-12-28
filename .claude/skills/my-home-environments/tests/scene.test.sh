@@ -83,5 +83,43 @@ await check('a missing viewer surface keeps its timeout and reports startup stat
   await assert.rejects(waitForViewerSurface(page, 1234), /test timeout\nViewer on timeout:.*"boot":"loading"/);
 });
 
+await check('measuring a touch target leaves every box it scrolled where it was', async () => {
+  const { missedTouches } = await import(pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'scene.mjs')).href);
+  const noHost = () => ({});
+  const view = { scrollLeft: 0, scrollTop: 0, parentElement: null, getRootNode: noHost };
+  const stage = { scrollLeft: 0, scrollTop: 7, parentElement: null, getRootNode: noHost };
+  view.parentElement = stage;
+  const button = {
+    parentElement: view,
+    getRootNode: noHost,
+    getClientRects: () => [{}],
+    scrollIntoView: () => {
+      view.scrollLeft = 113;
+      stage.scrollTop = 0;
+    },
+    getBoundingClientRect: () => ({ x: 300, y: 300, width: 44, height: 44 }),
+    getAttribute: (name) => (name === 'aria-label' ? 'More' : null),
+    contains: () => false,
+    textContent: 'More',
+  };
+  const seen = [];
+  globalThis.window = { scrollX: 0, scrollY: 0, scrollTo: () => {} };
+  globalThis.document = {
+    documentElement: { clientWidth: 390, clientHeight: 844 },
+    elementFromPoint: () => {
+      seen.push(view.scrollLeft);
+      return button;
+    },
+  };
+  try {
+    assert.deepEqual(missedTouches([button], 44), []);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+  assert.deepEqual(seen, [113, 113, 113, 113, 113]);
+  assert.deepEqual([view.scrollLeft, stage.scrollTop], [0, 7]);
+});
+
 console.log(`${passed} passed`);
 JS
