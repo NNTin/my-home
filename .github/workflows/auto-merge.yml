@@ -1,0 +1,53 @@
+name: Auto-merge
+
+on:
+  workflow_run:
+    workflows: [Pull request]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-merge-baseline
+  cancel-in-progress: false
+
+jobs:
+  visual-baseline:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_branch == 'bot/visual-baseline'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: The GitHub App's token
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PROMOTE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Merge the visual baseline's pull request when it is the App's, green and not flapping
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          RUN_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node tools/ci/baseline-merge.mjs ${HEAD_SHA:+"$HEAD_SHA"}

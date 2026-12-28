@@ -493,6 +493,20 @@ To set it (the owner, once, and again when the token expires):
 The token is given to the one step that runs the check, never printed (the scripts redact it), and is not
 available to pull requests from forks or from Dependabot.
 
+### The secret `VISUAL_COMMENT_TOKEN`
+
+The job `visual-baseline` shows each changed view before and after in a comment on the pull request from
+`bot/visual-baseline` ([ci.md](ci.md#a-pull-request-that-changes-views)), uploading the pictures with
+`gh pr comment --attach`. GitHub refuses that upload with the App's token and with `GITHUB_TOKEN` (cli/cli#14309),
+so the comment step alone takes the repository secret `VISUAL_COMMENT_TOKEN`: a personal access token (classic)
+of **nntin-bot** with the scope `public_repo` and an expiry; nntin-bot needs write access to this repository. The
+App still pushes the branch and opens the pull request, so that CI starts. `NNTIN_BOT_TOKEN` keeps no scope.
+Without the secret the step warns and comments nothing; the pull request is the same.
+
+To set it (the owner, once, and again when the token expires): as **nntin-bot**, Settings → Developer settings →
+Personal access tokens → Tokens (classic), scope `public_repo`, then
+`gh secret set VISUAL_COMMENT_TOKEN --repo NNTin/my-home` and paste it.
+
 ## The preview of develop
 
 Every push to `develop` gets a Kubernetes cluster of its own for its checks, in the runner of the job
@@ -581,8 +595,8 @@ during those checks, including the runner hosting kind.
 - **The App** (the owner, once): a GitHub App of the owner's account, installed on this repository alone, with no
   webhook and the repository permissions Contents, Pull requests and Workflows (read and write; Workflows because a
   fast-forward can carry `.github/workflows/` changes). Its client ID is the variable `PROMOTE_APP_CLIENT_ID`, a
-  private key of it the secret `PROMOTE_APP_PRIVATE_KEY`; `promote` and `visual-baseline` take their token from
-  them, and fail without them, so `main` does not move. `develop` is the default branch, whose ruleset requires
+  private key of it the secret `PROMOTE_APP_PRIVATE_KEY`; `promote`, `visual-baseline` and `auto-merge.yml` take their
+  token from them, and fail without them, so `main` does not move and the baseline's pull request does not merge. `develop` is the default branch, whose ruleset requires
   `check`, `test-postgres`, `docker` and `chart`; the ruleset of `main` restricts updates and lets only the App
   bypass it.
 - **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their

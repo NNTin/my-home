@@ -40,9 +40,16 @@ const placeToolbar = (
   );
 };
 
+const WRAPPER_OVER_THE_PIECE_TAKES_NO_TOUCH = { pointerEvents: 'none' } as const;
+
 function ItemToolbar({ height, toolbar }: { height: number; toolbar: FurnitureToolbarProps }) {
   return (
-    <Html position={[0, height, 0]} zIndexRange={[9, 6]} calculatePosition={placeToolbar}>
+    <Html
+      position={[0, height, 0]}
+      zIndexRange={[9, 6]}
+      calculatePosition={placeToolbar}
+      style={WRAPPER_OVER_THE_PIECE_TAKES_NO_TOUCH}
+    >
       <div className="item-toolbar-float">
         <FurnitureToolbar {...toolbar} />
       </div>

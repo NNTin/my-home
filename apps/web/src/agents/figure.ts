@@ -91,6 +91,7 @@ export type IdleLoop = 'type' | 'read' | 'nod';
 export const STRIDE = 0.7;
 export const BOB = 0.04;
 export const LOOP_FPS = 10;
+export const WALK_FPS = 30;
 
 export function figureState({
   posture,

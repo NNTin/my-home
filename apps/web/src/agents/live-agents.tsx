@@ -19,9 +19,10 @@ import {
   useFigureMaterials,
 } from './AgentFigures';
 import { useLoopFrames, useNameTags } from './agent-frames';
+import { WALK_FPS } from './figure';
 import { createFigureDrawer } from './figure-drawer';
 import { exitOf, figureLayout, type FigureLayout } from './figure-layout';
-import { fading, followAgents, settle, type Track } from './live-tracks';
+import { fading, followAgents, settle, shownKey, type Track } from './live-tracks';
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -73,7 +74,7 @@ interface LiveAgentsProps {
   inputs: AgentNavInputs;
   scene: HomeScene;
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
-  frame?: { setMoving(source: string, moving: boolean): void } | undefined;
+  frame?: { ambientFrame?(): void } | undefined;
   named?: boolean | undefined;
 }
 
@@ -92,6 +93,7 @@ function useFollowed(
   const { nav, build } = useAgentNav(inputs, scene);
   const tracks = useRef<ReadonlyMap<string, Track>>(NO_TRACKS);
   const seen = useRef(snapshot);
+  const drawnKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     const followed = followAgents(tracks.current, entities, {
       nav: nav.current,
@@ -105,6 +107,9 @@ function useFollowed(
     tracks.current = followed.tracks;
     lay(followed.tracks.values());
     if (followed.wantsNav) build(invalidate);
+    const key = shownKey(followed.tracks.values());
+    if (key === drawnKey.current) return;
+    drawnKey.current = key;
     invalidate();
   }, [entities, departed, snapshot, postures, exit, nav, build, invalidate, lay]);
   return tracks;
@@ -127,8 +132,8 @@ export function LiveAgents(props: LiveAgentsProps) {
     [drawer],
   );
   const tracks = useFollowed(props, lay);
-  const moving = useRef(false);
-  const wake = useLoopFrames(invalidate);
+  const ambient = useCallback(() => frame?.ambientFrame?.(), [frame]);
+  const wake = useLoopFrames(invalidate, ambient);
   useNameTags(named, layout, drawer.tags);
   const view: LevelView = {
     levels: scene.levels,
@@ -136,22 +141,14 @@ export function LiveAgents(props: LiveAgentsProps) {
     hiddenLevels: visibility?.hiddenLevels ?? [],
   };
 
-  useEffect(
-    () => () => {
-      if (moving.current) frame?.setMoving('agents', false);
-    },
-    [frame],
-  );
-
   useFrame(({ camera, size }) => {
     const now = performance.now();
     const all = tracks.current as Map<string, Track>;
     const busy = settle(all, now);
     const { looping } = drawer.draw(all.values(), now, { view, camera, size });
     lay(all.values());
-    if (busy) invalidate();
+    if (busy) wake(WALK_FPS);
     else if (looping) wake();
-    if (moving.current !== busy) frame?.setMoving('agents', (moving.current = busy));
   });
 
   const capacity = Math.max(AGENT_SLOTS, layout.instanced.length);

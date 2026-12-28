@@ -2287,6 +2287,7 @@ ul.chips .chip {
 
 .item-toolbar-float {
   transform: translate(-50%, -100%);
+  pointer-events: auto;
 }
 
 .item-toolbar-float > .item-toolbar {

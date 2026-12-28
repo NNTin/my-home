@@ -1,6 +1,13 @@
 // @ts-check
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,16 +26,21 @@ Only a shard whose job passed counts (its two shoots matched and the data stayed
 in GITHUB_REPOSITORY, read with RUN_TOKEN): a first shoot of a shard that failed or did not finish is left out.
 It writes those hashes into ${BASELINE} with visual-diff.sh baseline. When views changed, it commits that to
 ${BRANCH}, pushes it (replacing what it held) and opens the pull request into develop, or updates the open one,
-naming each changed view in backticks. When none changed, it closes an open one: develop already matches.
+naming each changed view in backticks, and writes what the next step (baseline-comment.mjs) shows on it to
+COMMENT_PLAN: the pull request, the changed views, their hashes on develop and the shoots. When none changed, it
+closes an open one: develop already matches.
 Exit 0 done or nothing to do, 1 a step failed, 2 on usage errors.`;
 
 /**
  * @typedef {{ status: number | null, stdout: string }} Ran
+ * @typedef {{ number: string, revision: string, views: string[], old: Record<string, string>, dirs: string[] }} Plan
  * @typedef {{
  *   run: (command: string, args: string[]) => Ran,
  *   shoots: (dir: string) => string[],
  *   passed: () => string[] | null,
  *   write: (name: string, text: string) => string,
+ *   old: () => Record<string, string>,
+ *   plan: (plan: Plan) => void,
  *   out: (line: string) => void,
  *   summary: (text: string) => void,
  * }} Deps
@@ -84,9 +96,9 @@ export function body(views, revision, url) {
     '',
     ...views.map((view) => `- \`${view}\``),
     '',
-    "Each one changed because a pull request merged into `develop` since the baseline was last set changed what it shows. Look at the pictures in that run's artifact `visual-diff-" +
+    "Each one changed because a pull request merged into `develop` since the baseline was last set changed what it shows. The comment below shows each one before and after; the pictures are also in that run's artifact `visual-diff-" +
       revision +
-      "` (each shard's `first/`), and merge this when every change is meant. A newer run of `develop` updates this pull request.",
+      "` (each shard's `first/`). It merges itself once its checks pass, unless it flaps (`docs/ci.md` § A pull request that changes views). A newer run of `develop` updates this pull request and its comment.",
     '',
     '🤖 Opened by the job `visual-baseline` (`tools/ci/baseline-pr.mjs`)',
     '',
@@ -112,10 +124,26 @@ function shootsToSet(shots, { shoots, passed, out }) {
 }
 
 /**
+ * @param {{ number: string, where: string, revision: string, views: string[], before: Record<string, string>, dirs: string[] }} done
+ * @param {Pick<Deps, 'plan' | 'out'>} deps
+ */
+function handOver({ number, where, revision, views, before, dirs }, { plan, out }) {
+  const pull = number || (/\/pull\/(\d+)\s*$/.exec(where)?.[1] ?? '');
+  if (!pull) {
+    out(`::warning::the pull request's number is not in "${where}": no comment shows its views`);
+    return;
+  }
+  const old = Object.fromEntries(
+    views.flatMap((view) => (before[view] ? [[view, before[view]]] : [])),
+  );
+  plan({ number: pull, revision, views, old, dirs });
+}
+
+/**
  * @param {string[]} args
  * @param {Deps} deps
  */
-export function main(args, { run, shoots, passed, write, out, summary }) {
+export function main(args, { run, shoots, passed, write, old, plan, out, summary }) {
   const [shots, revision, url, ...rest] = args;
   if (!shots || !revision || !url || rest.length || !/^[0-9a-f]{40}$/.test(revision)) {
     out(`::error::usage: ${USAGE}`);
@@ -129,6 +157,7 @@ export function main(args, { run, shoots, passed, write, out, summary }) {
     return 0;
   }
   out(`${dirs.length} shoot(s): ${dirs.join(', ')}`);
+  const before = old();
   const merged = run(SCRIPT, ['baseline', ...dirs]);
   out(merged.stdout.trim());
   const views = changedViews(merged.stdout);
@@ -197,6 +226,7 @@ export function main(args, { run, shoots, passed, write, out, summary }) {
     return 1;
   }
   const where = number ? `#${number}` : done.stdout.trim();
+  handOver({ number, where, revision, views, before, dirs }, { plan, out });
   out(
     `${views.length} view(s) changed: ${views.join(', ')}; ${number ? 'updated' : 'opened'} ${where}`,
   );
@@ -242,6 +272,17 @@ export const realDeps = () => ({
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'baseline-pr-')), name);
     writeFileSync(file, text);
     return file;
+  },
+  old: () => {
+    try {
+      const views = JSON.parse(readFileSync(BASELINE, 'utf8')).views;
+      return views && typeof views === 'object' ? views : {};
+    } catch {
+      return {};
+    }
+  },
+  plan: (plan) => {
+    if (process.env.COMMENT_PLAN) writeFileSync(process.env.COMMENT_PLAN, JSON.stringify(plan));
   },
   out: (line) => console.log(line),
   summary: (text) => {

@@ -168,6 +168,26 @@ describe('a pet seen again by another lease', () => {
     expect(gone()).toEqual([`${nearest} replaced`]);
   });
 
+  it('measures the height between two places that are both above the floor', () => {
+    const { feed, phone, gone } = setUp();
+    const first = phone();
+    first.write({ 0: at(0, 0, 2) });
+    feed.remove(A, first.made.leaseId, first.caller);
+    phone('bob').write({ 0: at(0, 0, 2) });
+    expect(gone()).toEqual([`${first.ids[0]} replaced`]);
+  });
+
+  it('counts the reach from the time the pet was last seen, not from the start of the feed', () => {
+    const { clock, feed, phone, gone } = setUp();
+    clock.advance(60_000);
+    const first = phone();
+    first.write({ 0: at(0) });
+    feed.remove(A, first.made.leaseId, first.caller);
+    clock.advance(2000);
+    phone('bob').write({ 0: at(reach(2) + 0.01) });
+    expect(gone()).toEqual([]);
+  });
+
   it('replaces at once when the lease comes with the pet’s place', () => {
     const { feed, phone, gone } = setUp();
     const first = phone();
@@ -218,5 +238,25 @@ describe('the last known places of a home', () => {
     expect(gone()).toEqual([`${leases[0]?.ids[0]} expired`]);
     expect(Object.keys(states())).toHaveLength(LIVE_LAST_KNOWN.perHome);
     expect(states()[leases[0]?.ids[0] ?? '']).toBeUndefined();
+  });
+
+  it('let the one seen longest ago go first, though its lease came later', () => {
+    const { clock, feed, phone, gone } = setUp();
+    clock.advance(1000);
+    const first = phone('first');
+    first.write({ 0: at(0) });
+    const later = [];
+    for (let n = 1; n <= LIVE_LAST_KNOWN.perHome; n++) {
+      clock.advance(400);
+      first.write({ 0: at(0) });
+      const made = phone(`phone-${n}`);
+      made.write({ 0: at(n * 1000) });
+      feed.remove(A, made.made.leaseId, made.caller);
+      later.push(made);
+    }
+    clock.advance(400);
+    first.write({ 0: at(0) });
+    feed.remove(A, first.made.leaseId, first.caller);
+    expect(gone()).toEqual([`${later[0]?.ids[0]} expired`]);
   });
 });

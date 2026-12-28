@@ -255,6 +255,139 @@ describe('the frame governor', () => {
   });
 });
 
+describe('ambient frames, a figure that loops at its own low rate', () => {
+  const ambient = (governor: FrameGovernor, frame: (ms: number) => void, ms: number) => {
+    governor.ambientFrame();
+    frame(ms);
+  };
+
+  it('keeps a settled view settled, at the tier on screen', () => {
+    const { governor, advance, seen, frame, tiers } = setup({ setting: 'beautiful', ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(governor.state).toBe('settled');
+    const told = [...seen];
+    for (let i = 0; i < 50; i++) ambient(governor, frame, 100);
+    expect(governor.state).toBe('settled');
+    expect(seen).toEqual(told);
+    expect(told.at(-1)).toBe('settled/beautiful');
+    expect(tiers.slice(-1)).toEqual(['beautiful']);
+  });
+
+  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', () => {
+    const { governor, advance, seen, frame, loop, tiers, drawRequested } = setup({
+      setting: 'auto',
+      ready: true,
+    });
+    frame(0);
+    advance(SETTLE_MS);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(seen.at(-1)).toBe('settled/beautiful');
+    for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
+    expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
+    expect(governor.state).toBe('settled');
+    expect(seen.at(-1)).toBe('settled/fast');
+    expect(loop.requests).toBe(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(1);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(seen.at(-1)).toBe('settled/beautiful');
+  });
+
+  it('let `auto` settle and refine after an orbit, without putting off the settle under way', () => {
+    const { governor, advance, frame, loop, tiers, drawRequested } = setup({
+      setting: 'auto',
+      ready: true,
+    });
+    frame(0);
+    advance(SETTLE_MS);
+    drawRequested();
+    governor.setMoving('orbit', true);
+    for (let i = 0; i < 5; i++) frame(16);
+    governor.setMoving('orbit', false);
+    expect(governor.state).toBe('moving');
+    ambient(governor, frame, 100);
+    expect(loop.requests).toBe(0);
+    advance(SETTLE_MS - 100);
+    expect(loop.requests).toBe(1);
+    drawRequested();
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(governor.state).toBe('settled');
+  });
+
+  it('a frame held for a compile drops the ambient mark, so the frame after it is a real one', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    advance(SETTLE_MS);
+    governor.ambientFrame();
+    governor.frameHeld();
+    frame(0);
+    expect(governor.state).toBe('moving');
+  });
+
+  it('lets a view that rests settle though they come every 100 ms', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    ambient(governor, frame, 100);
+    expect(governor.state).toBe('moving');
+    ambient(governor, frame, 100);
+    advance(1);
+    expect(governor.state).toBe('settled');
+  });
+
+  it('are frames like any other while something moves the view, and a frame after them unsettles', () => {
+    const { governor, advance, frame } = setup();
+    frame(0);
+    advance(SETTLE_MS);
+    governor.setMoving('orbit', true);
+    ambient(governor, frame, 100);
+    governor.setMoving('orbit', false);
+    expect(governor.state).toBe('moving');
+    advance(SETTLE_MS);
+    expect(governor.state).toBe('settled');
+    ambient(governor, frame, 100);
+    frame(100);
+    expect(governor.state).toBe('moving');
+  });
+
+  it('do not take the frame the beautiful chunk asks for when it is ready', () => {
+    const { governor, advance, frame, tiers } = setup({ setting: 'beautiful' });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(tiers.at(-1)).toBe('fast');
+    governor.ambientFrame();
+    governor.setBeautifulReady(true);
+    frame(0);
+    expect(tiers.at(-1)).toBe('beautiful');
+    expect(governor.perf().tier).toBe('beautiful');
+  });
+
+  it('do not take the frame a new setting asks for', () => {
+    const { governor, advance, frame, tiers } = setup({ ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    governor.ambientFrame();
+    governor.setSetting('beautiful');
+    frame(0);
+    expect(tiers.at(-1)).toBe('beautiful');
+    governor.ambientFrame();
+    frame(100);
+    expect(tiers.at(-1)).toBe('beautiful');
+  });
+
+  it('do not take the place of the refined frame `auto` asked for', () => {
+    const { governor, advance, frame, loop, tiers } = setup({ setting: 'auto', ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(1);
+    ambient(governor, frame, 0);
+    expect(tiers.slice(-1)).toEqual(['beautiful']);
+    expect(governor.state).toBe('settled');
+  });
+});
+
 describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
   it('`fast` draws fast frames, moving and at rest', () => {
     const { governor, advance, frame, tiers, loop } = setup({ setting: 'fast', ready: true });

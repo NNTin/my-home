@@ -68,7 +68,7 @@ Prioritize task completion over premature stabilization.
 ## Privacy
 
 - Never write the house's address or location (coordinates, map links, tile ids, place names) in the repo or on GitHub.
-- Name photos by id; never upload or commit one, a texture made from one, or a screenshot.
+- Name photos by id; never upload or commit one, a texture made from one, or any screenshot but the `visual-diff` renders CI uploads.
 - Never print or paste a token; ask for a photo with `photo-requests.sh` instead of guessing.
 
 ## Environments

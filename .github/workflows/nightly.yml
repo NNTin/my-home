@@ -80,6 +80,8 @@ jobs:
         include:
           - { target: shared-live, package: packages/shared }
           - { target: api-live-feed, package: apps/api, postgres: true }
+          - { target: api-live-status, package: apps/api, postgres: true }
+          - { target: api-live-backups, package: apps/api, postgres: true }
           - { target: api-write, package: apps/api, postgres: true }
           - { target: web-scope, package: apps/web }
           - { target: web-save, package: apps/web }

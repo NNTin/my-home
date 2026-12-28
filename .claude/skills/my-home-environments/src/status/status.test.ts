@@ -128,7 +128,7 @@ describe('status-publisher.sh', () => {
     expect(puts).toHaveLength(1);
     const [put] = puts;
     expect(privateLeak(put)).toBeUndefined();
-    expect(io.output()).toBe(`T ci: 1 down, 1 ok, 4 unknown, observed 2026-12-28T09:00:00Z\n`);
+    expect(io.output()).toBe(`T ci: 1 down, 5 unknown, 1 ok, observed 2026-12-28T09:00:00Z\n`);
   });
 
   it('refuses production', async () => {

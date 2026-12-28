@@ -1,7 +1,9 @@
 {
   "floors": {
     "shared-live": 94.23,
-    "api-live-feed": 92.2,
+    "api-live-feed": 92.44,
+    "api-live-status": 95.37,
+    "api-live-backups": 92.2,
     "api-write": 100,
     "web-scope": 97.7,
     "web-save": 99.14,

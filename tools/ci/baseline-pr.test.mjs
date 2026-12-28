@@ -35,6 +35,8 @@ function run({
   const lines = [];
   /** @type {Record<string, string>} */
   const written = {};
+  /** @type {unknown[]} */
+  const plans = [];
   const code = main(['/shots', REVISION, URL], {
     run: (command, args) => {
       calls.push([command, ...args]);
@@ -51,10 +53,18 @@ function run({
       written[name] = text;
       return `/tmp/${name}`;
     },
+    old: () => ({ phone: 'a'.repeat(64), default: 'e'.repeat(64) }),
+    plan: (plan) => plans.push(plan),
     out: (line) => lines.push(line),
     summary: () => {},
   });
-  return { code, calls: calls.map((call) => call.join(' ')), lines: lines.join('\n'), written };
+  return {
+    code,
+    calls: calls.map((call) => call.join(' ')),
+    lines: lines.join('\n'),
+    written,
+    plans,
+  };
 }
 
 describe('baseline-pr.mjs', () => {
@@ -113,9 +123,24 @@ describe('baseline-pr.mjs', () => {
     assert.match(text, new RegExp(`visual-diff-${REVISION}`));
   });
 
+  it("hands the comment step the pull request, the changed views and develop's hashes of them", () => {
+    assert.deepEqual(run().plans, [
+      {
+        number: '9',
+        revision: REVISION,
+        views: ['phone', 'steep'],
+        old: { phone: 'a'.repeat(64) },
+        dirs: ['/shots/a-shard-1-of-3/first', '/shots/a-shard-2-of-3/first'],
+      },
+    ]);
+    assert.deepEqual(run({ fail: 'gh pr create' }).plans, []);
+    assert.deepEqual(run({ said: 'baseline f: chromium 1; unchanged\n', open: '12' }).plans, []);
+  });
+
   it('updates the open pull request instead of opening another', () => {
     const ran = run({ open: '12' });
     assert.equal(ran.code, 0);
+    assert.equal(/** @type {{ number: string }} */ (ran.plans[0]).number, '12');
     assert.ok(ran.calls.some((call) => call.startsWith('gh pr edit 12 --title')));
     assert.ok(!ran.calls.some((call) => call.startsWith('gh pr create')));
   });

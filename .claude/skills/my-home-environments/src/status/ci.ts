@@ -4,6 +4,7 @@ import { type StatusOf, worst } from './states';
 
 export const CI_JOBS = [
   'check',
+  'bundle',
   'test-postgres',
   'publish',
   'environment-checks',
