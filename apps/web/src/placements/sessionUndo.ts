@@ -106,7 +106,14 @@ export class SessionUndo {
     if (!entryId) return GONE;
     const found = entryId;
     const outcome = await attempt(() => this.client.undo(this.homeId, step.useId, found));
-    if (outcome.failure) return undoProblem(outcome.failure);
+    if (outcome.failure) {
+      if (outcome.failure.kind === 'gone') return GONE;
+      if (outcome.failure.kind !== 'conflict') {
+        this[from] = [...this[from], { ...step, entryId: found }];
+        this.onChange();
+      }
+      return undoProblem(outcome.failure);
+    }
     const to = from === 'past' ? 'future' : 'past';
     this[to] = [...this[to], { useId: step.useId, entryId: outcome.saved.entry.id }];
     this.onChange();

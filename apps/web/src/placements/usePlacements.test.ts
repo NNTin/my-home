@@ -241,6 +241,36 @@ describe('usePlacements, the viewer’s undo through the server’s history', ()
     expect(result.current.undoError?.sentence).toMatch(/^Changed again later/);
   });
 
+  it('keeps the step when the undo itself fails, so the next undo retries the same change', async () => {
+    const { api, result, bed } = await opened();
+    await move(result, bed, api);
+    act(() =>
+      result.current.dispatch({
+        type: 'edit',
+        label: 'Move',
+        items: [{ ...bed, position: { x: 3, z: -1 } }],
+      }),
+    );
+    await waitFor(() => expect(api.placements.get(bed.id)?.position).toEqual({ x: 3, z: -1 }));
+    await waitFor(() => expect(result.current.syncState.status).toBe('saved'));
+    const newest = api.history.filter((e) => e.action === 'update' && e.useId === bed.id).at(-1);
+    const served = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === 'POST' && String(input).endsWith('/undo')
+        ? Promise.resolve(new Response('{"message":"down"}', { status: 503 }))
+        : served(input, init),
+    );
+    await act(() => result.current.undo());
+    expect(result.current.undoError?.sentence).toMatch(/^The change could not be undone\./);
+    expect(api.history.filter((e) => e.action === 'undo')).toEqual([]);
+    expect(result.current.canUndo).toBe(true);
+    vi.stubGlobal('fetch', served);
+    await act(() => result.current.undo());
+    const undone = api.history.filter((e) => e.action === 'undo');
+    expect(undone.map((e) => e.undoesId)).toEqual([newest?.id]);
+    expect(api.placements.get(bed.id)?.position).toEqual(moved);
+  });
+
   it('keeps an unsaved move when undo is pressed before its retry, and undoes nothing', async () => {
     const { api, result, bed } = await opened();
     await move(result, bed, api);
