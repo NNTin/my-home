@@ -3,7 +3,7 @@ import { chunkLoaded } from './waits.mjs';
 
 const stored = (page) => page.evaluate(() => localStorage['my-home.graphics'] ?? '');
 
-export async function graphicsTabChecks(page, check, { phone, where }) {
+export async function graphicsTabChecks(page, check, { phone, where, renderChunk = [] }) {
   const tab = (name) => page.getByRole('tab', { name, exact: true });
   if ((await tab('Lighting').count()) === 0) {
     console.log(`skip  the graphics tabs ${where}: a build before #958`);
@@ -18,6 +18,21 @@ export async function graphicsTabChecks(page, check, { phone, where }) {
       () => shadows.getAttribute('aria-checked'),
       () => 'missing',
     );
+
+  await tap(tab('Rendering'));
+  const render = page.getByRole('group', { name: 'Render mode (path tracing)', exact: true });
+  const said = await render
+    .getByText('This browser cannot make path-traced renders.')
+    .waitFor({ timeout: TIMEOUT.APPEARS })
+    .then(
+      () => true,
+      () => false,
+    );
+  check(
+    `${where}: without WebGPU on a graphics card the Rendering tab's render group says so, and no render chunk is asked for`,
+    said && renderChunk.length === 0,
+    renderChunk.join(', ') || (said ? 'no render chunk' : 'no sentence'),
+  );
 
   await tap(tab('Lighting'));
   check(

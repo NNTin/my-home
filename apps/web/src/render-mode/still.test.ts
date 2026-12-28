@@ -1,7 +1,17 @@
 import type { PerspectiveCamera } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { statusText } from './RenderStill';
-import { NO_PROGRESS, Still, stillSize, type StillParts } from './still';
+import {
+  DENOISER_OFF,
+  NO_PROGRESS,
+  Still,
+  stillSettings,
+  stillSize,
+  type StillParts,
+  type StillSettings,
+} from './still';
+import { graphicsDefaults, graphicsNow, setGraphics } from '../graphics/settings';
+import { gateSettings } from './gate';
 import type {
   DenoiserSource,
   Trace,
@@ -18,6 +28,37 @@ describe('a still of render mode', () => {
     expect(stillSize(1920, 1080)).toEqual({ width: 1920, height: 1080 });
     expect(stillSize(2560, 1440)).toEqual({ width: 1920, height: 1080 });
     expect(stillSize(0, 0)).toEqual({ width: 16, height: 16 });
+    expect(stillSize(2560, 1440, 2560)).toEqual({ width: 2560, height: 1440 });
+    expect(stillSize(1920, 1080, 1280)).toEqual({ width: 1280, height: 720 });
+  });
+
+  it("takes today's numbers by default: 256 samples, 8 bounces, the small weights, 1920 px", () => {
+    expect(stillSettings(graphicsDefaults(false))).toEqual({
+      samples: 256,
+      bounces: 8,
+      weights: 'small',
+      maxWidth: 1920,
+      power: {},
+    });
+  });
+
+  it('follows the graphics settings, and the measuring page does not', () => {
+    setGraphics('renderSamples', 1024);
+    setGraphics('renderBounces', 3);
+    setGraphics('denoiser', 'off');
+    setGraphics('renderWidth', 2560);
+    expect(stillSettings(graphicsNow(false))).toMatchObject({
+      samples: 1024,
+      bounces: 3,
+      weights: undefined,
+      maxWidth: 2560,
+    });
+    expect(gateSettings('')).toMatchObject({
+      width: 1920,
+      samples: 256,
+      bounces: 8,
+      weights: 'small',
+    });
   });
 
   it('says how far it is', () => {
@@ -40,6 +81,7 @@ describe('a still of render mode', () => {
     expect(statusText({ ...tracing, undenoised: 'HTTP 404' })).toBe(
       'Rendering: 96 of 256 samples, 23 s (not denoised)',
     );
+    expect(statusText({ ...tracing, target: 512 })).toBe('Rendering: 96 of 512 samples, 23 s');
   });
 });
 
@@ -63,7 +105,9 @@ function fakeStill(host = document.createElement('div')) {
     finished: 0,
     settings: [] as TraceSettings[],
     denoiserLoads: 0,
+    weights: [] as string[],
   };
+  let settings: StillSettings = stillSettings(graphicsDefaults(false));
   const denoiser = {
     weights: 'small',
     bytes: 641_480,
@@ -130,7 +174,9 @@ function fakeStill(host = document.createElement('div')) {
       await tracer.waited;
       return trace;
     },
-    loadDenoiser: () => {
+    settings: () => settings,
+    loadDenoiser: (weights) => {
+      log.weights.push(weights);
       log.denoiserLoads += 1;
       return denoiserLoad();
     },
@@ -153,7 +199,22 @@ function fakeStill(host = document.createElement('div')) {
     denoiserLoad = () => Promise.reject(error);
     (trace as { denoised: boolean }).denoised = false;
   };
-  return { still, show, settle, textures, tracer, log, trace, checkpoint, failDenoiser, denoiser };
+  const choose = (next: Partial<StillSettings>) => {
+    settings = { ...settings, ...next };
+  };
+  return {
+    still,
+    show,
+    settle,
+    textures,
+    tracer,
+    log,
+    trace,
+    checkpoint,
+    failDenoiser,
+    denoiser,
+    choose,
+  };
 }
 
 describe('starting and stopping a still', () => {
@@ -309,6 +370,54 @@ describe('the denoised still on screen', () => {
     tracer.open();
     await settle();
     expect(log.settings[0]?.denoiser).toBe(denoiser);
+    expect(log.weights).toEqual(['small']);
+  });
+
+  it('is traced with the chosen samples, bounces, weights and width', async () => {
+    const { still, show, settle, textures, tracer, log, trace, choose } = fakeStill();
+    (trace as { settings: TraceSettings }).settings = {
+      width: 16,
+      height: 16,
+      samples: 512,
+      bounces: 12,
+    };
+    choose({ samples: 512, bounces: 12, weights: 'default', maxWidth: 1280 });
+    show('cutaway');
+    textures.open();
+    tracer.open();
+    await settle();
+    expect(log.weights).toEqual(['default']);
+    expect(log.settings[0]).toMatchObject({ samples: 512, bounces: 12, width: 16 });
+    expect(still.progress().target).toBe(512);
+  });
+
+  it('a denoiser switched off loads no weights, and says so', async () => {
+    const { still, show, settle, textures, tracer, log, trace, choose } = fakeStill();
+    (trace as { denoised: boolean }).denoised = false;
+    choose({ weights: undefined });
+    show('cutaway');
+    textures.open();
+    tracer.open();
+    await settle();
+    expect(log.denoiserLoads).toBe(0);
+    expect(log.settings[0]?.denoiser).toBeUndefined();
+    expect(still.progress().undenoised).toBe(DENOISER_OFF);
+  });
+
+  it('a changed setting makes a new tracer for the next still', async () => {
+    const { show, settle, textures, tracer, log, choose } = fakeStill();
+    textures.open();
+    tracer.open();
+    show('cutaway');
+    await settle();
+    show('cutaway');
+    await settle();
+    expect(log.created).toBe(1);
+    choose({ bounces: 4 });
+    show('cutaway');
+    await settle();
+    expect(log.created).toBe(2);
+    expect(log.settings[1]?.bounces).toBe(4);
   });
 
   it('a denoiser that does not load leaves the still raw, and says why', async () => {

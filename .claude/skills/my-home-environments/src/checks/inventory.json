@@ -2799,6 +2799,12 @@
   },
   {
     "file": "graphics-checks.mjs",
+    "name": "${where}: without WebGPU on a graphics card the Rendering tab's render group says so, and no render chunk is asked for",
+    "home": ["browser"],
+    "note": "the browser's own WebGPU adapter and the requests it makes"
+  },
+  {
+    "file": "graphics-checks.mjs",
     "name": "${where}: the Lighting tab loads the graphics settings' chunk",
     "home": ["browser"],
     "note": "the deployed bundle's lazy chunk"

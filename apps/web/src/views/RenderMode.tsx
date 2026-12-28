@@ -12,7 +12,7 @@ import { useHeldSceneTime } from '../lighting/useSceneTime';
 import type { TraceInputs } from './traceInputs';
 import type { SaveImage, ViewCamera } from './ImageExport';
 import { sectionPlane, viewRig, type NamedView } from './named';
-import { NO_RENDER, renderSupport } from './renderSupport';
+import { NO_RENDER, renderSupport } from '../graphics/renderSupport';
 
 type Furniture = readonly (PlacementDraw & EmitterSource)[];
 

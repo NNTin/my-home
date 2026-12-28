@@ -9,11 +9,11 @@ On a desktop with a graphics card and a browser with WebGPU (current Chrome, Edg
 
 1. Choose the view: a named view (`docs/views.md`) or the free view, the backdrop, what is shown.
 2. Press **Render** in the Views control. The still appears over the 3D view: first the view as it was, then
-   the traced samples as they come, and from 16 samples a pixel on the denoised image, made again at 32, 64,
-   128 and 256 samples.
+   the traced samples as they come, and from 16 samples a pixel on the denoised image, made again at each
+   double (32, 64, …) up to the target (256 unless the settings say otherwise).
 3. A line at the foot says how far it is: "Rendering: 96 of 256 samples, 23 s", and "Denoising at 64 of 256
-   samples" while the denoiser runs (about a second; the samples wait for it). It stops by itself at 256
-   samples a pixel; **Stop** ends it sooner and denoises the samples there are.
+   samples" while the denoiser runs (about a second; the samples wait for it). It stops by itself at the
+   target; **Stop** ends it sooner and denoises the samples there are.
 4. **Save image** saves the still as it is on screen, denoised, as `my-home-<view>-render-<date>-<time>.png`.
    The button in the panel does the same while render mode is on.
 5. The ✕ (**Close the render**), Escape or **Render** again goes back to the view, as it was.
@@ -21,12 +21,19 @@ On a desktop with a graphics card and a browser with WebGPU (current Chrome, Edg
 While render mode is on, another view, another cut of a section, another backdrop, a level switched on or off,
 or a resized window starts the still over. The 3D view under it cannot be turned: close render mode first.
 
+The group **Render mode (path tracing)** of the Views panel's Rendering tab (`docs/graphics.md`) sets the
+still: the samples a pixel (64, 128, 256, 512 or 1024; 256), the bounces (2 to 12; 8), the denoiser (small
+weights, default weights or off; small) and the largest width (1280, 1920 or 2560 px; 1920). On a phone, or
+without WebGPU on a graphics card, the group says the sentence of **Render** instead. A change applies to the
+next still: it makes a new tracer.
+
 What a still is:
 
-- One pixel for each CSS pixel of the 3D view, at most 1920 wide. (The viewer's own "Save image" is twice
-  the view.)
-- Denoised by Open Image Denoise (the library's `OIDNDenoiser`, `oidn-webgpu`), with its small weights. If its
-  network cannot be loaded or fails, the still is the traced image as it is, and the line says "not denoised".
+- One pixel for each CSS pixel of the 3D view, at most the largest width. (The viewer's own "Save image" is
+  twice the view.)
+- Denoised by Open Image Denoise (the library's `OIDNDenoiser`, `oidn-webgpu`), with the chosen weights. If its
+  network cannot be loaded or fails, or the denoiser is off, the still is the traced image as it is, and the
+  line says "not denoised".
 - The same home, furniture, finishes, sun, lamps and backdrop as the view it replaces. A section is cut for
   real: daylight falls into the cut rooms, and what is cut shows its dark face.
 - Not in it: the grass tufts of the lawns, the compass letters, room names, markers and handles.
@@ -42,12 +49,14 @@ What a still is:
 The chunk `render-path` (the WebGPU renderer and the tracer, about 300 kB gzipped; at most 340 kB) is asked
 for only after **Render** is pressed and the browser has said it has WebGPU on a graphics card. It then asks
 for `render-denoise` (the denoiser, 37 kB gzipped) and the weights of its network (`oidn-small-*.tza`,
-641 kB, sent as they are); together at most 781 kB. The weights are fetched once a page.
+641 kB, sent as they are; `oidn-default-*.tza`, 1.84 MB, only when the default weights are chosen). The
+budget holds the code and both weights: at most 2623 kB. Each set of weights is fetched once a page.
 
 ## The measuring page
 
 `/?render=measure` is the decision gate of the design: it measures how long this machine takes to a clean
-still. On a desktop with a graphics card:
+still. It takes its own parameters (below) and none of the graphics settings, so its numbers compare between
+machines. On a desktop with a graphics card:
 
 1. Open the link and leave the tab in front. The page traces the cutaway, the section and the eye-level view,
    one after the other, at 1920 x 1080 px to 256 samples a pixel, denoised as render mode does it. A view is
@@ -112,21 +121,22 @@ The address takes more, for trying things without a new build:
 
 ## For developers
 
-| Part                                                            | File                                            | Chunk            |
-| --------------------------------------------------------------- | ----------------------------------------------- | ---------------- |
-| The WebGPU check, the sentence                                  | `views/renderSupport.ts`                        | `render-views`   |
-| The "Render" button                                             | `views/ViewsControl.tsx`                        | `render-views`   |
-| The way in: the check, the chunk, what the frame is made of     | `views/RenderMode.tsx`                          | `render-views`   |
-| The camera of the frame on screen                               | `views/ImageExport.tsx`                         | `render-views`   |
-| `rendering`, the two refs, "Save image" while it is on          | `home-viewer/Viewer.tsx`                        | `home-viewer`    |
-| The still on screen: the line, "Stop", "Save image", the ✕      | `render-mode/RenderStill.tsx`                   | `render-path`    |
-| One still: its canvas and tracer, starting over, the saved PNG  | `render-mode/still.ts`                          | `render-path`    |
-| What is traced: meshes, materials, lights, studio, the backdrop | `render-mode/traceScene.ts`                     | `render-path`    |
-| The cut of a section: clipping, caps                            | `render-mode/cut.ts`                            | `render-path`    |
-| The studio as an equirectangular image                          | `render-mode/studio.ts`                         | `render-path`    |
-| The renderer, the tracer, its checkpoints and the denoiser      | `render-mode/tracer.ts`                         | `render-path`    |
-| The denoiser's network and the addresses of its weights         | `render-mode/render-denoise.ts`, `weights/`     | `render-denoise` |
-| The gate: its arithmetic and report, its run, its page          | `render-mode/measure.ts`, `gate.ts`, `Gate.tsx` | `render-path`    |
+| Part                                                            | File                                            | Chunk               |
+| --------------------------------------------------------------- | ----------------------------------------------- | ------------------- |
+| The WebGPU check, the sentence                                  | `graphics/renderSupport.ts`                     | `render-views`      |
+| The Rendering tab's group: samples, bounces, denoiser, width    | `graphics-panel/RenderSettings.tsx`             | `graphics-settings` |
+| The "Render" button                                             | `views/ViewsControl.tsx`                        | `render-views`      |
+| The way in: the check, the chunk, what the frame is made of     | `views/RenderMode.tsx`                          | `render-views`      |
+| The camera of the frame on screen                               | `views/ImageExport.tsx`                         | `render-views`      |
+| `rendering`, the two refs, "Save image" while it is on          | `home-viewer/Viewer.tsx`                        | `home-viewer`       |
+| The still on screen: the line, "Stop", "Save image", the ✕      | `render-mode/RenderStill.tsx`                   | `render-path`       |
+| One still: its canvas and tracer, starting over, the saved PNG  | `render-mode/still.ts`                          | `render-path`       |
+| What is traced: meshes, materials, lights, studio, the backdrop | `render-mode/traceScene.ts`                     | `render-path`       |
+| The cut of a section: clipping, caps                            | `render-mode/cut.ts`                            | `render-path`       |
+| The studio as an equirectangular image                          | `render-mode/studio.ts`                         | `render-path`       |
+| The renderer, the tracer, its checkpoints and the denoiser      | `render-mode/tracer.ts`                         | `render-path`       |
+| The denoiser's network and the addresses of its weights         | `render-mode/render-denoise.ts`, `weights/`     | `render-denoise`    |
+| The gate: its arithmetic and report, its run, its page          | `render-mode/measure.ts`, `gate.ts`, `Gate.tsx` | `render-path`       |
 
 - **`render-mode/tracer.ts` is the one file that knows the tracer.** Everything else is plain three.js and is
   tested in jsdom, with "Our home" and its seed (`traceScene.test.ts`). The denoising at each checkpoint is

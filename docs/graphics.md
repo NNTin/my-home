@@ -12,31 +12,32 @@ option that is not there has its device's default.
 - **A field that does not parse is left out alone:** the others are kept.
 - **Another `v`** is not read: every option has its default. There is no migration and no older key is read.
 
-| Option             | Values                               | Default: desktop, phone |
-| ------------------ | ------------------------------------ | ----------------------- |
-| `quality`          | `fast`, `auto`, `beautiful`          | `beautiful`, `auto`     |
-| `gpu`              | `auto`, `performance`, `battery`     | `auto`                  |
-| `pixelRatio`       | `1`, `1.5`, `2`, `screen`            | `2`, `1.5`              |
-| `antialiasing`     | `best`, `fxaa`, `off`                | `best`                  |
-| `stepDown`         | `true`, `false`                      | `true`                  |
-| `dynamicLighting`  | `true`, `false`                      | `true`                  |
-| `lamps`            | `0`, `2`, `6`, `12`                  | `12`, `6`               |
-| `environmentLight` | `true`, `false`                      | `true`                  |
-| `ambientOcclusion` | `high`, `low`, `off`                 | `high`                  |
-| `sun`, `sunMinute` | `live`, `fixed`; a minute of the day | `live`; 720             |
-| `shadows`          | `true`, `false`                      | `true`                  |
-| `sunShadowMap`     | `1024`, `2048`, `4096`               | `2048`, `1024`          |
-| `softShadows`      | `true`, `false`                      | `true`                  |
-| `shadowLamps`      | `0` to `4`                           | `4`, `0`                |
-| `tufts`            | `true`, `false`                      | `true`                  |
-| `effects`          | `true`, `false`: the HUD's effects   | `true`                  |
-| `motion`           | `system`, `calm`                     | `system`                |
-| `backdrop`         | `sky`, `studio-light`, `studio-dark` | the view's own          |
-| `renderSamples`    | `64`, `128`, `256`, `512`, `1024`    | `256`                   |
-| `renderBounces`    | `2` to `12`                          | `8`                     |
-| `denoiser`         | `small`, `default`, `off`            | `small`                 |
-| `renderWidth`      | `1280`, `1920`, `2560`               | `1920`                  |
-| `handDelegate`     | `GPU`, `CPU`                         | `GPU`                   |
+| Option                                                      | Values                                                                                                                                                    | Default: desktop, phone |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `quality`                                                   | `fast`, `auto`, `beautiful`                                                                                                                               | `beautiful`, `auto`     |
+| `gpu`                                                       | `auto`, `performance`, `battery`                                                                                                                          | `auto`                  |
+| `pixelRatio`                                                | `1`, `1.5`, `2`, `screen`                                                                                                                                 | `2`, `1.5`              |
+| `antialiasing`                                              | `best`, `fxaa`, `off`                                                                                                                                     | `best`                  |
+| `stepDown`                                                  | `true`, `false`                                                                                                                                           | `true`                  |
+| `dynamicLighting`                                           | `true`, `false`                                                                                                                                           | `true`                  |
+| `lamps`                                                     | `0`, `2`, `6`, `12`                                                                                                                                       | `12`, `6`               |
+| `environmentLight`                                          | `true`, `false`                                                                                                                                           | `true`                  |
+| `ambientOcclusion`                                          | `high`, `low`, `off`                                                                                                                                      | `high`                  |
+| `sun`, `sunMinute`                                          | `live`, `fixed`; a minute of the day                                                                                                                      | `live`; 720             |
+| `renderSamples`, `renderBounces`, `denoiser`, `renderWidth` | render mode's still: its sample target, bounces, denoiser weights (`off`: raw) and largest width (`docs/render-mode.md`); `?render=measure` keeps its own | the next still          |
+| `shadows`                                                   | `true`, `false`                                                                                                                                           | `true`                  |
+| `sunShadowMap`                                              | `1024`, `2048`, `4096`                                                                                                                                    | `2048`, `1024`          |
+| `softShadows`                                               | `true`, `false`                                                                                                                                           | `true`                  |
+| `shadowLamps`                                               | `0` to `4`                                                                                                                                                | `4`, `0`                |
+| `tufts`                                                     | `true`, `false`                                                                                                                                           | `true`                  |
+| `effects`                                                   | `true`, `false`: the HUD's effects                                                                                                                        | `true`                  |
+| `motion`                                                    | `system`, `calm`                                                                                                                                          | `system`                |
+| `backdrop`                                                  | `sky`, `studio-light`, `studio-dark`                                                                                                                      | the view's own          |
+| `renderSamples`                                             | `64`, `128`, `256`, `512`, `1024`                                                                                                                         | `256`                   |
+| `renderBounces`                                             | `2` to `12`                                                                                                                                               | `8`                     |
+| `denoiser`                                                  | `small`, `default`, `off`                                                                                                                                 | `small`                 |
+| `renderWidth`                                               | `1280`, `1920`, `2560`                                                                                                                                    | `1920`                  |
+| `handDelegate`                                              | `GPU`, `CPU`                                                                                                                                              | `GPU`                   |
 
 The defaults are the numbers the viewer has always drawn with: with nothing stored, no view and no counted budget
 of the perf check changes.
@@ -86,9 +87,10 @@ The Views panel (`V`, `overlay/ViewPanel.tsx`) has five tabs. **View** is the na
 the room names, the plan colours and the show/hide groups. The other four are the settings, in their own lazy
 chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when one of them is opened:
 
-- **Rendering**: the graphics card, the quality, resolution and anti-aliasing. A line counts the options that
-  differ from the device's defaults. A change of the graphics card or the resolution offers **Reload**: both are
-  read once, when the canvas is made.
+- **Rendering**: the graphics card, the quality, resolution and anti-aliasing, and the group **Render mode (path
+  tracing)** (samples, bounces, denoiser, largest width; on a phone or without WebGPU on a graphics card, the
+  sentence of **Render**). A line counts the options that differ from the device's defaults. A change of the
+  graphics card offers **Reload**: it is read once, when the canvas is made.
 - **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, and the
   shadows group (shadows, shadow quality, soft shadows, lamps with shadows).
 - **Environment**: the backdrop ("The view's own" clears the stored one) and the sun: real time, or a fixed
