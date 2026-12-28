@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { launch, redact } from '../../my-home-environments/scripts/browser.mjs';
+import { addSiteScript, launch, redact } from '../../my-home-environments/scripts/browser.mjs';
 import { answeredInfrastructure } from '../../my-home-environments/scripts/infrastructure.mjs';
 import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/scene.mjs';
 import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
@@ -29,9 +29,13 @@ try {
       });
     });
     if (FIXED_SUN) {
-      await context.addInitScript((stored) => {
-        localStorage.setItem('my-home.graphics', stored);
-      }, FIXED_SUN);
+      await addSiteScript(
+        context,
+        (stored) => {
+          localStorage.setItem('my-home.graphics', stored);
+        },
+        FIXED_SUN,
+      );
     }
     const page = await context.newPage();
     const errors = [];
