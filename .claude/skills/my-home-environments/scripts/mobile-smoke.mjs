@@ -22,7 +22,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import {
   closeWithLastScreen,
   countDraws,
-  frozenPage,
+  mobilePage,
   closePhonePanel,
   openPhonePanel,
   recordState,
@@ -107,7 +107,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await frozenPage(context, REFERENCE_TIME);
+  const page = await mobilePage(context, REFERENCE_TIME);
   const draws = () => page.evaluate(() => window.__draws);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
@@ -513,7 +513,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   const lap = stopwatch();
-  const page = await frozenPage(context, REFERENCE_TIME);
+  const page = await mobilePage(context, REFERENCE_TIME);
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   const renderChunk = [];

@@ -89,7 +89,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   It also counts WebGL draw calls (nothing is drawn while nothing moves, a finger
   or "Reset view" draws again), checks the canvas' pixel ratio (at most 1.5), that every control has a name,
   and that the web app manifest and its icons are served, and that there is no layout manager. The Views panel's
-  **Quality** control has its three named values and remembers the chosen one. Then the frame loop
+  **Quality** control has its three named values and remembers the chosen one. The frame loop's and the named views'
+  pages below run on Chrome's own frames and timers, only their date fixed (`mobilePage` of `scripts/smoke-page.mjs`),
+  so a tap's wait for a stable target waits on the app's frames. Then the frame loop
   (`docs/mobile.md` § Battery and heat), in a phone's and in a desktop's (1440x900) context of their own, read from
   `?perf=1` (`window.__myHomePerf()`): for each of `?quality=fast|auto|beautiful` (with `stepdown=off`) the view
   settles (`canvas[data-frame="settled"]`) in its tier (fast, or beautiful for `auto` and `beautiful`) and then
