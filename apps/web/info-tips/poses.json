@@ -72,9 +72,9 @@
     {
       "control": "lamps",
       "view": "/?view=eye&room=souterrain-living-room",
-      "why": "In the evening the lamps are the room's only light",
-      "off": { "label": "None", "graphics": { "sunMinute": 1260, "lamps": 0 } },
-      "on": { "label": "12", "graphics": { "sunMinute": 1260, "lamps": 12 } }
+      "why": "At night the lamps are the room's only light",
+      "off": { "label": "None", "graphics": { "sunMinute": 1380, "lamps": 0 } },
+      "on": { "label": "12", "graphics": { "sunMinute": 1380, "lamps": 12 } }
     },
     {
       "control": "environmentLight",
@@ -114,9 +114,9 @@
     {
       "control": "bloom",
       "view": "/?view=eye&room=souterrain-living-room",
-      "why": "In the evening the lit lamps glow",
-      "off": { "label": "Off", "graphics": { "sunMinute": 1260, "bloom": false } },
-      "on": { "label": "On", "graphics": { "sunMinute": 1260, "bloom": true } }
+      "why": "At night the lit lamps glow",
+      "off": { "label": "Off", "graphics": { "sunMinute": 1380, "bloom": false } },
+      "on": { "label": "On", "graphics": { "sunMinute": 1380, "bloom": true } }
     },
     {
       "control": "surfaceNoise",
@@ -156,9 +156,9 @@
     {
       "control": "shadowLamps",
       "view": "/?view=eye&room=souterrain-living-room",
-      "why": "In the evening the furniture casts the lamps' shadows",
-      "off": { "label": "None", "graphics": { "sunMinute": 1260, "shadowLamps": 0 } },
-      "on": { "label": "4", "graphics": { "sunMinute": 1260, "shadowLamps": 4 } }
+      "why": "At night the furniture casts the lamps' shadows",
+      "off": { "label": "None", "graphics": { "sunMinute": 1380, "shadowLamps": 0 } },
+      "on": { "label": "4", "graphics": { "sunMinute": 1380, "shadowLamps": 4 } }
     },
     {
       "control": "backdrop",

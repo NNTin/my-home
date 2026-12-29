@@ -107,8 +107,9 @@ in git or in the first load.
   the list of every control of the five tabs. A control whose effect is not in the 3D view (the graphics card,
   the Advanced tab), is seen only in a Render (the render mode's settings) or only after a move (dynamic
   lighting) has none.
-- **The shooter**, [`tools/info-tips/shoot.mjs`](../tools/info-tips/shoot.mjs), runs the built api (PGlite) and
-  web app (`vite preview`) on the runner, opens each view once in Chromium on SwiftShader, and for each side
+- **The shooter**, [`tools/info-tips/shoot.mjs`](../tools/info-tips/shoot.mjs), runs the built api on PGlite
+  (migrated and released with `home.json` and its seed first, so the furniture and lamps are there) and the web
+  app (`vite preview`) on the runner, opens each view once in Chromium on SwiftShader, and for each side
   writes its settings to the browser's storage: the open view follows it as it follows another tab, and is
   loaded again only when it draws nothing new within 5 s. It waits for the settled frame, shoots the viewport
   with everything but the 3D view hidden and writes WebP into the folder info-tips of `apps/web/public/`, which git ignores. `--only a,b` shoots

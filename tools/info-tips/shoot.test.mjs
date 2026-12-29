@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { GRAPHICS_KEY, HIDE_HUD, parseArgs, plan, POSES_FILE } from './shoot.mjs';
+import { brightness, GRAPHICS_KEY, HIDE_HUD, parseArgs, plan, POSES_FILE } from './shoot.mjs';
 
 const poses = JSON.parse(readFileSync(POSES_FILE, 'utf8'));
 
@@ -78,6 +78,14 @@ describe('the info-tip shooter', () => {
   it('keeps the 3D view visible and hides everything drawn over it', () => {
     assert.match(HIDE_HUD, /visibility: hidden !important/);
     assert.match(HIDE_HUD, /canvas:not\(\.sakuga-fx\)[^{]*\{ visibility: visible !important; \}/);
+  });
+
+  it('logs how bright and how varied a picture is, as numbers only', () => {
+    const channel = (mean, stdev) => ({ mean, stdev });
+    const stats = {
+      channels: [channel(255, 0), channel(0, 51), channel(127.5, 25.5), channel(9, 9)],
+    };
+    assert.equal(brightness(stats), 'mean 0.500, spread 0.100');
   });
 
   it('reads its options and refuses others', () => {

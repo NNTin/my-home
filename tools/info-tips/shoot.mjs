@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -102,6 +102,13 @@ function applyStorage([storage, redrawMs]) {
   });
 }
 
+export function brightness({ channels }) {
+  const rgb = channels.slice(0, 3);
+  const mean = rgb.reduce((sum, c) => sum + c.mean, 0) / rgb.length / 255;
+  const spread = rgb.reduce((sum, c) => sum + c.stdev, 0) / rgb.length / 255;
+  return `mean ${mean.toFixed(3)}, spread ${spread.toFixed(3)}`;
+}
+
 async function opened(page, url) {
   await page.goto(url, { waitUntil: 'load', timeout: TIMEOUT.PAGE });
   await waitForViewerSurface(page);
@@ -145,7 +152,8 @@ async function shootView(browser, origin, poses, { view, shots }, out, failed) {
           .webp({ quality })
           .toFile(path.join(out, shot.file));
         const how = redrawn ? 'in place' : 'after a reload';
-        console.log(`${shot.file}: ${how}, ${((Date.now() - begun) / 1000).toFixed(1)} s`);
+        const seconds = ((Date.now() - begun) / 1000).toFixed(1);
+        console.log(`${shot.file}: ${how}, ${seconds} s, ${brightness(await sharp(png).stats())}`);
       } catch (error) {
         failed.push(`${shot.file}: ${error.message.split('\n')[0]}`);
         console.log(`${shot.file}: failed after ${((Date.now() - begun) / 1000).toFixed(1)} s`);
@@ -182,15 +190,21 @@ async function answering(url, child) {
 
 async function serve() {
   const data = mkdtempSync(path.join(tmpdir(), 'info-tips-db-'));
+  const env = { ...process.env, PGLITE_DIR: data, LOG_LEVEL: 'warn', HOME_FILES: 'home.json' };
+  for (const step of ['migrate.js', 'release.js']) {
+    const run = spawnSync(process.execPath, [path.join(REPO, 'apps/api/dist', step)], {
+      env,
+      stdio: 'inherit',
+    });
+    if (run.status !== 0) throw new Error(`apps/api/dist/${step} failed: ${run.status}`);
+  }
   const api = started(process.execPath, [path.join(REPO, 'apps/api/dist/server.js')], {
     env: {
-      ...process.env,
+      ...env,
       HOST: '127.0.0.1',
       PORT: '3917',
-      PGLITE_DIR: data,
-      MIGRATE_ON_START: 'true',
-      SEED_ON_START: 'true',
-      LOG_LEVEL: 'warn',
+      MIGRATE_ON_START: 'false',
+      SEED_ON_START: 'false',
     },
   });
   const web = started(
