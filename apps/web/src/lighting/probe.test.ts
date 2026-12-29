@@ -157,8 +157,8 @@ describe('RoomProbe', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('lights a room at 0.35 of its irradiance, the studio fill’s level under a ceiling, so the probe moves the fill and the exposure keeps the frame’s level', () => {
-    expect(PROBE_INTENSITY).toBe(0.35);
+  it('lights a room at 2.2 of its one-bounce irradiance, the bounces a white room adds, now that the downlights shine downward', () => {
+    expect(PROBE_INTENSITY).toBe(2.2);
   });
 
   it('captures both rooms at a door in one frame, each into its own target, and none while moving', () => {

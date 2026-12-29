@@ -20,7 +20,7 @@ export const PROBE_BLEND = 1;
 
 const PROBE_SLOTS = 2;
 
-export const PROBE_INTENSITY = 0.35;
+export const PROBE_INTENSITY = 2.2;
 
 export interface ProbeUniforms {
   probeSh0: { value: Texture | null };
