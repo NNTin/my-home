@@ -10,7 +10,6 @@ import {
   MeshBasicMaterial,
   PMREMGenerator,
   Scene,
-  type SphericalHarmonics3,
   Vector3,
   type Texture,
   WebGLCubeRenderTarget,
@@ -18,7 +17,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import type { Vec3 } from '../geom/types';
-import { cubeIrradiance } from './cubeIrradiance';
+import { ShProjection } from './shProjection';
 import { skyScene, type Sky } from './sky';
 
 export interface StudioPanel {
@@ -103,12 +102,10 @@ const ROOM_FAR = 60;
 
 export const PROBE_SIZE = 64;
 
-const UNREADABLE = 'a half-float capture cannot be read back here';
-
 export interface SceneEnvironment {
   studio: Texture;
   room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
-  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
+  irradiance(scene: Scene, at: Vec3, background: Color, into: WebGLRenderTarget): void;
   dispose(): void;
 }
 
@@ -131,6 +128,9 @@ function capturing<T>(renderer: WebGLRenderer, scene: Scene, background: Color, 
 export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
   const generator = new PMREMGenerator(renderer);
   const studio = prefiltered(generator, studioScene());
+  const probeCube = new WebGLCubeRenderTarget(PROBE_SIZE, { type: HalfFloatType });
+  const probeCamera = new CubeCamera(ROOM_NEAR, ROOM_FAR, probeCube);
+  const projection = new ShProjection(probeCube.texture, PROBE_SIZE / 2);
   return {
     studio: studio.texture,
     room: (scene, at, background) =>
@@ -140,23 +140,16 @@ export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
           position: new Vector3(...at),
         }),
       ),
-    async irradiance(scene, at, background) {
-      if (!renderer.capabilities.textureTypeReadable(HalfFloatType)) throw new Error(UNREADABLE);
-      const target = new WebGLCubeRenderTarget(PROBE_SIZE, { type: HalfFloatType });
-      const camera = new CubeCamera(ROOM_NEAR, ROOM_FAR, target);
-      camera.position.set(...at);
-      try {
-        capturing(renderer, scene, background, () => camera.update(renderer, scene));
-        return await cubeIrradiance(PROBE_SIZE, (face, into) =>
-          renderer.readRenderTargetPixelsAsync(target, 0, 0, PROBE_SIZE, PROBE_SIZE, into, face),
-        );
-      } finally {
-        target.dispose();
-      }
+    irradiance(scene, at, background, into) {
+      probeCamera.position.set(...at);
+      capturing(renderer, scene, background, () => probeCamera.update(renderer, scene));
+      projection.project(renderer, into);
     },
     dispose() {
       studio.dispose();
       generator.dispose();
+      probeCube.dispose();
+      projection.dispose();
     },
   };
 }

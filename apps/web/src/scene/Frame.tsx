@@ -204,7 +204,7 @@ export function FrameLoop({
     mark();
     const detach = governor.attach({
       onChange: mark,
-      framePending: () => get().internal.frames > 0 || environments.holding(),
+      framePending: () => get().internal.frames > 0,
       requestFrame: () => invalidate(),
       beforeRefine: () => endDamping(get().controls as Damped | null),
       beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesStill(),
@@ -223,7 +223,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, invalidate, sunShadow, output, environments]);
+  }, [gl, governor, get, invalidate, sunShadow, output]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);

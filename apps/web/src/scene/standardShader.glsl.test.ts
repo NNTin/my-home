@@ -170,8 +170,8 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
 
   it('compiles the room probe with the environment, so its block is checked too', () => {
     const broken = fragment(true, PHONE, ENVIRONMENT).replace(
-      'shGetIrradianceAt( probeNormal, probeSh1 )',
-      'shGetIrradianceAt( probeNormal, probeShTypo )',
+      'texelFetch( probeSh1, ivec2( i, 0 ), 0 )',
+      'texelFetch( probeShTypo, ivec2( i, 0 ), 0 )',
     );
     expect(broken).toContain('probeShTypo');
     expect(compiles(broken, 'broken-probe')).toMatch(/undeclared identifier/);

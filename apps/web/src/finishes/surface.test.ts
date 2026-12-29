@@ -329,11 +329,11 @@ describe('the patch of the standard shader', () => {
       'lights_fragment_maps',
       'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
     );
-    after(shader.fragmentShader, 'common', 'uniform vec3 probeSh0[ 9 ];');
+    after(shader.fragmentShader, 'common', 'uniform sampler2D probeSh0;');
     after(
       shader.fragmentShader,
       'lights_fragment_maps',
-      'shGetIrradianceAt( probeNormal, probeSh1 )',
+      'texelFetch( probeSh1, ivec2( i, 0 ), 0 )',
     );
     expect(shader.fragmentShader.indexOf('iblIrradiance = mix( iblIrradiance,')).toBeLessThan(
       shader.fragmentShader.indexOf('radiance = mix( radiance,'),
@@ -370,9 +370,9 @@ describe('the patch of the standard shader', () => {
       'uniform samplerCube reflectionMap;',
       'textureLod( reflectionMap,',
       'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
-      'uniform vec3 probeSh0[ 9 ];',
-      'shGetIrradianceAt( probeNormal, probeSh0 )',
-      'shGetIrradianceAt( probeNormal, probeSh1 )',
+      'uniform sampler2D probeSh0;',
+      'texelFetch( probeSh0, ivec2( i, 0 ), 0 )',
+      'texelFetch( probeSh1, ivec2( i, 0 ), 0 )',
     ];
     const lit = compiled(pmremType);
     expect(lit).toContain('radiance += iblRadiance;');

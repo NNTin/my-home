@@ -1,9 +1,16 @@
 import type { GraphicsChoice } from '@my-home/shared';
-import { Color, type Scene, type SphericalHarmonics3, type Vector2, type Vector3 } from 'three';
+import {
+  Color,
+  type Scene,
+  type Texture,
+  type Vector2,
+  type Vector3,
+  type WebGLRenderTarget,
+} from 'three';
 import type { Vec3 } from '../geom/types';
-import { createScope } from '../scope/scope';
 import { outsideBy, type LampRoom } from './lamps';
 import { roomBounds, type ReflectionView } from './reflections';
+import { shTarget } from './shProjection';
 
 export type IndirectLight = GraphicsChoice['indirectLight'];
 
@@ -11,15 +18,13 @@ export const PROBE_MEASURE = 'frame:probe';
 
 export const PROBE_BLEND = 1;
 
-export const PROBE_HOLD_MS = 60_000;
-
 const PROBE_SLOTS = 2;
 
 const PROBE_INTENSITY = 1;
 
 export interface ProbeUniforms {
-  probeSh0: { value: Vector3[] };
-  probeSh1: { value: Vector3[] };
+  probeSh0: { value: Texture | null };
+  probeSh1: { value: Texture | null };
   probeMin: { value: Vector3[] };
   probeMax: { value: Vector3[] };
   probeWeight: { value: Vector2 };
@@ -27,7 +32,7 @@ export interface ProbeUniforms {
 }
 
 export interface ProbeCapture {
-  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
+  irradiance(scene: Scene, at: Vec3, background: Color, into: WebGLRenderTarget): void;
 }
 
 export type ProbeView = Omit<ReflectionView, 'mode'> & { mode: IndirectLight };
@@ -54,12 +59,8 @@ export function probeRooms(rooms: readonly LampRoom[], [x, y, z]: Vec3): ProbeRo
 
 interface Captured {
   key: string;
-  sh: readonly Vector3[] | undefined;
-}
-
-interface Flight {
-  first: boolean;
-  start: number;
+  target: WebGLRenderTarget;
+  lit: boolean;
 }
 
 export class RoomProbe {
@@ -67,32 +68,18 @@ export class RoomProbe {
   private version = 0;
   private rig: unknown;
   private emitters: unknown;
-  private flight: Flight | undefined;
-  private readonly scope = createScope();
   private readonly background = new Color();
 
   constructor(
     private readonly capture: ProbeCapture,
     private readonly uniforms: ProbeUniforms,
-    private readonly ready: () => void,
-    private readonly now: () => number = () => performance.now(),
   ) {}
-
-  get holding(): boolean {
-    const flight = this.flight;
-    return flight !== undefined && flight.first && this.now() - flight.start < PROBE_HOLD_MS;
-  }
 
   changed(): void {
     this.version += 1;
   }
 
   update(scene: Scene, view: ProbeView): void {
-    this.place(scene, view);
-    if (this.holding) this.ready();
-  }
-
-  private place(scene: Scene, view: ProbeView): void {
     if (view.rig !== this.rig || view.emitters !== this.emitters) {
       this.rig = view.rig;
       this.emitters = view.emitters;
@@ -101,50 +88,33 @@ export class RoomProbe {
     this.uniforms.probeWeight.value.set(0, 0);
     if (view.mode === 'studio' || !view.lit || !view.eye || !view.interior) return;
     const near = probeRooms(view.interior.rooms, view.at);
-    if (!view.moving) this.captureStale(scene, near, view);
+    if (!view.moving) for (const { room } of near) this.captureStale(scene, room, view);
     near.forEach((shown, slot) => this.show(slot, shown, view.at));
   }
 
-  private keyOf(room: LampRoom) {
-    return `${room.id}:${this.version}`;
-  }
-
-  private captureStale(scene: Scene, near: readonly ProbeRoom[], view: ProbeView) {
-    if (this.flight) return;
-    const stale = near.filter(({ room }) => this.captured.get(room.id)?.key !== this.keyOf(room));
-    const next = stale.find(({ room }) => !this.captured.get(room.id)?.sh) ?? stale[0];
-    if (next) void this.captureRoom(scene, next.room, view);
-  }
-
-  private async captureRoom(scene: Scene, room: LampRoom, view: ProbeView): Promise<void> {
-    const { scope } = this;
-    const key = this.keyOf(room);
+  private captureStale(scene: Scene, room: LampRoom, view: ProbeView) {
+    const key = `${room.id}:${this.version}`;
     const last = this.captured.get(room.id);
+    if (last?.key === key) return;
+    const captured = last ?? { key, target: shTarget(), lit: false };
+    captured.key = key;
+    this.captured.set(room.id, captured);
     const start = performance.now();
-    this.flight = { first: !last?.sh, start: this.now() };
     try {
-      const { coefficients } = await this.capture.irradiance(
-        scene,
-        roomBounds(room, view.at).at,
-        this.background.set(view.background),
-      );
-      if (scope.ended) return;
+      const at = roomBounds(room, view.at).at;
+      this.capture.irradiance(scene, at, this.background.set(view.background), captured.target);
       performance.measure(PROBE_MEASURE, { start, end: performance.now() });
-      this.captured.set(room.id, { key, sh: coefficients.map((c) => c.clone()) });
-      this.ready();
+      captured.lit = true;
     } catch {
-      if (!scope.ended) this.captured.set(room.id, { key, sh: last?.sh });
-    } finally {
-      this.flight = undefined;
+      captured.lit = last?.lit === true;
     }
   }
 
   private show(slot: number, { room, weight }: ProbeRoom, at: Vec3) {
-    const sh = this.captured.get(room.id)?.sh;
-    if (!sh) return;
+    const captured = this.captured.get(room.id);
+    if (!captured?.lit) return;
     const u = this.uniforms;
-    const coefficients = slot === 0 ? u.probeSh0.value : u.probeSh1.value;
-    sh.forEach((c, i) => coefficients[i]?.copy(c));
+    (slot === 0 ? u.probeSh0 : u.probeSh1).value = captured.target.texture;
     const { min, max } = roomBounds(room, at);
     u.probeMin.value[slot]?.set(...min);
     u.probeMax.value[slot]?.set(...max);
@@ -153,7 +123,7 @@ export class RoomProbe {
   }
 
   dispose(): void {
-    this.scope.end();
+    for (const { target } of this.captured.values()) target.dispose();
     this.captured.clear();
     this.uniforms.probeWeight.value.set(0, 0);
   }
