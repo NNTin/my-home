@@ -53,7 +53,7 @@ export const lowFields = (fields) =>
 export function readFullSheet() {
   const LABELS =
     'label, legend, h1, h2, h3, button, summary, [role=tab], [role=radio], .field, .toggle, ' +
-    '.sk-toggle-row, sakuga-button, sakuga-segmented, sakuga-tabs, sakuga-checkbox';
+    '.sk-toggle-row, .sk-slider-row, sakuga-button, sakuga-segmented, sakuga-tabs, sakuga-checkbox';
   const INSIDE = 'sakuga-fold, sakuga-field, sakuga-toggle';
   const SKIPPED = 'select, option, textarea, input, script, style, .chip';
   const sheet = document.querySelector('.sheet');

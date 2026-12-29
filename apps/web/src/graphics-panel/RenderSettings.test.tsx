@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { graphicsDefaults, graphicsNow } from '../graphics/settings';
 import { NO_RENDER } from '../graphics/renderSupport';
+import { unnamedControls } from '../test/unnamedControls';
 import { RenderSettings } from './RenderSettings';
 
 const show = (phone: boolean, answer: 'ok' | 'software' | 'none') => {
@@ -32,7 +33,8 @@ describe("the Rendering tab's render mode group", () => {
     expect(samples.value).toBe('256');
     expect(screen.getByLabelText<HTMLSelectElement>('Denoiser').value).toBe('small');
     expect(screen.getByLabelText<HTMLSelectElement>('Largest width').value).toBe('1920');
-    expect(screen.getByLabelText('Bounces, 8')).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Bounces' })).toHaveAttribute('value', '8');
+    expect(unnamedControls(document.body)).toEqual([]);
     fireEvent.change(samples, { target: { value: '512' } });
     fireEvent.change(screen.getByLabelText('Denoiser'), { target: { value: 'default' } });
     expect(graphicsNow(false)).toMatchObject({ renderSamples: 512, denoiser: 'default' });

@@ -35,8 +35,6 @@ export function EffectsSwitch() {
       label="Effects"
       checked={effects}
       onChange={setEffects}
-    >
-      Effects
-    </SkToggle>
+    />
   );
 }

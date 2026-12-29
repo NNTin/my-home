@@ -100,6 +100,7 @@ function LengthControl({ spec, value, onInput, onChange }: ControlProps<'length'
       <div className="playground-control">
         <SkSlider
           className="playground-slider"
+          head={false}
           label={`${spec.label}, slider`}
           unit=" cm"
           min={Math.ceil(spec.min * 100)}
@@ -194,6 +195,7 @@ function FractionControl({ spec, value, onInput, onChange }: ControlProps<'fract
       <div className="playground-control">
         <SkSlider
           className="playground-slider"
+          head={false}
           label={spec.label}
           unit="%"
           min={0}
@@ -217,6 +219,7 @@ function AngleControl({ spec, value, onInput, onChange }: ControlProps<'angle', 
       <div className="playground-control">
         <SkSlider
           className="playground-slider"
+          head={false}
           label={spec.label}
           unit="°"
           min={spec.min}
