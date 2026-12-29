@@ -24,6 +24,7 @@ uniform vec2 bakeMapSize;
 uniform vec4 bakeSlab[ ${INTERIOR_SLOTS} ];
 uniform vec4 bakeTile[ ${INTERIOR_SLOTS} ];
 uniform float bakeIntensity;
+uniform vec3 bakeSky;
 vec3 bakedAt( int i, vec3 world, vec3 n ) {
 vec3 low = interiorMin[ i ];
 vec3 high = interiorMax[ i ];
@@ -33,18 +34,20 @@ if ( onFloor || onCeiling ) {
 vec4 tile = bakeTile[ i ];
 vec2 texel = clamp( ( world.xz - low.xz ) / ${glsl(MAP_TEXEL)} - 0.5, vec2( 0.0 ), tile.zw - 1.0 ) + 0.5 + tile.xy;
 if ( onCeiling ) texel.x += tile.z;
-return texture( bakeMap, texel / bakeMapSize ).rgb * bakeIntensity;
+vec4 mapped = texture( bakeMap, texel / bakeMapSize );
+return mapped.rgb * bakeIntensity + mapped.a * bakeSky;
 }
 vec4 slab = bakeSlab[ i ];
 vec3 node = clamp( ( world - low ) / ( high - low ) * ( slab.yzw - 1.0 ), vec3( 0.0 ), slab.yzw - 1.0 ) + 0.5;
 node.y += slab.x;
-vec3 third = vec3( bakeVolumeSize.x / 3.0, 0.0, 0.0 );
+vec3 quarter = vec3( bakeVolumeSize.x / 4.0, 0.0, 0.0 );
 vec4 facing = vec4( 1.0, n );
 vec3 light = vec3(
 dot( texture( bakeVolume, node / bakeVolumeSize ), facing ),
-dot( texture( bakeVolume, ( node + third ) / bakeVolumeSize ), facing ),
-dot( texture( bakeVolume, ( node + 2.0 * third ) / bakeVolumeSize ), facing ) );
-return max( light, vec3( 0.0 ) ) * bakeIntensity;
+dot( texture( bakeVolume, ( node + quarter ) / bakeVolumeSize ), facing ),
+dot( texture( bakeVolume, ( node + 2.0 * quarter ) / bakeVolumeSize ), facing ) );
+float sky = dot( texture( bakeVolume, ( node + 3.0 * quarter ) / bakeVolumeSize ), facing );
+return max( light, vec3( 0.0 ) ) * bakeIntensity + max( sky, 0.0 ) * bakeSky;
 }
 #endif`;
 
@@ -89,6 +92,7 @@ export interface BakeUniforms {
   bakeSlab: { value: Vector4[] };
   bakeTile: { value: Vector4[] };
   bakeIntensity: { value: number };
+  bakeSky: { value: Vector3 };
 }
 
 const quads = () => Array.from({ length: INTERIOR_SLOTS }, () => new Vector4(0, 2, 2, 2));
@@ -101,4 +105,5 @@ export const bakeUniforms: BakeUniforms = {
   bakeSlab: { value: quads() },
   bakeTile: { value: quads() },
   bakeIntensity: { value: 0 },
+  bakeSky: { value: new Vector3() },
 };

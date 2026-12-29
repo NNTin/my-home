@@ -10,7 +10,16 @@ import {
 } from 'three';
 import type { Vec3 } from '../geom/types';
 import type { Emitter } from './lamps';
-import { bakeBox, boxKey, type BakeBox, type BakeLamp, type BoxBake } from './lampBake';
+import {
+  bakeBox,
+  boxKey,
+  NODE_FLOATS,
+  type BakeBox,
+  type BakeLamp,
+  type BoxBake,
+} from './lampBake';
+
+const NODE_CHANNELS = NODE_FLOATS / 4;
 
 export type Baker = (box: BakeBox, lamps: readonly BakeLamp[]) => BoxBake;
 
@@ -47,7 +56,7 @@ function copyNode(
   texel: number,
   channelWidth: number,
 ): void {
-  for (let channel = 0; channel < 3; channel++)
+  for (let channel = 0; channel < NODE_CHANNELS; channel++)
     for (let k = 0; k < 4; k++)
       to[(texel + channel * channelWidth) * 4 + k] = half(from[start + channel * 4 + k] ?? 0);
 }
@@ -61,7 +70,7 @@ function packVolume(
     1,
     bakes.reduce((sum, { nodes }) => sum + nodes[1], 0),
   );
-  const width = wide * 3;
+  const width = wide * NODE_CHANNELS;
   const volume = new Uint16Array(width * high * deep * 4);
   const slabs: PackedBake['slabs'] = [];
   let row = 0;
@@ -73,7 +82,7 @@ function packVolume(
         for (let x = 0; x < nx; x++)
           copyNode(
             data,
-            ((z * ny + y) * nx + x) * 12,
+            ((z * ny + y) * nx + x) * NODE_FLOATS,
             volume,
             (z * high + row + y) * width + x,
             wide,

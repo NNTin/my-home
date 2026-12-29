@@ -16,6 +16,7 @@ import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
 import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
+import { withApertures } from '../lighting/bakeOpenings';
 import type { Emitter } from '../lighting/lamps';
 import { RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
@@ -26,7 +27,7 @@ import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
 import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
-import { bakedLampScale, showBake, useBakedLamps, useBakedPrograms } from './bakedFrame';
+import { bakedLampScale, bakedSky, showBake, useBakedLamps, useBakedPrograms } from './bakedFrame';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -150,6 +151,7 @@ export function useFrameLights(
   const [sunShadow] = useState(() => new SunShadowFrames());
   const shadowsDrawn = useRef(0);
   const boxes = useMemo(() => interiorBoxes(interior?.rooms ?? []), [interior]);
+  const bakeBoxes = useMemo(() => withApertures(boxes, interior?.apertures), [boxes, interior]);
   const bakedLamps = useBakedLamps(invalidate);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
@@ -190,8 +192,9 @@ export function useFrameLights(
       const ambient = chosen.nightAmbient;
       showInterior(boxes, baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : []);
       showBake(
-        baked ? bakedLamps.current?.update(boxes, emitters) : undefined,
+        baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined,
         bakedLampScale(rig),
+        bakedSky(rig),
       );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;

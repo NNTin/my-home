@@ -39,7 +39,8 @@ The tiers (docs/design/realistic-render.md §11.3): default-beautiful (desktop) 
 frame). The named views (§7.1), each in fast and in beautiful: cutaway-fast and cutaway-beautiful
 (?view=cutaway), section-fast and section-beautiful (?view=section, looking north through the middle),
 eye-fast and eye-beautiful (?view=eye in the kitchen, or the first room of a home without
-one). walk-fast is eye level in the first room of walk mode. All of these turn stepping down off
+one). interior-beautiful is eye-beautiful with the Interior preset (?preset=interior), its lamps and
+windows baked. walk-fast is eye level in the first room of walk mode. All of these turn stepping down off
 (?stepdown=off): a software renderer is slow, and the tier asked for must be the tier shot. Every shot waits
 for the settled frame.
 The deployed commit is read before and after: a deploy in between fails the shoot (exit 1), shoot again.

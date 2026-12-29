@@ -17,6 +17,7 @@ export const VIEWS = [
   'section-fast',
   'section-beautiful',
   'eye-fast',
+  'interior-beautiful',
   'eye-beautiful',
 ] as const;
 
@@ -54,12 +55,46 @@ function level(name: string): string[] {
 function twinArgs(view: string): string[] | null {
   const fast = FAST_ONLY.find((base) => twinOf(base) === view);
   if (!fast) return null;
-  return baseArgs(fast).map((arg) =>
+  return (fixedArgs(fast) ?? baseArgs(fast)).map((arg) =>
     arg.replace(/quality=fast(&stepdown=off)?/, 'quality=beautiful&stepdown=off'),
   );
 }
 
-export const viewArgs = (view: string): string[] => twinArgs(view) ?? baseArgs(view);
+const FIXED: Readonly<Record<string, readonly string[]>> = {
+  'default-beautiful': [
+    '--viewport',
+    '1280x800',
+    '--path',
+    '/?hints=off&graphics=default&quality=beautiful&stepdown=off',
+  ],
+  'walk-fast': [
+    '--viewport',
+    '1280x800',
+    '--path',
+    '/?walk=first&hints=off&graphics=default&quality=fast&stepdown=off',
+  ],
+  'phone-auto': [
+    '--viewport',
+    '390x844',
+    '--touch',
+    '--path',
+    '/?hints=off&graphics=default&quality=auto&stepdown=off',
+  ],
+  'interior-beautiful': [
+    '--viewport',
+    '1280x800',
+    '--path',
+    '/?view=eye&room=souterrain-kitchen&hints=off&graphics=default&preset=interior&quality=beautiful&stepdown=off',
+  ],
+};
+
+const fixedArgs = (view: string): string[] | null => {
+  const args = FIXED[view];
+  return args ? [...args] : null;
+};
+
+export const viewArgs = (view: string): string[] =>
+  twinArgs(view) ?? fixedArgs(view) ?? baseArgs(view);
 
 function baseArgs(view: string): string[] {
   switch (view) {
@@ -82,28 +117,6 @@ function baseArgs(view: string): string[] {
         '--touch',
         '--path',
         '/?hints=off&graphics=default&quality=fast',
-      ];
-    case 'default-beautiful':
-      return [
-        '--viewport',
-        '1280x800',
-        '--path',
-        '/?hints=off&graphics=default&quality=beautiful&stepdown=off',
-      ];
-    case 'walk-fast':
-      return [
-        '--viewport',
-        '1280x800',
-        '--path',
-        '/?walk=first&hints=off&graphics=default&quality=fast&stepdown=off',
-      ];
-    case 'phone-auto':
-      return [
-        '--viewport',
-        '390x844',
-        '--touch',
-        '--path',
-        '/?hints=off&graphics=default&quality=auto&stepdown=off',
       ];
     case 'cutaway-fast':
     case 'cutaway-beautiful':

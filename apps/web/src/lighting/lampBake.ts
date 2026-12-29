@@ -7,6 +7,8 @@ import {
   type Beam,
   type RoomBounds,
 } from '../graphics/roomBounds';
+import { throughDoor, touches, type BakeOpening } from './bakeOpenings';
+import { addSkyNode, skyOnPlane, skyPatches, type SkyPatch } from './windowBake';
 
 const VOLUME_NEAR = BAKE_CELL / 2;
 const MAP_NEAR = 0.1;
@@ -15,7 +17,12 @@ export interface BakeBox {
   id: string;
   min: Vec3;
   max: Vec3;
+  windows?: readonly BakeOpening[] | undefined;
+  doors?: readonly BakeOpening[] | undefined;
 }
+
+export const NODE_FLOATS = 16;
+export const SKY_CHANNEL = 3;
 
 export interface BakeLamp {
   id: string;
@@ -72,11 +79,33 @@ export interface LampAt {
   toLamp: Vec3;
 }
 
-export function lampAt(lamp: BakeLamp, p: Vec3, near: number): LampAt {
+export function doorShare(
+  lamp: BakeLamp,
+  p: Vec3,
+  doors: readonly BakeOpening[] | undefined,
+): number {
+  const [room] = lamp.bounds ?? [];
+  if (!room || !doors) return 0;
+  return doors.reduce(
+    (most, door) =>
+      touches(door, room.low, room.high)
+        ? Math.max(most, throughDoor(door, lamp.position, p))
+        : most,
+    0,
+  );
+}
+
+export function lampAt(
+  lamp: BakeLamp,
+  p: Vec3,
+  near: number,
+  doors?: readonly BakeOpening[],
+): LampAt {
   const [dx, dy, dz] = sub(lamp.position, p);
   const distance = Math.hypot(dx, dy, dz) || 1e-6;
   const toLamp: Vec3 = [dx / distance, dy / distance, dz / distance];
-  const share = roomShare(lamp, p);
+  const inRoom = roomShare(lamp, p);
+  const share = inRoom < 1 ? Math.max(inRoom, doorShare(lamp, p, doors)) : inRoom;
   if (share <= 0) return { light: 0, toLamp };
   return { light: lamp.intensity * falloff(distance, lamp.range, near) * share, toLamp };
 }
@@ -105,7 +134,8 @@ export function reaches(lamp: BakeLamp, box: BakeBox): boolean {
   const gap = Math.hypot(...sub(nearest, lamp.position));
   if (lamp.range > 0 && gap >= lamp.range) return false;
   const [room, open] = lamp.bounds ?? [];
-  return !room || overlaps(room, box) || (open !== undefined && overlaps(open, box));
+  if (!room || overlaps(room, box) || (open !== undefined && overlaps(open, box))) return true;
+  return (box.doors ?? []).some((door) => touches(door, room.low, room.high));
 }
 
 function addLight(target: Float32Array, at: number, color: Vec3, light: number): void {
@@ -114,8 +144,14 @@ function addLight(target: Float32Array, at: number, color: Vec3, light: number):
   });
 }
 
-function addNode(volume: Float32Array, base: number, lamp: BakeLamp, p: Vec3): void {
-  const { light, toLamp } = lampAt(lamp, p, VOLUME_NEAR);
+function addNode(
+  volume: Float32Array,
+  base: number,
+  lamp: BakeLamp,
+  p: Vec3,
+  doors: BakeBox['doors'],
+): void {
+  const { light, toLamp } = lampAt(lamp, p, VOLUME_NEAR, doors);
   if (light <= 0) return;
   const beamed = light * beamShare(lamp.beam, toLamp[1]);
   lamp.color.forEach((c, channel) => {
@@ -127,8 +163,13 @@ function addNode(volume: Float32Array, base: number, lamp: BakeLamp, p: Vec3): v
   });
 }
 
-function bakeVolume(box: BakeBox, lamps: readonly BakeLamp[], [nx, ny, nz]: Vec3): Float32Array {
-  const volume = new Float32Array(nx * ny * nz * 12);
+function bakeVolume(
+  box: BakeBox,
+  lamps: readonly BakeLamp[],
+  sky: readonly SkyPatch[],
+  [nx, ny, nz]: Vec3,
+): Float32Array {
+  const volume = new Float32Array(nx * ny * nz * NODE_FLOATS);
   const [x0, y0, z0] = box.min;
   const [sx, sy, sz] = sub(box.max, box.min);
   for (let z = 0; z < nz; z++)
@@ -139,8 +180,9 @@ function bakeVolume(box: BakeBox, lamps: readonly BakeLamp[], [nx, ny, nz]: Vec3
           y0 + (sy * y) / (ny - 1),
           z0 + (sz * z) / (nz - 1),
         ];
-        const base = ((z * ny + y) * nx + x) * 12;
-        for (const lamp of lamps) addNode(volume, base, lamp, p);
+        const base = ((z * ny + y) * nx + x) * NODE_FLOATS;
+        for (const lamp of lamps) addNode(volume, base, lamp, p, box.doors);
+        addSkyNode(volume, base + SKY_CHANNEL * 4, sky, p, VOLUME_NEAR);
       }
   return volume;
 }
@@ -148,6 +190,7 @@ function bakeVolume(box: BakeBox, lamps: readonly BakeLamp[], [nx, ny, nz]: Vec3
 function bakePlane(
   box: BakeBox,
   lamps: readonly BakeLamp[],
+  sky: readonly SkyPatch[],
   [tx, tz]: [number, number],
   ceiling: boolean,
 ): Float32Array {
@@ -157,9 +200,9 @@ function bakePlane(
     for (let x = 0; x < tx; x++) {
       const p: Vec3 = [box.min[0] + (x + 0.5) * MAP_TEXEL, y, box.min[2] + (z + 0.5) * MAP_TEXEL];
       const at = (z * tx + x) * 4;
-      map[at + 3] = 1;
+      map[at + 3] = skyOnPlane(sky, p, MAP_NEAR, ceiling);
       for (const lamp of lamps) {
-        const { light, toLamp } = lampAt(lamp, p, MAP_NEAR);
+        const { light, toLamp } = lampAt(lamp, p, MAP_NEAR, box.doors);
         const facing = ceiling ? -toLamp[1] : toLamp[1];
         if (light <= 0 || facing <= 0) continue;
         const beamed = ceiling ? housing(lamp.beam, facing) : beamShare(lamp.beam, toLamp[1]);
@@ -178,12 +221,13 @@ export function bakeBox(box: BakeBox, lamps: readonly BakeLamp[]): BoxBake {
   ];
   const tile: [number, number] = [texelCount(sx, MAP_TEXEL), texelCount(sz, MAP_TEXEL)];
   const reaching = lamps.filter((lamp) => reaches(lamp, box));
+  const sky = skyPatches(box.windows ?? []);
   return {
     nodes,
     tile,
-    volume: bakeVolume(box, reaching, nodes),
-    floor: bakePlane(box, reaching, tile, false),
-    ceiling: bakePlane(box, reaching, tile, true),
+    volume: bakeVolume(box, reaching, sky, nodes),
+    floor: bakePlane(box, reaching, sky, tile, false),
+    ceiling: bakePlane(box, reaching, sky, tile, true),
   };
 }
 
@@ -199,30 +243,49 @@ function corner(at: number, count: number): [number, number] {
   return [low, at - low];
 }
 
-export function sampleVolume(bake: BoxBake, box: BakeBox, p: Vec3, normal: Vec3): Vec3 {
+function sampleChannel(
+  bake: BoxBake,
+  box: BakeBox,
+  p: Vec3,
+  normal: Vec3,
+  channel: number,
+): number {
   const [nx, ny, nz] = bake.nodes;
   const [px, py, pz] = sub(p, box.min);
   const [sx, sy, sz] = sub(box.max, box.min);
   const [lx, tx] = corner(clamp((px / sx) * (nx - 1), 0, nx - 1), nx);
   const [ly, ty] = corner(clamp((py / sy) * (ny - 1), 0, ny - 1), ny);
   const [lz, tz] = corner(clamp((pz / sz) * (nz - 1), 0, nz - 1), nz);
-  const out: Vec3 = [0, 0, 0];
+  let sum = 0;
   for (let k = 0; k < 8; k++) {
     const [ox, oy, oz] = [k & 1, (k >> 1) & 1, (k >> 2) & 1];
     const weight = (ox ? tx : 1 - tx) * (oy ? ty : 1 - ty) * (oz ? tz : 1 - tz);
-    const base = (((lz + oz) * ny + ly + oy) * nx + lx + ox) * 12;
-    out.forEach((value, channel) => {
-      const [a = 0, bx = 0, by = 0, bz = 0] = bake.volume.subarray(base + channel * 4);
-      out[channel] = value + weight * (a + bx * normal[0] + by * normal[1] + bz * normal[2]);
-    });
+    const base = (((lz + oz) * ny + ly + oy) * nx + lx + ox) * NODE_FLOATS + channel * 4;
+    const [a = 0, bx = 0, by = 0, bz = 0] = bake.volume.subarray(base);
+    sum += weight * (a + bx * normal[0] + by * normal[1] + bz * normal[2]);
   }
-  return [Math.max(0, out[0]), Math.max(0, out[1]), Math.max(0, out[2])];
+  return Math.max(0, sum);
 }
 
-export function sampleMap(bake: BoxBake, box: BakeBox, p: Vec3, ceiling: boolean): Vec3 {
+export const sampleVolume = (bake: BoxBake, box: BakeBox, p: Vec3, normal: Vec3): Vec3 => [
+  sampleChannel(bake, box, p, normal, 0),
+  sampleChannel(bake, box, p, normal, 1),
+  sampleChannel(bake, box, p, normal, 2),
+];
+
+export const sampleSky = (bake: BoxBake, box: BakeBox, p: Vec3, normal: Vec3): number =>
+  sampleChannel(bake, box, p, normal, SKY_CHANNEL);
+
+export function sampleTexel(bake: BoxBake, box: BakeBox, p: Vec3, ceiling: boolean): number[] {
   const [tx, tz] = bake.tile;
   const x = clamp(Math.floor((p[0] - box.min[0]) / MAP_TEXEL), 0, tx - 1);
   const z = clamp(Math.floor((p[2] - box.min[2]) / MAP_TEXEL), 0, tz - 1);
-  const [r = 0, g = 0, b = 0] = (ceiling ? bake.ceiling : bake.floor).subarray((z * tx + x) * 4);
+  return Array.from(
+    (ceiling ? bake.ceiling : bake.floor).subarray((z * tx + x) * 4, (z * tx + x) * 4 + 4),
+  );
+}
+
+export function sampleMap(bake: BoxBake, box: BakeBox, p: Vec3, ceiling: boolean): Vec3 {
+  const [r = 0, g = 0, b = 0] = sampleTexel(bake, box, p, ceiling);
   return [r, g, b];
 }

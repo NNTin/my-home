@@ -842,8 +842,9 @@ drawn.
   lamp. The level is the same at every minute and every eye position, so walking through a door changes the
   light only as much as the two rooms differ, and a night is as readable as a day. Its second layer is the
   lamps, baked one room box a drawn frame (`lighting/lampBake.ts`) from the switched-on emitters: each lamp's light as the pool
-  light gives it (1/d² to its range, its beam, its room's and open neighbour's boxes, so no light passes a wall
-  without an opening) at the nodes of an L1 irradiance volume spanning each room box at about 0.4 m, and at
+  light gives it (1/d² to its range, its beam, its room's and open neighbour's boxes, and through the rectangle of
+  an interior door in its room's wall, which the bake takes as open, so no light passes a wall without an
+  opening) at the nodes of an L1 irradiance volume spanning each room box at about 0.4 m, and at
   5 cm texels of the box's floor and ceiling. A downlight's housing keeps the ceiling above it dark and leaves a
   halo around it. The fragments of a box take the floor or ceiling map within 5 cm of that plane and facing it,
   the volume elsewhere, scaled by the rig's lamp intensity, as diffuse light added to the studio's. A room's bake
@@ -851,7 +852,11 @@ drawn.
   stays until the new one is complete. The define `BAKED_LAMPS` links once on a switch. With `shadowLamps` above
   0, the nearest lamps are pool lights that cast shadows, and their unshadowed light is taken out of the bake
   where they reach, so a lamp's light stays the same and only its shadow is added. Without bloom, small additive
-  halos mark the lit lenses.
+  halos mark the lit lenses. Its third layer is the daylight through the windows (`lighting/windowBake.ts`): the
+  windows and the french door in a box's exterior walls, in 20 cm patches, give each node and texel the light of a
+  unit sky seen through them, in a fourth volume channel and the maps' alpha. The view scales it by the sky's
+  colour and the rig's environment, and by half again in full sun for its bounce, so the clock changes a uniform
+  and never the bake.
 - **Ground** finishes vary as floors and walls do (Surface variation, `docs/graphics.md`), and their colour by ±12 % from the
   same noise, so a lawn, gravel or soil shows no tile repeat at 1.4 to 2 m. A lawn is 0.9 rough, gravel 0.85 and
   soil 0.95; the paving's roughness is its map's.
@@ -1573,3 +1578,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D134 | A downlight's light falls off from 30° to 70° off straight down to a residual 5 %, a uniform per pool light                                                                                | A point light 25 cm under the ceiling lit it 16 times as much per area as the floor 2.1 m below, where a real downlight leaves it nearly dark. A step of one cosine per pool light keeps the programs, and the candela on the axis stay, so the floors the lamp factor was chosen for hold                                                                             |
 | D135 | `lampLight` `baked` lights a room first by a night ambient per room box, a constant share of the daylit studio's light under a ceiling                                                     | A dynamic room capture changes with the eye, the clock and the lamps it pools, so a walk through a door at night jumps by more than the light check allows; a per-box level that holds over the clock and the eye is steady by construction and costs one uniform loop                                                                                                 |
 | D136 | `lampLight` `baked` bakes every lamp per room box into an L1 volume and floor and ceiling maps, one box a frame, keyed per box by the lamps that reach it                                  | The pool lights a share of the house's 30 emitters chosen by the eye; a bake of all of them by position is the same light from everywhere, costs a few fetches a pixel instead of a light loop, and only the rooms a changed lamp reaches bake again; a box takes milliseconds, and the MCP App's viewer must stay one file, so no worker                              |
+| D137 | `lampLight` `baked` bakes the daylight through each box's windows for a unit sky, scaled by the rig's sky at runtime, and a lamp's light through the rectangles of its room's doors        | The sky moves with the clock but the windows don't; a unit-sky form factor per node is baked once and the time of day is one uniform, so night and day light the same rooms the same way, and a door's fan of light is fixed in space instead of the open-neighbour box's whole wall                                                                                   |
