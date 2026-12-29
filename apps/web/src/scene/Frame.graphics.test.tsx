@@ -1,5 +1,6 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { useEffect, type ReactNode } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import type { PointLight } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials } from '../finishes/materials';
@@ -15,6 +16,7 @@ vi.mock('../lighting/environment', () => ({
 }));
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
+const gpu = vi.hoisted(() => ({ behind: false, renders: 0 }));
 
 vi.mock('./output', () => ({
   FrameOutput: class {
@@ -28,7 +30,8 @@ vi.mock('./output', () => ({
     setBackdrop = () => undefined;
     setAmbientOcclusion = () => undefined;
     useStencil = () => undefined;
-    render = () => undefined;
+    render = () => void (gpu.renders += 1);
+    gpuBehind = () => gpu.behind;
     compile = () => Promise.resolve();
     dispose = () => undefined;
   },
@@ -63,6 +66,21 @@ function Control() {
   return null;
 }
 
+const asked = { frames: 0 };
+
+function Asked() {
+  const set = useThree((s) => s.set);
+  useLayoutEffect(() => {
+    set((state) => ({
+      invalidate: (frames) => {
+        asked.frames += 1;
+        state.invalidate(frames);
+      },
+    }));
+  }, [set]);
+  return null;
+}
+
 type Drawn = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 
 const frames = async (drawn: Drawn, count: number) => {
@@ -79,6 +97,27 @@ const pointLights = (drawn: Drawn) => {
 
 describe('the frame loop with the graphics settings', () => {
   const desktop = graphicsDefaults(false);
+  afterEach(() => {
+    gpu.behind = false;
+  });
+
+  it('draws no frame while the GPU is behind the last one, asks for the next, and draws it once the GPU caught up', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Asked />));
+    await frames(drawn, 3);
+    const { renders } = gpu;
+    const { frames: counted, heldFrames } = governor.perf();
+    expect(renders).toBeGreaterThan(0);
+    gpu.behind = true;
+    asked.frames = 0;
+    await frames(drawn, 3);
+    expect(gpu.renders).toBe(renders);
+    expect(asked.frames).toBe(3);
+    gpu.behind = false;
+    await drawn.advanceFrames(1, 16);
+    expect(gpu.renders).toBe(renders + 1);
+    expect(governor.perf()).toMatchObject({ frames: counted + 1, heldFrames });
+  });
 
   it('keeps the lights and holds no frame when a light setting changes within them', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });

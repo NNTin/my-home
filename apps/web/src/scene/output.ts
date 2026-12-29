@@ -28,6 +28,7 @@ import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
+import { frameFence, type FrameFence } from './frameFence';
 import {
   CONTRAST_AMOUNT,
   GRADING_PARS,
@@ -201,8 +202,10 @@ export class FrameOutput {
   private antialiasing: Antialiasing = 'best';
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
+  private readonly fence: FrameFence;
 
   constructor(private readonly renderer: WebGLRenderer) {
+    this.fence = frameFence(renderer.getContext(), DRAWN_WAIT_MS);
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
@@ -377,6 +380,11 @@ export class FrameOutput {
       renderer.render(this.outputQuad, this.camera);
     }
     this.warmMoving(scene, camera, drawn, light);
+    this.fence.placed();
+  }
+
+  gpuBehind(): boolean {
+    return !this.fence.clear();
   }
 
   async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
@@ -412,5 +420,6 @@ export class FrameOutput {
     this.fxaaMaterial.dispose();
     this.outputQuad.geometry.dispose();
     this.fxaaQuad.geometry.dispose();
+    this.fence.dispose();
   }
 }
