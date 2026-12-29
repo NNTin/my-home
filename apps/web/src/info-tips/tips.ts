@@ -51,6 +51,10 @@ export const TIPS: Readonly<Record<string, string>> = {
   denoiser:
     'Cleans the noise out of a Render at the end. Off keeps every grain; the weights trade speed for detail.',
   renderWidth: 'The largest width of a Render, in pixels. Wider takes longer.',
+  lampLight:
+    'How the lamps light the rooms: Dynamic lights the lamps nearest the view; Baked lights every room by where it is, the same wherever you stand, and lights no lamp of its own yet.',
+  nightAmbient:
+    'With baked lamp light: a soft light inside the rooms that does not follow the time of day, so every room stays readable at night. Subtle is dimmer; a room whose lamps are off gets half of it. Costs nothing.',
   dynamicLighting:
     'The lamps nearest the view light it, chosen again as the camera moves. Off, they are chosen once for each view.',
   lamps:
@@ -102,6 +106,7 @@ const CHOICE: Partial<Record<PresetOption, Readonly<Record<string, string>>>> = 
   sunShadowMap: { '1024': 'Low', '2048': 'Medium', '4096': 'High' },
   reflections: { box: 'Room, fitted', room: 'Room', studio: 'Studio' },
   indirectLight: { room: 'Room', studio: 'Studio' },
+  lampLight: { dynamic: 'Dynamic', baked: 'Baked' },
   lamps: { '0': 'None' },
   shadowLamps: { '0': 'None' },
 };

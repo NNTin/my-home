@@ -835,6 +835,12 @@ drawn.
   outside keeps its full environment there: at eye level the garden through a window is brighter than the
   room, whose exposure the view keeps. Without the probe this is the known limit of the real-time tiers; render
   mode has no such limit.
+- **Baked lamps:** `lampLight` `baked` (the Interior preset) lights a room without the pool lamps or the capture.
+  Its first layer is the room's night ambient: up to 32 room boxes (the smallest first, so a box inside another
+  wins) each scale the studio's diffuse light on the surfaces inside them, to the level the daylit studio has
+  under a ceiling, by `nightAmbient` (`readable` 1, `subtle` 0.4, `off` 0) and by half in a room without a lit
+  lamp. The level is the same at every minute and every eye position, so walking through a door changes the
+  light only as much as the two rooms differ, and a night is as readable as a day.
 - **Ground** finishes vary as floors and walls do (Surface variation, `docs/graphics.md`), and their colour by ±12 % from the
   same noise, so a lawn, gravel or soil shows no tile repeat at 1.4 to 2 m. A lawn is 0.9 rough, gravel 0.85 and
   soil 0.95; the paving's roughness is its map's.
@@ -1554,3 +1560,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D132 | A lamp's colour keeps 0.3 of its distance from daylight in mired, what an eye adapted to the room still sees                                                                               | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |
 | D133 | Under a ceiling, the environment's diffuse light is the room's irradiance: nine SH coefficients of a 64 px capture, two uniform slots each kept to its room's box; no `LightProbe`         | A `LightProbe` adds a define to every program, and one probe would light the other rooms and the garden with the eye's room. The box keeps a room's light in it; the second slot blends a door over a metre. A capture draws the scene six times at 64 px, projected on the GPU, nothing read back; it replaces the studio fill at 2.2, the bounces of a white room    |
 | D134 | A downlight's light falls off from 30° to 70° off straight down to a residual 5 %, a uniform per pool light                                                                                | A point light 25 cm under the ceiling lit it 16 times as much per area as the floor 2.1 m below, where a real downlight leaves it nearly dark. A step of one cosine per pool light keeps the programs, and the candela on the axis stay, so the floors the lamp factor was chosen for hold                                                                             |
+| D135 | `lampLight` `baked` lights a room first by a night ambient per room box, a constant share of the daylit studio's light under a ceiling                                                     | A dynamic room capture changes with the eye, the clock and the lamps it pools, so a walk through a door at night jumps by more than the light check allows; a per-box level that holds over the clock and the eye is steady by construction and costs one uniform loop                                                                                                 |

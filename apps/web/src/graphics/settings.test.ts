@@ -37,7 +37,7 @@ afterEach(() => {
 
 const valueArb = (option: (typeof GRAPHICS_OPTIONS)[number]): fc.Arbitrary<unknown> => {
   const samples: Record<string, unknown[]> = {
-    preset: ['performance', 'balanced', 'high', 'cinematic'],
+    preset: ['performance', 'balanced', 'high', 'cinematic', 'interior'],
     quality: ['fast', 'auto', 'beautiful'],
     gpu: ['auto', 'performance', 'battery'],
     pixelRatio: ['1', '1.5', '2', 'screen'],
@@ -57,6 +57,8 @@ const valueArb = (option: (typeof GRAPHICS_OPTIONS)[number]): fc.Arbitrary<unkno
     contrast: ['off', 'low', 'medium', 'high'],
     reflections: ['box', 'room', 'studio'],
     indirectLight: ['room', 'studio'],
+    lampLight: ['dynamic', 'baked'],
+    nightAmbient: ['readable', 'subtle', 'off'],
     renderSamples: [64, 128, 256, 512, 1024],
     renderBounces: [2, 8, 12],
     denoiser: ['small', 'default', 'off'],
@@ -272,6 +274,8 @@ describe('the graphics presets', () => {
       contactHardening: false,
       reflections: 'room',
       indirectLight: 'room',
+      lampLight: 'dynamic',
+      nightAmbient: 'readable',
       ambientOcclusion: 'high',
       tufts: true,
       bloom: false,
@@ -289,6 +293,8 @@ describe('the graphics presets', () => {
       contactHardening: false,
       reflections: 'box',
       indirectLight: 'room',
+      lampLight: 'dynamic',
+      nightAmbient: 'readable',
       ambientOcclusion: 'high',
       tufts: true,
       bloom: true,
@@ -297,6 +303,22 @@ describe('the graphics presets', () => {
     });
     expect(graphicsDefaults(true)).toEqual(presetDefaults('balanced'));
     expect(graphicsDefaults(false)).toEqual(presetDefaults('high'));
+  });
+
+  it('light the rooms by baked lamp light in Interior, with no lamp shadows and High for the rest', () => {
+    expect(PRESET_VALUES.interior).toEqual({
+      ...PRESET_VALUES.high,
+      lampLight: 'baked',
+      shadowLamps: 0,
+    });
+    for (const preset of ['performance', 'balanced', 'high', 'cinematic'] as const)
+      expect(PRESET_VALUES[preset]).toMatchObject({
+        lampLight: 'dynamic',
+        nightAmbient: 'readable',
+      });
+    expect(
+      resolveGraphics({ search: '?preset=interior', stored: undefined, phone: true }).lampLight,
+    ).toBe('baked');
   });
 
   it('set every option they name to a value of the schema', () => {

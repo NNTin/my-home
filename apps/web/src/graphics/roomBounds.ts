@@ -3,6 +3,7 @@ import { ShaderChunk, Vector3, type WebGLProgramParametersWithUniforms } from 't
 export const ROOM_BOUNDS_FADE = 0.1;
 export const ROOM_BOUNDS_MARGIN = 0.01;
 export const ROOM_BOUNDS_SLOTS = 32;
+export const INTERIOR_SLOTS = 32;
 const FAR = 1e6;
 
 export interface RoomBounds {

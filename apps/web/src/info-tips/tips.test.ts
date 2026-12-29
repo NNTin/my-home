@@ -14,16 +14,19 @@ describe('the info tips', () => {
 
   it('name what each preset sets, for an option a preset sets', () => {
     expect(presetLine('ambientOcclusion')).toBe(
-      'Presets: Performance Off, Balanced High, High High, Cinematic Ultra.',
+      'Presets: Performance Off, Balanced High, High High, Cinematic Ultra, Interior High.',
     );
     expect(presetLine('softShadows')).toBe(
-      'Presets: Performance off, Balanced on, High on, Cinematic on.',
+      'Presets: Performance off, Balanced on, High on, Cinematic on, Interior on.',
     );
     expect(presetLine('sunShadowMap')).toBe(
-      'Presets: Performance Low, Balanced Low, High Medium, Cinematic High.',
+      'Presets: Performance Low, Balanced Low, High Medium, Cinematic High, Interior Medium.',
     );
     expect(tipText('lamps')).toMatch(
-      /Presets: Performance 2, Balanced 6, High 12, Cinematic 12\.$/,
+      /Presets: Performance 2, Balanced 6, High 12, Cinematic 12, Interior 12\.$/,
+    );
+    expect(presetLine('lampLight')).toBe(
+      'Presets: Performance Dynamic, Balanced Dynamic, High Dynamic, Cinematic Dynamic, Interior Baked.',
     );
     expect(presetLine('exposure')).toBeUndefined();
     expect(tipText('exposure')).toBe(TIPS.exposure);
