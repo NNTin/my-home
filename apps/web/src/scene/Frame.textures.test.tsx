@@ -17,7 +17,7 @@ vi.mock('../lighting/environment', () => {
     sceneEnvironment: () => ({
       studio: null,
       room: target,
-      irradiance: () => ({ coefficients: [] }),
+      irradiance: () => Promise.resolve({ coefficients: [] }),
       dispose: () => undefined,
     }),
     skyEnvironment: target,

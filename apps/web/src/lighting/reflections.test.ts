@@ -117,7 +117,7 @@ function fakeEnvironment() {
       rooms.push({ at, background: background.getHexString() });
       return target(`room ${rooms.length}`);
     },
-    irradiance: () => new SphericalHarmonics3(),
+    irradiance: () => Promise.resolve(new SphericalHarmonics3()),
     dispose: vi.fn(),
   };
   return { environment, made, rooms };

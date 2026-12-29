@@ -36,16 +36,20 @@ const readerOf = (read: (face: number) => Uint16Array): Renderer =>
   });
 
 describe('cubeIrradiance', () => {
-  it('projects the faces it reads as three’s light probe generator does, without waiting for the GPU', async () => {
+  it('asks for all six faces at once, and projects them as three’s light probe generator does', async () => {
     const target = new WebGLCubeRenderTarget(SIZE, { type: HalfFloatType });
-    const renderer = readerOf(faceAt);
-    const { sh } = await LightProbeGenerator.fromCubeRenderTarget(renderer, target);
-    const read: number[] = [];
-    const ours = cubeIrradiance(SIZE, (face, into) => {
-      read.push(face);
+    const { sh } = await LightProbeGenerator.fromCubeRenderTarget(readerOf(faceAt), target);
+    const asked: { face: number; into: Uint16Array; land: () => void }[] = [];
+    const projecting = cubeIrradiance(
+      SIZE,
+      (face, into) => new Promise<void>((land) => asked.push({ face, into, land })),
+    );
+    expect(asked.map(({ face }) => face)).toEqual([0, 1, 2, 3, 4, 5]);
+    for (const { face, into, land } of [...asked].reverse()) {
       into.set(faceAt(face));
-    });
-    expect(read).toEqual([0, 1, 2, 3, 4, 5]);
+      land();
+    }
+    const ours = await projecting;
     expect(ours.coefficients).toHaveLength(9);
     ours.coefficients.forEach((c, i) => {
       const [x, y, z] = sh.coefficients[i]?.toArray() ?? [];
@@ -55,9 +59,12 @@ describe('cubeIrradiance', () => {
     });
   });
 
-  it('gives an even light only its constant term', () => {
+  it('gives an even light only its constant term', async () => {
     const one = DataUtils.toHalfFloat(1);
-    const sh = cubeIrradiance(SIZE, (_face, into) => into.fill(one));
+    const sh = await cubeIrradiance(SIZE, async (_face, into) => {
+      await Promise.resolve();
+      into.fill(one);
+    });
     expect(sh.coefficients[0]?.x).toBeCloseTo(0.282095 * 4 * Math.PI, 4);
     for (const c of sh.coefficients.slice(1)) expect(c.length()).toBeLessThan(1e-6);
   });
