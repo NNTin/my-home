@@ -588,7 +588,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       ...eye,
     );
 
-    await open('view=cutaway');
+    await open('view=cutaway', async () => [true]);
     let came = await settled('fast');
     const compiled = [];
     for (const name of ['Free', 'Cutaway', 'Free', 'Cutaway']) {

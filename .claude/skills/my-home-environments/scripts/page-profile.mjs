@@ -181,10 +181,39 @@ export function longestTaskParts(traceEvents, top = 10) {
     ...parts.map(([name, total]) => `  ${Math.round(total)} ms ${name}`),
     ...before,
     ...gpu,
+    ...insideLongest(all, gpus, task, top),
   ];
 }
 
-const TRACED = ['toplevel', 'devtools.timeline', 'gpu', 'cc', 'blink'];
+function insideLongest(spans, threads, task, top) {
+  const end = task.ts + task.dur;
+  const held = spans.filter(
+    (e) => threads.has(`${e.pid}:${e.tid}`) && e.ts < end && e.ts + e.dur > task.ts,
+  );
+  const longest = held.reduce((most, e) => (e.dur > (most?.dur ?? 0) ? e : most), undefined);
+  if (!longest) return [];
+  const totals = new Map();
+  for (const e of held) {
+    const inside = e.pid === longest.pid && e.tid === longest.tid && e !== longest;
+    if (!inside || e.ts < longest.ts || e.ts + e.dur > longest.ts + longest.dur) continue;
+    totals.set(e.name, (totals.get(e.name) ?? 0) + e.dur / 1000);
+  }
+  return [...totals]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, top)
+    .map(([name, total]) => `  gpu, inside ${longest.name}: ${Math.round(total)} ms ${name}`);
+}
+
+const TRACED = [
+  'toplevel',
+  'devtools.timeline',
+  'gpu',
+  'gpu.service',
+  'gpu.decoder',
+  'gpu.angle',
+  'cc',
+  'blink',
+];
 
 async function traced(page) {
   const browser = page.context().browser();

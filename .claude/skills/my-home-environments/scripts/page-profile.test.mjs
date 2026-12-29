@@ -158,6 +158,24 @@ describe('the longest task of a trace', () => {
     ]);
   });
 
+  it("names what the GPU process's longest span spends its time on, as when a page's context is destroyed", () => {
+    const gpu = (name, ts, dur) => ({ ...span(3, name, ts, dur), pid: 2 });
+    const events = [
+      meta(7, 'CrRendererMain'),
+      { ...meta(3, 'CrGpuMain'), pid: 2 },
+      span(7, 'Frame::Detach', 0, 20_000_000),
+      gpu('GpuChannel::OnDestroyCommandBuffer', 1_000_000, 18_000_000),
+      gpu('TextureManager::RemoveTexture', 2_000_000, 4_000_000),
+      gpu('TextureManager::RemoveTexture', 7_000_000, 6_000_000),
+      gpu('GLContextEGL::MakeCurrent', 14_000_000, 3_000_000),
+      gpu('Scheduler::RunNextTask', 19_500_000, 100_000),
+    ];
+    assert.deepEqual(longestTaskParts(events).slice(-2), [
+      '  gpu, inside GpuChannel::OnDestroyCommandBuffer: 10000 ms TextureManager::RemoveTexture',
+      '  gpu, inside GpuChannel::OnDestroyCommandBuffer: 3000 ms GLContextEGL::MakeCurrent',
+    ]);
+  });
+
   it('says nothing without a main thread', () => {
     assert.deepEqual(longestTaskParts([span(7, 'RunTask', 0, 5)]), []);
   });
