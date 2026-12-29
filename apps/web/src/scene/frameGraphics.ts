@@ -19,6 +19,7 @@ import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
 import { withBlockers } from '../lighting/bakeBlockers';
 import { withApertures } from '../lighting/bakeOpenings';
+import { layerShare, lightLayers } from '../lighting/lightLayers';
 import type { Emitter } from '../lighting/lamps';
 import { RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
@@ -158,6 +159,7 @@ export function useFrameLights(
     [boxes, interior],
   );
   const bakedLamps = useBakedLamps(invalidate);
+  const [layers] = useState(() => lightLayers(window.location.search));
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
@@ -195,11 +197,17 @@ export function useFrameLights(
       const baked = chosen.lampLight === 'baked';
       const lit = new Set(emitters.flatMap(({ roomId }) => (roomId ? [roomId] : [])));
       const ambient = chosen.nightAmbient;
-      showInterior(boxes, baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : []);
+      const scales = baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : [];
+      showInterior(
+        boxes,
+        scales.map((scale) => scale * layerShare(layers, 'ambient')),
+      );
+      const sky = layerShare(layers, 'sky');
+      const [r, g, b] = bakedSky(rig);
       showBake(
         baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined,
-        bakedLampScale(rig),
-        bakedSky(rig),
+        bakedLampScale(rig) * layerShare(layers, 'lamps'),
+        [r * sky, g * sky, b * sky],
       );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;
