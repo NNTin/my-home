@@ -109,10 +109,10 @@ export function useGraphicsCompiles(
     else invalidate();
   }, [output, toneMapping, exposure, whiteBalance, contrast, dither, changes, invalidate]);
   useLayoutEffect(() => {
-    if (changes.finishes.setSurfaceNoise(surfaceNoise)) changes.materialsChanged();
-  }, [changes, surfaceNoise]);
+    if (changes.finishes.setSurfaceNoise(surfaceNoise)) invalidate();
+  }, [changes, surfaceNoise, invalidate]);
   useFrame(() => {
-    if (changes.finishes.setSurfaceNoise(surfaceNoise)) changes.materialsChanged();
+    if (changes.finishes.setSurfaceNoise(surfaceNoise)) invalidate();
   });
 }
 

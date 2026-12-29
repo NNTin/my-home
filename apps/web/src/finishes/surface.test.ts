@@ -7,6 +7,7 @@ import {
 } from '@my-home/shared';
 import {
   LinearMipmapLinearFilter,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   NoColorSpace,
   RedFormat,
@@ -25,6 +26,7 @@ import {
   shareSurface,
   SURFACE_NOISE,
   surfaceNoiseData,
+  surfaceOf,
   surfaceNoiseTexture,
   surfaceSwitches,
   surfaceUniforms,
@@ -50,9 +52,9 @@ const uniformsOf = (material: MeshStandardMaterial): SurfaceUniforms => {
   return found;
 };
 
-const shaded = (fromColor: boolean, noise: boolean, amplitude = 0) => {
+const shaded = (noise: boolean, amplitude = 0) => {
   const material = new MeshStandardMaterial();
-  shadeSurface(material, { fromColor, noise, amplitude });
+  shadeSurface(material, { noise, amplitude });
   return material;
 };
 
@@ -145,7 +147,7 @@ describe('the patch of the standard shader', () => {
   });
 
   it('adds its uniforms, and its code once after the chunk it follows', () => {
-    const uniforms = uniformsOf(shaded(true, true, SURFACE_NOISE.amplitude));
+    const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
     expect(shader.uniforms).toEqual(uniforms);
@@ -162,48 +164,46 @@ describe('the patch of the standard shader', () => {
     );
   });
 
-  it('keys one program for every shaded material, which a define switches', () => {
-    const material = shaded(false, false);
-    expect(material.customProgramCacheKey()).toBe('surface');
-    expect(shaded(true, true).customProgramCacheKey()).toBe('surface');
+  it('gives every standard material one program, shaded or not, and a noise switch keeps it', () => {
+    const material = shaded(false, SURFACE_NOISE.amplitude);
+    const key = new MeshStandardMaterial().customProgramCacheKey();
+    for (const other of [material, shaded(true), material.clone(), new MeshPhysicalMaterial()])
+      expect(other.customProgramCacheKey()).toBe(key);
     expect(material.defines).toEqual({ STANDARD: '' });
-    expect(shaded(true, false).defines).toEqual({ STANDARD: '', SURFACE_ROUGHNESS_FROM_COLOR: '' });
     const version = material.version;
     noiseSurface(material, true);
-    expect(material.defines).toEqual({ STANDARD: '', SURFACE_NOISE: '' });
+    expect(uniformsOf(material).surfaceNoiseAmplitude.value).toBe(SURFACE_NOISE.amplitude);
     expect(uniformsOf(material).surfaceNoise.value).toBe(surfaceNoiseTexture());
-    expect(material.version).toBeGreaterThan(version);
     noiseSurface(material, false);
-    expect(material.defines).toEqual({ STANDARD: '' });
+    expect(uniformsOf(material).surfaceNoiseAmplitude.value).toBe(0);
     expect(uniformsOf(material).surfaceNoise.value).toBeNull();
+    expect(material.defines).toEqual({ STANDARD: '' });
+    expect(material.version).toBe(version);
   });
 
-  it('gives a clone its source’s program and uniforms, and follows a later switch once', () => {
-    const source = shaded(true, false);
-    const plain = source.clone();
-    expect(plain.defines).toEqual({ STANDARD: '' });
-    expect(plain.customProgramCacheKey()).not.toBe('surface');
+  it('draws a material it does not shade as three does: no spread and no noise', () => {
+    const plain = surfaceOf(new MeshStandardMaterial());
+    expect(plain.surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
+    expect(plain.surfaceNoiseAmplitude.value).toBe(0);
+    expect(plain.surfaceNoise.value).toBeNull();
+  });
+
+  it('gives a clone its source’s values, so the clone draws the same and follows a switch', () => {
+    const source = shaded(true, SURFACE_NOISE.amplitude);
     const clone = source.clone();
-    shareSurface(source, clone);
-    expect(clone.customProgramCacheKey()).toBe('surface');
-    expect(clone.onBeforeCompile).toBe(source.onBeforeCompile);
+    expect(clone.customProgramCacheKey()).toBe(source.customProgramCacheKey());
     expect(clone.defines).toEqual(source.defines);
+    expect(surfaceUniforms(clone)).toBeUndefined();
+    shareSurface(source, clone);
     expect(uniformsOf(clone)).toBe(uniformsOf(source));
     const version = clone.version;
-    shareSurface(source, clone);
+    noiseSurface(source, false);
+    expect(uniformsOf(clone).surfaceNoiseAmplitude.value).toBe(0);
     expect(clone.version).toBe(version);
-    noiseSurface(source, true);
-    shareSurface(source, clone);
-    expect(clone.defines).toEqual({
-      STANDARD: '',
-      SURFACE_ROUGHNESS_FROM_COLOR: '',
-      SURFACE_NOISE: '',
-    });
-    expect(clone.version).toBeGreaterThan(version);
   });
 
   it('gives a set’s measured mean the spread its roughness map has along the colour’s luminance', () => {
-    const material = shaded(true, false);
+    const material = shaded(false);
     const fit = measured('tile-oak-look');
     fitSurfaceRoughness(material, fit);
     const { x, y, z } = uniformsOf(material).surfaceRoughness.value;
@@ -242,7 +242,7 @@ describe('the surfaces of the finish materials', () => {
     const fit = measured('tile-oak-look');
     const material = materials.material('tile.oak-look');
     expect(material.roughness).toBeCloseTo(finish('tile.oak-look').roughness * fit.mean, 12);
-    expect(material.defines).toHaveProperty('SURFACE_ROUGHNESS_FROM_COLOR');
+    expect(material.defines).toEqual({ STANDARD: '' });
     expect(uniformsOf(material).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
     textures.request('tile.oak-look');
     await arrive('tile-oak-look/color-512.webp');
@@ -256,30 +256,35 @@ describe('the surfaces of the finish materials', () => {
     await phone.arrive('brick-red/color-512.webp');
     expect(brick.roughness).toBe(finish('brick.red').roughness);
     expect(uniformsOf(brick).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
-    expect(phone.materials.material('paint.plain').defines).not.toHaveProperty(
-      'SURFACE_ROUGHNESS_FROM_COLOR',
-    );
-    const oak = make('desktop').materials.material('tile.oak-look');
+    const paint = phone.materials.material('paint.plain');
+    expect(uniformsOf(paint).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
+    const desktop = make('desktop');
+    const oak = desktop.materials.material('tile.oak-look');
+    desktop.textures.request('tile.oak-look');
+    const placeholder = oak.map;
+    await desktop.arrive('tile-oak-look/color-1024.webp');
+    expect(oak.map).not.toBe(placeholder);
     expect(oak.roughness).toBe(finish('tile.oak-look').roughness);
-    expect(oak.defines).not.toHaveProperty('SURFACE_ROUGHNESS_FROM_COLOR');
+    expect(uniformsOf(oak).surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
   });
 
   it('varies the floors and walls of a desktop, not of a phone, and switches every material at once', () => {
     const { materials } = make('desktop');
     const floor = materials.material('tile.oak-look');
     const part = materials.material('plastic.matt');
-    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
-    expect(part.defines).toHaveProperty('SURFACE_NOISE');
+    const paint = materials.material('paint.plain');
     expect(uniformsOf(floor).surfaceNoiseAmplitude.value).toBe(SURFACE_NOISE.amplitude);
+    expect(uniformsOf(paint).surfaceNoiseAmplitude.value).toBe(SURFACE_NOISE.amplitude);
     expect(uniformsOf(part).surfaceNoiseAmplitude.value).toBe(0);
+    const versions = [floor, part, paint].map((material) => material.version);
     expect(materials.setSurfaceNoise(true)).toBe(false);
     expect(materials.setSurfaceNoise(false)).toBe(true);
     expect(materials.setSurfaceNoise(false)).toBe(false);
-    for (const material of [floor, part, materials.material('paint.plain')])
-      expect(material.defines, material.name).not.toHaveProperty('SURFACE_NOISE');
-    expect(make('phone').materials.material('tile.oak-look').defines).not.toHaveProperty(
-      'SURFACE_NOISE',
-    );
+    for (const material of [floor, part, paint])
+      expect(uniformsOf(material).surfaceNoiseAmplitude.value, material.name).toBe(0);
+    expect([floor, part, paint].map((material) => material.version)).toEqual(versions);
+    const phone = make('phone').materials.material('tile.oak-look');
+    expect(uniformsOf(phone).surfaceNoiseAmplitude.value).toBe(0);
   });
 
   it('turns the noise off for the measure page’s what-if while the setting stays on', () => {
@@ -287,9 +292,9 @@ describe('the surfaces of the finish materials', () => {
     const floor = materials.material('tile.oak-look');
     surfaceSwitches.noise = false;
     expect(materials.setSurfaceNoise(true)).toBe(true);
-    expect(floor.defines).not.toHaveProperty('SURFACE_NOISE');
+    expect(uniformsOf(floor).surfaceNoiseAmplitude.value).toBe(0);
     surfaceSwitches.noise = true;
     expect(materials.setSurfaceNoise(true)).toBe(true);
-    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
+    expect(uniformsOf(floor).surfaceNoiseAmplitude.value).toBe(SURFACE_NOISE.amplitude);
   });
 });

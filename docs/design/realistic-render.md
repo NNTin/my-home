@@ -530,6 +530,9 @@ the manifest entry, and a note of which photo ids called for it.
 - **Maps and sizes:** every set has `color` and `normal` at **512** and **1024** px. A set may have `roughness`
   at 1024 px. Relief-only sets (plaster, facade render) have no `color` map. Besides the sets, one 256 px noise
   texture of one byte per texel (87 kB with its mipmaps) is made in code for Surface variation (`docs/graphics.md`).
+  The phone's spread of a mean roughness and the noise are one patch of three's standard shader for every
+  standard material (`finishes/surface.ts`), switched by uniforms: a material that is not a finish draws as three
+  draws it, and no setting of them links a program.
 - **One size per device, in every tier:** a phone fetches the 512 px maps and nothing else. A desktop fetches
   the 1024 px maps, with the roughness map, and nothing else. No device ever holds two sizes of a set, so the
   memory budget of §10.1 is what is really resident, and no texture is swapped when the tier changes. Until a
@@ -968,9 +971,8 @@ URL and from the Views panel.
   plane is inside of. The cap's quad is drawn where that is not zero, and the count starts again for the next
   cap. The building's quad is drawn after the terrain's, so where a wall stands in soil the wall's cap wins
   (D57).
-- A cap's quad is a copy of its finish's material that keeps the finish's surface shading (`shareSurface` of
-  `finishes/surface.ts`): it draws the finish's roughness and shares its programs, so switching the section off
-  and on links none.
+- A cap's quad is a copy of its finish's material that takes the finish's surface values (`shareSurface` of
+  `finishes/surface.ts`), so it draws the finish's roughness.
 - A wall is drawn as faces, which have no inside (§8.1): what is counted of it is its solid stretches, the
   boxes between and around its openings, which are not drawn (D61).
 - The counting meshes are the closed solids again, positions only, merged by what is shown and hidden together

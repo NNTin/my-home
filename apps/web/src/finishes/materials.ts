@@ -89,7 +89,6 @@ export class FinishMaterials {
 
   private shade(material: MeshStandardMaterial, finish: Finish | undefined, colored: boolean) {
     shadeSurface(material, {
-      fromColor: this.device === 'phone' && material.map !== null,
       noise: this.surfaceNoise,
       amplitude: noiseAmplitude(finish),
     });

@@ -9,6 +9,7 @@ import {
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MeshStandardMaterial,
   NoColorSpace,
   RedFormat,
   RepeatWrapping,
@@ -88,12 +89,9 @@ const glsl = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : St
 const LUMINANCE = `vec3( ${LUMINANCE_WEIGHTS.map(glsl).join(', ')} )`;
 
 const VERTEX_PARS = `
-#ifdef SURFACE_NOISE
-varying vec2 vSurfaceNoiseUv;
-#endif`;
+varying vec2 vSurfaceNoiseUv;`;
 
 const VERTEX = `
-#ifdef SURFACE_NOISE
 vec4 surfaceAt = vec4( transformed, 1.0 );
 #ifdef USE_BATCHING
 surfaceAt = batchingMatrix * surfaceAt;
@@ -104,26 +102,19 @@ surfaceAt = instanceMatrix * surfaceAt;
 surfaceAt = modelMatrix * surfaceAt;
 vec3 surfaceFacing = abs( transformDirectionByInverseViewMatrix( transformedNormal, viewMatrix ) );
 vec2 surfacePlane = surfaceFacing.y >= max( surfaceFacing.x, surfaceFacing.z ) ? surfaceAt.xz : surfaceFacing.x >= surfaceFacing.z ? surfaceAt.zy : surfaceAt.xy;
-vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};
-#endif`;
+vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};`;
 
 const FRAGMENT_PARS = `
-#ifdef SURFACE_ROUGHNESS_FROM_COLOR
 uniform vec3 surfaceRoughness;
-#endif
-#ifdef SURFACE_NOISE
 uniform sampler2D surfaceNoise;
 uniform float surfaceNoiseAmplitude;
-varying vec2 vSurfaceNoiseUv;
-#endif`;
+varying vec2 vSurfaceNoiseUv;`;
 
 const FRAGMENT = `
-#if defined( SURFACE_ROUGHNESS_FROM_COLOR ) && defined( USE_MAP )
+#ifdef USE_MAP
 roughnessFactor *= clamp( surfaceRoughness.x + surfaceRoughness.y * dot( sampledDiffuseColor.rgb, ${LUMINANCE} ), 0.0, surfaceRoughness.z );
 #endif
-#ifdef SURFACE_NOISE
-if ( surfaceNoiseAmplitude > 0.0 ) roughnessFactor = clamp( roughnessFactor + surfaceNoiseAmplitude * ( 2.0 * texture2D( surfaceNoise, vSurfaceNoiseUv ).r - 1.0 ), 0.0, 1.0 );
-#endif`;
+if ( surfaceNoiseAmplitude > 0.0 ) roughnessFactor = clamp( roughnessFactor + surfaceNoiseAmplitude * ( 2.0 * texture2D( surfaceNoise, vSurfaceNoiseUv ).r - 1.0 ), 0.0, 1.0 );`;
 
 export interface SurfaceUniforms {
   surfaceRoughness: { value: Vector3 };
@@ -155,57 +146,48 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   );
 }
 
+const flat = (): SurfaceUniforms => ({
+  surfaceRoughness: { value: new Vector3(1, 0, 1) },
+  surfaceNoise: { value: null },
+  surfaceNoiseAmplitude: { value: 0 },
+});
+
 const shaded = new WeakMap<Material, SurfaceUniforms>();
+const amplitudes = new WeakMap<Material, number>();
 
 export const surfaceUniforms = (material: Material): SurfaceUniforms | undefined =>
   shaded.get(material);
 
-function define(material: Material, name: string, on: boolean) {
-  const others = Object.entries(material.defines ?? {}).filter(([key]) => key !== name);
-  material.defines = Object.fromEntries(on ? [...others, [name, '']] : others);
-}
+export const surfaceOf = (material: Material): SurfaceUniforms => shaded.get(material) ?? flat();
+
+MeshStandardMaterial.prototype.onBeforeCompile = function (this: Material, shader) {
+  patchSurface(shader, surfaceOf(this));
+};
 
 export interface Surface {
-  fromColor: boolean;
   noise: boolean;
   amplitude: number;
 }
 
 export function shadeSurface(material: Material, surface: Surface): void {
-  const uniforms: SurfaceUniforms = {
-    surfaceRoughness: { value: new Vector3(1, 0, 1) },
-    surfaceNoise: { value: null },
-    surfaceNoiseAmplitude: { value: surface.amplitude },
-  };
-  shaded.set(material, uniforms);
-  material.onBeforeCompile = (shader) => patchSurface(shader, uniforms);
-  material.customProgramCacheKey = () => 'surface';
-  define(material, 'SURFACE_ROUGHNESS_FROM_COLOR', surface.fromColor);
+  shaded.set(material, flat());
+  amplitudes.set(material, surface.amplitude);
   noiseSurface(material, surface.noise);
 }
-
-const sameDefines = (a: Material['defines'], b: Material['defines']) => {
-  const keys = Object.keys(a ?? {});
-  return keys.length === Object.keys(b ?? {}).length && keys.every((key) => a?.[key] === b?.[key]);
-};
 
 export function shareSurface(from: Material, to: Material): void {
   const uniforms = shaded.get(from);
   if (!uniforms) return;
-  if (to.onBeforeCompile === from.onBeforeCompile && sameDefines(to.defines, from.defines)) return;
   shaded.set(to, uniforms);
-  to.onBeforeCompile = from.onBeforeCompile;
-  to.customProgramCacheKey = from.customProgramCacheKey;
-  to.defines = { ...from.defines };
-  to.needsUpdate = true;
+  amplitudes.set(to, amplitudes.get(from) ?? 0);
 }
 
 export function noiseSurface(material: Material, on: boolean): void {
   const uniforms = shaded.get(material);
   if (!uniforms) return;
-  define(material, 'SURFACE_NOISE', on);
-  uniforms.surfaceNoise.value = on ? surfaceNoiseTexture() : null;
-  material.needsUpdate = true;
+  const amplitude = on ? (amplitudes.get(material) ?? 0) : 0;
+  uniforms.surfaceNoiseAmplitude.value = amplitude;
+  uniforms.surfaceNoise.value = amplitude > 0 ? surfaceNoiseTexture() : null;
 }
 
 export function fitSurfaceRoughness(material: Material, fit?: MeasuredRoughness): void {
