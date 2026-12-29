@@ -185,8 +185,9 @@ nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame go
 (`apps/web/src/quality/governor.ts`) marks the canvas with `data-frame="moving|settled"` and
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
 settled frame. Settled means the GPU has drawn it. A frame is drawn only once the GPU has finished the one before
-it (a fence, `apps/web/src/scene/frameFence.ts`), or once that one has waited a second, so a slow GPU holds about
-one frame of work and closing the page waits for no more than that.
+it (a fence, `apps/web/src/scene/frameFence.ts`), however long that takes, so a slow GPU holds one frame of work
+and closing the page waits for no more than that. Only a lost context, or a fence still open after 10 s
+(`FRAME_FENCE_MS`), lets the next frame through; a cap of a second let SwiftShader fall a minute behind.
 
 The sun's **shadow map is static**: it is drawn again only when what casts shadows changed (the home, what is
 shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to
