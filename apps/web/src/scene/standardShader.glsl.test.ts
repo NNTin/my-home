@@ -194,6 +194,16 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
       expect(compiles(broken, `broken-baked-${name}`)).toMatch(
         /no matching overloaded function|undeclared identifier/,
       );
+      const rooms = fragment(true, lights, ENVIRONMENT);
+      expect(compiles(rooms, `baked-rooms-${name}`)).toBe('');
+      const unlinked = rooms.replace(
+        'roomReflected( roomReflection1,',
+        'roomReflectedTypo( roomReflection1,',
+      );
+      expect(unlinked).toContain('roomReflectedTypo');
+      expect(compiles(unlinked, `broken-rooms-${name}`)).toMatch(
+        /no matching overloaded function|undeclared identifier/,
+      );
     } finally {
       setBakedLamps(false);
     }

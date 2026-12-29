@@ -11,6 +11,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, ShadowMapType, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
+import { roomCubeUniforms } from '../finishes/bakedSurface';
 import { interiorUniforms, probeUniforms, reflectionUniforms } from '../finishes/surface';
 import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
@@ -68,7 +69,7 @@ export function useEnvironments(
   useLayoutEffect(() => {
     const { scene } = get();
     const environment = sceneEnvironment(gl);
-    const made = new RoomReflections(environment, reflectionUniforms);
+    const made = new RoomReflections(environment, reflectionUniforms, roomCubeUniforms);
     const probed = new RoomProbe(environment, probeUniforms);
     scene.environment = environment.studio;
     reflections.current = made;
@@ -208,8 +209,8 @@ export function useFrameLights(
       reflections.current?.hide();
       const probed = { ...view, mode: baked ? ('studio' as const) : indirectLight, inputs };
       const owed = probe.current?.update(scene, probed) ?? false;
-      reflections.current?.update(scene, view);
-      if (owed) invalidate();
+      const cubesOwed = reflections.current?.update(scene, { ...view, baked }) ?? false;
+      if (owed || cubesOwed) invalidate();
     },
   };
 }

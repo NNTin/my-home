@@ -859,7 +859,11 @@ drawn.
   windows and the french door in a box's exterior walls, in 20 cm patches, give each node and texel the light of a
   unit sky seen through them, in a fourth volume channel and the maps' alpha. The view scales it by the sky's
   colour and the rig's environment, and by half again in full sun for its bounce, so the clock changes a uniform
-  and never the bake.
+  and never the bake. Its reflections are per room: the eye's room and the two rooms nearest it each keep a cube,
+  captured at rest from a fixed point inside the room (its middle, or the inside point nearest it), one room a
+  frame; a surface reflects the cube of the room box it is in, so a room seen through a door reflects its own
+  light. Six cubes are kept, and a cube stays until its room is captured again after a change. The probe's
+  samplers give way to the two extra cubes, so the program uses no more texture units.
 - **Ground** finishes vary as floors and walls do (Surface variation, `docs/graphics.md`), and their colour by ±12 % from the
   same noise, so a lawn, gravel or soil shows no tile repeat at 1.4 to 2 m. A lawn is 0.9 rough, gravel 0.85 and
   soil 0.95; the paving's roughness is its map's.
@@ -1583,3 +1587,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D136 | `lampLight` `baked` bakes every lamp per room box into an L1 volume and floor and ceiling maps, one box a frame, keyed per box by the lamps that reach it                                  | The pool lights a share of the house's 30 emitters chosen by the eye; a bake of all of them by position is the same light from everywhere, costs a few fetches a pixel instead of a light loop, and only the rooms a changed lamp reaches bake again; a box takes milliseconds, and the MCP App's viewer must stay one file, so no worker                              |
 | D137 | `lampLight` `baked` bakes the daylight through each box's windows for a unit sky, scaled by the rig's sky at runtime, and a lamp's light through the rectangles of its room's doors        | The sky moves with the clock but the windows don't; a unit-sky form factor per node is baked once and the time of day is one uniform, so night and day light the same rooms the same way, and a door's fan of light is fixed in space instead of the open-neighbour box's whole wall                                                                                   |
 | D138 | `lampLight` `baked` shades the floor bake by the boxes of the pieces standing in a room, on a 10 cm grid, from four points of each lamp                                                    | The pool's 4 shadow lamps shade only the nearest lamps and cost cube maps; a bake shades every lamp once, and a floor is where furniture's lamp shadows show; the grid and each piece's shadow bounds keep a furnished room's bake within a frame or two                                                                                                               |
+| D139 | `lampLight` `baked` reflects each surface in its own room's cube, three rooms at a time: the eye's and the two nearest, each captured from a fixed point inside it                         | One cube of the eye's room, captured under the eye, switches at a door and is wrong for a room seen through one; a cube per room from a fixed point is the same from everywhere, and three slots fit the texture units the probe's samplers free                                                                                                                       |
