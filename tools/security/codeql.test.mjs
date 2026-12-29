@@ -7,8 +7,11 @@ const workflow = read('.github/workflows/codeql.yml');
 const config = read('.github/codeql/codeql-config.yml');
 
 describe('the CodeQL workflow', () => {
-  it('runs on every pull request to develop, on develop and weekly', () => {
-    assert.match(workflow, /pull_request:\n\s+branches: \[develop\]/);
+  it('runs on every pull request and on a retargeted one, on develop and weekly', () => {
+    const pullRequest = workflow.match(/^ {2}pull_request:\n((?: {4}.*\n)*)/m);
+    assert.ok(pullRequest, 'a pull_request trigger');
+    assert.doesNotMatch(pullRequest[1], /branches/);
+    assert.match(pullRequest[1], /^ {4}types: \[opened, synchronize, reopened, edited\]$/m);
     assert.match(workflow, /push:\n\s+branches: \[develop\]/);
     assert.match(workflow, /schedule:\n\s+- cron: '[^']+'/);
   });

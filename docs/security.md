@@ -97,8 +97,8 @@ rules) hold the api too.
 ## Static analysis and secrets
 
 - **CodeQL** (`.github/workflows/codeql.yml`) runs the `security-extended` queries over the sources of the
-  services, the web app, the tools and the workflows, on every pull request to `develop`, on `develop` and
-  weekly. Its findings are in the repository's Security tab, and a new one fails the pull request's check.
+  services, the web app, the tools and the workflows, on every pull request (a stacked one, and one retargeted to
+  `develop`), on `develop` and weekly. Its findings are in the repository's Security tab, and a new one fails the pull request's check.
   `tools/security/codeql.test.mjs` holds its triggers, languages, queries, folders and pinned actions.
 - **The secret scan** (`tools/security/secrets.mjs`) looks for tokens and keys (this api's own `mha_`, `mhr_` and
   `mhk_`, GitHub, cloud and AI providers, private keys, JWTs, tunnel tokens) in every tracked file in
