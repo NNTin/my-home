@@ -64,7 +64,7 @@ export const PRESET_VALUES: Record<Preset, PresetValues> = {
   cinematic: {
     quality: 'beautiful',
     pixelRatio: 'screen',
-    antialiasing: 'best',
+    antialiasing: 'supersampled',
     lamps: 12,
     shadowLamps: 4,
     sunShadowMap: 4096,

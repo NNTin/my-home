@@ -66,11 +66,22 @@ function Rendering({ quality, onQuality, ...props }: Props & TabProps) {
             ['screen', 'The screen’s'],
           ]}
         />
+        <Pick
+          {...props}
+          option="renderScale"
+          label="Render scale"
+          choices={[
+            [1, '100 %'],
+            [0.75, '75 %'],
+            [0.5, '50 %'],
+          ]}
+        />
         <Segments
           {...props}
           option="antialiasing"
           label="Anti-aliasing"
           choices={[
+            ['supersampled', 'Super'],
             ['best', 'Best'],
             ['fxaa', 'FXAA'],
             ['off', 'Off'],

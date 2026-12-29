@@ -80,6 +80,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'lamps-2': 'Two lamps instead of the pool',
   'lamps-0': 'No lamps',
   'ratio-1': 'Pixel ratio 1',
+  'scale-0.75': 'Render scale 0.75',
   'fxaa-off': 'Antialiasing (FXAA) off',
   'environment-off': 'Environment light off',
   'grading-off': 'Output grading off',

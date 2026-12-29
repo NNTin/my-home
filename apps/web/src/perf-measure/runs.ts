@@ -56,6 +56,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   bridge.setLights(lightsAsked(whatIf));
   bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
+  outputSwitches.scale = whatIf === 'scale-0.75' ? 0.75 : 1;
   outputSwitches.grading = whatIf !== 'grading-off';
   surfaceSwitches.noise = whatIf !== 'surface-noise-off';
   bridge.invalidate();

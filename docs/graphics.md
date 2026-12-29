@@ -19,7 +19,8 @@ option that is not there comes from the preset, or has its device's default.
 | `quality`                                                   | `fast`, `auto`, `beautiful`                                                                                                                               | `beautiful`, `auto`     |
 | `gpu`                                                       | `auto`, `performance`, `battery`                                                                                                                          | `auto`                  |
 | `pixelRatio`                                                | `1`, `1.5`, `2`, `screen`                                                                                                                                 | `2`, `1.5`              |
-| `antialiasing`                                              | `best`, `fxaa`, `off`                                                                                                                                     | `best`                  |
+| `antialiasing`                                              | `supersampled`, `best`, `fxaa`, `off`                                                                                                                     | `best`                  |
+| `renderScale`                                               | `0.5`, `0.75`, `1`                                                                                                                                        | `1`                     |
 | `stepDown`                                                  | `true`, `false`                                                                                                                                           | `true`                  |
 | `dynamicLighting`                                           | `true`, `false`                                                                                                                                           | `true`                  |
 | `lamps`                                                     | `0`, `2`, `6`, `12`                                                                                                                                       | `12`, `6`               |
@@ -75,17 +76,17 @@ address too.
 
 A preset sets these options, and the device's defaults are its preset's values (`graphics/presets.ts`):
 
-| Option                         | Performance | Balanced (phone) | High (desktop) | Cinematic   |
-| ------------------------------ | ----------- | ---------------- | -------------- | ----------- |
-| `quality`                      | `fast`      | `auto`           | `beautiful`    | `beautiful` |
-| `pixelRatio`                   | `1`         | `1.5`            | `2`            | `screen`    |
-| `antialiasing`                 | `fxaa`      | `best`           | `best`         | `best`      |
-| `lamps` / `shadowLamps`        | 2 / 0       | 6 / 0            | 12 / 4         | 12 / 4      |
-| `sunShadowMap` / `softShadows` | 1024 / off  | 1024 / on        | 2048 / on      | 4096 / on   |
-| `contactHardening`             | off         | off              | off            | on          |
-| `ambientOcclusion`             | `off`       | `high`           | `high`         | `ultra`     |
-| `tufts` / `surfaceNoise`       | off / off   | on / off         | on / on        | on / on     |
-| `contrast`                     | `off`       | `off`            | `medium`       | `medium`    |
+| Option                         | Performance | Balanced (phone) | High (desktop) | Cinematic      |
+| ------------------------------ | ----------- | ---------------- | -------------- | -------------- |
+| `quality`                      | `fast`      | `auto`           | `beautiful`    | `beautiful`    |
+| `pixelRatio`                   | `1`         | `1.5`            | `2`            | `screen`       |
+| `antialiasing`                 | `fxaa`      | `best`           | `best`         | `supersampled` |
+| `lamps` / `shadowLamps`        | 2 / 0       | 6 / 0            | 12 / 4         | 12 / 4         |
+| `sunShadowMap` / `softShadows` | 1024 / off  | 1024 / on        | 2048 / on      | 4096 / on      |
+| `contactHardening`             | off         | off              | off            | on             |
+| `ambientOcclusion`             | `off`       | `high`           | `high`         | `ultra`        |
+| `tufts` / `surfaceNoise`       | off / off   | on / off         | on / on        | on / on        |
+| `contrast`                     | `off`       | `off`            | `medium`       | `medium`       |
 
 Choosing a preset stores it and removes the options it sets from the store and from the visit, so they take
 its values; the other options keep theirs. The control shows **Custom** when an option it sets differs from it;
@@ -102,7 +103,8 @@ viewer and the Android AR scene draw with the device's defaults.
 | `quality`, `stepDown`  | the tier policy and stepping down (`docs/mobile.md` § the Quality control); switching step-down off goes back to the setting at once                                                                                                                                                                                        | at once                                                       |
 | `gpu`                  | the `powerPreference` of the WebGL context and of render mode's WebGPU adapter: `high-performance`, `low-power`, or the browser's choice; a hint the browser may ignore                                                                                                                                                     | on the next load                                              |
 | `pixelRatio`           | the cap of the canvas's pixel ratio: four times the pixels at 2 as at 1                                                                                                                                                                                                                                                     | at once                                                       |
-| `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `fxaa`: FXAA on every frame; `off`: neither                                                                                                                                                                                                                       | at once, after linking the FXAA program                       |
+| `antialiasing`         | `best`: FXAA on fast frames, 4 samples on beautiful ones; `supersampled`: also, a view at rest in `beautiful` and an exported image are the average of 16 frames, each moved by a fixed part of a pixel (realistic-render.md §3.3); `fxaa`: FXAA on every frame; `off`: neither                                             | at once, after linking the FXAA program                       |
+| `renderScale`          | the share of the canvas's pixels across and down that the scene is drawn at, scaled up to the canvas by the output pass with a linear filter: at `0.75` a frame has 56 % of the pixels. `pixelRatio` stays the canvas's                                                                                                     | at once                                                       |
 | `lamps`, `shadowLamps` | how many lamps are lit at once and how many of them cast a shadow (at most the lamps); the view's pool of point lights and its lamp shadows are made for the settings it starts with, and each light of them is shader work on every pixel until the next load                                                              | at once, or after linking (below)                             |
 | `shadows`              | `false`: no light shows a shadow, the sun included, and no shadow map is drawn; the view keeps the shadows it was made with, faded out                                                                                                                                                                                      | at once, or after linking (below)                             |
 | `sunShadowMap`         | the sun's shadow map, 1024 to 4096 px a side: sharper edges, four times the memory per step                                                                                                                                                                                                                                 | at once, drawing the map again                                |

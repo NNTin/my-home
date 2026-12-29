@@ -94,8 +94,8 @@ export function useGraphicsCompiles(
   changes: Changes,
 ): void {
   const invalidate = useThree((s) => s.invalidate);
-  const { antialiasing, toneMapping, exposure, whiteBalance, contrast, dither, surfaceNoise } =
-    settings;
+  const { antialiasing, renderScale, toneMapping, exposure, whiteBalance, contrast } = settings;
+  const { dither, surfaceNoise } = settings;
   useLayoutEffect(() => {
     changes.materialsChanged();
     changes.castersChanged();
@@ -103,6 +103,9 @@ export function useGraphicsCompiles(
   useLayoutEffect(() => {
     if (output.setAntialiasing(antialiasing)) changes.materialsChanged();
   }, [output, antialiasing, changes]);
+  useLayoutEffect(() => {
+    if (output.setRenderScale(renderScale)) invalidate();
+  }, [output, renderScale, invalidate]);
   useLayoutEffect(() => {
     const grading = { toneMapping, exposure, whiteBalance, contrast, dither };
     if (output.setGrading(grading)) changes.materialsChanged();

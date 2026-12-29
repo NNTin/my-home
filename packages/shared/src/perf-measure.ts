@@ -9,6 +9,7 @@ export const PERF_FAST_WHAT_IFS = [
   'lamps-2',
   'lamps-0',
   'ratio-1',
+  'scale-0.75',
   'fxaa-off',
   'environment-off',
   'grading-off',

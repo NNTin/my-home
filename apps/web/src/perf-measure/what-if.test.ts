@@ -14,5 +14,6 @@ describe('the light settings a what-if asks for', () => {
     expect(lightsAsked(undefined)).toBeUndefined();
     expect(lightsAsked('ratio-1')).toBeUndefined();
     expect(lightsAsked('fxaa-off')).toBeUndefined();
+    expect(lightsAsked('scale-0.75')).toBeUndefined();
   });
 });

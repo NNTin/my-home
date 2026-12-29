@@ -4,12 +4,9 @@ import {
   DepthTexture,
   UnsignedInt248Type,
   UnsignedIntType,
-  BufferAttribute,
-  BufferGeometry,
   Color,
   HalfFloatType,
   LinearFilter,
-  Mesh,
   OrthographicCamera,
   RawShaderMaterial,
   ShaderMaterial,
@@ -19,16 +16,18 @@ import {
   WebGLRenderTarget,
   type Camera,
   type DirectionalLight,
-  type Material,
   type Scene,
   type WebGLRenderer,
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
-import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
+import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
+import { STILL_SAMPLES, StillSamples } from './still';
+import { stillDrawn } from '../quality/stillReport';
+import { gpuIdle } from './gpuIdle';
 import {
   CONTRAST_AMOUNT,
   GRADING_PARS,
@@ -41,11 +40,14 @@ import {
   type GradingDefines,
 } from './grading';
 
-export type Antialiasing = 'best' | 'fxaa' | 'off';
+export { gpuIdle, type GpuFence } from './gpuIdle';
+
+export type Antialiasing = 'supersampled' | 'best' | 'fxaa' | 'off';
 
 export type TargetKind = Tier | 'moving';
 
 export interface MovingShade {
+  readonly moving?: boolean;
   readonly shadesMoving: boolean;
   movingShaded(shaded: boolean): void;
 }
@@ -53,6 +55,7 @@ export interface MovingShade {
 export interface FrameLight {
   sun?: DirectionalLight | undefined;
   moving?: MovingShade | undefined;
+  still?: boolean;
 }
 
 interface Drawn {
@@ -62,22 +65,12 @@ interface Drawn {
 }
 
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
-  tier === 'beautiful' && antialiasing === 'best' ? 4 : 0;
+  tier === 'beautiful' && (antialiasing === 'best' || antialiasing === 'supersampled') ? 4 : 0;
 
-export const outputSwitches = { fxaa: true, grading: true };
+export const outputSwitches = { fxaa: true, grading: true, scale: 1 };
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
-
-const OUTPUT_VERTEX = `
-  precision highp float;
-  attribute vec3 position;
-  attribute vec2 uv;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }`;
 
 const OUTPUT_FRAGMENT = `
   precision highp float;
@@ -108,50 +101,8 @@ const OUTPUT_FRAGMENT = `
     gl_FragColor = vec4(shown, 1.0);
   }`;
 
-const GPU_POLL_MS = 25;
 export const DRAWN_WAIT_MS = 1000;
 const WARM_UP_WAIT_MS = 10_000;
-
-export type GpuFence = Pick<
-  WebGL2RenderingContext,
-  | 'fenceSync'
-  | 'flush'
-  | 'clientWaitSync'
-  | 'deleteSync'
-  | 'SYNC_GPU_COMMANDS_COMPLETE'
-  | 'TIMEOUT_EXPIRED'
->;
-
-export function gpuIdle(gl: WebGLRenderingContext | GpuFence, maxMs: number): Promise<void> {
-  if (!('fenceSync' in gl)) return Promise.resolve();
-  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-  if (!sync) return Promise.resolve();
-  gl.flush();
-  const started = performance.now();
-  const polls = createScope();
-  return new Promise((resolve) => {
-    const look = () => {
-      const status = gl.clientWaitSync(sync, 0, 0);
-      const waiting = status === gl.TIMEOUT_EXPIRED && performance.now() - started < maxMs;
-      if (waiting) return void polls.after(GPU_POLL_MS, look);
-      gl.deleteSync(sync);
-      resolve();
-    };
-    look();
-  });
-}
-
-function fullScreenTriangle(material: Material): Mesh {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    'position',
-    new BufferAttribute(new Float32Array([-1, 3, 0, -1, -1, 0, 3, -1, 0]), 3),
-  );
-  geometry.setAttribute('uv', new BufferAttribute(new Float32Array([0, 2, 0, 0, 2, 0]), 2));
-  const mesh = new Mesh(geometry, material);
-  mesh.frustumCulled = false;
-  return mesh;
-}
 
 export class FrameOutput {
   private readonly targets = new Map<TargetKind, WebGLRenderTarget>();
@@ -181,7 +132,7 @@ export class FrameOutput {
       ...this.graded,
     },
     defines: { ...this.defines },
-    vertexShader: OUTPUT_VERTEX,
+    vertexShader: FULL_SCREEN_VERTEX,
     fragmentShader: OUTPUT_FRAGMENT,
     depthTest: false,
     depthWrite: false,
@@ -200,6 +151,9 @@ export class FrameOutput {
   private readonly size = new Vector2();
   private stencil = false;
   private antialiasing: Antialiasing = 'best';
+  private renderScale = 1;
+  private readonly still: StillSamples;
+  private shownTier: Tier = 'fast';
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
   private readonly fence: FrameFence;
@@ -210,10 +164,21 @@ export class FrameOutput {
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
     this.targetType = floats ? HalfFloatType : UnsignedByteType;
+    this.still = new StillSamples(renderer);
+  }
+
+  private drawingSize(): Vector2 {
+    const size = this.renderer.getDrawingBufferSize(this.size);
+    const scale = this.renderScale * outputSwitches.scale;
+    if (scale === 1) return size;
+    return size.set(
+      Math.max(1, Math.round(size.x * scale)),
+      Math.max(1, Math.round(size.y * scale)),
+    );
   }
 
   target(kind: TargetKind): WebGLRenderTarget {
-    const { width, height } = this.renderer.getDrawingBufferSize(this.size);
+    const { width, height } = this.drawingSize();
     let target = this.targets.get(kind);
     if (!target) {
       const { stencil } = this;
@@ -236,7 +201,7 @@ export class FrameOutput {
   }
 
   private resolvedTarget(): WebGLRenderTarget {
-    const { width, height } = this.renderer.getDrawingBufferSize(this.size);
+    const { width, height } = this.drawingSize();
     if (!this.resolved) {
       this.resolved = new WebGLRenderTarget(width, height, {
         type: UnsignedByteType,
@@ -251,7 +216,7 @@ export class FrameOutput {
   }
 
   private shadedTarget(): WebGLRenderTarget {
-    const { width, height } = this.renderer.getDrawingBufferSize(this.size);
+    const { width, height } = this.drawingSize();
     if (!this.shaded) {
       this.shaded = new WebGLRenderTarget(width, height, {
         type: this.targetType,
@@ -269,6 +234,20 @@ export class FrameOutput {
     for (const target of this.targets.values()) target.dispose();
     this.targets.clear();
     return true;
+  }
+
+  setRenderScale(scale: number): boolean {
+    if (scale === this.renderScale) return false;
+    this.renderScale = scale;
+    return true;
+  }
+
+  private get supersamples(): boolean {
+    return this.antialiasing === 'supersampled' && this.targetType === HalfFloatType;
+  }
+
+  owesStill(): boolean {
+    return this.supersamples && this.still.owe(this.shownTier === 'beautiful');
   }
 
   useStencil() {
@@ -358,9 +337,15 @@ export class FrameOutput {
     const { renderer } = this;
     this.sun = light.sun;
     const moving = light.moving?.shadesMoving === true && this.movingWarm;
-    const { frame, tier: drawn, shadedMoving } = this.draw(scene, camera, tier, moving);
+    const still = this.drawsStill(tier, light);
+    const {
+      frame,
+      tier: drawn,
+      shadedMoving,
+    } = still ? this.drawStill(scene, camera) : this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
-    tier = drawn;
+    this.still.showing(still);
+    this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
@@ -387,6 +372,26 @@ export class FrameOutput {
     return !this.fence.clear();
   }
 
+  private drawsStill(tier: Tier, light: FrameLight): boolean {
+    const asked = this.still.take(light.still === true);
+    const beautiful = tier === 'beautiful' && this.occlusion !== undefined;
+    return asked && beautiful && this.supersamples && light.moving?.moving !== true;
+  }
+
+  private drawStill(scene: Scene, camera: Camera): Drawn {
+    const started = performance.now();
+    const { width, height } = this.drawingSize();
+    const size = { width, height, type: this.targetType };
+    const sample = () => this.draw(scene, camera, 'beautiful').frame;
+    const frame = this.still.draw(camera, size, this.camera, sample);
+    const measured = async () => {
+      await gpuIdle(this.renderer.getContext(), WARM_UP_WAIT_MS);
+      stillDrawn(STILL_SAMPLES, performance.now() - started);
+    };
+    void measured();
+    return { frame, tier: 'beautiful', shadedMoving: false };
+  }
+
   async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
     const { renderer } = this;
     renderer.setRenderTarget(this.target('fast'));
@@ -398,6 +403,7 @@ export class FrameOutput {
       renderer.setRenderTarget(null);
       ready.push(renderer.compileAsync(this.fxaaQuad, this.camera));
     }
+    if (this.supersamples) ready.push(renderer.compileAsync(this.still.quad, this.camera));
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
@@ -416,6 +422,7 @@ export class FrameOutput {
     this.resolved?.dispose();
     this.shaded?.dispose();
     this.occlusion?.dispose();
+    this.still.dispose();
     this.outputMaterial.dispose();
     this.fxaaMaterial.dispose();
     this.outputQuad.geometry.dispose();

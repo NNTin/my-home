@@ -207,7 +207,7 @@ export function FrameLoop({
       framePending: () => get().internal.frames > 0,
       requestFrame: () => invalidate(),
       beforeRefine: () => endDamping(get().controls as Damped | null),
-      beforeSettle: () => sunShadow.owesSettle(get().camera),
+      beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesStill(),
       onStill: () => pending.current.lampShadows && invalidate(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {
@@ -223,7 +223,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, invalidate, sunShadow]);
+  }, [gl, governor, get, invalidate, sunShadow, output]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -280,7 +280,7 @@ export function FrameLoop({
   useEffect(() => invalidate(), [emitters, invalidate]);
 
   const lampChanges = useRef(0);
-  const drawFrame = (tier: Tier) => {
+  const drawFrame = (tier: Tier, still = false) => {
     const { scene, camera, controls } = get();
     const p = pending.current;
     const at = vec3(camera.position);
@@ -297,7 +297,7 @@ export function FrameLoop({
     }
     lights.setShadowFilter(tier === 'beautiful');
     gl.info.reset();
-    output.render(scene, camera, tier, { sun: lights.sun, moving: governor });
+    output.render(scene, camera, tier, { sun: lights.sun, moving: governor, still });
     return lamps;
   };
   useEffect(() => {
@@ -317,7 +317,7 @@ export function FrameLoop({
       draw(tier) {
         endDamping(get().controls as Damped | null);
         sunShadow.owe();
-        drawFrame(tier);
+        drawFrame(tier, true);
       },
     };
   });

@@ -3,6 +3,7 @@ import { viewerRenders } from './renderCount';
 import { sceneSteps, type SceneSteps } from '../loading/sceneSteps';
 import type { Quality } from './setting';
 import { movingShadeGate } from './movingShade';
+import { stillReport, type StillReport } from './stillReport';
 
 export type Tier = 'fast' | 'beautiful';
 
@@ -40,7 +41,7 @@ export interface FrameReport {
   exposure: number;
 }
 
-export interface PerfData extends FrameReport {
+export interface PerfData extends FrameReport, StillReport {
   setting: Quality;
   tier: Tier;
   state: FrameState;
@@ -430,6 +431,7 @@ export class FrameGovernor {
       beautifulReady: this.ready,
       steppedDown: this.stepped,
       stepsDown: [...this.steps],
+      ...stillReport(),
       viewerRenders: viewerRenders(),
       sceneSteps: sceneSteps(),
     };

@@ -9,6 +9,7 @@ export function presetDefaults(preset: Preset): Graphics {
   return {
     preset,
     gpu: 'auto',
+    renderScale: 1,
     stepDown: true,
     dynamicLighting: true,
     environmentLight: true,

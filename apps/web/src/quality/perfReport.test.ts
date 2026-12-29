@@ -27,6 +27,9 @@ const data: PerfData = {
   beautifulReady: true,
   steppedDown: undefined,
   stepsDown: [],
+  stillMs: undefined,
+  stills: 0,
+  stillSamples: 0,
   viewerRenders: 4,
   sceneSteps: {
     house: { runs: 1, ms: 203.6 },
@@ -153,6 +156,15 @@ describe('perfRows', () => {
     );
     expect(perfRows(data, false).find((r) => r.name === 'Stepped down')?.value).toBe('no');
   });
+
+  it('says what the last supersampled still took, and how many were drawn', () => {
+    const still = (shown: PerfData) =>
+      perfRows(shown, false).find((r) => r.name === 'Supersampled still')?.value;
+    expect(still(data)).toBe('none drawn');
+    expect(still({ ...data, stillMs: 312.44, stills: 2, stillSamples: 16 })).toBe(
+      '312.4 ms (2 drawn, 16 frames each)',
+    );
+  });
 });
 
 describe('perfReport', () => {
@@ -198,7 +210,7 @@ describe('perfReport', () => {
 
   it('carries every row of the readout, with its budget', () => {
     const rows = perfRows(data, true);
-    expect(rows).toHaveLength(16);
+    expect(rows).toHaveLength(17);
     expect(rows.map((row) => row.name)).not.toContain('Viewer renders');
     expect(rows).toContainEqual({ name: 'Texture files', value: '0' });
     expect(perfRows({ ...data, textureFiles: 9, textureFailures: 2 }, true)).toContainEqual({

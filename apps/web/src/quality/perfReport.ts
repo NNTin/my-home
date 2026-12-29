@@ -97,6 +97,12 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
       value: `${ms(data.refinedFrameMs)} (${data.refinedFrames} drawn)`,
       budget: refined === undefined ? 'n/a' : `≤ ${refined} ms`,
     },
+    {
+      name: 'Supersampled still',
+      value: data.stills
+        ? `${ms(data.stillMs)} (${data.stills} drawn, ${data.stillSamples} frames each)`
+        : 'none drawn',
+    },
     { name: 'Frames', value: String(data.frames) },
   ];
 }

@@ -32,6 +32,7 @@
 | Two lamps instead of the pool | not available | not available | not available | not available | not available | not available |
 | No lamps | not available | not available | not available | not available | not available | not available |
 | Pixel ratio 1 | not available | not available | not available | not available | not available | not available |
+| Render scale 0.75 | not available | not available | not available | not available | not available | not available |
 | Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available |
 | Environment light off | not available | not available | not available | not available | not available | not available |
 | Output grading off | not available | not available | not available | not available | not available | not available |
