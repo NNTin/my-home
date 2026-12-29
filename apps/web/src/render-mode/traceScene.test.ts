@@ -198,7 +198,9 @@ describe('the scene render mode traces', () => {
 
   it("draws with copies of the viewer's materials, a shadow flag on each", () => {
     const traced = viewInputs(inputs(), named('cutaway'));
+    traced.materials.setOutdoorMap(new Texture());
     const built = buildTraceScene(traced);
+    traced.materials.setOutdoorMap(null);
     const meshes = built.scene.children.filter((c): c is Mesh => c instanceof Mesh);
     const used = new Set(meshes.map((m) => m.material as MeshStandardMaterial));
     expect(used.size).toBeLessThan(60);
@@ -207,6 +209,7 @@ describe('the scene render mode traces', () => {
       expect(material).not.toBe(viewers);
       expect(material.vertexColors).toBe(true);
       expect(material.clippingPlanes).toBeNull();
+      expect(material.envMap).toBeNull();
       expect(typeof material.castShadow).toBe('boolean');
     }
     expect(built.backdrop).toBe('#ffffff');

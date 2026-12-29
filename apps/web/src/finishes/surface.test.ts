@@ -21,6 +21,7 @@ import {
   fitSurfaceRoughness,
   noiseAmplitude,
   noiseSurface,
+  noiseTint,
   patchSurface,
   shadeSurface,
   shareSurface,
@@ -52,9 +53,9 @@ const uniformsOf = (material: MeshStandardMaterial): SurfaceUniforms => {
   return found;
 };
 
-const shaded = (noise: boolean, amplitude = 0) => {
+const shaded = (noise: boolean, amplitude = 0, tint = 0) => {
   const material = new MeshStandardMaterial();
-  shadeSurface(material, { noise, amplitude });
+  shadeSurface(material, { noise, amplitude, tint });
   return material;
 };
 
@@ -111,8 +112,17 @@ describe('the surface noise', () => {
     expect(texture.colorSpace).toBe(NoColorSpace);
   });
 
-  it('varies the finishes of floors and walls, and no other', () => {
-    const large = ['tile.oak-look', 'tile.light-60', 'tile.light-20x50', 'paint.plain'];
+  const GROUND = [
+    'grass.lawn',
+    'soil.plain',
+    'paving.concrete-slab',
+    'gravel.fine',
+    'asphalt.plain',
+    'stone.rubble',
+  ];
+
+  it('varies the finishes of floors, walls and the ground, and no other', () => {
+    const large = ['tile.oak-look', 'tile.light-60', 'tile.light-20x50', 'paint.plain', ...GROUND];
     for (const id of [...large, 'plaster.fine', 'brick.red', 'floor.neutral', 'shell.neutral'])
       expect(noiseAmplitude(finish(id)), id).toBe(SURFACE_NOISE.amplitude);
     for (const id of [
@@ -123,9 +133,16 @@ describe('the surface noise', () => {
       'fabric.weave',
     ])
       expect(noiseAmplitude(finish(id)), id).toBe(0);
-    for (const id of ['render.facade', 'roof.clay-tile', 'grass.lawn', 'cut.dark'])
+    for (const id of ['render.facade', 'roof.clay-tile', 'cut.dark'])
       expect(noiseAmplitude(finish(id)), id).toBe(0);
     expect(noiseAmplitude(undefined)).toBe(0);
+  });
+
+  it('varies the colour of a finish made for the ground, not of a floor that may lie outside', () => {
+    for (const id of GROUND) expect(noiseTint(finish(id)), id).toBe(SURFACE_NOISE.tint);
+    for (const id of ['concrete.screed', 'tile.oak-look', 'paint.plain', 'render.facade'])
+      expect(noiseTint(finish(id)), id).toBe(0);
+    expect(noiseTint(undefined)).toBe(0);
   });
 });
 
@@ -147,7 +164,7 @@ describe('the patch of the standard shader', () => {
   });
 
   it('adds its uniforms, and its code once after the chunk it follows', () => {
-    const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude));
+    const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
     expect(shader.uniforms).toEqual(uniforms);
@@ -159,6 +176,12 @@ describe('the patch of the standard shader', () => {
     after(shader.vertexShader, 'worldpos_vertex', 'vSurfaceNoiseUv = surfacePlane / 4.0;');
     after(shader.fragmentShader, 'common', 'uniform vec3 surfaceRoughness;');
     after(shader.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor *= clamp(');
+    after(shader.fragmentShader, 'common', 'uniform float surfaceNoiseTint;');
+    after(
+      shader.fragmentShader,
+      'roughnessmap_fragment',
+      'diffuseColor.rgb *= 1.0 + surfaceNoiseTint * surfaceGrain;',
+    );
     expect(shader.fragmentShader).toContain(
       `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,
     );
@@ -186,6 +209,20 @@ describe('the patch of the standard shader', () => {
     expect(plain.surfaceRoughness.value.toArray()).toEqual([1, 0, 1]);
     expect(plain.surfaceNoiseAmplitude.value).toBe(0);
     expect(plain.surfaceNoise.value).toBeNull();
+  });
+
+  it('varies a ground’s colour with the noise, and its clone’s, until the switch turns it off', () => {
+    const ground = shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint);
+    const tintOnly = shaded(true, 0, SURFACE_NOISE.tint);
+    expect(uniformsOf(ground).surfaceNoiseTint.value).toBe(SURFACE_NOISE.tint);
+    expect(uniformsOf(tintOnly).surfaceNoise.value).toBe(surfaceNoiseTexture());
+    const clone = ground.clone();
+    shareSurface(ground, clone);
+    noiseSurface(clone, false);
+    expect(uniformsOf(ground).surfaceNoiseTint.value).toBe(0);
+    noiseSurface(clone, true);
+    expect(uniformsOf(ground).surfaceNoiseTint.value).toBe(SURFACE_NOISE.tint);
+    expect(surfaceOf(new MeshStandardMaterial()).surfaceNoiseTint.value).toBe(0);
   });
 
   it('gives a clone its source’s values, so the clone draws the same and follows a switch', () => {

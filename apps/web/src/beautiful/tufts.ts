@@ -233,6 +233,13 @@ export interface Tufts {
   dispose(): void;
 }
 
+export function skyLit(tufts: MeshStandardMaterial, lawns: readonly { mesh: Mesh }[]): void {
+  const lawn = lawns[0]?.mesh.material as MeshStandardMaterial | undefined;
+  if (!lawn) return;
+  tufts.envMap = lawn.envMap;
+  tufts.envMapIntensity = lawn.envMapIntensity;
+}
+
 export function createTufts(scene: Scene): Tufts {
   const geometry = tuftGeometry();
   let planes: Plane[] = [];
@@ -293,6 +300,7 @@ export function createTufts(scene: Scene): Tufts {
       found.push(known);
     });
     for (const lawn of lawns.keys()) if (!lawn.parent) lawns.delete(lawn);
+    skyLit(material, found);
     camera.getWorldPosition(eye);
     const near = found.flatMap((lawn) => nearTufts(lawn.triangles, eye));
     const lying = covers.map((c) => [...c.min.toArray(), ...c.max.toArray()].join()).join(';');

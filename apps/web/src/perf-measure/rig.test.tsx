@@ -9,6 +9,7 @@ import { lightsAsked } from './what-if';
 
 vi.mock('../lighting/environment', () => ({
   studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
+  skyEnvironment: () => ({ texture: null, dispose: () => undefined }),
 }));
 
 vi.mock('../scene/output', () => ({

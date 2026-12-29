@@ -13,6 +13,7 @@ import { useFrameControl, type FrameControl } from './frameControl';
 
 vi.mock('../lighting/environment', () => ({
   studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
+  skyEnvironment: () => ({ texture: null, dispose: () => undefined }),
 }));
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
@@ -154,10 +155,12 @@ describe('the frame loop with the graphics settings', () => {
     await drawn.update(loop(governor, { ...desktop, shadows: false, environmentLight: false }));
     await drawn.advanceFrames(1, 16);
     expect(governor.perf()).toMatchObject({ shadowLights: 0, environmentLight: 0 });
+    expect(finishMaterials('desktop').outdoorLight.intensity).toBe(0);
     await drawn.update(loop(governor, desktop));
     await drawn.advanceFrames(1, 16);
     expect(governor.perf().shadowLights).toBe(5);
     expect(governor.perf().environmentLight).toBeGreaterThan(0);
+    expect(finishMaterials('desktop').outdoorLight.intensity).toBe(rig.environment);
   });
 
   it('makes more lights for more lamps than the view was made with, once, and holds the next frame for their programs', async () => {

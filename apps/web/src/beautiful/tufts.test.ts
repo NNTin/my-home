@@ -27,6 +27,7 @@ import {
   meshTriangles,
   NEAR_RADIUS,
   nearTufts,
+  skyLit,
   tuftGeometry,
   type Triangle,
 } from './tufts';
@@ -192,6 +193,21 @@ describe('a tuft', () => {
 });
 
 describe('the tufts of a scene', () => {
+  it('take the sky light of the lawn they stand on, and keep theirs without a lawn', () => {
+    const scene = new Scene();
+    const lawn = lawnMesh();
+    scene.add(lawn);
+    const tufts = createTufts(scene);
+    const own = tufts.mesh.material as MeshStandardMaterial;
+    const sky = texture(1);
+    Object.assign(lawn.material as MeshStandardMaterial, { envMap: sky, envMapIntensity: 0.4 });
+    frame(scene, cameraAt(5, 80, 4), beautiful());
+    expect(own.envMap).toBe(sky);
+    expect(own.envMapIntensity).toBe(0.4);
+    skyLit(own, []);
+    expect(own.envMap).toBe(sky);
+  });
+
   it('are in the scene at once, and drawn only in a beautiful frame', () => {
     const scene = new Scene();
     scene.add(lawnMesh());

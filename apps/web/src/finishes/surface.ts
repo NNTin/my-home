@@ -23,15 +23,19 @@ export const SURFACE_NOISE = {
   size: 256,
   metres: 4,
   amplitude: 0.08,
+  tint: 0.12,
   cells: [4, 8, 16, 32],
 } as const;
 
 export const surfaceSwitches = { noise: true };
 
-const LARGE_SURFACES: ReadonlySet<FinishSurface> = new Set(['floor', 'wall']);
+const LARGE_SURFACES: ReadonlySet<FinishSurface> = new Set(['floor', 'wall', 'ground']);
 
 export const noiseAmplitude = (finish: Finish | undefined): number =>
   finish?.surfaces.some((surface) => LARGE_SURFACES.has(surface)) ? SURFACE_NOISE.amplitude : 0;
+
+export const noiseTint = (finish: Finish | undefined): number =>
+  finish?.surfaces[0] === 'ground' ? SURFACE_NOISE.tint : 0;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -108,18 +112,24 @@ const FRAGMENT_PARS = `
 uniform vec3 surfaceRoughness;
 uniform sampler2D surfaceNoise;
 uniform float surfaceNoiseAmplitude;
+uniform float surfaceNoiseTint;
 varying vec2 vSurfaceNoiseUv;`;
 
 const FRAGMENT = `
 #ifdef USE_MAP
 roughnessFactor *= clamp( surfaceRoughness.x + surfaceRoughness.y * dot( sampledDiffuseColor.rgb, ${LUMINANCE} ), 0.0, surfaceRoughness.z );
 #endif
-if ( surfaceNoiseAmplitude > 0.0 ) roughnessFactor = clamp( roughnessFactor + surfaceNoiseAmplitude * ( 2.0 * texture2D( surfaceNoise, vSurfaceNoiseUv ).r - 1.0 ), 0.0, 1.0 );`;
+if ( surfaceNoiseAmplitude > 0.0 || surfaceNoiseTint > 0.0 ) {
+  float surfaceGrain = 2.0 * texture2D( surfaceNoise, vSurfaceNoiseUv ).r - 1.0;
+  roughnessFactor = clamp( roughnessFactor + surfaceNoiseAmplitude * surfaceGrain, 0.0, 1.0 );
+  diffuseColor.rgb *= 1.0 + surfaceNoiseTint * surfaceGrain;
+}`;
 
 export interface SurfaceUniforms {
   surfaceRoughness: { value: Vector3 };
   surfaceNoise: { value: DataTexture | null };
   surfaceNoiseAmplitude: { value: number };
+  surfaceNoiseTint: { value: number };
 }
 
 type Shader = Pick<
@@ -150,10 +160,12 @@ const flat = (): SurfaceUniforms => ({
   surfaceRoughness: { value: new Vector3(1, 0, 1) },
   surfaceNoise: { value: null },
   surfaceNoiseAmplitude: { value: 0 },
+  surfaceNoiseTint: { value: 0 },
 });
 
 const shaded = new WeakMap<Material, SurfaceUniforms>();
 const amplitudes = new WeakMap<Material, number>();
+const tints = new WeakMap<Material, number>();
 
 export const surfaceUniforms = (material: Material): SurfaceUniforms | undefined =>
   shaded.get(material);
@@ -167,11 +179,13 @@ MeshStandardMaterial.prototype.onBeforeCompile = function (this: Material, shade
 export interface Surface {
   noise: boolean;
   amplitude: number;
+  tint: number;
 }
 
 export function shadeSurface(material: Material, surface: Surface): void {
   shaded.set(material, flat());
   amplitudes.set(material, surface.amplitude);
+  tints.set(material, surface.tint);
   noiseSurface(material, surface.noise);
 }
 
@@ -180,14 +194,17 @@ export function shareSurface(from: Material, to: Material): void {
   if (!uniforms) return;
   shaded.set(to, uniforms);
   amplitudes.set(to, amplitudes.get(from) ?? 0);
+  tints.set(to, tints.get(from) ?? 0);
 }
 
 export function noiseSurface(material: Material, on: boolean): void {
   const uniforms = shaded.get(material);
   if (!uniforms) return;
   const amplitude = on ? (amplitudes.get(material) ?? 0) : 0;
+  const tint = on ? (tints.get(material) ?? 0) : 0;
   uniforms.surfaceNoiseAmplitude.value = amplitude;
-  uniforms.surfaceNoise.value = amplitude > 0 ? surfaceNoiseTexture() : null;
+  uniforms.surfaceNoiseTint.value = tint;
+  uniforms.surfaceNoise.value = amplitude > 0 || tint > 0 ? surfaceNoiseTexture() : null;
 }
 
 export function fitSurfaceRoughness(material: Material, fit?: MeasuredRoughness): void {

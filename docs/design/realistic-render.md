@@ -79,7 +79,7 @@ A **tier** is what one frame contains.
 | Geometry          | Merged shell, merged pieces                                                     | Same                                                                                             | Same draw list, own scene |
 | Finishes          | The device's size: 512 px on a phone, 1024 px with a roughness map on a desktop | Same                                                                                             | Same                      |
 | Sun shadow        | One static map, fitted to the view                                              | Same map, wider filter; with contact hardening, wider with the distance to the caster            | Traced                    |
-| Environment       | Neutral studio environment                                                      | Same                                                                                             | Same environment, traced  |
+| Environment       | Neutral studio environment; outside, a sky from the rig (§6.3)                  | Same                                                                                             | The studio, traced        |
 | Lamps             | Phone: up to 6, no shadows. Desktop: up to 12, of which 4 cast shadows          | Same                                                                                             | All, traced               |
 | Ambient occlusion | No, except a desktop's moving frames after a step down (§3.4)                   | Yes, with a contact term (§6.6)                                                                  | Traced                    |
 | Anti-aliasing     | No MSAA, a fixed FXAA step in the output pass, on every device                  | MSAA, 4 samples on every device; with `supersampled`, 16 frames averaged at rest (§3.3)          | By accumulation           |
@@ -769,9 +769,21 @@ drawn.
 - **Environment:** a neutral studio environment generated in the browser at start (a few lit panels,
   prefiltered once). It costs no download and has no colour cast: a sky photograph
   tints shaded walls blue. It lights both real-time tiers.
+- **Outside** (D128): a finish made for the facade, the roof or the ground (its first surface) takes a sky
+  environment instead, made in the browser from the rig (`lighting/sky.ts`). It is a gradient from the eye-level
+  backdrop's bottom at the horizon to its top overhead (`rigBackdrop`, so it darkens at night), a glow toward the
+  sun in the sun's colour, and below the horizon a ground lit by the sun and the horizon. It is scaled so a
+  surface facing up gets as much light from it as from the studio; the facade and the ground are lit blue from
+  above and warm from a low sun, following the time of day. It is prefiltered again only when the rig's sky
+  changes (its colours by 1/64, the sun's direction by 0.04), not per frame, and drawn by the studio's program:
+  the program count is the same. The lawn's tufts take the lawn's.
 - **Indoors:** an environment lights a closed room as if it had no ceiling. Views under a ceiling (eye level,
-  first-person walking) multiply it by the rig's `interior` factor and rely on lamps. This is the known limit
-  of the real-time tiers; render mode has no such limit.
+  first-person walking) multiply it by the rig's `interior` factor and rely on lamps. The outside keeps its full
+  environment there: at eye level the garden through a window is brighter than the room, whose exposure the view
+  keeps. This is the known limit of the real-time tiers; render mode has no such limit.
+- **Ground** finishes vary as floors and walls do (Surface variation, `docs/graphics.md`), and their colour by ±12 % from the
+  same noise, so a lawn, gravel or soil shows no tile repeat at 1.4 to 2 m. A lawn is 0.9 rough, gravel 0.85 and
+  soil 0.95; the paving's roughness is its map's.
 - **Backdrop:** `sky` is a flat blue and the default of the free view. Named views default to
   `studio-light` (white). `studio-dark` (charcoal) is offered as a backdrop; it is daylight on a dark ground,
   not an evening. `?backdrop=` chooses one for a visit; the Views panel has the control
@@ -1446,3 +1458,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D125 | Cinematic's still at rest is the average of 16 frames with a fixed sub-pixel jitter, drawn as the frame owed before the view settles; not in `auto`, not in a moving frame                 | A fixed count and a jitter without time keep two shots byte-identical (§6.7), which temporal accumulation would not. Owed like the sun's settle frame, it waits for no new state and never counts in the step-down medians. 16 frames of the beautiful tier are 0.2 to 1 s on a desktop, once per rest; a phone's refined frame stays one frame                        |
 | D126 | The render scale is the size of the targets, scaled up by the output pass; the canvas keeps its pixel ratio                                                                                | Lowering the pixel ratio would blur the overlays drawn on the canvas with the scene. The output pass already samples the frame with a linear filter, so the scale costs no pass and no program; FXAA runs on the frame at its own size                                                                                                                                 |
 | D127 | No SMAA: fast frames keep FXAA                                                                                                                                                             | three.js' `SMAAPass` is 41 kB gzipped, its area and search textures embedded, against FXAA's 2 kB, and three passes with two more targets against one. Fast frames are moving frames, where its sharper edges show least; at rest High has 4 samples and Cinematic the still                                                                                           |
+| D128 | The outside takes a sky environment made from the rig, the inside keeps the studio, chosen by the finish's first surface                                                                   | A sky's colour on indoor walls is the cast §6.3 avoids; outside, it is the light a facade and a lawn get. The first surface, not any, because `paint.plain` lists `facade` and `concrete.screed` `ground`, and both line rooms. The sky is drawn by the studio's program and prefiltered only when the rig changes: no frame cost and no graphics option               |

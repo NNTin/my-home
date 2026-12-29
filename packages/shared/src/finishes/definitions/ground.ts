@@ -9,7 +9,7 @@ export const ground: Finish[] = [
     tileSize: 1.4,
     tint: '#ffffff',
     tintable: false,
-    roughness: 1,
+    roughness: 0.9,
     metalness: 0,
   },
   {
@@ -31,7 +31,7 @@ export const ground: Finish[] = [
     tileSize: 2,
     tint: '#ffffff',
     tintable: false,
-    roughness: 1,
+    roughness: 0.85,
     metalness: 0,
   },
   {
@@ -53,7 +53,7 @@ export const ground: Finish[] = [
     tileSize: 2,
     tint: '#ffffff',
     tintable: false,
-    roughness: 1,
+    roughness: 0.95,
     metalness: 0,
   },
   {
