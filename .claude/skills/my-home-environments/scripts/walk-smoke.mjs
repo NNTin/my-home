@@ -14,6 +14,7 @@ import {
 } from './waits.mjs';
 import { explainLoads, launch } from './browser.mjs';
 import { walkSteering } from './walk-steering.mjs';
+import { walkEnds, walkStarts } from './walk-tiers.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -385,7 +386,7 @@ async function smoke(out) {
       `${under.distance.toFixed(2)} m`,
     );
     await page.waitForLoadState('networkidle').catch(() => undefined);
-    const to = '/?walk=first&quality=auto&stepdown=off&hints=off&graphics=default';
+    const to = '/?walk=first&quality=auto&stepdown=off&hints=off&graphics=default&perf=1';
     await page.goto(new URL(to, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
     await hud.waitFor({ timeout: TIMEOUT.APPEARS });
     const mark = () =>
@@ -407,30 +408,22 @@ async function smoke(out) {
     } else if (!(await refined())) {
       console.log('skip  the tiers while walking: a build before #111 (no beautiful tier)');
     } else {
+      const before = await walkStarts(page, TIMEOUT.SETTLE);
       const from = await figure();
-      await page.evaluate(() => {
-        window.__marks = [];
-      });
       await pad(
         0,
         -44,
         'the figure to walk 0.8 m',
         figureCondition(
           (f, [x, z, metres, sceneSelector]) => {
-            const scene = document.querySelector(sceneSelector);
-            window.__marks.push(`${scene?.dataset.frame}/${scene?.dataset.tier}`);
+            window.__markTier(sceneSelector);
             return Math.hypot(f.x - x, f.z - z) > metres;
           },
           [from.x, from.z, 0.8, SCENE],
         ),
       );
-      const marks = await page.evaluate(() => window.__marks);
-      const walking = marks.slice(Math.max(0, marks.indexOf('moving/fast')));
-      check(
-        'walking draws fast frames',
-        walking[0] === 'moving/fast' && walking.every((m) => m === 'moving/fast'),
-        [...new Set(marks)].join(', '),
-      );
+      const tiers = await walkEnds(page, before);
+      check('walking draws fast frames', tiers.ok, tiers.detail);
       check('and one beautiful frame refines the view when the figure stops', await refined());
     }
     await perfReadoutSideways(browser, { base, host });

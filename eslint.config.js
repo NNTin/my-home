@@ -73,6 +73,7 @@ const PAGE_GLOBALS = {
   'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
   'walk-smoke.mjs': ['document', 'window'],
   'walk-steering.mjs': ['document'],
+  'walk-tiers.mjs': ['document', 'window'],
 };
 
 export default tseslint.config(
