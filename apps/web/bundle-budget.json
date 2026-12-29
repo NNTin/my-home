@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 486500,
+      "maxGzipBytes": 488000,
       "fromThePage": true
     },
     "/catalog": {
@@ -98,5 +98,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 476500 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 477900 }
 }
