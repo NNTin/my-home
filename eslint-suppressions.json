@@ -1434,7 +1434,7 @@
   },
   "apps/web/src/scene/output.ts": {
     "escapes/no-non-null": {
-      "count": 4
+      "count": 2
     }
   },
   "apps/web/src/scene/uv.test.ts": {
