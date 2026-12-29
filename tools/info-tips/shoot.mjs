@@ -108,7 +108,7 @@ async function opened(page, url) {
   await page.addStyleTag({ content: HIDE_HUD });
 }
 
-async function shootView(browser, origin, poses, { view, shots }, out) {
+async function shootView(browser, origin, poses, { view, shots }, out, failed) {
   const context = await browser.newContext({
     viewport: poses.viewport,
     deviceScaleFactor: 1,
@@ -122,23 +122,36 @@ async function shootView(browser, origin, poses, { view, shots }, out) {
     const page = await context.newPage();
     page.on('pageerror', (error) => console.log(`  page error in ${view}: ${error.message}`));
     await page.clock.setFixedTime(new Date(poses.day));
-    await opened(page, new URL(view, origin).href);
+    try {
+      await opened(page, new URL(view, origin).href);
+    } catch (error) {
+      for (const shot of shots)
+        failed.push(`${shot.file}: ${view} did not open: ${error.message.split('\n')[0]}`);
+      return;
+    }
     let shown = JSON.stringify(shots[0].storage);
     for (const shot of shots) {
       const begun = Date.now();
-      const same = JSON.stringify(shot.storage) === shown;
-      const redrawn = same || (await page.evaluate(applyStorage, [shot.storage, REDRAW_MS]));
-      if (!redrawn) await opened(page, page.url());
-      shown = JSON.stringify(shot.storage);
-      await settled(page, { tier: shot.beautiful ? 'beautiful' : undefined });
-      const png = await page.locator(SCENE).first().screenshot({ caret: 'hide' });
-      const { width, height, quality } = poses.image;
-      await sharp(png)
-        .resize(width, height, { fit: 'cover' })
-        .webp({ quality })
-        .toFile(path.join(out, shot.file));
-      const how = redrawn ? 'in place' : 'after a reload';
-      console.log(`${shot.file}: ${how}, ${((Date.now() - begun) / 1000).toFixed(1)} s`);
+      try {
+        const same = JSON.stringify(shot.storage) === shown;
+        const redrawn = same || (await page.evaluate(applyStorage, [shot.storage, REDRAW_MS]));
+        if (!redrawn) await opened(page, page.url());
+        shown = JSON.stringify(shot.storage);
+        await settled(page, { tier: shot.beautiful ? 'beautiful' : undefined });
+        const png = await page.screenshot({ caret: 'hide', timeout: TIMEOUT.SHOT });
+        const { width, height, quality } = poses.image;
+        await sharp(png)
+          .resize(width, height, { fit: 'cover' })
+          .webp({ quality })
+          .toFile(path.join(out, shot.file));
+        const how = redrawn ? 'in place' : 'after a reload';
+        console.log(`${shot.file}: ${how}, ${((Date.now() - begun) / 1000).toFixed(1)} s`);
+      } catch (error) {
+        failed.push(`${shot.file}: ${error.message.split('\n')[0]}`);
+        console.log(`${shot.file}: failed after ${((Date.now() - begun) / 1000).toFixed(1)} s`);
+        console.log(error.message);
+        shown = '';
+      }
     }
   } finally {
     await context.close();
@@ -213,15 +226,18 @@ async function main() {
   const browsers = [];
   try {
     const queue = [...views];
+    const failed = [];
     const worker = async () => {
       const browser = await chromium.launch({ args: LAUNCH_ARGS });
       browsers.push(browser);
       for (let next = queue.shift(); next; next = queue.shift())
-        await shootView(browser, origin, poses, next, options.out);
+        await shootView(browser, origin, poses, next, options.out, failed);
     };
     const begun = Date.now();
     await Promise.all(Array.from({ length: Math.min(options.jobs, views.length) }, worker));
     console.log(`${views.length} views shot in ${Math.round((Date.now() - begun) / 1000)} s`);
+    for (const problem of failed) console.error(`info-tips: ${problem}`);
+    if (failed.length) process.exitCode = 1;
   } finally {
     await Promise.all(browsers.map((browser) => browser.close().catch(() => {})));
     stop();

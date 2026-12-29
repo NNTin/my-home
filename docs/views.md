@@ -110,8 +110,8 @@ in git or in the first load.
 - **The shooter**, [`tools/info-tips/shoot.mjs`](../tools/info-tips/shoot.mjs), runs the built api (PGlite) and
   web app (`vite preview`) on the runner, opens each view once in Chromium on SwiftShader, and for each side
   writes its settings to the browser's storage: the open view follows it as it follows another tab, and is
-  loaded again only when it draws nothing new within 5 s. It waits for the settled frame, shoots the 3D view
-  alone and writes WebP into the folder info-tips of `apps/web/public/`, which git ignores. `--only a,b` shoots
+  loaded again only when it draws nothing new within 5 s. It waits for the settled frame, shoots the viewport
+  with everything but the 3D view hidden and writes WebP into the folder info-tips of `apps/web/public/`, which git ignores. `--only a,b` shoots
   single poses.
 - **In CI** the action [`info-tips`](../.github/actions/info-tips/action.yml) runs it in `publish`, before the
   web image is built, and in the pull request's job `info-tips` ([ci.md](ci.md#what-a-pull-request-runs)).
