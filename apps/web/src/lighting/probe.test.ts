@@ -158,10 +158,11 @@ describe('RoomProbe', () => {
     ]);
     expect(uniforms.probeWeight.value.toArray()).toEqual([0, 0]);
     expect(probe.holding).toBe(true);
+    expect(ready).toHaveBeenCalledTimes(1);
     asked[0]?.land(0.4);
     await flush();
     expect(probe.holding).toBe(false);
-    expect(ready).toHaveBeenCalledTimes(1);
+    expect(ready).toHaveBeenCalledTimes(2);
     expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(1);
     probe.update(scene, viewAt([1, 1.6, 1]));
     expect(asked).toHaveLength(1);
@@ -220,6 +221,32 @@ describe('RoomProbe', () => {
     probe.update(scene, viewAt(at, { rig: minutes[6] }));
     expect(asked).toHaveLength(6);
     expect(uniforms.probeSh0.value[0]?.x).toBe(0.6);
+  });
+
+  it('asks for the next frame on each update while a first light is on its way, since its read back may land only after one', async () => {
+    const { asked, ready, clock, probe, scene } = probing();
+    const at: Vec3 = [1, 1.6, 1];
+    probe.update(scene, viewAt(at));
+    probe.update(scene, viewAt(at, { moving: true }));
+    probe.update(scene, viewAt(at, { eye: false }));
+    expect(ready).toHaveBeenCalledTimes(3);
+    asked[0]?.land(0.4);
+    await flush();
+    ready.mockClear();
+    probe.update(scene, viewAt(at, { rig: {} }));
+    probe.update(scene, viewAt(at));
+    expect(asked).toHaveLength(2);
+    expect(ready).not.toHaveBeenCalled();
+    probe.changed();
+    asked[1]?.land(0.2);
+    await flush();
+    ready.mockClear();
+    probe.update(scene, viewAt([7, 1.6, 1]));
+    expect(asked).toHaveLength(3);
+    expect(ready).toHaveBeenCalledTimes(1);
+    clock.now = PROBE_HOLD_MS;
+    probe.update(scene, viewAt([7, 1.6, 1]));
+    expect(ready).toHaveBeenCalledTimes(1);
   });
 
   it('holds the settle for a first light only until its bound, when the capture never lands', () => {
@@ -285,10 +312,11 @@ describe('RoomProbe', () => {
     probe.changed();
     probe.update(scene, viewAt(at));
     expect(asked).toHaveLength(2);
+    const asks = ready.mock.calls.length;
     probe.dispose();
     asked[1]?.land(0.5);
     await flush();
-    expect(ready).not.toHaveBeenCalled();
+    expect(ready).toHaveBeenCalledTimes(asks);
     expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(0);
   });
 });

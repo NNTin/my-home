@@ -804,9 +804,10 @@ drawn.
   room's box (as the reflections'), so a room's light never shows through a wall; a surface outside both keeps
   the studio. A room is captured while the eye is in it or within the metre, again when the light rig, the
   lamps or the casters change, one room at a time, a room without light first, and never while the view
-  moves. Only a room's first light holds the view's settle, for at most 20 s (`PROBE_HOLD_MS`), so a still
-  is drawn with it; a later capture keeps the last light and holds nothing, and one that lands after the
-  light changed again still lights its room. No light is added:
+  moves. Only a room's first light holds the view's settle, for at most 60 s (`PROBE_HOLD_MS`), so a still
+  is drawn with it; while it is on its way the view draws on, as a read back can land only after the next
+  frames (software GL in CI). A later capture keeps the last light and holds nothing, and one that lands
+  after the light changed again still lights its room. No light is added:
   three's `LightProbe` would link `USE_LIGHT_PROBES` into every program, while these are uniforms of the one
   patched program, so a room or the option links none. The measuring page times each capture until its
   light is ready. `studio`, or the environment light off, keeps the studio.

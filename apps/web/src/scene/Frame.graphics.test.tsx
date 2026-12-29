@@ -14,7 +14,13 @@ import { fakeClock } from '../test/governorRig';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
 
-const probes = vi.hoisted(() => ({ at: [] as unknown[], lands: true }));
+const probes = vi.hoisted(() => ({
+  at: [] as unknown[],
+  lands: true,
+  afterDraws: 0,
+  waiting: [] as { at: number; land: () => void }[],
+  landed: 0,
+}));
 
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
@@ -24,9 +30,17 @@ vi.mock('../lighting/environment', () => {
       room: target,
       irradiance: (_scene: unknown, at: unknown) => {
         probes.at.push(at);
-        return probes.lands
-          ? Promise.resolve({ coefficients: [] })
-          : new Promise<never>(() => undefined);
+        if (!probes.lands) return new Promise<never>(() => undefined);
+        if (!probes.afterDraws) return Promise.resolve({ coefficients: [] });
+        return new Promise((resolve) =>
+          probes.waiting.push({
+            at: gpu.renders + probes.afterDraws,
+            land: () => {
+              probes.landed += 1;
+              resolve({ coefficients: [] });
+            },
+          }),
+        );
       },
       dispose: () => undefined,
     }),
@@ -51,7 +65,12 @@ vi.mock('./output', () => ({
     setBackdrop = () => undefined;
     setAmbientOcclusion = () => undefined;
     useStencil = () => undefined;
-    render = () => void (gpu.renders += 1);
+    render = () => {
+      gpu.renders += 1;
+      const due = probes.waiting.filter(({ at }) => at <= gpu.renders);
+      probes.waiting = probes.waiting.filter(({ at }) => at > gpu.renders);
+      for (const { land } of due) land();
+    };
     gpuBehind = () => gpu.behind;
     compile = () => Promise.resolve();
     dispose = () => undefined;
@@ -139,7 +158,7 @@ const flush = async () => {
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
 };
 
-function inRoom(governor: FrameGovernor, minute: LightRig) {
+function inRoom(governor: FrameGovernor, minute: LightRig, extra?: ReactNode) {
   return (
     <FrameLoop
       governor={governor}
@@ -152,6 +171,7 @@ function inRoom(governor: FrameGovernor, minute: LightRig) {
       graphics={{ ...graphicsDefaults(false), indirectLight: 'room', environmentLight: true }}
     >
       <Stand />
+      {extra}
     </FrameLoop>
   );
 }
@@ -397,6 +417,34 @@ describe('the frame loop with the surface variation', () => {
     } finally {
       probes.lands = true;
       spied.mockRestore();
+    }
+  });
+
+  it('keeps drawing while a room’s first light is on its way, so a read back that lands only after the next frames is in the settled view', async () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock, { stepDown: false });
+    probes.at = [];
+    probes.afterDraws = 2;
+    probes.landed = 0;
+    asked.frames = 0;
+    try {
+      const drawn = await ReactThreeTestRenderer.create(inRoom(governor, { ...rig }, <Asked />));
+      await drawn.advanceFrames(1, 16);
+      for (let step = 0; step < 20 && governor.state !== 'settled'; step += 1) {
+        advance(SETTLE_MS);
+        await flush();
+        if (asked.frames > 0) {
+          asked.frames = 0;
+          await drawn.advanceFrames(1, 16);
+          await flush();
+        }
+      }
+      expect(probes.at).toHaveLength(1);
+      expect(probes.landed).toBe(1);
+      expect(governor.state).toBe('settled');
+    } finally {
+      probes.afterDraws = 0;
+      probes.waiting = [];
     }
   });
 });
