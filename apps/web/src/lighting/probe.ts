@@ -11,7 +11,7 @@ export const PROBE_MEASURE = 'frame:probe';
 
 export const PROBE_BLEND = 1;
 
-export const PROBE_HOLD_MS = 20_000;
+export const PROBE_HOLD_MS = 60_000;
 
 const PROBE_SLOTS = 2;
 
@@ -88,6 +88,11 @@ export class RoomProbe {
   }
 
   update(scene: Scene, view: ProbeView): void {
+    this.place(scene, view);
+    if (this.holding) this.ready();
+  }
+
+  private place(scene: Scene, view: ProbeView): void {
     if (view.rig !== this.rig || view.emitters !== this.emitters) {
       this.rig = view.rig;
       this.emitters = view.emitters;
