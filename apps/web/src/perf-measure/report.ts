@@ -88,6 +88,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'bloom-off': 'Bloom off',
   'surface-noise-off': 'Surface noise off',
   'room-reflections-off': 'Room reflections off',
+  'probe-off': 'Room light probe off',
 };
 
 const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
@@ -179,14 +180,14 @@ function soakRows(runs: readonly PerfRun[], seconds: number): string[][] {
   ];
 }
 
-const reflected = (captures: PerfBoot['reflections']) =>
+const captured = (captures: PerfBoot['reflections']) =>
   captures
     ? `${count(captures.count)} in ${ms(captures.ms)}, the slowest ${ms(captures.slowestMs)}`
     : NOT_AVAILABLE;
 
 function bootRow({ tier, walk }: Phase, boot: PerfBoot | undefined): string[] {
   const name = `${TIER[tier]}${walk ? ', walking' : ''}`;
-  if (!boot) return [name, ...Array.from({ length: 10 }, () => NOT_AVAILABLE)];
+  if (!boot) return [name, ...Array.from({ length: 11 }, () => NOT_AVAILABLE)];
   const slowest = boot.uploads.slowest.map((u) => `${u.size}: ${ms(u.ms)}`).join(', ');
   return [
     name,
@@ -198,7 +199,8 @@ function bootRow({ tier, walk }: Phase, boot: PerfBoot | undefined): string[] {
     count(boot.textures),
     boot.uploads.count ? `${count(boot.uploads.count)} in ${ms(boot.uploads.ms)}` : NOT_AVAILABLE,
     slowest || NOT_AVAILABLE,
-    reflected(boot.reflections),
+    captured(boot.reflections),
+    captured(boot.probes),
     megabytes(boot.heapBytes),
   ];
 }
@@ -298,6 +300,7 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
         'Texture uploads timed',
         'The slowest',
         'Room reflection captures',
+        'Room light probes',
         'JS heap',
       ],
       PHASES.map((phase) =>

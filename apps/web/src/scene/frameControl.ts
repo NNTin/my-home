@@ -5,7 +5,10 @@ import type { Graphics } from '../graphics/defaults';
 import type { FrameGovernor, Tier } from '../quality/governor';
 
 export type LightsAsked = Partial<
-  Pick<Graphics, 'lamps' | 'shadowLamps' | 'shadows' | 'contactHardening' | 'environmentLight'>
+  Pick<
+    Graphics,
+    'lamps' | 'shadowLamps' | 'shadows' | 'contactHardening' | 'environmentLight' | 'indirectLight'
+  >
 >;
 
 export interface FrameControl {

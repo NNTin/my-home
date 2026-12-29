@@ -14,7 +14,12 @@ import { useFrameControl, type FrameControl } from './frameControl';
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
   return {
-    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    sceneEnvironment: () => ({
+      studio: null,
+      room: target,
+      irradiance: () => Promise.resolve({ coefficients: [] }),
+      dispose: () => undefined,
+    }),
     skyEnvironment: target,
   };
 });
@@ -27,6 +32,7 @@ vi.mock('./output', () => ({
     beautiful = false;
     setAntialiasing = () => true;
     setRenderScale = () => false;
+    owesStill = () => false;
     setGrading = (given: unknown) => {
       grading.given.push(given);
       return grading.links;

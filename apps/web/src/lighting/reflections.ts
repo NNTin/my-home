@@ -81,10 +81,14 @@ export class RoomReflections {
       this.emitters = view.emitters;
       this.changed();
     }
-    this.uniforms.reflectionWeight.value = 0;
+    this.hide();
     if (view.mode === 'studio' || !view.lit || !reflectionSwitches.on) return;
     const room = view.eye && view.interior ? roomAt(view.interior.rooms, view.at) : undefined;
     if (room) this.showRoom(scene, room, view);
+  }
+
+  hide(): void {
+    this.uniforms.reflectionWeight.value = 0;
   }
 
   private showRoom(scene: Scene, room: LampRoom, view: ReflectionView) {

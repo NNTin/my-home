@@ -10,7 +10,12 @@ import { lightsAsked } from './what-if';
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
   return {
-    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    sceneEnvironment: () => ({
+      studio: null,
+      room: target,
+      irradiance: () => Promise.resolve({ coefficients: [] }),
+      dispose: () => undefined,
+    }),
     skyEnvironment: target,
   };
 });
@@ -20,6 +25,7 @@ vi.mock('../scene/output', () => ({
     beautiful = false;
     setAntialiasing = () => true;
     setRenderScale = () => false;
+    owesStill = () => false;
     setGrading = () => false;
     setExposure = () => undefined;
     setBackdrop = () => undefined;

@@ -38,6 +38,7 @@
 | Output grading off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Surface noise off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Room reflections off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
+| Room light probe off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 
 #### What if (beautiful tier, the first view turning)
 
@@ -57,12 +58,12 @@
 
 #### Loading
 
-| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | Room reflection captures | JS heap |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Fast | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 88.0 MB |
-| Fast, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 88.0 MB |
-| Beautiful | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 88.0 MB |
-| Beautiful, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 88.0 MB |
+| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | Room reflection captures | Room light probes | JS heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 3 in 24.0 ms, the slowest 11.0 ms | 88.0 MB |
+| Fast, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 3 in 24.0 ms, the slowest 11.0 ms | 88.0 MB |
+| Beautiful | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 3 in 24.0 ms, the slowest 11.0 ms | 88.0 MB |
+| Beautiful, walking | 2100.0 ms | 3400.0 ms | 900.0 ms | 1 | 31 | 24 | 12 in 180.0 ms | 1024×1024: 40.0 ms | 2 in 30.0 ms, the slowest 18.0 ms | 3 in 24.0 ms, the slowest 11.0 ms | 88.0 MB |
 
 #### Long animation frames
 

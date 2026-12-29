@@ -127,6 +127,7 @@ describe('the frame time page, part by part', () => {
       { lamps: 2 },
       { lamps: 0 },
       { environmentLight: false },
+      { indirectLight: 'studio' },
     ]);
     expect(value?.runs.filter((run) => run.whatIf).map((run) => run.switchLinks)).toEqual(
       PERF_FAST_WHAT_IFS.map(() => 0),

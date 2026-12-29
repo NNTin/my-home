@@ -15,6 +15,7 @@ export const PERF_FAST_WHAT_IFS = [
   'grading-off',
   'surface-noise-off',
   'room-reflections-off',
+  'probe-off',
 ] as const;
 export const PERF_BEAUTIFUL_WHAT_IFS = ['shadow-pcss-off', 'bloom-off'] as const;
 export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...PERF_BEAUTIFUL_WHAT_IFS] as const;
@@ -50,6 +51,7 @@ const Boot = z.object({
   reflections: z
     .object({ count: z.number(), ms: z.number(), slowestMs: z.number() })
     .exactOptional(),
+  probes: z.object({ count: z.number(), ms: z.number(), slowestMs: z.number() }).exactOptional(),
   heapBytes: z.number().exactOptional(),
 });
 

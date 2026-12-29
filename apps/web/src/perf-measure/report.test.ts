@@ -186,6 +186,7 @@ describe('the table of the measure page', () => {
       'Output grading off',
       'Surface noise off',
       'Room reflections off',
+      'Room light probe off',
     ]);
     expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—']);
     expect(rows[1]).toEqual([
@@ -303,6 +304,7 @@ describe('the table of the measure page', () => {
         '2 in 31.5 ms',
         '2048×2048: 20.0 ms',
         NOT_AVAILABLE,
+        NOT_AVAILABLE,
         '61.3 MB',
       ],
       [
@@ -313,6 +315,7 @@ describe('the table of the measure page', () => {
         '2',
         '16',
         '40',
+        NOT_AVAILABLE,
         NOT_AVAILABLE,
         NOT_AVAILABLE,
         NOT_AVAILABLE,
@@ -377,6 +380,7 @@ describe('the table of the measure page', () => {
       textures: 24,
       uploads: { count: 12, ms: 180, slowest: [{ size: '1024×1024', ms: 40 }] },
       reflections: { count: 2, ms: 30, slowestMs: 18 },
+      probes: { count: 3, ms: 24, slowestMs: 11 },
       heapBytes: 88_000_000,
     });
     const full = perfReport(
