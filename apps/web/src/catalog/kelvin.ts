@@ -40,7 +40,7 @@ export function blackBody(kelvin: number): string {
   return `#${rgb.map((channel) => hex(channel / brightest)).join('')}`;
 }
 
-export const LAMP_ADAPTATION = 0.5;
+export const LAMP_ADAPTATION = 0.7;
 
 const DAYLIGHT_MIRED = 1e6 / 6500;
 

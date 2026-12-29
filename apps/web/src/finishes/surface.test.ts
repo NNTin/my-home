@@ -27,6 +27,7 @@ import {
   noiseSurface,
   noiseTint,
   patchSurface,
+  PROBE_SATURATION,
   probeUniforms,
   reflectionUniforms,
   shadeSurface,
@@ -301,16 +302,21 @@ describe('the patch of the standard shader', () => {
     );
   });
 
-  it('replaces the studio’s diffuse light with the room’s at the probe’s weight, its intensity scaling only the room’s', () => {
+  it('replaces the studio’s diffuse light with the room’s at the probe’s weight, its intensity scaling only the room’s, its colour kept at 0.7 of its saturation', () => {
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniformsOf(shaded(true)));
-    const probed = shader.fragmentShader
-      .split('\n')
-      .filter((line) => line.includes('iblIrradiance') && line.includes('probe'));
+    const lines = shader.fragmentShader.split('\n');
+    const probed = lines.filter((line) => line.includes('iblIrradiance') && line.includes('probe'));
+    expect(PROBE_SATURATION).toBe(0.7);
     expect(probed).toEqual(
       ['x', 'y'].map(
         (weight) =>
-          `iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) ) * probeIntensity, probeWeight.${weight} );`,
+          `iblIrradiance = mix( iblIrradiance, mix( vec3( dot( probeLight, vec3( 0.2126729, 0.7151522, 0.072175 ) ) ), probeLight, 0.7 ) * probeIntensity, probeWeight.${weight} );`,
+      ),
+    );
+    expect(lines.filter((line) => line.startsWith('vec3 probeLight'))).toEqual(
+      ['x', 'y'].map(
+        () => 'vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );',
       ),
     );
     expect(shader.fragmentShader).not.toMatch(/iblIrradiance\s*\+=[^;]*probe/);

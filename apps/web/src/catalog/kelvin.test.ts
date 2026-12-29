@@ -45,15 +45,15 @@ describe('the colour of a black body', () => {
 });
 
 describe('a lamp as an eye adapted to the room sees it', () => {
-  it('keeps half of its warmth, in mired from daylight', () => {
-    expect(LAMP_ADAPTATION).toBe(0.5);
-    expect(seenLamp(2700)).toBe(blackBody(1e6 / (1e6 / 6500 + 0.5 * (1e6 / 2700 - 1e6 / 6500))));
+  it('keeps 0.3 of its warmth, in mired from daylight', () => {
+    expect(LAMP_ADAPTATION).toBe(0.7);
+    expect(seenLamp(2700)).toBe(blackBody(1e6 / (1e6 / 6500 + 0.3 * (1e6 / 2700 - 1e6 / 6500))));
   });
 
-  it('draws a warm lamp warm white, as a 3800 K black body, and leaves daylight as it is', () => {
-    expect(seenLamp(2700)).toBe('#ffcf9c');
-    expect(seenLamp(3500)).toBe('#ffdfbe');
-    expect(seenLamp(5000)).toBe('#ffefe6');
+  it('draws a warm lamp warm white, as a 4570 K black body, and leaves daylight as it is', () => {
+    expect(seenLamp(2700)).toBe('#ffdfbf');
+    expect(seenLamp(3500)).toBe('#ffe9d6');
+    expect(seenLamp(5000)).toBe('#fff3f0');
     expect(seenLamp(6500)).toBe(blackBody(6500));
   });
 
