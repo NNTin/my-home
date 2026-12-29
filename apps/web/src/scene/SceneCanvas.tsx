@@ -28,7 +28,6 @@ import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
-import { ReleaseOnLeave } from './ReleaseOnLeave';
 import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
 import {
   FurnitureLayer,
@@ -377,7 +376,6 @@ export function SceneCanvas({
       style={{ touchAction }}
     >
       <PauseFrames paused={paused} />
-      <ReleaseOnLeave />
       <FrameLoop
         governor={governor}
         phone={touch}
