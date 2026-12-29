@@ -20,6 +20,7 @@ import type { SunInterior } from '../lighting/sunShadow';
 import { FrameGovernor, SETTLE_MS } from '../quality/governor';
 import { SceneLights } from '../lighting/sceneLights';
 import { fakeClock } from '../test/governorRig';
+import { BakedLamps } from '../lighting/bakedLamps';
 import { bakedSky } from './bakedFrame';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
@@ -442,6 +443,27 @@ describe('the frame loop with the surface variation', () => {
     }
   });
 
+  it('does not settle while the lamp bake is still baking, and settles once it is shown', async () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock, { stepDown: false });
+    const baking = vi.spyOn(BakedLamps.prototype, 'baking', 'get').mockReturnValue(true);
+    try {
+      const drawn = await ReactThreeTestRenderer.create(
+        inRoom(governor, { ...rig }, undefined, { lampLight: 'baked' }),
+      );
+      await frames(drawn, 2);
+      await settle(drawn, governor, advance);
+      expect(governor.state).not.toBe('settled');
+      baking.mockReturnValue(false);
+      await settle(drawn, governor, advance);
+      expect(governor.state).toBe('settled');
+      await drawn.unmount();
+    } finally {
+      baking.mockRestore();
+      bakeLampLight(false);
+    }
+  });
+
   it('lights each room by its box with baked lamp light, and captures no room probe for it', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
     probes.at = [];
@@ -484,10 +506,12 @@ describe('the frame loop with the surface variation', () => {
     );
     await frames(drawn, 2);
     await flush();
-    await frames(drawn, 2);
+    await vi.waitFor(async () => {
+      await frames(drawn, 1);
+      expect(bakeUniforms.bakeVolume.value).not.toBeNull();
+    });
     expect(bakedLampsOn()).toBe(true);
     const volume = bakeUniforms.bakeVolume.value;
-    expect(volume).not.toBeNull();
     expect(bakeUniforms.bakeMap.value).not.toBeNull();
     expect(bakeUniforms.bakeIntensity.value).toBe(rig.lamps.on ? rig.lamps.intensity : 0);
     bakedSky(rig).forEach((sky, axis) =>

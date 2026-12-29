@@ -142,7 +142,7 @@ export function FrameLoop({
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
   const lit = useFrameLights(settings, invalidate, { eye, interior, finishes: finishSet });
-  const { lights, askLights, sunShadow } = lit;
+  const { lights, askLights, sunShadow, baking } = lit;
   const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
   const notice = useRef(onNotice);
   useEffect(() => {
@@ -206,14 +206,14 @@ export function FrameLoop({
       const p = pending.current;
       marks.mark(governor.state, governor.shownTier, {
         held: p.compile || p.compiling,
-        ahead: get().internal.frames > 0,
+        ahead: get().internal.frames > 0 || baking(),
       });
     };
     remark.current = mark;
     mark();
     const detach = governor.attach({
       onChange: mark,
-      framePending: () => get().internal.frames > 0,
+      framePending: () => get().internal.frames > 0 || baking(),
       requestFrame: () => invalidate(),
       beforeRefine: () => endDamping(get().controls as Damped | null),
       beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesStill(),
@@ -232,7 +232,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, invalidate, sunShadow, output]);
+  }, [gl, governor, get, invalidate, sunShadow, output, baking]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);

@@ -9,6 +9,7 @@ import {
   RGBAFormat,
 } from 'three';
 import type { Vec3 } from '../geom/types';
+import { createScope, type Scope } from '../scope/scope';
 import type { Emitter } from './lamps';
 import {
   bakeBox,
@@ -144,8 +145,21 @@ export interface ShownBake {
 const layoutOf = (boxes: readonly BakeBox[]): string =>
   JSON.stringify(boxes.map(({ id, min, max }) => [id, min, max]));
 
+export const BAKE_SLICE_MS = 8;
+
+export interface BakePace {
+  readonly baker?: Baker;
+  readonly schedule?: (run: () => void) => void;
+  readonly now?: () => number;
+}
+
 export class BakedLamps {
   private readonly bakes = new Map<string, BoxBake>();
+  private readonly scope: Scope = createScope();
+  private readonly baker: Baker;
+  private readonly schedule: (run: () => void) => void;
+  private readonly now: () => number;
+  private slicing = false;
   private owed: Owed[] = [];
   private boxes: readonly BakeBox[] = [];
   private emitters: readonly Emitter[] | undefined;
@@ -157,11 +171,19 @@ export class BakedLamps {
 
   constructor(
     private readonly baked: () => void,
-    private readonly baker: Baker = bakeBox,
-  ) {}
+    pace: BakePace = {},
+  ) {
+    this.baker = pace.baker ?? bakeBox;
+    this.schedule = pace.schedule ?? ((run) => this.scope.after(0, run));
+    this.now = pace.now ?? (() => performance.now());
+  }
 
   get shown(): ShownBake | undefined {
     return this.current;
+  }
+
+  get baking(): boolean {
+    return this.slicing;
   }
 
   update(boxes: readonly BakeBox[], emitters: readonly Emitter[]): ShownBake | undefined {
@@ -176,10 +198,23 @@ export class BakedLamps {
         return this.bakes.has(key) ? [] : [{ box, lamps, key }];
       });
     }
-    const next = this.owed.shift();
-    if (next) this.bakes.set(next.key, this.baker(next.box, next.lamps));
-    if (this.owed.length > 0) this.baked();
+    if (this.owed.length > 0 && !this.slicing) {
+      this.slicing = true;
+      this.schedule(() => this.slice());
+    }
     return this.show();
+  }
+
+  private slice(): void {
+    if (this.scope.ended) return;
+    const until = this.now() + BAKE_SLICE_MS;
+    do {
+      const next = this.owed.shift();
+      if (next) this.bakes.set(next.key, this.baker(next.box, next.lamps));
+    } while (this.owed.length > 0 && this.now() < until);
+    if (this.owed.length > 0) return this.schedule(() => this.slice());
+    this.slicing = false;
+    this.baked();
   }
 
   private show(): ShownBake | undefined {
@@ -190,7 +225,7 @@ export class BakedLamps {
       return this.shownLayout === this.layout ? this.current : undefined;
     for (const key of this.bakes.keys()) if (!this.keys.includes(key)) this.bakes.delete(key);
     const packed = packBakes(ready);
-    this.dispose();
+    this.release();
     const volume = filtered(new Data3DTexture(packed.volume, ...packed.volumeSize));
     const map = filtered(new DataTexture(packed.map, ...packed.mapSize));
     this.current = { packed, volume, map };
@@ -200,6 +235,11 @@ export class BakedLamps {
   }
 
   dispose(): void {
+    this.scope.end();
+    this.release();
+  }
+
+  private release(): void {
     this.current?.volume.dispose();
     this.current?.map.dispose();
     this.current = undefined;
