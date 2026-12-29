@@ -1,5 +1,6 @@
 import { boxCorners, type HomeScene } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
+import { bakeBlockers, type BlockerSource } from './bakeBlockers';
 import { sceneApertures } from './bakeOpenings';
 import { lampRooms } from './lamps';
 import type { SunInterior } from './sunShadow';
@@ -47,3 +48,8 @@ export function sunInterior(scene: InteriorScene): SunInterior | undefined {
     apertures: sceneApertures(scene.openings, outer),
   };
 }
+
+export const furnished = (
+  interior: SunInterior | undefined,
+  furniture: readonly BlockerSource[],
+): SunInterior | undefined => interior && { ...interior, blockers: bakeBlockers(furniture) };

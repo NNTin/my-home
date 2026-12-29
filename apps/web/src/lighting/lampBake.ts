@@ -7,6 +7,7 @@ import {
   type Beam,
   type RoomBounds,
 } from '../graphics/roomBounds';
+import { seenGrid, shadesFor, type BakeBlocker } from './bakeBlockers';
 import { throughDoor, touches, type BakeOpening } from './bakeOpenings';
 import { addSkyNode, skyOnPlane, skyPatches, type SkyPatch } from './windowBake';
 
@@ -19,6 +20,7 @@ export interface BakeBox {
   max: Vec3;
   windows?: readonly BakeOpening[] | undefined;
   doors?: readonly BakeOpening[] | undefined;
+  blockers?: readonly BakeBlocker[] | undefined;
 }
 
 export const NODE_FLOATS = 16;
@@ -57,9 +59,17 @@ const sub = ([ax, ay, az]: readonly number[], [bx, by, bz]: readonly number[]): 
 
 const largest = ([x, y, z]: Vec3) => Math.max(x, y, z);
 
-export function boxShare(p: Vec3, { low, high }: RoomBounds): number {
-  const beyond = Math.max(largest(sub(low, p)), largest(sub(p, high)), 0);
-  return 1 - smoothstep(0, ROOM_BOUNDS_FADE, beyond);
+export function boxShare([px, py, pz]: Vec3, { low, high }: RoomBounds): number {
+  const beyond = Math.max(
+    low[0] - px,
+    low[1] - py,
+    low[2] - pz,
+    px - high[0],
+    py - high[1],
+    pz - high[2],
+    0,
+  );
+  return beyond === 0 ? 1 : 1 - smoothstep(0, ROOM_BOUNDS_FADE, beyond);
 }
 
 export function roomShare(lamp: Pick<BakeLamp, 'bounds'>, p: Vec3): number {
@@ -70,7 +80,8 @@ export function roomShare(lamp: Pick<BakeLamp, 'bounds'>, p: Vec3): number {
 export function falloff(distance: number, range: number, near: number): number {
   const inverse = 1 / Math.max(distance * distance, near * near);
   if (range <= 0) return inverse;
-  const cut = clamp(1 - (distance / range) ** 4, 0, 1);
+  const q = (distance * distance) / (range * range);
+  const cut = clamp(1 - q * q, 0, 1);
   return inverse * cut * cut;
 }
 
@@ -196,18 +207,29 @@ function bakePlane(
 ): Float32Array {
   const map = new Float32Array(tx * tz * 4);
   const y = ceiling ? box.max[1] : box.min[1];
+  const extent: [number, number] = [tx * MAP_TEXEL, tz * MAP_TEXEL];
+  const origin: Vec3 = [box.min[0], y, box.min[2]];
+  const seen = lamps.map((lamp) =>
+    seenGrid(
+      origin,
+      extent,
+      lamp.position,
+      ceiling ? [] : shadesFor(lamp.position, box.blockers, y),
+    ),
+  );
   for (let z = 0; z < tz; z++)
     for (let x = 0; x < tx; x++) {
       const p: Vec3 = [box.min[0] + (x + 0.5) * MAP_TEXEL, y, box.min[2] + (z + 0.5) * MAP_TEXEL];
       const at = (z * tx + x) * 4;
       map[at + 3] = skyOnPlane(sky, p, MAP_NEAR, ceiling);
-      for (const lamp of lamps) {
+      lamps.forEach((lamp, index) => {
         const { light, toLamp } = lampAt(lamp, p, MAP_NEAR, box.doors);
         const facing = ceiling ? -toLamp[1] : toLamp[1];
-        if (light <= 0 || facing <= 0) continue;
+        if (light <= 0 || facing <= 0) return;
         const beamed = ceiling ? housing(lamp.beam, facing) : beamShare(lamp.beam, toLamp[1]);
-        addLight(map, at, lamp.color, light * beamed * facing);
-      }
+        const shade = seen[index]?.(p[0], p[2]) ?? 1;
+        addLight(map, at, lamp.color, light * beamed * facing * shade);
+      });
     }
   return map;
 }

@@ -20,7 +20,7 @@ import type { Vec3 } from '../geom/types';
 import { lampRooms, lampsShown, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import { LampHalos } from './LampHalos';
 import { lightOptions } from '../lighting/sceneLights';
-import { sunInterior } from '../lighting/sunInterior';
+import { furnished, sunInterior } from '../lighting/sunInterior';
 import type { SceneTime } from '../lighting/sceneTime';
 import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
 import type { FrameRequest } from '../placements/focus';
@@ -334,7 +334,8 @@ export function SceneCanvas({
     return sceneTime ? withSceneTime(base, sceneTime, northBearing) : base;
   }, [rigKind, look, backdrop, sceneTime, northBearing]);
   const rooms = useMemo(() => lampRooms(scene), [scene]);
-  const interior = useMemo(() => sunInterior(scene), [scene]);
+  const shell = useMemo(() => sunInterior(scene), [scene]);
+  const interior = useMemo(() => furnished(shell, furniture), [shell, furniture]);
   const contact = graphics ? lightOptions(graphics).contactHardening : false;
   const emitters = useMemo(
     () => roomsSwitchedOn(sceneEmitters(furniture, rooms), lightsOff),
