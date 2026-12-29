@@ -24,10 +24,12 @@ function rig(antialiasing: Antialiasing, floats = true) {
   const sun = new DirectionalLight();
   const projections: number[][] = [];
   const sums: Bound[] = [];
+  const clears: { scene: boolean[]; sum: boolean[] } = { scene: [], sum: [] };
   let into: Bound = null;
   const extensions: Partial<WebGLExtensions> = { has: () => floats };
   const context: Partial<WebGL2RenderingContext> = {};
   const fake: Partial<Renderer> = {
+    autoClear: true,
     extensions: extensions as WebGLExtensions,
     getDrawingBufferSize: (size: Vector2) => size.set(64, 32),
     getContext: () => context as WebGL2RenderingContext,
@@ -35,8 +37,14 @@ function rig(antialiasing: Antialiasing, floats = true) {
     clear: () => undefined,
     setRenderTarget: (target) => void (into = target),
     render: (object: Object3D, seen: Camera) => {
-      if (object === scene) projections.push([...seen.projectionMatrix.elements]);
-      else if (into !== null) sums.push(into);
+      const autoClear = fake.autoClear === true;
+      if (object === scene) {
+        projections.push([...seen.projectionMatrix.elements]);
+        clears.scene.push(autoClear);
+      } else if (into !== null) {
+        sums.push(into);
+        clears.sum.push(autoClear);
+      }
     },
   };
   const occlusion: AmbientOcclusion = {
@@ -51,7 +59,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
   const governor = { moving: false, shadesMoving: false, movingShaded: () => undefined };
   const frame = (tier: 'fast' | 'beautiful', still = false) =>
     output.render(scene, camera, tier, { sun, moving: governor, still });
-  return { output, camera, projection, projections, sums, governor, frame };
+  return { output, camera, projection, projections, sums, clears, fake, governor, frame };
 }
 
 afterEach(() => {
@@ -60,7 +68,8 @@ afterEach(() => {
 
 describe('the supersampled still', () => {
   it('is owed once a beautiful frame rests, and draws the next one from 16 jittered frames', () => {
-    const { output, camera, projection, projections, sums, frame } = rig('supersampled');
+    const { output, camera, projection, projections, sums, clears, fake, frame } =
+      rig('supersampled');
     expect(output.owesStill()).toBe(false);
     frame('beautiful');
     expect(projections).toHaveLength(1);
@@ -76,6 +85,9 @@ describe('the supersampled still', () => {
     }
     expect(camera.projectionMatrix.equals(projection)).toBe(true);
     expect(new Set(sums.slice(0, STILL_SAMPLES)).size).toBe(1);
+    expect(clears.sum).toEqual(Array.from({ length: STILL_SAMPLES }, () => false));
+    expect(clears.scene).toEqual(Array.from({ length: 1 + STILL_SAMPLES }, () => true));
+    expect(fake.autoClear).toBe(true);
     expect(output.owesStill()).toBe(false);
     frame('beautiful');
     expect(projections).toHaveLength(2 + STILL_SAMPLES);

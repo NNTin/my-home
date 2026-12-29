@@ -108,6 +108,7 @@ export class StillSamples {
     renderer.clear(true, false, false);
     this.base.copy(camera.projectionMatrix);
     this.baseInverse.copy(camera.projectionMatrixInverse);
+    const { autoClear } = renderer;
     try {
       for (const [x, y] of STILL_JITTER) {
         this.offset.makeTranslation((2 * x) / size.width, (2 * y) / size.height, 0);
@@ -115,9 +116,12 @@ export class StillSamples {
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
         this.source.value = sample().texture;
         renderer.setRenderTarget(sum);
+        renderer.autoClear = false;
         renderer.render(this.quad, quadCamera);
+        renderer.autoClear = autoClear;
       }
     } finally {
+      renderer.autoClear = autoClear;
       camera.projectionMatrix.copy(this.base);
       camera.projectionMatrixInverse.copy(this.baseInverse);
     }
