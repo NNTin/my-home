@@ -201,10 +201,10 @@ describe('the edge stand-in, watching the app', () => {
     const base = `http://127.0.0.1:${await listen(edge)}`;
     try {
       await (await fetch(`${base}/api/health/live`)).text();
-      await (await fetch(`${base}/api/mcp/slow?token=secret`)).text();
+      await (await fetch(`${base}/api/mcp?slow=1&token=secret`)).text();
       await new Promise((resolve) => setTimeout(resolve, 50));
       assert.equal(lines.length, 1);
-      assert.match(lines[0] ?? '', / slow GET \/api\/mcp\/slow 200 after 6000 ms$/);
+      assert.match(lines[0] ?? '', / slow GET \/api\/mcp 200 after 6000 ms$/);
       assert.doesNotMatch(lines[0] ?? '', /secret/);
     } finally {
       edge.close();

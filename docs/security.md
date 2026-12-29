@@ -1,0 +1,65 @@
+# Who may call a route
+
+A request reaches the api through three parts. Each one decides on its own whether the request may pass:
+
+1. **The edge** (Traefik and authentik forward-auth, in
+   [NNTin/lair.nntin.xyz](https://github.com/NNTin/lair.nntin.xyz)). It signs every request in, except on the
+   public paths below. It sets `X-Authentik-Username` and the other identity headers. On a public path it
+   removes the ones a client sent.
+2. **The web image** (`apps/web/nginx`). It sends `/api/` and `/.well-known/oauth-` on to the api, and nothing else.
+3. **The api.** Every route it serves has an entry in
+   [`apps/api/route-access.json`](../apps/api/route-access.json), and the api enforces that entry.
+
+## The public paths
+
+These paths are the only ones the edge serves without a sign-in, each by its exact path. The real edge's
+HTTPRoutes, the preview's stand-in (`tools/ci/edge-stand-in.mjs`, `PUBLIC_PATHS`) and this table list the same
+paths. `tools/security/edge-paths.test.mjs` fails when the table, the stand-in and the `public` and `bearer`
+entries of the manifest differ.
+
+| Path                                            | Access   | What it is                                                   |
+| ----------------------------------------------- | -------- | ------------------------------------------------------------ |
+| `/api/health/live`                              | `public` | the commit and the release, for CI after a deploy            |
+| `/api/mcp`                                      | `bearer` | the MCP endpoint ([mcp.md](mcp.md)); it wants a bearer token |
+| `/api/oauth/token`                              | `public` | OAuth tokens for an AI client                                |
+| `/api/oauth/register`                           | `public` | OAuth client registration                                    |
+| `/.well-known/oauth-protected-resource`         | `public` | OAuth discovery (RFC 9728)                                   |
+| `/.well-known/oauth-protected-resource/api/mcp` | `public` | the same, for the MCP endpoint                               |
+| `/.well-known/oauth-authorization-server`       | `public` | OAuth discovery (RFC 8414)                                   |
+
+The edge's own paths (`/agent-auth/`, `/outpost.goauthentik.io/`) never reach the web image.
+
+## The route manifest
+
+`apps/api/route-access.json` maps `"METHOD /path"` to an entry. `ALL` stands for a route of every method (a
+public path). `HEAD` follows `GET`.
+
+| `access`    | Who may call it                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| `public`    | anyone: the route is a public path of the edge                                                   |
+| `bearer`    | anyone the edge lets through; the route asks for a bearer token itself                           |
+| `probe`     | the kubelet's probes, without an identity; behind the edge for everyone else (`GET /api/health`) |
+| `signed-in` | a signed-in identity: the owner or an agent                                                      |
+| `owner`     | a signed-in identity that is not an agent (`AGENT_USERNAMES`)                                    |
+
+- **A route without an entry does not start.** Registering it throws `The route … is not in
+apps/api/route-access.json`, so the api does not boot, and every api test fails with that message.
+- **An entry without a route fails** `apps/api/test/route-access.test.ts`.
+- **In the production image a `signed-in` or `owner` route refuses a request without `X-Authentik-Username`**
+  with a 403, before it reads the body. The edge always sends that header, so only a request that bypassed the
+  edge is refused. `docker-compose.yml`, a stack without an edge, sets `ALLOW_NO_IDENTITY=true`. The api refuses
+  to start with it in staging or production. Outside the production image (development, tests) a request
+  without an identity is the owner, as `resolveActor` says.
+- **An `owner` route refuses an agent** after the route's own checks, so a route that forgets its own check is
+  still closed.
+- **Schemas are declared.** A route has a `params` schema when its URL has parameters. It has a `body` schema
+  when it takes a body, unless its entry says `"body": "none"` (it reads none) or `"body": "raw"` (multipart, a
+  ZIP, a public path that parses its own body). It has a 2xx `response` schema unless its entry says
+  `"response": "raw"` (an image, a download, a stream, a redirect). An exception the route does not need fails too.
+
+### Adding a route
+
+1. Add its line to `apps/api/route-access.json`, with the narrowest `access` it needs.
+2. A `public` or `bearer` route needs more: the exact path in lair's HTTPRoutes (with the identity headers
+   removed), in the stand-in's `PUBLIC_PATHS` and in the table above. Public paths are few on purpose: ask the
+   owner before you add one.
