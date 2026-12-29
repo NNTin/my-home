@@ -686,7 +686,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       return { width: r.width, height: r.height };
     });
     const buffer = await canvas.evaluate((c) => ({ width: c.width, height: c.height }));
-    const save = views.getByRole('button', { name: 'Save image' });
+    const save = views.getByRole('button', { name: 'Save image', exact: true });
     await save.scrollIntoViewIfNeeded();
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: TIMEOUT.RENDER }),
