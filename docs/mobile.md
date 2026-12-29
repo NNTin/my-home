@@ -184,10 +184,12 @@ to a new height. The walk [minimap](walking.md#minimap) is SVG outside the canva
 nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame governor
 (`apps/web/src/quality/governor.ts`) marks the canvas with `data-frame="moving|settled"` and
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
-settled frame. Settled means the GPU has drawn it. A frame is drawn only once the GPU has finished the one before
-it (a fence, `apps/web/src/scene/frameFence.ts`), however long that takes, so a slow GPU holds one frame of work
-and closing the page waits for no more than that. Only a lost context, or a fence still open after 10 s
-(`FRAME_FENCE_MS`), lets the next frame through; a cap of a second let SwiftShader fall a minute behind.
+settled frame. Settled means the GPU has drawn it. At most two frames are on the GPU at once (fences,
+`FRAMES_IN_FLIGHT` in `apps/web/src/scene/frameFence.ts`): a drag, a walk or an orbit draws at once while the last
+frame is still being drawn, and the one after waits for the older one to finish, however long that takes. So a
+slow GPU holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
+GPU's current frame still open after 10 s (`FRAME_FENCE_MS`), lets another frame through; a cap of a second let
+SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame.
 
 The sun's **shadow map is static**: it is drawn again only when what casts shadows changed (the home, what is
 shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to

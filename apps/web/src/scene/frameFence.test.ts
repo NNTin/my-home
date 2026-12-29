@@ -1,150 +1,149 @@
 import { describe, expect, it, vi } from 'vitest';
-import { frameFence, type FrameFenceContext } from './frameFence';
+import { FRAMES_IN_FLIGHT, frameFence, type FrameFenceContext } from './frameFence';
 import { DRAWN_WAIT_MS, FRAME_FENCE_MS } from './output';
 
 const SIGNALED = 0x9119;
 const UNSIGNALED = 0x9118;
+const RAF_MS = 16;
 
-function fakeContext(made: () => WebGLSync | null = () => ({})) {
-  const state = { signalled: false, lost: false, live: new Set<WebGLSync>() };
+function slowGpu(cost: number) {
+  const gpu = { at: 0, busyUntil: 0, lost: false, queued: 0 };
+  const finishes = new Map<WebGLSync, number>();
+  const live = new Set<WebGLSync>();
   const flush = vi.fn();
   const gl: FrameFenceContext = {
     SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
     SYNC_STATUS: 0x9114,
     SIGNALED,
     fenceSync: () => {
-      const sync = made();
-      if (sync) state.live.add(sync);
+      const sync = {};
+      finishes.set(sync, gpu.busyUntil);
+      live.add(sync);
       return sync;
     },
     flush,
-    getSyncParameter: () => (state.signalled ? SIGNALED : UNSIGNALED),
-    deleteSync: (sync) => void (sync && state.live.delete(sync)),
-    isContextLost: () => state.lost,
+    getSyncParameter: (sync) =>
+      (finishes.get(sync) ?? Infinity) <= gpu.at ? SIGNALED : UNSIGNALED,
+    deleteSync: (sync) => void (sync && live.delete(sync)),
+    isContextLost: () => gpu.lost,
   };
-  return { gl, state, flush };
+  const submit = () => {
+    gpu.busyUntil = Math.max(gpu.busyUntil, gpu.at) + cost;
+    gpu.queued = Math.max(gpu.queued, gpu.busyUntil - gpu.at);
+  };
+  return { gl, gpu, live, flush, submit, now: () => gpu.at };
 }
 
-function clock() {
-  const at = { ms: 0 };
-  return { at, now: () => at.ms };
-}
-
-function aMinuteOfFrames(cap: number, cost: number) {
-  const gpu = { busyUntil: 0, queued: 0, drawn: 0 };
-  const done = new Map<WebGLSync, number>();
-  const { at, now } = clock();
-  const gl: FrameFenceContext = {
-    SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
-    SYNC_STATUS: 0x9114,
-    SIGNALED,
-    fenceSync: () => {
-      const sync = {};
-      done.set(sync, gpu.busyUntil);
-      return sync;
-    },
-    flush: () => undefined,
-    getSyncParameter: (sync) => ((done.get(sync) ?? 0) <= at.ms ? SIGNALED : UNSIGNALED),
-    deleteSync: (sync) => void (sync && done.delete(sync)),
-    isContextLost: () => false,
-  };
-  const fence = frameFence(gl, cap, now);
-  for (at.ms = 0; at.ms < 60_000; at.ms += 16) {
-    if (!fence.clear()) continue;
-    gpu.busyUntil = Math.max(gpu.busyUntil, at.ms) + cost;
+function frames(
+  { cost, cap = FRAME_FENCE_MS, inFlight = FRAMES_IN_FLIGHT }: Record<string, number>,
+  asked: (ms: number) => boolean,
+  untilMs: number,
+) {
+  const { gl, gpu, submit, now } = slowGpu(cost ?? 0);
+  const fence = frameFence(gl, cap, now, inFlight);
+  const drawn: number[] = [];
+  for (gpu.at = 0; gpu.at < untilMs; gpu.at += RAF_MS) {
+    if (!asked(gpu.at) || !fence.clear()) continue;
+    submit();
     fence.placed();
-    gpu.drawn += 1;
-    gpu.queued = Math.max(gpu.queued, gpu.busyUntil - at.ms);
+    drawn.push(gpu.at);
   }
-  return { queued: gpu.queued, drawn: gpu.drawn };
+  return { drawn, queued: gpu.queued };
 }
 
 describe('the frames in flight', () => {
-  it('skips the next frame while the last one is still on the GPU, and draws once its fence signalled', () => {
-    const { gl, state, flush } = fakeContext();
-    const { at, now } = clock();
+  it('draws a second frame while the first is on the GPU, and holds a third until one has finished', () => {
+    const { gl, gpu, live, flush, submit, now } = slowGpu(3000);
     const fence = frameFence(gl, FRAME_FENCE_MS, now);
-    expect(fence.clear()).toBe(true);
-    fence.placed();
-    expect(flush).toHaveBeenCalledTimes(1);
-    at.ms = 16;
+    expect(FRAMES_IN_FLIGHT).toBe(2);
+    for (let frame = 0; frame < FRAMES_IN_FLIGHT; frame += 1) {
+      expect(fence.clear()).toBe(true);
+      submit();
+      fence.placed();
+    }
+    expect(flush).toHaveBeenCalledTimes(2);
+    gpu.at = 2999;
     expect(fence.clear()).toBe(false);
-    at.ms = 32;
-    expect(fence.clear()).toBe(false);
-    state.signalled = true;
+    gpu.at = 3000;
     expect(fence.clear()).toBe(true);
-    expect(state.live.size).toBe(0);
-    expect(fence.clear()).toBe(true);
+    expect(live.size).toBe(1);
   });
 
-  it('draws anyway once a frame was held for the cap, so a fence that never signals cannot starve the view', () => {
-    const { gl, state } = fakeContext();
-    const { at, now } = clock();
+  it('holds while both frames take the GPU seconds past the settle’s wait, so a slow GPU never runs ahead', () => {
+    const { gl, gpu, submit, now } = slowGpu(9000);
     const fence = frameFence(gl, FRAME_FENCE_MS, now);
-    at.ms = 5000;
+    submit();
     fence.placed();
-    at.ms = 5000 + FRAME_FENCE_MS - 1;
-    expect(fence.clear()).toBe(false);
-    at.ms = 5000 + FRAME_FENCE_MS;
-    expect(fence.clear()).toBe(true);
-    expect(state.live.size).toBe(0);
-  });
-
-  it('holds a frame that takes the GPU seconds past the settle’s wait, so a slow GPU never runs ahead of its last frame', () => {
-    const { gl, state } = fakeContext();
-    const { at, now } = clock();
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    submit();
     fence.placed();
-    for (const ms of [DRAWN_WAIT_MS, 3000, 5000, FRAME_FENCE_MS - 1]) {
-      at.ms = ms;
+    for (const ms of [DRAWN_WAIT_MS, 3000, 8999]) {
+      gpu.at = ms;
       expect(fence.clear(), `${ms} ms`).toBe(false);
     }
-    state.signalled = true;
-    expect(fence.clear()).toBe(true);
   });
 
-  it('draws at once when the context is lost, as its fence never signals', () => {
-    const { gl, state } = fakeContext();
-    const fence = frameFence(gl, FRAME_FENCE_MS, () => 16);
+  it('lets a frame through once a fence was open for the cap, or at once when the context is lost', () => {
+    const capped = slowGpu(Infinity);
+    const fence = frameFence(capped.gl, FRAME_FENCE_MS, capped.now, 1);
+    capped.gpu.at = 5000;
+    capped.submit();
     fence.placed();
+    capped.gpu.at = 5000 + FRAME_FENCE_MS - 1;
     expect(fence.clear()).toBe(false);
-    state.lost = true;
+    capped.gpu.at = 5000 + FRAME_FENCE_MS;
     expect(fence.clear()).toBe(true);
-    expect(state.live.size).toBe(0);
+    expect(capped.live.size).toBe(0);
+    const lost = slowGpu(Infinity);
+    const held = frameFence(lost.gl, FRAME_FENCE_MS, lost.now, 1);
+    lost.submit();
+    held.placed();
+    expect(held.clear()).toBe(false);
+    lost.gpu.lost = true;
+    expect(held.clear()).toBe(true);
   });
 
-  it.each([
-    [FRAME_FENCE_MS, 3000],
-    [FRAME_FENCE_MS, 8000],
-  ])(
-    'with a cap of %i ms, a GPU taking %i ms a frame holds at most one frame of work over a minute of frames',
-    (cap, cost) => {
-      const { queued, drawn } = aMinuteOfFrames(cap, cost);
-      expect(queued).toBeLessThanOrEqual(cost);
-      expect(drawn).toBeGreaterThanOrEqual(Math.floor(60_000 / (cost + 16)));
+  it('draws a drag that starts while a frame is on a GPU slower than the drag, as CI’s 1.2–2 s frames on SwiftShader', () => {
+    const idleFrame = (ms: number) => ms === 0;
+    const dragging = (ms: number) => ms >= 200 && ms < 200 + 62 * RAF_MS;
+    const asked = (ms: number) => idleFrame(ms) || dragging(ms);
+    const during = ({ drawn }: { drawn: number[] }) => drawn.filter(dragging).length;
+    expect(during(frames({ cost: 1500 }, asked, 3000))).toBeGreaterThanOrEqual(1);
+    expect(during(frames({ cost: 1500, inFlight: 1 }, asked, 3000))).toBe(0);
+  });
+
+  it.each([3000, 8000])(
+    'a GPU taking %i ms a frame holds at most two frames of work over a minute of interaction',
+    (cost) => {
+      const { drawn, queued } = frames({ cost }, () => true, 60_000);
+      expect(queued).toBeLessThanOrEqual(FRAMES_IN_FLIGHT * cost);
+      expect(drawn.length).toBeGreaterThanOrEqual(Math.floor(60_000 / (cost + RAF_MS)));
     },
   );
 
-  it('lets the GPU run tens of seconds ahead with a cap at the settle’s wait: the queue a leave waited for', () => {
-    expect(aMinuteOfFrames(DRAWN_WAIT_MS, 3000).queued).toBeGreaterThan(30_000);
+  it('let the GPU run tens of seconds ahead with one frame capped at the settle’s wait: the queue a leave waited for', () => {
+    const { queued } = frames({ cost: 3000, cap: DRAWN_WAIT_MS, inFlight: 1 }, () => true, 60_000);
+    expect(queued).toBeGreaterThan(30_000);
   });
 
-  it('keeps one fence: a new frame deletes the last frame fence, and disposing deletes the last', () => {
-    const { gl, state } = fakeContext();
-    const fence = frameFence(gl, FRAME_FENCE_MS, () => 0);
+  it('deletes every open fence on dispose', () => {
+    const { gl, live, submit, now } = slowGpu(3000);
+    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    submit();
     fence.placed();
+    submit();
     fence.placed();
-    expect(state.live.size).toBe(1);
+    expect(live.size).toBe(2);
     fence.dispose();
-    expect(state.live.size).toBe(0);
+    expect(live.size).toBe(0);
   });
 
   it('never skips without fences: on WebGL 1, or when the context makes none', () => {
     const webgl1 = frameFence({ flush: () => undefined }, FRAME_FENCE_MS, () => 0);
     webgl1.placed();
     expect(webgl1.clear()).toBe(true);
-    const { gl, flush } = fakeContext(() => null);
-    const none = frameFence(gl, FRAME_FENCE_MS, () => 0);
+    const { gl, flush } = slowGpu(3000);
+    const none = frameFence({ ...gl, fenceSync: () => null }, FRAME_FENCE_MS, () => 0, 1);
+    none.placed();
     none.placed();
     expect(none.clear()).toBe(true);
     expect(flush).not.toHaveBeenCalled();
