@@ -19,6 +19,7 @@ import {
 import type { Vec3 } from '../geom/types';
 import { ShProjection } from './shProjection';
 import { skyScene, type Sky } from './sky';
+import { seenWhile } from './unseen';
 
 export interface StudioPanel {
   position: [number, number, number];
@@ -117,7 +118,7 @@ function capturing<T>(renderer: WebGLRenderer, scene: Scene, background: Color, 
   shadowMap.autoUpdate = false;
   shadowMap.needsUpdate = false;
   try {
-    return draw();
+    return seenWhile(scene, draw);
   } finally {
     scene.background = shown;
     shadowMap.autoUpdate = autoUpdate;

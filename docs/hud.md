@@ -61,7 +61,7 @@ during a scroll.
 - **Clear controls on a dark scene:** a clear icon keeps a crisp edge of the other tone around its line, as clear
   text does (four flat `drop-shadow`s, no blur), in `sakuga-icon-button` and for a `HudIcon` in a clear button.
 - **The choices:** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
-  the furniture panel's number), `SkToggle` (the painted switch: Edit, Room names, Plan colours, Effects, a cutaway's Apartment
+  the furniture panel's number), `SkToggle` (the painted switch: Edit, Room names, Plan colours, Ceiling lights, Effects, a cutaway's Apartment
   focus; its words flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` (Cut at, exposure, white
   balance, bounces, fixed time). Edit is in the stage tools, on a
   phone and in a desktop's lower right corner, and on the piece page's second header line.

@@ -13,6 +13,7 @@ import type { TraceInputs } from './traceInputs';
 import type { SaveImage, ViewCamera } from './ImageExport';
 import { sectionPlane, viewRig, type NamedView } from './named';
 import { NO_RENDER, renderSupport } from '../graphics/renderSupport';
+import type { Looks } from '../quality/viewLooks';
 
 type Furniture = readonly (PlacementDraw & EmitterSource)[];
 
@@ -20,7 +21,7 @@ export interface RenderModeProps {
   scene: HomeScene;
   furnitureFor(visibility: Visibility): Furniture;
   loading: boolean;
-  planColours: boolean;
+  looks: Looks;
   phone: boolean;
   on: boolean;
   visibility: Visibility;
@@ -77,7 +78,7 @@ export function RenderMode({
   scene,
   furnitureFor,
   loading,
-  planColours,
+  looks: { planColours, ceilingLights },
   phone,
   on,
   visibility,
@@ -121,6 +122,7 @@ export function RenderMode({
       placements: furniture,
       visibility,
       planColours,
+      ceilingLights,
       rig: sceneTime
         ? withSceneTime({ ...rig, backdrop }, sceneTime, northBearing)
         : { ...rig, backdrop },
@@ -135,6 +137,7 @@ export function RenderMode({
     furniture,
     visibility,
     planColours,
+    ceilingLights,
     backdrop,
     rigKind,
     look,
