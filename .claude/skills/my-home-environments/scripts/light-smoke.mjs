@@ -29,6 +29,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { framesSince, lastFrame } from './light-frames.mjs';
+import { armStride, stopLine } from './light-stride.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -46,44 +47,6 @@ const ARRIVED = 0.1;
 const SESSION_KEY = 'my-home.walk.session';
 const STRIDE_KEY = '__lightSmokeStride';
 
-function armStride([key, x, z, far, quietMs]) {
-  const state = { done: false, pressed: false, at: undefined, since: 0 };
-  globalThis[key]?.stop?.();
-  globalThis[key] = state;
-  const pad = document.querySelector('.joystick');
-  const pressed = () => {
-    state.pressed = true;
-    state.since = performance.now();
-  };
-  pad?.addEventListener('pointerdown', pressed, { once: true });
-  let frame = 0;
-  state.stop = () => {
-    window.cancelAnimationFrame(frame);
-    pad?.removeEventListener('pointerdown', pressed);
-  };
-  const step = () => {
-    const hud = document.querySelector('[data-testid=walk-hud]');
-    const now = performance.now();
-    if (hud) {
-      const at = [Number(hud.dataset.x), Number(hud.dataset.z)];
-      if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
-        state.at = at;
-        if (state.pressed) state.since = now;
-      }
-      const walked = Math.hypot(at[0] - x, at[1] - z) >= far;
-      const quiet = state.pressed && now - state.since >= quietMs;
-      if (walked || quiet) {
-        state.done = true;
-        pad?.dispatchEvent(
-          new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
-        );
-        return;
-      }
-    }
-    frame = window.requestAnimationFrame(step);
-  };
-  frame = window.requestAnimationFrame(step);
-}
 const DEVICES = {
   phone: {
     context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
@@ -204,6 +167,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
     const began = Date.now();
     let mark = 0;
     let strode = false;
+    let ended;
     const sample = async () => {
       await figureStill(page);
       await settled(page, { tier: 'fast' });
@@ -231,6 +195,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
         strode,
         drawn: frames.drawn,
         light,
+        ended: strode ? ended : undefined,
         seconds: (Date.now() - began) / 1000,
       });
       return at;
@@ -259,6 +224,10 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
           release: () => page.mouse.up(),
         },
       );
+      ended = await page.evaluate((key) => {
+        const state = globalThis[key];
+        return state && { how: state.ended, gap: state.gap / 1000 };
+      }, STRIDE_KEY);
     };
     const towards = async (metres, push) => {
       const way = Math.sign(-push);
@@ -327,10 +296,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
     console.log(
       `note  ${where}: the largest change was ${(steepest * 100).toFixed(0)} % of what its step allows`,
     );
-    for (const stop of stops)
-      console.log(
-        `stop  ${pastDoor(route, [stop.x, stop.z]).toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}, after ${stop.seconds.toFixed(0)} s`,
-      );
+    for (const stop of stops) console.log(stopLine(stop, pastDoor(route, [stop.x, stop.z])));
     if (daylightKnown(stops)) {
       const outputs = stops.map((s) => s.light.lampOutput);
       console.log(
