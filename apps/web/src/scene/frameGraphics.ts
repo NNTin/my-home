@@ -29,7 +29,15 @@ import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
 import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
-import { bakedLampScale, bakedSky, showBake, useBakedLamps, useBakedPrograms } from './bakedFrame';
+import {
+  bakedLampScale,
+  bakedSky,
+  layerShare,
+  showBake,
+  useBakedLamps,
+  useBakedPrograms,
+  useLightLayers,
+} from './bakedFrame';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -158,6 +166,7 @@ export function useFrameLights(
     [boxes, interior],
   );
   const bakedLamps = useBakedLamps(invalidate);
+  const layers = useLightLayers(invalidate, window.location.search);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
@@ -195,11 +204,17 @@ export function useFrameLights(
       const baked = chosen.lampLight === 'baked';
       const lit = new Set(emitters.flatMap(({ roomId }) => (roomId ? [roomId] : [])));
       const ambient = chosen.nightAmbient;
-      showInterior(boxes, baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : []);
+      const scales = baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : [];
+      showInterior(
+        boxes,
+        scales.map((scale) => scale * layerShare(layers, 'ambient')),
+      );
+      const sky = layerShare(layers, 'sky');
+      const [r, g, b] = bakedSky(rig);
       showBake(
         baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined,
-        bakedLampScale(rig),
-        bakedSky(rig),
+        bakedLampScale(rig) * layerShare(layers, 'lamps'),
+        [r * sky, g * sky, b * sky],
       );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;

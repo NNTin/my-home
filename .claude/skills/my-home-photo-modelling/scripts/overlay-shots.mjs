@@ -5,7 +5,14 @@ import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/sce
 import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
 import { settled, until } from '../../my-home-environments/scripts/waits.mjs';
 
-const { SITE_BASE, SITE_HOST, SITE_TOKEN = '', SUN_MINUTE = '', GRAPHICS = '' } = process.env;
+const {
+  SITE_BASE,
+  SITE_HOST,
+  SITE_TOKEN = '',
+  SUN_MINUTE = '',
+  GRAPHICS = '',
+  LIGHT = '',
+} = process.env;
 const STORED_GRAPHICS =
   SUN_MINUTE || GRAPHICS
     ? JSON.stringify({
@@ -48,7 +55,8 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(redact(e.message)));
     try {
-      await page.goto(`/?home=${encodeURIComponent(home)}&panel=photos&hints=off`, {
+      const light = LIGHT ? `&light=${encodeURIComponent(LIGHT)}` : '';
+      await page.goto(`/?home=${encodeURIComponent(home)}&panel=photos&hints=off${light}`, {
         timeout: TIMEOUT.PAGE,
       });
       await page.waitForSelector(SCENE, { timeout: TIMEOUT.PAGE });

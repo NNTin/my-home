@@ -53,6 +53,7 @@ export const LAZY_CHUNKS = [
   'catalog-pieces',
   'catalog-types',
   'walk-hud',
+  'light-layers',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

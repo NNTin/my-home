@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Color } from 'three';
 import { bakeUniforms } from '../finishes/bakedSurface';
 import { bakeLampLight } from '../finishes/surface';
 import { BakedLamps, type ShownBake } from '../lighting/bakedLamps';
 import { rigBackdrop, type LightRig } from '../lighting/rig';
 import type { Vec3 } from '../geom/types';
+import type { LightLayer, LightLayers } from '../light-layers/light-layers';
+import { inScope } from '../scope/scope';
 import type { FrameControl } from './frameControl';
 
 export const bakedLampScale = (rig: Pick<LightRig, 'lamps'>): number =>
@@ -56,4 +58,25 @@ export function showBake(shown: ShownBake | undefined, scale: number, sky: Vec3)
   u.bakeMapSize.value.set(...mapSize);
   slabs.forEach((slab, slot) => u.bakeSlab.value[slot]?.set(...slab));
   tiles.forEach((tile, slot) => u.bakeTile.value[slot]?.set(...tile));
+}
+
+const ALL_LAYERS: LightLayers = { ambient: true, lamps: true, sky: true };
+
+export const layerShare = (layers: LightLayers, layer: LightLayer): number =>
+  layers[layer] ? 1 : 0;
+
+export function useLightLayers(invalidate: () => void, search: string): LightLayers {
+  const [layers, setLayers] = useState(ALL_LAYERS);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        if (!new URLSearchParams(search).has('light')) return;
+        const { lightLayers } = await import('../light-layers/light-layers');
+        if (scope.ended) return;
+        setLayers(lightLayers(search));
+        invalidate();
+      }),
+    [invalidate, search],
+  );
+  return layers;
 }

@@ -15,13 +15,14 @@ import { siteTokenEnv } from '../../../my-home-environments/src/commands/with-si
 import { CheckError, type Command, UsageError } from '../../../my-home-environments/src/exit';
 import { insideRepo } from './fetch';
 
-const USAGE = `overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] [--minute 0-1439] [--graphics KEY=VALUE[,KEY=VALUE]] <photo-id>...
+const USAGE = `overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] [--minute 0-1439] [--graphics KEY=VALUE[,KEY=VALUE]] [--light LAYERS] <photo-id>...
 
 "View from here" for each photo, shot twice in headless Chromium: the model alone (<id8>-model.png) and with
 the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. --minute fixes the sun at that minute of
 the day (the graphics setting "fixed sun"), so two shots of a pose have the same light; without it the sun is live.
 --graphics sets graphics settings for the shot over the device's preset (indirectLight=studio, reflections=box,
-lamps=12), so a change's share of a picture can be shot on the same commit. Default viewport 1440x1080: below
+lamps=12), so a change's share of a picture can be shot on the same commit. --light keeps only the baked layers
+named (ambient,lamps,sky, or none: the page's ?light=), so each layer can be shot alone. Default viewport 1440x1080: below
 about 900 px wide the phone layout's sheet covers half the view. The shots go to --out (default: a new
 mktemp -d; never the repository) and contain the photo, so delete them when done like the photos themselves.
 Uses the skills package's Playwright (pnpm install --filter @my-home/skills...; screenshot.sh --check installs
@@ -66,6 +67,12 @@ export function graphicsOf(text: string): Record<string, string | number | boole
   return settings;
 }
 
+export function lightOf(text: string): string {
+  if (!/^(none|(ambient|lamps|sky)(,(ambient|lamps|sky))*)$/.test(text))
+    throw new UsageError('--light must be none or a list of ambient, lamps and sky');
+  return text;
+}
+
 export interface OverlayDeps {
   readonly client: () => ClientDeps;
   readonly spawn: Spawn;
@@ -97,6 +104,7 @@ export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Comm
         opacity: 'value',
         minute: 'value',
         graphics: 'value',
+        light: 'value',
       });
       const ids = options.positionals;
       if (!ids.length) throw new UsageError('give at least one photo id');
@@ -106,6 +114,8 @@ export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Comm
       const minute = minuteArg === undefined ? undefined : minuteOf(minuteArg);
       const graphicsArg = last(options, 'graphics');
       const graphics = graphicsArg === undefined ? undefined : graphicsOf(graphicsArg);
+      const lightArg = last(options, 'light');
+      const light = lightArg === undefined ? undefined : lightOf(lightArg);
       const run = deps();
       if (!run.playwright()) {
         throw new CheckError(
@@ -127,6 +137,7 @@ export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Comm
         ...(await siteTokenEnv(site, run.client(), run.env)),
         ...(minute === undefined ? {} : { SUN_MINUTE: minute }),
         ...(graphics === undefined ? {} : { GRAPHICS: JSON.stringify(graphics) }),
+        ...(light === undefined ? {} : { LIGHT: light }),
       };
       const [program = 'node', ...programArgs] = heavy(
         [

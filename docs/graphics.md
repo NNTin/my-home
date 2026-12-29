@@ -74,6 +74,10 @@ phone. An option set by hand, stored or chosen, so wins over its preset.
 `?graphics=default` is for the smokes and the visual diff: whatever a device has stored, the page draws with the
 defaults. A choice made on such a page is still stored, and wins for the rest of the visit.
 
+`?light=` keeps, with `baked`, only the layers it names, comma-separated: `ambient` (the night ambient), `lamps` (the
+lamp bake), `sky` (the sky through the windows); `?light=none` keeps none of them, leaving the sun, the lit lenses
+and the outdoor light. It is not an option and never stored; it isolates a layer for calibration against render mode.
+
 **Reset to defaults** stores an empty value and sets every option to its default for the visit, those of the
 address too.
 

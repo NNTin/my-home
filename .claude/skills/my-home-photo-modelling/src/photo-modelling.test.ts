@@ -10,7 +10,7 @@ import { fakeSite, photo, type Sent, status } from '../../my-home-environments/s
 import { captureIo } from '../../my-home-environments/src/testing';
 import { fetchPhotos } from './commands/fetch';
 import { grid } from './commands/grid';
-import { graphicsOf, overlayShots } from './commands/overlay-shots';
+import { graphicsOf, lightOf, overlayShots } from './commands/overlay-shots';
 import { pose } from './commands/pose';
 import { tools } from './commands/tools';
 import { gridArgs } from './grid';
@@ -472,6 +472,8 @@ describe('overlay-shots.sh and tools.sh (scripts.test.sh)', () => {
     [['--graphics', 'indirectLight', 'abc']],
     [['--graphics', 'indirect light=studio', 'abc']],
     [['--graphics', 'lamps=12;x', 'abc']],
+    [['--light', 'sun', 'abc']],
+    [['--light', 'lamps,', 'abc']],
   ])('overlay-shots %j is a usage error', async (args) => {
     expect((await run(overlay(), ['staging', ...args])).code).toBe(EXIT.usage);
   });
@@ -483,6 +485,11 @@ describe('overlay-shots.sh and tools.sh (scripts.test.sh)', () => {
       bloom: false,
       exposure: -0.5,
     });
+  });
+
+  it('overlay-shots keeps the baked layers --light names', () => {
+    expect(lightOf('lamps,sky')).toBe('lamps,sky');
+    expect(lightOf('none')).toBe('none');
   });
 
   it('overlay-shots refuses an output inside the repository', async () => {
