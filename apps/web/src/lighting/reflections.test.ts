@@ -2,6 +2,7 @@ import {
   PMREMGenerator,
   Scene,
   ShaderChunk,
+  SphericalHarmonics3,
   Texture,
   Vector3,
   WebGLCubeRenderTarget,
@@ -116,7 +117,7 @@ function fakeEnvironment() {
       rooms.push({ at, background: background.getHexString() });
       return target(`room ${rooms.length}`);
     },
-    irradiance: () => new Promise(() => undefined),
+    irradiance: () => new SphericalHarmonics3(),
     dispose: vi.fn(),
   };
   return { environment, made, rooms };

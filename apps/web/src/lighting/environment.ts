@@ -17,8 +17,8 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
-import { LightProbeGenerator } from 'three/addons/lights/LightProbeGenerator.js';
 import type { Vec3 } from '../geom/types';
+import { cubeIrradiance } from './cubeIrradiance';
 import { skyScene, type Sky } from './sky';
 
 export interface StudioPanel {
@@ -103,10 +103,12 @@ const ROOM_FAR = 60;
 
 export const PROBE_SIZE = 64;
 
+const UNREADABLE = 'a half-float capture cannot be read back here';
+
 export interface SceneEnvironment {
   studio: Texture;
   room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
-  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
+  irradiance(scene: Scene, at: Vec3, background: Color): SphericalHarmonics3;
   dispose(): void;
 }
 
@@ -126,17 +128,6 @@ function capturing<T>(renderer: WebGLRenderer, scene: Scene, background: Color, 
   }
 }
 
-async function projected(
-  renderer: WebGLRenderer,
-  target: WebGLCubeRenderTarget,
-): Promise<SphericalHarmonics3> {
-  try {
-    return (await LightProbeGenerator.fromCubeRenderTarget(renderer, target)).sh;
-  } finally {
-    target.dispose();
-  }
-}
-
 export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
   const generator = new PMREMGenerator(renderer);
   const studio = prefiltered(generator, studioScene());
@@ -150,11 +141,18 @@ export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
         }),
       ),
     irradiance(scene, at, background) {
+      if (!renderer.capabilities.textureTypeReadable(HalfFloatType)) throw new Error(UNREADABLE);
       const target = new WebGLCubeRenderTarget(PROBE_SIZE, { type: HalfFloatType });
       const camera = new CubeCamera(ROOM_NEAR, ROOM_FAR, target);
       camera.position.set(...at);
-      capturing(renderer, scene, background, () => camera.update(renderer, scene));
-      return projected(renderer, target);
+      try {
+        capturing(renderer, scene, background, () => camera.update(renderer, scene));
+        return cubeIrradiance(PROBE_SIZE, (face, into) =>
+          renderer.readRenderTargetPixels(target, 0, 0, PROBE_SIZE, PROBE_SIZE, into, face),
+        );
+      } finally {
+        target.dispose();
+      }
     },
     dispose() {
       studio.dispose();
