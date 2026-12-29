@@ -1,7 +1,7 @@
 import { DataUtils } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { BakedLamps, bakeLamps, packBakes, type Baker } from './bakedLamps';
-import { bakeBox, type BakeBox } from './lampBake';
+import { bakeBox, NODE_FLOATS, type BakeBox } from './lampBake';
 import type { Emitter } from './lamps';
 
 const A: BakeBox = { id: 'a', min: [0, 0, 0], max: [3.9, 2.5, 4] };
@@ -38,10 +38,10 @@ describe('packing the bakes into textures', () => {
     expect(packed.slabs[0]).toEqual([0, ...(bakes[0]?.nodes ?? [])]);
     expect(packed.slabs[1]?.[0]).toBe(ny);
     const [width, high] = packed.volumeSize;
-    expect(width).toBe(3 * Math.max(nx, bakes[1]?.nodes[0] ?? 0));
+    expect(width).toBe(4 * Math.max(nx, bakes[1]?.nodes[0] ?? 0));
     const node = (2 * ny + 1) * nx + 3;
-    const source = bakes[0]?.volume[node * 12 + 4] ?? 0;
-    const at = ((2 * high + 1) * width + width / 3 + 3) * 4;
+    const source = bakes[0]?.volume[node * NODE_FLOATS + 4] ?? 0;
+    const at = ((2 * high + 1) * width + width / 4 + 3) * 4;
     expect(source).toBeGreaterThan(0);
     expect(DataUtils.fromHalfFloat(packed.volume[at] ?? 0)).toBeCloseTo(source, 0);
   });

@@ -1,5 +1,6 @@
 import { boxCorners, type HomeScene } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
+import { sceneApertures } from './bakeOpenings';
 import { lampRooms } from './lamps';
 import type { SunInterior } from './sunShadow';
 
@@ -43,5 +44,6 @@ export function sunInterior(scene: InteriorScene): SunInterior | undefined {
       ...scene.openings.filter((o) => outer.has(o.wallId)).map(boxCorners),
       ...scene.roofWindows.map(aroundBox),
     ],
+    apertures: sceneApertures(scene.openings, outer),
   };
 }

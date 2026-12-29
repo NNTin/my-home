@@ -4,6 +4,7 @@ import {
   bakeBox,
   boxKey,
   falloff,
+  NODE_FLOATS,
   sampleMap,
   sampleVolume,
   type BakeBox,
@@ -80,6 +81,6 @@ describe('the lamp bake', () => {
     const bake = bakeBox(A, [lamp({ position: [2, 2.25, 2], bounds: [bounds(A)] })]);
     expect(bake.nodes).toEqual([11, 8, 11]);
     expect(bake.tile).toEqual([78, 80]);
-    expect(bake.volume).toHaveLength(11 * 8 * 11 * 12);
+    expect(bake.volume).toHaveLength(11 * 8 * 11 * NODE_FLOATS);
   });
 });
