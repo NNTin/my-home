@@ -1,5 +1,10 @@
 import { TIMEOUT } from './timeouts.mjs';
 
+async function reopenViewsTheLevelSwitcherReplaced(page) {
+  const button = page.getByRole('button', { name: 'Views', exact: true });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+}
+
 export async function cutawayControlChecks(page, check, { phone, where }) {
   const views = page.getByRole('group', { name: 'Views', exact: true });
   if ((await views.getByRole('switch', { name: 'Apartment focus', exact: true }).count()) > 0) {
@@ -38,6 +43,7 @@ export async function cutawayControlChecks(page, check, { phone, where }) {
       page.url().replace(/^[^?]*/, ''),
     );
 
+    if (!phone) await reopenViewsTheLevelSwitcherReplaced(page);
     const press = async (name) => {
       const radio = views.getByRole('radio', { name, exact: true });
       await radio.scrollIntoViewIfNeeded();
