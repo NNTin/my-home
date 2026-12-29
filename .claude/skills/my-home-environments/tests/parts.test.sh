@@ -136,9 +136,10 @@ check('with CHECK_NAMES, each check is written with its result', () => {
   process.env.CHECK_NAMES = file;
   recordCheck('desktop: a check: with a colon', true);
   recordCheck('another', false);
+  recordCheck('a limit reported over', false, 'over');
   delete process.env.CHECK_NAMES;
   recordCheck('not written', true);
-  assert.equal(readFileSync(file, 'utf8'), 'ok\tdesktop: a check: with a colon\nFAIL\tanother\n');
+  assert.equal(readFileSync(file, 'utf8'), 'ok\tdesktop: a check: with a colon\nFAIL\tanother\nover\ta limit reported over\n');
 });
 
 console.log(`${passed} passed, 0 failed`);

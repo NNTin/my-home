@@ -47,7 +47,8 @@ const PAGE_GLOBALS = {
   'phone-layout.mjs': ['document', 'Node', 'window'],
   'walk-requests.mjs': ['document', 'window'],
   'signed-out-look.mjs': ['document', 'getComputedStyle', 'Event'],
-  'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
+  'light-smoke.mjs': ['document', 'window'],
+  'light-frames.mjs': ['window'],
   'live-agents-check.mjs': ['document', 'window', 'MutationObserver'],
   'live-exit-trace.mjs': ['window'],
   'live-exit-timing.mjs': ['window'],
@@ -73,6 +74,7 @@ const PAGE_GLOBALS = {
   'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
   'walk-smoke.mjs': ['document', 'window'],
   'walk-steering.mjs': ['document'],
+  'walk-tiers.mjs': ['document', 'window'],
 };
 
 export default tseslint.config(

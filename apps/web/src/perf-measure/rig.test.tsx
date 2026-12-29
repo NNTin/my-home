@@ -35,6 +35,7 @@ vi.mock('../scene/output', () => ({
     gpuBehind = () => false;
     compile = () => Promise.resolve();
     dispose = () => undefined;
+    onDrawn = () => undefined;
   },
   gpuIdle: () => Promise.resolve(),
 }));

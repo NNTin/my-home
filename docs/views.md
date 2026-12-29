@@ -7,7 +7,7 @@ its title and its sheet) and in the address.
 
 | View              | URL                                                  | Camera                                                    | Shows                                              |
 | ----------------- | ---------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| Isometric cutaway | `?view=cutaway&level=<levelId>&apartment=on\|off`    | Perspective, 20°, from high in the south-east of the plan | The levels up to that one; cut walls capped dark   |
+| Isometric cutaway | `?view=cutaway&level=<levelId>`                      | Perspective, 20°, from high in the south-east of the plan | The levels up to that one; cut walls capped dark   |
 | Cross-section     | `?view=section&look=north\|east\|south\|west&at=<m>` | Perspective, 25°, level with the middle of the house      | The whole house and plot, cut by a vertical plane  |
 | Eye level         | `?view=eye&room=<roomId>&look=<degrees>`             | Perspective, 70°, 1.6 m above the floor                   | The room from inside, the whole house, ceilings on |
 
@@ -21,9 +21,9 @@ its title and its sheet) and in the address.
 - A named view hides the compass letters and the room names, stands in a white studio (`studio-light`) and puts
   the plot on a neutral ground that fades into the backdrop. Nothing beyond the plot is modelled.
 - **The level of a cutaway** is chosen on the level button (`LevelControl.tsx`, the one place to choose a level):
-  in a cutaway it moves the cutaway to that level, keeps Apartment focus as it was where the level has the
-  switch, and writes `level=`; opening a cutaway link shows its level on the button. **Roof** leaves the cutaway
-  and shows the whole house.
+  in a cutaway, also one left by orbiting, it cuts again at that level and writes `level=`; opening a cutaway
+  link shows its level on the button. **Roof** leaves the cutaway and shows the whole house. **Cutaway** opens on
+  the level the button shows, and **Free** keeps that level on the button.
 - **Leaving a view:** turning or zooming the camera, or changing what is shown under Show / hide (such as
   **Hide a level**, which hides single levels), leaves the view: the address drops its parameters, and the
   letters and names return. Its light, backdrop, ground and cut stay until **Free** in the Views control or
@@ -31,21 +31,19 @@ its title and its sheet) and in the address.
 - `?view=` combines with `?quality=`. With `?focus=<useId>` the view gives its look and its field of view and
   the camera frames the use. With `?walk=` the walk comes first and the view opens when the walk is left.
 
-## Apartment focus
+## The cutaway's focus
 
-A cutaway of the level that is modelled inside has the switch **Apartment focus** in the Views control. It is on unless the link says `apartment=off`; the address always says which. A level
-that is not modelled inside has no switch and no parameter.
+A cutaway is always focused on its level, on every level; there is no switch and no parameter for it.
 
-- **On:** the camera fits the level's walls with 0.6 m around them, from the same side. The outer walls that
-  face the camera end 0.9 m above the floor, the inner walls at 1.2 m, and the outer walls behind keep their
-  height. Every top and every wall end the cut opens is drawn pale. A window or door in a lowered wall ends at
-  the cut: its parts are shortened to it, and those above it are not drawn.
+- The camera fits the level's walls with 0.6 m around them, from the same side. The outer walls that face the
+  camera end 0.9 m above the floor, the inner walls at 1.2 m, and the outer walls behind keep their height. Every
+  top and every wall end the cut opens is drawn pale. A window or door in a lowered wall ends at the cut: its
+  parts are shortened to it, and those above it are not drawn.
 - The site is not shown: the terrain, the outdoor areas, the fences, the outbuildings and what is placed outside
-  the level's walls. The apartment is below the ground on the camera's side, so the ground would stand in front
-  of the lowered walls.
+  the level's walls. The Souterrain is below the ground on the camera's side, so the ground would stand in front
+  of its lowered walls.
 - Furniture is never cut. What hangs on a wall is shown where a wall still stands behind its foot, and what
   hangs from the ceiling is not shown.
-- **Off:** the cutaway as it was, with the site and the walls at their height.
 - It is a way of drawing only: the house, the seed and what is saved are not changed, and the builder draws the
   lowered walls from the same model (`buildHome`'s wall cuts).
 
@@ -132,7 +130,7 @@ in git or in the first load.
 | The ground, the depth range of a far camera        | `apps/web/src/views/Stage.tsx`                               |
 | The section's plane, held by every material        | `apps/web/src/finishes/planes.ts` (main chunk)               |
 | The cut and its caps                               | `apps/web/src/views/SectionCut.tsx`, `views/caps.ts`         |
-| Apartment focus: wall heights, openings, furniture | `apps/web/src/views/focus.ts`                                |
+| The cutaway's focus: walls, openings, furniture    | `apps/web/src/views/focus.ts`                                |
 | The image export                                   | `apps/web/src/views/exportImage.ts`, `views/ImageExport.tsx` |
 | The lazy chunk `render-views` (all of the above)   | `apps/web/src/views/render-views.ts`                         |
 | Opening, leaving and resetting a view, the address | `apps/web/src/home-viewer/Viewer.tsx`                        |

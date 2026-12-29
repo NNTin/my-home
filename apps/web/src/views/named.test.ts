@@ -19,7 +19,6 @@ import {
   imageName,
   levelBox,
   levelCutaway,
-  modelledLevel,
   parseView,
   sectionPlane,
   sectionRange,
@@ -65,7 +64,6 @@ describe('the URL of a named view', () => {
     expect(parseView('?view=cutaway', home)).toEqual({
       kind: 'cutaway',
       levelId: 'souterrain',
-      apartment: true,
     });
     expect(parseView('?view=cutaway&level=cellar', home)).toEqual(defaultView(home, 'cutaway'));
     expect(parseView('?view=section&look=up&at=far', home)).toEqual({
@@ -111,54 +109,50 @@ describe('the URL of a named view', () => {
   });
 });
 
-describe('the apartment focus of a cutaway', () => {
-  const on: NamedView = { kind: 'cutaway', levelId: 'souterrain', apartment: true };
-  const off: NamedView = { ...on, apartment: false };
+describe('the focus of a cutaway', () => {
+  const levels = ['souterrain', 'ground-floor', 'first-floor'] as const;
 
-  it('is on for the level modelled inside unless the link says off, and both states are written', () => {
-    expect(parseView('?view=cutaway&level=souterrain', home)).toEqual(on);
-    expect(parseView('?view=cutaway&level=souterrain&apartment=on', home)).toEqual(on);
-    expect(parseView('?view=cutaway&level=souterrain&apartment=off', home)).toEqual(off);
-    expect(viewQuery(on)).toEqual({ view: 'cutaway', level: 'souterrain', apartment: 'on' });
-    expect(viewQuery(off)).toEqual({ view: 'cutaway', level: 'souterrain', apartment: 'off' });
-    expect(parseView(withView('', off), home)).toEqual(off);
-    expect(withView('?view=cutaway&level=souterrain&apartment=off&quality=fast', undefined)).toBe(
+  it('is on every level, and the address has no switch for it', () => {
+    for (const levelId of levels) {
+      const view = parseView(`?view=cutaway&level=${levelId}&apartment=off`, home);
+      expect(view).toEqual({ kind: 'cutaway', levelId });
+      expect(view && viewQuery(view)).toEqual({ view: 'cutaway', level: levelId });
+      expect(focusLevel(view)).toBe(levelId);
+      expect(cutawayView(levelId)).toEqual(view);
+    }
+    expect(focusLevel({ kind: 'section', look: 'north', at: 2 })).toBeUndefined();
+    expect(focusLevel(undefined)).toBeUndefined();
+    expect(withView('?view=cutaway&level=souterrain&quality=fast', undefined)).toBe(
       '?quality=fast',
     );
   });
 
-  it('a level that is not modelled inside has no focus, whatever the link says', () => {
-    expect(modelledLevel(home, 'souterrain')).toBe(true);
-    expect(modelledLevel(home, 'ground-floor')).toBe(false);
-    expect(parseView('?view=cutaway&level=ground-floor&apartment=on', home)).toEqual({
-      kind: 'cutaway',
-      levelId: 'ground-floor',
-    });
-    expect(cutawayView(home, 'first-floor', false)).toEqual({
-      kind: 'cutaway',
-      levelId: 'first-floor',
-    });
-    expect(focusLevel(on)).toBe('souterrain');
-    expect(focusLevel(off)).toBeUndefined();
-    expect(focusLevel({ kind: 'cutaway', levelId: 'ground-floor' })).toBeUndefined();
-  });
-
-  it('on, the site is hidden; off, the cutaway is what it was', () => {
-    const focused = viewVisibility(home, on);
+  it.each(levels)('on %s the site is hidden, and the levels above it', (levelId) => {
+    const focused = viewVisibility(home, { kind: 'cutaway', levelId });
+    const index = home.levels.find((l) => l.id === levelId)?.index ?? NaN;
     expect(focused.showTerrain).toBe(false);
     expect(focused.hiddenOutdoorAreas).toEqual(home.outdoorAreas.map((a) => a.id));
-    expect(focused.hiddenLevels).toEqual(['ground-floor', 'first-floor']);
-    expect(viewVisibility(home, off)).toEqual(
-      viewVisibility(home, { kind: 'cutaway', levelId: 'souterrain' }),
+    expect(focused.maxLevelIndex).toBe(index);
+    expect(focused.hiddenLevels).toEqual(
+      home.levels.filter((l) => l.index > index).map((l) => l.id),
     );
-    expect(viewVisibility(home, off)).toMatchObject({ showTerrain: true, hiddenOutdoorAreas: [] });
   });
 
-  it('on, the camera fits the level with a narrow margin, from the same side', () => {
-    const [near, wide] = [viewFrame(home, on), viewFrame(home, off)];
-    expect(near.from).toEqual(wide.from);
+  it.each(levels)('on %s the camera fits that level’s walls with a narrow margin', (levelId) => {
+    const frame = viewFrame(home, { kind: 'cutaway', levelId });
+    const box = levelBox(home, levelId);
+    if (!box) throw new Error(`${levelId} has no walls`);
+    expect(frame.center[0]).toBeCloseTo((box.min[0] + box.max[0]) / 2);
+    expect(frame.center[1]).toBeCloseTo((box.min[1] + box.max[1]) / 2);
+    expect(frame.center[2]).toBeCloseTo((box.min[2] + box.max[2]) / 2);
+    expect(frame.corners).toHaveLength(8);
+  });
+
+  it('the camera fits the Souterrain with a narrow margin, nearer than the whole plot', () => {
+    const near = viewFrame(home, { kind: 'cutaway', levelId: 'souterrain' });
+    const { min, max } = houseBounds(home);
+    const wide = { radius: (Math.hypot(max[0] - min[0], max[2] - min[2]) / 2) * 1.4, fov: 20 };
     expect(near.fov).toBe(wide.fov);
-    expect(wide.corners).toBeUndefined();
     const box = levelBox(home, 'souterrain')!;
     expect(near.center[0]).toBeCloseTo((box.min[0] + box.max[0]) / 2);
     expect(near.center[2]).toBeCloseTo((box.min[2] + box.max[2]) / 2);
@@ -167,7 +161,7 @@ describe('the apartment focus of a cutaway', () => {
     expect(reach - (box.max[0] - box.min[0]) / 2).toBeCloseTo(0.6);
     for (const aspect of [1.6, 0.46]) {
       const d = cornersDistance(near.corners!, near.from, near.fov!, aspect);
-      expect(d).toBeLessThan(frameDistance(wide.radius, wide.fov!, aspect) * 0.6);
+      expect(d).toBeLessThan(frameDistance(wide.radius, wide.fov, aspect) * 0.6);
       const tan = Math.tan((near.fov! * Math.PI) / 360);
       const [fx, fy, fz] = near.from;
       const flat = Math.hypot(fx, fz);
@@ -184,16 +178,17 @@ describe('the apartment focus of a cutaway', () => {
 
 describe('the level button in a cutaway', () => {
   const index = (id: string) => home.levels.find((l) => l.id === id)?.index ?? -1;
-  const souterrain: NamedView = { kind: 'cutaway', levelId: 'souterrain', apartment: false };
+  const souterrain: NamedView = { kind: 'cutaway', levelId: 'souterrain' };
 
-  it('moves the cutaway to the chosen level and keeps its Apartment focus where the level has one', () => {
+  it('moves the cutaway to the chosen level', () => {
     const ground = levelCutaway(home, souterrain, index('ground-floor'));
     expect(ground).toEqual({ kind: 'cutaway', levelId: 'ground-floor' });
     expect(withView('?hints=off', ground)).toBe('?hints=off&view=cutaway&level=ground-floor');
     expect(levelCutaway(home, souterrain, index('souterrain'))).toEqual(souterrain);
-    expect(levelCutaway(home, ground, index('souterrain'))).toEqual({
-      ...souterrain,
-      apartment: true,
+    expect(levelCutaway(home, ground, index('souterrain'))).toEqual(souterrain);
+    expect(levelCutaway(home, ground, index('first-floor'))).toEqual({
+      kind: 'cutaway',
+      levelId: 'first-floor',
     });
   });
 
@@ -232,8 +227,6 @@ describe('what a named view shows and how', () => {
     expect(x).toBeGreaterThan(0);
     expect(y).toBeGreaterThan(0.5);
     expect(Math.hypot(x, y, z)).toBeCloseTo(1);
-    const level = home.levels.find((l) => l.id === 'souterrain')!;
-    expect(frame.center[1]).toBeCloseTo(level.elevation + level.height / 2);
   });
 
   it.each(['north', 'east', 'south', 'west'] as const)(

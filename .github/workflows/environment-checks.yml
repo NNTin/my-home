@@ -339,7 +339,8 @@ jobs:
       matrix:
         check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","live","mcp-app"]' || '["walk","camera","compass","mcp","live"]') }}
         include:
-          - { check: light }
+          - { check: light, shard: 1/2 }
+          - { check: light, shard: 2/2 }
           - { check: mobile, shard: 1/3 }
           - { check: mobile, shard: 2/3 }
           - { check: mobile, shard: 3/3 }

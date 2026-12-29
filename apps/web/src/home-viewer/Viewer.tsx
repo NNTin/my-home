@@ -403,7 +403,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const focus = useMemo(
     () =>
       views && focusedLevel !== undefined
-        ? views.apartmentFocus(model, overrides, scene, focusedLevel)
+        ? views.cutawayFocus(model, overrides, scene, focusedLevel)
         : undefined,
     [views, focusedLevel, model, overrides, scene],
   );
@@ -500,7 +500,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     }
   }
 
-  const { openView, showLevel, chooseLevel } = viewActions({
+  const { openView, showLevel, chooseLevel, freeVisibility, chosenLevelId } = viewActions({
     scene,
     views,
     shown: view,
@@ -512,10 +512,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     walking,
   });
   const closeView = () => {
-    if (view) {
-      const { before } = view;
-      setVisibility((v) => ({ ...before, showRoomNames: v.showRoomNames }));
-    }
+    const free = freeVisibility();
+    if (free) setVisibility((v) => ({ ...free, showRoomNames: v.showRoomNames }));
     namedViews.close();
     resetView.current?.();
   };
@@ -1125,7 +1123,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           namedViews.replace(next);
         else openView(next);
       }}
-      levelId={view && view.view.kind !== 'cutaway' ? undefined : level?.id}
+      levelId={view && view.view.kind !== 'cutaway' ? undefined : chosenLevelId}
       saving={saving}
       onSave={() =>
         namedViews.save(presented?.view.kind ?? 'free', () =>

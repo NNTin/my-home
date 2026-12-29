@@ -217,8 +217,8 @@ On a phone (the same condition as the phone layout) the 3D view also:
 - draws its frames **without multisampling** and smooths the edges with one **FXAA** step after the output pass
   (a desktop's frames have 4 samples).
 
-The **Views** group of the Views panel opens the named views (the isometric cutaway with its **Apartment focus**
-switch, the cross-section with its slider, eye level in a room), and saves the view as an image; **Reset view** goes back to
+The **Views** group of the Views panel opens the named views (the isometric cutaway focused on its level, the
+cross-section with its slider, eye level in a room), and saves the view as an image; **Reset view** goes back to
 the free view (`docs/views.md`).
 
 The **Quality** control of the Views panel's Rendering tab (`fast`, `auto`, `beautiful`: "Fast", "Auto", "Beautiful", the same
