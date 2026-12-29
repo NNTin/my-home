@@ -5,6 +5,7 @@ import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.js
 import { buildHome, type HomeScene, type WallFace } from './buildHome';
 import { PLAN_COLORS, shellItems } from './drawList';
 import { toOutline } from '../geom/plan';
+import { joinedWalls } from './wallJoins';
 
 const realModel = () => withoutFinishes(HomeModel.parse(structuredClone(realHomeJson)));
 const mockModel = () => HomeModel.parse(structuredClone(mockHomeJson));
@@ -171,8 +172,9 @@ describe('wall faces', () => {
 
   it('textures run along the wall from its start and up from its floor', () => {
     const model = realModel();
+    const walls = joinedWalls(model).walls;
     for (const wall of home.wallFaces) {
-      const source = model.walls.find((w) => w.id === wall.wallId);
+      const source = walls.find((w) => w.id === wall.wallId);
       if (!source) continue;
       const level = model.levels.find((l) => l.id === wall.levelId)!;
       expect(wall.uv.origin).toEqual([

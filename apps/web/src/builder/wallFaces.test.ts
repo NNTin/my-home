@@ -8,6 +8,7 @@ import type { Vec2, Vec3 } from '../geom/types';
 import { groupShown, shellItems } from './drawList';
 import { defaultVisibility, visibleScene, wholeVisibility } from './visibility';
 import { faceRegions, wallFaceShapes, type WallCut, type WallFacesInput } from './wallFaces';
+import { joinedWalls } from './wallJoins';
 import { faceStretches } from './wallRuns';
 
 const realModel = HomeModel.parse(structuredClone(realHomeJson));
@@ -377,9 +378,9 @@ describe('the wall faces of a home', () => {
     ['home', realModel, home],
     ['mock-home', HomeModel.parse(structuredClone(mockHomeJson)), mock],
   ] as const)(
-    'in %s the faces stand where the model has its walls: start, direction, length, height, thickness',
+    'in %s the faces stand where the model has its walls, reaching on at closed corners: start, direction, length, height, thickness',
     (_name, model, scene) => {
-      for (const w of model.walls) {
+      for (const w of joinedWalls(model).walls) {
         const faces = scene.wallFaces.filter((f) => f.wallId === w.id);
         const base = model.levels.find((l) => l.id === w.levelId)!.elevation.value;
         const length = wallLength(w);
@@ -409,8 +410,9 @@ describe('the wall faces of a home', () => {
   );
 
   it('a long face is the wall’s rectangle without its openings, whatever rooms it borders', () => {
-    for (const w of realModel.walls.filter((x) => x.levelId !== 'first-floor')) {
-      const openings = realModel.openings.filter((o) => o.wallId === w.id);
+    const joined = joinedWalls(realModel);
+    for (const w of joined.walls.filter((x) => x.levelId !== 'first-floor')) {
+      const openings = joined.openings.filter((o) => o.wallId === w.id);
       const open = openings.reduce((sum, o) => sum + o.width.value * o.height.value, 0);
       for (const part of ['front', 'back'] as const) {
         const faces = home.wallFaces.filter((f) => f.wallId === w.id && f.part === part);
