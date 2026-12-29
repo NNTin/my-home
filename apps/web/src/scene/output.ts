@@ -6,10 +6,8 @@ import {
   UnsignedIntType,
   Color,
   HalfFloatType,
-  LinearFilter,
   OrthographicCamera,
   RawShaderMaterial,
-  ShaderMaterial,
   SRGBColorSpace,
   UnsignedByteType,
   Vector2,
@@ -21,11 +19,11 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
+import { FxaaPass } from './fxaa';
 import { STILL_SAMPLES, STILL_SAMPLES_PER_FRAME, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
@@ -80,7 +78,6 @@ const WARM_UP_WAIT_MS = 10_000;
 
 export class FrameOutput {
   private readonly targets = new Map<TargetKind, WebGLRenderTarget>();
-  private resolved: WebGLRenderTarget | undefined;
   private shaded: WebGLRenderTarget | undefined;
   private occlusion: AmbientOcclusion | undefined;
   private occlusionWarm = false;
@@ -116,17 +113,8 @@ export class FrameOutput {
     depthTest: false,
     depthWrite: false,
   });
-  private readonly fxaaMaterial = new ShaderMaterial({
-    name: 'my-home fxaa',
-    uniforms: { tDiffuse: { value: null }, resolution: { value: new Vector2(1, 1) } },
-    vertexShader: FXAAShader.vertexShader,
-    fragmentShader: FXAAShader.fragmentShader,
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-  });
   private readonly outputQuad = fullScreenTriangle(this.outputMaterial);
-  private readonly fxaaQuad = fullScreenTriangle(this.fxaaMaterial);
+  private readonly fxaa = new FxaaPass();
   private readonly size = new Vector2();
   private stencil = false;
   private antialiasing: Antialiasing = 'best';
@@ -179,21 +167,6 @@ export class FrameOutput {
       target.setSize(width, height);
     }
     return target;
-  }
-
-  private resolvedTarget(): WebGLRenderTarget {
-    const { width, height } = this.drawingSize();
-    if (!this.resolved) {
-      this.resolved = new WebGLRenderTarget(width, height, {
-        type: UnsignedByteType,
-        minFilter: LinearFilter,
-        magFilter: LinearFilter,
-        depthBuffer: false,
-      });
-    } else if (this.resolved.width !== width || this.resolved.height !== height) {
-      this.resolved.setSize(width, height);
-    }
-    return this.resolved;
   }
 
   private shadedTarget(): WebGLRenderTarget {
@@ -343,16 +316,7 @@ export class FrameOutput {
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {
-      const resolved = this.resolvedTarget();
-      renderer.setRenderTarget(resolved);
-      renderer.render(this.outputQuad, this.camera);
-      this.fxaaMaterial.uniforms.tDiffuse!.value = resolved.texture;
-      (this.fxaaMaterial.uniforms.resolution!.value as Vector2).set(
-        1 / resolved.width,
-        1 / resolved.height,
-      );
-      renderer.setRenderTarget(null);
-      renderer.render(this.fxaaQuad, this.camera);
+      this.fxaa.draw(renderer, this.outputQuad, this.camera, this.drawingSize());
     } else {
       renderer.setRenderTarget(null);
       renderer.render(this.outputQuad, this.camera);
@@ -407,12 +371,8 @@ export class FrameOutput {
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
     const ready: Promise<unknown>[] = [sceneReady];
-    if (usesFxaa('fast', this.antialiasing)) {
-      renderer.setRenderTarget(this.resolvedTarget());
-      ready.push(renderer.compileAsync(this.outputQuad, this.camera));
-      renderer.setRenderTarget(null);
-      ready.push(renderer.compileAsync(this.fxaaQuad, this.camera));
-    }
+    if (usesFxaa('fast', this.antialiasing))
+      ready.push(...this.fxaa.compile(renderer, this.outputQuad, this.camera, this.drawingSize()));
     if (this.supersamples) ready.push(renderer.compileAsync(this.still.quad, this.camera));
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
@@ -429,14 +389,12 @@ export class FrameOutput {
 
   dispose() {
     for (const target of this.targets.values()) target.dispose();
-    this.resolved?.dispose();
     this.shaded?.dispose();
     this.occlusion?.dispose();
     this.still.dispose();
     this.outputMaterial.dispose();
-    this.fxaaMaterial.dispose();
     this.outputQuad.geometry.dispose();
-    this.fxaaQuad.geometry.dispose();
+    this.fxaa.dispose();
     this.fence.dispose();
   }
 }
