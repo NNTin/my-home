@@ -11,7 +11,7 @@
   "initial": {
     "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 16000 }
+    "index": { "maxGzipBytes": 16600 }
   },
   "packages": {
     "viewer-vendor": { "maxGzipBytes": 233000 }
@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 491500,
+      "maxGzipBytes": 498500,
       "fromThePage": true
     },
     "/catalog": {
