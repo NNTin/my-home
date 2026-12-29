@@ -19,7 +19,7 @@ const REVISION = 'b'.repeat(40);
 const URL = 'https://github.com/o/r/actions/runs/1';
 
 /**
- * @param {{ said?: string, status?: number, open?: string, dirs?: string[], passed?: string[] | null, fail?: string }} given
+ * @param {{ said?: string, status?: number, open?: string, dirs?: string[], passed?: string[] | null, fail?: string, old?: Record<string, string> }} given
  */
 function run({
   said = 'baseline /r/visual-baseline.json: chromium 1; changed: phone, steep\n',
@@ -28,6 +28,7 @@ function run({
   dirs = ['/shots/a-shard-1-of-3/first', '/shots/a-shard-2-of-3/first'],
   passed = ['1-of-3', '2-of-3', '3-of-3'],
   fail = '',
+  old = { phone: 'a'.repeat(64), default: 'e'.repeat(64) },
 } = {}) {
   /** @type {string[][]} */
   const calls = [];
@@ -53,7 +54,7 @@ function run({
       written[name] = text;
       return `/tmp/${name}`;
     },
-    old: () => ({ phone: 'a'.repeat(64), default: 'e'.repeat(64) }),
+    old: () => old,
     plan: (plan) => plans.push(plan),
     out: (line) => lines.push(line),
     summary: () => {},
@@ -135,6 +136,15 @@ describe('baseline-pr.mjs', () => {
     ]);
     assert.deepEqual(run({ fail: 'gh pr create' }).plans, []);
     assert.deepEqual(run({ said: 'baseline f: chromium 1; unchanged\n', open: '12' }).plans, []);
+  });
+
+  it('sets the hash of a pending view, with no picture before it', () => {
+    const [plan] = run({ old: { phone: 'a'.repeat(64), steep: 'pending' } }).plans;
+    assert.deepEqual(/** @type {{ views: string[], old: object }} */ (plan).views, [
+      'phone',
+      'steep',
+    ]);
+    assert.deepEqual(/** @type {{ old: object }} */ (plan).old, { phone: 'a'.repeat(64) });
   });
 
   it('updates the open pull request instead of opening another', () => {

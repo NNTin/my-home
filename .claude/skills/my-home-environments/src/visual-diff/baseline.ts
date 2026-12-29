@@ -3,9 +3,11 @@ import type { Manifest } from './views';
 
 export const BASELINE_FILE = '.claude/skills/my-home-environments/scripts/visual-baseline.json';
 
+export const PENDING = 'pending';
+
 export const Baseline = z.object({
   browser: z.string().min(1),
-  views: z.record(z.string(), z.string().regex(/^[0-9a-f]{64}$/)),
+  views: z.record(z.string(), z.union([z.string().regex(/^[0-9a-f]{64}$/), z.literal(PENDING)])),
 });
 export type Baseline = z.infer<typeof Baseline>;
 
@@ -48,7 +50,11 @@ export function judgeBaseline(
   let fails = false;
   for (const { view, sha256 } of shot.views) {
     const expected = baseline.views[view];
-    if (expected === sha256) {
+    if (expected === PENDING) {
+      rows.push(
+        `| ${view} | pending | shot ${short(sha256)}; the bot's baseline pull request sets it |`,
+      );
+    } else if (expected === sha256) {
       rows.push(`| ${view} | matches | sha256 ${short(sha256)} |`);
     } else if (expected !== undefined) {
       rows.push(`| ${view} | CHANGED | baseline ${short(expected)}, shot ${short(sha256)} |`);

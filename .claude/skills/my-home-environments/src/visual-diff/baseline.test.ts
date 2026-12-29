@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO } from '../commands/smoke';
-import { Baseline, BASELINE_FILE, judgeBaseline, mergedBaseline } from './baseline';
+import { Baseline, BASELINE_FILE, judgeBaseline, mergedBaseline, PENDING } from './baseline';
 import { ALL_TIERS, type Manifest, VIEWS } from './views';
 
 const sha = (c: string) => c.repeat(64);
@@ -46,6 +46,18 @@ describe('a shoot judged against the baseline', () => {
     expect(twin.table).toMatch(/^\| steep-beautiful \| not in the baseline \|/m);
   });
 
+  it('reports a pending view without failing, and names no line to set for it', () => {
+    const pending: Baseline = { ...baseline, views: { ...baseline.views, steep: PENDING } };
+    const judged = judgeBaseline(pending, shot({ default: sha('a'), steep: sha('d') }), VIEWS);
+    expect(judged.fails).toBe(false);
+    expect(judged.table).toMatch(
+      /^\| steep \| pending \| shot dddddddddddd; the bot's baseline pull request sets it \|$/m,
+    );
+    expect(judged.table).not.toContain('The lines to set');
+    const changed = judgeBaseline(pending, shot({ default: sha('c'), steep: sha('d') }), VIEWS);
+    expect(changed.fails).toBe(true);
+  });
+
   it('a shoot in another browser is reported once, judges no view and does not fail', () => {
     const judged = judgeBaseline(
       baseline,
@@ -74,6 +86,13 @@ describe('merging shoots into the baseline', () => {
     );
   });
 
+  it('sets a pending view from the shoot, and keeps it pending when no shoot has it', () => {
+    const { phone, ...rest } = every;
+    const current: Baseline = { browser: BROWSER, views: { ...every, phone: PENDING } };
+    expect(mergedBaseline(current, [shot(every)], VIEWS).views.phone).toBe(phone);
+    expect(mergedBaseline(current, [shot(rest)], VIEWS).views.phone).toBe(PENDING);
+  });
+
   it('keeps only the views of a pull request', () => {
     const merged = mergedBaseline(null, [shot({ ...every, 'steep-beautiful': sha('c') })], VIEWS);
     expect(Object.keys(merged.views)).toEqual([...VIEWS]);
@@ -85,7 +104,7 @@ describe(`the committed baseline (${BASELINE_FILE})`, () => {
     JSON.parse(readFileSync(path.join(REPO, BASELINE_FILE), 'utf8')),
   );
 
-  it('has a hash for every view of a pull request, in their order, and none for a view that is gone', () => {
+  it('has a hash or pending for every view of a pull request, in their order, and none for a view that is gone', () => {
     expect(Object.keys(committed.views)).toEqual([...VIEWS]);
     for (const view of Object.keys(committed.views)) expect(ALL_TIERS).toContain(view);
   });
