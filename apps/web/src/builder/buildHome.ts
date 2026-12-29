@@ -39,6 +39,7 @@ import {
   type SkirtingDescriptor,
 } from './shellDetail';
 import { simplify, wallFaceShapes, wallUv, type WallEnd } from './wallFaces';
+import { closedEnds, joinedWalls } from './wallJoins';
 import { wallRuns } from './wallRuns';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import type { Gable, ProfileSolid, UvFrame } from './types';
@@ -403,9 +404,7 @@ export function buildHome(
   const skirting: SkirtingDescriptor[] = [];
   const doorReveals: DoorRevealDescriptor[] = [];
   const openings: OpeningDescriptor[] = [];
-  const openingsByWall = new Map<string, Opening[]>();
-  for (const o of model.openings)
-    openingsByWall.set(o.wallId, [...(openingsByWall.get(o.wallId) ?? []), o]);
+  const joined = joinedWalls(model.walls, model.openings);
 
   const exteriorFinishes = buildingFinishes(model.building);
   const interiorLevel = interiorLevelId(model);
@@ -422,10 +421,10 @@ export function buildHome(
   const roomAt = (levelId: string, point: Vec2) =>
     rooms.find((r) => r.levelId === levelId && pointInPolygon(point, r.outline));
 
-  const inWall = (own: Wall, point: Vec2) => pointInWalls(model.walls, point, own.levelId, own);
+  const inWall = (own: Wall, point: Vec2) => pointInWalls(joined.walls, point, own.levelId, own);
 
   const plan = toOutline(model.building.footprint);
-  for (const wall of model.walls) {
+  for (const wall of joined.walls) {
     const [sx, sz] = toVec2(wall.start);
     const [ex, ez] = toVec2(wall.end);
     const length = wallLength(wall);
@@ -441,7 +440,7 @@ export function buildHome(
       ...(wall.apartmentId !== undefined && { apartmentId: wall.apartmentId }),
     };
 
-    const wallOpenings = openingsByWall.get(wall.id) ?? [];
+    const wallOpenings = joined.byWall.get(wall.id) ?? [];
     const trim = gable?.levelId === wall.levelId ? roofCeiling(gable, wall, base) : undefined;
     const cutTop = trim ? undefined : wallCuts?.tops.get(wall.id);
     const height = Math.min(wall.height.value, cutTop ?? Infinity);
@@ -487,6 +486,7 @@ export function buildHome(
 
     const coreFinish =
       wall.kind === 'exterior' ? exteriorFinishes.facade : levelFinishes(wall.levelId).walls;
+    const join = joined.joins.get(wall.id);
     const endOf = (along: number): WallEnd => {
       const probe: Vec2 = [sx + dx * along, sz + dz * along];
       if (inWall(wall, probe)) return { covered: true };
@@ -502,7 +502,7 @@ export function buildHome(
       bottom: o.sill.value,
       top: o.sill.value + o.height.value,
     }));
-    const ends: [WallEnd, WallEnd] = [endOf(-FACE_PROBE), endOf(length + FACE_PROBE)];
+    const ends = closedEnds(join, [endOf(-FACE_PROBE), endOf(length + FACE_PROBE)]);
     const cutFinish = cutTop === undefined ? CUT_FINISH : wallCuts!.finish;
     for (const face of wallFaceShapes({
       length,
@@ -516,7 +516,7 @@ export function buildHome(
             [length, height],
           ],
       runs,
-      ends: cutTop === undefined ? ends : [{ finish: cutFinish }, { finish: cutFinish }],
+      ends: cutTop === undefined ? ends : closedEnds(join, ends, cutFinish),
       finish: coreFinish,
       cutFinish,
     })) {
