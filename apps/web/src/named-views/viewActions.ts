@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { HomeScene } from '../builder/buildHome';
-import type { Visibility } from '../builder/visibility';
+import { showUpTo, type Visibility } from '../builder/visibility';
 import type { FrameRequest } from '../placements/focus';
 import type { NamedView } from '../views/named';
 import type { ShownView } from './namedViews';
@@ -45,10 +45,19 @@ export function viewActions({
     leave();
   };
   const chooseLevel = (v: Visibility) => {
-    const named = shown?.on ? shown.view : undefined;
-    const cutaway = !walking && views?.levelCutaway(scene, named, v.maxLevelIndex);
+    const cutaway = !walking && views?.levelCutaway(scene, shown?.view, v.maxLevelIndex);
     if (cutaway) openView(cutaway);
     else showLevel(v);
   };
-  return { openView, showLevel, chooseLevel };
+  const freeVisibility = (): Visibility | undefined => {
+    if (!shown) return undefined;
+    const { before, view } = shown;
+    return view.kind === 'cutaway'
+      ? showUpTo(scene, before, chosenVisibility.maxLevelIndex)
+      : before;
+  };
+  const chosenLevelId =
+    scene.levels.find((l) => l.index === chosenVisibility.maxLevelIndex)?.id ??
+    scene.levels.filter((l) => !chosenVisibility.hiddenLevels.includes(l.id)).at(-1)?.id;
+  return { openView, showLevel, chooseLevel, freeVisibility, chosenLevelId };
 }

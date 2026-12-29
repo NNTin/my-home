@@ -6,14 +6,7 @@ import { buildHome } from '../builder/buildHome';
 import { partItems, shellItems } from '../builder/drawList';
 import type { Part } from '../catalog/types';
 import { batches, shapeGeometry } from '../scene/batches';
-import {
-  apartmentFocus,
-  clipBox,
-  clipParts,
-  FOCUS_CUT,
-  FOCUS_HEIGHT,
-  focusWallTops,
-} from './focus';
+import { cutawayFocus, clipBox, clipParts, FOCUS_CUT, FOCUS_HEIGHT, focusWallTops } from './focus';
 
 const model = HomeModel.parse(structuredClone(realHomeJson));
 const home = buildHome(model);
@@ -75,7 +68,7 @@ describe('the wall heights of the apartment focus', () => {
   ])('in %s every wall of the level ends at its height, under a pale cut face', (_n, m, scene) => {
     const level = scene.levels.reduce((a, b) => (a.index < b.index ? a : b));
     const tops = focusWallTops(m, level.id);
-    const focus = apartmentFocus(m, undefined, scene, level.id).scene;
+    const focus = cutawayFocus(m, undefined, scene, level.id).scene;
     const faces = focus.wallFaces.filter((f) => f.levelId === level.id);
     expect(faces.length).toBeGreaterThan(0);
     for (const f of faces) {
@@ -105,7 +98,7 @@ describe('the wall heights of the apartment focus', () => {
 
   it('changes nothing of the surveyed scene or the model', () => {
     const before = JSON.stringify([model, home]);
-    const focus = apartmentFocus(model, undefined, home, LEVEL).scene;
+    const focus = cutawayFocus(model, undefined, home, LEVEL).scene;
     expect(JSON.stringify([model, home])).toBe(before);
     for (const key of ['levels', 'roomFloors', 'slabs', 'stairs', 'skirting', 'bounds'] as const)
       expect(focus[key]).toBe(home[key]);
@@ -114,7 +107,7 @@ describe('the wall heights of the apartment focus', () => {
   });
 
   it('draws: the cut faces batch with the pale finish and nothing is dark', () => {
-    const focus = apartmentFocus(model, undefined, home, LEVEL).scene;
+    const focus = cutawayFocus(model, undefined, home, LEVEL).scene;
     const cuts = batches(
       shellItems(focus).filter((i) => i.group.kind === 'cut' && i.group.levelId === LEVEL),
     );
@@ -153,12 +146,9 @@ describe('the wall heights for another camera side', () => {
   });
 
   it("cuts the scene for that side, and the default is the cutaway's own", () => {
-    const own = apartmentFocus(model, undefined, home, LEVEL).scene;
-    const same = apartmentFocus(model, undefined, home, LEVEL, [Math.SQRT1_2, Math.SQRT1_2]).scene;
-    const other = apartmentFocus(model, undefined, home, LEVEL, [
-      -Math.SQRT1_2,
-      -Math.SQRT1_2,
-    ]).scene;
+    const own = cutawayFocus(model, undefined, home, LEVEL).scene;
+    const same = cutawayFocus(model, undefined, home, LEVEL, [Math.SQRT1_2, Math.SQRT1_2]).scene;
+    const other = cutawayFocus(model, undefined, home, LEVEL, [-Math.SQRT1_2, -Math.SQRT1_2]).scene;
     const tops = (scene: typeof own) =>
       scene.walls
         .filter((w) => w.levelId === LEVEL)
@@ -223,7 +213,7 @@ describe('windows and doors at the cut', () => {
 
   it('in the home no window, door or lining stands above its wall', () => {
     const tops = focusWallTops(model, LEVEL);
-    const focus = apartmentFocus(model, undefined, home, LEVEL).scene;
+    const focus = cutawayFocus(model, undefined, home, LEVEL).scene;
     const openings = focus.openings.filter((o) => o.levelId === LEVEL);
     expect(openings.length).toBeGreaterThan(0);
     expect(openings.length).toBeLessThan(home.openings.filter((o) => o.levelId === LEVEL).length);
@@ -248,7 +238,7 @@ describe('windows and doors at the cut', () => {
 });
 
 describe('the furniture of the apartment focus', () => {
-  const { shows } = apartmentFocus(model, undefined, home, LEVEL);
+  const { shows } = cutawayFocus(model, undefined, home, LEVEL);
   const size = { width: 0.6, depth: 0.4 };
   const inside = (x: number, z: number, up = 0) => [x, base + up, z] as [number, number, number];
 
@@ -277,4 +267,22 @@ describe('the furniture of the apartment focus', () => {
     expect(shows(onFront(0.1))).toBe(true);
     expect(shows({ position: inside(4.4, -3, 1.4), size, mounting: 'wall' })).toBe(false);
   });
+});
+
+describe('the focus on every level', () => {
+  it.each(home.levels.map((l) => l.id))(
+    'on %s the walls facing the camera are lowered and those behind keep their height',
+    (levelId) => {
+      const tops = focusWallTops(model, levelId);
+      const walls = model.walls.filter((w) => w.levelId === levelId && tops.has(w.id));
+      expect(walls.length).toBeGreaterThan(0);
+      const lowered = walls.filter((w) => (tops.get(w.id) ?? Infinity) < w.height.value);
+      const kept = walls.filter((w) => tops.get(w.id) === w.height.value);
+      expect(lowered.some((w) => tops.get(w.id) === FOCUS_HEIGHT.front)).toBe(true);
+      expect(kept.some((w) => w.kind === 'exterior')).toBe(true);
+      const shown = cutawayFocus(model, undefined, home, levelId).scene;
+      expect(shown.fences).toEqual([]);
+      expect(shown.outbuildings).toEqual([]);
+    },
+  );
 });

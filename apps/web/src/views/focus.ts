@@ -105,7 +105,7 @@ export interface FocusItem {
   mounting?: 'wall' | 'ceiling';
 }
 
-export interface ApartmentFocus {
+export interface CutawayFocus {
   scene: HomeScene;
   shows(item: FocusItem): boolean;
 }
@@ -117,13 +117,13 @@ function distanceTo([px, pz]: Vec2, [ax, az]: Vec2, [bx, bz]: Vec2): number {
   return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
 
-export function apartmentFocus(
+export function cutawayFocus(
   model: HomeModel,
   overrides: PieceOverrides | undefined,
   scene: HomeScene,
   levelId: string,
   side: Vec2 = CUTAWAY_SIDE,
-): ApartmentFocus {
+): CutawayFocus {
   const tops = focusWallTops(model, levelId, side);
   const cut = buildHome(model, overrides, { tops, finish: FOCUS_CUT });
   const base = scene.levels.find((l) => l.id === levelId)?.elevation ?? 0;

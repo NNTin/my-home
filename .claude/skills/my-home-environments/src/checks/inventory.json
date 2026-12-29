@@ -1720,25 +1720,19 @@
   },
   {
     "file": "cutaway-controls.mjs",
-    "name": "${where}: a cutaway link opens with Apartment focus on",
-    "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
-  },
-  {
-    "file": "cutaway-controls.mjs",
-    "name": "${where}: Space switches Apartment focus off: the address says so and the view settles",
+    "name": "${where}: a cutaway has no focus switch, and its address no apartment=",
     "home": ["browser"],
     "note": "real routing, input, export or requests through the edge"
   },
   {
     "file": "cutaway-controls.mjs",
-    "name": "${where}: and on again",
+    "name": "${where}: the level button moves the cutaway to the ground floor, and the address follows",
     "home": ["browser"],
-    "note": "layout at 390 px, touch, roles and names, the edge"
+    "note": "real routing, input, export or requests through the edge"
   },
   {
     "file": "cutaway-controls.mjs",
-    "name": "${where}: the level button moves the cutaway to the ground floor, and the address follows",
+    "name": "${where}: \"Free\" keeps the ground floor on the level button, and \"Cutaway\" opens on it",
     "home": ["browser"],
     "note": "real routing, input, export or requests through the edge"
   },

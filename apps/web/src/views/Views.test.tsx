@@ -14,10 +14,10 @@ vi.mock('../scene/Scene', () => ({
   },
 }));
 
-function wallTops(scene: SceneProps['scene']) {
-  const base = scene.levels.find((l) => l.id === 'souterrain')!.elevation;
+function wallTops(scene: SceneProps['scene'], levelId = 'souterrain') {
+  const base = scene.levels.find((l) => l.id === levelId)!.elevation;
   const tops = scene.wallFaces
-    .filter((f) => f.levelId === 'souterrain' && f.part === 'top')
+    .filter((f) => f.levelId === levelId && f.part === 'top')
     .map((f) => Math.round((f.center[1] + f.outline[0]![1] - base) * 100) / 100);
   return { low: tops.filter((t) => t < 1.5).length, highest: Math.max(...tops) };
 }
@@ -162,12 +162,7 @@ describe('named views in the viewer', () => {
     expect(query()).toMatchObject({ view: 'eye', room: 'souterrain-kitchen' });
 
     fireEvent.click(views.getByRole('radio', { name: 'Cutaway' }));
-    expect(query()).toEqual({
-      hints: 'off',
-      view: 'cutaway',
-      level: 'souterrain',
-      apartment: 'on',
-    });
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'souterrain' });
     expect(levelsShown()).toEqual(new Set(['souterrain']));
 
     fireEvent.click(views.getByRole('radio', { name: 'Free' }));
@@ -175,54 +170,30 @@ describe('named views in the viewer', () => {
     expect(levelsShown()).toEqual(new Set(['souterrain']));
   });
 
-  it('Apartment focus is on for a cutaway link, and its switch changes the view and nothing else', async () => {
+  it('a cutaway link is focused, has no focus switch, and changes the view and nothing else', async () => {
     const views = await open('/?view=cutaway&hints=off&backdrop=studio-dark');
-    const whole = wallTops(lastScene!.scene);
-    const focus = () => views.getByRole('switch', { name: 'Apartment focus' });
-    expect(focus()).toBeChecked();
-    expect(
-      focus().compareDocumentPosition(views.getByRole('button', { name: 'Save image' })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(views.queryByRole('switch', { name: 'Apartment focus' })).toBeNull();
+    expect(query()).toEqual({
+      hints: 'off',
+      backdrop: 'studio-dark',
+      view: 'cutaway',
+      level: 'souterrain',
+    });
     expect(lastScene?.visibility).toMatchObject({ showTerrain: false });
     expect(lastScene?.frame?.corners).toHaveLength(8);
+    const whole = wallTops(lastScene!.scene);
     expect(whole.low).toBeGreaterThan(0);
     expect(whole.highest).toBeGreaterThan(2);
+    expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-dark' });
+    expect(screen.getByRole('button', { name: 'Level: Souterrain' })).toBeInTheDocument();
     const model = JSON.stringify(lastScene?.scene.roomFloors);
     const writes = fetchWrites();
 
-    fireEvent.click(focus());
-    expect(focus()).not.toBeChecked();
-    expect(query()).toMatchObject({ view: 'cutaway', level: 'souterrain', apartment: 'off' });
-    expect(lastScene?.visibility).toMatchObject({ showTerrain: true, hiddenOutdoorAreas: [] });
-    expect(lastScene?.frame?.corners).toBeUndefined();
-    expect(wallTops(lastScene!.scene).low).toBe(0);
-    expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-dark' });
-
-    fireEvent.click(focus());
-    expect(focus()).toBeChecked();
-    expect(query()).toMatchObject({ view: 'cutaway', level: 'souterrain', apartment: 'on' });
+    fireEvent.click(openLevelPicker().getByLabelText('Ground floor'));
+    fireEvent.click(openLevelPicker().getByLabelText('Souterrain'));
     expect(wallTops(lastScene!.scene)).toEqual(whole);
-    expect(lastScene?.frame?.corners).toHaveLength(8);
-    expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-dark' });
-    expect(screen.getByRole('button', { name: 'Level: Souterrain' })).toBeInTheDocument();
     expect(JSON.stringify(lastScene?.scene.roomFloors)).toBe(model);
     expect(fetchWrites()).toBe(writes);
-  });
-
-  it('a link with the focus off opens it off; a level without a modelled apartment has no switch', async () => {
-    const views = await open('/?view=cutaway&level=souterrain&apartment=off&hints=off');
-    expect(views.getByRole('switch', { name: 'Apartment focus' })).not.toBeChecked();
-    expect(lastScene?.visibility).toMatchObject({ showTerrain: true });
-    expect(wallTops(lastScene!.scene).low).toBe(0);
-
-    fireEvent.click(openLevelPicker().getByLabelText('Ground floor'));
-    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'ground-floor' });
-    expect(lastScene?.visibility).toMatchObject({ showTerrain: true });
-    expect((await viewsGroup()).queryByRole('switch', { name: 'Apartment focus' })).toBeNull();
-
-    fireEvent.click(openLevelPicker().getByLabelText('Souterrain'));
-    expect((await viewsGroup()).getByRole('switch', { name: 'Apartment focus' })).toBeChecked();
   });
 
   it('the level button is the one place to choose the level of a cutaway, and the address follows it both ways', async () => {
@@ -240,18 +211,67 @@ describe('named views in the viewer', () => {
     expect(lastScene?.frame?.key).not.toBe(before);
 
     fireEvent.click(openLevelPicker().getByLabelText('Souterrain'));
-    expect(query()).toEqual({
-      hints: 'off',
-      view: 'cutaway',
-      level: 'souterrain',
-      apartment: 'on',
-    });
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'souterrain' });
     expect(levelsShown()).toEqual(new Set(['souterrain']));
     const cutaway = await viewsGroup();
     expect(cutaway.getByRole('radio', { name: 'Cutaway' })).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(openLevelPicker().getByLabelText('Roof'));
     expect(query()).toEqual({ hints: 'off' });
+  });
+
+  it.each(['souterrain', 'ground-floor', 'first-floor'])(
+    'the cutaway of %s frames its walls, lowers its front walls and hides the site',
+    async (levelId) => {
+      await open(`/?view=cutaway&level=${levelId}&hints=off`);
+      expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: levelId });
+      expect(lastScene?.visibility).toMatchObject({ showTerrain: false });
+      expect(lastScene?.frame?.corners).toHaveLength(8);
+      const tops = wallTops(lastScene!.scene, levelId);
+      expect(tops.low).toBeGreaterThan(0);
+      expect(tops.highest).toBeGreaterThan(2);
+    },
+  );
+
+  it('Free → Cutaway opens on the floor the level button shows after the floor changed in a cutaway', async () => {
+    const views = await open('/?hints=off');
+    fireEvent.click(views.getByRole('radio', { name: 'Cutaway' }));
+    expect(query()).toMatchObject({ view: 'cutaway', level: 'souterrain' });
+    fireEvent.click(openLevelPicker().getByLabelText('Ground floor'));
+    expect(query()).toMatchObject({ view: 'cutaway', level: 'ground-floor' });
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Free' }));
+    expect(query()).toEqual({ hints: 'off' });
+    expect(lastScene?.rigView).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Level: Ground floor' })).toBeInTheDocument();
+    expect(levelsShown()).toEqual(new Set(['souterrain', 'ground-floor']));
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Cutaway' }));
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'ground-floor' });
+  });
+
+  it('a floor chosen after orbiting a cutaway re-cuts at it, and Free → Cutaway keeps it', async () => {
+    await open('/?view=cutaway&level=souterrain&hints=off');
+    act(() => lastScene?.onOrbit?.());
+    const before = lastScene?.frame?.key;
+    fireEvent.click(openLevelPicker().getByLabelText('First floor (attic)'));
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'first-floor' });
+    expect(lastScene?.frame?.key).not.toBe(before);
+    expect(wallTops(lastScene!.scene, 'first-floor').low).toBeGreaterThan(0);
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Free' }));
+    expect(query()).toEqual({ hints: 'off' });
+    expect(screen.getByRole('button', { name: 'Level: First floor (attic)' })).toBeInTheDocument();
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Cutaway' }));
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'first-floor' });
+  });
+
+  it('a floor chosen after orbiting a cutaway stays on the level button through Free', async () => {
+    await open('/?view=cutaway&level=souterrain&hints=off');
+    act(() => lastScene?.onOrbit?.());
+    fireEvent.click(openLevelPicker().getByLabelText('Ground floor'));
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Free' }));
+    expect(lastScene?.rigView).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Level: Ground floor' })).toBeInTheDocument();
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Cutaway' }));
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'ground-floor' });
   });
 
   it('changing what is shown under Show / hide leaves the view', async () => {

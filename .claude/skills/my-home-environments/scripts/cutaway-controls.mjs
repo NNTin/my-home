@@ -1,36 +1,15 @@
 import { TIMEOUT } from './timeouts.mjs';
 
-export async function cutawayControlChecks(page, check, { phone, where, perf, settled }) {
+export async function cutawayControlChecks(page, check, { phone, where }) {
   const views = page.getByRole('group', { name: 'Views', exact: true });
-  const focus = views.getByRole('switch', { name: 'Apartment focus', exact: true });
-  if ((await focus.count()) === 0) {
-    console.log(`skip  Apartment focus ${where}: a build before the switch`);
+  if ((await views.getByRole('switch', { name: 'Apartment focus', exact: true }).count()) > 0) {
+    console.log(`skip  the cutaway without a focus switch ${where}: a build before #1079`);
   } else {
-    const state = async () =>
-      `${await focus.getAttribute('aria-checked')} ${new URL(page.url()).searchParams.get('apartment')}`;
-    const flip = async () => {
-      const frames = (await perf())?.frames ?? 0;
-      await focus.scrollIntoViewIfNeeded();
-      await focus.focus();
-      await page.keyboard.press('Space');
-      await page
-        .waitForFunction((n) => (window.__myHomePerf?.().frames ?? 0) > n, frames, {
-          timeout: TIMEOUT.SETTLE,
-        })
-        .catch(() => undefined);
-      return settled('fast');
-    };
     check(
-      `${where}: a cutaway link opens with Apartment focus on`,
-      (await state()) === 'true on',
-      await state(),
+      `${where}: a cutaway has no focus switch, and its address no apartment=`,
+      !new URL(page.url()).searchParams.has('apartment'),
+      page.url().replace(/^[^?]*/, ''),
     );
-    check(
-      `${where}: Space switches Apartment focus off: the address says so and the view settles`,
-      (await flip()) && (await state()) === 'false off',
-      await state(),
-    );
-    check(`${where}: and on again`, (await flip()) && (await state()) === 'true on', await state());
   }
 
   if ((await views.getByLabel('Level', { exact: true }).count()) > 0) {
@@ -56,6 +35,31 @@ export async function cutawayControlChecks(page, check, { phone, where, perf, se
       address.get('view') === 'cutaway' &&
         address.get('level') === 'ground-floor' &&
         (await levelChip.getAttribute('aria-label')) === 'Level: Ground floor',
+      page.url().replace(/^[^?]*/, ''),
+    );
+
+    const press = async (name) => {
+      const radio = views.getByRole('radio', { name, exact: true });
+      await radio.scrollIntoViewIfNeeded();
+      await (phone ? radio.tap() : radio.click());
+    };
+    await press('Free');
+    await page
+      .waitForFunction(() => !new URLSearchParams(window.location.search).has('view'), {
+        timeout: TIMEOUT.REACTS,
+      })
+      .catch(() => undefined);
+    const freed = (await levelChip.getAttribute('aria-label')) === 'Level: Ground floor';
+    await press('Cutaway');
+    await page
+      .waitForFunction(
+        () => new URLSearchParams(window.location.search).get('view') === 'cutaway',
+        { timeout: TIMEOUT.REACTS },
+      )
+      .catch(() => undefined);
+    check(
+      `${where}: "Free" keeps the ground floor on the level button, and "Cutaway" opens on it`,
+      freed && new URL(page.url()).searchParams.get('level') === 'ground-floor',
       page.url().replace(/^[^?]*/, ''),
     );
   }

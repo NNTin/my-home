@@ -9,8 +9,8 @@ why it is made this way. Still a plan: § 17. What only real clients can show is
 
 The MCP server (`/api/mcp`, read-only, scope `home:read`, [../mcp.md](../mcp.md)) has one app:
 
-- It shows what the web app shows in **Views → Cutaway** with **Apartment focus** on: the apartment framed, the
-  walls towards the camera lowered ([../views.md](../views.md#apartment-focus)).
+- It shows what the web app shows in **Views → Cutaway** of its level: the apartment framed, the
+  walls towards the camera lowered ([../views.md](../views.md#the-cutaways-focus)).
 - It has the web app's **Focus room** action. When the person asks about a room, the assistant calls a tool
   with that room, and the viewer focuses it. The person can also press a room in the viewer.
 - It gives the assistant **pictures of the model** on request: the current view, a plan from above, several
@@ -27,7 +27,7 @@ The open questions, each with the recommended default and where it is argued:
 | How does a tool answer drive the viewer?   | The host passes the tool's arguments and answer to the viewer. `roomId` is the focus. The viewer tells the model which room it shows.                                                                                                                                         | 5     |
 | How does the iframe authenticate?          | **It does not.** It holds no token and calls nothing by itself. Its data comes over the host's bridge, which calls our tools with the connection's own token.                                                                                                                 | 7     |
 | Content Security Policy and origins        | The strictest: **no** connect, resource or frame domain declared. The viewer runs on the host's sandbox origin and makes no network request.                                                                                                                                  | 8     |
-| Which viewer code is reused?               | The builder, the catalogue's piece modules, the finishes, the light rig, the scene's meshes, the cutaway's camera and the Apartment focus cut. Not `Viewer.tsx`, the HUD, the editor, photos or walking.                                                                      | 9     |
+| Which viewer code is reused?               | The builder, the catalogue's piece modules, the finishes, the light rig, the scene's meshes, the cutaway's camera and the cutaway's focus cut. Not `Viewer.tsx`, the HUD, the editor, photos or walking.                                                                      | 9     |
 | How large is the bundle?                   | 449.3 kB gzipped (1,565.8 kB as text), measured: the libraries are nearly all of it. The budget is that plus 10 %.                                                                                                                                                            | 10    |
 | What data may the viewer load?             | One strict answer: the apartment's level, its furniture and the effective opening parameters, in plan metres. Never the site, the north bearing, a photo, a texture made from a photo, or a username.                                                                         | 6, 12 |
 | Mobile ChatGPT                             | The same HTML. Inline card with the room buttons, **Expand** to fullscreen for turning the view, the phone's rendering limits. A real phone is an owner check.                                                                                                                | 11    |
@@ -61,7 +61,7 @@ Out of scope:
   model into a draw list (`buildHome`), `catalog` holds the piece modules, `finishes` the materials, `lighting`
   the rig, and `scene` composes the canvas (`Scene.tsx`, `ShellMeshes.tsx`, `FurnitureLayer.tsx`, `Frame.tsx`).
 - **The cutaway** is `cutawayView`, `viewVisibility`, `viewFrame` and `viewRig` in `apps/web/src/views/named.ts`.
-  **Apartment focus** is `apartmentFocus` in `apps/web/src/views/focus.ts`: it builds the walls again with
+  **The cutaway's focus** is `cutawayFocus` in `apps/web/src/views/focus.ts`: it builds the walls again with
   lowered tops, clips the openings to the cut and says which furniture is shown.
 - **Focus room** is a button in the room chip of `apps/web/src/overlay/FurniturePanel.tsx`. Its action is ten
   lines inside `Viewer.tsx`: `focusVisibility` and `frameFor` (`apps/web/src/placements/focus.ts`) with
@@ -305,10 +305,10 @@ Rules of the view:
   `outdoorAreas`, `outbuildings`, `fences`, `roof`, `northBearing` or `source` to leave empty. A finish is its
   id, tint and rotation: the texture of the image store (`textureImageId`, `textureMetres`) is dropped, from the
   finishes and from the parameters of pieces and openings.
-- **The view runs the same builder** (`buildHome`, then `apartmentFocus`). `viewerModel`, beside the schema,
+- **The view runs the same builder** (`buildHome`, then `cutawayFocus`). `viewerModel`, beside the schema,
   turns a `ViewerHome` back into the home model's type for it: the site's lists empty, and a placeholder
   provenance that nothing reads. A test builds the real home both ways: the level's walls, wall faces,
-  skirting, door linings, openings, ceilings, floors, slab and stair, and the Apartment focus cut, are equal
+  skirting, door linings, openings, ceilings, floors, slab and stair, and the cutaway's focus cut, are equal
   to those from the whole model. So the picture is the web's by construction.
 - **Removed on the server, not hidden in the view:** the terrain, outdoor areas, outbuildings, fences, the
   roof, the other levels with what is on them, `northBearing`, and all provenance. The view has no compass, so
@@ -319,7 +319,7 @@ Rules of the view:
   the real home that keeps 54 of 85 placements, all furniture and fixtures, and none of the catalogue's
   outdoor kind.
 - **The stairs of the level stay.** The stair in the stair hall belongs to the apartment, and the web's
-  Apartment focus draws it (`apartmentFocus` leaves the scene's stairs as they are). It names the level it
+  the cutaway's focus draws it (`cutawayFocus` leaves the scene's stairs as they are). It names the level it
   leads to, which is not in the scene: `stairLevels` holds of that level only what the builder reads for the
   stair (its id and elevation), with no room, wall or opening. A stair that starts on another level is
   removed.
@@ -375,7 +375,7 @@ What follows:
 
 What it shows:
 
-- The cutaway of the level modelled inside, **Apartment focus on**, in the white studio (`studio-light`), or
+- The focused cutaway of the level modelled inside, in the white studio (`studio-light`), or
   `studio-dark` when the host's theme is dark. No site, no compass letters, no room labels in the picture.
 - **A row of room buttons** under the picture: one per room of the apartment and **Whole apartment**. The
   focused one is pressed. A button does what **Focus room** does in the web app.
@@ -393,7 +393,7 @@ What is reused, and how:
 | Materials                                              | `apps/web/src/finishes`                                   | as it is; without texture files a finish draws its tint (below)                                                                                              |
 | Lights                                                 | `apps/web/src/lighting`                                   | as it is, the cutaway's rig                                                                                                                                  |
 | The cutaway's camera, what is shown, the backdrop      | `apps/web/src/views/named.ts`, `views/Stage.tsx`          | as it is                                                                                                                                                     |
-| Apartment focus                                        | `apps/web/src/views/focus.ts`                             | as it is                                                                                                                                                     |
+| The cutaway's focus                                    | `apps/web/src/views/focus.ts`                             | as it is                                                                                                                                                     |
 | Focus room's frame                                     | `apps/web/src/placements/focus.ts`, `placements/rooms.ts` | as it is; what `Viewer.tsx` combined of them is `focusOnRoom` in `placements/rooms.ts`, which both call                                                      |
 | The canvas, shell and furniture meshes, the frame loop | `apps/web/src/scene`                                      | **refactored:** `scene/SceneCanvas.tsx` draws (canvas, rig, lamps, shell, furniture, frame control, the camera's framing); `Scene.tsx` adds what a visit has |
 | The room chip                                          | `apps/web/src/overlay/RoomChip.tsx`                       | a component of its own, used by the furniture panel and by the view                                                                                          |
@@ -629,7 +629,7 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
 
 | Tool                      | Made by             | Input                                                                                    | Images                                                                                                                                                                                                                 |
 | ------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `capture_current_view`    | the render service  | `homeId?`, `camera?`, `roomId?`, `width?` (512, 768, 1024; default 768)                  | One, 4:3. The viewer's picture from `camera`: Apartment focus, the studio. Without `camera`: the apartment, or the room of `roomId`.                                                                                   |
+| `capture_current_view`    | the render service  | `homeId?`, `camera?`, `roomId?`, `width?` (512, 768, 1024; default 768)                  | One, 4:3. The viewer's picture from `camera`: the cutaway's focus, the studio. Without `camera`: the apartment, or the room of `roomId`.                                                                               |
 | `capture_top_down`        | the api (a drawing) | `homeId?`, `roomId?`, `style?` (`drawing`, `render`), `labels?`, `width?` (default 1024) | One. A true orthographic plan of the level, or of one room: walls, windows, doors, the furniture's footprints, room names and areas, a scale bar. `render` is the 3D model from straight above, by the render service. |
 | `capture_multiple_angles` | the render service  | `homeId?`, `roomId?`, `angles?` (2 to 4, default 4)                                      | One per angle, 640 × 480. The apartment or the room from its corners, clockwise seen from above, each with the walls towards that camera lowered.                                                                      |
 | `capture_selected_object` | the render service  | `homeId?`, `useId`, `width?` (default 768)                                               | One, 4:3. A close-up of one piece (furniture, a fixture, a window or a door), framed as `?focus=<useId>` frames it in the web app.                                                                                     |
@@ -645,7 +645,7 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
 - **`useId` is required.** "This one" in the conversation is the piece the viewer's update named; without it
   the tool answers `invalid` and says that `list_furniture` or `search` finds the id. A piece that is not on
   the level modelled inside (a gate, a piece in the garden) is `invalid` too: it is not in the scene.
-- **The angles** need the Apartment focus cut for a camera side other than the cutaway's one. `focusWallTops`
+- **The angles** need the cutaway's focus cut for a camera side other than the cutaway's one. `focusWallTops`
   gets the side as an argument; the web app keeps passing its own.
 - **No picture has a north arrow, a compass or a sun that follows the compass.** Angles are named by their
   order ("angle 2 of 4"), not by a direction. The studio's lights are fixed to the model.
@@ -861,7 +861,7 @@ package.
   nothing of the site, no provenance, valid against `ViewerScene`, no piece of the garden; `viewerModel` of
   it reduces again to the same home.
 - **Web, on the reduced model** (`views/viewerModel.test.ts`): `buildHome` accepts it, and the level, its
-  stair and the Apartment focus cut equal those built from the whole model.
+  stair and the cutaway's focus cut equal those built from the whole model.
 - **Api:**
   - the tool golden and the resource golden; `tools/list` with `MCP_APP_ENABLED=false` has none of the app's tools;
   - `resources/read`: the type, the `_meta`, 401 without a token, an unknown address;
@@ -875,7 +875,7 @@ package.
   - the bridge against the official host side (`app-bridge`, § 3.4);
   - the view's state: a focus from the input, a press on a room button, the line sent to the model, an
     unknown contract number, an unknown piece type;
-  - the drawing component in the test renderer: the Apartment focus scene from the reduced model has the
+  - the drawing component in the test renderer: the cutaway's focus scene from the reduced model has the
     lowered walls and no site;
   - the refactorings of § 9: the existing tests and goldens pass unchanged.
 - **Build** (`tools/check-bundle.mjs`, with tests): the view's HTML is one file within its budget and the scan
