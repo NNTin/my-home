@@ -1,4 +1,5 @@
-import { useMemo, useReducer } from 'react';
+import { useLayoutEffect, useMemo, useReducer, useState } from 'react';
+import { publisher, type AppStates } from '../published/states';
 
 export type FurnitureMode = 'add' | 'inspector';
 
@@ -32,8 +33,15 @@ export function phoneSheetReducer(state: PhoneSheet, action: PhoneSheetAction): 
 export const furnitureMode = (state: PhoneSheet): FurnitureMode | undefined =>
   state?.sheet === 'furniture' ? state.mode : undefined;
 
+export const phoneState = (state: PhoneSheet): AppStates['phone'] =>
+  state === null ? 'none' : state.sheet === 'furniture' ? `furniture-${state.mode}` : state.sheet;
+
 export function usePhoneSheet() {
   const [state, dispatch] = useReducer(phoneSheetReducer, null);
+  const [published] = useState(() => publisher('phone'));
+  const shown = phoneState(state);
+  useLayoutEffect(() => published.set(shown), [published, shown]);
+  useLayoutEffect(() => () => published.clear(), [published]);
   const actions = useMemo(
     () => ({
       open: (sheet: PlainSheet) => dispatch({ type: 'open', target: { sheet } }),

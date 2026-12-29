@@ -8,6 +8,15 @@ export interface AppStates {
   feed: 'open' | 'connecting' | 'closed';
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
+  phone:
+    | 'none'
+    | 'tools'
+    | 'map'
+    | 'clock'
+    | 'level'
+    | 'connect'
+    | 'furniture-add'
+    | 'furniture-inspector';
   session: 'signed-in' | 'signed-out';
   native: 'absent' | 'binding' | 'bound' | 'lost';
   models: 'loading' | 'ready' | 'failed';
