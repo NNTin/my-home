@@ -31,7 +31,7 @@ vi.mock('../lighting/environment', () => {
 });
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
-const gpu = vi.hoisted(() => ({ behind: false, renders: 0 }));
+const gpu = vi.hoisted(() => ({ behind: false, renders: 0, atRest: [] as boolean[] }));
 
 vi.mock('./output', () => ({
   FrameOutput: class {
@@ -50,7 +50,10 @@ vi.mock('./output', () => ({
     render = () => {
       gpu.renders += 1;
     };
-    gpuBehind = () => gpu.behind;
+    gpuBehind = (atRest: boolean) => {
+      gpu.atRest.push(atRest);
+      return gpu.behind;
+    };
     compile = () => Promise.resolve();
     dispose = () => undefined;
     onDrawn = () => undefined;
@@ -195,6 +198,20 @@ describe('the frame loop with the graphics settings', () => {
     await drawn.advanceFrames(1, 16);
     expect(gpu.renders).toBe(renders + 1);
     expect(governor.perf()).toMatchObject({ frames: counted + 1, heldFrames });
+  });
+
+  it('asks the GPU for an idle slot at rest and for any slot while the view moves', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Asked />));
+    await frames(drawn, 3);
+    gpu.atRest = [];
+    await frames(drawn, 2);
+    expect(new Set(gpu.atRest)).toEqual(new Set([true]));
+    governor.setMoving('walk', true);
+    gpu.atRest = [];
+    await frames(drawn, 2);
+    expect(new Set(gpu.atRest)).toEqual(new Set([false]));
+    governor.setMoving('walk', false);
   });
 
   it('keeps the lights and holds no frame when a light setting changes within them', async () => {

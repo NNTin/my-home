@@ -186,8 +186,10 @@ nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame go
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
 settled frame. Settled means the GPU has drawn it. At most two frames are on the GPU at once (fences,
 `FRAMES_IN_FLIGHT` in `apps/web/src/scene/frameFence.ts`): a drag, a walk or an orbit draws at once while the last
-frame is still being drawn, and the one after waits for the older one to finish, however long that takes. So a
-slow GPU holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
+frame is still being drawn, and the one after waits for the older one to finish, however long that takes. A frame
+at rest (a refine, a frame the settle owes, a live agent's idle loop) waits for an idle GPU, so the second place is
+always free for the first frame of a move, even when the settle's wait ended before the GPU did. So a slow GPU
+holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
 GPU's current frame still open after 10 s (`FRAME_FENCE_MS`), lets another frame through; a cap of a second let
 SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame.
 
