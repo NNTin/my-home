@@ -22,8 +22,8 @@
   "poses": [
     {
       "control": "preset",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "The whole kitchen: every option of the preset at once",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "The whole room: every option of the preset at once",
       "off": {
         "label": "Performance",
         "graphics": {
@@ -31,15 +31,15 @@
         }
       },
       "on": {
-        "label": "High",
+        "label": "Cinematic",
         "graphics": {
-          "preset": "high"
+          "preset": "cinematic"
         }
       }
     },
     {
       "control": "quality",
-      "view": "/?view=eye&room=souterrain-kitchen",
+      "view": "/?view=eye&room=souterrain-living-room",
       "why": "The still frame with and without the beautiful tier's light and shadows",
       "off": {
         "label": "Fast",
@@ -90,8 +90,8 @@
     },
     {
       "control": "toneMapping",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "The window's bright light against the darker kitchen",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "The window's bright light against the darker room",
       "off": {
         "label": "Neutral",
         "graphics": {
@@ -107,7 +107,7 @@
     },
     {
       "control": "exposure",
-      "view": "/?view=eye&room=souterrain-kitchen",
+      "view": "/?view=eye&room=souterrain-living-room",
       "why": "A room with both a bright window and dark corners",
       "off": {
         "label": "−1 EV",
@@ -124,8 +124,8 @@
     },
     {
       "control": "whiteBalance",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "The white walls and cabinets take the colour of the balance",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "The white walls take the colour of the balance",
       "off": {
         "label": "4500 K",
         "graphics": {
@@ -141,8 +141,8 @@
     },
     {
       "control": "contrast",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "The light and dark of the cabinet fronts and the floor",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "The light and dark of the room's furniture",
       "off": {
         "label": "Off",
         "graphics": {
@@ -158,13 +158,13 @@
     },
     {
       "control": "lamps",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "At night the kitchen's downlights are its only light",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "At night the lamps lit at once are the room's only light",
       "off": {
-        "label": "None",
+        "label": "2",
         "graphics": {
           "sunMinute": 1380,
-          "lamps": 0
+          "lamps": 2
         }
       },
       "on": {
@@ -177,7 +177,7 @@
     },
     {
       "control": "environmentLight",
-      "view": "/?view=eye&room=souterrain-kitchen",
+      "view": "/?view=eye&room=souterrain-living-room",
       "why": "The walls away from the window are lit by the surroundings alone",
       "off": {
         "label": "Off",
@@ -211,8 +211,8 @@
     },
     {
       "control": "indirectLight",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "The light from the window that bounces into the kitchen",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "The light from the window that bounces into the room",
       "off": {
         "label": "Studio",
         "graphics": {
@@ -262,8 +262,8 @@
     },
     {
       "control": "bloom",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "At night the lit downlights glow",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "At night the lit lamps glow",
       "off": {
         "label": "Off",
         "graphics": {
@@ -348,9 +348,28 @@
       }
     },
     {
+      "control": "contactHardening",
+      "view": "/?view=cutaway&level=ground-floor",
+      "why": "A shadow sharp at the wall and soft at its far end",
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "softShadows": true,
+          "contactHardening": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "softShadows": true,
+          "contactHardening": true
+        }
+      }
+    },
+    {
       "control": "shadowLamps",
-      "view": "/?view=eye&room=souterrain-kitchen",
-      "why": "At night the cabinets cast the downlights' shadows",
+      "view": "/?view=eye&room=souterrain-living-room",
+      "why": "At night the furniture casts the lamps' shadows",
       "off": {
         "label": "None",
         "graphics": {

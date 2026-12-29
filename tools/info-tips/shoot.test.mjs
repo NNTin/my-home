@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { brightness, GRAPHICS_KEY, HIDE_HUD, parseArgs, plan, POSES_FILE } from './shoot.mjs';
+import {
+  brightness,
+  GRAPHICS_KEY,
+  HIDE_HUD,
+  pageSaid,
+  parseArgs,
+  plan,
+  POSES_FILE,
+  SAID_SHOWN,
+} from './shoot.mjs';
 
 const poses = JSON.parse(readFileSync(POSES_FILE, 'utf8'));
 
@@ -89,6 +98,17 @@ describe('the info-tip shooter', () => {
     assert.equal(brightness(stats).blank, false);
     const white = { channels: [channel(250, 4), channel(250, 4), channel(250, 4)] };
     assert.equal(brightness(white).blank, true);
+  });
+
+  it('names what the page said with a blank picture: its last distinct warnings and errors', () => {
+    assert.equal(pageSaid([]), '');
+    const draw = 'GL_INVALID_OPERATION: Mismatch between texture format and sampler type';
+    assert.equal(pageSaid([draw, draw]), `; the page said: ${draw}`);
+    const many = Array.from({ length: SAID_SHOWN + 2 }, (_, i) => `warning ${i}`);
+    assert.equal(
+      pageSaid(many),
+      `; the page said: ${many.slice(-SAID_SHOWN).join(' | ')} (and 2 more)`,
+    );
   });
 
   it('reads its options and refuses others', () => {
