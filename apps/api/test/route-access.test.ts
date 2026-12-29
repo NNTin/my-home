@@ -24,9 +24,11 @@ const ID = z.object({ id: z.string() });
 const answered = { schema: { response: { 200: OK } } };
 const ok = () => ({ ok: true });
 
+const ORIGIN = 'https://home.example';
 const config = (env: Config['env']) => ({
   identityRequired: env === 'production',
   agentUsernames: ['nntin-bot'],
+  publicOrigin: ORIGIN,
 });
 
 function bare(rules: RouteRules, env: Config['env'] = 'production') {
@@ -123,6 +125,39 @@ describe('who may call a route', () => {
     expect((await app.inject({ method: 'GET', url: '/api/mine', headers: owner })).statusCode).toBe(
       200,
     );
+  });
+
+  it('in production, makes a change only from its own origin', async () => {
+    const app = serve('production');
+    const url = '/api/things/1/purge';
+    const post = (headers: Record<string, string>) =>
+      app.inject({ method: 'POST', url, headers: { ...owner, ...headers } });
+    for (const headers of [
+      { 'sec-fetch-site': 'same-site' },
+      { 'sec-fetch-site': 'cross-site' },
+      { origin: 'https://other.example' },
+      { origin: 'null' },
+      { origin: ORIGIN, 'sec-fetch-site': 'same-site' },
+    ]) {
+      const res = await post(headers);
+      expect([
+        JSON.stringify(headers),
+        res.statusCode,
+        res.json<{ message: string }>().message,
+      ]).toEqual([JSON.stringify(headers), 403, `A change is made from ${ORIGIN} only`]);
+    }
+    for (const headers of [
+      {},
+      { origin: ORIGIN, 'sec-fetch-site': 'same-origin' },
+      { 'sec-fetch-site': 'none' },
+    ])
+      expect((await post(headers)).statusCode, JSON.stringify(headers)).toBe(200);
+    const read = await app.inject({
+      method: 'GET',
+      url: '/api/mine',
+      headers: { ...owner, 'sec-fetch-site': 'cross-site' },
+    });
+    expect(read.statusCode).toBe(200);
   });
 
   it('serves a public, probe or bearer route without an identity', async () => {

@@ -25,6 +25,7 @@ import {
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
+import { clientIp } from '../core/client-ip';
 import { mcpResource, type Config } from '../core/config';
 import { fails, gone, refused } from '../core/errors';
 import { accessStore, type Caller, type ClientRow, type TokenResult } from '../db/access';
@@ -41,8 +42,8 @@ export interface OAuthDeps {
 }
 
 const HOUR_MS = 60 * 60 * 1000;
-export const REGISTRATIONS_PER_IP = 10;
-export const REGISTRATIONS_IN_ALL = 100;
+export const REGISTRATIONS = { perIp: 10, inAll: 100 } as const;
+export const TOKEN_REQUESTS = { perIp: 300, inAll: 3000 } as const;
 
 const api = (path: string) => path.replace(/^\/api/, '');
 
@@ -93,7 +94,7 @@ export const wellKnownRoutes =
     });
   };
 
-function rateLimiter(now: () => Date) {
+function rateLimiter(now: () => Date, { perIp, inAll }: { perIp: number; inAll: number }) {
   const byIp = new Map<string, number[]>();
   let all: number[] = [];
   return (ip: string): number | undefined => {
@@ -102,8 +103,8 @@ function rateLimiter(now: () => Date) {
     all = fresh(all);
     const own = fresh(byIp.get(ip) ?? []);
     for (const [key, times] of byIp) if (fresh(times).length === 0) byIp.delete(key);
-    const oldest = own.length >= REGISTRATIONS_PER_IP ? own[0] : all[0];
-    if (own.length >= REGISTRATIONS_PER_IP || all.length >= REGISTRATIONS_IN_ALL) {
+    const oldest = own.length >= perIp ? own[0] : all[0];
+    if (own.length >= perIp || all.length >= inAll) {
       return Math.max(1, Math.ceil((oldest! + HOUR_MS - at) / 1000));
     }
     own.push(at);
@@ -138,7 +139,14 @@ export const oauthRoutes =
   async (app) => {
     const now = deps.now ?? (() => new Date());
     const store = accessStore(db, accessOptions(config, deps.now, app.log));
-    const limited = rateLimiter(now);
+    const registrations = rateLimiter(now, REGISTRATIONS);
+    const tokenRequests = rateLimiter(now, TOKEN_REQUESTS);
+    const tooMany = (reply: FastifyReply, wait: number, what: string) =>
+      reply
+        .code(429)
+        .header('retry-after', String(wait))
+        .header('cache-control', 'no-store')
+        .send({ error: 'too_many_requests', error_description: what });
     const resource = mcpResource(config);
 
     app.addContentTypeParser(
@@ -157,14 +165,8 @@ export const oauthRoutes =
       url: api(OAUTH_PATHS.register),
       handlers: {
         POST: async (request, reply) => {
-          const forwarded = text(request.headers['x-forwarded-for'])?.split(',')[0]?.trim();
-          const wait = limited(forwarded || request.ip);
-          if (wait !== undefined) {
-            return reply
-              .code(429)
-              .header('retry-after', String(wait))
-              .send({ error: 'too_many_requests', error_description: 'Too many registrations' });
-          }
+          const wait = registrations(clientIp(request));
+          if (wait !== undefined) return tooMany(reply, wait, 'Too many registrations');
           const parsed = RegisterClientBody.safeParse(request.body);
           if (!parsed.success) {
             const issue = parsed.error.issues[0]!;
@@ -219,6 +221,8 @@ export const oauthRoutes =
       url: api(OAUTH_PATHS.token),
       handlers: {
         POST: async (request, reply) => {
+          const wait = tokenRequests(clientIp(request));
+          if (wait !== undefined) return tooMany(reply, wait, 'Too many token requests');
           const body = fields(request.body);
           const clientId = text(body.client_id);
           const asked = text(body.resource);

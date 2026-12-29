@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods } from 
 const METHODS: HTTPMethods[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 const ALLOWED_HEADERS = 'Authorization, Content-Type, Mcp-Protocol-Version, Mcp-Session-Id';
 const PREFLIGHT_MAX_AGE_S = '86400';
+export const PUBLIC_BODY_BYTES = 16 * 1024;
 
 type Handler = (request: FastifyRequest, reply: FastifyReply) => unknown;
 
@@ -27,7 +28,7 @@ export function publicPath(app: FastifyInstance, { url, handlers, guard, bodyLim
       allowAnyOrigin(reply);
       done();
     },
-    ...(bodyLimit === undefined ? {} : { bodyLimit }),
+    bodyLimit: bodyLimit ?? PUBLIC_BODY_BYTES,
     handler: async (request, reply) => {
       if (request.method === 'OPTIONS') {
         return reply
