@@ -6,7 +6,7 @@ import type {
 } from 'fastify';
 import { z } from 'zod';
 import manifest from '../../route-access.json' with { type: 'json' };
-import { resolveActor } from './actor';
+import { groupsOf, resolveActor } from './actor';
 import type { Config } from './config';
 import { refused } from './errors';
 
@@ -76,13 +76,23 @@ function schemaProblems(route: RouteOptions, rule: RouteRule): string[] {
 
 export interface RouteAccessOptions {
   rules?: RouteRules;
-  config: Pick<Config, 'agentUsernames' | 'identityRequired' | 'publicOrigin'>;
+  config: Pick<Config, 'agentUsernames' | 'identityRequired' | 'publicOrigin' | 'requiredGroups'>;
 }
 
 export function routeAccess({ rules = ROUTE_ACCESS, config }: RouteAccessOptions) {
   const requireIdentity: onRequestHookHandler = (request, _reply, done) => {
     if (resolveActor(request.headers, config).source !== 'identity') {
       done(refused('forbidden', 'This route needs a signed-in identity'));
+      return;
+    }
+    done();
+  };
+
+  const inGroup: onRequestHookHandler = (request, _reply, done) => {
+    const identified = resolveActor(request.headers, config).source === 'identity';
+    const groups = groupsOf(request.headers);
+    if (identified && !config.requiredGroups.some((group) => groups.includes(group))) {
+      done(refused('forbidden', 'This identity is in none of the groups this site admits'));
       return;
     }
     done();
@@ -124,6 +134,8 @@ export function routeAccess({ rules = ROUTE_ACCESS, config }: RouteAccessOptions
     if (problems.length > 0)
       throw new Error(`The route ${key}: ${problems.join('; ')} (docs/security.md)`);
     const signedIn = !NO_IDENTITY.includes(rule.access);
+    if (signedIn && config.requiredGroups.length > 0)
+      route.onRequest = [inGroup, ...hooks(route.onRequest)];
     if (config.identityRequired && signedIn) {
       const changes = methodsOf(route.method).some((m) => CHANGES.has(m));
       route.onRequest = [requireIdentity, ...(changes ? [ownSite] : []), ...hooks(route.onRequest)];

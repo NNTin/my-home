@@ -30,6 +30,7 @@ api:
   replicas: 1
   logLevel: info
   agentUsernames: nntin-bot
+  requiredGroups: authentik Admins,my-home-users
   android:
     principalHeader: username
     contextSecretName: my-home-android-context

@@ -38,6 +38,12 @@ export function resolveActor(
   return { actor: 'owner', source: 'default', username: null };
 }
 
+export const groupsOf = (headers: IncomingHttpHeaders): string[] =>
+  (header(headers, 'x-authentik-groups') ?? '')
+    .split('|')
+    .map((group) => group.trim())
+    .filter((group) => group !== '');
+
 export function signedIn(
   headers: IncomingHttpHeaders,
   config: Pick<Config, 'agentUsernames' | 'env'>,

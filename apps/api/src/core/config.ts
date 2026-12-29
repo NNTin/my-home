@@ -53,6 +53,7 @@ const EnvSchema = z.object({
     z.coerce.number().positive().default(30),
   ),
   AGENT_USERNAMES: z.preprocess(emptyToUndefined, z.string().default('nntin-bot')),
+  API_REQUIRED_GROUPS: z.preprocess(emptyToUndefined, z.string().default('')),
   ANDROID_PRINCIPAL_HEADER: z.preprocess(
     emptyToUndefined,
     z.enum(['username', 'uid']).default('username'),
@@ -97,6 +98,7 @@ export type Config = {
   diagnosticsRetentionDays: number;
   diagnosticsMostRuns: number;
   agentUsernames: string[];
+  requiredGroups: string[];
   androidPrincipalHeader: 'username' | 'uid';
   androidContextKey: { keyId: string; privateKey: KeyObject } | undefined;
   mcpEnabled: boolean;
@@ -191,6 +193,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     agentUsernames: e.AGENT_USERNAMES.split(',')
       .map((name) => name.trim())
       .filter((name) => name !== ''),
+    requiredGroups: e.API_REQUIRED_GROUPS.split(',')
+      .map((group) => group.trim())
+      .filter((group) => group !== ''),
     androidPrincipalHeader: e.ANDROID_PRINCIPAL_HEADER,
     androidContextKey: contextKey(e.ANDROID_CONTEXT_KEY_ID, e.ANDROID_CONTEXT_SIGNING_KEY),
     mcpEnabled,

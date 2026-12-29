@@ -54,6 +54,11 @@ apps/api/route-access.json`, so the api does not boot, and every api test fails 
   edge is refused. `docker-compose.yml`, a stack without an edge, sets `ALLOW_NO_IDENTITY=true`. The api refuses
   to start with it in staging or production. Outside the production image (development, tests) a request
   without an identity is the owner, as `resolveActor` says.
+- **The identity is in a group the site admits.** With `API_REQUIRED_GROUPS` (comma-separated; the chart's
+  `api.requiredGroups`: `authentik Admins,my-home-users`, the groups lair binds to both applications), a
+  `signed-in` or `owner` route refuses an identity whose `X-Authentik-Groups` (the edge joins them with `|`)
+  names none of them, with a 403. A request without an identity is left to the rule above. Without the
+  variable (`docker-compose.yml`, development, tests) no group is checked.
 - **A change comes from the site itself.** In the production image a `signed-in` or `owner` route with
   `POST`, `PUT`, `PATCH` or `DELETE` refuses a request whose `Sec-Fetch-Site` is not `same-origin` (or `none`),
   or whose `Origin` is not `PUBLIC_ORIGIN`. A request without either, such as curl or an agent's script, is
