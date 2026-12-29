@@ -202,7 +202,7 @@ export function summaryOf(report: Report): string {
     );
   } else {
     parts.push(`${lines.filter((line) => line.startsWith('ok ')).length} checks passed.\n\n`);
-    for (const line of lines.filter((line) => /^(FAIL|FAILED|skip) /.test(line)))
+    for (const line of lines.filter((line) => /^(FAIL|FAILED|over|skip) /.test(line)))
       parts.push(`- ${line}\n`);
     parts.push(budgetTables(lines));
   }

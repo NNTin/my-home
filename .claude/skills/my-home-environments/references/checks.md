@@ -21,7 +21,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog'`: the catalogue on a phone
 - `$S/compass-smoke.sh staging`: Sensors / By hand camera modes, mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, uploads checked
-- `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
+- `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment, at noon and at dusk
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
@@ -158,15 +158,20 @@ With `S=.claude/skills/my-home-environments/scripts`:
   are waited for).
 - `light-smoke.sh <env> [--shard I/N]`: the light while walking, in first person at the fast tier. It reads the
   home, finds an inner door and the apartment's door to the outside (`brightness.mjs`) and starts the figure
-  through a walk session in the browser's storage. At 390x844 (touch) it starts 0.35 m in front of each door, is
-  pushed gently to 0.3 m past it and back through it, in strides of 4 cm within 0.1 m of the door and 12 cm
-  elsewhere (so a walk has at most 21 stops); at
-  1280x720 it takes one stride through the door (a desktop stop takes 20 to 90 s in CI, a phone stop 3 to 18 s). At every stop it waits for the settled view, shoots the scene's canvas alone and takes
-  the mean brightness of its pixels (0 to 1). No stop may be more than 0.25 m from the one before, and between
-  two stops the brightness may change by at most 0.02 plus 1 a metre: walking toward a door changes the picture
-  by how far one walked, a light that switches does not shrink with the step. The sun, the environment and the
-  exposure of `?perf=1` must be the same at every stop, with no light at the eye. It prints every stop. Its
-  four parts (a device and a door each) run in one job in CI. Read-only.
+  through a walk session in the browser's storage. At 390x844 (touch) and at 1280x720 it starts 0.35 m in front of
+  each door and is pushed gently to 0.3 m past it, the phone also back through it, in strides of 4 cm within 0.1 m
+  of the door (the phone) and 12 cm elsewhere (a desktop stop takes 20 to 90 s in CI, a phone stop 3 to 18 s). It
+  walks at noon (minute 780 of a June day) and at dusk (minute 1170 of 20 March, the lamps dominant). The page
+  (`?perf=1`) reads every frame it draws in its own frame callback, its mean brightness (0 to 1) and its mean
+  linear light, whether it was drawn while moving and where (`apps/web/src/scene/frameSampler.ts`); no screenshot
+  is taken. At every stop it waits for the settled view. Limits: no stop more than 0.25 m from the one before;
+  between two stops the brightness changes by at most 0.02 plus 1 a metre; between any two stops the light changes
+  by at most 0.05 plus 0.5 stops a metre (so coming back to a place with another light fails too); after a stride
+  the settled frame is within 3 % of the last frame drawn while moving at the same pose (within 2 cm). The sun,
+  the environment and the exposure of `?perf=1` must be the same at every stop, with no light at the eye. A limit
+  is blocking or reported by `BLOCKING` in `brightness.mjs`: a reported one that is out of range prints `over`
+  (listed in the job's summary) and the check still passes. It prints every stop. Its eight parts (a device, a
+  door and a time each) run in two shards in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / By hand) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). By hand
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north

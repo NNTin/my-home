@@ -2,18 +2,24 @@ import {
   allowed,
   atDoor,
   BASE,
+  BLOCKING,
   crossed,
   daylightKnown,
   doorRoutes,
   findings,
-  meanLuminance,
   mostStops,
+  MOVING_SETTLED,
   NEAR_DOOR,
   pastDoor,
+  settledFindings,
   SHORT_STRIDE,
   SLOPE,
   STEP,
+  STOP_NOISE,
+  stopFindings,
+  STOPS_PER_METRE,
   STRIDE,
+  TIMES,
 } from './brightness.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
@@ -22,6 +28,7 @@ import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
+import { framesSince, lastFrame } from './light-frames.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -31,6 +38,7 @@ const redact = (text) => {
 };
 
 const failures = [];
+const reported = [];
 const QUIET_MS = 1500;
 const PUSH = 8;
 const GENTLE_PUSH = 6;
@@ -83,15 +91,20 @@ const DEVICES = {
     past: 0.3,
     back: 0.1,
   },
-  desktop: { context: { viewport: { width: 1280, height: 720 } }, before: 0.06, past: 0.06 },
+  desktop: { context: { viewport: { width: 1280, height: 720 } }, before: 0.35, past: 0.3 },
 };
 const WAYS = ['inside', 'outside'];
-const PARTS = Object.keys(DEVICES).flatMap((device) => WAYS.map((way) => `${device}/${way}`));
+const PARTS = Object.keys(DEVICES).flatMap((device) =>
+  WAYS.flatMap((way) => Object.keys(TIMES).map((time) => `${device}/${way}/${time}`)),
+);
 
-const check = (name, ok, detail = '') => {
-  console.log(`${ok ? 'ok   ' : 'FAIL '} ${name}${detail ? `: ${detail}` : ''}`);
-  recordCheck(name, ok);
-  if (!ok) failures.push(name);
+const check = (name, ok, detail = '', blocking = true) => {
+  const word = ok ? 'ok' : blocking ? 'FAIL' : 'over';
+  const note = ok || blocking ? '' : ' (reported, not blocking yet: brightness.mjs BLOCKING)';
+  console.log(`${word.padEnd(5)} ${name}${detail ? `: ${detail}` : ''}${note}`);
+  recordCheck(name, ok, word);
+  if (word === 'FAIL') failures.push(name);
+  if (word === 'over') reported.push(name);
 };
 
 function routed(context, host) {
@@ -106,40 +119,8 @@ function routed(context, host) {
   });
 }
 
-async function luminance(page) {
-  const shot = await page
-    .locator(SCENE)
-    .first()
-    .screenshot({ animations: 'disabled', timeout: TIMEOUT.SHOT });
-  const decode = async (url, mean) => {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error('cannot decode the shot of the canvas'));
-      image.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const drawing = canvas.getContext('2d');
-    drawing.drawImage(image, 0, 0);
-    return mean(drawing.getImageData(0, 0, canvas.width, canvas.height).data);
-  };
-  const url = `data:image/png;base64,${shot.toString('base64')}`;
-  return page.evaluate(`(${decode})(${JSON.stringify(url)}, ${meanLuminance})`);
-}
-
-const onlyTheScene = (selector) => {
-  let node = document.querySelector(selector);
-  while (node && node !== document.documentElement) {
-    for (const other of node.parentElement?.children ?? [])
-      if (other !== node && other instanceof HTMLElement) other.style.opacity = '0';
-    node = node.parentElement;
-  }
-};
-
-async function walkRoute(browser, { device, base, host, homeId, route }) {
-  const where = `on a ${device}, ${route.name}`;
+async function walkRoute(browser, { device, time, base, host, homeId, route }) {
+  const where = `on a ${device}, ${route.name}, at ${time}`;
   const { before, past, back } = DEVICES[device];
   const short = back !== undefined;
   const from = atDoor(route, -before);
@@ -172,8 +153,11 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
         },
       ],
     );
+    await addSiteScript(context, () => {
+      window.__myHomeFrameSampling = true;
+    });
     const page = explainLoads(await context.newPage());
-    await page.clock.setFixedTime(new Date('2026-06-15T11:00:00Z'));
+    await page.clock.setFixedTime(new Date(TIMES[time]));
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     const query = new URLSearchParams({
@@ -206,10 +190,11 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
 
     const box = await page.locator('.joystick').boundingBox();
     const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-    await page.evaluate(onlyTheScene, SCENE);
 
     const stops = [];
     const began = Date.now();
+    let mark = 0;
+    let strode = false;
     const sample = async () => {
       await figureStill(page);
       await settled(page, { tier: 'fast' });
@@ -226,10 +211,16 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
           }
         );
       });
+      const frames = await framesSince(page, mark);
       stops.push({
         x: at.x,
         z: at.z,
-        luminance: await luminance(page),
+        luminance: frames.settled.luma,
+        linear: frames.settled.linear,
+        settled: frames.settled,
+        moving: strode ? frames.moving : undefined,
+        strode,
+        drawn: frames.drawn,
         light,
         seconds: (Date.now() - began) / 1000,
       });
@@ -238,6 +229,8 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     const stride = async (push, last) => {
       const far =
         short && Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
+      mark = await lastFrame(page);
+      strode = true;
       await page.evaluate(armStride, [STRIDE_KEY, last.x, last.z, far, QUIET_MS]);
       await holding(
         page,
@@ -290,7 +283,33 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       found.length
         ? found.slice(0, 4).join('; ')
         : `brightness ${darkest.toFixed(3)} to ${brightest.toFixed(3)} over ${stops.length} stops`,
+      BLOCKING.step[time],
     );
+    const stopped = stopFindings(stops);
+    const steep = stopped.steepest;
+    check(
+      `${where}: between any two stops the light changes by at most ${STOP_NOISE} + ${STOPS_PER_METRE} stops a metre`,
+      stopped.found.length === 0,
+      stopped.found.length
+        ? `${stopped.found.length} pairs over: ${stopped.found.slice(0, 3).join('; ')}`
+        : `the steepest pair took ${(steep.share * 100).toFixed(0)} % of what it allows`,
+      BLOCKING.stops[time],
+    );
+    if (steep.a)
+      console.log(
+        `note  ${where}: the steepest pair: ${steep.change.toFixed(2)} stops over ${steep.apart.toFixed(3)} m, ${(steep.apart > 0 ? steep.change / steep.apart : Infinity).toFixed(2)} stops a metre`,
+      );
+    const still = settledFindings(stops);
+    check(
+      `${where}: after a stride, the settled frame's brightness is within ${MOVING_SETTLED * 100} % of the last frame drawn while moving, at the same pose`,
+      still.found.length === 0,
+      still.found.length
+        ? still.found.slice(0, 3).join('; ')
+        : `at most ${(still.largest * 100).toFixed(1)} %`,
+      BLOCKING.settled[time],
+    );
+    for (const missed of still.unmeasured.slice(0, 4))
+      console.log(`note  ${where}: not compared: ${missed}`);
     const steepest = stops.slice(1).reduce((most, stop, index) => {
       const apart = Math.hypot(stop.x - stops[index].x, stop.z - stops[index].z);
       const change = Math.abs(stop.luminance - stops[index].luminance);
@@ -301,7 +320,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     );
     for (const stop of stops)
       console.log(
-        `stop  ${pastDoor(route, [stop.x, stop.z]).toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}, after ${stop.seconds.toFixed(0)} s`,
+        `stop  ${pastDoor(route, [stop.x, stop.z]).toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}, after ${stop.seconds.toFixed(0)} s`,
       );
     if (daylightKnown(stops)) {
       const outputs = stops.map((s) => s.light.lampOutput);
@@ -352,12 +371,20 @@ async function smoke() {
     );
     lap('routes');
     const parts = selectParts('light', PARTS);
-    for (const device of Object.keys(DEVICES)) {
-      for (const [index, way] of WAYS.entries()) {
-        if (!parts.has(`${device}/${way}`) || !routes[index]) continue;
-        await walkRoute(browser, { device, base, host, homeId, route: routes[index] });
-        lap(`${device}/${way}`);
-      }
+    const walks = Object.keys(TIMES).flatMap((time) =>
+      Object.keys(DEVICES).flatMap((device) =>
+        WAYS.map((way, index) => ({
+          time,
+          device,
+          route: routes[index],
+          part: `${device}/${way}/${time}`,
+        })),
+      ),
+    );
+    for (const { time, device, route, part } of walks) {
+      if (!parts.has(part) || !route) continue;
+      await walkRoute(browser, { device, time, base, host, homeId, route });
+      lap(part);
     }
   } finally {
     await browser.close();
@@ -366,6 +393,10 @@ async function smoke() {
 
 smoke().then(
   () => {
+    if (reported.length)
+      console.log(
+        `note  ${reported.length} limits over, reported and not blocking: ${reported.join('; ')}`,
+      );
     console.log(failures.length ? `FAILED: ${failures.join('; ')}` : 'light smoke test passed');
     process.exit(failures.length ? 1 : 0);
   },

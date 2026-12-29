@@ -12,6 +12,68 @@ export function mostStops(from, to) {
 }
 
 export const allowed = (apart) => BASE + SLOPE * apart;
+
+export const TIMES = { noon: '2026-06-15T11:00:00Z', dusk: '2026-03-20T18:30:00Z' };
+export const STOPS_PER_METRE = 0.5;
+export const STOP_NOISE = 0.05;
+export const MOVING_SETTLED = 0.03;
+export const SAME_POSE = 0.02;
+const DARKEST = 1e-4;
+
+export const BLOCKING = {
+  step: { noon: true, dusk: false },
+  stops: { noon: false, dusk: false },
+  settled: { noon: false, dusk: false },
+};
+
+export const stopsBetween = (a, b) =>
+  Math.abs(Math.log2(Math.max(b, DARKEST) / Math.max(a, DARKEST)));
+export const stopsAllowed = (apart) => STOP_NOISE + STOPS_PER_METRE * apart;
+
+export function stopFindings(stops) {
+  const found = [];
+  let steepest = { share: 0 };
+  for (let j = 1; j < stops.length; j++)
+    for (let i = 0; i < j; i++) {
+      const [a, b] = [stops[i], stops[j]];
+      const apart = Math.hypot(b.x - a.x, b.z - a.z);
+      const change = stopsBetween(a.linear, b.linear);
+      const share = change / stopsAllowed(apart);
+      if (share > steepest.share) steepest = { share, a, b, apart, change };
+      if (share > 1)
+        found.push(
+          `the light went from ${a.linear.toFixed(4)} to ${b.linear.toFixed(4)} between ${place(a)} and ${place(b)}, ${apart.toFixed(3)} m apart: ${change.toFixed(2)} stops, more than ${stopsAllowed(apart).toFixed(2)}`,
+        );
+    }
+  return { found, steepest };
+}
+
+export function settledFindings(stops) {
+  const found = [];
+  const unmeasured = [];
+  let largest = 0;
+  for (const stop of stops) {
+    const { moving, settled } = stop;
+    if (!moving || !settled) {
+      if (stop.strode) unmeasured.push(`no frame was drawn while moving before ${place(stop)}`);
+      continue;
+    }
+    const apart = Math.hypot(moving.x - settled.x, moving.z - settled.z);
+    if (apart > SAME_POSE) {
+      unmeasured.push(
+        `the last frame drawn while moving was ${apart.toFixed(3)} m from the settled one at ${place(stop)}`,
+      );
+      continue;
+    }
+    const change = Math.abs(settled.luma - moving.luma) / Math.max(settled.luma, DARKEST);
+    largest = Math.max(largest, change);
+    if (change > MOVING_SETTLED)
+      found.push(
+        `at ${place(stop)} the last frame drawn while moving had brightness ${moving.luma.toFixed(3)} and the settled one ${settled.luma.toFixed(3)}: ${(change * 100).toFixed(1)} %, more than ${MOVING_SETTLED * 100} %`,
+      );
+  }
+  return { found, unmeasured, largest };
+}
 export const BEFORE_DOOR = 0.9;
 export const PAST_DOOR = 1.2;
 const FIGURE = 0.3;
@@ -85,13 +147,6 @@ export function doorRoutes(model) {
     }
   }
   return [];
-}
-
-export function meanLuminance(rgba) {
-  let sum = 0;
-  for (let i = 0; i < rgba.length; i += 4)
-    sum += 0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2];
-  return rgba.length === 0 ? 0 : sum / (rgba.length / 4) / 255;
 }
 
 const DAYLIGHT = ['sunLight', 'environmentLight', 'exposure'];

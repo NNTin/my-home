@@ -132,6 +132,7 @@ export class FrameOutput {
   private renderScale = 1;
   private readonly still: StillSamples;
   private shownTier: Tier = 'fast';
+  private afterDraw: ((camera: Camera, tier: Tier) => void) | undefined;
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
   private readonly fence: FrameFence;
@@ -311,6 +312,10 @@ export class FrameOutput {
     this.renderer.setRenderTarget(null);
   }
 
+  onDrawn(after: ((camera: Camera, tier: Tier) => void) | undefined) {
+    this.afterDraw = after;
+  }
+
   render(scene: Scene, camera: Camera, tier: Tier, light: FrameLight = {}) {
     const { renderer } = this;
     this.sun = light.sun;
@@ -344,6 +349,7 @@ export class FrameOutput {
       renderer.render(this.outputQuad, this.camera);
     }
     this.warmMoving(scene, camera, drawn, light);
+    this.afterDraw?.(camera, drawn);
     this.fence.placed();
   }
 
