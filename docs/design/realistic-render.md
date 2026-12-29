@@ -794,19 +794,20 @@ drawn.
   environment on every standard material is that room's irradiance instead of the studio's, computed at
   runtime, so nothing is baked (`finishes/surface.ts`, `lighting/probe.ts`). The room is captured from the
   middle of its box, as for its reflections, into a 64 px half-float cube with the frame's own lights (the sun
-  through the windows, the lamps, the backdrop's top colour as the sky), read back without stalling and
-  projected to spherical harmonics of order 2 (three's `LightProbeGenerator`, nine coefficients a colour);
+  through the windows, the lamps, the backdrop's top colour as the sky), read back at once and projected
+  to spherical harmonics of order 2 as three's `LightProbeGenerator` does (nine coefficients a colour);
   three's `shGetIrradianceAt` evaluates them per pixel. The floor's colour reaches the walls, a side away from
   the windows is darker than one facing them, and at night the lamps' bounce replaces the studio. Two slots of
   uniforms hold the room of the eye and the nearest other room on its level within 1 m, faded in over that
   metre, so a walk through a door blends one room into the next. Each lights only the surfaces inside its
   room's box (as the reflections'), so a room's light never shows through a wall; a surface outside both keeps
   the studio. A room is captured while the eye is in it or within the metre, again when the light rig, the
-  lamps or the casters change, one room at a time and never while the view moves; until its light is ready it
-  keeps its last, or the studio, and the view does not settle, so a still is drawn with it. No light is added:
+  lamps or the casters change, never while the view moves, and inside the frame that asks for it, before
+  that frame is drawn: no capture outlives its frame, so none holds the view's settle, and a light rig of
+  the next minute never finds one under way. No light is added:
   three's `LightProbe` would link `USE_LIGHT_PROBES` into every program, while these are uniforms of the one
-  patched program, so a room or the option links none. The measuring page times each capture until its
-  light is ready. `studio`, or the environment light off, keeps the studio.
+  patched program, so a room or the option links none. The measuring page times each capture with its
+  read back. `studio`, or the environment light off, keeps the studio.
 - **Indoors:** an environment lights a closed room as if it had no ceiling. Views under a ceiling (eye level,
   first-person walking) multiply it by the rig's `interior` factor and rely on lamps; with `indirectLight`
   `room` that factor is left only on the specular part, and the reflections replace that in a room. The
@@ -1517,4 +1518,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D130 | A room open to another gives its lamps a second box, of the rooms it is open to                                                                                                            | One bounding box of the kitchen and the corridor would hold the work room and the Bath room beside the corridor; a box of the kitchen alone would draw a hard edge across its opening to the corridor. Two boxes per light cost two box tests, and no room of the house needs more                                                                                     |
 | D131 | Bloom thresholds the half-float frame at the view's exposure and adds a dual-filter blur of 5 half-resolution mips in the output pass                                                      | A threshold in exposed light keeps the halo to lit lenses and the brightest highlights by day and at dusk alike. The dual filter is two small shaders of our own, 9 draws at half resolution or less, where three's `UnrealBloomPass` blurs each mip with two separable passes and composites in a pass of its own                                                     |
 | D132 | A lamp's colour keeps half of its distance from daylight in mired, the half an eye adapted to the room sees                                                                                | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |
-| D133 | Under a ceiling, the environment's diffuse light is the room's irradiance: nine SH coefficients of a 64 px capture, two uniform slots each kept to its room's box; no `LightProbe`         | A `LightProbe` adds a define to every program, and one probe would light the other rooms and the garden with the eye's room. The box keeps a room's light in it; the second slot blends a door over a metre. A capture draws the scene six times at 64 px, read back without a stall                                                                                   |
+| D133 | Under a ceiling, the environment's diffuse light is the room's irradiance: nine SH coefficients of a 64 px capture, two uniform slots each kept to its room's box; no `LightProbe`         | A `LightProbe` adds a define to every program, and one probe would light the other rooms and the garden with the eye's room. The box keeps a room's light in it; the second slot blends a door over a metre. A capture draws the scene six times at 64 px and reads it back in its frame                                                                               |

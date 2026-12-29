@@ -6,10 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials } from '../finishes/materials';
 import { SURFACE_NOISE, surfaceOf, surfaceSwitches } from '../finishes/surface';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
-import { rigFor } from '../lighting/rig';
-import { FrameGovernor } from '../quality/governor';
+import { rigFor, type LightRig } from '../lighting/rig';
+import type { SunInterior } from '../lighting/sunShadow';
+import { FrameGovernor, SETTLE_MS } from '../quality/governor';
+import { fakeClock } from '../test/governorRig';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
+
+const probes = vi.hoisted(() => ({ at: [] as unknown[] }));
 
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
@@ -17,7 +21,10 @@ vi.mock('../lighting/environment', () => {
     sceneEnvironment: () => ({
       studio: null,
       room: target,
-      irradiance: () => Promise.resolve({ coefficients: [] }),
+      irradiance: (_scene: unknown, at: unknown) => {
+        probes.at.push(at);
+        return { coefficients: [] };
+      },
       dispose: () => undefined,
     }),
     skyEnvironment: target,
@@ -47,6 +54,7 @@ vi.mock('./output', () => ({
     dispose = () => undefined;
   },
   gpuIdle: () => Promise.resolve(),
+  DRAWN_WAIT_MS: 0,
 }));
 
 const rig = rigFor({ kind: 'free' });
@@ -77,6 +85,32 @@ function Control() {
   return null;
 }
 
+const living: SunInterior = {
+  rooms: [
+    {
+      id: 'living',
+      levelId: 'eg',
+      outline: [
+        [-3, -3],
+        [3, -3],
+        [3, 3],
+        [-3, 3],
+      ],
+      floor: 0,
+      ceiling: 2.5,
+    },
+  ],
+  min: [-3, 0, -3],
+  max: [3, 2.5, 3],
+  portals: [],
+};
+
+function Stand() {
+  const camera = useThree((s) => s.camera);
+  useLayoutEffect(() => void camera.position.set(0, 1.6, 0), [camera]);
+  return null;
+}
+
 const asked = { frames: 0 };
 
 function Asked() {
@@ -96,6 +130,10 @@ type Drawn = Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
 
 const frames = async (drawn: Drawn, count: number) => {
   for (let i = 0; i < count; i++) await drawn.advanceFrames(1, 16);
+};
+
+const flush = async () => {
+  for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
 };
 
 const pointLights = (drawn: Drawn) => {
@@ -290,5 +328,41 @@ describe('the frame loop with the surface variation', () => {
     await drawn.advanceFrames(1, 16);
     expect(noiseOf(wall)).toBe(SURFACE_NOISE.amplitude);
     expect(governor.perf()).toMatchObject({ heldFrames, compileRuns });
+  });
+
+  it('settles in a room the probe lights, each capture done in the frame of its scene minute', async () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock, { stepDown: false });
+    const inRoom = (minute: LightRig) => (
+      <FrameLoop
+        governor={governor}
+        phone={false}
+        rig={minute}
+        emitters={[]}
+        eye
+        interior={living}
+        beautiful={false}
+        graphics={{ ...graphicsDefaults(false), indirectLight: 'room', environmentLight: true }}
+      >
+        <Stand />
+      </FrameLoop>
+    );
+    probes.at = [];
+    const drawn = await ReactThreeTestRenderer.create(inRoom({ ...rig }));
+    await frames(drawn, 2);
+    expect(probes.at).toEqual([[0, 1.25, 0]]);
+    for (let minute = 1; minute <= 3; minute += 1) {
+      await drawn.update(inRoom({ ...rig }));
+      await drawn.advanceFrames(1, 16);
+      expect(probes.at).toHaveLength(1 + minute);
+      const settled = () => governor.state === 'settled';
+      for (let step = 0; step < 10 && !settled(); step += 1) {
+        advance(SETTLE_MS);
+        await flush();
+        if (!settled()) await drawn.advanceFrames(1, 16);
+      }
+      expect(governor.state).toBe('settled');
+      expect(governor.held).toBe('');
+    }
   });
 });
