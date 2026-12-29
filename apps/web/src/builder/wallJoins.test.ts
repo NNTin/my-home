@@ -1,4 +1,4 @@
-import { HomeModel, LevelId, pointInPolygon, WallId, type Wall } from '@my-home/shared';
+import { doorSwing, HomeModel, LevelId, pointInPolygon, WallId, type Wall } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import type { Box, Vec2 } from '../geom/types';
@@ -46,7 +46,7 @@ describe('wallJoins', () => {
 
   it('keeps each opening where it is on a wall that reaches back past its start', () => {
     const model = home();
-    const { walls, openings, joins } = joinedWalls(model.walls, model.openings);
+    const { walls, openings, joins } = joinedWalls(model);
     for (const [id, join] of joins) {
       const [before, after] = [model.walls, walls].map((all) => all.find((w) => w.id === id));
       if (!before || !after) throw new Error(`${id} is not a wall`);
@@ -60,11 +60,40 @@ describe('wallJoins', () => {
   });
 });
 
+describe('doors on a wall that reaches back past its start', () => {
+  it('swing where the model has them', () => {
+    const model = home();
+    const { joins } = joinedWalls(model);
+    const doors = model.openings.filter((o) => o.type === 'door');
+    const params = { leaf: 'solid' };
+    const scene = buildHome(model, new Map(doors.map((o) => [o.id, params])));
+    const swingOf = (o: (typeof doors)[number]) => doorSwing(model, o, [{ useId: o.id, params }]);
+    const moved = doors.filter((o) => (joins.get(o.wallId)?.before ?? 0) > 0 && swingOf(o));
+    expect(moved.length).toBeGreaterThan(0);
+    for (const o of doors) {
+      const swing = scene.openings.find((d) => d.id === o.id)?.swing;
+      const want = swingOf(o);
+      expect(swing === undefined, o.id).toBe(want === undefined);
+      if (!swing || !want) continue;
+      for (const key of ['pivot', 'closed', 'opened'] as const)
+        swing[key].forEach((v, i) =>
+          expect(v, `${o.id} ${key}`).toBeCloseTo(want[key][i] ?? NaN, 9),
+        );
+      expect({ ...swing, pivot: 0, closed: 0, opened: 0 }).toEqual({
+        ...want,
+        pivot: 0,
+        closed: 0,
+        opened: 0,
+      });
+    }
+  });
+});
+
 describe('the souterrain', () => {
   it('keeps its measured walls and their openings exactly as home.json has them', () => {
     const model = home();
     const own = (id: string) => model.walls.find((w) => w.id === id)?.levelId === 'souterrain';
-    const { walls, openings, joins } = joinedWalls(model.walls, model.openings);
+    const { walls, openings, joins } = joinedWalls(model);
     expect([...joins.keys()].filter(own)).toEqual([]);
     model.walls.forEach((w, i) => w.levelId === 'souterrain' && expect(walls[i]).toBe(w));
     model.openings.forEach((o, i) => own(o.wallId) && expect(openings[i]).toBe(o));

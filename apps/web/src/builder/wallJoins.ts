@@ -1,4 +1,4 @@
-import type { Opening, ResolvedFinish, Wall } from '@my-home/shared';
+import type { HomeModel, Opening, ResolvedFinish, Wall } from '@my-home/shared';
 import { EPS, toVec2 } from '../geom/plan';
 import type { Vec2 } from '../geom/types';
 import { pointInWalls } from './pillars';
@@ -63,7 +63,8 @@ const moved = (p: Wall['start'], [dx, dz]: Vec2, by: number): Wall['start'] => (
   z: { ...p.z, value: p.z.value + dz * by },
 });
 
-export function joinedWalls(walls: readonly Wall[], openings: readonly Opening[]) {
+export function joinedWalls(model: HomeModel) {
+  const { walls, openings } = model;
   const joins = wallJoins(walls);
   const joined = walls.map((wall) => {
     const join = joins.get(wall.id);
@@ -81,7 +82,8 @@ export function joinedWalls(walls: readonly Wall[], openings: readonly Opening[]
   });
   const byWall = new Map<string, Opening[]>();
   for (const o of shifted) byWall.set(o.wallId, [...(byWall.get(o.wallId) ?? []), o]);
-  return { walls: joined, openings: shifted, byWall, joins };
+  const home: HomeModel = { ...model, walls: joined, openings: shifted };
+  return { walls: joined, openings: shifted, byWall, joins, model: home };
 }
 
 export function closedEnds(

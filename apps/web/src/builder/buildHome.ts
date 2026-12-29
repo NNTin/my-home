@@ -404,7 +404,7 @@ export function buildHome(
   const skirting: SkirtingDescriptor[] = [];
   const doorReveals: DoorRevealDescriptor[] = [];
   const openings: OpeningDescriptor[] = [];
-  const joined = joinedWalls(model.walls, model.openings);
+  const joined = joinedWalls(model);
 
   const exteriorFinishes = buildingFinishes(model.building);
   const interiorLevel = interiorLevelId(model);
@@ -579,7 +579,7 @@ export function buildHome(
         values,
         parts: piece.parts(values, context),
         context,
-        ...swingOf(model, o, overrides),
+        ...swingOf(joined.model, o, overrides),
         center: at(o.offset.value + width / 2, base + o.sill.value + height / 2),
         size: [width, height, thickness],
         rotationY,

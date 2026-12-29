@@ -380,7 +380,7 @@ describe('the wall faces of a home', () => {
   ] as const)(
     'in %s the faces stand where the model has its walls, reaching on at closed corners: start, direction, length, height, thickness',
     (_name, model, scene) => {
-      for (const w of joinedWalls(model.walls, model.openings).walls) {
+      for (const w of joinedWalls(model).walls) {
         const faces = scene.wallFaces.filter((f) => f.wallId === w.id);
         const base = model.levels.find((l) => l.id === w.levelId)!.elevation.value;
         const length = wallLength(w);
@@ -410,7 +410,7 @@ describe('the wall faces of a home', () => {
   );
 
   it('a long face is the wall’s rectangle without its openings, whatever rooms it borders', () => {
-    const joined = joinedWalls(realModel.walls, realModel.openings);
+    const joined = joinedWalls(realModel);
     for (const w of joined.walls.filter((x) => x.levelId !== 'first-floor')) {
       const openings = joined.openings.filter((o) => o.wallId === w.id);
       const open = openings.reduce((sum, o) => sum + o.width.value * o.height.value, 0);

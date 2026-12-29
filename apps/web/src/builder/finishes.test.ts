@@ -172,7 +172,7 @@ describe('wall faces', () => {
 
   it('textures run along the wall from its start and up from its floor', () => {
     const model = realModel();
-    const walls = joinedWalls(model.walls, model.openings).walls;
+    const walls = joinedWalls(model).walls;
     for (const wall of home.wallFaces) {
       const source = walls.find((w) => w.id === wall.wallId);
       if (!source) continue;
