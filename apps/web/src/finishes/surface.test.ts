@@ -301,6 +301,21 @@ describe('the patch of the standard shader', () => {
     );
   });
 
+  it('replaces the studio’s diffuse light with the room’s at the probe’s weight, its intensity scaling only the room’s', () => {
+    const shader = { uniforms: {}, vertexShader, fragmentShader };
+    patchSurface(shader, uniformsOf(shaded(true)));
+    const probed = shader.fragmentShader
+      .split('\n')
+      .filter((line) => line.includes('iblIrradiance') && line.includes('probe'));
+    expect(probed).toEqual(
+      ['x', 'y'].map(
+        (weight) =>
+          `iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) ) * probeIntensity, probeWeight.${weight} );`,
+      ),
+    );
+    expect(shader.fragmentShader).not.toMatch(/iblIrradiance\s*\+=[^;]*probe/);
+  });
+
   it('adds its uniforms, and its code once after the chunk it follows', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
