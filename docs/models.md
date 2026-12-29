@@ -127,8 +127,9 @@ height where it has one, else its height), for a cat of
 
 - **One parse per model** (`models/load.ts`), shared by every instance. An instance (`models/instance.ts`) is a
   clone that shares the geometry and the material and has a skeleton and a mixer of its own.
-- **Linked before shown:** once parsed, the atlas is uploaded (`renderer.initTexture`) in the commit that adds the
-  model, before a frame can draw it, so no frame uploads it
+- **Linked before shown:** once parsed, each atlas is uploaded (`renderer.initTexture`) in a task of its own, one
+  after the other (`models/useDrawn.ts`), and the models join the scene in one commit once every atlas is up. No
+  frame uploads an atlas and no task holds two
   ([loading.md](loading.md#it-shows-real-progress-only)); then the frame's compile step runs. The layer says `ready` only after a frame was drawn with the model, so that a check which counts
   programs before and after something else never counts the cat's. Every pose is skinned, so all poses use one program.
 - **A Lambert material:** the model's own PBR material is replaced by one Lambert material with its atlas. Fur
@@ -140,8 +141,13 @@ height where it has one, else its height), for a cat of
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
   cat appeared. Under a loading screen the model and the coat are asked for only once the screen has gone, in
   an idle moment, so that the first view's own files come first ([loading.md](loading.md)); where no screen is
-  up (the MCP App's viewer) they are asked for at once. The coat is decoded off the main thread
-  (`createImageBitmap`). A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` through a trip or gesture
+  up (the MCP App's viewer) they are asked for at once. Both coats are decoded off the main thread
+  (`createImageBitmap`): Pepper's file, and Chili's WebP inside her GLB through a `GLTFLoader` plugin
+  (`embeddedCoat`) that takes the place of the loader's own `EXT_texture_webp` one.
+- **A phone's coat is 1024²:** the phone device class, chosen as for the finishes
+  ([home-model.md](home-model.md#finishes)), decodes each 2048² coat resized to 1024² (`PHONE_COAT`): a quarter
+  of the pixels to upload and of the GPU memory (about 11 MB with mipmaps for both cats instead of 45 MB). The
+  pet page follows its layout the same way. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` through a trip or gesture
   and `still` once the pose settles
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.
@@ -189,7 +195,10 @@ same pose over 0.14 s.
 
 The default limits are 400 kB, 5,000 triangles per pose and a 1024² atlas. The shared cat GLB may use up to 1 MB,
 20,000 triangles and a 2048² atlas. The denser mesh rounds the ears and muzzle, and the extra texture
-resolution keeps the tabby markings legible at close range. The source stays outside git. The manifest
+resolution keeps the tabby markings legible at close range. On a phone the coat is drawn at 1024², about 1,600
+texels a metre on the cat instead of 3,200: a tabby stripe still spans 16 to 20 texels, and at the pet page's
+closest zoom on a phone (about 5,600 pixels a metre) both sizes are magnified, so only the grain of the fur
+softens. The source stays outside git. The manifest
 keeps its checksum.
 
 Chili’s approved coat is embedded in her GLB. The front, profile and overhead illustrations were

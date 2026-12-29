@@ -1,7 +1,8 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
-import { act } from 'react';
+import { act, useLayoutEffect } from 'react';
+import { Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Actor } from '../actors/actor';
 import { PETS_KEY } from '../actors/settings';
@@ -38,10 +39,25 @@ function Drawing() {
   return null;
 }
 
+function Uploads({ into }: { into: string[] }) {
+  const get = useThree((s) => s.get);
+  useLayoutEffect(() => {
+    vi.spyOn(get().gl, 'initTexture').mockImplementation((texture) => void into.push(texture.name));
+  }, [get, into]);
+  return null;
+}
+
+function coated(name: string): LoadedModel {
+  const texture = new Texture();
+  texture.name = name;
+  return { ...testModel(), texture };
+}
+
 function frameSource() {
   const moving = new Set<string>();
   return {
     moving,
+    device: 'desktop' as const,
     materialsChanged: vi.fn(),
     setMoving: (source: string, on: boolean) =>
       void (on ? moving.add(source) : moving.delete(source)),
@@ -126,6 +142,40 @@ describe('the actors in the scene', () => {
     expect(frame.moving.has('actors')).toBe(false);
     await renderer.unmount();
     expect(attribute('actors')).toBeNull();
+  });
+
+  it('uploads one coat per task and draws the cats only once both coats are up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.mocked(loadModel).mockImplementation(async (id) => coated(id));
+    const pepper: Actor = { ...chili, id: 'pepper', name: 'Pepper', model: 'cat.pepper' };
+    const uploads: string[] = [];
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <Drawing />
+        <Uploads into={uploads} />
+        <ActorModels
+          actors={[chili, pepper]}
+          levels={levels}
+          frame={{ ...frameSource(), device: 'phone' }}
+          onCanvas={() => true}
+          swallowNextClick={vi.fn()}
+          onSettled={onSettled}
+        />
+      </>,
+    );
+    await settle();
+    expect(vi.mocked(loadModel).mock.calls).toEqual([
+      ['cat.chili', 'phone'],
+      ['cat.pepper', 'phone'],
+    ]);
+    expect(uploads).toEqual(['cat.chili']);
+    expect(renderer.scene.children.at(-1)?.children).toHaveLength(0);
+    await settle(() => vi.advanceTimersByTime(0));
+    expect(uploads.slice(0, 2)).toEqual(['cat.chili', 'cat.pepper']);
+    expect(renderer.scene.children.at(-1)?.children).toHaveLength(2);
+    await renderer.advanceFrames(2, 16);
+    expect(onSettled.mock.calls).toEqual([['ready']]);
+    await renderer.unmount();
   });
 
   it('asks for no model while the loading screen is up, and for it once the screen has gone', async () => {

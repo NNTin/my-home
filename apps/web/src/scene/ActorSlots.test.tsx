@@ -38,6 +38,7 @@ function frameSource() {
   const moving = new Set<string>();
   return {
     moving,
+    device: 'desktop' as const,
     materialsChanged: vi.fn(),
     setMoving: (source: string, on: boolean) =>
       void (on ? moving.add(source) : moving.delete(source)),

@@ -1,4 +1,4 @@
-import type { ModelId } from '@my-home/shared';
+import type { DeviceClass, ModelId } from '@my-home/shared';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -7,6 +7,7 @@ import {
   Float32BufferAttribute,
   MeshBasicMaterial,
   RingGeometry,
+  type WebGLRenderer,
 } from 'three';
 import type { Actor } from '../actors/actor';
 import { modelsWarmed } from '../actors/report';
@@ -30,7 +31,12 @@ const IDLE_FALLBACK_MS = 200;
 type Loaded = ReadonlyMap<ModelId, LoadedModel>;
 const NONE: Loaded = new Map();
 
-function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void): Loaded {
+function useModels(
+  wanted: string,
+  device: DeviceClass,
+  gl: WebGLRenderer,
+  onSettled: (outcome: ModelsOutcome) => void,
+): Loaded {
   const [loaded, setLoaded] = useState<Loaded>(NONE);
   useEffect(
     () =>
@@ -38,20 +44,29 @@ function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void):
         if (!wanted) return;
         const ids = wanted.split(' ') as ModelId[];
         const load = async () => {
-          const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
+          const results = await Promise.allSettled(ids.map((id) => loadModel(id, device)));
           if (scope.ended) return;
           const next = new Map<ModelId, LoadedModel>();
           ids.forEach((id, i) => {
             const result = results[i];
             if (result?.status === 'fulfilled') next.set(id, result.value);
           });
-          setLoaded(next);
-          if (next.size < ids.length) onSettled('failed');
+          const atlases = [
+            ...new Set([...next.values()].flatMap(({ texture }) => (texture ? [texture] : []))),
+          ];
+          const upload = () => {
+            const [atlas] = atlases.splice(0, 1);
+            if (atlas) gl.initTexture(atlas);
+            if (atlases.length) return void scope.after(0, upload);
+            setLoaded(next);
+            if (next.size < ids.length) onSettled('failed');
+          };
+          upload();
         };
         if (!loadingScreenUp()) return void load();
         scope.onEnd(afterLoading(() => scope.idle(() => void load(), IDLE_FALLBACK_MS)));
       }),
-    [wanted, onSettled],
+    [wanted, device, gl, onSettled],
   );
   return loaded;
 }
@@ -101,6 +116,7 @@ export function useDrawn(
   actors: readonly Actor[],
   materialsChanged: (() => void) | undefined,
   onSettled: (outcome: ModelsOutcome) => void,
+  device: DeviceClass = 'desktop',
 ) {
   const invalidate = useThree((s) => s.invalidate);
   const gl = useThree((s) => s.gl);
@@ -108,7 +124,7 @@ export function useDrawn(
     () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
     [actors],
   );
-  const loaded = useModels(wanted, onSettled);
+  const loaded = useModels(wanted, device, gl, onSettled);
   const drawn: readonly Drawn[] = useMemo(
     () =>
       actors.flatMap((actor) => {

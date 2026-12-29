@@ -1,41 +1,91 @@
-import type { ModelId } from '@my-home/shared';
+import type { DeviceClass, ModelId } from '@my-home/shared';
 import {
   MeshLambertMaterial,
+  RepeatWrapping,
   SRGBColorSpace,
   Texture,
   type Mesh,
   type MeshStandardMaterial,
 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  GLTFLoader,
+  type GLTFLoaderPlugin,
+  type GLTFParser,
+} from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
 import { modelRow, modelUrl } from './assets';
 import type { LoadedModel } from './instance';
 
-const loading = new Map<ModelId, Promise<LoadedModel>>();
+export const PHONE_COAT = 1024;
 
-async function loadCoat(url: string) {
-  const started = performance.now();
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const bitmap = await createImageBitmap(await response.blob(), {
+const loading = new Map<string, Promise<LoadedModel>>();
+
+async function decodeCoat(blob: Blob, device: DeviceClass) {
+  const bitmap = await createImageBitmap(blob, {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
+    ...(device === 'phone'
+      ? { resizeWidth: PHONE_COAT, resizeHeight: PHONE_COAT, resizeQuality: 'high' as const }
+      : {}),
   });
   const texture = new Texture(bitmap);
   texture.flipY = false;
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
+  return texture;
+}
+
+async function loadCoat(url: string, device: DeviceClass) {
+  const started = performance.now();
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  const texture = await decodeCoat(await response.blob(), device);
   return { texture, fetchMs: performance.now() - started };
 }
 
-async function load(id: ModelId): Promise<LoadedModel> {
+const field = (value: unknown, key: string): unknown =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+const at = (list: unknown, index: number): unknown =>
+  Array.isArray(list) ? list[index] : undefined;
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+export const embeddedCoat =
+  (device: DeviceClass) =>
+  (parser: Pick<GLTFParser, 'json' | 'getDependency'>): GLTFLoaderPlugin => ({
+    name: 'EXT_texture_webp',
+    loadTexture(index) {
+      const json: unknown = parser.json;
+      const def = at(field(json, 'textures'), index);
+      const source = field(field(field(def, 'extensions'), 'EXT_texture_webp'), 'source');
+      const chosen = source ?? field(def, 'source');
+      const image = typeof chosen === 'number' ? at(field(json, 'images'), chosen) : undefined;
+      const view = field(image, 'bufferView');
+      if (typeof view !== 'number') return null;
+      const decoded = async () => {
+        const bytes: unknown = await parser.getDependency('bufferView', view);
+        if (!(bytes instanceof ArrayBuffer)) throw new Error(`no buffer view ${view}`);
+        const type = text(field(image, 'mimeType')) ?? 'image/webp';
+        const texture = await decodeCoat(new Blob([bytes], { type }), device);
+        texture.name = text(field(image, 'name')) ?? '';
+        texture.wrapS = RepeatWrapping;
+        texture.wrapT = RepeatWrapping;
+        return texture;
+      };
+      return decoded();
+    },
+  });
+
+async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
   const row = modelRow(id);
   const url = modelUrl(id);
   if (!row || !url) throw new Error(`no model ${id}`);
   const triangles = Math.max(0, ...Object.values(row.poses).map((pose) => pose.triangles));
   if (row.base) {
-    const [rig, { texture, fetchMs }] = await Promise.all([loadModel(row.base), loadCoat(url)]);
+    const [rig, { texture, fetchMs }] = await Promise.all([
+      loadModel(row.base, device),
+      loadCoat(url, device),
+    ]);
     const material = new MeshLambertMaterial({ name: id, map: texture });
     modelLoaded({ id, bytes: row.bytes, fetchMs, parseMs: 0, triangles });
     return { ...rig, row, material, texture };
@@ -45,7 +95,10 @@ async function load(id: ModelId): Promise<LoadedModel> {
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const bytes = await response.arrayBuffer();
   const fetched = performance.now();
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '');
+  const gltf = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .register(embeddedCoat(device))
+    .parseAsync(bytes, '');
   const meshes: Mesh[] = [];
   gltf.scene.traverse((object) => {
     const mesh = object as Mesh;
@@ -74,11 +127,12 @@ async function load(id: ModelId): Promise<LoadedModel> {
   return { row, scene: gltf.scene, clips: gltf.animations, material, texture };
 }
 
-export function loadModel(id: ModelId): Promise<LoadedModel> {
-  let wanted = loading.get(id);
+export function loadModel(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
+  const key = `${id} ${device}`;
+  let wanted = loading.get(key);
   if (!wanted) {
-    wanted = load(id);
-    loading.set(id, wanted);
+    wanted = load(id, device);
+    loading.set(key, wanted);
   }
   return wanted;
 }
