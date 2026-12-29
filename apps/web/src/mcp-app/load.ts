@@ -11,7 +11,7 @@ import { focusOnRoom } from '../placements/rooms';
 import type { FurnitureView } from '../scene/FurnitureLayer';
 import { furnitureViews } from '../scene/furnitureViews';
 import type { Vec2 } from '../geom/types';
-import { apartmentFocus } from '../views/focus';
+import { cutawayFocus } from '../views/focus';
 import { cutawayView, viewFrame, viewVisibility, type Cutaway } from '../views/named';
 
 export interface ViewerRoom {
@@ -67,8 +67,8 @@ export function loadScene(answer: unknown): Loaded {
   const overrides = new Map<string, ParamValues>(openingOverrides.map((o) => [o.useId, o.params]));
   const base = buildHome(model, overrides);
   const levelId = home.level.id;
-  const focus = apartmentFocus(model, overrides, base, levelId);
-  const view = cutawayView(base, levelId);
+  const focus = cutawayFocus(model, overrides, base, levelId);
+  const view = cutawayView(levelId);
   const visibility = viewVisibility(base, view);
 
   const items: EditorItem[] = placed.map((p) => ({
@@ -94,7 +94,7 @@ export function loadScene(answer: unknown): Loaded {
       if (side === 'none') {
         drawn = { shown: base, furniture: pieces.filter((piece) => piece.mounting !== 'ceiling') };
       } else {
-        const cut = apartmentFocus(model, overrides, base, levelId, side);
+        const cut = cutawayFocus(model, overrides, base, levelId, side);
         drawn = { shown: cut.scene, furniture: pieces.filter(cut.shows) };
       }
       cuts.set(key, drawn);

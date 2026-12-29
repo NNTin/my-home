@@ -50,43 +50,19 @@ describe('the Views control', () => {
     expect(onView).toHaveBeenLastCalledWith(undefined);
   });
 
-  it('a cutaway of the modelled apartment has the Apartment focus switch before Save image', () => {
-    const on = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
-    const focus = on.group.getByRole('switch', { name: 'Apartment focus' });
-    expect(focus).toBeChecked();
-    expect(focus.closest('sakuga-toggle')).toHaveAttribute(
-      'title',
-      'Frame the apartment and lower foreground walls.',
-    );
-    expect(
-      focus.compareDocumentPosition(on.group.getByRole('button', { name: 'Save image' })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(focus);
-    expect(on.onView).toHaveBeenLastCalledWith({
-      kind: 'cutaway',
-      levelId: 'souterrain',
-      apartment: false,
-    });
-    cleanup();
-
-    const off = show({ kind: 'cutaway', levelId: 'souterrain', apartment: false });
-    const again = off.group.getByRole('switch', { name: 'Apartment focus' });
-    expect(again).not.toBeChecked();
-    fireEvent.keyDown(again, { key: ' ' });
-    expect(off.onView).toHaveBeenLastCalledWith({
-      kind: 'cutaway',
-      levelId: 'souterrain',
-      apartment: true,
-    });
-    cleanup();
-
-    const upper = show({ kind: 'cutaway', levelId: 'ground-floor' });
-    expect(upper.group.queryByRole('switch')).toBeNull();
+  it('a cutaway of any level has no focus switch: its focus is always on', () => {
+    for (const levelId of ['souterrain', 'ground-floor', 'first-floor']) {
+      show({ kind: 'cutaway', levelId });
+      expect(
+        screen.getByRole('group', { name: 'Views' }).querySelector('sakuga-toggle'),
+      ).toBeNull();
+      expect(screen.queryByRole('switch', { name: 'Apartment focus' })).toBeNull();
+      cleanup();
+    }
   });
 
   it('a cutaway has no Level field: the level button chooses its level', () => {
-    const cutaway = show({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
+    const cutaway = show({ kind: 'cutaway', levelId: 'souterrain' });
     expect(cutaway.group.queryByLabelText('Level')).toBeNull();
     expect(cutaway.group.queryByRole('combobox', { name: /level/i })).toBeNull();
     cutaway.group.getByRole('button', { name: 'Save image' });

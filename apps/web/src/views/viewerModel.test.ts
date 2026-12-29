@@ -3,7 +3,7 @@ import { viewerHome, viewerModel } from '@my-home/shared/viewer';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome } from '../builder/buildHome';
-import { apartmentFocus } from './focus';
+import { cutawayFocus } from './focus';
 
 const LEVEL = 'souterrain';
 const whole = HomeModel.parse(structuredClone(realHomeJson));
@@ -56,9 +56,9 @@ describe("the builder on the viewer's reduced home model", () => {
     }
   });
 
-  it('cuts the Apartment focus as from the whole model', () => {
-    const focusOfWhole = apartmentFocus(whole, undefined, fromWhole, LEVEL).scene;
-    const focusOfReduced = apartmentFocus(reduced, undefined, fromReduced, LEVEL).scene;
+  it('cuts the focus of the cutaway as from the whole model', () => {
+    const focusOfWhole = cutawayFocus(whole, undefined, fromWhole, LEVEL).scene;
+    const focusOfReduced = cutawayFocus(reduced, undefined, fromReduced, LEVEL).scene;
     for (const key of ['walls', 'wallFaces', 'openings', 'doorReveals'] as const) {
       expect(onLevel(focusOfReduced[key]), key).toEqual(onLevel(focusOfWhole[key]));
     }

@@ -100,8 +100,8 @@ describe('the scene the view draws (loadScene) from the real home', () => {
   if (loaded.kind !== 'ready') throw new Error(`not loaded: ${loaded.kind}`);
   const { scene } = loaded;
 
-  it('is the cutaway of the level modelled inside, with Apartment focus on', () => {
-    expect(scene.view).toEqual({ kind: 'cutaway', levelId: 'souterrain', apartment: true });
+  it('is the focused cutaway of the level modelled inside', () => {
+    expect(scene.view).toEqual({ kind: 'cutaway', levelId: 'souterrain' });
     expect(scene.visibility.showTerrain).toBe(false);
     expect(scene.rooms.map((r) => r.name)).toEqual([
       'Stair hall',

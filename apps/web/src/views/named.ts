@@ -5,7 +5,7 @@ import type { Backdrop, Look, RigView } from '../lighting/rig';
 import type { FrameRequest } from '../placements/focus';
 
 export type NamedView =
-  | { kind: 'cutaway'; levelId: string; apartment?: boolean }
+  | { kind: 'cutaway'; levelId: string }
   | { kind: 'section'; look: Look; at: number }
   | { kind: 'eye'; roomId: string; look: number };
 
@@ -76,16 +76,9 @@ const lowestLevel = (scene: Scene) =>
 export const eyeRooms = (scene: Scene) =>
   scene.roomFloors.filter((r) => r.levelId === lowestLevel(scene)?.id);
 
-export const modelledLevel = (scene: Scene, levelId: string): boolean =>
-  eyeRooms(scene).some((r) => r.levelId === levelId);
-
 export type Cutaway = Extract<NamedView, { kind: 'cutaway' }>;
 
-export const cutawayView = (scene: Scene, levelId: string, apartment = true): Cutaway => ({
-  kind: 'cutaway',
-  levelId,
-  ...(modelledLevel(scene, levelId) && { apartment }),
-});
+export const cutawayView = (levelId: string): Cutaway => ({ kind: 'cutaway', levelId });
 
 export function levelCutaway(
   scene: Scene,
@@ -94,11 +87,11 @@ export function levelCutaway(
 ): Cutaway | undefined {
   if (view?.kind !== 'cutaway') return undefined;
   const level = scene.levels.find((l) => l.index === levelIndex);
-  return level && cutawayView(scene, level.id, view.apartment ?? true);
+  return level && cutawayView(level.id);
 }
 
 export const focusLevel = (view: NamedView | undefined): string | undefined =>
-  view?.kind === 'cutaway' && view.apartment ? view.levelId : undefined;
+  view?.kind === 'cutaway' ? view.levelId : undefined;
 
 export function levelBox(
   scene: Pick<Scene, 'walls'>,
@@ -136,7 +129,7 @@ function defaultEyeLook(room: Scene['roomFloors'][number]): number {
 export function defaultView(scene: Scene, kind: ViewKind, id?: string): NamedView | undefined {
   if (kind === 'cutaway') {
     const level = scene.levels.find((l) => l.id === id) ?? lowestLevel(scene);
-    return level && cutawayView(scene, level.id);
+    return level && cutawayView(level.id);
   }
   if (kind === 'section')
     return { kind, look: 'north', at: sectionRange(scene, 'north').depth / 2 };
@@ -145,7 +138,7 @@ export function defaultView(scene: Scene, kind: ViewKind, id?: string): NamedVie
   return room && { kind, roomId: room.roomId, look: defaultEyeLook(room) };
 }
 
-const VIEW_PARAMS = ['view', 'level', 'apartment', 'look', 'at', 'room'] as const;
+const VIEW_PARAMS = ['view', 'level', 'look', 'at', 'room'] as const;
 
 const numberOf = (value: string | null): number | undefined => {
   const n = value === null || value.trim() === '' ? NaN : Number(value);
@@ -156,12 +149,7 @@ export function parseView(search: string, scene: Scene): NamedView | undefined {
   const params = new URLSearchParams(search);
   const kind = VIEW_KINDS.find((k) => k === params.get('view'));
   if (!kind) return undefined;
-  if (kind === 'cutaway') {
-    const view = defaultView(scene, kind, params.get('level') ?? undefined);
-    return view?.kind === 'cutaway' && view.apartment && params.get('apartment') === 'off'
-      ? { ...view, apartment: false }
-      : view;
-  }
+  if (kind === 'cutaway') return defaultView(scene, kind, params.get('level') ?? undefined);
   if (kind === 'section') {
     const look = LOOKS.find((l) => l === params.get('look')) ?? 'north';
     const { depth } = sectionRange(scene, look);
@@ -177,11 +165,7 @@ export function parseView(search: string, scene: Scene): NamedView | undefined {
 export function viewQuery(view: NamedView): Record<string, string> {
   switch (view.kind) {
     case 'cutaway':
-      return {
-        view: view.kind,
-        level: view.levelId,
-        ...(view.apartment !== undefined && { apartment: view.apartment ? 'on' : 'off' }),
-      };
+      return { view: view.kind, level: view.levelId };
     case 'section':
       return { view: view.kind, look: view.look, at: String(Math.round(view.at * 100) / 100) };
     case 'eye':
@@ -213,10 +197,8 @@ export function viewVisibility(scene: Scene, view: NamedView): Visibility {
     ...whole,
     maxLevelIndex: level.index,
     hiddenLevels: scene.levels.filter((l) => l.index > level.index).map((l) => l.id),
-    ...(view.apartment && {
-      showTerrain: false,
-      hiddenOutdoorAreas: scene.outdoorAreas.map((a) => a.id),
-    }),
+    showTerrain: false,
+    hiddenOutdoorAreas: scene.outdoorAreas.map((a) => a.id),
   };
 }
 
@@ -261,7 +243,7 @@ export function viewFrame(scene: Scene, view: NamedView): FrameRequest {
         Math.sin(CUTAWAY_ELEVATION),
         CUTAWAY_SIDE[1] * flat,
       ];
-      const box = view.apartment ? levelBox(scene, view.levelId) : undefined;
+      const box = levelBox(scene, view.levelId);
       if (box) {
         const half = box.max.map((high, i) => (high - box.min[i]!) / 2);
         const reach = [half[0]! + FOCUS_MARGIN, half[1]!, half[2]! + FOCUS_MARGIN];

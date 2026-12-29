@@ -2,7 +2,6 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSegmented } from '../hud/SkSegmented';
 import { SkSlider } from '../hud/SkSlider';
-import { SkToggle } from '../hud/SkToggle';
 import type { HomeScene } from '../builder/buildHome';
 import {
   defaultView,
@@ -62,18 +61,6 @@ export function ViewsControl({
         ]}
         onChange={(kind) => (kind === 'free' ? onView(undefined) : open(kind))}
       />
-      {view?.kind === 'cutaway' && view.apartment !== undefined && (
-        <SkToggle
-          className="toggle"
-          size="compact"
-          label="Apartment focus"
-          title="Frame the apartment and lower foreground walls."
-          checked={view.apartment}
-          onChange={(apartment) => onView({ ...view, apartment })}
-        >
-          Apartment focus
-        </SkToggle>
-      )}
       {view?.kind === 'section' && (
         <>
           <label className="field">

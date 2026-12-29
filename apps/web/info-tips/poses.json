@@ -245,8 +245,8 @@
     },
     {
       "control": "tufts",
-      "view": "/?view=cutaway&level=ground-floor",
-      "why": "The lawns around the house",
+      "view": "/?view=section&look=north",
+      "why": "The lawns in front of the house, seen level with them",
       "off": {
         "label": "Off",
         "graphics": {
@@ -299,7 +299,7 @@
     {
       "control": "shadows",
       "view": "/?view=cutaway&level=ground-floor",
-      "why": "The walls' shadows on the floors and the ground in the morning sun",
+      "why": "The walls' shadows on the floors in the morning sun",
       "off": {
         "label": "Off",
         "graphics": {

@@ -575,7 +575,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       (await page.locator('.room-label').count()) === 0,
     );
 
-    await cutawayControlChecks(page, check, { phone, where, perf, settled });
+    await cutawayControlChecks(page, check, { phone, where });
     await graphicsTabChecks(page, check, { phone, where, renderChunk });
 
     const eye = await open('view=eye', () => mainThreadAnswers(page, settled));
