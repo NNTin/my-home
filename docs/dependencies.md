@@ -61,14 +61,15 @@ strict` it opens no branch earlier). pnpm itself refuses a package younger than 
   1.0, whose minor can break; three.js (`three`, `@types/three`, `three-*`, `n8ao`); `@react-three`; vite and
   vitest; drizzle and the database drivers; fastify; the MCP SDK; playwright and playwright-core, which must
   match; pnpm; the Node.js major (the images' `node`, `.nvmrc` and `@types/node` together); PostgreSQL in Compose
-  and the workflows' services; the GitHub Actions; the container images; Android (Gradle); Helm; the CI tools.
+  and the workflows' services; the GitHub Actions, with Helm's `version` of `azure/setup-helm`; the container
+  images; Android (Gradle); Helm charts; the CI tools.
   The monorepos Renovate knows (React, Stryker, typescript-eslint and others) stay together inside each.
 - Each update bumps the range in `package.json` and the lockfile, which Renovate writes with the pnpm of
   `packageManager` and deduplicates, so `pnpm install --frozen-lockfile` holds on its branch.
 - Actions stay pinned by their commit SHA with the version in a comment; images get their digest.
-- `engines` and the images this repository publishes (`ghcr.io/nntin/*`) are left alone.
-- The CI tools are versions in workflows that a custom manager reads: Helm's `version` of `azure/setup-helm`,
-  and the validators below. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
+- `engines`, the overrides of `pnpm-workspace.yaml` and the images this repository publishes
+  (`ghcr.io/nntin/*`) are left alone: an override is removed when its parent catches up, never bumped.
+- The CI tools are the validators below, versions in `pr.yml` that a custom manager reads. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
   build-tools, cosign) is updated by hand, since a bot would change the version and not the checksum.
 
 ## What merges itself
