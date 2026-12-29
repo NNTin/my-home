@@ -866,7 +866,8 @@ drawn.
   edge, and an open door lets no lamp light through. The same holds on a phone, where no lamp casts a shadow.
   It costs about 50 scalar operations per pool light per pixel (two box tests), the same in every
   material, so no program changes;
-  `SceneLights.update` writes the boxes when it writes the lights.
+  `SceneLights.update` writes the boxes when it writes the lights. A unit test assembles the standard shader as three does for WebGL 2 and compiles it
+  with glslang (`scene/standardShader.glsl.test.ts`), so a broken patch fails `check`, before a browser runs it.
 - **No light at the viewer (D118).** Walk mode once had a head lamp, a light at the figure's eyes in a room
   without an emitter; it also came on outdoors, and it switched at every such boundary. It is gone, with
   nothing in its place: a room is lit by the daylight that reaches it and by its fixtures, so every room that
