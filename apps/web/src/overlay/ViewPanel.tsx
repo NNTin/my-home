@@ -6,6 +6,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { HomeScene } from '../builder/buildHome';
 import { toggleId, type Visibility } from '../builder/visibility';
 import type { Quality } from '../quality/setting';
+import type { ViewLooks } from '../quality/viewLooks';
 import { SkTabs } from '../hud/SkTabs';
 import { SkFold } from '../hud/SkFold';
 import { SkPanel } from '../hud/SkPanel';
@@ -19,8 +20,7 @@ interface Props {
   onCompassLetters(on: boolean): void;
   quality: Quality;
   onQuality(quality: Quality): void;
-  planColours: boolean;
-  onPlanColours(on: boolean): void;
+  looks: ViewLooks;
   views?: ReactNode;
   phone?: boolean;
   onClose?: (() => void) | undefined;
@@ -91,8 +91,7 @@ export function ViewPanel({
   onCompassLetters,
   quality,
   onQuality,
-  planColours,
-  onPlanColours,
+  looks,
   views,
   phone = true,
   onClose,
@@ -167,7 +166,12 @@ export function ViewPanel({
         <div role="tabpanel" aria-label="View">
           <ViewToggle label="Room names" on={visibility.showRoomNames} onChange={onRoomNames} />
           <ViewToggle label="Compass letters" on={compassLetters} onChange={onCompassLetters} />
-          <ViewToggle label="Plan colours" on={planColours} onChange={onPlanColours} />
+          <ViewToggle label="Plan colours" on={looks.planColours} onChange={looks.onPlanColours} />
+          <ViewToggle
+            label="Ceiling lights"
+            on={looks.ceilingLights}
+            onChange={looks.onCeilingLights}
+          />
           {views}
           <fieldset className="show-hide">
             <legend>Show / hide</legend>

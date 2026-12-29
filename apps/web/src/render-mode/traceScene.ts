@@ -31,6 +31,7 @@ import { rigBackdrop, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
 import { distanceFor } from '../scene/Scene';
 import type { FrameRequest } from '../placements/focus';
+import { ceilingLightsSplit } from '../scene/ceilingLights';
 import { CAP_FINISH, capped, furnitureItems, type CapKind } from '../views/caps';
 import { stageGround } from '../views/Stage';
 import type { TraceInputs } from '../views/traceInputs';
@@ -67,7 +68,10 @@ function straddles(geometry: BufferGeometry, { normal: [nx, ny, nz], constant }:
 }
 
 export function shownItems(
-  inputs: Pick<TraceInputs, 'scene' | 'placements' | 'visibility' | 'planColours' | 'lightsOff'>,
+  inputs: Pick<
+    TraceInputs,
+    'scene' | 'placements' | 'visibility' | 'planColours' | 'ceilingLights' | 'lightsOff'
+  >,
 ): { drawn: DrawItem[]; solids: DrawItem[] } {
   const { scene, visibility } = inputs;
   const shown = (item: DrawItem) => groupShown(item.group, scene, visibility);
@@ -77,8 +81,9 @@ export function shownItems(
       partItems(p.parts, p.id, p.group, transform(p.position, p.rotationY, p.rotationX)),
     ),
   ].filter(shown);
+  const { drawn: placements } = ceilingLightsSplit(inputs.placements, inputs.ceilingLights ?? true);
   const placed = furnitureItems(
-    lampsShown(inputs.placements, lampRooms(scene), inputs.lightsOff ?? new Set()),
+    lampsShown(placements, lampRooms(scene), inputs.lightsOff ?? new Set()),
   );
   return {
     drawn: [...home, ...placed],
@@ -113,7 +118,14 @@ function caps(solids: readonly DrawItem[], plane: CutPlane): TraceMesh[] {
 export function traceMeshes(
   inputs: Pick<
     TraceInputs,
-    'scene' | 'placements' | 'visibility' | 'planColours' | 'plane' | 'ground' | 'rig'
+    | 'scene'
+    | 'placements'
+    | 'visibility'
+    | 'planColours'
+    | 'ceilingLights'
+    | 'plane'
+    | 'ground'
+    | 'rig'
   >,
 ): TraceMesh[] {
   const { plane } = inputs;

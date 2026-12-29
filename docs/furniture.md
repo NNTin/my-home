@@ -279,6 +279,12 @@ ceiling; every other piece may stand on the floor or hang on a wall.
   a drag stops before a lower ceiling, and the api refuses a create or a change that would (422, unless it
   already did). A piece outside every room of its level (a satellite dish on the facade) has no ceiling over it.
 - **Walking**: pieces on a wall or under the ceiling never block the figure ([walking.md](walking.md)).
+- **Ceiling lights** (the Views panel's View tab; off by default, remembered per device): a ceiling light is a
+  piece under the ceiling whose type gives light (the downlight). While the switch is off its body is not drawn,
+  casts no shadow, hides nothing and cannot be picked, in the 3D view and in a rendered still; its light, the
+  lamp's colour, a room switched off and the room probe stay as they are (the probe's and the reflections'
+  captures still see the body). A selected ceiling light (a piece just placed, one chosen in the list) is drawn
+  anyway, so it can be edited.
 - **Needs attention** (panel and where-used): a wall piece whose back no longer touches a wall ("hangs on no
   wall (its wall is gone or moved)", e.g. after a git change of the floor plan), a ceiling piece outside every
   room ("no ceiling over it"), a piece reaching above the ceiling. Nothing is moved by itself.

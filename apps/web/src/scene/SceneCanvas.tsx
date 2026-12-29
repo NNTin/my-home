@@ -29,12 +29,9 @@ import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
 import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
-import {
-  FurnitureLayer,
-  type FurnitureHandlers,
-  type FurnitureView,
-  type ItemToolbarSlot,
-} from './FurnitureLayer';
+import { type FurnitureHandlers, type FurnitureView, type ItemToolbarSlot } from './FurnitureLayer';
+import { PlacedFurniture } from './PlacedFurniture';
+import { PLAIN_LOOKS, type Looks } from '../quality/viewLooks';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
 
 function PauseFrames({ paused }: { paused: boolean }) {
@@ -291,7 +288,7 @@ export interface SceneCanvasProps {
   pieces?: PieceHandlers | undefined;
   quality?: Quality;
   onNotice?: ((message: string) => void) | undefined;
-  planColours?: boolean;
+  looks?: Looks | undefined;
   lightsOff?: ReadonlySet<string> | undefined;
   beautifulChunk?: BeautifulChunk | undefined;
   touchAction?: 'none' | 'pan-y';
@@ -317,7 +314,7 @@ export function SceneCanvas({
   pieces,
   quality = 'fast',
   onNotice,
-  planColours = false,
+  looks = PLAIN_LOOKS,
   lightsOff = ALL_LIT,
   beautifulChunk,
   touchAction = 'none',
@@ -396,10 +393,11 @@ export function SceneCanvas({
           scene={scene}
           visibility={visibility}
           pieces={pieces}
-          planColours={planColours}
+          planColours={looks.planColours}
         />
-        <FurnitureLayer
+        <PlacedFurniture
           items={shownFurniture}
+          ceilingLights={looks.ceilingLights}
           handlers={dragHandlers}
           touch={touch}
           toolbar={toolbar}

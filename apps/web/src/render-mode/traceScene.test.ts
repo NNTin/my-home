@@ -196,6 +196,31 @@ describe('the scene render mode traces', () => {
     expect([...lit].filter((id) => !inRoom.has(id))).toEqual([...off]);
   });
 
+  it('leaves the ceiling lights out of the picture while they are hidden, and keeps their light', () => {
+    const traced = viewInputs(inputs(), named('eye'));
+    const lights = new Set(
+      traced.placements
+        .filter((p) => p.mounting === 'ceiling' && (p.emitters?.length ?? 0) > 0)
+        .map((p) => p.id),
+    );
+    const pieces = (ceilingLights: boolean) =>
+      new Set(shownItems({ ...traced, ceilingLights }).drawn.flatMap((i) => i.piece ?? []));
+    expect(lights.size).toBeGreaterThan(0);
+    expect([...lights].every((id) => pieces(true).has(id))).toBe(true);
+    expect([...lights].filter((id) => pieces(false).has(id))).toEqual([]);
+    expect([...pieces(true)].filter((id) => !lights.has(id))).toEqual([...pieces(false)]);
+    const shown = buildTraceScene({ ...traced, ceilingLights: true });
+    const hidden = buildTraceScene({ ...traced, ceilingLights: false });
+    const lamps = (built: typeof shown) =>
+      built.scene.children.flatMap((c) =>
+        c instanceof PointLight ? [[c.position.toArray(), c.color.getHex(), c.intensity]] : [],
+      );
+    expect(hidden.lamps).toBe(shown.lamps);
+    expect(lamps(hidden)).toEqual(lamps(shown));
+    expect(hidden.triangles).toBeLessThan(shown.triangles);
+    for (const built of [shown, hidden]) built.dispose();
+  });
+
   it("draws with copies of the viewer's materials, a shadow flag on each", () => {
     const traced = viewInputs(inputs(), named('cutaway'));
     traced.materials.setOutdoorMap(new Texture());
