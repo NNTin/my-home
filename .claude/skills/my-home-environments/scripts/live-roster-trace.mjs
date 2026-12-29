@@ -23,6 +23,20 @@ export const readFullRoster = () => ({
 
 const counted = ({ quality, category }) => quality !== 'last-known' && category !== 'agent';
 
+export const rosterVerdict = (samples, count, deadline) => {
+  const shown = samples.find(
+    ({ at, entries }) => at <= deadline && entries.filter(counted).length === count,
+  );
+  if (shown) return { reached: true, at: shown.at };
+  if (samples.some(({ at }) => at > deadline)) return { reached: false };
+  return null;
+};
+
+export const pageVerdict = (count, deadline) => `(() => {
+  const counted = ${counted};
+  return (${rosterVerdict})(window.__rosterSamples ?? [], ${Number(count)}, ${Number(deadline)});
+})()`;
+
 export function rosterTrace(samples, leases, from) {
   const ms = (at) => `${at - from} ms`;
   const runs = [];
