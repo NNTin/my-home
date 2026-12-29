@@ -213,5 +213,4 @@ function syncMaps(from: MeshStandardMaterial, to: MeshStandardMaterial) {
   to.map = from.map;
   to.normalMap = from.normalMap;
   to.roughnessMap = from.roughnessMap;
-  shareSurface(from, to);
 }

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import type { PointLight } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials } from '../finishes/materials';
-import { surfaceSwitches } from '../finishes/surface';
+import { SURFACE_NOISE, surfaceOf, surfaceSwitches } from '../finishes/surface';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import { rigFor } from '../lighting/rig';
 import { FrameGovernor } from '../quality/governor';
@@ -244,35 +244,38 @@ describe('the frame loop with the surface variation', () => {
     surfaceSwitches.noise = true;
   });
 
-  it('switches the floors’ and walls’ noise and holds the next frame for their programs', async () => {
+  const noiseOf = (material: Parameters<typeof surfaceOf>[0]) =>
+    surfaceOf(material).surfaceNoiseAmplitude.value;
+
+  it('switches the floors’ and walls’ noise at once, holding no frame and compiling nothing', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
     const desktop = graphicsDefaults(false);
     const floor = finishMaterials('desktop').material('tile.oak-look');
     const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
     await drawn.advanceFrames(2, 16);
-    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
-    const held = governor.perf().heldFrames;
+    expect(noiseOf(floor)).toBe(SURFACE_NOISE.amplitude);
+    const { heldFrames, compileRuns } = governor.perf();
     await drawn.update(loop(governor, { ...desktop, surfaceNoise: false }));
     await drawn.advanceFrames(1, 16);
-    expect(floor.defines).not.toHaveProperty('SURFACE_NOISE');
-    expect(governor.perf().heldFrames).toBeGreaterThan(held);
+    expect(noiseOf(floor)).toBe(0);
     await drawn.update(loop(governor, desktop));
     await drawn.advanceFrames(1, 16);
-    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
+    expect(noiseOf(floor)).toBe(SURFACE_NOISE.amplitude);
+    expect(governor.perf()).toMatchObject({ heldFrames, compileRuns });
   });
 
   it('turns the noise off on the next frame for the measure page’s what-if, the setting on', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
-    const floor = finishMaterials('desktop').material('paint.plain');
+    const wall = finishMaterials('desktop').material('paint.plain');
     const drawn = await ReactThreeTestRenderer.create(loop(governor, graphicsDefaults(false)));
     await drawn.advanceFrames(2, 16);
-    const held = governor.perf().heldFrames;
+    const { heldFrames, compileRuns } = governor.perf();
     surfaceSwitches.noise = false;
     await drawn.advanceFrames(1, 16);
-    expect(floor.defines).not.toHaveProperty('SURFACE_NOISE');
-    expect(governor.perf().heldFrames).toBeGreaterThan(held);
+    expect(noiseOf(wall)).toBe(0);
     surfaceSwitches.noise = true;
     await drawn.advanceFrames(1, 16);
-    expect(floor.defines).toHaveProperty('SURFACE_NOISE');
+    expect(noiseOf(wall)).toBe(SURFACE_NOISE.amplitude);
+    expect(governor.perf()).toMatchObject({ heldFrames, compileRuns });
   });
 });
