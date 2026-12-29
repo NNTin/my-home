@@ -11,6 +11,8 @@ export const TIPS: Readonly<Record<string, string>> = {
   compassLetters: 'N, E, S and W around the house, so you know which way you look. Costs nothing.',
   planColours:
     'Each room’s floor in a colour of its own, as on a plan, instead of its finish. Costs nothing.',
+  ceilingLights:
+    'Draws the downlights in the ceilings. Off, their bodies are left out so they hide nothing, but their light stays. Costs almost nothing.',
   view: 'Free lets you move the camera as you like. Cutaway looks down into one floor with the floors above it taken off; Section cuts the house open; Eye level stands you in a room.',
   apartmentFocus:
     'In a cutaway: frames the apartment and lowers the walls in front of it, so you see in.',

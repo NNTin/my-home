@@ -21,6 +21,7 @@ export const CONTROLS: readonly Control[] = [
   view('roomNames', 'Room names'),
   view('compassLetters', 'Compass letters'),
   view('planColours', 'Plan colours', true),
+  view('ceilingLights', 'Ceiling lights', true),
   view('view', 'View'),
   view('sectionLook', 'Looking'),
   view('cutAt', 'Cut at'),

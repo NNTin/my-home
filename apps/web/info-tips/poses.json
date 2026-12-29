@@ -416,6 +416,23 @@
           "my-home.plan-colours": "on"
         }
       }
+    },
+    {
+      "control": "ceilingLights",
+      "view": "/?view=eye&room=souterrain-corridor",
+      "why": "The corridor's ceiling holds a row of downlights along its length",
+      "off": {
+        "label": "Off",
+        "storage": {
+          "my-home.ceiling-lights": "off"
+        }
+      },
+      "on": {
+        "label": "On",
+        "storage": {
+          "my-home.ceiling-lights": "on"
+        }
+      }
     }
   ]
 }
