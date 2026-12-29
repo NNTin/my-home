@@ -67,6 +67,8 @@ export function rigFor(view: RigView): LightRig {
 }
 
 const mix = (night: number, day: number, fraction: number) => night + (day - night) * fraction;
+
+export const NIGHT_ENVIRONMENT = 0.18;
 const smooth = (fraction: number) => {
   const t = Math.max(0, Math.min(1, fraction));
   return t * t * (3 - 2 * t);
@@ -93,10 +95,13 @@ export function withSceneTime(rig: LightRig, time: SceneTime, northBearing: numb
     ...rig,
     sun,
     skyLight,
-    environment: rig.environment * mix(0.18, 1, skyLight),
+    environment: rig.environment * mix(NIGHT_ENVIRONMENT, 1, skyLight),
     lamps: { ...rig.lamps, intensity: rig.lamps.intensity * mix(1.7, 1, skyLight) },
   };
 }
+
+export const daylitEnvironment = (rig: Pick<LightRig, 'environment' | 'skyLight'>): number =>
+  rig.environment / mix(NIGHT_ENVIRONMENT, 1, rig.skyLight ?? 1);
 
 export const environmentIntensity = (rig: LightRig, underCeiling: boolean): number =>
   rig.environment * (underCeiling ? rig.interior : 1);

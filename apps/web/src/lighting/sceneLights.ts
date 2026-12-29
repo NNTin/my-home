@@ -41,9 +41,12 @@ export interface LightOptions {
   dynamic: boolean;
 }
 
+const poolLamps = (graphics: Graphics): number =>
+  graphics.lampLight === 'baked' ? 0 : graphics.lamps;
+
 export const lightOptions = (graphics: Graphics): LightOptions => ({
-  lamps: graphics.lamps,
-  shadowLamps: graphics.shadows ? Math.min(graphics.shadowLamps, graphics.lamps) : 0,
+  lamps: poolLamps(graphics),
+  shadowLamps: graphics.shadows ? Math.min(graphics.shadowLamps, poolLamps(graphics)) : 0,
   shadows: graphics.shadows,
   sunShadowMap: graphics.sunShadowMap,
   softShadows: graphics.softShadows,

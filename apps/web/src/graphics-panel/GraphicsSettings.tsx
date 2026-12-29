@@ -99,6 +99,25 @@ function Lighting(props: Props) {
   return (
     <>
       <Group legend="Lighting">
+        <Segments
+          {...props}
+          option="lampLight"
+          label="Lamp light"
+          choices={[
+            ['dynamic', 'Dynamic'],
+            ['baked', 'Baked'],
+          ]}
+        />
+        <Segments
+          {...props}
+          option="nightAmbient"
+          label="Night ambient"
+          choices={[
+            ['readable', 'Readable'],
+            ['subtle', 'Subtle'],
+            ['off', 'Off'],
+          ]}
+        />
         <Switch {...props} option="dynamicLighting" label="Dynamic lighting" />
         <Pick
           {...props}

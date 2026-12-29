@@ -21,8 +21,10 @@ import {
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FinishMaterials } from './materials';
+import { INTERIOR_SLOTS } from '../graphics/roomBounds';
 import {
   fitSurfaceRoughness,
+  interiorUniforms,
   noiseAmplitude,
   noiseSurface,
   noiseTint,
@@ -302,6 +304,21 @@ describe('the patch of the standard shader', () => {
     );
   });
 
+  it('scales the diffuse light inside the first room box that holds the fragment, before the room probe, and nowhere outside', () => {
+    const shader = { uniforms: {}, vertexShader, fragmentShader };
+    patchSurface(shader, uniformsOf(shaded(true)));
+    const source = shader.fragmentShader;
+    expect(source).toContain(`uniform float interiorScale[ ${INTERIOR_SLOTS} ];`);
+    expect(source).toContain('if ( i >= interiorRooms ) break;');
+    const scaled = source.split('\n').filter((line) => line.includes('interiorScale[ i ]'));
+    expect(scaled).toEqual(['iblIrradiance *= interiorScale[ i ];']);
+    expect(source.indexOf('iblIrradiance *= interiorScale')).toBeLessThan(
+      source.indexOf('vec3 probeLight'),
+    );
+    expect(interiorUniforms.interiorRooms.value).toBe(0);
+    expect(interiorUniforms.interiorScale.value).toHaveLength(INTERIOR_SLOTS);
+  });
+
   it('replaces the studio’s diffuse light with the room’s at the probe’s weight, its intensity scaling only the room’s, its colour kept at 0.7 of its saturation', () => {
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniformsOf(shaded(true)));
@@ -326,8 +343,9 @@ describe('the patch of the standard shader', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
-    expect(shader.uniforms).toEqual({ ...uniforms, ...reflectionUniforms, ...probeUniforms });
-    for (const [name, uniform] of Object.entries({ ...reflectionUniforms, ...probeUniforms }))
+    const shared = { ...reflectionUniforms, ...probeUniforms, ...interiorUniforms };
+    expect(shader.uniforms).toEqual({ ...uniforms, ...shared });
+    for (const [name, uniform] of Object.entries(shared))
       expect((shader.uniforms as Record<string, unknown>)[name], name).toBe(uniform);
     const after = (source: string, chunk: string, code: string) => {
       expect(source.split(code), code).toHaveLength(2);

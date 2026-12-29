@@ -171,7 +171,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   the environment and the exposure of `?perf=1` must be the same at every stop, with no light at the eye. A limit
   is blocking or reported by `BLOCKING` in `brightness.mjs`: a reported one that is out of range prints `over`
   (listed in the job's summary) and the check still passes. It prints every stop. Its eight parts (a device, a
-  door and a time each) run in two shards in CI. Read-only.
+  door and a time each) walk again with `?preset=interior` (`/interior` parts), where every limit is reported;
+  the sixteen run in four shards in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / By hand) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). By hand
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north

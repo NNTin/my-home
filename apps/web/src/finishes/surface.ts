@@ -20,7 +20,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { patchRoomBounds } from '../graphics/roomBounds';
+import { INTERIOR_SLOTS, patchRoomBounds } from '../graphics/roomBounds';
 
 export const SURFACE_NOISE = {
   size: 256,
@@ -135,6 +135,10 @@ uniform vec3 probeMin[ 2 ];
 uniform vec3 probeMax[ 2 ];
 uniform vec2 probeWeight;
 uniform float probeIntensity;
+uniform vec3 interiorMin[ ${INTERIOR_SLOTS} ];
+uniform vec3 interiorMax[ ${INTERIOR_SLOTS} ];
+uniform float interiorScale[ ${INTERIOR_SLOTS} ];
+uniform int interiorRooms;
 #endif`;
 
 const REFLECTION_EDGE = 0.05;
@@ -149,6 +153,17 @@ for ( int i = 0; i < 9; i ++ ) probeSh[ i ] = texelFetch( probeSh${slot}, ivec2(
 vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );
 iblIrradiance = mix( iblIrradiance, mix( vec3( dot( probeLight, ${LUMINANCE} ) ), probeLight, ${glsl(PROBE_SATURATION)} ) * probeIntensity, probeWeight.${weight} );
 }`;
+
+const INTERIOR = `
+#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+for ( int i = 0; i < ${INTERIOR_SLOTS}; i ++ ) {
+if ( i >= interiorRooms ) break;
+if ( ${inBox('interiorMin[ i ]', 'interiorMax[ i ]')} ) {
+iblIrradiance *= interiorScale[ i ];
+break;
+}
+}
+#endif`;
 
 const PROBE = `
 #if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
@@ -218,6 +233,20 @@ export const probeUniforms: ProbeUniforms = {
   probeIntensity: { value: 1 },
 };
 
+export interface InteriorUniforms {
+  interiorMin: { value: Vector3[] };
+  interiorMax: { value: Vector3[] };
+  interiorScale: { value: number[] };
+  interiorRooms: { value: number };
+}
+
+export const interiorUniforms: InteriorUniforms = {
+  interiorMin: { value: vectors(INTERIOR_SLOTS) },
+  interiorMax: { value: vectors(INTERIOR_SLOTS) },
+  interiorScale: { value: Array.from({ length: INTERIOR_SLOTS }, () => 1) },
+  interiorRooms: { value: 0 },
+};
+
 const FRAGMENT = `
 #ifdef USE_MAP
 roughnessFactor *= clamp( surfaceRoughness.x + surfaceRoughness.y * dot( sampledDiffuseColor.rgb, ${LUMINANCE} ), 0.0, surfaceRoughness.z );
@@ -246,7 +275,7 @@ const after = (source: string, chunk: string, code: string) => {
 };
 
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
-  Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms);
+  Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms, interiorUniforms);
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
     'worldpos_vertex',
@@ -255,7 +284,7 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   shader.fragmentShader = after(
     after(after(shader.fragmentShader, 'common', FRAGMENT_PARS), 'roughnessmap_fragment', FRAGMENT),
     'lights_fragment_maps',
-    `${PROBE}\n${REFLECTION}`,
+    `${INTERIOR}\n${PROBE}\n${REFLECTION}`,
   );
 }
 

@@ -11,6 +11,8 @@ export const PRESET_OPTIONS = [
   'contactHardening',
   'reflections',
   'indirectLight',
+  'lampLight',
+  'nightAmbient',
   'ambientOcclusion',
   'tufts',
   'bloom',
@@ -20,6 +22,26 @@ export const PRESET_OPTIONS = [
 
 export type PresetOption = (typeof PRESET_OPTIONS)[number];
 export type PresetValues = Pick<GraphicsChoice, PresetOption>;
+
+const HIGH: PresetValues = {
+  quality: 'beautiful',
+  pixelRatio: '2',
+  antialiasing: 'best',
+  lamps: 12,
+  shadowLamps: 4,
+  sunShadowMap: 2048,
+  softShadows: true,
+  contactHardening: false,
+  reflections: 'box',
+  indirectLight: 'room',
+  lampLight: 'dynamic',
+  nightAmbient: 'readable',
+  ambientOcclusion: 'high',
+  tufts: true,
+  bloom: true,
+  surfaceNoise: true,
+  contrast: 'medium',
+};
 
 export const PRESET_VALUES: Record<Preset, PresetValues> = {
   performance: {
@@ -33,6 +55,8 @@ export const PRESET_VALUES: Record<Preset, PresetValues> = {
     contactHardening: false,
     reflections: 'studio',
     indirectLight: 'studio',
+    lampLight: 'dynamic',
+    nightAmbient: 'readable',
     ambientOcclusion: 'off',
     tufts: false,
     bloom: false,
@@ -50,29 +74,15 @@ export const PRESET_VALUES: Record<Preset, PresetValues> = {
     contactHardening: false,
     reflections: 'room',
     indirectLight: 'room',
+    lampLight: 'dynamic',
+    nightAmbient: 'readable',
     ambientOcclusion: 'high',
     tufts: true,
     bloom: false,
     surfaceNoise: false,
     contrast: 'off',
   },
-  high: {
-    quality: 'beautiful',
-    pixelRatio: '2',
-    antialiasing: 'best',
-    lamps: 12,
-    shadowLamps: 4,
-    sunShadowMap: 2048,
-    softShadows: true,
-    contactHardening: false,
-    reflections: 'box',
-    indirectLight: 'room',
-    ambientOcclusion: 'high',
-    tufts: true,
-    bloom: true,
-    surfaceNoise: true,
-    contrast: 'medium',
-  },
+  high: HIGH,
   cinematic: {
     quality: 'beautiful',
     pixelRatio: 'screen',
@@ -84,12 +94,15 @@ export const PRESET_VALUES: Record<Preset, PresetValues> = {
     contactHardening: true,
     reflections: 'box',
     indirectLight: 'room',
+    lampLight: 'dynamic',
+    nightAmbient: 'readable',
     ambientOcclusion: 'ultra',
     tufts: true,
     bloom: true,
     surfaceNoise: true,
     contrast: 'medium',
   },
+  interior: { ...HIGH, lampLight: 'baked', shadowLamps: 0 },
 };
 
 export const PRESET_LABEL: Record<Preset, string> = {
@@ -97,6 +110,7 @@ export const PRESET_LABEL: Record<Preset, string> = {
   balanced: 'Balanced',
   high: 'High',
   cinematic: 'Cinematic',
+  interior: 'Interior',
 };
 
 export const devicePreset = (phone: boolean): Preset => (phone ? 'balanced' : 'high');
