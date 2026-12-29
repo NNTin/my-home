@@ -138,6 +138,7 @@ uniform float probeIntensity;
 #endif`;
 
 const REFLECTION_EDGE = 0.05;
+export const PROBE_SATURATION = 0.7;
 
 const inBox = (min: string, max: string) =>
   `all( greaterThan( vReflectionWorld, ${min} - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, ${max} + ${glsl(REFLECTION_EDGE)} ) )`;
@@ -145,7 +146,8 @@ const inBox = (min: string, max: string) =>
 const probeSlot = (slot: 0 | 1, weight: 'x' | 'y') => `
 probeWeight.${weight} > 0.0 && ${inBox(`probeMin[ ${slot} ]`, `probeMax[ ${slot} ]`)} ) {
 for ( int i = 0; i < 9; i ++ ) probeSh[ i ] = texelFetch( probeSh${slot}, ivec2( i, 0 ), 0 ).rgb;
-iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) ) * probeIntensity, probeWeight.${weight} );
+vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );
+iblIrradiance = mix( iblIrradiance, mix( vec3( dot( probeLight, ${LUMINANCE} ) ), probeLight, ${glsl(PROBE_SATURATION)} ) * probeIntensity, probeWeight.${weight} );
 }`;
 
 const PROBE = `

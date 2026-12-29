@@ -809,7 +809,10 @@ drawn.
   the room's light is most of what a lit room shows. The value holds the view of photo `31ca7d51` at noon and at
   dusk nearest its target pictures (2.45 and 2.0 fit each best), and keeps the work room, the bed room and a
   night with the lamps on between 89 and 128 grey with at most 1.2 % of the view clipped; the exposure stays 1.
-  Raising the exposure instead brightens the lamps' warm direct light with the fill. Keeping part of the studio
+  Raising the exposure instead brightens the lamps' warm direct light with the fill. The room's light keeps 0.7
+  of its saturation (`PROBE_SATURATION`): it is mixed toward its own luminance before it is applied, as a real
+  room's further bounces off white walls dilute the colour of a warm floor under warm lamps, which one capture
+  would carry onto every white surface. Keeping part of the studio
   fill as well only adds the same grey everywhere. The floor's colour reaches the walls, a side away from
   the windows is darker than one facing them, and at night the lamps' bounce replaces the studio. Two slots of
   uniforms hold the room of the eye and the nearest other room on its level within 1 m, faded in over that
@@ -845,9 +848,10 @@ drawn.
   candela into the scene's intensity.
 - **A downlight is a black body as an eye adapted to the room sees it:** warm 2700 K, neutral 3500 K,
   daylight 5000 K, its colour on the Planckian locus with its brightest channel full (`catalog/kelvin.ts`, the
-  locus white balance uses too). The eye discounts half of a lamp's distance from daylight white, in mired
-  (`seenLamp`, D132): a warm lamp is drawn as a 3800 K black body, warm white on white walls as in a photo of
-  a lit room, not orange; a neutral one as 4550 K and a daylight one as 5650 K. Its 65 cd are
+  locus white balance uses too). The eye discounts 0.7 of a lamp's distance from daylight white, in mired
+  (`seenLamp`, `LAMP_ADAPTATION`, D132): a warm lamp is drawn as a 4570 K black body, warm white on white walls
+  as in a photo of a lit room, not orange; a neutral one as 5170 K and a daylight one as 5960 K. At 0.7 the view
+  of photo `31ca7d51` at noon and at dusk comes nearest its target pictures' red against blue. Its 65 cd are
   luminous: the scene's intensity is the candela over the colour's luminance, so a warm lamp lights as much as
   a cool one. With the lamp factor 0.028, the lamps of "Our home" light the floors of its lamp-lit rooms
   (kitchen, corridor, living room, bed room) to 0.65 to 0.77 by day, the level the daylight inside gives, and
@@ -1543,6 +1547,6 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D129 | In a room, the specular light is that room's own capture, a second cube in the patched program swapped by uniforms; outside, each finish keeps its map                                     | The studio's panels are not in the room; a room's own capture shows its walls, windows and lamps in the floor and the glass. Uniforms keep one program per material, so a room or a preset links none. PMREM makes no cube under 256 px, so Balanced's is not smaller, only not box-projected                                                                          |
 | D130 | A room open to another gives its lamps a second box, of the rooms it is open to                                                                                                            | One bounding box of the kitchen and the corridor would hold the work room and the Bath room beside the corridor; a box of the kitchen alone would draw a hard edge across its opening to the corridor. Two boxes per light cost two box tests, and no room of the house needs more                                                                                     |
 | D131 | Bloom thresholds the half-float frame at the view's exposure and adds a dual-filter blur of 5 half-resolution mips in the output pass                                                      | A threshold in exposed light keeps the halo to lit lenses and the brightest highlights by day and at dusk alike. The dual filter is two small shaders of our own, 9 draws at half resolution or less, where three's `UnrealBloomPass` blurs each mip with two separable passes and composites in a pass of its own                                                     |
-| D132 | A lamp's colour keeps half of its distance from daylight in mired, the half an eye adapted to the room sees                                                                                | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |
+| D132 | A lamp's colour keeps 0.3 of its distance from daylight in mired, what an eye adapted to the room still sees                                                                               | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |
 | D133 | Under a ceiling, the environment's diffuse light is the room's irradiance: nine SH coefficients of a 64 px capture, two uniform slots each kept to its room's box; no `LightProbe`         | A `LightProbe` adds a define to every program, and one probe would light the other rooms and the garden with the eye's room. The box keeps a room's light in it; the second slot blends a door over a metre. A capture draws the scene six times at 64 px, projected on the GPU, nothing read back; it replaces the studio fill at 2.2, the bounces of a white room    |
 | D134 | A downlight's light falls off from 30° to 70° off straight down to a residual 5 %, a uniform per pool light                                                                                | A point light 25 cm under the ceiling lit it 16 times as much per area as the floor 2.1 m below, where a real downlight leaves it nearly dark. A step of one cosine per pool light keeps the programs, and the candela on the axis stay, so the floors the lamp factor was chosen for hold                                                                             |
