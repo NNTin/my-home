@@ -22,7 +22,9 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { FinishMaterials } from './materials';
 import { INTERIOR_SLOTS } from '../graphics/roomBounds';
+import { bakeUniforms } from './bakedSurface';
 import {
+  bakeLampLight,
   fitSurfaceRoughness,
   interiorUniforms,
   noiseAmplitude,
@@ -343,7 +345,12 @@ describe('the patch of the standard shader', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
-    const shared = { ...reflectionUniforms, ...probeUniforms, ...interiorUniforms };
+    const shared = {
+      ...reflectionUniforms,
+      ...probeUniforms,
+      ...interiorUniforms,
+      ...bakeUniforms,
+    };
     expect(shader.uniforms).toEqual({ ...uniforms, ...shared });
     for (const [name, uniform] of Object.entries(shared))
       expect((shader.uniforms as Record<string, unknown>)[name], name).toBe(uniform);
@@ -428,6 +435,35 @@ describe('the patch of the standard shader', () => {
     const cube = compiled(cubeType);
     for (const code of reflection) expect(cube, code).not.toContain(code);
     expect(preprocessed(shader.fragmentShader, material)).not.toContain(reflection[2]);
+  });
+
+  it('compiles the baked lamps only into their own program, and relinks every patched material when they switch', () => {
+    const material = shaded(true);
+    const key = material.customProgramCacheKey();
+    const shader = { uniforms: {}, vertexShader, fragmentShader };
+    Reflect.apply(material.onBeforeCompile, material, [shader]);
+    expect(shader.fragmentShader).not.toContain('#define BAKED_LAMPS');
+    expect(shader.fragmentShader).toContain(
+      '#if defined( BAKED_LAMPS ) && defined( RE_IndirectDiffuse )',
+    );
+    const version = material.version;
+    try {
+      expect(bakeLampLight(true)).toBe(true);
+      expect(bakeLampLight(true)).toBe(false);
+      expect(material.version).toBe(version + 1);
+      expect(material.customProgramCacheKey()).not.toBe(key);
+      const baked = { uniforms: {}, vertexShader, fragmentShader };
+      patchSurface(baked, uniformsOf(material));
+      expect(baked.fragmentShader.indexOf('#define BAKED_LAMPS')).toBeLessThan(
+        baked.fragmentShader.indexOf('uniform highp sampler3D bakeVolume;'),
+      );
+      expect(baked.fragmentShader.indexOf('irradiance += max( bakeLight')).toBeLessThan(
+        baked.fragmentShader.indexOf('iblIrradiance *= interiorScale'),
+      );
+    } finally {
+      bakeLampLight(false);
+    }
+    expect(material.customProgramCacheKey()).toBe(key);
   });
 
   it('gives every standard material one program, shaded or not, and a noise switch keeps it', () => {

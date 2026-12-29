@@ -26,6 +26,7 @@ import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
 import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
+import { bakedLampScale, showBake, useBakedLamps, useBakedPrograms } from './bakedFrame';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -149,6 +150,7 @@ export function useFrameLights(
   const [sunShadow] = useState(() => new SunShadowFrames());
   const shadowsDrawn = useRef(0);
   const boxes = useMemo(() => interiorBoxes(interior?.rooms ?? []), [interior]);
+  const bakedLamps = useBakedLamps(invalidate);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
@@ -187,6 +189,10 @@ export function useFrameLights(
       const lit = new Set(emitters.flatMap(({ roomId }) => (roomId ? [roomId] : [])));
       const ambient = chosen.nightAmbient;
       showInterior(boxes, baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : []);
+      showBake(
+        baked ? bakedLamps.current?.update(boxes, emitters) : undefined,
+        bakedLampScale(rig),
+      );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;
       const at: Vec3 = [x, y, z];
@@ -210,6 +216,7 @@ export function useGraphicsCompiles(
   const invalidate = useThree((s) => s.invalidate);
   const { antialiasing, renderScale, toneMapping, exposure, whiteBalance, contrast } = settings;
   const { dither, surfaceNoise } = settings;
+  useBakedPrograms(settings.lampLight === 'baked', changes);
   useLayoutEffect(() => {
     changes.materialsChanged();
     changes.castersChanged();

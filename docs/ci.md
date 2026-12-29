@@ -103,8 +103,10 @@ it. Each attempt has a minute; a stalled fetch is stopped and tried again, three
 
 A change of what a view shows (the house, the seed, a piece, a HUD colour) needs new hashes in
 `visual-baseline.json` ([deployment.md](deployment.md#checks-on-staging), "The visual baseline"), and only CI's
-browser can shoot them. A pull request leaves the baseline alone; say in its description which views it changes
-and why.
+browser can shoot them. A pull request leaves the hashes alone; say in its description which views it changes
+and why. A pull request that adds a view adds it to the baseline as `"pending"`: `visual-diff` shoots and reports
+it without failing, and the bot's pull request below writes its hash in place of `"pending"`, after which it fails
+on a change like every other view.
 
 On `develop`, `visual-diff` compares each view with the baseline and reports it (`VISUAL_BASELINE=report`); the two
 shoots of one build must still match. When a view changed, the job `visual-baseline` of that run opens the pull
@@ -252,6 +254,7 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 | Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.                                                 |
 | Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                                                                            |
 | [Nightly](../.github/workflows/nightly.yml) | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`. |
+| [CodeQL](../.github/workflows/codeql.yml)   | Every pull request to `develop`, every push to it, and Mondays at 03:41 UTC: the `security-extended` queries over the TypeScript and the workflows ([security.md](security.md#static-analysis-and-secrets)).   |
 
 The nightly runs on its GitHub schedule, on the default branch `develop` ([testing](testing.md#when-the-nightly-runs)). The [staging jobs](../.github/workflows/nightly-staging.yml)
 share a queue with staging deploys so the release stays fixed during measurement. Nightly checks

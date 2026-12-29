@@ -42,7 +42,7 @@ export interface LightOptions {
 }
 
 const poolLamps = (graphics: Graphics): number =>
-  graphics.lampLight === 'baked' ? 0 : graphics.lamps;
+  graphics.lampLight !== 'baked' ? graphics.lamps : graphics.shadows ? graphics.shadowLamps : 0;
 
 export const lightOptions = (graphics: Graphics): LightOptions => ({
   lamps: poolLamps(graphics),
@@ -51,7 +51,7 @@ export const lightOptions = (graphics: Graphics): LightOptions => ({
   sunShadowMap: graphics.sunShadowMap,
   softShadows: graphics.softShadows,
   contactHardening: graphics.shadows && graphics.softShadows && graphics.contactHardening,
-  dynamic: graphics.dynamicLighting,
+  dynamic: graphics.lampLight === 'baked' || graphics.dynamicLighting,
 });
 
 export function normalReach(soft: boolean, contact: boolean): number {

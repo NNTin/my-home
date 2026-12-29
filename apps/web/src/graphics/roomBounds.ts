@@ -4,6 +4,9 @@ export const ROOM_BOUNDS_FADE = 0.1;
 export const ROOM_BOUNDS_MARGIN = 0.01;
 export const ROOM_BOUNDS_SLOTS = 32;
 export const INTERIOR_SLOTS = 32;
+export const BAKE_CELL = 0.4;
+export const MAP_TEXEL = 0.05;
+export const MAP_REACH = 0.05;
 const FAR = 1e6;
 
 export interface RoomBounds {
