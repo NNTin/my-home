@@ -526,4 +526,4 @@ export const readHome = <R>(
   db: Db,
   options: ReadOptions,
   run: (reader: HomeReader) => Promise<R>,
-): Promise<R> => snapshot(db, (tx) => run(homeReader(tx as Db, options)));
+): Promise<R> => snapshot(db, (tx) => run(homeReader(tx, options)));

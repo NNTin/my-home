@@ -239,7 +239,7 @@
   },
   "apps/api/src/write/index.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/api/test/access.test.ts": {

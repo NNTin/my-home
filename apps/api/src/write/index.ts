@@ -18,10 +18,10 @@ type Insert<T extends PgTable> = T['$inferInsert'];
 export const atomically = <D extends AnyDb, R>(
   db: D,
   run: (tx: TxOf<D>) => Promise<R>,
-): Promise<R> => db.transaction((tx) => run(tx as TxOf<D>));
+): Promise<R> => db.transaction((tx) => run(tx));
 
 export const snapshot = <D extends AnyDb, R>(db: D, run: (tx: TxOf<D>) => Promise<R>): Promise<R> =>
-  db.transaction((tx) => run(tx as TxOf<D>), {
+  db.transaction((tx) => run(tx), {
     isolationLevel: 'repeatable read',
     accessMode: 'read only',
   });
@@ -36,7 +36,7 @@ export async function lockRows<T extends PgTable>(
     .from(table as PgTable)
     .where(where)
     .for('update');
-  return rows as Row<T>[];
+  return rows;
 }
 
 export async function lockSelected<F extends SelectedFields>(
@@ -112,7 +112,7 @@ export async function insertIfAbsent<T extends PgTable>(
     .values(values as Insert<PgTable>)
     .onConflictDoNothing()
     .returning();
-  return rows as Row<T>[];
+  return rows;
 }
 
 type Versioned = PgTable & { version: AnyPgColumn; updatedAt: AnyPgColumn };
@@ -231,7 +231,7 @@ export async function once<X extends AnyDb, T extends Receipts, R extends object
   const result = await run();
   await tx
     .update(table as PgTable)
-    .set({ requestHash, result } as Partial<Insert<PgTable>>)
+    .set({ requestHash, result })
     .where(claimed(table, principalId, key));
   return { replayed: false, result };
 }

@@ -20,6 +20,29 @@ settings for the security updates: the label `dependencies`, a conventional titl
 `target-branch`: the security updates go to the default branch, `develop`. When Renovate's update later includes
 the same version, Dependabot closes its pull request.
 
+## When Dependabot cannot lift a fix
+
+Dependabot cannot raise a transitive package whose parent's range keeps it on a vulnerable version; the alert then
+says "cannot update to a non-vulnerable version". Such an alert is fixed by a pull request into `develop`, in this
+order:
+
+1. **The lockfile**, when the parent's range already allows a fixed version (`pnpm update -r --depth Infinity
+<package>`).
+2. **The parent**, when a release of it takes a fixed version: bump it in `package.json`.
+3. **An override** in `pnpm-workspace.yaml`, scoped to the parent and to the vulnerable versions
+   (such as `'typed-rest-client>qs@<6.16.1': ^6.17.1`), when no release of the parent does. Before it is
+   added, the parent's use of the package is checked against the fixed version's API.
+
+An override is removed in the pull request that bumps its parent to a release taking a fixed version: its range
+then matches nothing, and Renovate opens that bump. `pnpm why -r <package>` shows which parent still holds a
+version below the range. The overrides that hold now:
+
+| Override                                     | Why                                                                         |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `'@stryker-mutator/core>minimatch@<11.0.10'` | Stryker (10.3.0 too) takes `~10.2.4`; no 10.x is patched                    |
+| `'typed-rest-client>qs@<6.16.1'`             | `typed-rest-client` 2.3 pins 6.15.1, and Stryker takes `~2.3.0`             |
+| `'@esbuild-kit/core-utils>esbuild'`          | `@esbuild-kit/core-utils` (below `drizzle-kit`) takes a patched-out esbuild |
+
 ## What Renovate opens, and when
 
 Every pull request runs the whole pipeline and every merge a run of `develop` with its staging checks
