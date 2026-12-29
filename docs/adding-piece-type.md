@@ -288,9 +288,14 @@ export default definePiece({
 - A light whose colour the owner picks names that colour in its type: `light: { rgb: '<key>' }`, where `<key>`
   is a **basic colour** parameter (the catalogue refuses anything else). The viewer's edit mode and the piece page
   then offer the colour wheel for it, and the value is a parameter of each placement.
-- The piece draws the light's own part with `material: { glow: <intensity> }`: the part glows in its colour
-  (`ledStrip` in `apps/web/src/catalog/furniture/work-room.ts`), and `emits` gives the light it casts in the same
-  colour (`stripLight`). `furniture.hutch` and `furniture.printer-cabinet` are the examples.
+- The piece draws the light's own part with `material: { glow: <intensity>, lamp: true }`: the part glows in
+  its colour while its room's lamps are on, and goes dark with them (`ledStrip` in
+  `apps/web/src/catalog/furniture/work-room.ts`); `emits` gives the light it casts in the same colour
+  (`stripLight`). `furniture.hutch` and `furniture.printer-cabinet` are the examples. A glow without `lamp` (a
+  screen, a status LED) stays lit when the room's lamps are switched off.
+- A white light of a colour temperature takes its colour from `blackBody(kelvin)` and its intensity as
+  `candela / luminance(colour)` (`apps/web/src/catalog/kelvin.ts`), so a warm lamp gives as much light as a cool
+  one of the same candela (`fixture.downlight`).
 
 ## 3. Check it
 

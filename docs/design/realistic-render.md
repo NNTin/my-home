@@ -773,6 +773,16 @@ drawn.
   in candela and a range. `fixture.downlight` is the first. The declaration is `emits(values)` of the type's
   piece module, next to `parts`, because the colour follows a parameter (D27). The rig's lamp factor turns
   candela into the scene's intensity.
+- **A downlight is a black body:** warm 2700 K, neutral 3500 K, daylight 5000 K, its colour on the Planckian
+  locus with its brightest channel full (`catalog/kelvin.ts`, the locus white balance uses too). Its 65 cd are
+  luminous: the scene's intensity is the candela over the colour's luminance, so a warm lamp lights as much as
+  a cool one. With the lamp factor 0.028, the lamps of "Our home" light the floors of its lamp-lit rooms
+  (kitchen, corridor, living room, bed room) to 0.65 to 0.77 by day, the level the daylight inside gives, and
+  1.7 times that at dusk.
+- **A lit lamp has a visible source.** The downlight's lens glows in the lamp's colour (`glow`, emissive) and
+  the LED strips glow in theirs, while their room's lamps are on; a room switched off takes the glow off its
+  lamp parts (`lampsShown` of `lighting/lamps.ts`, in the viewer and in render mode). The lens is one more
+  material: one more draw call in the default view.
 - **A fixed lamp pool.** The scene holds a fixed number of point lights, made once with the canvas for its
   lamps setting: **6 on a phone, 12 on a desktop** by default (`docs/graphics.md`). They are never removed: a
   setting of fewer lamps leaves the others dark, and only one of more lamps than the pool has adds lights, once,

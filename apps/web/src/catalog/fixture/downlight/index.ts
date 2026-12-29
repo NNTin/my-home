@@ -3,13 +3,15 @@ import { LACQUER } from '../../cabinet';
 import { colorParam, cylinder, dimension, lathe, numberParam, shade } from '../../parts';
 import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
+import { blackBody, luminance } from '../../kelvin';
 
-const LIGHT = { warm: '#ffe4b5', neutral: '#fff8ec', daylight: '#eef5ff' } as const;
-const GLOW = { warm: '#fff0dc', neutral: '#fff9f1', daylight: '#f1f6ff' } as const;
+const KELVIN = { warm: 2700, neutral: 3500, daylight: 5000 } as const;
 const kindOf = (values: ParamValues) =>
-  (String(values.light) in LIGHT ? String(values.light) : 'warm') as keyof typeof LIGHT;
+  (String(values.light) in KELVIN ? String(values.light) : 'warm') as keyof typeof KELVIN;
+const colourOf = (values: ParamValues) => blackBody(KELVIN[kindOf(values)]);
 
 const CANDELA = 65;
+const LENS_GLOW = 2.5;
 const RANGE = 6;
 const EMITTER_DROP = 0.25;
 
@@ -19,7 +21,7 @@ export default definePiece({
     const { width: D, height: housing } = sizeOf(values);
     const trim = numberParam(values, 'trim');
     const color = colorParam(values, 'trimColor');
-    const light = LIGHT[kindOf(values)];
+    const light = colourOf(values);
     const [R, inner] = [D / 2, D * 0.36];
     const lens = -Math.min(trim, 0.002);
     return [
@@ -42,17 +44,23 @@ export default definePiece({
         'frame',
         LACQUER,
       ),
-      { ...cylinder([0, lens - 0.0005, 0], inner * 2, 0.001, light, 'glass'), material: LACQUER },
+      {
+        ...cylinder([0, lens - 0.0005, 0], inner * 2, 0.001, light, 'glass'),
+        material: { ...LACQUER, glow: LENS_GLOW, lamp: true, castShadow: false },
+      },
     ];
   },
-  emits: (values) => [
-    {
-      position: [0, -EMITTER_DROP, 0],
-      color: GLOW[kindOf(values)],
-      intensity: CANDELA,
-      range: RANGE,
-    },
-  ],
+  emits: (values) => {
+    const color = colourOf(values);
+    return [
+      {
+        position: [0, -EMITTER_DROP, 0],
+        color,
+        intensity: CANDELA / luminance(color),
+        range: RANGE,
+      },
+    ];
+  },
   dimensions: (values) => {
     const { width: D, height: housing } = sizeOf(values);
     const trim = numberParam(values, 'trim');

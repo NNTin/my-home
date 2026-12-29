@@ -9,8 +9,8 @@ export const fixturesAbout: Readonly<Record<string, TypeAbout>> = {
     options: {
       light: {
         warm: 'Warm white (2700 K)',
-        neutral: 'Neutral white (4000 K)',
-        daylight: 'Daylight (6500 K)',
+        neutral: 'Neutral white (3500 K)',
+        daylight: 'Daylight (5000 K)',
       },
     },
     allowance:

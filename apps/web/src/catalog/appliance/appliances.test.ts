@@ -4,6 +4,7 @@ import { partShape } from '../../builder/drawList';
 import { boundsOf } from '../../piece-page/Inspector';
 import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
+import { blackBody, luminance } from '../kelvin';
 import { pieces } from '../registry';
 
 function draw(id: string, overrides: Record<string, unknown> = {}) {
@@ -29,8 +30,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['fixture.radiator', {}, 1],
   ['fixture.radiator', { width: 2, height: 0.9, depth: 0.2, valveSide: 'left' }, 1],
   ['fixture.radiator', { width: 0.4, height: 0.3, depth: 0.09 }, 1],
-  ['fixture.downlight', {}, 1],
-  ['fixture.downlight', { diameter: 0.2, light: 'daylight' }, 1],
+  ['fixture.downlight', {}, 2],
+  ['fixture.downlight', { diameter: 0.2, light: 'daylight' }, 2],
 ];
 
 describe('the appliances and fixtures', () => {
@@ -213,7 +214,12 @@ describe('the appliances and fixtures', () => {
       expect(lens!.center[1] - lens!.size[1] / 2).toBeGreaterThan(-trim);
       expect(lens!.size[0]).toBeCloseTo(Number(values.diameter) * 0.72);
       expect(piece.emits!(values, ctx)).toEqual([
-        { position: [0, -0.25, 0], color: '#fff0dc', intensity: 65, range: 6 },
+        {
+          position: [0, -0.25, 0],
+          color: blackBody(2700),
+          intensity: 65 / luminance(blackBody(2700)),
+          range: 6,
+        },
       ]);
     }
   });

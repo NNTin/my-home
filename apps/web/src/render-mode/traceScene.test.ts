@@ -24,6 +24,7 @@ import { gateSettings, gateViews, viewInputs, type GateInputs } from './gate';
 import {
   buildTraceScene,
   frameCamera,
+  shownItems,
   traceFinishes,
   traceMeshes,
   whenTexturesArrived,
@@ -175,6 +176,24 @@ describe('the scene render mode traces', () => {
     expect(off.scene.children.filter((c) => c instanceof PointLight)).toHaveLength(off.lamps);
     expect(lit.lamps).toBe(all.lamps);
     for (const built of [all, off, lit]) built.dispose();
+  });
+
+  it('takes the glow off the lamps of a room whose lights are switched off, and keeps the others lit', () => {
+    const traced = viewInputs(inputs(), named('eye'));
+    const emitters = sceneEmitters(traced.placements, lampRooms(traced.scene));
+    const roomId = emitters.find((e) => e.roomId !== undefined)?.roomId ?? '';
+    const inRoom = new Set(emitters.filter((e) => e.roomId === roomId).map((e) => e.id));
+    const glowing = (lightsOff: ReadonlySet<string>) =>
+      new Set(
+        shownItems({ ...traced, lightsOff }).drawn.flatMap((item) =>
+          item.material?.emissive !== undefined && item.piece !== undefined ? [item.piece] : [],
+        ),
+      );
+    const lit = glowing(new Set());
+    const off = glowing(new Set([roomId]));
+    expect([...inRoom].filter((id) => lit.has(id)).length).toBeGreaterThan(0);
+    expect([...inRoom].filter((id) => off.has(id))).toEqual([]);
+    expect([...lit].filter((id) => !inRoom.has(id))).toEqual([...off]);
   });
 
   it("draws with copies of the viewer's materials, a shadow flag on each", () => {

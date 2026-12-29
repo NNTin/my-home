@@ -45,6 +45,7 @@ export interface PartMaterial {
   castShadow?: boolean;
   receiveShadow?: boolean;
   glow?: number;
+  lamp?: true;
 }
 
 export interface PartUv {

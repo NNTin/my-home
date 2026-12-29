@@ -1,6 +1,6 @@
 import type { HomeScene } from '../builder/buildHome';
 import type { Vec2, Vec3 } from '../geom/types';
-import type { PieceEmitter } from '../catalog/types';
+import type { Part, PieceEmitter } from '../catalog/types';
 
 export const POOL_SIZE = { phone: 6, desktop: 12 } as const;
 export const SHADOW_LAMPS = { phone: 0, desktop: 4 } as const;
@@ -168,4 +168,33 @@ export function assignPool(
     next[free] = emitter.id;
   }
   return next;
+}
+
+const dark = new WeakMap<readonly Part[], Part[]>();
+
+function unlitParts(parts: readonly Part[]): Part[] {
+  const found = dark.get(parts);
+  if (found) return found;
+  const unlit = parts.map((part) => {
+    if (!part.material?.lamp) return part;
+    const material = { ...part.material };
+    delete material.glow;
+    return { ...part, material };
+  });
+  dark.set(parts, unlit);
+  return unlit;
+}
+
+export function lampsShown<T extends EmitterSource & { parts: readonly Part[] }>(
+  items: readonly T[],
+  rooms: readonly LampRoom[],
+  roomsOff: ReadonlySet<string>,
+): readonly T[] {
+  if (roomsOff.size === 0) return items;
+  return items.map((item) => {
+    const off = sceneEmitters([item], rooms).some(
+      (e) => e.roomId !== undefined && roomsOff.has(e.roomId),
+    );
+    return off ? { ...item, parts: unlitParts(item.parts) } : item;
+  });
 }
