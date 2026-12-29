@@ -1,34 +1,9 @@
 import { latestWins } from '../scope/scope';
 import { mirrorAria, syncTip } from './fallbackTip';
-const on = (el: Element, name: string, value: boolean) => el.toggleAttribute(name, value);
+import { on, Plain } from './fallbackPlain';
+import { FallbackTooltip } from './fallbackTooltip';
 const fire = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
 const isKey = (event: KeyboardEvent, ...keys: string[]) => keys.includes(event.key);
-
-class Plain extends HTMLElement {
-  static observedAttributes = ['disabled', 'label'];
-  role_ = '';
-  get disabled() {
-    return this.hasAttribute('disabled');
-  }
-  set disabled(v: boolean) {
-    on(this, 'disabled', v);
-  }
-  connectedCallback() {
-    if (this.role_) this.setAttribute('role', this.role_);
-    this.dataset.fallback = '';
-    this.sync();
-  }
-  attributeChangedCallback() {
-    this.sync();
-  }
-  sync() {
-    if (!this.role_) return;
-    this.tabIndex = this.disabled ? -1 : 0;
-    this.setAttribute('aria-disabled', String(this.disabled));
-    const label = this.getAttribute('label');
-    if (label) this.setAttribute('aria-label', label);
-  }
-}
 
 class FallbackButton extends Plain {
   static override observedAttributes = ['disabled', 'label', 'pressed', 'expanded', 'href'];
@@ -589,6 +564,7 @@ export const FALLBACKS: Record<string, CustomElementConstructor> = {
   'sakuga-pad': FallbackPad,
   'sakuga-shutter': FallbackShutter,
   'sakuga-stepper': FallbackStepper,
+  'sakuga-tooltip': FallbackTooltip,
 };
 
 export function installFallback(registry: CustomElementRegistry = customElements): string[] {

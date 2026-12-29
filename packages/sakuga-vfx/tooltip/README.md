@@ -25,12 +25,15 @@ el.show(); el.hide(); el.open;
 |---|---|---|
 | `text` | the hint | Helpful hint! |
 | `label` | what a screen reader calls the button | Help |
+| `size` | `compact`: a 22 px button with a 44 px hit area | |
+| `wide` | the hint up to 480 pixels wide | |
+| `open` | set while the hint is shown (read it; a `toggle` event with `detail.open` says when it changes) | |
 
 - **It opens on hover (with a mouse), on focus and on tap,** and Escape closes it. The hint is linked to the button with `aria-describedby`.
 - **Whatever is inside the element replaces the "?"** on the button.
-- **The hint is up to 220 pixels wide** and wraps. It opens above the button; the element keeps 60 pixels above it for that.
+- **The hint is up to 220 pixels wide** (480 with `wide`) and wraps. It lies in the top layer, above the button, or below it when there is no room above, and stays on the screen.
+- **`<div slot="hint">` below the text** holds more (pictures, controls); the hint then takes the pointer and stays open while hovered.
 
 ## Limits
 
-- **Always above.** It does not flip when there is no room.
 - **It can't point at something else.** The button is the trigger.
