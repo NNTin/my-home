@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { stillReport } from '../quality/stillReport';
 import { FrameOutput, outputSwitches, type Antialiasing } from './output';
-import { STILL_JITTER, STILL_SAMPLES } from './still';
+import { STILL_JITTER, STILL_SAMPLES, STILL_SAMPLES_PER_FRAME } from './still';
+
+const STILL_FRAMES = STILL_SAMPLES / STILL_SAMPLES_PER_FRAME;
 
 type Renderer = ConstructorParameters<typeof FrameOutput>[0];
 type Bound = Parameters<Renderer['setRenderTarget']>[0];
@@ -24,6 +26,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
   const sun = new DirectionalLight();
   const projections: number[][] = [];
   const sums: Bound[] = [];
+  const shown = { frames: 0 };
   const clears: { scene: boolean[]; sum: boolean[] } = { scene: [], sum: [] };
   let into: Bound = null;
   const extensions: Partial<WebGLExtensions> = { has: () => floats };
@@ -44,7 +47,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
       } else if (into !== null) {
         sums.push(into);
         clears.sum.push(autoClear);
-      }
+      } else shown.frames += 1;
     },
   };
   const occlusion: AmbientOcclusion = {
@@ -57,9 +60,23 @@ function rig(antialiasing: Antialiasing, floats = true) {
   output.setAmbientOcclusion(occlusion);
   output.setAntialiasing(antialiasing);
   const governor = { moving: false, shadesMoving: false, movingShaded: () => undefined };
+  const asked = { frames: 0 };
+  const invalidate = () => void (asked.frames += 1);
   const frame = (tier: 'fast' | 'beautiful', still = false) =>
-    output.render(scene, camera, tier, { sun, moving: governor, still });
-  return { output, camera, projection, projections, sums, clears, fake, governor, frame };
+    output.render(scene, camera, tier, { sun, moving: governor, still, invalidate });
+  return {
+    output,
+    camera,
+    projection,
+    projections,
+    sums,
+    clears,
+    fake,
+    governor,
+    frame,
+    shown,
+    asked,
+  };
 }
 
 afterEach(() => {
@@ -67,14 +84,22 @@ afterEach(() => {
 });
 
 describe('the supersampled still', () => {
-  it('is owed once a beautiful frame rests, and draws the next one from 16 jittered frames', () => {
-    const { output, camera, projection, projections, sums, clears, fake, frame } =
+  it('is owed once a beautiful frame rests, and sums 16 jittered frames, a few each frame', () => {
+    const { output, camera, projection, projections, sums, clears, fake, frame, shown, asked } =
       rig('supersampled');
     expect(output.owesStill()).toBe(false);
     frame('beautiful');
     expect(projections).toHaveLength(1);
+    expect(shown.frames).toBe(1);
     expect(output.owesStill()).toBe(true);
-    frame('beautiful');
+    for (let i = 1; i <= STILL_FRAMES; i++) {
+      frame('beautiful');
+      expect(projections).toHaveLength(1 + i * STILL_SAMPLES_PER_FRAME);
+      expect(output.stillPending()).toBe(i < STILL_FRAMES);
+      expect(output.owesStill()).toBe(i < STILL_FRAMES);
+      expect(shown.frames).toBe(i < STILL_FRAMES ? 1 : 2);
+      expect(asked.frames).toBe(Math.min(i, STILL_FRAMES - 1));
+    }
     expect(projections).toHaveLength(1 + STILL_SAMPLES);
     const jittered = projections.slice(1);
     expect(new Set(jittered.map((m) => m.join())).size).toBe(STILL_SAMPLES);
@@ -92,6 +117,68 @@ describe('the supersampled still', () => {
     frame('beautiful');
     expect(projections).toHaveLength(2 + STILL_SAMPLES);
     expect(output.owesStill()).toBe(true);
+  });
+
+  it('never queues a moving frame behind it: movement drops a pending still, and the next frame is the moving one', () => {
+    const { output, projections, governor, frame, shown } = rig('supersampled');
+    frame('beautiful');
+    output.owesStill();
+    frame('beautiful');
+    frame('beautiful');
+    expect(output.stillPending()).toBe(true);
+    const before = { projections: projections.length, shown: shown.frames };
+    governor.moving = true;
+    frame('fast');
+    expect(projections.length - before.projections).toBe(1);
+    expect(shown.frames - before.shown).toBe(1);
+    expect(output.stillPending()).toBe(false);
+    governor.moving = false;
+    expect(output.owesStill()).toBe(false);
+    frame('beautiful');
+    expect(output.owesStill()).toBe(true);
+    frame('beautiful');
+    expect(projections.length - before.projections).toBe(2 + STILL_SAMPLES_PER_FRAME);
+    expect(output.stillPending()).toBe(true);
+  });
+
+  it('asks the GPU for at most a few samples a frame while it sums', () => {
+    const { output, projections, frame } = rig('supersampled');
+    frame('beautiful');
+    output.owesStill();
+    let last = projections.length;
+    for (let i = 0; i < STILL_FRAMES; i++) {
+      frame('beautiful');
+      expect(projections.length - last).toBeLessThanOrEqual(STILL_SAMPLES_PER_FRAME);
+      last = projections.length;
+    }
+    expect(STILL_SAMPLES_PER_FRAME).toBeLessThanOrEqual(2);
+  });
+
+  it('starts again when the view changes while it sums', () => {
+    const { output, camera, projections, frame, shown } = rig('supersampled');
+    frame('beautiful');
+    output.owesStill();
+    frame('beautiful');
+    camera.position.x += 1;
+    camera.updateMatrixWorld();
+    for (let i = 0; i < STILL_FRAMES - 1; i++) frame('beautiful');
+    expect(output.stillPending()).toBe(true);
+    expect(shown.frames).toBe(1);
+    frame('beautiful');
+    expect(output.stillPending()).toBe(false);
+    expect(shown.frames).toBe(2);
+    expect(projections).toHaveLength(1 + STILL_SAMPLES_PER_FRAME + STILL_SAMPLES);
+  });
+
+  it('draws a still that is asked for whole, even while one is summing', () => {
+    const { output, projections, frame, shown } = rig('supersampled');
+    frame('beautiful');
+    output.owesStill();
+    frame('beautiful');
+    frame('beautiful', true);
+    expect(projections).toHaveLength(1 + STILL_SAMPLES_PER_FRAME + STILL_SAMPLES);
+    expect(shown.frames).toBe(2);
+    expect(output.stillPending()).toBe(false);
   });
 
   it('is not drawn when the view moves again before the owed frame', () => {

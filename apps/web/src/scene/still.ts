@@ -16,6 +16,8 @@ import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 
 export const STILL_SAMPLES = 16;
 
+export const STILL_SAMPLES_PER_FRAME = 2;
+
 const SUM_FRAGMENT = `
   precision highp float;
   uniform sampler2D tDiffuse;
@@ -80,15 +82,26 @@ export class StillSamples {
 
   constructor(private readonly renderer: WebGLRenderer) {}
 
+  private summed = 0;
+  private view = '';
+
+  get pending(): boolean {
+    return this.summed > 0;
+  }
+
   owe(beautifulShown: boolean): boolean {
-    this.owed = beautifulShown && !this.shown;
+    this.owed = (beautifulShown && !this.shown) || this.pending;
     return this.owed;
   }
 
   take(asked: boolean): boolean {
-    const wanted = asked || this.owed;
+    const wanted = asked || this.owed || this.pending;
     this.owed = false;
     return wanted;
+  }
+
+  drop() {
+    this.summed = 0;
   }
 
   showing(still: boolean) {
@@ -100,17 +113,25 @@ export class StillSamples {
     size: StillSize,
     quadCamera: OrthographicCamera,
     sample: () => WebGLRenderTarget,
-  ): WebGLRenderTarget {
+    count = STILL_SAMPLES,
+  ): { sum: WebGLRenderTarget; done: boolean } {
     const { renderer } = this;
     const sum = this.target(size);
-    renderer.setRenderTarget(sum);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear(true, false, false);
+    const view = `${size.width}x${size.height} ${camera.matrixWorld.elements.join()} ${camera.projectionMatrix.elements.join()}`;
+    if (view !== this.view) this.summed = 0;
+    this.view = view;
+    if (this.summed === 0) {
+      renderer.setRenderTarget(sum);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear(true, false, false);
+    }
+    const from = this.summed;
+    const to = Math.min(STILL_SAMPLES, from + count);
     this.base.copy(camera.projectionMatrix);
     this.baseInverse.copy(camera.projectionMatrixInverse);
     const { autoClear } = renderer;
     try {
-      for (const [x, y] of STILL_JITTER) {
+      for (const [x, y] of STILL_JITTER.slice(from, to)) {
         this.offset.makeTranslation((2 * x) / size.width, (2 * y) / size.height, 0);
         camera.projectionMatrix.multiplyMatrices(this.offset, this.base);
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -125,7 +146,9 @@ export class StillSamples {
       camera.projectionMatrix.copy(this.base);
       camera.projectionMatrixInverse.copy(this.baseInverse);
     }
-    return sum;
+    const done = to === STILL_SAMPLES;
+    this.summed = done ? 0 : to;
+    return { sum, done };
   }
 
   private target({ width, height, type }: StillSize): WebGLRenderTarget {

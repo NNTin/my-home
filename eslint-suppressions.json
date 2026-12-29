@@ -49,10 +49,10 @@
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
     "size/complexity": {
-      "count": 3
+      "count": 2
     },
     "size/max-lines": {
-      "count": 134
+      "count": 127
     }
   },
   ".claude/skills/my-home-environments/src/client/site.ts": {
