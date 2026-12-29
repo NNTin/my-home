@@ -146,5 +146,5 @@ Local development needs no Docker. GitHub Actions checks the images, Compose, Po
 Each eligible pull request gets its own preview. A push to `main` deploys to production and staging.
 
 See [CI and failure response](docs/ci.md) for the checks, their purpose and what to do when one fails,
-[container images](docs/container-images.md) for names and tags, and [deployment](docs/deployment.md)
-for how a release reaches each environment.
+[container images](docs/container-images.md) for names and tags, [deployment](docs/deployment.md)
+for how a release reaches each environment, and [dependencies](docs/dependencies.md) for Renovate and Dependabot.
