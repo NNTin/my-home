@@ -30,6 +30,8 @@ export async function openPhonePanel(page, name, { rest = true } = {}) {
         focused:
           document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName,
         sheet: document.documentElement.dataset.appSheet,
+        phone: document.documentElement.dataset.appPhone,
+        phoneChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'phone').slice(-8),
       }))
       .catch(() => undefined);
     throw new Error(
@@ -63,7 +65,7 @@ export function traceStates() {
   }).observe(document, {
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-app-view', 'data-app-tier', 'data-app-sheet'],
+    attributeFilter: ['data-app-view', 'data-app-tier', 'data-app-sheet', 'data-app-phone'],
   });
   document.addEventListener(
     'pointerdown',
@@ -99,6 +101,7 @@ function describeScreen() {
       .map(named)
       .slice(0, 40),
     sheetChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'sheet').slice(-8),
+    phoneChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'phone').slice(-8),
     taps: (window.__taps ?? []).slice(-10),
   };
 }

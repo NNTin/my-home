@@ -182,6 +182,17 @@ describe('phone layout', () => {
     expect(await screen.findByText('Add to Souterrain')).toBeInTheDocument();
   });
 
+  it('opens Tools at once after a piece is placed from the picker, and keeps it open', async () => {
+    await open('portrait');
+    fireEvent.click(screen.getByRole('switch', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Wall cabinet/ }));
+    tools();
+    expect(region('Tools')).toBeInTheDocument();
+    for (let turn = 0; turn < 20; turn += 1) await act(async () => {});
+    expect(region('Tools')).toBeInTheDocument();
+  });
+
   it('shows opening details in a shallow sheet and gives focus back on close', async () => {
     await open('portrait');
     act(() => lastScene!.pieces!.onSelectPiece('souterrain-patio-door'));

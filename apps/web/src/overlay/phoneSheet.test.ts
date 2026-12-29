@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   furnitureMode,
   phoneSheetReducer,
+  phoneState,
   usePhoneSheet,
   type OpenSheet,
   type PhoneSheet,
@@ -81,5 +82,23 @@ describe('the phone sheet owner', () => {
     act(() => result.current.close('tools', 'connect'));
     expect(result.current.sheet).toBeNull();
     expect(result.current.open).toBe(before);
+  });
+
+  it('publishes which surface is open for the smokes, and clears it when gone', () => {
+    const shown = () => document.documentElement.dataset.appPhone;
+    const { result, unmount } = renderHook(() => usePhoneSheet());
+    expect(shown()).toBe('none');
+    act(() => result.current.toggle('tools'));
+    expect(shown()).toBe('tools');
+    act(() => result.current.openFurniture('add'));
+    expect(shown()).toBe('furniture-add');
+    unmount();
+    expect(shown()).toBeUndefined();
+  });
+
+  it('names a furniture sheet by its mode', () => {
+    expect(phoneState(null)).toBe('none');
+    expect(phoneState({ sheet: 'furniture', mode: 'inspector' })).toBe('furniture-inspector');
+    expect(phoneState({ sheet: 'map' })).toBe('map');
   });
 });
