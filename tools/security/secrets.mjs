@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -38,17 +38,24 @@ export function scanText(text, file, allowed = []) {
   return found;
 }
 
+function readSmall(path) {
+  let fd;
+  try {
+    fd = openSync(path, 'r');
+    return fstatSync(fd).size > MOST_BYTES ? undefined : readFileSync(fd);
+  } catch {
+    return undefined;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 export function scanFiles(files, { root = ROOT, allowed = [] } = {}) {
   const found = [];
   for (const file of files) {
     const path = resolve(root, file);
-    let bytes;
-    try {
-      if (statSync(path).size > MOST_BYTES) continue;
-      bytes = readFileSync(path);
-    } catch {
-      continue;
-    }
+    const bytes = readSmall(path);
+    if (bytes === undefined) continue;
     if (bytes.includes(0)) continue;
     found.push(...scanText(bytes.toString('utf8'), relative(root, path), allowed));
   }
