@@ -14,8 +14,6 @@ export const TIPS: Readonly<Record<string, string>> = {
   ceilingLights:
     'Draws the downlights in the ceilings. Off, their bodies are left out so they hide nothing, but their light stays. Costs almost nothing.',
   view: 'Free lets you move the camera as you like. Cutaway looks down into one floor with the floors above it taken off; Section cuts the house open; Eye level stands you in a room.',
-  apartmentFocus:
-    'In a cutaway: frames the apartment and lowers the walls in front of it, so you see in.',
   sectionLook:
     'The side the section is seen from; the cut stays the same share of the way through.',
   cutAt: 'How far into the house the section cuts, from its near side, in metres.',

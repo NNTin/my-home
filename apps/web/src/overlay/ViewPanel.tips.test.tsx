@@ -9,7 +9,6 @@ import { fakeApi, homeSummary } from '../test/fakeApi';
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
 
 const ELSEWHERE = {
-  apartmentFocus: 'a cutaway of an apartment',
   eyeRoom: 'an eye view',
   render: 'a device that path traces',
   renderSamples: 'a device that path traces',
