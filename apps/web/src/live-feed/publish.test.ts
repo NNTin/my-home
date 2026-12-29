@@ -1,6 +1,7 @@
 import type { LivePublish } from '@my-home/shared/live';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveApi } from '../api/live';
+import { applyLiveMessage, liveFeed } from './feed';
 import { createScope } from '../scope/scope';
 import {
   afterFailure,
@@ -198,6 +199,40 @@ describe('a publisher that loses and finds its pose', () => {
       entities: [{ category: 'person', source: 'walk', pose: reading(1).pose }],
     });
     expect(writes).toEqual([]);
+    stop();
+  });
+
+  it('never shows its own entity, which the stream may send before the lease replies', async () => {
+    const { api } = sharing();
+    const seen: string[][] = [];
+    api.lease = vi.fn(async () => {
+      applyLiveMessage({
+        type: 'pose',
+        entity: {
+          entityId: 'phone-0042',
+          category: 'person',
+          source: 'walk',
+          pose: reading(1).pose,
+          updatedAt: '2026-12-29T10:00:00.000Z',
+        },
+      });
+      seen.push(liveFeed.remote().map(({ entityId }) => entityId));
+      return {
+        leaseId: 'lease-0001',
+        secret: 'secret-secret-secret-secret',
+        entityIds: ['phone-0042'],
+        keepaliveMs: 1000,
+        expiryMs: 5000,
+        updatesPerSecond: 10,
+      };
+    });
+    const stop = startSharing(
+      { homeId: 'home', source: 'walk', read: () => reading(1), onState: () => {} },
+      api,
+    );
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(seen).toEqual([[]]);
+    expect(liveFeed.remote()).toEqual([]);
     stop();
   });
 

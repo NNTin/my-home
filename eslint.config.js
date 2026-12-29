@@ -54,6 +54,7 @@ const PAGE_GLOBALS = {
   'live-exit-timing.mjs': ['window'],
   'live-move-trace.mjs': ['document', 'window', 'MutationObserver'],
   'live-pages.mjs': ['document', 'window'],
+  'live-roster-trace.mjs': ['document'],
   'live-viewers.mjs': ['document', 'window'],
   'live-walker.mjs': ['document', 'window'],
   'mcp-app-smoke.mjs': ['document', 'window', 'Image', 'getComputedStyle'],

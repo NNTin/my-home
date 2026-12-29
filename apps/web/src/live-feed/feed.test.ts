@@ -46,3 +46,36 @@ describe('the agents that left', () => {
     expect(left[0]?.entityId).toBe('a-8');
   });
 });
+
+describe('a viewer whose own lease is in flight', () => {
+  beforeEach(() => applyLiveMessage({ type: 'snapshot', entities: [entity('a-1')] }));
+  const shown = () => liveFeed.remote().map(({ entityId }) => entityId);
+
+  it('never shows itself when the stream sends its own pose before the lease replies', () => {
+    const claimed = liveFeed.leasing();
+    applyLiveMessage({ type: 'pose', entity: entity('mine-1', 'person') });
+    expect(shown()).toEqual(['a-1']);
+    claimed(['mine-1']);
+    expect(shown()).toEqual(['a-1']);
+  });
+
+  it('holds back only who arrived meanwhile, and shows them once the lease names its own', () => {
+    const claimed = liveFeed.leasing();
+    applyLiveMessage({ type: 'pose', entity: entity('a-1') });
+    applyLiveMessage({
+      type: 'snapshot',
+      entities: [entity('a-1'), entity('mine-2', 'person'), entity('w-2', 'person')],
+    });
+    expect(shown()).toEqual(['a-1']);
+    claimed(['mine-2']);
+    expect(shown()).toEqual(['a-1', 'w-2']);
+  });
+
+  it('shows who arrived meanwhile when the lease failed', () => {
+    const claimed = liveFeed.leasing();
+    applyLiveMessage({ type: 'pose', entity: entity('w-3', 'person') });
+    claimed();
+    claimed(['w-3']);
+    expect(shown()).toEqual(['a-1', 'w-3']);
+  });
+});
