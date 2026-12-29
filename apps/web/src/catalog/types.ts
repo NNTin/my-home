@@ -6,6 +6,7 @@ import {
   type TypeId,
 } from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
+import type { Beam } from '../graphics/roomBounds';
 
 export interface PieceContext {
   width: number;
@@ -86,6 +87,7 @@ export interface PieceEmitter {
   color: string;
   intensity: number;
   range: number;
+  beam?: Beam;
 }
 
 export interface PartState {

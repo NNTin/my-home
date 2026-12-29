@@ -279,7 +279,9 @@ export default definePiece({
   (`sectionOf` in [`piece-page/section.ts`](../apps/web/src/piece-page/section.ts)) is not right,
   e.g. once a design draws real sill or sash profiles. The wall around the hole is added by the page.
 - Optional `emits(values, ctx)` (placed kinds): the light the piece gives, as `PieceEmitter`s in the local
-  frame: a `position`, a `color`, an `intensity` in candela and a `range` in metres (`fixture.downlight`). The
+  frame: a `position`, a `color`, an `intensity` in candela and a `range` in metres (`fixture.downlight`), and
+  for a light that shines downward a `beam`: the half-angles off straight down where its full light ends
+  (`inner`) and its fall-off ends (`outer`), and the share left beyond (`residual`). The
   viewer lights the nearest emitters with its fixed lamp pool and ends each range at the piece's room
   (`docs/design/realistic-render.md` §6.4). A piece never adds a light to the scene itself.
 

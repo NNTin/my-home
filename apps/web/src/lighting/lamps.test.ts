@@ -235,6 +235,23 @@ describe('the lamp pool', () => {
     expect(e!.position[1]).toBeCloseTo(2.25, 6);
     expect(e!.position[2]).toBeCloseTo(1, 6);
     expect(e!.range).toBeLessThan(6);
+    expect(e).not.toHaveProperty('beam');
+  });
+
+  it('keeps an emitter’s beam: a downward beam stays downward however its item is turned', () => {
+    const beam = { inner: 0.5, outer: 1.2, residual: 0.05 };
+    const [e] = sceneEmitters(
+      [
+        {
+          id: 'lamp',
+          position: [2, 2.5, 2],
+          rotationY: 1,
+          emitters: [{ position: [0, -0.25, 0], color: '#fff0dc', intensity: 65, range: 6, beam }],
+        },
+      ],
+      rooms,
+    );
+    expect(e?.beam).toBe(beam);
   });
 });
 

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MeshStandardMaterial, ShaderChunk, ShaderLib, type Vector3 } from 'three';
 import {
+  Matrix3,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  ShaderChunk,
+  ShaderLib,
+  Vector3,
+} from 'three';
+import {
+  beamShare,
   clearRoomBounds,
   patchRoomBounds,
   ROOM_BOUNDS_FADE,
@@ -8,6 +16,7 @@ import {
   ROOM_BOUNDS_SLOTS,
   roomBoundsChunk,
   roomBoundsUniforms,
+  setLampBeam,
   setRoomBounds,
 } from './roomBounds';
 
@@ -50,12 +59,60 @@ describe('the room bounds of the point lights', () => {
     );
   });
 
+  it('scales each point light by its beam after its room share and before it is added', () => {
+    const block = pointBlock(roomBoundsChunk(original));
+    const share = block.indexOf('directLight.color *= lampRoomShare(');
+    const beam = block.indexOf(
+      'directLight.color *= lampBeamShare( ( directLight.direction * mat3( viewMatrix ) ).y, lampBeam[ i ] );',
+    );
+    expect(beam).toBeGreaterThan(share);
+    expect(beam).toBeLessThan(block.indexOf('RE_Direct( directLight'));
+    expect(ROOM_BOUNDS_PARS).toContain('uniform vec3 lampBeam[ NUM_POINT_LIGHTS ];');
+    expect(ROOM_BOUNDS_PARS).toContain(
+      'return mix( beam.z, 1.0, smoothstep( beam.x, beam.y, down ) );',
+    );
+  });
+
+  it('takes the beam’s cosine in the world: the y of the way to the light, turned back out of the view', () => {
+    const camera = new PerspectiveCamera();
+    camera.position.set(3, 1.6, -2);
+    camera.lookAt(7, 0.4, 5);
+    camera.updateMatrixWorld(true);
+    const view = new Matrix3().setFromMatrix4(camera.matrixWorldInverse);
+    const lamp = new Vector3(4, 2.25, 1);
+    const fragment = new Vector3(5, 0, 2.5);
+    const toLight = lamp.clone().sub(fragment).normalize();
+    const inView = toLight.clone().applyMatrix3(view);
+    const back = inView.applyMatrix3(view.clone().transpose());
+    const down = lamp
+      .clone()
+      .sub(fragment)
+      .normalize()
+      .dot(new Vector3(0, 1, 0));
+    expect(back.y).toBeCloseTo(down, 9);
+    expect(back.y).toBeGreaterThan(0);
+  });
+
+  it('gives a lamp without a beam its whole light in every direction, and a beam its fall-off', () => {
+    expect([-1, 0, 0.5, 1].map((down) => beamShare(undefined, down))).toEqual([1, 1, 1, 1]);
+    const beam = { inner: Math.PI / 6, outer: (7 * Math.PI) / 18, residual: 0.05 };
+    expect(beamShare(beam, 1)).toBe(1);
+    expect(beamShare(beam, Math.cos(beam.inner))).toBeCloseTo(1, 12);
+    expect(beamShare(beam, Math.cos(beam.outer))).toBeCloseTo(0.05, 12);
+    expect(beamShare(beam, 0)).toBe(0.05);
+    expect(beamShare(beam, -1)).toBe(0.05);
+    const downs = Array.from({ length: 41 }, (_, k) => -1 + k / 20);
+    const shares = downs.map((down) => beamShare(beam, down));
+    expect(shares.every((s, k) => s >= (shares[k - 1] ?? 0))).toBe(true);
+  });
+
   it('gives every unrolled light its own boxes', () => {
     const block = unrolled(pointBlock(roomBoundsChunk(original)), 3);
     for (const k of [0, 1, 2])
       expect(block).toContain(
         `lampRoomShare( lampWorld, lampRoomLow[ ${k} ], lampRoomHigh[ ${k} ], lampOpenLow[ ${k} ], lampOpenHigh[ ${k} ] )`,
       );
+    for (const k of [0, 1, 2]) expect(block).toContain(`lampBeam[ ${k} ] )`);
     expect(block).not.toMatch(/\[\s*i\s*\]/);
   });
 
@@ -120,5 +177,22 @@ describe('the room bounds of the point lights', () => {
     setRoomBounds(ROOM_BOUNDS_SLOTS, [{ low: [0, 0, 0], high: [1, 1, 1] }]);
     clearRoomBounds();
     for (const slot of [2, 3]) expect(at(u.lampRoomHigh, slot)).toEqual(at(u.lampRoomHigh, 0));
+  });
+
+  it('sets a slot to its beam’s cosines and residual, no beam without one, and clears every slot', () => {
+    const u = roomBoundsUniforms;
+    const none = [-1, 1, 1];
+    expect(u.lampBeam.value.map((v) => v.toArray())).toEqual(
+      Array.from({ length: ROOM_BOUNDS_SLOTS }, () => none),
+    );
+    setLampBeam(5, { inner: 0, outer: Math.PI / 2, residual: 0.1 });
+    const [outer, inner, residual] = at(u.lampBeam, 5);
+    expect([outer, inner, residual]).toEqual([Math.cos(Math.PI / 2), 1, 0.1]);
+    setLampBeam(6, { inner: 0, outer: 1, residual: 0 });
+    setLampBeam(6, undefined);
+    expect(at(u.lampBeam, 6)).toEqual(none);
+    setLampBeam(ROOM_BOUNDS_SLOTS, { inner: 0, outer: 1, residual: 0 });
+    clearRoomBounds();
+    expect(at(u.lampBeam, 5)).toEqual(none);
   });
 });

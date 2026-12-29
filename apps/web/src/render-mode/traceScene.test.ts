@@ -4,6 +4,7 @@ import {
   DirectionalLight,
   Mesh,
   PointLight,
+  SpotLight,
   Texture,
   type MeshStandardMaterial,
 } from 'three';
@@ -24,6 +25,7 @@ import { gateSettings, gateViews, viewInputs, type GateInputs } from './gate';
 import {
   buildTraceScene,
   frameCamera,
+  tracedLamp,
   shownItems,
   traceFinishes,
   traceMeshes,
@@ -130,7 +132,9 @@ describe('the scene render mode traces', () => {
     const traced = viewInputs(inputs(), named('eye'));
     const built = buildTraceScene(traced);
     const suns = built.scene.children.filter((c) => c instanceof DirectionalLight);
-    const lamps = built.scene.children.filter((c) => c instanceof PointLight);
+    const lamps = built.scene.children.filter(
+      (c) => c instanceof PointLight || c instanceof SpotLight,
+    );
     expect(suns).toHaveLength(1);
     expect((suns[0] as DirectionalLight).intensity).toBe(traced.rig.sun.intensity);
     expect(lamps.length).toBeGreaterThan(0);
@@ -153,6 +157,11 @@ describe('the scene render mode traces', () => {
         position: emitter.position,
       })),
     );
+    expect(lamps.map((lamp) => lamp instanceof SpotLight)).toEqual(
+      emitters.map((emitter) => emitter.beam !== undefined),
+    );
+    expect(lamps.some((lamp) => lamp instanceof SpotLight)).toBe(true);
+    expect(lamps.some((lamp) => lamp instanceof PointLight)).toBe(true);
     expect(built.scene.environment).toBeDefined();
     expect(built.scene.environmentIntensity).toBe(traced.rig.environment);
     expect(built.scene.background).toBeNull();
@@ -160,6 +169,21 @@ describe('the scene render mode traces', () => {
     expect(built.meshes).toBe(built.scene.children.filter((c) => c instanceof Mesh).length);
     expect(built.triangles).toBeGreaterThan(20000);
     built.dispose();
+  });
+
+  it('traces a beamed lamp as a spot straight down with the beam’s fall-off, and one without as a point', () => {
+    const beam = { inner: Math.PI / 6, outer: (7 * Math.PI) / 18, residual: 0.05 };
+    const base = { id: 'l', color: '#ffffff', range: 4 };
+    const spot = tracedLamp({ ...base, position: [1, 2.25, 3], intensity: 65, beam }, 0.5);
+    expect(spot).toBeInstanceOf(SpotLight);
+    if (!(spot instanceof SpotLight)) return;
+    expect([spot.intensity, spot.distance, spot.decay]).toEqual([32.5, 4, 2]);
+    expect(spot.angle).toBe(beam.outer);
+    expect(Math.cos(spot.angle * (1 - spot.penumbra))).toBeCloseTo(Math.cos(beam.inner), 12);
+    expect(spot.target.position.clone().sub(spot.position).toArray()).toEqual([0, -1, 0]);
+    const point = tracedLamp({ ...base, position: [1, 2.25, 3], intensity: 65 }, 0.5);
+    expect(point).toBeInstanceOf(PointLight);
+    expect(point.position.toArray()).toEqual([1, 2.25, 3]);
   });
 
   it('leaves out the lamps of a room whose lights are switched off, and only those', () => {
@@ -173,7 +197,9 @@ describe('the scene render mode traces', () => {
     expect(inRoom).toBeGreaterThan(0);
     expect(all.lamps).toBe(emitters.length);
     expect(off.lamps).toBe(all.lamps - inRoom);
-    expect(off.scene.children.filter((c) => c instanceof PointLight)).toHaveLength(off.lamps);
+    expect(
+      off.scene.children.filter((c) => c instanceof PointLight || c instanceof SpotLight),
+    ).toHaveLength(off.lamps);
     expect(lit.lamps).toBe(all.lamps);
     for (const built of [all, off, lit]) built.dispose();
   });

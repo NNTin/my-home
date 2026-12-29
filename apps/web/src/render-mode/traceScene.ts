@@ -7,6 +7,7 @@ import {
   PerspectiveCamera,
   PointLight,
   Scene,
+  SpotLight,
   type BufferGeometry,
   type Material,
   type Texture,
@@ -26,7 +27,13 @@ import {
   type DrawMaterial,
 } from '../builder/drawList';
 import type { FinishMaterials } from '../finishes/materials';
-import { lampRooms, lampsShown, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
+import {
+  lampRooms,
+  lampsShown,
+  roomsSwitchedOn,
+  sceneEmitters,
+  type Emitter,
+} from '../lighting/lamps';
 import { rigBackdrop, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
 import { distanceFor } from '../scene/Scene';
@@ -246,17 +253,12 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
         inputs.lightsOff ?? new Set(),
       )
     : [];
-  const lamps: PointLight[] = [];
+  const lamps: (PointLight | SpotLight)[] = [];
   for (const emitter of emitters) {
-    const lamp = new PointLight(
-      emitter.color,
-      emitter.intensity * rig.lamps.intensity,
-      emitter.range,
-      2,
-    );
-    lamp.position.set(...emitter.position);
+    const lamp = tracedLamp(emitter, rig.lamps.intensity);
     lamps.push(lamp);
     scene.add(lamp);
+    if (lamp instanceof SpotLight) scene.add(lamp.target);
   }
 
   const environment: Texture = studioEquirect();
@@ -282,6 +284,27 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
       for (const lamp of lamps) lamp.dispose();
     },
   };
+}
+
+export function tracedLamp(emitter: Emitter, factor: number): PointLight | SpotLight {
+  const intensity = emitter.intensity * factor;
+  const { beam } = emitter;
+  const lamp = beam
+    ? new SpotLight(
+        emitter.color,
+        intensity,
+        emitter.range,
+        beam.outer,
+        1 - beam.inner / beam.outer,
+        2,
+      )
+    : new PointLight(emitter.color, intensity, emitter.range, 2);
+  lamp.position.set(...emitter.position);
+  if (lamp instanceof SpotLight) {
+    const [x, y, z] = emitter.position;
+    lamp.target.position.set(x, y - 1, z);
+  }
+  return lamp;
 }
 
 export function frameCamera(frame: FrameRequest, aspect: number, fallbackFov = 45) {

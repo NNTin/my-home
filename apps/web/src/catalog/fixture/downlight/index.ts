@@ -14,6 +14,8 @@ const CANDELA = 65;
 const LENS_GLOW = 2.5;
 const RANGE = 6;
 const EMITTER_DROP = 0.25;
+const DEGREE = Math.PI / 180;
+export const BEAM = { inner: 30 * DEGREE, outer: 70 * DEGREE, residual: 0.05 } as const;
 
 export default definePiece({
   id: 'fixture.downlight',
@@ -58,6 +60,7 @@ export default definePiece({
         color,
         intensity: CANDELA / luminance(color),
         range: RANGE,
+        beam: BEAM,
       },
     ];
   },

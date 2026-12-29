@@ -10,6 +10,14 @@ export interface RoomBounds {
   high: readonly [number, number, number];
 }
 
+export interface Beam {
+  inner: number;
+  outer: number;
+  residual: number;
+}
+
+const NO_BEAM: [number, number, number] = [-1, 1, 1];
+
 const slots = (value: number) =>
   Array.from({ length: ROOM_BOUNDS_SLOTS }, () => new Vector3().setScalar(value));
 
@@ -18,7 +26,21 @@ export const roomBoundsUniforms = {
   lampRoomHigh: { value: slots(FAR) },
   lampOpenLow: { value: slots(FAR) },
   lampOpenHigh: { value: slots(-FAR) },
+  lampBeam: { value: slots(0).map((v) => v.set(...NO_BEAM)) },
 };
+
+export const beamCosines = (beam: Beam): [number, number, number] => [
+  Math.cos(beam.outer),
+  Math.cos(beam.inner),
+  beam.residual,
+];
+
+export function beamShare(beam: Beam | undefined, down: number): number {
+  if (!beam) return 1;
+  const [outer, inner, residual] = beamCosines(beam);
+  const t = Math.min(1, Math.max(0, (down - outer) / (inner - outer)));
+  return residual + (1 - residual) * t * t * (3 - 2 * t);
+}
 
 function setBox(
   low: Vector3 | undefined,
@@ -42,8 +64,16 @@ export function setRoomBounds(slot: number, bounds: readonly RoomBounds[] | unde
   setBox(u.lampOpenLow.value[slot], u.lampOpenHigh.value[slot], bounds?.[1], -FAR);
 }
 
+export function setLampBeam(slot: number, beam: Beam | undefined): void {
+  const [outer, inner, residual] = beam ? beamCosines(beam) : NO_BEAM;
+  roomBoundsUniforms.lampBeam.value[slot]?.set(outer, inner, residual);
+}
+
 export function clearRoomBounds(): void {
-  for (let slot = 0; slot < ROOM_BOUNDS_SLOTS; slot += 1) setRoomBounds(slot, undefined);
+  for (let slot = 0; slot < ROOM_BOUNDS_SLOTS; slot += 1) {
+    setRoomBounds(slot, undefined);
+    setLampBeam(slot, undefined);
+  }
 }
 
 const glsl = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
@@ -55,12 +85,16 @@ uniform vec3 lampRoomLow[ NUM_POINT_LIGHTS ];
 uniform vec3 lampRoomHigh[ NUM_POINT_LIGHTS ];
 uniform vec3 lampOpenLow[ NUM_POINT_LIGHTS ];
 uniform vec3 lampOpenHigh[ NUM_POINT_LIGHTS ];
+uniform vec3 lampBeam[ NUM_POINT_LIGHTS ];
 float lampBoxShare( vec3 world, vec3 low, vec3 high ) {
 	vec3 beyond = max( low - world, 0.0 ) + max( world - high, 0.0 );
 	return 1.0 - smoothstep( 0.0, ${glsl(ROOM_BOUNDS_FADE)}, max( max( beyond.x, beyond.y ), beyond.z ) );
 }
 float lampRoomShare( vec3 world, vec3 low, vec3 high, vec3 openLow, vec3 openHigh ) {
 	return max( lampBoxShare( world, low, high ), lampBoxShare( world, openLow, openHigh ) );
+}
+float lampBeamShare( float down, vec3 beam ) {
+	return mix( beam.z, 1.0, smoothstep( beam.x, beam.y, down ) );
 }
 #endif`;
 
@@ -73,6 +107,7 @@ const WORLD = `
 const SHARE = `
 		#ifdef LAMP_ROOMS
 		directLight.color *= lampRoomShare( lampWorld, lampRoomLow[ i ], lampRoomHigh[ i ], lampOpenLow[ i ], lampOpenHigh[ i ] );
+		directLight.color *= lampBeamShare( ( directLight.direction * mat3( viewMatrix ) ).y, lampBeam[ i ] );
 		#endif`;
 
 function once(text: string, anchor: string): void {
