@@ -849,10 +849,10 @@ drawn.
   halo around it. The fragments of a box take the floor or ceiling map within 5 cm of that plane and facing it,
   the volume elsewhere, scaled by the rig's lamp intensity, as diffuse light added to the studio's. A room's bake
   is keyed by the lamps that reach it, so a moved or switched lamp bakes only those rooms again; the old light
-  stays until the new one is complete. The define `BAKED_LAMPS` links once on a switch. With `shadowLamps` above
+  stays until the new one is complete, unless the room boxes changed, when no lamp light shows until then. The define `BAKED_LAMPS` links once on a switch. With `shadowLamps` above
   0, the nearest lamps are pool lights that cast shadows, and their unshadowed light is taken out of the bake
   where they reach, so a lamp's light stays the same and only its shadow is added. Without bloom, small additive
-  halos mark the lit lenses. Its third layer is the daylight through the windows (`lighting/windowBake.ts`): the
+  halos mark the lit lenses; a click passes through them. Its third layer is the daylight through the windows (`lighting/windowBake.ts`): the
   windows and the french door in a box's exterior walls, in 20 cm patches, give each node and texel the light of a
   unit sky seen through them, in a fourth volume channel and the maps' alpha. The view scales it by the sky's
   colour and the rig's environment, and by half again in full sun for its bounce, so the clock changes a uniform

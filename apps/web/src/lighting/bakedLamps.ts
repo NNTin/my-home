@@ -148,6 +148,8 @@ export class BakedLamps {
   private emitters: readonly Emitter[] | undefined;
   private keys: string[] = [];
   private shownKey = '';
+  private layout = '';
+  private shownLayout = '';
   private current: ShownBake | undefined;
 
   constructor(
@@ -165,6 +167,7 @@ export class BakedLamps {
       this.boxes = boxes;
       this.emitters = emitters;
       this.keys = boxes.map((box) => boxKey(box, lamps));
+      this.layout = JSON.stringify(boxes.map(({ id, min, max }) => [id, min, max]));
       this.owed = boxes.flatMap((box, index) => {
         const key = this.keys[index] ?? '';
         return this.bakes.has(key) ? [] : [{ box, lamps, key }];
@@ -180,7 +183,8 @@ export class BakedLamps {
     const joined = this.keys.join('\n');
     if (joined === this.shownKey) return this.current;
     const ready = this.keys.flatMap((key) => this.bakes.get(key) ?? []);
-    if (ready.length < this.keys.length) return this.current;
+    if (ready.length < this.keys.length)
+      return this.layout === this.shownLayout ? this.current : undefined;
     for (const key of this.bakes.keys()) if (!this.keys.includes(key)) this.bakes.delete(key);
     const packed = packBakes(ready);
     this.dispose();
@@ -188,6 +192,7 @@ export class BakedLamps {
     const map = filtered(new DataTexture(packed.map, ...packed.mapSize));
     this.current = { packed, volume, map };
     this.shownKey = joined;
+    this.shownLayout = this.layout;
     return this.current;
   }
 
