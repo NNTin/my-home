@@ -9,6 +9,7 @@ import { hud } from './tools/eslint/hud-colours.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
 import { PIECES_BLOCKS } from './tools/eslint/pieces/index.mjs';
+import { SECURITY_BLOCKS } from './tools/eslint/security/index.mjs';
 import { SIZE_BLOCKS } from './tools/eslint/size/index.mjs';
 import { SKILLS_BLOCKS } from './tools/eslint/skills/index.mjs';
 import { STALE_ASYNC_RULES, staleAsync } from './tools/eslint/stale-async/index.mjs';
@@ -220,6 +221,7 @@ export default tseslint.config(
     rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'error'])),
   },
   ...WRITES_BLOCKS,
+  ...SECURITY_BLOCKS,
   ...WAITS_BLOCKS,
   ...PIECES_BLOCKS,
   ...SKILLS_BLOCKS,
