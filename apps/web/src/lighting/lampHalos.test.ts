@@ -1,3 +1,4 @@
+import { BoxGeometry, Mesh, Raycaster, Scene, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { graphicsDefaults } from '../graphics/settings';
 import { halosShown } from '../scene/LampHalos';
@@ -21,6 +22,20 @@ describe('the halos at the lit lenses', () => {
     expect(mesh.geometry.getAttribute('haloColor').getX(0)).toBeCloseTo(HALO_STRENGTH);
     expect(mesh.material.depthWrite).toBe(false);
     expect(mesh.frustumCulled).toBe(false);
+  });
+
+  it('is never picked, so a click through it selects the piece behind it', () => {
+    const halos = haloMesh([lens('down', true)]);
+    const piece = new Mesh(new BoxGeometry(2, 2, 0.2));
+    piece.position.set(0, 0, -1);
+    const scene = new Scene().add(halos, piece);
+    scene.updateMatrixWorld();
+    const hits = new Raycaster(new Vector3(0, 0, 5), new Vector3(0, 0, -1)).intersectObject(
+      scene,
+      true,
+    );
+    expect(hits[0]?.object).toBe(piece);
+    expect(hits.some(({ object }) => object === halos)).toBe(false);
   });
 
   it('shows only with baked lamp light and without bloom', () => {
