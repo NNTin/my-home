@@ -62,6 +62,14 @@ describe('the tabs of the Views panel', () => {
     expect(await screen.findByRole('tabpanel', { name: 'Advanced' })).toBeInTheDocument();
   });
 
+  it('grey out the pool lamps’ options while the lamps are baked', async () => {
+    await open('/?preset=interior');
+    const lighting = await tab('Lighting');
+    expect(lighting.getByLabelText('Lamps lit at once')).toBeDisabled();
+    expect(lighting.getByRole('switch', { name: 'Dynamic lighting' })).toHaveAttribute('disabled');
+    expect(lighting.getByRole('switch', { name: 'Shadows' })).not.toHaveAttribute('disabled');
+  });
+
   it('store each option, show Custom, and reset to the defaults', async () => {
     await open();
     const lighting = await tab('Lighting');

@@ -18,6 +18,7 @@ import { orbitControls, useTimedDamping } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, lampsShown, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
+import { LampHalos } from './LampHalos';
 import { lightOptions } from '../lighting/sceneLights';
 import { sunInterior } from '../lighting/sunInterior';
 import type { SceneTime } from '../lighting/sceneTime';
@@ -403,6 +404,7 @@ export function SceneCanvas({
           toolbar={toolbar}
           editable={editable}
         />
+        <LampHalos emitters={emitters} graphics={graphics} />
         {children}
       </FrameLoop>
     </Canvas>

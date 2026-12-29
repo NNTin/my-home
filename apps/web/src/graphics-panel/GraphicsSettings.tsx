@@ -96,6 +96,7 @@ function Rendering({ quality, onQuality, ...props }: Props & TabProps) {
 }
 
 function Lighting(props: Props) {
+  const baked = props.graphics.lampLight === 'baked';
   return (
     <>
       <Group legend="Lighting">
@@ -118,9 +119,10 @@ function Lighting(props: Props) {
             ['off', 'Off'],
           ]}
         />
-        <Switch {...props} option="dynamicLighting" label="Dynamic lighting" />
+        <Switch {...props} option="dynamicLighting" label="Dynamic lighting" disabled={baked} />
         <Pick
           {...props}
+          disabled={baked}
           option="lamps"
           label="Lamps lit at once"
           choices={[

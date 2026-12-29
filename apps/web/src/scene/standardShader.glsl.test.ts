@@ -1,6 +1,7 @@
 import { MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { patchRoomBounds } from '../graphics/roomBounds';
+import { setBakedLamps } from '../finishes/bakedSurface';
 import { patchSurface, surfaceOf } from '../finishes/surface';
 import { installContactChunks } from '../lighting/contactShadow';
 import { type Glslang, glslang, resolvedIncludes } from '../test/glslang';
@@ -175,5 +176,26 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
     );
     expect(broken).toContain('probeShTypo');
     expect(compiles(broken, 'broken-probe')).toMatch(/undeclared identifier/);
+  });
+
+  it.each<[string, Lights]>([
+    ['no lamps', { points: 0, pointShadows: 0, shadows: 'PCF' }],
+    ['shadow lamps', { points: 4, pointShadows: 4, shadows: 'PCF' }],
+  ])('compiles with the baked lamps, %s, and checks their block', (name, lights) => {
+    setBakedLamps(true);
+    try {
+      for (const [material, defines] of MATERIALS) {
+        const source = fragment(true, lights, defines);
+        expect(source).toContain('#define BAKED_LAMPS');
+        expect(compiles(source, `baked-${name}-${material}`), `${name}, ${material}`).toBe('');
+      }
+      const broken = fragment(true, lights, STANDARD).replace('bakedAt( i,', 'bakedAtTypo( i,');
+      expect(broken).toContain('bakedAtTypo');
+      expect(compiles(broken, `broken-baked-${name}`)).toMatch(
+        /no matching overloaded function|undeclared identifier/,
+      );
+    } finally {
+      setBakedLamps(false);
+    }
   });
 });
