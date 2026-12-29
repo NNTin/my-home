@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { stillMeasured, walkTiers, walkTiersDetail } from './walk-tiers.mjs';
+import { walkTiers, walkTiersDetail } from './walk-tiers.mjs';
 
 const samples = (...marks) => marks.map(([mark, held = ''], i) => ({ at: i * 100, mark, held }));
 
@@ -52,13 +52,5 @@ describe('the tiers of a walk', () => {
     const tiers = walkTiers([]);
     assert.equal(tiers.ok, false);
     assert.match(walkTiersDetail(tiers), /^no marks; no fast frame in \? of walking/);
-  });
-
-  it('starts the walk only once the settled view has measured its still', () => {
-    assert.equal(stillMeasured(undefined), false);
-    assert.equal(stillMeasured(perf(10, 0, 1, undefined, 0)), false);
-    assert.equal(stillMeasured(perf(10, 0, 1, 1800, 1)), true);
-    const page = `(${stillMeasured})(${JSON.stringify(perf(10, 0, 1, 1800, 1))})`;
-    assert.equal(new Function(`return ${page}`)(), true);
   });
 });

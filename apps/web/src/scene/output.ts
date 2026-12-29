@@ -26,7 +26,7 @@ import type { Tier } from '../quality/governor';
 import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
-import { STILL_SAMPLES, StillSamples } from './still';
+import { STILL_SAMPLES, STILL_SAMPLES_PER_FRAME, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
@@ -57,6 +57,7 @@ export interface FrameLight {
   sun?: DirectionalLight | undefined;
   moving?: MovingShade | undefined;
   still?: boolean;
+  invalidate?: () => void;
 }
 
 interface Drawn {
@@ -131,6 +132,7 @@ export class FrameOutput {
   private antialiasing: Antialiasing = 'best';
   private renderScale = 1;
   private readonly still: StillSamples;
+  private stillStarted = 0;
   private shownTier: Tier = 'fast';
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
@@ -316,11 +318,18 @@ export class FrameOutput {
     this.sun = light.sun;
     const moving = light.moving?.shadesMoving === true && this.movingWarm;
     const still = this.drawsStill(tier, light);
+    if (!still) this.still.drop();
+    const drawnStill = still ? this.drawStill(scene, camera, light.still === true) : undefined;
+    if (drawnStill?.done === false) {
+      light.moving?.movingShaded(false);
+      this.fence.placed();
+      return light.invalidate?.();
+    }
     const {
       frame,
       tier: drawn,
       shadedMoving,
-    } = still ? this.drawStill(scene, camera) : this.draw(scene, camera, tier, moving);
+    } = drawnStill ?? this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
     this.addBloom(frame, drawn === 'beautiful' || shadedMoving);
     this.still.showing(still);
@@ -365,18 +374,26 @@ export class FrameOutput {
     return asked && beautiful && this.supersamples && light.moving?.moving !== true;
   }
 
-  private drawStill(scene: Scene, camera: Camera): Drawn {
-    const started = performance.now();
+  stillPending(): boolean {
+    return this.still.pending;
+  }
+
+  private drawStill(scene: Scene, camera: Camera, whole: boolean): Drawn & { done: boolean } {
+    if (whole) this.still.drop();
+    if (!this.still.pending) this.stillStarted = performance.now();
+    const started = this.stillStarted;
     const { width, height } = this.drawingSize();
     const size = { width, height, type: this.targetType };
     const sample = () => this.draw(scene, camera, 'beautiful').frame;
-    const frame = this.still.draw(camera, size, this.camera, sample);
+    const count = whole ? STILL_SAMPLES : STILL_SAMPLES_PER_FRAME;
+    const { sum: frame, done } = this.still.draw(camera, size, this.camera, sample, count);
+    if (!done) return { frame, tier: 'beautiful', shadedMoving: false, done };
     const measured = async () => {
       await gpuIdle(this.renderer.getContext(), WARM_UP_WAIT_MS);
       stillDrawn(STILL_SAMPLES, performance.now() - started);
     };
     void measured();
-    return { frame, tier: 'beautiful', shadedMoving: false };
+    return { frame, tier: 'beautiful', shadedMoving: false, done };
   }
 
   async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {

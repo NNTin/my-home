@@ -1,8 +1,5 @@
 export const FAST = 'moving/fast';
 
-export const stillMeasured = (perf) =>
-  perf !== undefined && perf.stills > 0 && typeof perf.stillMs === 'number';
-
 export function walkTiers(samples) {
   const first = samples.findIndex((s) => s.mark === FAST);
   const walking = first < 0 ? [] : samples.slice(first);
@@ -42,18 +39,7 @@ export function walkTiersDetail(tiers, before, after) {
 
 const perfOf = (page) => page.evaluate(() => window.__myHomePerf?.());
 
-export async function walkStarts(page, timeout) {
-  const still = await page
-    .waitForFunction(`(${stillMeasured})(window.__myHomePerf?.())`, undefined, { timeout })
-    .then(
-      () => perfOf(page),
-      () => undefined,
-    );
-  console.log(
-    still
-      ? `note  the settled view's still took ${Math.round(still.stillMs)} ms; the walk starts after it`
-      : 'note  no still was measured before the walk',
-  );
+export async function walkStarts(page) {
   const before = await perfOf(page);
   await page.evaluate(() => {
     const from = performance.now();

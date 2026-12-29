@@ -251,10 +251,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   the figure walks, turns and stops, that the controls and the minimap fit without overlapping, that the
   minimap tracks the figure, that the pad walks it from the Bath room door to the toilet, and, after putting
   the figure at the stair from the enlarged map, that the pad walks it up and the minimap switches level; and
-  in `auto` walking draws fast frames and one beautiful frame follows when the figure stops (the walk starts
-  once the settled view has measured its supersampled still, as `settled` waits at most a second for the GPU;
-  the check prints each mark's count, when the first fast frame came, what held the frames, the frames, held
-  frames and compiles of the walk and the still's time, `walk-tiers.mjs`); and held sideways
+  in `auto` walking draws fast frames and one beautiful frame follows when the figure stops (the walk starts as
+  soon as the view is settled, as a person's would; the check prints each mark's count, when the first fast
+  frame came, what held the frames, the walk's frames, held frames and compiles and the last still's time,
+  `walk-tiers.mjs`); and held sideways
   (844x390) the `?perf=1` readout starts folded, covers no
   walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright is a dependency of the workspace
   package `@my-home/skills` (`pnpm install`; its version is the one in `pnpm-lock.yaml`), Chromium is in

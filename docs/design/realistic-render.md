@@ -126,12 +126,16 @@ until then (D30).
 **A supersampled still** (`antialiasing: supersampled`, Cinematic) replaces the last frame at rest in the
 `beautiful` setting. Before the view settles, the governor asks the frame loop whether a frame is owed (the
 same question the sun's shadow asks); the output pass owes one when its last frame was beautiful and was not a
-still. That frame draws the beautiful frame 16 times, each with the projection moved by a fixed part of a
-pixel (a Halton sequence of bases 2 and 3, centred on the pixel), and shows their average from a float target.
-Edges, thin legs and shadow edges get 64 samples where the MSAA target has 4. It is never a moving frame and
-it is not counted in the medians of §3.4; a view that moves before it is drawn draws a plain frame. It is drawn
+still. The still sums the beautiful frame 16 times, each with the projection moved by a fixed part of a pixel
+(a Halton sequence of bases 2 and 3, centred on the pixel), two of them a frame (`STILL_SAMPLES_PER_FRAME`),
+and shows their average from a float target once all 16 are summed; until then the canvas keeps the last
+frame. Edges, thin legs and shadow edges get 64 samples where the MSAA target has 4. It is never a moving
+frame and it is not counted in the medians of §3.4. A frame that is not one of its frames (the view moves, a
+fast frame) drops what it has summed, and a change of the camera or the size starts it again: the GPU has at
+most two frames of two samples before a moving frame, so a walk or a drag right after the view settles never
+waits for 16 beautiful frames on a slow GPU. It is drawn
 where the GPU has float targets, not in `auto` (a phone's refined frame stays one frame) and not for a frame
-drawn at rest for something that moves by itself. An exported image is a still too. The perf readout's
+drawn at rest for something that moves by itself. An exported image is a still too, drawn whole in its frame. The perf readout's
 `Supersampled still` gives its time until the GPU has drawn it (D125).
 
 ### 3.4 Stepping down

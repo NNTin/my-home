@@ -408,7 +408,7 @@ async function smoke(out) {
     } else if (!(await refined())) {
       console.log('skip  the tiers while walking: a build before #111 (no beautiful tier)');
     } else {
-      const before = await walkStarts(page, TIMEOUT.SETTLE);
+      const before = await walkStarts(page);
       const from = await figure();
       await pad(
         0,
