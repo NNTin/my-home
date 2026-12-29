@@ -40,6 +40,15 @@ export function blackBody(kelvin: number): string {
   return `#${rgb.map((channel) => hex(channel / brightest)).join('')}`;
 }
 
+export const LAMP_ADAPTATION = 0.5;
+
+const DAYLIGHT_MIRED = 1e6 / 6500;
+
+export function seenLamp(kelvin: number): string {
+  const mired = DAYLIGHT_MIRED + (1 - LAMP_ADAPTATION) * (1e6 / kelvin - DAYLIGHT_MIRED);
+  return blackBody(1e6 / mired);
+}
+
 export function luminance(color: string): number {
   const channels = [1, 3, 5].map((at) => decoded(parseInt(color.slice(at, at + 2), 16) / 255));
   return channels.reduce((sum, channel, i) => sum + channel * (LUMA[i] ?? 0), 0);

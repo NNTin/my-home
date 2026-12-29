@@ -809,8 +809,11 @@ drawn.
   in candela and a range. `fixture.downlight` is the first. The declaration is `emits(values)` of the type's
   piece module, next to `parts`, because the colour follows a parameter (D27). The rig's lamp factor turns
   candela into the scene's intensity.
-- **A downlight is a black body:** warm 2700 K, neutral 3500 K, daylight 5000 K, its colour on the Planckian
-  locus with its brightest channel full (`catalog/kelvin.ts`, the locus white balance uses too). Its 65 cd are
+- **A downlight is a black body as an eye adapted to the room sees it:** warm 2700 K, neutral 3500 K,
+  daylight 5000 K, its colour on the Planckian locus with its brightest channel full (`catalog/kelvin.ts`, the
+  locus white balance uses too). The eye discounts half of a lamp's distance from daylight white, in mired
+  (`seenLamp`, D132): a warm lamp is drawn as a 3800 K black body, warm white on white walls as in a photo of
+  a lit room, not orange; a neutral one as 4550 K and a daylight one as 5650 K. Its 65 cd are
   luminous: the scene's intensity is the candela over the colour's luminance, so a warm lamp lights as much as
   a cool one. With the lamp factor 0.028, the lamps of "Our home" light the floors of its lamp-lit rooms
   (kitchen, corridor, living room, bed room) to 0.65 to 0.77 by day, the level the daylight inside gives, and
@@ -1494,3 +1497,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D129 | In a room, the specular light is that room's own capture, a second cube in the patched program swapped by uniforms; outside, each finish keeps its map                                     | The studio's panels are not in the room; a room's own capture shows its walls, windows and lamps in the floor and the glass. Uniforms keep one program per material, so a room or a preset links none. PMREM makes no cube under 256 px, so Balanced's is not smaller, only not box-projected                                                                          |
 | D130 | A room open to another gives its lamps a second box, of the rooms it is open to                                                                                                            | One bounding box of the kitchen and the corridor would hold the work room and the Bath room beside the corridor; a box of the kitchen alone would draw a hard edge across its opening to the corridor. Two boxes per light cost two box tests, and no room of the house needs more                                                                                     |
 | D131 | Bloom thresholds the half-float frame at the view's exposure and adds a dual-filter blur of 5 half-resolution mips in the output pass                                                      | A threshold in exposed light keeps the halo to lit lenses and the brightest highlights by day and at dusk alike. The dual filter is two small shaders of our own, 9 draws at half resolution or less, where three's `UnrealBloomPass` blurs each mip with two separable passes and composites in a pass of its own                                                     |
+| D132 | A lamp's colour keeps half of its distance from daylight in mired, the half an eye adapted to the room sees                                                                                | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |

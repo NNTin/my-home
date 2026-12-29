@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
-import { blackBody, luminance, planckianChromaticity } from './kelvin';
+import { blackBody, LAMP_ADAPTATION, luminance, planckianChromaticity, seenLamp } from './kelvin';
 
 const channels = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
 
@@ -41,5 +41,37 @@ describe('the colour of a black body', () => {
     expect(luminance('#ffffff')).toBeCloseTo(1, 6);
     expect(luminance('#000000')).toBe(0);
     expect(luminance('#808080')).toBeCloseTo(0.2158, 3);
+  });
+});
+
+describe('a lamp as an eye adapted to the room sees it', () => {
+  it('keeps half of its warmth, in mired from daylight', () => {
+    expect(LAMP_ADAPTATION).toBe(0.5);
+    expect(seenLamp(2700)).toBe(blackBody(1e6 / (1e6 / 6500 + 0.5 * (1e6 / 2700 - 1e6 / 6500))));
+  });
+
+  it('draws a warm lamp warm white, as a 3800 K black body, and leaves daylight as it is', () => {
+    expect(seenLamp(2700)).toBe('#ffcf9c');
+    expect(seenLamp(3500)).toBe('#ffdfbe');
+    expect(seenLamp(5000)).toBe('#ffefe6');
+    expect(seenLamp(6500)).toBe(blackBody(6500));
+  });
+
+  it('lies between the black body and daylight, and keeps the order of the lamps', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1700, max: 6400 }),
+        fc.integer({ min: 1, max: 100 }),
+        (kelvin, step) => {
+          const [, green, blue] = channels(seenLamp(kelvin));
+          const [, rawGreen, rawBlue] = channels(blackBody(kelvin));
+          expect(blue).toBeGreaterThanOrEqual(rawBlue ?? 0);
+          expect(green).toBeGreaterThanOrEqual(rawGreen ?? 0);
+          expect(blue).toBeLessThanOrEqual(channels(blackBody(6500))[2] ?? 0);
+          expect(channels(seenLamp(kelvin + step))[2]).toBeGreaterThanOrEqual(blue ?? 0);
+        },
+      ),
+      propertyConfig(),
+    );
   });
 });
