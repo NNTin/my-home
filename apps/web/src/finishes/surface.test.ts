@@ -22,6 +22,7 @@ import {
   noiseSurface,
   patchSurface,
   shadeSurface,
+  shareSurface,
   SURFACE_NOISE,
   surfaceNoiseData,
   surfaceNoiseTexture,
@@ -175,6 +176,30 @@ describe('the patch of the standard shader', () => {
     noiseSurface(material, false);
     expect(material.defines).toEqual({ STANDARD: '' });
     expect(uniformsOf(material).surfaceNoise.value).toBeNull();
+  });
+
+  it('gives a clone its source’s program and uniforms, and follows a later switch once', () => {
+    const source = shaded(true, false);
+    const plain = source.clone();
+    expect(plain.defines).toEqual({ STANDARD: '' });
+    expect(plain.customProgramCacheKey()).not.toBe('surface');
+    const clone = source.clone();
+    shareSurface(source, clone);
+    expect(clone.customProgramCacheKey()).toBe('surface');
+    expect(clone.onBeforeCompile).toBe(source.onBeforeCompile);
+    expect(clone.defines).toEqual(source.defines);
+    expect(uniformsOf(clone)).toBe(uniformsOf(source));
+    const version = clone.version;
+    shareSurface(source, clone);
+    expect(clone.version).toBe(version);
+    noiseSurface(source, true);
+    shareSurface(source, clone);
+    expect(clone.defines).toEqual({
+      STANDARD: '',
+      SURFACE_ROUGHNESS_FROM_COLOR: '',
+      SURFACE_NOISE: '',
+    });
+    expect(clone.version).toBeGreaterThan(version);
   });
 
   it('gives a set’s measured mean the spread its roughness map has along the colour’s luminance', () => {
