@@ -1,4 +1,12 @@
-import { Scene, Texture, Vector3, WebGLRenderTarget } from 'three';
+import {
+  PMREMGenerator,
+  Scene,
+  ShaderChunk,
+  Texture,
+  Vector3,
+  WebGLCubeRenderTarget,
+  WebGLRenderTarget,
+} from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REFLECTION_SIZE, type SceneEnvironment } from './environment';
 import type { LampRoom } from './lamps';
@@ -11,6 +19,22 @@ import {
   type ReflectionView,
 } from './reflections';
 import type { SunInterior } from './sunShadow';
+
+describe("three's PMREM, which the reflection code samples", () => {
+  it('is a cube render target with one mip per roughness level, sampled as a samplerCube', () => {
+    const allocate: unknown = Reflect.get(PMREMGenerator.prototype, '_allocateTarget');
+    if (typeof allocate !== 'function') throw new Error('PMREMGenerator allocates its target');
+    const target: unknown = allocate.call({ _cubeSize: REFLECTION_SIZE });
+    expect(target).toBeInstanceOf(WebGLCubeRenderTarget);
+    if (!(target instanceof WebGLCubeRenderTarget)) return;
+    expect(target.texture.mipmaps).toHaveLength(Math.log2(REFLECTION_SIZE) - 3 + 1);
+    target.dispose();
+    expect(ShaderChunk.envmap_common_pars_fragment).toContain('uniform samplerCube envMap;');
+    expect(ShaderChunk.envmap_common_pars_fragment).toContain('#ifdef ENVMAP_TYPE_PMREM');
+    expect(ShaderChunk.envmap_physical_pars_fragment).toContain('textureLod( envMap,');
+    expect(ShaderChunk.lights_fragment_maps).toContain('radiance += iblRadiance;');
+  });
+});
 
 const lRoom: LampRoom = {
   id: 'living',
