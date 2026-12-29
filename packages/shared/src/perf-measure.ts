@@ -14,6 +14,7 @@ export const PERF_FAST_WHAT_IFS = [
   'environment-off',
   'grading-off',
   'surface-noise-off',
+  'room-reflections-off',
 ] as const;
 export const PERF_BEAUTIFUL_WHAT_IFS = ['shadow-pcss-off'] as const;
 export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...PERF_BEAUTIFUL_WHAT_IFS] as const;
@@ -46,6 +47,9 @@ const Boot = z.object({
   programs: z.number(),
   textures: z.number(),
   uploads: z.object({ count: z.number(), ms: z.number(), slowest: z.array(Upload) }),
+  reflections: z
+    .object({ count: z.number(), ms: z.number(), slowestMs: z.number() })
+    .exactOptional(),
   heapBytes: z.number().exactOptional(),
 });
 

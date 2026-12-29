@@ -1,11 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
+import { reflectionUniforms } from '../finishes/surface';
+import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
-import { skyEnvironment, studioEnvironment } from '../lighting/environment';
-import { environmentIntensity, type LightRig } from '../lighting/rig';
+import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
+import type { Emitter } from '../lighting/lamps';
+import { RoomReflections } from '../lighting/reflections';
+import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
 import { skyKey, skyOf, type Sky } from '../lighting/sky';
 import { lightOptions, SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
@@ -34,14 +46,19 @@ export function useEnvironments(
   get: () => { scene: Scene },
   rig: LightRig,
   finishes: FinishMaterials,
-): void {
+  sunShadow: SunShadowFrames,
+): Environments {
+  const reflections = useRef<RoomReflections | undefined>(undefined);
   useLayoutEffect(() => {
     const { scene } = get();
-    const environment = studioEnvironment(gl);
-    scene.environment = environment.texture;
+    const environment = sceneEnvironment(gl);
+    const made = new RoomReflections(environment, reflectionUniforms);
+    scene.environment = environment.studio;
+    reflections.current = made;
     return () => {
+      reflections.current = undefined;
       scene.environment = null;
-      environment.dispose();
+      made.dispose();
     };
   }, [gl, get]);
   const sky = useHeldSky(rig);
@@ -53,6 +70,29 @@ export function useEnvironments(
       environment.dispose();
     };
   }, [gl, sky, finishes]);
+  return useMemo(
+    () => ({
+      reflections,
+      castersChanged() {
+        sunShadow.castersChanged();
+        reflections.current?.changed();
+      },
+    }),
+    [sunShadow],
+  );
+}
+
+export interface Environments {
+  reflections: RefObject<RoomReflections | undefined>;
+  castersChanged(): void;
+}
+
+export interface FrameEnvironment {
+  scene: Scene;
+  camera: Camera;
+  rig: LightRig;
+  emitters: readonly Emitter[];
+  moving: boolean;
 }
 
 export interface FrameLights {
@@ -60,7 +100,7 @@ export interface FrameLights {
   sunShadow: SunShadowFrames;
   askLights(asked: LightsAsked | undefined): void;
   showSettings(): boolean;
-  environment(scene: Scene, rig: LightRig, eye: boolean): void;
+  environment(frame: FrameEnvironment, environments: Environments): void;
 }
 
 const LIGHT_SETTINGS = [
@@ -72,6 +112,7 @@ const LIGHT_SETTINGS = [
   'contactHardening',
   'dynamicLighting',
   'environmentLight',
+  'reflections',
 ] as const;
 
 export function useFrameLights(
@@ -106,10 +147,15 @@ export function useFrameLights(
     sunShadow,
     askLights,
     showSettings: () => lights.setOptions(lightOptions(shown())),
-    environment(scene, rig, under) {
-      const on = shown().environmentLight;
-      scene.environmentIntensity = on ? environmentIntensity(rig, under) : 0;
+    environment({ scene, camera, rig, emitters, moving }, { reflections }) {
+      const { environmentLight: on, reflections: mode } = shown();
+      scene.environmentIntensity = on ? environmentIntensity(rig, eye) : 0;
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
+      const { x, y, z } = camera.position;
+      const at: Vec3 = [x, y, z];
+      const background = rigBackdrop(rig, eye).top;
+      const view = { mode, lit: on, eye, interior, at, moving, background, rig, emitters };
+      reflections.current?.update(scene, view);
     },
   };
 }

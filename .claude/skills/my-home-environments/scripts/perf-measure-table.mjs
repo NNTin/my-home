@@ -47,6 +47,7 @@ export const MEASURE_TABLES = [
       ['Environment light off'],
       ['Output grading off'],
       ['Surface noise off'],
+      ['Room reflections off'],
     ],
   },
   {
@@ -61,7 +62,7 @@ export const MEASURE_TABLES = [
   },
   {
     heading: '#### Loading',
-    width: 10,
+    width: 11,
     rows: [['Fast'], ['Fast, walking'], ['Beautiful'], ['Beautiful, walking']],
   },
 ];

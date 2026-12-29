@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import {
   finishes,
   LUMINANCE_WEIGHTS,
@@ -12,6 +15,7 @@ import {
   NoColorSpace,
   RedFormat,
   RepeatWrapping,
+  ShaderChunk,
   ShaderLib,
   Texture,
 } from 'three';
@@ -23,6 +27,7 @@ import {
   noiseSurface,
   noiseTint,
   patchSurface,
+  reflectionUniforms,
   shadeSurface,
   shareSurface,
   SURFACE_NOISE,
@@ -60,6 +65,138 @@ const shaded = (noise: boolean, amplitude = 0, tint = 0) => {
 };
 
 const clamped = (value: number, top = 1) => Math.min(Math.max(value, 0), top);
+
+const threeBuild = readFileSync(
+  join(dirname(createRequire(import.meta.url).resolve('three')), 'three.module.js'),
+  'utf8',
+);
+
+const withIncludes = (source: string): string =>
+  source.replace(/^[ \t]*#include +<(\w+)>/gm, (_, name: string) => {
+    const chunk: unknown = Reflect.get(ShaderChunk, name);
+    if (typeof chunk !== 'string') throw new Error(`three has the chunk ${name}`);
+    return withIncludes(chunk);
+  });
+
+const COMPARE: Record<string, (left: number, right: number) => boolean> = {
+  '<': (left, right) => left < right,
+  '>': (left, right) => left > right,
+  '<=': (left, right) => left <= right,
+  '>=': (left, right) => left >= right,
+  '==': (left, right) => left === right,
+  '!=': (left, right) => left !== right,
+};
+
+const holds = (expression: string, defines: Map<string, string>): boolean => {
+  const tokens = expression.match(/&&|\|\||[<>=!]=|[()!<>]|\w+/g) ?? [];
+  let at = 0;
+  const next = () => tokens[at++] ?? '';
+  const named = () => {
+    const open = tokens[at] === '(';
+    if (open) next();
+    const name = next();
+    if (open) next();
+    return defines.has(name) ? 1 : 0;
+  };
+  const primary = (): number => {
+    const token = next();
+    if (token === '!') return primary() ? 0 : 1;
+    if (token === 'defined') return named();
+    if (token !== '(') return Number(defines.get(token) ?? token) || 0;
+    const inner = either();
+    next();
+    return inner;
+  };
+  const compared = () => {
+    const left = primary();
+    const compare = COMPARE[tokens[at] ?? ''];
+    if (!compare) return left;
+    next();
+    return compare(left, primary()) ? 1 : 0;
+  };
+  const both = () => {
+    let value = compared();
+    while (tokens[at] === '&&') {
+      next();
+      value = compared() && value;
+    }
+    return value;
+  };
+  function either(): number {
+    let value = both();
+    while (tokens[at] === '||') {
+      next();
+      value = both() || value;
+    }
+    return value;
+  }
+  return either() !== 0;
+};
+
+interface Branch {
+  on: boolean;
+  taken: boolean;
+  outer: boolean;
+}
+
+interface Preprocessing {
+  defines: Map<string, string>;
+  branches: Branch[];
+  active: boolean;
+}
+
+type Directive = (state: Preprocessing, rest: string) => void;
+
+const opening =
+  (condition: (defines: Map<string, string>, rest: string) => boolean): Directive =>
+  (state, rest) => {
+    const on = state.active && condition(state.defines, rest);
+    state.branches.push({ on, taken: on, outer: state.active });
+  };
+
+const alternative =
+  (condition: (defines: Map<string, string>, rest: string) => boolean): Directive =>
+  (state, rest) => {
+    const branch = state.branches.at(-1);
+    if (!branch) throw new Error('an alternative follows an #if');
+    branch.on = branch.outer && !branch.taken && condition(state.defines, rest);
+    branch.taken ||= branch.on;
+  };
+
+const defining =
+  (change: (defines: Map<string, string>, name: string, value: string) => void): Directive =>
+  (state, rest) => {
+    const [name = '', value = ''] = rest.split(/\s+(.*)/);
+    if (state.active) change(state.defines, name, value);
+  };
+
+const DIRECTIVES: Record<string, Directive> = {
+  if: opening((defines, rest) => holds(rest, defines)),
+  ifdef: opening((defines, rest) => defines.has(rest)),
+  ifndef: opening((defines, rest) => !defines.has(rest)),
+  elif: alternative((defines, rest) => holds(rest, defines)),
+  else: alternative(() => true),
+  endif: (state) => void state.branches.pop(),
+  define: defining((defines, name, value) => defines.set(name, value)),
+  undef: defining((defines, name) => defines.delete(name)),
+};
+
+const preprocessed = (source: string, defined: Iterable<string>): string => {
+  const state: Preprocessing = {
+    defines: new Map([...defined].map((name) => [name, ''])),
+    branches: [],
+    active: true,
+  };
+  const kept: string[] = [];
+  for (const line of withIncludes(source).split('\n')) {
+    const [, name = '', rest = ''] = /^\s*#\s*(\w+)\s*(.*?)\s*$/.exec(line) ?? [];
+    const directive = DIRECTIVES[name];
+    if (directive) directive(state, rest);
+    else if (state.active) kept.push(line);
+    state.active = state.branches.at(-1)?.on ?? true;
+  }
+  return kept.join('\n');
+};
 
 describe('the surface noise', () => {
   const { size } = SURFACE_NOISE;
@@ -167,7 +304,9 @@ describe('the patch of the standard shader', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
-    expect(shader.uniforms).toEqual(uniforms);
+    expect(shader.uniforms).toEqual({ ...uniforms, ...reflectionUniforms });
+    for (const [name, uniform] of Object.entries(reflectionUniforms))
+      expect((shader.uniforms as Record<string, unknown>)[name], name).toBe(uniform);
     const after = (source: string, chunk: string, code: string) => {
       expect(source.split(code), code).toHaveLength(2);
       expect(source.indexOf(code), code).toBeGreaterThan(source.indexOf(include(chunk)));
@@ -182,9 +321,55 @@ describe('the patch of the standard shader', () => {
       'roughnessmap_fragment',
       'diffuseColor.rgb *= 1.0 + surfaceNoiseTint * surfaceGrain;',
     );
+    after(shader.vertexShader, 'worldpos_vertex', 'vReflectionWorld = surfaceAt.xyz;');
+    after(shader.fragmentShader, 'common', 'uniform samplerCube reflectionMap;');
+    after(
+      shader.fragmentShader,
+      'lights_fragment_maps',
+      'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
+    );
     expect(shader.fragmentShader).toContain(
       `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,
     );
+  });
+
+  it('keeps the room reflection under the defines three gives a material lit by a PMREM cube', () => {
+    const pmrem = /envMapTypeDefine = parameters\.envMapPMREM === true \? '(\w+)' : '(\w+)'/.exec(
+      threeBuild,
+    );
+    const [, pmremType = '', cubeType = ''] = pmrem ?? [];
+    expect(pmremType).toBe('ENVMAP_TYPE_PMREM');
+    for (const line of [
+      "parameters.envMap ? '#define USE_ENVMAP' : ''",
+      "parameters.envMap ? '#define ' + envMapTypeDefine : ''",
+      "parameters.envMapPMREM ? '#define ENVMAP_MAX_LOD ' + parameters.envMapMaxLod + '.0' : ''",
+      'HAS_PMREM = HAS_ENVMAP && envMap.isPMREMTexture === true',
+      'envMapMaxLod: HAS_PMREM ? envMapMipmaps.length - 1 : null',
+    ])
+      expect(threeBuild, line).toContain(line);
+    const shader = {
+      uniforms: {},
+      vertexShader,
+      fragmentShader: ShaderLib.standard.fragmentShader,
+    };
+    patchSurface(shader, uniformsOf(shaded(true)));
+    const material = Object.keys(new MeshStandardMaterial().defines ?? {});
+    const compiled = (type: string) =>
+      preprocessed(shader.fragmentShader, [...material, 'USE_ENVMAP', type]);
+    const reflection = [
+      'uniform samplerCube reflectionMap;',
+      'textureLod( reflectionMap,',
+      'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
+    ];
+    const lit = compiled(pmremType);
+    expect(lit).toContain('radiance += iblRadiance;');
+    expect(lit.indexOf(reflection[2] ?? '')).toBeGreaterThan(
+      lit.indexOf('radiance += iblRadiance;'),
+    );
+    for (const code of reflection) expect(lit, code).toContain(code);
+    const cube = compiled(cubeType);
+    for (const code of reflection) expect(cube, code).not.toContain(code);
+    expect(preprocessed(shader.fragmentShader, material)).not.toContain(reflection[2]);
   });
 
   it('gives every standard material one program, shaded or not, and a noise switch keeps it', () => {

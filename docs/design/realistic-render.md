@@ -777,6 +777,19 @@ drawn.
   above and warm from a low sun, following the time of day. It is prefiltered again only when the rig's sky
   changes (its colours by 1/64, the sun's direction by 0.04), not per frame, and drawn by the studio's program:
   the program count is the same. The lawn's tufts take the lawn's.
+- **Reflections** (`reflections`, D129): in the eye view inside a room, the specular light of every standard
+  material comes from that room's own light instead of its map, through uniforms of the one patched program
+  that swap a second cube and weigh it (`finishes/surface.ts`, `lighting/reflections.ts`). The room is
+  captured from the middle of its box, or under the eye where the middle of an L-shaped room is outside it,
+  into a 256 px cube prefiltered by three's PMREM generator, and reflected at full strength: its walls,
+  windows and lamps show in the floor, the glass and the metal. With `box` the lookup is box-projected by the
+  room's bounds (the outline's box, floor to ceiling); with `room` it is a plain cube. A surface outside the
+  room's box, and every surface outside a room or in the other views, keeps its own map: the studio, or the
+  sky of an outdoor finish. A room is captured again when the light rig, the lamps or the casters change,
+  never while the view moves: a moving view that enters another room reflects the maps until it settles. The
+  generator that prefilters the studio lives as long as the view, so a capture links no program; it draws
+  the scene six times, and the measuring page times it. A room's half-float cube is about 4 MB, and the
+  generator keeps its source cube. `studio`, or the environment light off, keeps the maps.
 - **Indoors:** an environment lights a closed room as if it had no ceiling. Views under a ceiling (eye level,
   first-person walking) multiply it by the rig's `interior` factor and rely on lamps. The outside keeps its full
   environment there: at eye level the garden through a window is brighter than the room, whose exposure the view
@@ -1459,3 +1472,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D126 | The render scale is the size of the targets, scaled up by the output pass; the canvas keeps its pixel ratio                                                                                | Lowering the pixel ratio would blur the overlays drawn on the canvas with the scene. The output pass already samples the frame with a linear filter, so the scale costs no pass and no program; FXAA runs on the frame at its own size                                                                                                                                 |
 | D127 | No SMAA: fast frames keep FXAA                                                                                                                                                             | three.js' `SMAAPass` is 41 kB gzipped, its area and search textures embedded, against FXAA's 2 kB, and three passes with two more targets against one. Fast frames are moving frames, where its sharper edges show least; at rest High has 4 samples and Cinematic the still                                                                                           |
 | D128 | The outside takes a sky environment made from the rig, the inside keeps the studio, chosen by the finish's first surface                                                                   | A sky's colour on indoor walls is the cast §6.3 avoids; outside, it is the light a facade and a lawn get. The first surface, not any, because `paint.plain` lists `facade` and `concrete.screed` `ground`, and both line rooms. The sky is drawn by the studio's program and prefiltered only when the rig changes: no frame cost and no graphics option               |
+| D129 | In a room, the specular light is that room's own capture, a second cube in the patched program swapped by uniforms; outside, each finish keeps its map                                     | The studio's panels are not in the room; a room's own capture shows its walls, windows and lamps in the floor and the glass. Uniforms keep one program per material, so a room or a preset links none. PMREM makes no cube under 256 px, so Balanced's is not smaller, only not box-projected                                                                          |

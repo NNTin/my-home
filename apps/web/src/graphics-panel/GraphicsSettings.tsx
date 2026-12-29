@@ -123,6 +123,16 @@ function Lighting(props: Props) {
         />
         <Segments
           {...props}
+          option="reflections"
+          label="Reflections"
+          choices={[
+            ['box', 'Room, fitted'],
+            ['room', 'Room'],
+            ['studio', 'Studio'],
+          ]}
+        />
+        <Segments
+          {...props}
           option="ambientOcclusion"
           label="Ambient occlusion"
           choices={[
