@@ -1,0 +1,16 @@
+name: my-home
+queries:
+  - uses: security-extended
+paths:
+  - apps/api/src
+  - apps/masks/src
+  - apps/render/src
+  - apps/web/src
+  - packages/shared/src
+  - tools
+  - .github
+paths-ignore:
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+  - '**/*.test.mjs'
+  - '**/dist'

@@ -249,6 +249,7 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 | Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.                                                 |
 | Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                                                                            |
 | [Nightly](../.github/workflows/nightly.yml) | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`. |
+| [CodeQL](../.github/workflows/codeql.yml)   | Every pull request to `develop`, every push to it, and Mondays at 03:41 UTC: the `security-extended` queries over the TypeScript and the workflows ([security.md](security.md#static-analysis-and-secrets)).   |
 
 The nightly runs on its GitHub schedule, on the default branch `develop` ([testing](testing.md#when-the-nightly-runs)). The [staging jobs](../.github/workflows/nightly-staging.yml)
 share a queue with staging deploys so the release stays fixed during measurement. Nightly checks
