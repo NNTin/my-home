@@ -1,8 +1,6 @@
 import { TIMEOUT } from './timeouts.mjs';
 
-// On a desktop the open level switcher takes the place of the Views panel, so the panel is
-// opened again, as a person would, before its views are pressed; a phone keeps it in its sheet.
-async function reopenViews(page) {
+async function reopenViewsTheLevelSwitcherReplaced(page) {
   const button = page.getByRole('button', { name: 'Views', exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
 }
@@ -45,7 +43,7 @@ export async function cutawayControlChecks(page, check, { phone, where }) {
       page.url().replace(/^[^?]*/, ''),
     );
 
-    if (!phone) await reopenViews(page);
+    if (!phone) await reopenViewsTheLevelSwitcherReplaced(page);
     const press = async (name) => {
       const radio = views.getByRole('radio', { name, exact: true });
       await radio.scrollIntoViewIfNeeded();
