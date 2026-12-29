@@ -14,7 +14,6 @@ import {
   useStudioEnvironment,
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
-import { releasedOnLeave } from './leave';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { shadowDrawn } from '../lighting/sceneLights';
@@ -125,7 +124,7 @@ export function FrameLoop({
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
   const output = useMemo(() => new FrameOutput(gl), [gl]);
-  useEffect(() => releasedOnLeave(output), [output]);
+  useEffect(() => () => output.dispose(), [output]);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
   const lit = useFrameLights(settings, invalidate, { eye, interior });
