@@ -129,8 +129,8 @@ uniform float reflectionBox;
 uniform vec3 reflectionMin;
 uniform vec3 reflectionMax;
 uniform vec3 reflectionAt;
-uniform vec3 probeSh0[ 9 ];
-uniform vec3 probeSh1[ 9 ];
+uniform sampler2D probeSh0;
+uniform sampler2D probeSh1;
 uniform vec3 probeMin[ 2 ];
 uniform vec3 probeMax[ 2 ];
 uniform vec2 probeWeight;
@@ -142,15 +142,18 @@ const REFLECTION_EDGE = 0.05;
 const inBox = (min: string, max: string) =>
   `all( greaterThan( vReflectionWorld, ${min} - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, ${max} + ${glsl(REFLECTION_EDGE)} ) )`;
 
+const probeSlot = (slot: 0 | 1, weight: 'x' | 'y') => `
+probeWeight.${weight} > 0.0 && ${inBox(`probeMin[ ${slot} ]`, `probeMax[ ${slot} ]`)} ) {
+for ( int i = 0; i < 9; i ++ ) probeSh[ i ] = texelFetch( probeSh${slot}, ivec2( i, 0 ), 0 ).rgb;
+iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) ) * probeIntensity, probeWeight.${weight} );
+}`;
+
 const PROBE = `
 #if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
 if ( probeWeight.x + probeWeight.y > 0.0 ) {
 vec3 probeNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
-if ( probeWeight.x > 0.0 && ${inBox('probeMin[ 0 ]', 'probeMax[ 0 ]')} ) {
-iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh0 ), vec3( 0.0 ) ) * probeIntensity, probeWeight.x );
-} else if ( probeWeight.y > 0.0 && ${inBox('probeMin[ 1 ]', 'probeMax[ 1 ]')} ) {
-iblIrradiance = mix( iblIrradiance, max( shGetIrradianceAt( probeNormal, probeSh1 ), vec3( 0.0 ) ) * probeIntensity, probeWeight.y );
-}
+vec3 probeSh[ 9 ];
+if (${probeSlot(0, 'x')} else if (${probeSlot(1, 'y')}
 }
 #endif`;
 
@@ -194,8 +197,8 @@ export const reflectionUniforms: ReflectionUniforms = {
 };
 
 export interface ProbeUniforms {
-  probeSh0: { value: Vector3[] };
-  probeSh1: { value: Vector3[] };
+  probeSh0: { value: Texture | null };
+  probeSh1: { value: Texture | null };
   probeMin: { value: Vector3[] };
   probeMax: { value: Vector3[] };
   probeWeight: { value: Vector2 };
@@ -205,8 +208,8 @@ export interface ProbeUniforms {
 const vectors = (count: number) => Array.from({ length: count }, () => new Vector3());
 
 export const probeUniforms: ProbeUniforms = {
-  probeSh0: { value: vectors(9) },
-  probeSh1: { value: vectors(9) },
+  probeSh0: { value: null },
+  probeSh1: { value: null },
   probeMin: { value: vectors(2) },
   probeMax: { value: vectors(2) },
   probeWeight: { value: new Vector2() },

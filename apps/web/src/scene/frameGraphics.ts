@@ -51,12 +51,11 @@ export function useEnvironments(
 ): Environments {
   const reflections = useRef<RoomReflections | undefined>(undefined);
   const probe = useRef<RoomProbe | undefined>(undefined);
-  const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
     const { scene } = get();
     const environment = sceneEnvironment(gl);
     const made = new RoomReflections(environment, reflectionUniforms);
-    const probed = new RoomProbe(environment, probeUniforms, () => invalidate());
+    const probed = new RoomProbe(environment, probeUniforms);
     scene.environment = environment.studio;
     reflections.current = made;
     probe.current = probed;
@@ -67,7 +66,7 @@ export function useEnvironments(
       probed.dispose();
       made.dispose();
     };
-  }, [gl, get, invalidate]);
+  }, [gl, get]);
   const sky = useHeldSky(rig);
   useLayoutEffect(() => {
     const environment = skyEnvironment(gl, sky);
@@ -81,7 +80,6 @@ export function useEnvironments(
     () => ({
       reflections,
       probe,
-      holding: () => probe.current?.holding ?? false,
       castersChanged() {
         sunShadow.castersChanged();
         reflections.current?.changed();
@@ -95,7 +93,6 @@ export function useEnvironments(
 export interface Environments {
   reflections: RefObject<RoomReflections | undefined>;
   probe: RefObject<RoomProbe | undefined>;
-  holding(): boolean;
   castersChanged(): void;
 }
 
