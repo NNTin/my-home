@@ -21,6 +21,7 @@ vi.mock('../scene/output', () => ({
     setAmbientOcclusion = () => undefined;
     useStencil = () => undefined;
     render = () => undefined;
+    gpuBehind = () => false;
     compile = () => Promise.resolve();
     dispose = () => undefined;
   },

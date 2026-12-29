@@ -21,8 +21,10 @@ function rig(shadesMoving: boolean) {
   const drawn: Bound[] = [];
   let into: Bound = null;
   const extensions: Partial<WebGLExtensions> = { has: () => true };
+  const context: Partial<WebGLRenderingContext> = {};
   const fake: Partial<Renderer> = {
     extensions: extensions as WebGLExtensions,
+    getContext: () => context as WebGLRenderingContext,
     getDrawingBufferSize: (size: Vector2) => size.set(64, 32),
     setClearColor: () => undefined,
     setRenderTarget: (target) => void (into = target),

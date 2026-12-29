@@ -46,6 +46,12 @@ function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
 
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
+function useFrameOutput(gl: WebGLRenderer) {
+  const output = useMemo(() => new FrameOutput(gl), [gl]);
+  useEffect(() => () => output.dispose(), [output]);
+  return output;
+}
+
 interface Damped {
   enableDamping?: boolean;
   update?(): unknown;
@@ -123,8 +129,7 @@ export function FrameLoop({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
-  const output = useMemo(() => new FrameOutput(gl), [gl]);
-  useEffect(() => () => output.dispose(), [output]);
+  const output = useFrameOutput(gl);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
   const lit = useFrameLights(settings, invalidate, { eye, interior });
@@ -345,6 +350,7 @@ export function FrameLoop({
       void compiled();
     }
     if (p.compiling) return void governor.frameHeld();
+    if (output.gpuBehind()) return void invalidate();
 
     const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
     lampChanges.current += lamps.reassigned;
