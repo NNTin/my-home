@@ -3,6 +3,7 @@
 //
 // One file, no dependencies. Load it with a script tag and use <sakuga-tooltip text="Helpful hint!"></sakuga-tooltip>.
 // It shows on hover, on focus and on tap, and Escape closes it. Whatever you put inside it replaces the "?" on the button.
+// Here (AGENTS.md § Changes made here): size="compact", wide, a hint slot for rich content, the hint in the top layer above or below.
 (() => {
 function component(fx) {
 const { Spring, later, at, esc, puff, ticks, ring, sfx, squashy, hollow } = fx;
@@ -13,27 +14,61 @@ class SakugaTooltip extends fx.Base {
   static observedAttributes = ['text', 'label'];
   static css = `
     :host { margin-top: 60px; }
-    .tip { position: absolute; left: 50%; bottom: calc(100% + 16px); width: max-content; max-width: 220px; min-width: 120px; padding: 11px 14px; border: var(--sk-bw) solid var(--sk-ink); border-radius: 13px; background: var(--sk-card); box-shadow: var(--sk-sh); font-size: 16px; font-weight: 800; text-align: center; translate: -50% 0; transform-origin: 50% 120%; transform: scale(0); will-change: transform; pointer-events: none; }
-    .tip::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -9px; border: 9px solid transparent; border-top: 12px solid var(--sk-ink); }
-    .tip::before { content: ""; position: absolute; left: 50%; top: calc(100% - 4.5px); margin-left: -6px; border: 6px solid transparent; border-top: 8.5px solid var(--sk-card); z-index: 1; }
-    .help { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: var(--sk-bw) solid var(--sk-ink); border-radius: 50%; background: var(--sk-card); box-shadow: 4px 5px 0 var(--sk-soft); font-weight: 900; cursor: pointer; }`;
+    :host([size="compact"]) { margin-top: 0; --sk-fx-scale: .7; }
+    .tip { position: fixed; inset: auto; left: 0; top: 0; margin: 0; overflow: visible; color: inherit; width: max-content; max-width: min(220px, calc(100vw - 16px)); min-width: 120px; padding: 11px 14px; border: var(--sk-bw) solid var(--sk-ink); border-radius: 13px; background: var(--sk-card); box-shadow: var(--sk-sh); font-size: 16px; font-weight: 800; text-align: center; transform-origin: var(--ax, 50%) 120%; transform: scale(0); will-change: transform; pointer-events: none; z-index: 2147482000; }
+    .tip:not(:popover-open):not(.shown) { visibility: hidden; }
+    .tip.rich { pointer-events: auto; }
+    .tip.below { transform-origin: var(--ax, 50%) -20%; }
+    .tip::after { content: ""; position: absolute; left: var(--ax, 50%); top: 100%; margin-left: -9px; border: 9px solid transparent; border-top: 12px solid var(--sk-ink); }
+    .tip::before { content: ""; position: absolute; left: var(--ax, 50%); top: calc(100% - 4.5px); margin-left: -6px; border: 6px solid transparent; border-top: 8.5px solid var(--sk-card); z-index: 1; }
+    .tip.below::after { top: auto; bottom: 100%; border-top: 9px solid transparent; border-bottom: 12px solid var(--sk-ink); }
+    .tip.below::before { top: auto; bottom: calc(100% - 4.5px); border-top: 6px solid transparent; border-bottom: 8.5px solid var(--sk-card); }
+    :host([size="compact"]) .tip { max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: left; }
+    :host([wide]) .tip { max-width: min(480px, calc(100vw - 16px)); }
+    .help { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: var(--sk-bw) solid var(--sk-ink); border-radius: 50%; background: var(--sk-card); box-shadow: 4px 5px 0 var(--sk-soft); font-weight: 900; cursor: pointer; }
+    :host([size="compact"]) .help { width: 22px; height: 22px; border-width: 2px; box-shadow: 2px 2px 0 var(--sk-soft); font-size: 13px; }
+    :host([size="compact"]) .help::before { content: ""; position: absolute; inset: -13px; transform: var(--sk-unsquash, none); }`;
   get open() { return !!this.isOpen; }
-  attributeChangedCallback(name, _, v) { if (!this.b) return; if (name === 'text') this.tip.textContent = v || ''; else this.b.setAttribute('aria-label', v || 'Help'); }
-  render() { const id = 'sk-tip-' + ++count; return `<div class="tip" role="tooltip" id="${id}" part="tip">${esc(this.getAttribute('text') || 'Helpful hint!')}</div><button class="help" type="button" part="button" aria-describedby="${id}" aria-label="${esc(this.getAttribute('label') || 'Help')}"><slot>?</slot></button>`; }
+  attributeChangedCallback(name, _, v) { if (!this.b) return; if (name === 'text') this.words.textContent = v || ''; else this.b.setAttribute('aria-label', v || 'Help'); }
+  render() { const id = 'sk-tip-' + ++count; return `<div class="tip" popover="manual" part="tip"><span id="${id}" role="tooltip">${esc(this.getAttribute('text') || 'Helpful hint!')}</span><slot name="hint"></slot></div><button class="help" type="button" part="button" aria-describedby="${id}" aria-label="${esc(this.getAttribute('label') || 'Help')}"><slot>?</slot></button>`; }
   setup() {
-    const b = this.b = this.$('.help'); this.tip = this.$('.tip'); this.s = new Spring(0, 460, 15); this.bs = squashy(b, { low: 0.78, wide: 0.3 }); this.isOpen = false;
-    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.show(true); }); b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.show(false); });
-    b.addEventListener('focus', () => this.show(true)); b.addEventListener('blur', () => this.show(false)); b.addEventListener('click', () => this.show(!this.isOpen || this.root.activeElement === b));
-    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.show(false); });
+    const b = this.b = this.$('.help'), tip = this.tip = this.$('.tip'); this.words = tip.firstElementChild; this.s = new Spring(0, 460, 15); this.bs = squashy(b, { low: 0.78, wide: 0.3 }); this.isOpen = false;
+    const hint = this.$('slot[name="hint"]'), rich = () => tip.classList.toggle('rich', hint.assignedNodes().length > 0); hint.addEventListener('slotchange', rich); rich();
+    const over = () => b.matches(':hover') || tip.matches(':hover'), leave = (e) => { if (e.pointerType === 'mouse') later(160, () => { if (!over() && !this.matches(':focus-within')) this.show(false); }); };
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.show(true); }); b.addEventListener('pointerleave', leave); tip.addEventListener('pointerleave', leave);
+    b.addEventListener('focus', () => this.show(true)); b.addEventListener('click', () => this.show(!this.isOpen || this.root.activeElement === b));
+    this.addEventListener('focusout', (e) => { const to = e.relatedTarget; if (!to || !(this.contains(to) || this.root.contains(to))) if (!over()) this.show(false); });
+    this.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) { this.show(false); b.focus(); } });
+    this.place = () => this.isOpen && this.placed(); this.follow(true);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(this.place).observe(tip);
+  }
+  placed() {
+    const q = this.b.getBoundingClientRect(), t = this.tip, w = t.offsetWidth, h = t.offsetHeight, gap = 16, m = 8;
+    const below = q.top - gap - h < m && innerHeight - q.bottom > q.top, left = Math.max(m, Math.min(q.left + q.width / 2 - w / 2, innerWidth - m - w));
+    t.style.left = left + 'px'; t.style.top = (below ? q.bottom + gap : q.top - gap - h) + 'px'; t.style.setProperty('--ax', Math.max(18, Math.min(w - 18, q.left + q.width / 2 - left)) + 'px'); t.classList.toggle('below', below);
+  }
+  follow(on) {
+    if (!this.place || on === !!this.following) return; this.following = on; const f = on ? 'addEventListener' : 'removeEventListener';
+    window[f]('scroll', this.place, { capture: true, passive: true }); window[f]('resize', this.place);
+  }
+  connectedCallback() { super.connectedCallback(); if (this.isConnected) this.follow(true); }
+  disconnectedCallback() {
+    if (this.place) { this.follow(false); this.show(false); const t = this.tip; t.classList.remove('shown'); try { if (t.matches(':popover-open')) t.hidePopover(); } catch {} }
+    super.disconnectedCallback();
   }
   show(on = true) {
-    if (on === this.isOpen) return; this.isOpen = on; this.s.to = on ? 1 : 0; this.s.d = on ? 15 : 34; if (!on) return; this.bs.s.v += 2;
-    later(120, () => { if (!this.isOpen) return; const c = at(this.tip), q = at(this.b);
+    if (on === this.isOpen) return; this.isOpen = on; this.s.to = on ? 1 : 0; this.s.d = on ? 15 : 34;
+    this.toggleAttribute('open', on); this.dispatchEvent(new CustomEvent('toggle', { detail: { open: on } }));
+    if (!on) return; const t = this.tip; try { if (!t.matches(':popover-open')) t.showPopover(); } catch { t.classList.add('shown'); } this.placed(); this.bs.s.v += 2;
+    later(120, () => { if (!this.isOpen) return; const c = at(this.tip), q = at(this.b), up = this.tip.classList.contains('below') ? -1 : 1;
       puff(c.x - c.w / 2 - 8, c.y - 12, { size: 8, n: 4, vx: -14, vy: -10, life: 0.8 }); puff(c.x + c.w / 2 + 10, c.y + 12, { size: 8, n: 4, vx: 14, vy: -6, life: 0.8 }); puff(c.x - c.w / 2 - 4, c.y + 22, { size: 5, n: 3, vx: -10, life: 0.6 });
-      ticks(c.x + c.w / 2 - 2, c.y - c.h / 2 - 6, { dir: -1.0, n: 3, r: 5, len: 16, fan: 0.36, life: 0.5 }); ring(q.x, q.y - q.h / 2 - 3, { rx: 22, ry: 5, life: 0.5, w: 3 }); sfx('kachi', c.x + 6, c.y - 46, { size: 96, rot: -0.08, life: 0.8, ...hollow() }); });
+      ticks(c.x + c.w / 2 - 2, c.y - c.h / 2 - 6, { dir: -1.0, n: 3, r: 5, len: 16, fan: 0.36, life: 0.5 }); ring(q.x, q.y - up * (q.h / 2 + 3), { rx: 22, ry: 5, life: 0.5, w: 3 }); sfx('kachi', c.x + 6, c.y - c.h / 2 - 30, { size: 96, rot: -0.08, life: 0.8, ...hollow() }); });
   }
   hide() { this.show(false); }
-  frame(dt) { this.bs.step(dt); const y = Math.max(0, this.s.step(dt)); this.tip.style.transform = `scale(${y}) rotate(${(1 - y) * -10}deg)`; }
+  frame(dt) {
+    this.bs.step(dt); const y = Math.max(0, this.s.step(dt)); this.tip.style.transform = `scale(${y}) rotate(${(1 - y) * -10}deg)`;
+    if (!this.isOpen && y < 0.002 && this.s.still) { const t = this.tip; t.classList.remove('shown'); try { if (t.matches(':popover-open')) t.hidePopover(); } catch {} }
+  }
 }
 fx.define('sakuga-tooltip', SakugaTooltip);
 }

@@ -4,6 +4,7 @@ import { setGraphics, type Graphics } from '../graphics/settings';
 import { SkField } from '../hud/SkField';
 import { SkSegmented } from '../hud/SkSegmented';
 import { SkToggle } from '../hud/SkToggle';
+import { Tipped } from '../info-tips/InfoTip';
 
 export type Choices<K extends GraphicsOption> = readonly (readonly [GraphicsChoice[K], string])[];
 
@@ -17,24 +18,26 @@ export function Pick<K extends GraphicsOption>({
 }: Props & { option: K; label: string; choices: Choices<K> }) {
   const shown = graphics[option];
   return (
-    <label className="field">
-      {label}{' '}
-      <SkField size="compact">
-        <select
-          value={String(shown)}
-          onChange={(e) => {
-            const found = choices.find(([value]) => String(value) === e.target.value);
-            if (found) setGraphics(option, found[0]);
-          }}
-        >
-          {choices.map(([value, text]) => (
-            <option key={String(value)} value={String(value)}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </SkField>
-    </label>
+    <Tipped id={option}>
+      <label className="field">
+        {label}{' '}
+        <SkField size="compact">
+          <select
+            value={String(shown)}
+            onChange={(e) => {
+              const found = choices.find(([value]) => String(value) === e.target.value);
+              if (found) setGraphics(option, found[0]);
+            }}
+          >
+            {choices.map(([value, text]) => (
+              <option key={String(value)} value={String(value)}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </SkField>
+      </label>
+    </Tipped>
   );
 }
 
@@ -46,16 +49,18 @@ export function Segments<K extends GraphicsOption>({
   phone,
 }: Props & { option: K; label: string; choices: Choices<K> }) {
   return (
-    <SkSegmented
-      label={label}
-      size={phone ? 'compact' : undefined}
-      value={String(graphics[option])}
-      options={choices.map(([value, text]) => ({ value: String(value), label: text }))}
-      onChange={(picked) => {
-        const found = choices.find(([value]) => String(value) === picked);
-        if (found) setGraphics(option, found[0]);
-      }}
-    />
+    <Tipped id={option}>
+      <SkSegmented
+        label={label}
+        size={phone ? 'compact' : undefined}
+        value={String(graphics[option])}
+        options={choices.map(([value, text]) => ({ value: String(value), label: text }))}
+        onChange={(picked) => {
+          const found = choices.find(([value]) => String(value) === picked);
+          if (found) setGraphics(option, found[0]);
+        }}
+      />
+    </Tipped>
   );
 }
 
@@ -63,21 +68,17 @@ export type Switchable = {
   [K in GraphicsOption]: GraphicsChoice[K] extends boolean ? K : never;
 }[GraphicsOption];
 
-export function Switch({
-  option,
-  label,
-  tip,
-  graphics,
-}: Props & { option: Switchable; label: string; tip: string }) {
+export function Switch({ option, label, graphics }: Props & { option: Switchable; label: string }) {
   return (
-    <SkToggle
-      className="toggle"
-      size="compact"
-      label={label}
-      title={tip}
-      checked={graphics[option]}
-      onChange={(on) => setGraphics(option, on)}
-    />
+    <Tipped id={option}>
+      <SkToggle
+        className="toggle"
+        size="compact"
+        label={label}
+        checked={graphics[option]}
+        onChange={(on) => setGraphics(option, on)}
+      />
+    </Tipped>
   );
 }
 

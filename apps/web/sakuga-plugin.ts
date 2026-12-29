@@ -26,6 +26,7 @@ export const HUD_ELEMENTS = [
   'shutter',
   'stepper',
   'scene-clock',
+  'tooltip',
 ] as const;
 
 export const LAZY_ELEMENTS = ['colour-wheel'] as const;

@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { GraphicsChoice } from '@my-home/shared';
 import realHomeJson from '../../../../data/homes/home.json';
 import poses from '../../info-tips/poses.json';
+import { CEILING_LIGHTS_KEY } from '../quality/ceilingLights';
 import { PLAN_COLOURS_KEY } from '../quality/planColours';
 import { LOOKS, VIEW_KINDS } from '../views/named';
 import { CONTROLS } from './controls';
 
-const STORED: Record<string, readonly string[]> = { [PLAN_COLOURS_KEY]: ['on', 'off'] };
+const STORED: Record<string, readonly string[]> = {
+  [PLAN_COLOURS_KEY]: ['on', 'off'],
+  [CEILING_LIGHTS_KEY]: ['on', 'off'],
+};
 
 const badSettings = (graphics: Record<string, unknown> = {}) =>
   Object.entries(graphics)

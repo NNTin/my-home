@@ -2,6 +2,7 @@ import { EXPOSURE_STOPS, WHITE_BALANCE_KELVIN } from '@my-home/shared';
 import { setGraphics } from '../graphics/settings';
 import { SkSlider } from '../hud/SkSlider';
 import { Group, Segments, Switch, type Props } from './GraphicsFields';
+import { Tipped } from '../info-tips/InfoTip';
 
 export const stopsText = (stops: number): string =>
   stops > 0 ? `+${stops} EV` : stops < 0 ? `−${-stops} EV` : '0 EV';
@@ -27,26 +28,30 @@ export function ColourSettings(props: Props) {
           ['aces', 'ACES'],
         ]}
       />
-      <SkSlider
-        label="Exposure"
-        unit=" EV"
-        text={stopsText}
-        value={exposure}
-        min={EXPOSURE_STOPS.min}
-        max={EXPOSURE_STOPS.max}
-        step={0.25}
-        onChange={(stops) => setGraphics('exposure', stops)}
-      />
-      <SkSlider
-        label="White balance"
-        unit=" K"
-        text={kelvinText}
-        value={whiteBalance}
-        min={WHITE_BALANCE_KELVIN.min}
-        max={WHITE_BALANCE_KELVIN.max}
-        step={100}
-        onChange={(kelvin) => setGraphics('whiteBalance', kelvin)}
-      />
+      <Tipped id="exposure">
+        <SkSlider
+          label="Exposure"
+          unit=" EV"
+          text={stopsText}
+          value={exposure}
+          min={EXPOSURE_STOPS.min}
+          max={EXPOSURE_STOPS.max}
+          step={0.25}
+          onChange={(stops) => setGraphics('exposure', stops)}
+        />
+      </Tipped>
+      <Tipped id="whiteBalance">
+        <SkSlider
+          label="White balance"
+          unit=" K"
+          text={kelvinText}
+          value={whiteBalance}
+          min={WHITE_BALANCE_KELVIN.min}
+          max={WHITE_BALANCE_KELVIN.max}
+          step={100}
+          onChange={(kelvin) => setGraphics('whiteBalance', kelvin)}
+        />
+      </Tipped>
       <Segments
         {...props}
         option="contrast"
@@ -58,12 +63,7 @@ export function ColourSettings(props: Props) {
           ['high', 'High'],
         ]}
       />
-      <Switch
-        {...props}
-        option="dither"
-        label="Dithering"
-        tip="A fine fixed pattern over the picture, so dark gradients on the walls do not show bands"
-      />
+      <Switch {...props} option="dither" label="Dithering" />
     </Group>
   );
 }

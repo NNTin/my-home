@@ -58,6 +58,9 @@ during a scroll.
   hint with its name and key that shows on hover with a mouse, on keyboard focus and on a long press (which then
   does not press it), linked by `aria-describedby`; Escape, leaving or blur put it away. It replaces the browser's
   `title`, which comes late and never on touch. The text buttons keep their words.
+- **Info tips:** every control of the five Views tabs has an ⓘ beside it (`InfoTip`, `sakuga-tooltip
+size="compact"`, `docs/views.md` § Info tips): what it does and what it costs, and for one with a visual effect
+  its two pictures.
 - **Clear controls on a dark scene:** a clear icon keeps a crisp edge of the other tone around its line, as clear
   text does (four flat `drop-shadow`s, no blur), in `sakuga-icon-button` and for a `HudIcon` in a clear button.
 - **The choices:** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
