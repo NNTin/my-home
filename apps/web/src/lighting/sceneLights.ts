@@ -5,6 +5,7 @@ import {
   type Light,
   type LightShadow,
   type Object3D,
+  type ShadowMapType,
 } from 'three';
 import { SunFit, type FitKind, type SunView } from './sunShadow';
 import { CONTACT_RADIUS, installContactChunks } from './contactShadow';
@@ -84,6 +85,16 @@ const joined = (set: LightSet, wanted: LightSet): LightSet => ({
 export const shadowDrawn = (light: Light): boolean =>
   light.castShadow && ((light as Light & { shadow?: LightShadow }).shadow?.intensity ?? 0) > 0;
 
+export function dropShadowMap(shadow: LightShadow): boolean {
+  const { map } = shadow;
+  if (!map) return false;
+  map.depthTexture?.dispose();
+  map.dispose();
+  shadow.map = null;
+  shadow.needsUpdate = true;
+  return true;
+}
+
 export interface LampState {
   lit: number;
   reassigned: number;
@@ -111,6 +122,7 @@ export class SceneLights {
   private heldFocus: Vec3 | undefined;
   private made: LightSet = { lamps: 0, shadowLamps: 0, sunShadow: false };
   private sunMap = 0;
+  private shadowType: ShadowMapType | undefined;
   private options: LightOptions;
   private readonly fit = new SunFit();
 
@@ -173,6 +185,12 @@ export class SceneLights {
     this.sunMap = size;
     this.sun.shadow.mapSize.set(size, size);
     if (shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
+  }
+
+  matchShadowType(type: ShadowMapType): boolean {
+    if (type === this.shadowType) return false;
+    this.shadowType = type;
+    return [this.sun, ...this.lamps].filter((light) => dropShadowMap(light.shadow)).length > 0;
   }
 
   get assignment(): readonly (string | undefined)[] {

@@ -323,7 +323,7 @@ export function FrameLoop({
   });
   useFrame(({ scene, camera }) => {
     const p = pending.current;
-    if (lit.showSettings()) Object.assign(p, LIGHTS_GREW);
+    if (lit.showSettings(gl.shadowMap.type)) Object.assign(p, LIGHTS_GREW);
     if (p.compile) {
       holdForCompile(p, governor);
       remark.current?.();

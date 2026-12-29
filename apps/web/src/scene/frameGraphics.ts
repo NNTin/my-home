@@ -8,7 +8,7 @@ import {
   type RefObject,
 } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { Camera, Scene, WebGLRenderer } from 'three';
+import type { Camera, Scene, ShadowMapType, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
 import { probeUniforms, reflectionUniforms } from '../finishes/surface';
@@ -108,7 +108,7 @@ export interface FrameLights {
   lights: SceneLights;
   sunShadow: SunShadowFrames;
   askLights(asked: LightsAsked | undefined): void;
-  showSettings(): boolean;
+  showSettings(shadowType: ShadowMapType): boolean;
   environment(frame: FrameEnvironment, environments: Environments): void;
 }
 
@@ -156,7 +156,10 @@ export function useFrameLights(
     lights,
     sunShadow,
     askLights,
-    showSettings: () => lights.setOptions(lightOptions(shown())),
+    showSettings(shadowType) {
+      lights.matchShadowType(shadowType);
+      return lights.setOptions(lightOptions(shown()));
+    },
     environment({ scene, camera, rig, emitters, moving }, { reflections, probe }) {
       const { environmentLight: on, reflections: mode, indirectLight } = shown();
       scene.environmentIntensity = on ? environmentIntensity(rig, eye) : 0;
