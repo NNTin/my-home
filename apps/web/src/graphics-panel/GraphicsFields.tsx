@@ -15,7 +15,8 @@ export function Pick<K extends GraphicsOption>({
   label,
   choices,
   graphics,
-}: Props & { option: K; label: string; choices: Choices<K> }) {
+  disabled,
+}: Props & { option: K; label: string; choices: Choices<K>; disabled?: boolean }) {
   const shown = graphics[option];
   return (
     <Tipped id={option}>
@@ -24,6 +25,7 @@ export function Pick<K extends GraphicsOption>({
         <SkField size="compact">
           <select
             value={String(shown)}
+            disabled={disabled}
             onChange={(e) => {
               const found = choices.find(([value]) => String(value) === e.target.value);
               if (found) setGraphics(option, found[0]);
@@ -68,7 +70,12 @@ export type Switchable = {
   [K in GraphicsOption]: GraphicsChoice[K] extends boolean ? K : never;
 }[GraphicsOption];
 
-export function Switch({ option, label, graphics }: Props & { option: Switchable; label: string }) {
+export function Switch({
+  option,
+  label,
+  graphics,
+  disabled,
+}: Props & { option: Switchable; label: string; disabled?: boolean }) {
   return (
     <Tipped id={option}>
       <SkToggle
@@ -76,6 +83,7 @@ export function Switch({ option, label, graphics }: Props & { option: Switchable
         size="compact"
         label={label}
         checked={graphics[option]}
+        disabled={disabled ?? false}
         onChange={(on) => setGraphics(option, on)}
       />
     </Tipped>

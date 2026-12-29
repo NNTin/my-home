@@ -52,7 +52,7 @@ export const TIPS: Readonly<Record<string, string>> = {
     'Cleans the noise out of a Render at the end. Off keeps every grain; the weights trade speed for detail.',
   renderWidth: 'The largest width of a Render, in pixels. Wider takes longer.',
   lampLight:
-    'How the lamps light the rooms: Dynamic lights the lamps nearest the view; Baked lights every room by where it is, the same wherever you stand, and lights no lamp of its own yet.',
+    'How the lamps light the rooms: Dynamic lights the lamps nearest the view; Baked lights every room by all its lamps, worked out once at load, the same wherever you stand, with pools on the floors and dark ceilings over downlights. Baked is the cheaper on every pixel.',
   nightAmbient:
     'With baked lamp light: a soft light inside the rooms that does not follow the time of day, so every room stays readable at night. Subtle is dimmer; a room whose lamps are off gets half of it. Costs nothing.',
   dynamicLighting:
@@ -77,7 +77,7 @@ export const TIPS: Readonly<Record<string, string>> = {
   contactHardening:
     'With soft shadows: the sun’s shadow is sharp where it meets what casts it and softer farther away, in beautiful frames. About 1 to 2 ms a frame.',
   shadowLamps:
-    'How many of the lit lamps cast shadows of their own. Each one draws a shadow map; more than the view started with take effect after a reload.',
+    'How many of the lit lamps cast shadows of their own. Each one draws a shadow map; more than the view started with take effect after a reload. With baked lamp light, the lamps nearest the view add their shadows to the baked light.',
   backdrop:
     'What is behind the house: the sky, or a light or dark studio. The view’s own is the sky in the free view and a light studio in the others.',
   sun: 'Real time follows the clock; Fixed time stays at the time you set; Time lapse runs the day fast.',

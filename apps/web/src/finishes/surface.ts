@@ -16,11 +16,19 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
-  type Material,
+  Material,
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { INTERIOR_SLOTS, patchRoomBounds } from '../graphics/roomBounds';
+import {
+  BAKED,
+  BAKED_DEFINE,
+  BAKED_PARS,
+  bakedLampsOn,
+  bakeUniforms,
+  setBakedLamps,
+} from './bakedSurface';
 
 export const SURFACE_NOISE = {
   size: 256,
@@ -135,11 +143,11 @@ uniform vec3 probeMin[ 2 ];
 uniform vec3 probeMax[ 2 ];
 uniform vec2 probeWeight;
 uniform float probeIntensity;
+uniform float interiorScale[ ${INTERIOR_SLOTS} ];
+#endif
 uniform vec3 interiorMin[ ${INTERIOR_SLOTS} ];
 uniform vec3 interiorMax[ ${INTERIOR_SLOTS} ];
-uniform float interiorScale[ ${INTERIOR_SLOTS} ];
-uniform int interiorRooms;
-#endif`;
+uniform int interiorRooms;`;
 
 const REFLECTION_EDGE = 0.05;
 export const PROBE_SATURATION = 0.7;
@@ -276,15 +284,17 @@ const after = (source: string, chunk: string, code: string) => {
 
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms, interiorUniforms);
+  Object.assign(shader.uniforms, bakeUniforms);
+  const pars = `${bakedLampsOn() ? BAKED_DEFINE : ''}\n${FRAGMENT_PARS}\n${BAKED_PARS}`;
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
     'worldpos_vertex',
     VERTEX,
   );
   shader.fragmentShader = after(
-    after(after(shader.fragmentShader, 'common', FRAGMENT_PARS), 'roughnessmap_fragment', FRAGMENT),
+    after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
     'lights_fragment_maps',
-    `${INTERIOR}\n${PROBE}\n${REFLECTION}`,
+    `${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}`,
   );
 }
 
@@ -304,9 +314,30 @@ export const surfaceUniforms = (material: Material): SurfaceUniforms | undefined
 
 export const surfaceOf = (material: Material): SurfaceUniforms => shaded.get(material) ?? flat();
 
+const patched = new WeakSet<Material>();
+const relinked = new Set<WeakRef<Material>>();
+
 MeshStandardMaterial.prototype.onBeforeCompile = function (this: Material, shader) {
   patchSurface(shader, surfaceOf(this));
   patchRoomBounds(shader);
+  if (patched.has(this)) return;
+  patched.add(this);
+  relinked.add(new WeakRef(this));
+};
+
+export function bakeLampLight(on: boolean): boolean {
+  if (!setBakedLamps(on)) return false;
+  for (const ref of relinked) {
+    const material = ref.deref();
+    if (material) material.needsUpdate = true;
+    else relinked.delete(ref);
+  }
+  return true;
+}
+
+const programKey = Material.prototype.customProgramCacheKey;
+MeshStandardMaterial.prototype.customProgramCacheKey = function (this: Material) {
+  return `${programKey.call(this)}${bakedLampsOn() ? '|baked' : ''}`;
 };
 
 export interface Surface {

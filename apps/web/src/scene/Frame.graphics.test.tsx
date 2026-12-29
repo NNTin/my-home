@@ -1,10 +1,12 @@
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, type ReactNode } from 'react';
-import type { PointLight } from 'three';
+import type { Camera, PointLight } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials } from '../finishes/materials';
+import { bakedLampsOn, bakeUniforms } from '../finishes/bakedSurface';
 import {
+  bakeLampLight,
   interiorUniforms,
   probeUniforms,
   SURFACE_NOISE,
@@ -12,6 +14,7 @@ import {
   surfaceSwitches,
 } from '../finishes/surface';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
+import type { Emitter } from '../lighting/lamps';
 import { rigFor, type LightRig } from '../lighting/rig';
 import type { SunInterior } from '../lighting/sunShadow';
 import { FrameGovernor, SETTLE_MS } from '../quality/governor';
@@ -158,13 +161,14 @@ function inRoom(
   minute: LightRig,
   extra?: ReactNode,
   chosen: Partial<Graphics> = {},
+  emitters: readonly Emitter[] = [],
 ) {
   return (
     <FrameLoop
       governor={governor}
       phone={false}
       rig={minute}
-      emitters={[]}
+      emitters={emitters}
       eye
       interior={living}
       beautiful={false}
@@ -452,6 +456,46 @@ describe('the frame loop with the surface variation', () => {
     expect(interiorUniforms.interiorScale.value[0]).toBeGreaterThan(0);
     expect(probes.at).toEqual([]);
     expect(probeUniforms.probeWeight.value.toArray()).toEqual([0, 0]);
+  });
+
+  it('bakes the lamps of every room, the same light wherever the eye is', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const lamp: Emitter = {
+      id: 'lamp',
+      position: [0, 2.25, 0],
+      color: '#ffd8a8',
+      intensity: 65,
+      range: 6,
+      roomId: 'living',
+      bounds: [{ low: [-3, 0, -3], high: [3, 2.5, 3] }],
+    };
+    const held = { camera: undefined as Camera | undefined };
+    function Held() {
+      const camera = useThree((state) => state.camera);
+      useLayoutEffect(() => {
+        held.camera = camera;
+      }, [camera]);
+      return null;
+    }
+    const chosen = { lampLight: 'baked' } as const;
+    const drawn = await ReactThreeTestRenderer.create(
+      inRoom(governor, { ...rig }, <Held />, chosen, [lamp]),
+    );
+    await frames(drawn, 2);
+    await flush();
+    await frames(drawn, 2);
+    expect(bakedLampsOn()).toBe(true);
+    const volume = bakeUniforms.bakeVolume.value;
+    expect(volume).not.toBeNull();
+    expect(bakeUniforms.bakeMap.value).not.toBeNull();
+    expect(bakeUniforms.bakeIntensity.value).toBe(rig.lamps.on ? rig.lamps.intensity : 0);
+    const slab = bakeUniforms.bakeSlab.value[0]?.toArray();
+    held.camera?.position.set(2.5, 1.6, -2.5);
+    await frames(drawn, 3);
+    expect(bakeUniforms.bakeVolume.value).toBe(volume);
+    expect(bakeUniforms.bakeSlab.value[0]?.toArray()).toEqual(slab);
+    await drawn.unmount();
+    bakeLampLight(false);
   });
 
   it('lights the room in the frame of its capture, and settles asking for no frame of its own', async () => {

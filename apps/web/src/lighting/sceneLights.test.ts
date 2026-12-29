@@ -317,9 +317,15 @@ describe('the scene lights', () => {
     const none = new SceneLights(lightOptions({ ...desktop, lamps: 0 }));
     expect(none.lamps).toHaveLength(0);
     expect(casting(none)).toEqual([none.sun]);
-    const baked = new SceneLights(lightOptions({ ...desktop, lampLight: 'baked' }));
+    const baked = new SceneLights(lightOptions({ ...desktop, lampLight: 'baked', shadowLamps: 0 }));
     expect(baked.lamps).toHaveLength(0);
     expect(casting(baked)).toEqual([baked.sun]);
+    const shadowed = { ...desktop, lampLight: 'baked', shadowLamps: 2, lamps: 12 } as const;
+    const casters = new SceneLights(lightOptions(shadowed));
+    expect(casters.lamps).toHaveLength(2);
+    expect(casting(casters)).toEqual([casters.sun, ...casters.lamps]);
+    expect(lightOptions({ ...shadowed, dynamicLighting: false }).dynamic).toBe(true);
+    expect(lightOptions({ ...shadowed, shadows: false }).lamps).toBe(0);
     const sharp = new SceneLights(lightOptions({ ...desktop, sunShadowMap: 4096 }));
     expect(sharp.sun.shadow.mapSize.x).toBe(4096);
   });
