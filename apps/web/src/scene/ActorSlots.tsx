@@ -56,6 +56,7 @@ export function ActorsInScene(props: SlotProps) {
       control && {
         setMoving: (source: string, moving: boolean) => control.governor.setMoving(source, moving),
         materialsChanged: () => control.materialsChanged(),
+        device: control.finishes.device,
       },
     [control],
   );

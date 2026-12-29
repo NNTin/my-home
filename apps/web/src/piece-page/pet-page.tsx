@@ -65,19 +65,20 @@ function PetPhotosNotes({ model }: { model: ModelId }) {
 }
 
 function usePetModel(model: ModelId) {
+  const device = useLayoutMode() === 'desktop' ? 'desktop' : 'phone';
   const [loaded, setLoaded] = useState<LoadedModel>();
   const [failed, setFailed] = useState(false);
   useEffect(
     () =>
       inScope(async (scope) => {
         try {
-          const pet = await loadModel(model);
+          const pet = await loadModel(model, device);
           if (!scope.ended) setLoaded(pet);
         } catch {
           if (!scope.ended) setFailed(true);
         }
       }),
-    [model],
+    [model, device],
   );
   return { loaded, failed };
 }

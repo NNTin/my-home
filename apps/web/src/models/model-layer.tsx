@@ -1,3 +1,4 @@
+import type { DeviceClass } from '@my-home/shared';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import {
   useCallback,
@@ -32,6 +33,7 @@ chunkLoaded('model-layer');
 export interface ActorFrame {
   setMoving(source: string, moving: boolean): void;
   materialsChanged(): void;
+  device: DeviceClass;
 }
 
 const SHADOW_LIFT = 0.006;
@@ -125,7 +127,7 @@ export function ActorModels({
     (levelId: string | undefined) => levelId === undefined || actorLevel(levelId, view).shown,
     [view],
   );
-  const { drawn, warmed } = useDrawn(actors, frame?.materialsChanged, onSettled);
+  const { drawn, warmed } = useDrawn(actors, frame?.materialsChanged, onSettled, frame?.device);
   const shapes = useActorShapes();
   const walking = useWalking(actors, world, levels);
   const { seen, now } = useSeenCats();
