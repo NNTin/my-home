@@ -2,7 +2,7 @@ export const packages = [
   {
     root: 'apps/web',
     layers: [
-      ['scope', 'published', 'storage'],
+      ['scope', 'published', 'storage', 'light-layers'],
       ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'native', 'controls', 'graphics'],
       ['save'],
       ['hud', 'live-feed', 'actors'],
@@ -68,6 +68,7 @@ export const packages = [
       'live/live-share',
       'agents/agent-layer',
       'models/model-layer',
+      'light-layers/light-layers',
     ],
   },
   {

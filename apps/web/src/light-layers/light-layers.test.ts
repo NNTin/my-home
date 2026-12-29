@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layerShare, lightLayers } from './lightLayers';
+import { lightLayers } from './light-layers';
 
 describe('lightLayers', () => {
   it('keeps every layer without the parameter', () => {
@@ -13,11 +13,5 @@ describe('lightLayers', () => {
 
   it('drops every layer for none', () => {
     expect(lightLayers('?light=none')).toEqual({ ambient: false, lamps: false, sky: false });
-  });
-
-  it('shares a kept layer fully and a dropped one not at all', () => {
-    const layers = lightLayers('?light=sky');
-    expect(layerShare(layers, 'sky')).toBe(1);
-    expect(layerShare(layers, 'lamps')).toBe(0);
   });
 });

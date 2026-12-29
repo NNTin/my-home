@@ -10,6 +10,3 @@ export function lightLayers(search: string): LightLayers {
   const named = new Set(asked.split(','));
   return { ambient: named.has('ambient'), lamps: named.has('lamps'), sky: named.has('sky') };
 }
-
-export const layerShare = (layers: LightLayers, layer: LightLayer): number =>
-  layers[layer] ? 1 : 0;

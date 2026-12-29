@@ -19,7 +19,6 @@ import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
 import { withBlockers } from '../lighting/bakeBlockers';
 import { withApertures } from '../lighting/bakeOpenings';
-import { layerShare, lightLayers } from '../lighting/lightLayers';
 import type { Emitter } from '../lighting/lamps';
 import { RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
@@ -30,7 +29,15 @@ import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
 import type { FrameOutput } from './output';
 import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
-import { bakedLampScale, bakedSky, showBake, useBakedLamps, useBakedPrograms } from './bakedFrame';
+import {
+  bakedLampScale,
+  bakedSky,
+  layerShare,
+  showBake,
+  useBakedLamps,
+  useBakedPrograms,
+  useLightLayers,
+} from './bakedFrame';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -159,7 +166,7 @@ export function useFrameLights(
     [boxes, interior],
   );
   const bakedLamps = useBakedLamps(invalidate);
-  const [layers] = useState(() => lightLayers(window.location.search));
+  const layers = useLightLayers(invalidate, window.location.search);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
