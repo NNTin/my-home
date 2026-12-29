@@ -1,6 +1,6 @@
 import { DataUtils, SphericalHarmonics3, Vector3 } from 'three';
 
-export type ReadFace = (face: number, into: Uint16Array) => void;
+export type ReadFace = (face: number, into: Uint16Array) => Promise<unknown>;
 
 const FLIP = -1;
 
@@ -25,14 +25,12 @@ function texel(face: number, col: number, row: number): Vector3 {
   }
 }
 
-export function cubeIrradiance(size: number, read: ReadFace): SphericalHarmonics3 {
+function projected(size: number, faces: readonly Uint16Array[]): SphericalHarmonics3 {
   const sh = new SphericalHarmonics3();
   const { coefficients } = sh;
-  const data = new Uint16Array(size * size * 4);
   const step = 2 / size;
   let total = 0;
-  for (let face = 0; face < 6; face += 1) {
-    read(face, data);
+  faces.forEach((data, face) => {
     for (let i = 0; i < data.length; i += 4) {
       const pixel = i / 4;
       const col = (1 - ((pixel % size) + 0.5) * step) * FLIP;
@@ -52,8 +50,14 @@ export function cubeIrradiance(size: number, read: ReadFace): SphericalHarmonics
         c.z += y * b;
       });
     }
-  }
+  });
   const norm = (4 * Math.PI) / total;
   for (const c of coefficients) c.multiplyScalar(norm);
   return sh;
+}
+
+export async function cubeIrradiance(size: number, read: ReadFace): Promise<SphericalHarmonics3> {
+  const faces = Array.from({ length: 6 }, () => new Uint16Array(size * size * 4));
+  await Promise.all(faces.map((into, face) => read(face, into)));
+  return projected(size, faces);
 }

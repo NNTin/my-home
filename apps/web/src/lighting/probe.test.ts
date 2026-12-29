@@ -1,9 +1,10 @@
 import { Scene, SphericalHarmonics3, Vector2, Vector3 } from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Vec3 } from '../geom/types';
 import type { LampRoom } from './lamps';
 import {
   PROBE_BLEND,
+  PROBE_HOLD_MS,
   PROBE_MEASURE,
   probeRooms,
   RoomProbe,
@@ -93,23 +94,33 @@ const uniformsMade = (): ProbeUniforms => {
 interface Asked {
   at: Vec3;
   background: string;
+  land(level: number): void;
+  fail(): void;
 }
 
 function capturing() {
   const asked: Asked[] = [];
-  const levels: (number | Error)[] = [];
   const capture: ProbeCapture = {
-    irradiance: (_scene, at, background) => {
-      asked.push({ at, background: background.getHexString() });
-      const level = levels.shift() ?? 0.4;
-      if (level instanceof Error) throw level;
-      const sh = new SphericalHarmonics3();
-      sh.coefficients[0]?.setScalar(level);
-      return sh;
-    },
+    irradiance: (_scene, at, background) =>
+      new Promise((resolve, reject) => {
+        asked.push({
+          at,
+          background: background.getHexString(),
+          land: (level) => {
+            const sh = new SphericalHarmonics3();
+            sh.coefficients[0]?.setScalar(level);
+            resolve(sh);
+          },
+          fail: () => reject(new Error('lost')),
+        });
+      }),
   };
-  return { asked, levels, capture };
+  return { asked, capture };
 }
+
+const flush = async () => {
+  for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
+};
 
 const rig = {};
 const emitters: unknown[] = [];
@@ -128,42 +139,56 @@ const viewAt = (at: Vec3, change: Partial<ProbeView> = {}): ProbeView => ({
 });
 
 function probing() {
-  const { asked, levels, capture } = capturing();
+  const { asked, capture } = capturing();
   const uniforms = uniformsMade();
-  const probe = new RoomProbe(capture, uniforms);
-  return { asked, levels, uniforms, probe, scene: new Scene() };
+  const ready = vi.fn();
+  const clock = { now: 0 };
+  const probe = new RoomProbe(capture, uniforms, ready, () => clock.now);
+  return { asked, uniforms, ready, clock, probe, scene: new Scene() };
 }
 
 afterEach(() => performance.clearMeasures(PROBE_MEASURE));
 
 describe('RoomProbe', () => {
-  it('lights the focus room in the same frame by the irradiance of a capture from its middle', () => {
-    const { asked, uniforms, probe, scene } = probing();
+  it('lights the focus room by a capture from its middle once it lands, holding the settle for that first light', async () => {
+    const { asked, uniforms, ready, probe, scene } = probing();
     probe.update(scene, viewAt([1, 1.6, 1]));
-    expect(asked).toEqual([{ at: [1, 1.25, 1], background: 'b4cde3' }]);
+    expect(asked.map(({ at, background }) => ({ at, background }))).toEqual([
+      { at: [1, 1.25, 1], background: 'b4cde3' },
+    ]);
+    expect(uniforms.probeWeight.value.toArray()).toEqual([0, 0]);
+    expect(probe.holding).toBe(true);
+    asked[0]?.land(0.4);
+    await flush();
+    expect(probe.holding).toBe(false);
+    expect(ready).toHaveBeenCalledTimes(1);
     expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(1);
+    probe.update(scene, viewAt([1, 1.6, 1]));
+    expect(asked).toHaveLength(1);
     expect(uniforms.probeSh0.value[0]?.toArray()).toEqual([0.4, 0.4, 0.4]);
     expect(uniforms.probeMin.value[0]?.toArray()).toEqual([0, 0, 0]);
     expect(uniforms.probeMax.value[0]?.toArray()).toEqual([6, 2.5, 6]);
     expect(uniforms.probeWeight.value.toArray()).toEqual([1, 0]);
     expect(uniforms.probeIntensity.value).toBe(1);
-    probe.update(scene, viewAt([1, 1.6, 1]));
-    expect(asked).toHaveLength(1);
   });
 
-  it('captures both rooms at a door in one frame, and none while moving', () => {
-    const { asked, levels, uniforms, probe, scene } = probing();
+  it('captures one room at a time, a room without light first, and none while moving', async () => {
+    const { asked, uniforms, probe, scene } = probing();
     const door: Vec3 = [5.8, 1.6, 1];
     probe.update(scene, viewAt(door, { moving: true }));
     expect(asked).toHaveLength(0);
-    levels.push(0.4, 0.9);
     probe.update(scene, viewAt(door));
-    expect(asked.map(({ at }) => at)).toEqual([
-      [5.8, 1.25, 1],
-      [7.6, 1.25, 1],
-    ]);
-    probe.update(scene, viewAt(door, { moving: true }));
+    probe.update(scene, viewAt(door));
+    expect(asked).toHaveLength(1);
+    asked[0]?.land(0.4);
+    await flush();
+    probe.update(scene, viewAt(door, { rig: {} }));
     expect(asked).toHaveLength(2);
+    expect(asked[1]?.at).toEqual([7.6, 1.25, 1]);
+    expect(probe.holding).toBe(true);
+    asked[1]?.land(0.9);
+    await flush();
+    probe.update(scene, viewAt(door, { moving: true }));
     expect(uniforms.probeSh0.value[0]?.x).toBe(0.4);
     expect(uniforms.probeSh1.value[0]?.x).toBe(0.9);
     expect(uniforms.probeMin.value[1]?.toArray()).toEqual([6.2, 0, 0]);
@@ -171,29 +196,59 @@ describe('RoomProbe', () => {
     expect(uniforms.probeWeight.value.y).toBeCloseTo(smooth(0.6));
   });
 
-  it('shows the capture of each scene minute in the frame that asks for it, however often the light changes', () => {
-    const { asked, levels, uniforms, probe, scene } = probing();
-    const at: Vec3 = [5.8, 1.6, 1];
-    for (let minute = 1; minute <= 5; minute += 1) {
-      levels.push(minute / 10, minute / 5);
-      probe.update(scene, viewAt(at, { rig: { minute } }));
-      expect(asked).toHaveLength(minute * 2);
-      expect(uniforms.probeSh0.value[0]?.x).toBe(minute / 10);
-      expect(uniforms.probeSh1.value[0]?.x).toBe(minute / 5);
+  it('holds no settle for the capture of a later scene minute, and a capture that lands after the next minute still lights its room', async () => {
+    const { asked, uniforms, probe, scene } = probing();
+    const at: Vec3 = [1, 1.6, 1];
+    const minutes = Array.from({ length: 7 }, (_, minute) => ({ minute }));
+    probe.update(scene, viewAt(at, { rig: minutes[1] }));
+    probe.update(scene, viewAt(at, { rig: minutes[2] }));
+    asked[0]?.land(0.4);
+    await flush();
+    probe.update(scene, viewAt(at, { rig: minutes[2] }));
+    expect(uniforms.probeSh0.value[0]?.x).toBe(0.4);
+    expect(uniforms.probeWeight.value.x).toBe(1);
+    for (let minute = 3; minute <= 6; minute += 1) {
+      expect(probe.holding).toBe(false);
+      asked.at(-1)?.land((minute - 1) / 10);
+      await flush();
+      probe.update(scene, viewAt(at, { rig: minutes[minute] }));
+      expect(asked).toHaveLength(minute);
+      expect(uniforms.probeSh0.value[0]?.x).toBe((minute - 1) / 10);
     }
+    asked.at(-1)?.land(0.6);
+    await flush();
+    probe.update(scene, viewAt(at, { rig: minutes[6] }));
+    expect(asked).toHaveLength(6);
+    expect(uniforms.probeSh0.value[0]?.x).toBe(0.6);
   });
 
-  it('captures again when the light, the lamps or the casters change', () => {
-    const { asked, levels, uniforms, probe, scene } = probing();
+  it('holds the settle for a first light only until its bound, when the capture never lands', () => {
+    const { asked, clock, probe, scene } = probing();
+    probe.update(scene, viewAt([1, 1.6, 1]));
+    expect(asked).toHaveLength(1);
+    clock.now = PROBE_HOLD_MS - 1;
+    expect(probe.holding).toBe(true);
+    clock.now = PROBE_HOLD_MS;
+    expect(probe.holding).toBe(false);
+    probe.update(scene, viewAt([1, 1.6, 1], { rig: {} }));
+    expect(asked).toHaveLength(1);
+  });
+
+  it('captures again when the light, the lamps or the casters change, and shows the last until then', async () => {
+    const { asked, uniforms, probe, scene } = probing();
     const at: Vec3 = [1, 1.6, 1];
     probe.update(scene, viewAt(at));
-    levels.push(0.2);
+    asked[0]?.land(0.4);
+    await flush();
     probe.update(scene, viewAt(at, { rig: {} }));
     expect(asked).toHaveLength(2);
-    expect(uniforms.probeSh0.value[0]?.x).toBe(0.2);
+    expect(uniforms.probeSh0.value[0]?.x).toBe(0.4);
+    asked[1]?.land(0.2);
+    await flush();
     probe.update(scene, viewAt(at, { rig: {}, emitters: [] }));
     expect(asked).toHaveLength(3);
-    levels.push(0.3);
+    asked[2]?.land(0.3);
+    await flush();
     probe.changed();
     probe.update(scene, viewAt(at, { rig: {}, emitters: [] }));
     expect(asked).toHaveLength(4);
@@ -217,26 +272,23 @@ describe('RoomProbe', () => {
     expect(uniforms.probeWeight.value.toArray()).toEqual([0, 0]);
   });
 
-  it('tries a failed capture again only after a change, and keeps the last capture until then', () => {
-    const { asked, levels, uniforms, probe, scene } = probing();
+  it('tries a failed capture again only after a change, and ignores one that lands after it is freed', async () => {
+    const { asked, uniforms, ready, probe, scene } = probing();
     const at: Vec3 = [1, 1.6, 1];
-    levels.push(new Error('lost'));
     probe.update(scene, viewAt(at));
+    asked[0]?.fail();
+    await flush();
+    expect(probe.holding).toBe(false);
     probe.update(scene, viewAt(at));
     expect(asked).toHaveLength(1);
     expect(uniforms.probeWeight.value.x).toBe(0);
-    expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(0);
     probe.changed();
     probe.update(scene, viewAt(at));
     expect(asked).toHaveLength(2);
-    expect(uniforms.probeSh0.value[0]?.x).toBe(0.4);
-    levels.push(new Error('lost'));
-    probe.changed();
-    probe.update(scene, viewAt(at));
-    expect(asked).toHaveLength(3);
-    expect(uniforms.probeSh0.value[0]?.x).toBe(0.4);
-    expect(uniforms.probeWeight.value.x).toBe(1);
     probe.dispose();
-    expect(uniforms.probeWeight.value.toArray()).toEqual([0, 0]);
+    asked[1]?.land(0.5);
+    await flush();
+    expect(ready).not.toHaveBeenCalled();
+    expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(0);
   });
 });

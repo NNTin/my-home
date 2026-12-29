@@ -8,12 +8,13 @@ import { SURFACE_NOISE, surfaceOf, surfaceSwitches } from '../finishes/surface';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import { rigFor, type LightRig } from '../lighting/rig';
 import type { SunInterior } from '../lighting/sunShadow';
+import { PROBE_HOLD_MS } from '../lighting/probe';
 import { FrameGovernor, SETTLE_MS } from '../quality/governor';
 import { fakeClock } from '../test/governorRig';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
 
-const probes = vi.hoisted(() => ({ at: [] as unknown[] }));
+const probes = vi.hoisted(() => ({ at: [] as unknown[], lands: true }));
 
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
@@ -23,7 +24,9 @@ vi.mock('../lighting/environment', () => {
       room: target,
       irradiance: (_scene: unknown, at: unknown) => {
         probes.at.push(at);
-        return { coefficients: [] };
+        return probes.lands
+          ? Promise.resolve({ coefficients: [] })
+          : new Promise<never>(() => undefined);
       },
       dispose: () => undefined,
     }),
@@ -135,6 +138,32 @@ const frames = async (drawn: Drawn, count: number) => {
 const flush = async () => {
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
 };
+
+function inRoom(governor: FrameGovernor, minute: LightRig) {
+  return (
+    <FrameLoop
+      governor={governor}
+      phone={false}
+      rig={minute}
+      emitters={[]}
+      eye
+      interior={living}
+      beautiful={false}
+      graphics={{ ...graphicsDefaults(false), indirectLight: 'room', environmentLight: true }}
+    >
+      <Stand />
+    </FrameLoop>
+  );
+}
+
+async function settle(drawn: Drawn, governor: FrameGovernor, advance: (ms: number) => void) {
+  const settled = () => governor.state === 'settled';
+  for (let step = 0; step < 10 && !settled(); step += 1) {
+    advance(SETTLE_MS);
+    await flush();
+    if (!settled()) await drawn.advanceFrames(1, 16);
+  }
+}
 
 const pointLights = (drawn: Drawn) => {
   const found: PointLight[] = [];
@@ -330,39 +359,44 @@ describe('the frame loop with the surface variation', () => {
     expect(governor.perf()).toMatchObject({ heldFrames, compileRuns });
   });
 
-  it('settles in a room the probe lights, each capture done in the frame of its scene minute', async () => {
+  it('settles in a room the probe lights, a capture of each new scene minute holding nothing', async () => {
     const { clock, advance } = fakeClock();
     const governor = new FrameGovernor(clock, { stepDown: false });
-    const inRoom = (minute: LightRig) => (
-      <FrameLoop
-        governor={governor}
-        phone={false}
-        rig={minute}
-        emitters={[]}
-        eye
-        interior={living}
-        beautiful={false}
-        graphics={{ ...graphicsDefaults(false), indirectLight: 'room', environmentLight: true }}
-      >
-        <Stand />
-      </FrameLoop>
-    );
     probes.at = [];
-    const drawn = await ReactThreeTestRenderer.create(inRoom({ ...rig }));
+    const drawn = await ReactThreeTestRenderer.create(inRoom(governor, { ...rig }));
     await frames(drawn, 2);
     expect(probes.at).toEqual([[0, 1.25, 0]]);
     for (let minute = 1; minute <= 3; minute += 1) {
-      await drawn.update(inRoom({ ...rig }));
+      await drawn.update(inRoom(governor, { ...rig }));
       await drawn.advanceFrames(1, 16);
       expect(probes.at).toHaveLength(1 + minute);
-      const settled = () => governor.state === 'settled';
-      for (let step = 0; step < 10 && !settled(); step += 1) {
-        advance(SETTLE_MS);
-        await flush();
-        if (!settled()) await drawn.advanceFrames(1, 16);
-      }
+      await settle(drawn, governor, advance);
       expect(governor.state).toBe('settled');
       expect(governor.held).toBe('');
+    }
+  });
+
+  it('holds the view for a room’s first light only until the bound, when its capture never lands', async () => {
+    const { clock, advance } = fakeClock();
+    const governor = new FrameGovernor(clock, { stepDown: false });
+    const now = { t: 0 };
+    const spied = vi.spyOn(performance, 'now').mockImplementation(() => now.t);
+    probes.at = [];
+    probes.lands = false;
+    try {
+      const drawn = await ReactThreeTestRenderer.create(inRoom(governor, { ...rig }));
+      await frames(drawn, 2);
+      expect(probes.at).toHaveLength(1);
+      await settle(drawn, governor, advance);
+      expect(governor.state).toBe('moving');
+      expect(governor.held).toBe('frame');
+      now.t = PROBE_HOLD_MS;
+      await settle(drawn, governor, advance);
+      expect(governor.state).toBe('settled');
+      expect(probes.at).toHaveLength(1);
+    } finally {
+      probes.lands = true;
+      spied.mockRestore();
     }
   });
 });

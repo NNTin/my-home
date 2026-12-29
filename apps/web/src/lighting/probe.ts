@@ -1,6 +1,7 @@
 import type { GraphicsChoice } from '@my-home/shared';
 import { Color, type Scene, type SphericalHarmonics3, type Vector2, type Vector3 } from 'three';
 import type { Vec3 } from '../geom/types';
+import { createScope } from '../scope/scope';
 import { outsideBy, type LampRoom } from './lamps';
 import { roomBounds, type ReflectionView } from './reflections';
 
@@ -9,6 +10,8 @@ export type IndirectLight = GraphicsChoice['indirectLight'];
 export const PROBE_MEASURE = 'frame:probe';
 
 export const PROBE_BLEND = 1;
+
+export const PROBE_HOLD_MS = 20_000;
 
 const PROBE_SLOTS = 2;
 
@@ -24,7 +27,7 @@ export interface ProbeUniforms {
 }
 
 export interface ProbeCapture {
-  irradiance(scene: Scene, at: Vec3, background: Color): SphericalHarmonics3;
+  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
 }
 
 export type ProbeView = Omit<ReflectionView, 'mode'> & { mode: IndirectLight };
@@ -54,17 +57,31 @@ interface Captured {
   sh: readonly Vector3[] | undefined;
 }
 
+interface Flight {
+  first: boolean;
+  start: number;
+}
+
 export class RoomProbe {
   private readonly captured = new Map<string, Captured>();
   private version = 0;
   private rig: unknown;
   private emitters: unknown;
+  private flight: Flight | undefined;
+  private readonly scope = createScope();
   private readonly background = new Color();
 
   constructor(
     private readonly capture: ProbeCapture,
     private readonly uniforms: ProbeUniforms,
+    private readonly ready: () => void,
+    private readonly now: () => number = () => performance.now(),
   ) {}
+
+  get holding(): boolean {
+    const flight = this.flight;
+    return flight !== undefined && flight.first && this.now() - flight.start < PROBE_HOLD_MS;
+  }
 
   changed(): void {
     this.version += 1;
@@ -79,26 +96,41 @@ export class RoomProbe {
     this.uniforms.probeWeight.value.set(0, 0);
     if (view.mode === 'studio' || !view.lit || !view.eye || !view.interior) return;
     const near = probeRooms(view.interior.rooms, view.at);
-    if (!view.moving) for (const { room } of near) this.captureStale(scene, room, view);
+    if (!view.moving) this.captureStale(scene, near, view);
     near.forEach((shown, slot) => this.show(slot, shown, view.at));
   }
 
-  private captureStale(scene: Scene, room: LampRoom, view: ProbeView) {
-    const key = `${room.id}:${this.version}`;
+  private keyOf(room: LampRoom) {
+    return `${room.id}:${this.version}`;
+  }
+
+  private captureStale(scene: Scene, near: readonly ProbeRoom[], view: ProbeView) {
+    if (this.flight) return;
+    const stale = near.filter(({ room }) => this.captured.get(room.id)?.key !== this.keyOf(room));
+    const next = stale.find(({ room }) => !this.captured.get(room.id)?.sh) ?? stale[0];
+    if (next) void this.captureRoom(scene, next.room, view);
+  }
+
+  private async captureRoom(scene: Scene, room: LampRoom, view: ProbeView): Promise<void> {
+    const { scope } = this;
+    const key = this.keyOf(room);
     const last = this.captured.get(room.id);
-    if (last?.key === key) return;
     const start = performance.now();
+    this.flight = { first: !last?.sh, start: this.now() };
     try {
-      const at = roomBounds(room, view.at).at;
-      const { coefficients } = this.capture.irradiance(
+      const { coefficients } = await this.capture.irradiance(
         scene,
-        at,
+        roomBounds(room, view.at).at,
         this.background.set(view.background),
       );
+      if (scope.ended) return;
       performance.measure(PROBE_MEASURE, { start, end: performance.now() });
       this.captured.set(room.id, { key, sh: coefficients.map((c) => c.clone()) });
+      this.ready();
     } catch {
-      this.captured.set(room.id, { key, sh: last?.sh });
+      if (!scope.ended) this.captured.set(room.id, { key, sh: last?.sh });
+    } finally {
+      this.flight = undefined;
     }
   }
 
@@ -116,6 +148,7 @@ export class RoomProbe {
   }
 
   dispose(): void {
+    this.scope.end();
     this.captured.clear();
     this.uniforms.probeWeight.value.set(0, 0);
   }

@@ -108,7 +108,7 @@ const UNREADABLE = 'a half-float capture cannot be read back here';
 export interface SceneEnvironment {
   studio: Texture;
   room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
-  irradiance(scene: Scene, at: Vec3, background: Color): SphericalHarmonics3;
+  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
   dispose(): void;
 }
 
@@ -140,15 +140,15 @@ export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
           position: new Vector3(...at),
         }),
       ),
-    irradiance(scene, at, background) {
+    async irradiance(scene, at, background) {
       if (!renderer.capabilities.textureTypeReadable(HalfFloatType)) throw new Error(UNREADABLE);
       const target = new WebGLCubeRenderTarget(PROBE_SIZE, { type: HalfFloatType });
       const camera = new CubeCamera(ROOM_NEAR, ROOM_FAR, target);
       camera.position.set(...at);
       try {
         capturing(renderer, scene, background, () => camera.update(renderer, scene));
-        return cubeIrradiance(PROBE_SIZE, (face, into) =>
-          renderer.readRenderTargetPixels(target, 0, 0, PROBE_SIZE, PROBE_SIZE, into, face),
+        return await cubeIrradiance(PROBE_SIZE, (face, into) =>
+          renderer.readRenderTargetPixelsAsync(target, 0, 0, PROBE_SIZE, PROBE_SIZE, into, face),
         );
       } finally {
         target.dispose();
