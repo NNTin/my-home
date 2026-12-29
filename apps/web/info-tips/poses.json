@@ -159,12 +159,12 @@
     {
       "control": "lamps",
       "view": "/?view=eye&room=souterrain-living-room",
-      "why": "At night the lamps are the room's only light",
+      "why": "At night the lamps lit at once are the room's only light",
       "off": {
-        "label": "None",
+        "label": "2",
         "graphics": {
           "sunMinute": 1380,
-          "lamps": 0
+          "lamps": 2
         }
       },
       "on": {

@@ -86,6 +86,8 @@ const SUN_SHARE_FUNCTIONS = `
 uniform mat4 aoViewToWorld;
 uniform mat4 aoSunMatrix;
 uniform highp sampler2DShadow aoSunShadow;
+uniform highp sampler2D aoSunDepth;
+uniform bool aoSunRaw;
 uniform vec3 aoSunDirection;
 uniform float aoSunLight;
 uniform bool aoSunShadowed;
@@ -118,7 +120,8 @@ float aoSunLit(vec3 world, vec3 normal) {
   float phi = aoGradientNoise(gl_FragCoord.xy) * 6.283185307179586;
   float lit = 0.0;
   for (int i = 0; i < 5; i++) {
-    lit += texture(aoSunShadow, vec3(coord.xy + aoVogel(i, phi) * spread, coord.z));
+    vec2 at = coord.xy + aoVogel(i, phi) * spread;
+    lit += aoSunRaw ? step(coord.z, texture(aoSunDepth, at).r) : texture(aoSunShadow, vec3(at, coord.z));
   }
   return mix(1.0, lit * 0.2, aoSunShadowing.w);
 }
@@ -185,6 +188,8 @@ function sunShareUniforms() {
     aoViewToWorld: { value: new Matrix4() },
     aoSunMatrix: { value: new Matrix4() },
     aoSunShadow: { value: null as Texture | null },
+    aoSunDepth: { value: null as Texture | null },
+    aoSunRaw: { value: false },
     aoSunDirection: { value: new Vector3(0, 1, 0) },
     aoSunLight: { value: 0 },
     aoSunShadowed: { value: false },
@@ -216,7 +221,10 @@ export function setSunShare(uniforms: SunShareUniforms, camera: Camera, light: O
     .normalize();
   const { shadow } = sun;
   const map = sun.castShadow ? (shadow.map?.depthTexture ?? null) : null;
-  uniforms.aoSunShadow.value = map;
+  const raw = map !== null && map.compareFunction === null;
+  uniforms.aoSunShadow.value = raw ? null : map;
+  uniforms.aoSunDepth.value = raw ? map : null;
+  uniforms.aoSunRaw.value = raw;
   uniforms.aoSunShadowed.value = map !== null;
   uniforms.aoSunMatrix.value.copy(shadow.matrix);
   uniforms.aoSunShadowing.value.set(

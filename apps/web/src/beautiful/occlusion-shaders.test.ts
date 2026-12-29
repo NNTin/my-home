@@ -3,13 +3,16 @@ import {
   Color,
   DepthTexture,
   DirectionalLight,
+  LessEqualCompare,
   PerspectiveCamera,
   Scene,
+  ShaderChunk,
   Vector3,
   WebGLRenderTarget,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { studioEquirect } from '../render-mode/studio';
+import { glslang, resolvedIncludes } from '../test/glslang';
 import {
   ambientCurve,
   CONTACT_RADIUS,
@@ -92,6 +95,7 @@ describe('the sun’s share in n8ao’s compositer', () => {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.map = new WebGLRenderTarget(2048, 2048);
     sun.shadow.map.depthTexture = new DepthTexture(2048, 2048);
+    sun.shadow.map.depthTexture.compareFunction = LessEqualCompare;
     sun.updateMatrixWorld();
     sun.target.updateMatrixWorld();
     const camera = new PerspectiveCamera();
@@ -102,11 +106,63 @@ describe('the sun’s share in n8ao’s compositer', () => {
     expect(u.aoSunLight.value).toBeCloseTo(1.6 / Math.PI);
     expect(u.aoSunDirection.value.distanceTo(new Vector3(0, 0.6, 0.8))).toBeCloseTo(0);
     expect(u.aoSunShadow.value).toBe(sun.shadow.map.depthTexture);
+    expect(u.aoSunDepth.value).toBeNull();
+    expect(u.aoSunRaw.value).toBe(false);
     expect(u.aoSunShadowed.value).toBe(true);
     expect(u.aoSunShadowing.value.toArray()).toEqual([-0.002, 0.03, 3, 1]);
     expect(u.aoSunShadowTexel.value.toArray()).toEqual([1 / 2048, 1 / 2048]);
     expect(u.aoAmbientLight.value).toBe(0.3);
     expect(u.aoViewToWorld.value.equals(camera.matrixWorld)).toBe(true);
+  });
+
+  it('reads a raw depth map of contact hardening through a plain sampler, so no sampler holds a map of the other kind', () => {
+    const { made, shading } = pass();
+    expect(made.standardCompositerMaterial.fragmentShader).toContain(
+      'uniform highp sampler2D aoSunDepth;',
+    );
+    const sun = new DirectionalLight(new Color(1, 1, 1), 1.6);
+    sun.castShadow = true;
+    sun.shadow.map = new WebGLRenderTarget(1024, 1024);
+    const raw = new DepthTexture(1024, 1024);
+    sun.shadow.map.depthTexture = raw;
+    shading.light(new PerspectiveCamera(), { sun, ambient: 0.3 });
+    const u = shading.sunShare;
+    expect(raw.compareFunction).toBeNull();
+    expect(u.aoSunShadow.value).toBeNull();
+    expect(u.aoSunDepth.value).toBe(raw);
+    expect(u.aoSunRaw.value).toBe(true);
+    expect(u.aoSunShadowed.value).toBe(true);
+    raw.compareFunction = LessEqualCompare;
+    shading.light(new PerspectiveCamera(), { sun, ambient: 0.3 });
+    expect(u.aoSunShadow.value).toBe(raw);
+    expect(u.aoSunDepth.value).toBeNull();
+    expect(u.aoSunRaw.value).toBe(false);
+  });
+
+  it('compiles for WebGL 2 with both of the sun’s samplers, checked by glslang', () => {
+    const { made } = pass();
+    const prefix = [
+      '#version 300 es',
+      '#define varying in',
+      'layout(location = 0) out highp vec4 pc_fragColor;',
+      '#define gl_FragColor pc_fragColor',
+      '#define texture2D texture',
+      '#define average threeAverage',
+      'precision highp float;',
+      'precision highp int;',
+      'precision highp sampler2D;',
+      'precision highp sampler2DShadow;',
+      'uniform vec3 cameraPosition;',
+      'uniform mat4 viewMatrix;',
+      'uniform bool isOrthographic;',
+      ShaderChunk.colorspace_pars_fragment,
+      'vec4 linearToOutputTexel( vec4 value ) { return value; }',
+    ].join('\n');
+    const source = `${prefix}\n${resolvedIncludes(made.standardCompositerMaterial.fragmentShader)}`;
+    const validator = glslang();
+    expect(validator.compiles(source, 'compositer.frag')).toBe('');
+    const broken = source.replace('aoSunRaw ? step', 'aoSunRawTypo ? step');
+    expect(validator.compiles(broken, 'compositer-broken.frag')).toMatch(/undeclared identifier/);
   });
 
   it('lights everything facing the sun when the sun casts no shadow, and nothing at night', () => {
