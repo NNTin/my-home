@@ -214,7 +214,7 @@ Paths are under `apps/web/src/` unless they start with `packages/`.
 | Light rig           | `lighting/`                                | main               | The rig interface, view presets, the environment, the lamp pool (§6.4)   |
 | Finishes at runtime | `finishes/`                                | main               | Material cache, texture loading by tier                                  |
 | Texture files       | `finishes/textures/<set>/`                 | assets (hashed)    | WebP files, fetched when a finish is first drawn                         |
-| Beautiful           | `beautiful/`                               | `render-beautiful` | The AO pass and the beautiful-only extras (grass tufts)                  |
+| Beautiful           | `beautiful/`                               | `render-beautiful` | The AO pass, bloom and the beautiful-only extras (grass tufts)           |
 | Frame output        | `scene/output.ts`                          | main               | The offscreen target and the output pass every frame goes through (§4.5) |
 | Views               | `views/`                                   | `render-views`     | Named views, section plane, caps, backdrop, image export (D51)           |
 | Render mode         | `render-mode/`                             | `render-path`      | Its canvas, WebGPU renderer and path tracer                              |
@@ -251,7 +251,7 @@ flowchart TB
 
     subgraph lazyB["Lazy chunk: render-beautiful"]
         AO["ambient occlusion pass"]
-        EXTRAS["beautiful-only extras:<br/>grass tufts"]
+        EXTRAS["beautiful-only extras:<br/>grass tufts, bloom"]
     end
 
     subgraph lazyP["Lazy chunk: render-path"]
@@ -884,20 +884,21 @@ backdrop) without touching tiers, finishes or the frame loop. Every rig is dayli
 
 Every frame, in both tiers, takes the same path: the scene is drawn into an offscreen target, and three.js'
 own output pass brings it to the canvas with tone mapping and the colour-space conversion (§4.5). That path is
-in the main chunk. The beautiful tier inserts ambient occlusion between the two, from the `render-beautiful`
-chunk.
+in the main chunk. The beautiful tier inserts ambient occlusion and bloom between the two, from the
+`render-beautiful` chunk.
 
 The passes are three.js' own (`three/addons`), not the `postprocessing` package. That
 package requires three below 0.188 and would block upgrades of three; the addons ship with three itself.
 
-| Pass              | Fast                                               | Beautiful                                                                         |
-| ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Scene into target | No MSAA                                            | 4 samples on every device                                                         |
-| Still at rest     | No                                                 | With `supersampled`: 16 jittered frames, averaged (§3.3)                          |
-| Ambient occlusion | No, except after a desktop's step down (§3.4)      | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation |
-| Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map; with contact hardening 0.75 to 16 texels (§6.2)     |
-| Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                              |
-| FXAA              | Yes, after the output pass                         | No: the target has 4 samples                                                      |
+| Pass              | Fast                                               | Beautiful                                                                           |
+| ----------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Scene into target | No MSAA                                            | 4 samples on every device                                                           |
+| Still at rest     | No                                                 | With `supersampled`: 16 jittered frames, averaged (§3.3)                            |
+| Ambient occlusion | No, except after a desktop's step down (§3.4)      | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation   |
+| Bloom             | No, except in a frame the AO shades                | `bloom` on (High, Cinematic): 5 mips from half resolution, added before the grading |
+| Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map; with contact hardening 0.75 to 16 texels (§6.2)       |
+| Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                                |
+| FXAA              | Yes, after the output pass                         | No: the target has 4 samples                                                        |
 
 - **Fast frames are anti-aliased by FXAA,** one fixed step after the output pass, on the tone-mapped image: their
   target has no MSAA, and moving frames must not show stair-stepped edges (D21). A desktop's fast frames once had
@@ -973,7 +974,16 @@ package requires three below 0.188 and would block upgrades of three; the addons
   and turns hues by a few degrees. A desktop adds `medium` contrast, within about 2 of Neutral; a phone has no
   contrast. Both dither. AgX and ACES stay a choice.
 
-- No bloom, depth of field or vignette.
+- **Bloom** (`bloom`, `beautiful/bloom.ts`, D131) is a faint glow around what is brighter than white in the
+  exposed frame: a lit lamp's lens and the brightest highlights. A prefilter keeps the light above a threshold of
+  1 at the view's exposure, with a soft knee of 0.5, and weighs each of its 5 taps by 1 / (1 + its brightness) so
+  a single bright pixel does not flicker as the view moves. The dual filter then halves it through 5 mips from
+  half the frame's size and adds each back on the way up: 9 full-screen draws, all at half resolution or less.
+  The output pass adds the top mip at a strength of 0.06 in linear light, before white balance and tone mapping,
+  so it is graded like the frame. It needs a half-float frame: on the 8-bit fallback nothing is brighter than
+  white, and no frame blooms. It is drawn in every beautiful frame and in a moving frame the AO shades, so on a desktop it stays while the view moves and on a phone it is there at rest only. Its programs link while the beautiful tier is compiled ahead.
+  The measuring page's what-if "Bloom off" draws the beautiful tier without it.
+- No depth of field or vignette.
 
 ### 6.7 Determinism
 
@@ -1481,3 +1491,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D128 | The outside takes a sky environment made from the rig, the inside keeps the studio, chosen by the finish's first surface                                                                   | A sky's colour on indoor walls is the cast §6.3 avoids; outside, it is the light a facade and a lawn get. The first surface, not any, because `paint.plain` lists `facade` and `concrete.screed` `ground`, and both line rooms. The sky is drawn by the studio's program and prefiltered only when the rig changes: no frame cost and no graphics option               |
 | D129 | In a room, the specular light is that room's own capture, a second cube in the patched program swapped by uniforms; outside, each finish keeps its map                                     | The studio's panels are not in the room; a room's own capture shows its walls, windows and lamps in the floor and the glass. Uniforms keep one program per material, so a room or a preset links none. PMREM makes no cube under 256 px, so Balanced's is not smaller, only not box-projected                                                                          |
 | D130 | A room open to another gives its lamps a second box, of the rooms it is open to                                                                                                            | One bounding box of the kitchen and the corridor would hold the work room and the Bath room beside the corridor; a box of the kitchen alone would draw a hard edge across its opening to the corridor. Two boxes per light cost two box tests, and no room of the house needs more                                                                                     |
+| D131 | Bloom thresholds the half-float frame at the view's exposure and adds a dual-filter blur of 5 half-resolution mips in the output pass                                                      | A threshold in exposed light keeps the halo to lit lenses and the brightest highlights by day and at dusk alike. The dual filter is two small shaders of our own, 9 draws at half resolution or less, where three's `UnrealBloomPass` blurs each mip with two separable passes and composites in a pass of its own                                                     |

@@ -17,6 +17,7 @@ import {
   type Camera,
   type DirectionalLight,
   type Scene,
+  type Texture,
   type WebGLRenderer,
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
@@ -28,9 +29,9 @@ import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 import { STILL_SAMPLES, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
+import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
 import {
   CONTRAST_AMOUNT,
-  GRADING_PARS,
   gradingDefines,
   sameDefines,
   toneMappingExposure,
@@ -67,39 +68,10 @@ interface Drawn {
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
   tier === 'beautiful' && (antialiasing === 'best' || antialiasing === 'supersampled') ? 4 : 0;
 
-export const outputSwitches = { fxaa: true, grading: true, scale: 1 };
+export const outputSwitches = { fxaa: true, grading: true, scale: 1, bloom: true };
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
-
-const OUTPUT_FRAGMENT = `
-  precision highp float;
-  uniform sampler2D tDiffuse;
-  uniform vec3 backdropTop;
-  uniform vec3 backdropBottom;
-  #include <tonemapping_pars_fragment>
-  #include <colorspace_pars_fragment>
-  ${GRADING_PARS}
-  varying vec2 vUv;
-  void main() {
-    vec4 frame = texture2D(tDiffuse, vUv);
-    float coverage = clamp(frame.a, 0.0, 1.0);
-    vec3 color = coverage > 0.0 ? frame.rgb / coverage : vec3(0.0);
-  #if WHITE_BALANCE
-    color = whiteBalance * color;
-  #endif
-    color = toneMapped(color);
-    color = sRGBTransferOETF(vec4(color, 1.0)).rgb;
-  #if CONTRAST
-    color = contrasted(color);
-  #endif
-    vec3 backdrop = mix(backdropBottom, backdropTop, clamp(vUv.y, 0.0, 1.0));
-    vec3 shown = mix(backdrop, color, coverage);
-  #if DITHER
-    shown += coverage * ditherOffset();
-  #endif
-    gl_FragColor = vec4(shown, 1.0);
-  }`;
 
 export const DRAWN_WAIT_MS = 1000;
 const WARM_UP_WAIT_MS = 10_000;
@@ -119,6 +91,10 @@ export class FrameOutput {
     whiteBalance: { value: whiteBalanceMatrix(UNGRADED.whiteBalance) },
     contrastAmount: { value: 0 },
   };
+  private readonly bloomed = {
+    tBloom: { value: NO_BLOOM as Texture },
+    bloomStrength: { value: 0 },
+  };
   private defines: GradingDefines = gradingDefines(UNGRADED);
   private grading: Grading = UNGRADED;
   private rigExposure = 1;
@@ -130,6 +106,7 @@ export class FrameOutput {
       backdropTop: { value: new Color() },
       backdropBottom: { value: new Color() },
       ...this.graded,
+      ...this.bloomed,
     },
     defines: { ...this.defines },
     vertexShader: FULL_SCREEN_VERTEX,
@@ -344,6 +321,7 @@ export class FrameOutput {
       shadedMoving,
     } = still ? this.drawStill(scene, camera) : this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
+    this.addBloom(frame, drawn === 'beautiful' || shadedMoving);
     this.still.showing(still);
     this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
@@ -366,6 +344,14 @@ export class FrameOutput {
     }
     this.warmMoving(scene, camera, drawn, light);
     this.fence.placed();
+  }
+
+  private addBloom(frame: WebGLRenderTarget, shaded: boolean) {
+    const floats = this.targetType === HalfFloatType;
+    const bloom = shaded && floats && outputSwitches.bloom ? this.occlusion?.bloom : undefined;
+    const exposure = this.graded.toneMappingExposure.value;
+    this.bloomed.tBloom.value = bloom ? bloom.render(this.renderer, frame, exposure) : NO_BLOOM;
+    this.bloomed.bloomStrength.value = bloom?.strength ?? 0;
   }
 
   gpuBehind(): boolean {
@@ -411,7 +397,7 @@ export class FrameOutput {
     if (steps) await warmUp(renderer, scene, camera, paced(steps, finish), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
-      this.draw(scene, camera, 'beautiful');
+      this.addBloom(this.draw(scene, camera, 'beautiful').frame, true);
       renderer.setRenderTarget(null);
       await gpuIdle(renderer.getContext(), WARM_UP_WAIT_MS);
     }

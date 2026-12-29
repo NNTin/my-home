@@ -126,4 +126,17 @@ describe('the beautiful frame’s extras', () => {
     createAmbientOcclusion(new Scene(), new PerspectiveCamera(), true);
     expect(made.tufts).toBe(before + 1);
   });
+
+  it('bloom only when bloom is on, and let the bloom go with the rest', () => {
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    expect(createAmbientOcclusion(scene, camera, false).bloom).toBeUndefined();
+    const bloomed = createAmbientOcclusion(scene, camera, false, {
+      occlusion: 'off',
+      tufts: false,
+      bloom: true,
+    });
+    expect(bloomed.bloom?.strength).toBeGreaterThan(0);
+    expect(() => bloomed.dispose()).not.toThrow();
+  });
 });
