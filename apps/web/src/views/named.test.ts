@@ -161,7 +161,7 @@ describe('the focus of a cutaway', () => {
     expect(reach - (box.max[0] - box.min[0]) / 2).toBeCloseTo(0.6);
     for (const aspect of [1.6, 0.46]) {
       const d = cornersDistance(near.corners!, near.from, near.fov!, aspect);
-      expect(d).toBeLessThan(frameDistance(wide.radius, wide.fov!, aspect) * 0.6);
+      expect(d).toBeLessThan(frameDistance(wide.radius, wide.fov, aspect) * 0.6);
       const tan = Math.tan((near.fov! * Math.PI) / 360);
       const [fx, fy, fz] = near.from;
       const flat = Math.hypot(fx, fz);

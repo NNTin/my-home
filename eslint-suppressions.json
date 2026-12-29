@@ -1557,7 +1557,7 @@
   },
   "apps/web/src/views/named.test.ts": {
     "escapes/no-non-null": {
-      "count": 11
+      "count": 10
     }
   },
   "apps/web/src/views/named.ts": {
