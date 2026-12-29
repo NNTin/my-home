@@ -4,6 +4,7 @@ import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { profiled } from './page-profile.mjs';
 import { traceExit } from './live-exit-trace.mjs';
+import { readFullRoster, rosterTrace, watchOwnLeases } from './live-roster-trace.mjs';
 import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
@@ -75,18 +76,38 @@ async function shownAt(viewer, walker, from) {
   }
 }
 
+const leasesOf = new WeakMap();
+
+const sampleRoster = (page) =>
+  page.evaluate(`(() => {
+  const read = ${readFullRoster};
+  clearInterval(window.__rosterSampler);
+  window.__rosterSamples = [read()];
+  window.__rosterSampler = setInterval(() => window.__rosterSamples.push(read()), 100);
+})()`);
+
 async function markers(page, count, from) {
-  await until(
-    page,
-    `${count} marker(s) left`,
-    rosterIs(`(list) => list.length === ${count}`),
-    undefined,
-    {
-      timeout: TIMEOUT.REACTS,
-      show: readRoster,
-      polling: 100,
-    },
-  );
+  const started = Date.now();
+  await sampleRoster(page);
+  try {
+    await until(
+      page,
+      `${count} marker(s) left`,
+      rosterIs(`(list) => list.length === ${count}`),
+      undefined,
+      {
+        timeout: TIMEOUT.REACTS,
+        show: readRoster,
+        polling: 100,
+      },
+    );
+  } catch (error) {
+    const samples = await page.evaluate(() => window.__rosterSamples ?? []).catch(() => []);
+    const trace = rosterTrace(samples, leasesOf.get(page) ?? [], started);
+    throw new Error(`${error.message}; ${trace}`, { cause: error });
+  } finally {
+    await page.evaluate(() => clearInterval(window.__rosterSampler)).catch(() => undefined);
+  }
   return Math.round(performance.now() - from);
 }
 
@@ -175,8 +196,10 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
   try {
     const b = await viewerContext(desktop, { host, token, writes });
     const watcher = await open(b.context, base, homeId, false);
+    leasesOf.set(watcher, watchOwnLeases(watcher));
     const a = await viewerContext(phone, { host, token, phone: true, session, writes });
     const walker = await open(a.context, base, homeId, true);
+    leasesOf.set(walker, watchOwnLeases(walker));
     const asked = performance.now();
     const appeared = await markers(watcher, 1, asked);
     check('B sees the walker as soon as A walks', appeared <= TIMEOUT.REACTS, `${appeared} ms`);

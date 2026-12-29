@@ -74,7 +74,10 @@ home that exists. Outside production (development, tests) the sign-in is not nee
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
 - An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
   released, or another home's) answers `200 { outcome: 'expired', accepted: false, seq: -1, expired: true }`, and the publisher
-  takes a new lease at once, with its pose in it, so that viewers see it again after one request. A publisher
+  takes a new lease at once, with its pose in it, so that viewers see it again after one request. The stream
+  can bring that pose before the lease's answer names the publisher's own entity, so the page holds back every
+  entity that first appears while its lease is asked for and shows the others once the answer came; it never
+  sees itself. A publisher
   counts `expiryMs` from when it sent its last accepted request, not from the answer: the api renews when the
   request arrives, which is after it was sent, so the publisher never thinks a lease alive that the api has let
   expire. Once that time is up it releases the old lease and takes the new one without writing to the old one
