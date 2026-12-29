@@ -28,6 +28,7 @@ describe("three's PMREM, which the reflection code samples", () => {
     expect(target).toBeInstanceOf(WebGLCubeRenderTarget);
     if (!(target instanceof WebGLCubeRenderTarget)) return;
     expect(target.texture.mipmaps).toHaveLength(Math.log2(REFLECTION_SIZE) - 3 + 1);
+    expect(Reflect.get(target.texture, 'isPMREMTexture')).toBe(true);
     target.dispose();
     expect(ShaderChunk.envmap_common_pars_fragment).toContain('uniform samplerCube envMap;');
     expect(ShaderChunk.envmap_common_pars_fragment).toContain('#ifdef ENVMAP_TYPE_PMREM');
