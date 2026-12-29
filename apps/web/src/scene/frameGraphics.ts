@@ -11,10 +11,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, ShadowMapType, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
-import { probeUniforms, reflectionUniforms } from '../finishes/surface';
+import { interiorUniforms, probeUniforms, reflectionUniforms } from '../finishes/surface';
 import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
 import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
+import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
 import type { Emitter } from '../lighting/lamps';
 import { RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
@@ -34,6 +35,16 @@ type CreateOcclusion = (
 ) => AmbientOcclusion;
 
 type Changes = Pick<FrameControl, 'materialsChanged' | 'castersChanged' | 'finishes'>;
+
+function showInterior(boxes: readonly InteriorBox[], scales: readonly number[]): void {
+  const u = interiorUniforms;
+  boxes.forEach(({ min, max }, slot) => {
+    u.interiorMin.value[slot]?.set(...min);
+    u.interiorMax.value[slot]?.set(...max);
+    u.interiorScale.value[slot] = scales[slot] ?? 1;
+  });
+  u.interiorRooms.value = scales.length ? boxes.length : 0;
+}
 
 function useHeldSky(rig: LightRig): Sky {
   const [held, setHeld] = useState(() => skyOf(rig));
@@ -123,6 +134,8 @@ const LIGHT_SETTINGS = [
   'environmentLight',
   'reflections',
   'indirectLight',
+  'lampLight',
+  'nightAmbient',
 ] as const;
 
 export function useFrameLights(
@@ -135,6 +148,7 @@ export function useFrameLights(
   useEffect(() => () => lights.dispose(), [lights]);
   const [sunShadow] = useState(() => new SunShadowFrames());
   const shadowsDrawn = useRef(0);
+  const boxes = useMemo(() => interiorBoxes(interior?.rooms ?? []), [interior]);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
@@ -166,15 +180,21 @@ export function useFrameLights(
       if (pending) shadowsDrawn.current += 1;
       const { loaded, failed } = finishes.textures.counts();
       const inputs = { pending, key: `${shadowsDrawn.current}:${loaded + failed}` };
-      const { environmentLight: on, reflections: mode, indirectLight } = shown();
-      scene.environmentIntensity = on ? environmentIntensity(rig, eye) : 0;
+      const { environmentLight: on, reflections: mode, indirectLight, ...chosen } = shown();
+      const fill = on ? environmentIntensity(rig, eye) : 0;
+      scene.environmentIntensity = fill;
+      const baked = chosen.lampLight === 'baked';
+      const lit = new Set(emitters.flatMap(({ roomId }) => (roomId ? [roomId] : [])));
+      const ambient = chosen.nightAmbient;
+      showInterior(boxes, baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : []);
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;
       const at: Vec3 = [x, y, z];
       const background = rigBackdrop(rig, eye).top;
       const view = { mode, lit: on, eye, interior, at, moving, background, rig, emitters };
       reflections.current?.hide();
-      const owed = probe.current?.update(scene, { ...view, mode: indirectLight, inputs }) ?? false;
+      const probed = { ...view, mode: baked ? ('studio' as const) : indirectLight, inputs };
+      const owed = probe.current?.update(scene, probed) ?? false;
       reflections.current?.update(scene, view);
       if (owed) invalidate();
     },

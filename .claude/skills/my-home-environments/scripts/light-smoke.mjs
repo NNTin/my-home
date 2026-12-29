@@ -94,8 +94,15 @@ const DEVICES = {
   desktop: { context: { viewport: { width: 1280, height: 720 } }, before: 0.35, past: 0.3 },
 };
 const WAYS = ['inside', 'outside'];
-const PARTS = Object.keys(DEVICES).flatMap((device) =>
-  WAYS.flatMap((way) => Object.keys(TIMES).map((time) => `${device}/${way}/${time}`)),
+const PRESETS = ['', 'interior'];
+const partOf = (walk) =>
+  [walk.device, WAYS[walk.index], walk.time, walk.preset].filter(Boolean).join('/');
+const WALKS = PRESETS.flatMap((preset) =>
+  Object.keys(TIMES).flatMap((time) =>
+    Object.keys(DEVICES).flatMap((device) =>
+      WAYS.map((way, index) => ({ time, device, preset, index })),
+    ),
+  ),
 );
 
 const check = (name, ok, detail = '', blocking = true) => {
@@ -119,8 +126,9 @@ function routed(context, host) {
   });
 }
 
-async function walkRoute(browser, { device, time, base, host, homeId, route }) {
-  const where = `on a ${device}, ${route.name}, at ${time}`;
+async function walkRoute(browser, { device, time, base, host, homeId, route, preset }) {
+  const where = `on a ${device}, ${route.name}, at ${time}${preset ? `, with the ${preset} preset` : ''}`;
+  const blocks = (blocking) => !preset && blocking;
   const { before, past, back } = DEVICES[device];
   const short = back !== undefined;
   const from = atDoor(route, -before);
@@ -168,6 +176,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route }) {
       quality: 'fast',
     });
     query.set('home', homeId);
+    if (preset) query.set('preset', preset);
     const response = await page.goto(new URL(`/?${query}`, base).href, {
       waitUntil: 'networkidle',
       timeout: TIMEOUT.PAGE,
@@ -283,7 +292,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route }) {
       found.length
         ? found.slice(0, 4).join('; ')
         : `brightness ${darkest.toFixed(3)} to ${brightest.toFixed(3)} over ${stops.length} stops`,
-      BLOCKING.step[time],
+      blocks(BLOCKING.step[time]),
     );
     const stopped = stopFindings(stops);
     const steep = stopped.steepest;
@@ -293,7 +302,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route }) {
       stopped.found.length
         ? `${stopped.found.length} pairs over: ${stopped.found.slice(0, 3).join('; ')}`
         : `the steepest pair took ${(steep.share * 100).toFixed(0)} % of what it allows`,
-      BLOCKING.stops[time],
+      blocks(BLOCKING.stops[time]),
     );
     if (steep.a)
       console.log(
@@ -306,7 +315,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route }) {
       still.found.length
         ? still.found.slice(0, 3).join('; ')
         : `at most ${(still.largest * 100).toFixed(1)} %`,
-      BLOCKING.settled[time],
+      blocks(BLOCKING.settled[time]),
     );
     for (const missed of still.unmeasured.slice(0, 4))
       console.log(`note  ${where}: not compared: ${missed}`);
@@ -370,21 +379,12 @@ async function smoke() {
       routes.map((route) => route.name).join('; '),
     );
     lap('routes');
-    const parts = selectParts('light', PARTS);
-    const walks = Object.keys(TIMES).flatMap((time) =>
-      Object.keys(DEVICES).flatMap((device) =>
-        WAYS.map((way, index) => ({
-          time,
-          device,
-          route: routes[index],
-          part: `${device}/${way}/${time}`,
-        })),
-      ),
-    );
-    for (const { time, device, route, part } of walks) {
-      if (!parts.has(part) || !route) continue;
-      await walkRoute(browser, { device, time, base, host, homeId, route });
-      lap(part);
+    const parts = selectParts('light', WALKS.map(partOf));
+    for (const walk of WALKS) {
+      const route = routes[walk.index];
+      if (!parts.has(partOf(walk)) || !route) continue;
+      await walkRoute(browser, { ...walk, base, host, homeId, route });
+      lap(partOf(walk));
     }
   } finally {
     await browser.close();

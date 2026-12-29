@@ -46,6 +46,8 @@ export const CONTROLS: readonly Control[] = [
   rendering('renderBounces', 'Bounces'),
   rendering('denoiser', 'Denoiser'),
   rendering('renderWidth', 'Largest width'),
+  lighting('lampLight', 'Lamp light'),
+  lighting('nightAmbient', 'Night ambient'),
   lighting('dynamicLighting', 'Dynamic lighting'),
   lighting('lamps', 'Lamps lit at once', true),
   lighting('environmentLight', 'Environment light', true),

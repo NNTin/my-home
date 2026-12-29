@@ -4,7 +4,13 @@ import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import type { PointLight } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials } from '../finishes/materials';
-import { probeUniforms, SURFACE_NOISE, surfaceOf, surfaceSwitches } from '../finishes/surface';
+import {
+  interiorUniforms,
+  probeUniforms,
+  SURFACE_NOISE,
+  surfaceOf,
+  surfaceSwitches,
+} from '../finishes/surface';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import { rigFor, type LightRig } from '../lighting/rig';
 import type { SunInterior } from '../lighting/sunShadow';
@@ -147,7 +153,12 @@ const flush = async () => {
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
 };
 
-function inRoom(governor: FrameGovernor, minute: LightRig, extra?: ReactNode) {
+function inRoom(
+  governor: FrameGovernor,
+  minute: LightRig,
+  extra?: ReactNode,
+  chosen: Partial<Graphics> = {},
+) {
   return (
     <FrameLoop
       governor={governor}
@@ -157,7 +168,12 @@ function inRoom(governor: FrameGovernor, minute: LightRig, extra?: ReactNode) {
       eye
       interior={living}
       beautiful={false}
-      graphics={{ ...graphicsDefaults(false), indirectLight: 'room', environmentLight: true }}
+      graphics={{
+        ...graphicsDefaults(false),
+        indirectLight: 'room',
+        environmentLight: true,
+        ...chosen,
+      }}
     >
       <Stand />
       {extra}
@@ -419,6 +435,23 @@ describe('the frame loop with the surface variation', () => {
       expect(governor.state).toBe('settled');
       expect(governor.held).toBe('');
     }
+  });
+
+  it('lights each room by its box with baked lamp light, and captures no room probe for it', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    probes.at = [];
+    const dynamic = await ReactThreeTestRenderer.create(inRoom(governor, { ...rig }));
+    await frames(dynamic, 3);
+    expect(interiorUniforms.interiorRooms.value).toBe(0);
+    const baked = await ReactThreeTestRenderer.create(
+      inRoom(governor, { ...rig }, undefined, { lampLight: 'baked' }),
+    );
+    probes.at = [];
+    await frames(baked, 3);
+    expect(interiorUniforms.interiorRooms.value).toBe(living.rooms.length);
+    expect(interiorUniforms.interiorScale.value[0]).toBeGreaterThan(0);
+    expect(probes.at).toEqual([]);
+    expect(probeUniforms.probeWeight.value.toArray()).toEqual([0, 0]);
   });
 
   it('lights the room in the frame of its capture, and settles asking for no frame of its own', async () => {

@@ -28,6 +28,8 @@ export const ROUTE_ACCESS: RouteRules = z
 export const NO_IDENTITY: readonly Access[] = ['public', 'bearer', 'probe'];
 
 const WITH_BODY = new Set<string>(['POST', 'PUT', 'PATCH']);
+const CHANGES = new Set<string>(['POST', 'PUT', 'PATCH', 'DELETE']);
+const OWN_SITE = new Set<string>(['same-origin', 'none']);
 
 const methodsOf = (method: HTTPMethods | HTTPMethods[]): string[] =>
   (Array.isArray(method) ? method : [method]).map((m) => m.toUpperCase());
@@ -74,13 +76,26 @@ function schemaProblems(route: RouteOptions, rule: RouteRule): string[] {
 
 export interface RouteAccessOptions {
   rules?: RouteRules;
-  config: Pick<Config, 'agentUsernames' | 'identityRequired'>;
+  config: Pick<Config, 'agentUsernames' | 'identityRequired' | 'publicOrigin'>;
 }
 
 export function routeAccess({ rules = ROUTE_ACCESS, config }: RouteAccessOptions) {
   const requireIdentity: onRequestHookHandler = (request, _reply, done) => {
     if (resolveActor(request.headers, config).source !== 'identity') {
       done(refused('forbidden', 'This route needs a signed-in identity'));
+      return;
+    }
+    done();
+  };
+
+  const ownSite: onRequestHookHandler = (request, _reply, done) => {
+    const site = request.headers['sec-fetch-site'];
+    const origin = request.headers.origin;
+    if (
+      (typeof site === 'string' && !OWN_SITE.has(site)) ||
+      (typeof origin === 'string' && origin !== config.publicOrigin)
+    ) {
+      done(refused('forbidden', `A change is made from ${config.publicOrigin} only`));
       return;
     }
     done();
@@ -108,8 +123,11 @@ export function routeAccess({ rules = ROUTE_ACCESS, config }: RouteAccessOptions
     const problems = schemaProblems(route, rule);
     if (problems.length > 0)
       throw new Error(`The route ${key}: ${problems.join('; ')} (docs/security.md)`);
-    if (config.identityRequired && !NO_IDENTITY.includes(rule.access))
-      route.onRequest = [requireIdentity, ...hooks(route.onRequest)];
+    const signedIn = !NO_IDENTITY.includes(rule.access);
+    if (config.identityRequired && signedIn) {
+      const changes = methodsOf(route.method).some((m) => CHANGES.has(m));
+      route.onRequest = [requireIdentity, ...(changes ? [ownSite] : []), ...hooks(route.onRequest)];
+    }
     if (rule.access === 'owner') route.preHandler = [...hooks(route.preHandler), ownerOnly];
   };
 }

@@ -27,6 +27,10 @@ entries of the manifest differ.
 | `/.well-known/oauth-protected-resource/api/mcp` | `public` | the same, for the MCP endpoint                               |
 | `/.well-known/oauth-authorization-server`       | `public` | OAuth discovery (RFC 8414)                                   |
 
+A public path reads a body of 16 KB at most (`PUBLIC_BODY_BYTES`, `/api/mcp` 256 KB). Registration and the
+token endpoint are limited per client address, which is `CF-Connecting-IP` (Cloudflare sets it on every request
+that reaches the edge), or the connection's address without one.
+
 The edge's own paths (`/agent-auth/`, `/outpost.goauthentik.io/`) never reach the web image.
 
 ## The route manifest
@@ -50,6 +54,10 @@ apps/api/route-access.json`, so the api does not boot, and every api test fails 
   edge is refused. `docker-compose.yml`, a stack without an edge, sets `ALLOW_NO_IDENTITY=true`. The api refuses
   to start with it in staging or production. Outside the production image (development, tests) a request
   without an identity is the owner, as `resolveActor` says.
+- **A change comes from the site itself.** In the production image a `signed-in` or `owner` route with
+  `POST`, `PUT`, `PATCH` or `DELETE` refuses a request whose `Sec-Fetch-Site` is not `same-origin` (or `none`),
+  or whose `Origin` is not `PUBLIC_ORIGIN`. A request without either, such as curl or an agent's script, is
+  served.
 - **An `owner` route refuses an agent** after the route's own checks, so a route that forgets its own check is
   still closed.
 - **Schemas are declared.** A route has a `params` schema when its URL has parameters. It has a `body` schema
@@ -63,3 +71,20 @@ apps/api/route-access.json`, so the api does not boot, and every api test fails 
 2. A `public` or `bearer` route needs more: the exact path in lair's HTTPRoutes (with the identity headers
    removed), in the stand-in's `PUBLIC_PATHS` and in the table above. Public paths are few on purpose: ask the
    owner before you add one.
+
+## The lint rules
+
+`tools/eslint/security` holds the code of the services to the same lines. `pnpm lint` runs the rules, and no
+`eslint-disable` comment may name one. Each rule's message says what to do instead:
+
+| Rule                                  | Where              | What it refuses                                                                                                           |
+| ------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `security/only-declared-public-paths` | api                | `publicPath(` outside `routes/oauth.ts` and `mcp/route.ts`                                                                |
+| `security/no-cors-header`             | api, masks, render | an `Access-Control-Allow-*` header outside `routes/public-path.ts`                                                        |
+| `security/identity-headers-in-core`   | api                | the identity and forwarding headers (`X-Authentik-*`, `X-Forwarded-*`, `CF-Connecting-IP`, …) outside `apps/api/src/core` |
+| `security/no-hijack`                  | api                | `reply.hijack()` outside the live stream                                                                                  |
+| `security/no-dynamic-code`            | api, masks, render | `eval`, `new Function`, and `child_process`, `vm`, `worker_threads`                                                       |
+| `security/no-disable`                 | api, masks, render | an `eslint-disable` comment that names a `security/` rule                                                                 |
+
+The type-aware rules of `eslint.types.config.js` (`no-floating-promises`, `no-misused-promises`, the `no-unsafe-*`
+rules) hold the api too.
