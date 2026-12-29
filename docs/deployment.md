@@ -305,7 +305,7 @@ with the home it runs in; a test fails on one that has none.
   the roster) is the median of its samples and only reported. The job's summary tables both. A check prints
   its lines as they come, so a job that is stopped shows how far it got.
 - **Playwright is a dependency of the workspace package `@my-home/skills`**, pinned in `pnpm-lock.yaml`
-  (Dependabot raises its updates); a version change is a lockfile change only. A browser shard gets it from the
+  (Renovate raises its updates, [dependencies.md](dependencies.md)); a version change is a lockfile change only. A browser shard gets it from the
   `pnpm install` of the `skills` action, and caches Chromium (`~/.cache/ms-playwright`) with `actions/cache`, keyed
   on the runner's OS and the installed Playwright version: a hit downloads no browser, a miss downloads it once
   and saves it. Agents use the same package after `pnpm install`. A missing package or browser stops

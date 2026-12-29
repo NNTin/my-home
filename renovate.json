@@ -1,0 +1,191 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigestsToSemver",
+    "docker:pinDigests"
+  ],
+  "baseBranchPatterns": ["develop"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["* 0-5 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 2,
+  "branchConcurrentLimit": 5,
+  "rebaseWhen": "conflicted",
+  "rangeStrategy": "bump",
+  "postUpdateOptions": ["pnpmDedupe"],
+  "labels": ["dependencies"],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "chore(deps): the dependency dashboard"
+  },
+  "configMigration": true,
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "osvVulnerabilityAlerts": false,
+  "automergeType": "pr",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
+  "enabledManagers": [
+    "npm",
+    "nvm",
+    "github-actions",
+    "dockerfile",
+    "docker-compose",
+    "helmv3",
+    "helm-values",
+    "gradle",
+    "gradle-wrapper",
+    "custom.regex"
+  ],
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["* 0-5 1 * *"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "uses: azure/setup-helm@[^\\n]+\\n\\s+with:\\n\\s+version: (?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "helm/helm",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/pr\\.yml$/"],
+      "matchStrings": ["--package renovate@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "renovate",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/pr\\.yml$/"],
+      "matchStrings": ["check-jsonschema==(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "check-jsonschema",
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["ghcr.io/nntin/**"],
+      "enabled": false
+    },
+    {
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "runtime dependencies (non-major)"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev dependencies (non-major)",
+      "automerge": true
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "<1.0.0",
+      "groupName": "dev dependencies (0.x)",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["three", "@types/three", "three-*", "n8ao"],
+      "groupName": "three.js",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["@react-three/**"],
+      "groupName": "@react-three",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["vite", "@vitejs/**", "vitest", "@vitest/**"],
+      "groupName": "vite and vitest",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": [
+        "drizzle-orm",
+        "drizzle-kit",
+        "@electric-sql/pglite",
+        "pg",
+        "@types/pg"
+      ],
+      "groupName": "drizzle and the database drivers",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["fastify", "@fastify/**", "fastify-type-provider-zod"],
+      "groupName": "fastify",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["@modelcontextprotocol/**"],
+      "groupName": "MCP SDK",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["playwright", "playwright-core", "@playwright/**"],
+      "groupName": "playwright",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["pnpm"],
+      "groupName": "pnpm",
+      "automerge": false
+    },
+    {
+      "matchPackageNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node.js major"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "GitHub Actions",
+      "semanticCommitType": "ci"
+    },
+    {
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "container images"
+    },
+    {
+      "matchManagers": ["gradle", "gradle-wrapper"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Android (Gradle)",
+      "schedule": ["* 0-5 1 * *"]
+    },
+    {
+      "matchManagers": ["helmv3", "helm-values"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Helm"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "CI tools",
+      "semanticCommitType": "ci"
+    },
+    {
+      "matchPackageNames": ["postgres"],
+      "groupName": "PostgreSQL"
+    }
+  ]
+}

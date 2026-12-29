@@ -92,6 +92,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: The dependency bots' configurations pass their validators when the pull request changes them
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet "$BASE" "$HEAD" -- renovate.json .github/dependabot.yml; then
+            echo "renovate.json and .github/dependabot.yml are unchanged."
+            exit 0
+          fi
+          npx --yes --package renovate@45.58.0 -- renovate-config-validator --strict --no-global renovate.json
+          pipx run check-jsonschema==0.40.0 --builtin-schema vendor.dependabot .github/dependabot.yml
       - run: pnpm install --frozen-lockfile
       - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done
       - name: The Drizzle migrations match the schema

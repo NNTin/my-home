@@ -137,8 +137,11 @@ Nobody looks at the pictures first; the comment stays on the merged pull request
 commits drew a view differently in two runs) is held: the job labels it `baseline-hold` and comments why, and it
 waits for someone to find the cause. A pull request on that branch that is not the App's baseline fails the job and
 is not merged. A view that changed by mistake is fixed by a pull request that reverts the baseline's commit
-together with the fix of the render. Dependabot's pull requests are merged by hand. `gh workflow run
-auto-merge.yml` runs the job again for the open pull request's head.
+together with the fix of the render. `gh workflow run auto-merge.yml` runs the job again for the open pull
+request's head.
+
+Renovate merges only its non-major dev dependencies itself
+([dependencies.md](dependencies.md#what-merges-itself)); its other pull requests and Dependabot's are merged by hand.
 
 ## Closing an issue
 

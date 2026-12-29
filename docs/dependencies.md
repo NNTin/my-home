@@ -1,0 +1,75 @@
+# Dependencies
+
+**Dependabot opens the security updates, Renovate every other update.** Both target `develop`, and no update has
+two pull requests: `tools/ci/check-dependency-bots.mjs` (part of `pnpm lint`) fails when one of them is set up to
+open what the other opens.
+
+| Bot        | Configuration            | Opens                                                                             |
+| ---------- | ------------------------ | --------------------------------------------------------------------------------- |
+| Dependabot | `.github/dependabot.yml` | security updates from GitHub's alerts: npm (pnpm), GitHub Actions, Gradle         |
+| Renovate   | `renovate.json`          | version updates: npm (pnpm), Node, GitHub Actions, Docker, Helm, Gradle, CI tools |
+
+## Why the security updates are Dependabot's
+
+The alerts come from GitHub's dependency graph and advisory database, and Dependabot raises a fix the moment an
+alert opens, also for a version younger than Renovate's release age. Renovate's own security pull requests would
+need the same alerts and open the same bump again, so `vulnerabilityAlerts` and `osvVulnerabilityAlerts` are off.
+Every entry of `dependabot.yml` has `open-pull-requests-limit: 0`, which stops its version updates and keeps its
+settings for the security updates: the label `dependencies`, a conventional title (`fix(deps): …`,
+`ci(deps): …`) and one group, so one pull request per ecosystem carries all its fixes. An entry has no
+`target-branch`: the security updates go to the default branch, `develop`. When Renovate's update later includes
+the same version, Dependabot closes its pull request.
+
+## What Renovate opens, and when
+
+Every pull request runs the whole pipeline and every merge a run of `develop` with its staging checks
+([ci.md](ci.md#what-a-pull-request-runs)), so Renovate opens few pull requests and holds many updates in each:
+
+- **One window a week**, Monday 00:00–06:00 Europe/Berlin. The Gradle group and the lockfile maintenance come on
+  the first day of a month.
+- **At most three open pull requests, two new ones an hour.** A pull request is rebased only when it conflicts,
+  not every time `develop` moves.
+- **A release is three days old** before Renovate proposes it (`minimumReleaseAge`, with `internalChecksFilter:
+strict` it opens no branch earlier). pnpm itself refuses a package younger than its own minimum release age,
+  which would fail the lockfile update of a younger one.
+- **A major update waits for approval** on the dependency dashboard, the issue "chore(deps): the dependency
+  dashboard". Ticking its box opens the pull request.
+- **Groups**: the runtime dependencies (non-major); the dev dependencies (non-major); the dev dependencies below
+  1.0, whose minor can break; three.js (`three`, `@types/three`, `three-*`, `n8ao`); `@react-three`; vite and
+  vitest; drizzle and the database drivers; fastify; the MCP SDK; playwright and playwright-core, which must
+  match; pnpm; the Node.js major (the images' `node`, `.nvmrc` and `@types/node` together); PostgreSQL in Compose
+  and the workflows' services; the GitHub Actions; the container images; Android (Gradle); Helm; the CI tools.
+  The monorepos Renovate knows (React, Stryker, typescript-eslint and others) stay together inside each.
+- Each update bumps the range in `package.json` and the lockfile, which Renovate writes with the pnpm of
+  `packageManager` and deduplicates, so `pnpm install --frozen-lockfile` holds on its branch.
+- Actions stay pinned by their commit SHA with the version in a comment; images get their digest.
+- `engines` and the images this repository publishes (`ghcr.io/nntin/*`) are left alone.
+- The CI tools are versions in workflows that a custom manager reads: Helm's `version` of `azure/setup-helm`,
+  and the validators below. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
+  build-tools, cosign) is updated by hand, since a bot would change the version and not the checksum.
+
+## What merges itself
+
+Only the group "dev dependencies (non-major)": a minor or patch of a devDependency at 1.0 or later, outside the
+named groups. Renovate squash-merges it when every check on its head passed. The check refuses automerge on a
+rule that does not name its update types, that names a major, or that names more than `devDependencies`. Every
+other pull request, every runtime dependency and every major is merged by an agent or the owner after reading
+it. A Gradle update whose artifacts are new to `apps/android/gradle/verification-metadata.xml` fails the Android
+build until the metadata is committed ([android.md](android.md#dependencies)).
+
+## Validating the configurations
+
+A pull request that changes `renovate.json` or `.github/dependabot.yml` runs both validators in `check`:
+`renovate-config-validator --strict --no-global` and `check-jsonschema --builtin-schema vendor.dependabot`, each
+pinned to one version that Renovate updates. Locally, through the heavy queue:
+
+```sh
+ao-heavy npx --yes --package renovate@45.58.0 -- renovate-config-validator --strict --no-global renovate.json
+ao-heavy uv tool run check-jsonschema@0.40.0 --builtin-schema vendor.dependabot .github/dependabot.yml
+```
+
+## What only the owner sets
+
+Renovate runs as the Renovate GitHub App on this repository. Dependabot's alerts, its security updates and the
+dependency graph are switches in the repository's settings (Security → Advanced Security). Without the app
+nothing reads `renovate.json`; without the switches Dependabot opens nothing.

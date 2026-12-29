@@ -1137,7 +1137,8 @@ the result does **not** pass as an environment's key.
 Gradle verifies every plugin and library against `apps/android/gradle/verification-metadata.xml`
 (SHA-256), and the wrapper's distribution against the checksum in its properties. When a version
 changes, the build fails on the new artifacts; the job then writes the metadata of what it resolved
-and uploads it as the artifact `verification-metadata`. Read its diff, commit it, push. Gradle's write mode
+and uploads it as the artifact `verification-metadata`. Read its diff, commit it, push; on a pull request of Renovate's group Android (Gradle) too
+([dependencies.md](dependencies.md)). Gradle's write mode
 can miss a parent BOM that a library's metadata names; the next build then names that one file, and its
 entry is added by hand with the SHA-256 of the file from the repository it comes from.
 
