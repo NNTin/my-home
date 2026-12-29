@@ -37,33 +37,34 @@ builds them only when no run of `develop` built that commit. Every published bui
 
 api (environment variables, validated at start-up):
 
-| Variable                        | Default              | Notes                                                                                                      |
-| ------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | unset                | Postgres connection string; when unset PGlite is used                                                      |
-| `PORT` / `HOST`                 | `3000` / `0.0.0.0`   |                                                                                                            |
-| `LOG_LEVEL`                     | `info`               | pino level                                                                                                 |
-| `MIGRATE_ON_START`              | `true`               | apply Drizzle migrations before listening                                                                  |
-| `APP_COMMIT`                    | unset                | release commit, reported by `GET /api/health/live`                                                         |
-| `APP_RELEASE`                   | unset                | chart version, reported as `release` by `GET /api/health/live`                                             |
-| `SEED_ON_START`                 | `false` in the image | insert sample data when the table is empty                                                                 |
-| `ALLOW_DATABASE_RESET`          | `false`              | lets `node dist/reset.js` drop the homes, never photos or userdata (staging only)                          |
-| `RESET_PUBLIC`                  | `false`              | `node dist/release.js` drops `public` first; needs `ALLOW_DATABASE_RESET` (staging only)                   |
-| `HOME_FILES`                    | unset                | `data/homes` files `dist/release.js` syncs (comma-separated); unset: all, `home.json` first                |
-| `PHOTO_MAX_UPLOAD_BYTES`        | `26214400`           | largest accepted photo upload (25 MB)                                                                      |
-| `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                                |
-| `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)                            |
-| `DIAGNOSTICS_MAX_UPLOAD_BYTES`  | `31457280`           | largest accepted AR diagnostics run (30 MiB, `docs/diagnostics.md`)                                        |
-| `DIAGNOSTICS_RETENTION_DAYS`    | `30`                 | days an AR diagnostics run is kept                                                                         |
-| `DIAGNOSTICS_MOST_RUNS`         | `30`                 | AR diagnostics runs kept per home; the oldest goes first                                                   |
-| `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)                          |
-| `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)                      |
-| `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`                       |
-| `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                                        |
-| `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`)             |
-| `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)                      |
-| `AGENT_HQ_LIVE`                 | `false`              | the api's service probes and its synthetic agent in the live feed (chart: `api.agentHqLive.<environment>`) |
-| `WEB_URL`                       | unset                | the web server, probed with `AGENT_HQ_LIVE` (chart: the release's web service)                             |
-| `BACKUP_JOBS`                   | `false`              | with `AGENT_HQ_LIVE`, the api reads the backup Jobs of its namespace (chart: staging, never production)    |
+| Variable                        | Default              | Notes                                                                                                                                                                    |
+| ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                  | unset                | Postgres connection string; when unset PGlite is used                                                                                                                    |
+| `PORT` / `HOST`                 | `3000` / `0.0.0.0`   |                                                                                                                                                                          |
+| `LOG_LEVEL`                     | `info`               | pino level                                                                                                                                                               |
+| `MIGRATE_ON_START`              | `true`               | apply Drizzle migrations before listening                                                                                                                                |
+| `APP_COMMIT`                    | unset                | release commit, reported by `GET /api/health/live`                                                                                                                       |
+| `APP_RELEASE`                   | unset                | chart version, reported as `release` by `GET /api/health/live`                                                                                                           |
+| `SEED_ON_START`                 | `false` in the image | insert sample data when the table is empty                                                                                                                               |
+| `ALLOW_DATABASE_RESET`          | `false`              | lets `node dist/reset.js` drop the homes, never photos or userdata (staging only)                                                                                        |
+| `RESET_PUBLIC`                  | `false`              | `node dist/release.js` drops `public` first; needs `ALLOW_DATABASE_RESET` (staging only)                                                                                 |
+| `ALLOW_NO_IDENTITY`             | `false`              | `true` serves `signed-in` routes without an identity, for a stack without an edge (`docker-compose.yml`); refused in staging and production ([security.md](security.md)) |
+| `HOME_FILES`                    | unset                | `data/homes` files `dist/release.js` syncs (comma-separated); unset: all, `home.json` first                                                                              |
+| `PHOTO_MAX_UPLOAD_BYTES`        | `26214400`           | largest accepted photo upload (25 MB)                                                                                                                                    |
+| `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                                                                                              |
+| `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)                                                                                          |
+| `DIAGNOSTICS_MAX_UPLOAD_BYTES`  | `31457280`           | largest accepted AR diagnostics run (30 MiB, `docs/diagnostics.md`)                                                                                                      |
+| `DIAGNOSTICS_RETENTION_DAYS`    | `30`                 | days an AR diagnostics run is kept                                                                                                                                       |
+| `DIAGNOSTICS_MOST_RUNS`         | `30`                 | AR diagnostics runs kept per home; the oldest goes first                                                                                                                 |
+| `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)                                                                                        |
+| `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)                                                                                    |
+| `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`                                                                                     |
+| `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                                                                                                      |
+| `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`)                                                                           |
+| `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)                                                                                    |
+| `AGENT_HQ_LIVE`                 | `false`              | the api's service probes and its synthetic agent in the live feed (chart: `api.agentHqLive.<environment>`)                                                               |
+| `WEB_URL`                       | unset                | the web server, probed with `AGENT_HQ_LIVE` (chart: the release's web service)                                                                                           |
+| `BACKUP_JOBS`                   | `false`              | with `AGENT_HQ_LIVE`, the api reads the backup Jobs of its namespace (chart: staging, never production)                                                                  |
 
 render: `PORT` (`3100`), `HOST` and `APP_RELEASE` (the chart version, stated by its `GET /health`) only. It needs a writable `/tmp` (the browser's profile) and nothing else:
 the root file system is read-only in the chart and in `docker-compose.yml`.

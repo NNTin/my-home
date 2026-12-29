@@ -298,12 +298,12 @@ export function FrameLoop({
       emitters,
       focus: eye || !target ? at : vec3(target),
     });
-    lit.environment({ scene, camera, rig, emitters, moving: governor.moving }, environments);
     sunShadow.draw(scene, camera, governor.moving);
     if (p.lampShadows && !governor.moving) {
       p.lampShadows = false;
       lights.redrawLampShadows();
     }
+    lit.environment({ scene, camera, rig, emitters, moving: governor.moving }, environments);
     lights.setShadowFilter(tier === 'beautiful');
     gl.info.reset();
     output.render(scene, camera, tier, { sun: lights.sun, moving: governor, still, invalidate });

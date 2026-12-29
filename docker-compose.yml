@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgres://myhome:myhome@postgres:5432/myhome
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      ALLOW_NO_IDENTITY: 'true'
       MIGRATE_ON_START: 'true'
       SEED_ON_START: 'true'
       MCP_ENABLED: 'true'

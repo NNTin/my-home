@@ -12,7 +12,8 @@ my-home runs on the home Kubernetes cluster (RKE2 on the NUC, Flux GitOps in
 Staging is one shared environment: the latest deploy replaces whatever ran there before. `develop` is not
 deployed there: its checks run on a cluster of its own, in the runner
 ([§ The preview of develop](#the-preview-of-develop)), and a pull request is not deployed at all. Both hosts are behind
-Authentik single sign-on (`auth.nntin.xyz`); only `GET /api/health/live` is public, so CI can see which commit runs.
+Authentik single sign-on (`auth.nntin.xyz`); only the public paths of [security.md](security.md#the-public-paths) are
+not: `GET /api/health/live`, so CI can see which commit runs, and the MCP endpoint with its OAuth paths.
 
 ```mermaid
 flowchart LR
@@ -529,7 +530,7 @@ during those checks, including the runner hosting kind.
 3. `tools/ci/edge-stand-in.mjs` runs in the runner in front of the web service and keeps the contract of the
    real edge: `POST /agent-auth/token` exchanges the **nntin-bot** GitHub token for a site token (it asks GitHub
    whose token it is), a request with the site token reaches the app as that account, the public paths
-   (`/api/health/live`, `/api/mcp`, the OAuth discovery, `register` and `token`) go through untouched, and every
+   of [security.md](security.md#the-public-paths), each by its exact path, go through untouched, and every
    other request without a sign-in is redirected to the sign-on. It keeps no cookie. The job then asks it what a
    check would: the commit, the release, a redirect without a sign-in, the home with one.
 4. `cloudflared` connects the tunnel to the stand-in over HTTP/2 (`--protocol http2`, not its default QUIC:

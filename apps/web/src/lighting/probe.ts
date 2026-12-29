@@ -35,7 +35,15 @@ export interface ProbeCapture {
   irradiance(scene: Scene, at: Vec3, background: Color, into: WebGLRenderTarget): void;
 }
 
-export type ProbeView = Omit<ReflectionView, 'mode'> & { mode: IndirectLight };
+export interface ProbeInputs {
+  pending: boolean;
+  key: string;
+}
+
+export type ProbeView = Omit<ReflectionView, 'mode'> & {
+  mode: IndirectLight;
+  inputs?: ProbeInputs | undefined;
+};
 
 export interface ProbeRoom {
   room: LampRoom;
@@ -79,23 +87,27 @@ export class RoomProbe {
     this.version += 1;
   }
 
-  update(scene: Scene, view: ProbeView): void {
+  update(scene: Scene, view: ProbeView): boolean {
     if (view.rig !== this.rig || view.emitters !== this.emitters) {
       this.rig = view.rig;
       this.emitters = view.emitters;
       this.changed();
     }
     this.uniforms.probeWeight.value.set(0, 0);
-    if (view.mode === 'studio' || !view.lit || !view.eye || !view.interior) return;
+    if (view.mode === 'studio' || !view.lit || !view.eye || !view.interior) return false;
     const near = probeRooms(view.interior.rooms, view.at);
-    if (!view.moving) for (const { room } of near) this.captureStale(scene, room, view);
+    let owed = false;
+    if (!view.moving)
+      for (const { room } of near) owed = this.captureStale(scene, room, view) || owed;
     near.forEach((shown, slot) => this.show(slot, shown, view.at));
+    return owed;
   }
 
-  private captureStale(scene: Scene, room: LampRoom, view: ProbeView) {
-    const key = `${room.id}:${this.version}`;
+  private captureStale(scene: Scene, room: LampRoom, view: ProbeView): boolean {
+    const key = `${room.id}:${this.version}:${view.inputs?.key ?? ''}`;
     const last = this.captured.get(room.id);
-    if (last?.key === key) return;
+    if (last?.key === key) return false;
+    if (view.inputs?.pending) return true;
     const captured = last ?? { key, target: shTarget(), lit: false };
     captured.key = key;
     this.captured.set(room.id, captured);
@@ -108,6 +120,7 @@ export class RoomProbe {
     } catch {
       captured.lit = last?.lit === true;
     }
+    return false;
   }
 
   private show(slot: number, { room, weight }: ProbeRoom, at: Vec3) {

@@ -134,6 +134,7 @@ export function useFrameLights(
   const asked = useRef<LightsAsked | undefined>(undefined);
   useEffect(() => () => lights.dispose(), [lights]);
   const [sunShadow] = useState(() => new SunShadowFrames());
+  const shadowsDrawn = useRef(0);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
     [sunShadow, lights, eye, interior],
@@ -161,6 +162,10 @@ export function useFrameLights(
       return lights.setOptions(lightOptions(shown()));
     },
     environment({ scene, camera, rig, emitters, moving }, { reflections, probe }) {
+      const pending = lights.shadowsPending();
+      if (pending) shadowsDrawn.current += 1;
+      const { loaded, failed } = finishes.textures.counts();
+      const inputs = { pending, key: `${shadowsDrawn.current}:${loaded + failed}` };
       const { environmentLight: on, reflections: mode, indirectLight } = shown();
       scene.environmentIntensity = on ? environmentIntensity(rig, eye) : 0;
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
@@ -169,8 +174,9 @@ export function useFrameLights(
       const background = rigBackdrop(rig, eye).top;
       const view = { mode, lit: on, eye, interior, at, moving, background, rig, emitters };
       reflections.current?.hide();
-      probe.current?.update(scene, { ...view, mode: indirectLight });
+      const owed = probe.current?.update(scene, { ...view, mode: indirectLight, inputs }) ?? false;
       reflections.current?.update(scene, view);
+      if (owed) invalidate();
     },
   };
 }
