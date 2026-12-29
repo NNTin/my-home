@@ -62,9 +62,11 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/pr\\.yml$/"],
-      "matchStrings": ["--package renovate@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
-      "depNameTemplate": "renovate",
-      "datasourceTemplate": "npm"
+      "matchStrings": [
+        "ghcr\\.io/renovatebot/renovate:(?<currentValue>\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "depNameTemplate": "ghcr.io/renovatebot/renovate",
+      "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
@@ -179,7 +181,7 @@
     },
     {
       "matchManagers": ["custom.regex"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "CI tools",
       "semanticCommitType": "ci"
     },

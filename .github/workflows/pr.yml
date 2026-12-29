@@ -102,7 +102,9 @@ jobs:
             echo "renovate.json and .github/dependabot.yml are unchanged."
             exit 0
           fi
-          npx --yes --package renovate@45.58.0 -- renovate-config-validator --strict --no-global renovate.json
+          docker run --rm -v "$PWD:/repo:ro" -w /repo --entrypoint renovate-config-validator \
+            ghcr.io/renovatebot/renovate:45.58.0@sha256:da11ef41e8834d251bd190c23fe027c4b515a24662af76f92dcc5e7de6186962 \
+            --strict --no-global renovate.json
           pipx run check-jsonschema==0.40.0 --builtin-schema vendor.dependabot .github/dependabot.yml
       - run: pnpm install --frozen-lockfile
       - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done

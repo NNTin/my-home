@@ -61,7 +61,9 @@ build until the metadata is committed ([android.md](android.md#dependencies)).
 
 A pull request that changes `renovate.json` or `.github/dependabot.yml` runs both validators in `check`:
 `renovate-config-validator --strict --no-global` and `check-jsonschema --builtin-schema vendor.dependabot`, each
-pinned to one version that Renovate updates. Locally, through the heavy queue:
+pinned to one version that Renovate updates. The first runs in Renovate's image, pinned by tag and digest: `npx`
+would resolve Renovate's whole dependency tree on every run, and a release of one of its dependencies that is
+published in parts fails that resolution. Locally, through the heavy queue:
 
 ```sh
 ao-heavy npx --yes --package renovate@45.58.0 -- renovate-config-validator --strict --no-global renovate.json
