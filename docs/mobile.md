@@ -270,7 +270,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   grading costs), the surface noise off (where Surface variation is on: its row is what the noise costs), the room
   reflections off (the maps reflected: its row is what the room's cube costs). In the
   beautiful tier it is run with the sun's contact-hardening edge drawn with the fixed soft filter instead
-  (`contactHardening` off for the run; without contact hardening the row matches now). A light what-if asks the
+  (`contactHardening` off for the run; without contact hardening the row matches now), and without bloom
+  (the row is what the bloom costs; without `bloom` it matches now). A light what-if asks the
   frame loop for that graphics setting, which the lights the view has show at once
   ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row says what the
   change cost in its first frame and how many shader programs were linked from the change to the start of its run.

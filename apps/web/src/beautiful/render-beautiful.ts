@@ -3,6 +3,7 @@ import type { Camera, DirectionalLight, Scene, WebGLRenderer, WebGLRenderTarget 
 import { createTufts } from './tufts';
 import { shadeWithContact, type ContactShading } from './occlusion-shaders';
 import { chunkLoaded } from '../published/states';
+import { createBloom, type Bloom } from './bloom';
 
 chunkLoaded('render-beautiful');
 
@@ -11,6 +12,7 @@ export type OcclusionLevel = 'ultra' | 'high' | 'low' | 'off';
 export interface BeautifulExtras {
   occlusion: OcclusionLevel;
   tufts: boolean;
+  bloom?: boolean;
 }
 
 export interface OcclusionFrame {
@@ -21,6 +23,7 @@ export interface OcclusionFrame {
 export interface AmbientOcclusion {
   readonly shades: boolean;
   readonly shadesMoving: boolean;
+  readonly bloom?: Bloom | undefined;
   render(
     renderer: WebGLRenderer,
     scene: Scene,
@@ -113,9 +116,11 @@ export function createAmbientOcclusion(
   const shadesMoving = !phone && level !== 'low';
   let moving: Shading | undefined;
   const tufts = extras.tufts ? createTufts(scene) : undefined;
+  const bloom = extras.bloom === true ? createBloom() : undefined;
   return {
     shades: extras.occlusion !== 'off',
     shadesMoving,
+    bloom,
     render(renderer, frameScene, frameCamera, beauty, into, frame) {
       const shaded =
         frame.moving && shadesMoving ? (moving ??= shading(scene, camera, level, true)) : still;
@@ -124,6 +129,7 @@ export function createAmbientOcclusion(
     },
     dispose() {
       tufts?.dispose();
+      bloom?.dispose();
       release(still);
       if (moving) release(moving);
     },

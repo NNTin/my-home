@@ -35,6 +35,7 @@ option that is not there comes from the preset, or has its device's default.
 | `contactHardening`                                          | `true`, `false`                                                                                                                                           | `false`                 |
 | `shadowLamps`                                               | `0` to `4`                                                                                                                                                | `4`, `0`                |
 | `tufts`                                                     | `true`, `false`                                                                                                                                           | `true`                  |
+| `bloom`                                                     | `true`, `false`                                                                                                                                           | `true`                  |
 | `surfaceNoise`                                              | `true`, `false`                                                                                                                                           | `true`, `false`         |
 | `effects`                                                   | `true`, `false`: the HUD's effects                                                                                                                        | `true`                  |
 | `motion`                                                    | `system`, `calm`                                                                                                                                          | `system`                |
@@ -88,6 +89,7 @@ A preset sets these options, and the device's defaults are its preset's values (
 | `reflections`                  | `studio`    | `room`           | `box`          | `box`          |
 | `ambientOcclusion`             | `off`       | `high`           | `high`         | `ultra`        |
 | `tufts` / `surfaceNoise`       | off / off   | on / off         | on / on        | on / on        |
+| `bloom`                        | off         | off              | on             | on             |
 | `contrast`                     | `off`       | `off`            | `medium`       | `medium`       |
 
 Choosing a preset stores it and removes the options it sets from the store and from the visit, so they take
@@ -122,6 +124,7 @@ viewer and the Android AR scene draw with the device's defaults.
 | `reflections`          | what glossy surfaces, glass and metal reflect in the eye view inside a room: `box`, that room's own light, captured into a cube and box-projected by its bounds; `room`, the same cube without the projection; `studio`, the maps of the finishes, as everywhere else. A capture draws the scene six times, once per room and light (realistic-render.md §6.3) | at once                                                       |
 | `ambientOcclusion`     | beautiful frames' ambient occlusion and its contact term: `ultra` 48 and 12 samples, `high` 32 and 8, `low` 12 and 4 at half resolution, `off` none; at `high` and `ultra` also a desktop's moving frames after a step down, at half resolution                                                                                                                | after rebuilding it and linking                               |
 | `tufts`                | the grass tufts of frames with ambient occlusion                                                                                                                                                                                                                                                                                                               | after rebuilding them and linking                             |
+| `bloom`                | the faint glow around lit lamps and the brightest highlights in beautiful frames and in the moving frames the AO shades, from a half-float frame only ([design §6.6](design/realistic-render.md#66-post-processing))                                                                                                                                           |
 | `surfaceNoise`         | Surface variation: the roughness of floors, walls and the ground rises and falls by up to 0.08 from place to place, and the colour of the ground by up to 12 %, from one shared 256 px noise texture made in code that repeats every 4 m; nothing else takes it                                                                                                | at once                                                       |
 | `sun`, `sunMinute`     | `fixed`: the sun stands at that minute of today instead of the live clock; the scene clock still scrubs it, and its reset goes back to the fixed minute                                                                                                                                                                                                        | at once                                                       |
 | `motion`               | `calm` (or the system's `prefers-reduced-motion`): the HUD's effects are calm, the orbit stops when the finger lifts (no damping), and the walking camera takes a new floor's height in one frame; named views, focus, levels and photo viewpoints already jump at once                                                                                        | at once                                                       |
@@ -142,7 +145,7 @@ chunk `graphics-settings` (`graphics-panel/GraphicsSettings.tsx`), loaded when o
   exposure, white balance, contrast, dithering), and the group **Render mode (path
   tracing)** (samples, bounces, denoiser, largest width; on a phone or without WebGPU on a graphics card, the
   sentence of **Render**). A change of the graphics card offers **Reload**: it is read once, when the canvas is made.
-- **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, surface
+- **Lighting**: dynamic lighting, lamps lit at once, environment light, ambient occlusion, grass tufts, bloom, surface
   variation, and the shadows group (shadows, shadow quality, soft shadows, contact-hardening shadows, lamps with
   shadows).
 - **Environment**: the backdrop ("The view's own" clears the stored one) and the sun: real time, a fixed

@@ -206,9 +206,9 @@ export function useBeautifulExtras(
     changes: Changes;
   },
 ): BeautifulExtrasControl {
-  const { ambientOcclusion: occlusion, tufts } = settings;
+  const { ambientOcclusion: occlusion, tufts, bloom } = settings;
   const state = useRef<{ create?: CreateOcclusion; shown: BeautifulExtras }>({
-    shown: { occlusion, tufts },
+    shown: { occlusion, tufts, bloom },
   });
   const control = useMemo(
     (): BeautifulExtrasControl => ({
@@ -223,12 +223,13 @@ export function useBeautifulExtras(
   useEffect(() => {
     const now = state.current;
     const before = now.shown;
-    now.shown = { occlusion, tufts };
-    if (!now.create || (before.occlusion === occlusion && before.tufts === tufts)) return;
+    now.shown = { occlusion, tufts, bloom };
+    const same = before.occlusion === occlusion && before.tufts === tufts && before.bloom === bloom;
+    if (!now.create || same) return;
     const { scene, camera } = get();
     output.setAmbientOcclusion(now.create(scene, camera, phone, now.shown));
     governor.setBeautifulReady(false);
     changes.materialsChanged();
-  }, [occlusion, tufts, get, output, phone, governor, changes]);
+  }, [occlusion, tufts, bloom, get, output, phone, governor, changes]);
   return control;
 }

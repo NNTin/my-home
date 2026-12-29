@@ -45,6 +45,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | Now | not available | — | not available | — | — | — |
 | Contact hardening off | not available | not available | not available | not available | not available | not available |
+| Bloom off | not available | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 

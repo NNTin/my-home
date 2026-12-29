@@ -150,6 +150,12 @@ function Lighting(props: Props) {
         />
         <Switch
           {...props}
+          option="bloom"
+          label="Bloom"
+          tip="A faint glow around lit lamps and the brightest highlights in beautiful frames"
+        />
+        <Switch
+          {...props}
           option="surfaceNoise"
           label="Surface variation"
           tip="Floors and walls a little glossier or duller from place to place"

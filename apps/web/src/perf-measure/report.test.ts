@@ -235,6 +235,7 @@ describe('the table of the measure page', () => {
         '3.0 ms',
         '0',
       ],
+      ['Bloom off', ...Array<string>(6).fill('not available')],
     ]);
     expect(
       rowsOf(report, '#### What if (fast tier, the first view turning)').map((cells) => cells[0]),

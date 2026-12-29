@@ -59,6 +59,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
   outputSwitches.scale = whatIf === 'scale-0.75' ? 0.75 : 1;
   outputSwitches.grading = whatIf !== 'grading-off';
+  outputSwitches.bloom = whatIf !== 'bloom-off';
   surfaceSwitches.noise = whatIf !== 'surface-noise-off';
   reflectionSwitches.on = whatIf !== 'room-reflections-off';
   bridge.invalidate();

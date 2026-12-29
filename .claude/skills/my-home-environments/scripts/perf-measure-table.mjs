@@ -53,7 +53,7 @@ export const MEASURE_TABLES = [
   {
     heading: '#### What if (beautiful tier, the first view turning)',
     width: 7,
-    rows: [['Now'], ['Contact hardening off']],
+    rows: [['Now'], ['Contact hardening off'], ['Bloom off']],
   },
   {
     heading: '#### After continuous motion (fast tier, the first view turning)',

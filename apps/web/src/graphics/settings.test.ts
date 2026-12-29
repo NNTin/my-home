@@ -270,6 +270,7 @@ describe('the graphics presets', () => {
       reflections: 'room',
       ambientOcclusion: 'high',
       tufts: true,
+      bloom: false,
       surfaceNoise: false,
       contrast: 'off',
     });
@@ -285,6 +286,7 @@ describe('the graphics presets', () => {
       reflections: 'box',
       ambientOcclusion: 'high',
       tufts: true,
+      bloom: true,
       surfaceNoise: true,
       contrast: 'medium',
     });
