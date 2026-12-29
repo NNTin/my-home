@@ -2,6 +2,7 @@ import { atDoor, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
+import { profiled } from './page-profile.mjs';
 import { traceExit } from './live-exit-trace.mjs';
 import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
@@ -238,7 +239,12 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
           `answered ${response.status()} ${Math.round(performance.now() - entered)} ms after A entered Walk`,
         () => 'not answered',
       );
-    await enterWalk(walker, base, homeId);
+    await profiled(
+      walker,
+      'entering Walk again (A)',
+      async () => [true],
+      () => enterWalk(walker, base, homeId),
+    );
     const back = await markers(watcher, 1, entered).catch(() => null);
     check(
       'B sees A again after A walks again',
