@@ -89,6 +89,18 @@ describe('the baked lamps of a home', () => {
     expect(flush()).toBe(0);
   });
 
+  it('says it is baking from the first owed box until the bake is done', () => {
+    const { schedule, flush } = queued();
+    const lamps = new BakedLamps(() => {}, { schedule, now: still });
+    expect(lamps.baking).toBe(false);
+    lamps.update(BOXES, [emitter('a1', 2, A)]);
+    expect(lamps.baking).toBe(true);
+    flush();
+    expect(lamps.baking).toBe(false);
+    lamps.update(BOXES, [emitter('a1', 2, A)]);
+    expect(lamps.baking).toBe(false);
+  });
+
   it('yields between slices of its time budget, so input and frames run between them', () => {
     const { baker, asked } = counting();
     const { schedule, flush } = queued();

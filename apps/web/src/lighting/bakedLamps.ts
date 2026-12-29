@@ -182,6 +182,10 @@ export class BakedLamps {
     return this.current;
   }
 
+  get baking(): boolean {
+    return this.slicing;
+  }
+
   update(boxes: readonly BakeBox[], emitters: readonly Emitter[]): ShownBake | undefined {
     if (boxes !== this.boxes || emitters !== this.emitters) {
       const lamps = bakeLamps(emitters);

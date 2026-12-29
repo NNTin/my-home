@@ -133,6 +133,7 @@ export interface FrameLights {
   askLights(asked: LightsAsked | undefined): void;
   showSettings(shadowType: ShadowMapType): boolean;
   environment(frame: FrameEnvironment, environments: Environments): void;
+  baking(): boolean;
 }
 
 const LIGHT_SETTINGS = [
@@ -166,6 +167,7 @@ export function useFrameLights(
     [boxes, interior],
   );
   const bakedLamps = useBakedLamps(invalidate);
+  const baking = useCallback(() => bakedLamps.current?.baking ?? false, [bakedLamps]);
   const layers = useLightLayers(invalidate, window.location.search);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
@@ -189,6 +191,7 @@ export function useFrameLights(
     lights,
     sunShadow,
     askLights,
+    baking,
     showSettings(shadowType) {
       lights.matchShadowType(shadowType);
       return lights.setOptions(lightOptions(shown()));
