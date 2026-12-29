@@ -9,6 +9,7 @@ import {
   type Object3D,
 } from 'three';
 import type { Vec3 } from '../geom/types';
+import type { BakeBlocker } from './bakeBlockers';
 import type { BakeApertures } from './bakeOpenings';
 import { roomAt, type LampRoom } from './lamps';
 import {
@@ -39,6 +40,7 @@ export interface SunInterior {
   max: Vec3;
   portals: readonly (readonly Vec3[])[];
   apertures?: BakeApertures | undefined;
+  blockers?: readonly BakeBlocker[] | undefined;
 }
 
 export interface SunView {

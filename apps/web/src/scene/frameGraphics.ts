@@ -16,6 +16,7 @@ import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
 import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
+import { withBlockers } from '../lighting/bakeBlockers';
 import { withApertures } from '../lighting/bakeOpenings';
 import type { Emitter } from '../lighting/lamps';
 import { RoomProbe } from '../lighting/probe';
@@ -151,7 +152,10 @@ export function useFrameLights(
   const [sunShadow] = useState(() => new SunShadowFrames());
   const shadowsDrawn = useRef(0);
   const boxes = useMemo(() => interiorBoxes(interior?.rooms ?? []), [interior]);
-  const bakeBoxes = useMemo(() => withApertures(boxes, interior?.apertures), [boxes, interior]);
+  const bakeBoxes = useMemo(
+    () => withBlockers(withApertures(boxes, interior?.apertures), interior?.blockers),
+    [boxes, interior],
+  );
   const bakedLamps = useBakedLamps(invalidate);
   useLayoutEffect(
     () => sunShadow.follow({ lights, eye, interior }),
