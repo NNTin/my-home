@@ -192,6 +192,8 @@ test('a value two lines below its name is outside the window of the name', () =>
     '  value: "false"',
     '- name: AGENT_USERNAMES',
     '  value: "nntin-bot"',
+    '- name: API_REQUIRED_GROUPS',
+    '  value: "authentik Admins,my-home-users"',
     'livenessProbe:',
     '  httpGet: {path: /api/health/live, port: http}',
     'readinessProbe:',
@@ -211,6 +213,10 @@ test('a value two lines below its name is outside the window of the name', () =>
       ),
     ),
     'api migrates on start',
+  );
+  assert.equal(
+    firstFailure(defaultChecks(base.replace(',my-home-users"', '"'))),
+    'the api must admit only the groups of the edge',
   );
 });
 

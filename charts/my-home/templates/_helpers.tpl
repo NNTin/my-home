@@ -44,6 +44,8 @@ capabilities:
   value: "false"
 - name: AGENT_USERNAMES
   value: {{ .Values.api.agentUsernames | quote }}
+- name: API_REQUIRED_GROUPS
+  value: {{ .Values.api.requiredGroups | quote }}
 {{- with .Values.environment }}
 - name: ENVIRONMENT_NAME
   value: {{ . | quote }}

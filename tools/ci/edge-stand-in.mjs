@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 const USAGE = `Stands in for the sign-on in front of my-home, for the temporary cluster of a pull request's checks
 (docs/deployment.md § The preview of develop). It keeps the edge's contract, so the checks run as on staging:
 - POST /agent-auth/token with a GitHub token of an agent account answers a site token (GitHub is asked whose it is);
-- a request with that site token goes to the app as that account (x-authentik-username), without the token;
+- a request with that site token goes to the app as that account (x-authentik-username) with its groups
+  (x-authentik-groups, joined by |), without the token;
 - the public paths go to the app untouched, each by its exact path, as on the real edge (docs/security.md);
 - every other request without a site token is redirected to the sign-on, and never reaches the app.
 It keeps no cookie: a site token is the only sign-in.
@@ -15,7 +16,7 @@ It logs each request to the app that took 5 s or more, failed, or was given up a
 With EDGE_ARRIVALS it also writes every request to that file as JSON lines, once when it arrives and once when it
 closes: the time, Cloudflare's ray, the method and the path (never the query or a header).
 Environment: EDGE_UPSTREAM (the app, e.g. http://127.0.0.1:30080), EDGE_PORT (8081), EDGE_AGENT_LOGINS
-(nntin-bot; comma separated), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600), EDGE_ARRIVALS.`;
+(nntin-bot; comma separated), EDGE_AGENT_GROUPS (authentik Admins|ao-users), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600), EDGE_ARRIVALS.`;
 
 export const PUBLIC_PATHS = [
   '/api/health/live',
@@ -47,6 +48,7 @@ export async function githubLogin(token, api = 'https://api.github.com') {
 export function createEdge({
   upstream,
   logins = ['nntin-bot'],
+  groups = ['authentik Admins', 'ao-users'],
   signOn = 'https://auth.nntin.xyz/',
   tokenSeconds = 3600,
   loginOf = githubLogin,
@@ -119,6 +121,7 @@ export function createEdge({
     if (login !== undefined) {
       delete headers.authorization;
       headers['x-authentik-username'] = login;
+      headers['x-authentik-groups'] = groups.join('|');
     }
     headers['x-forwarded-proto'] = 'https';
     const onward = http.request(
@@ -188,6 +191,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   createEdge({
     upstream: env.EDGE_UPSTREAM,
     logins: (env.EDGE_AGENT_LOGINS ?? 'nntin-bot').split(',').map((login) => login.trim()),
+    groups: (env.EDGE_AGENT_GROUPS ?? 'authentik Admins|ao-users').split('|').map((g) => g.trim()),
     signOn: env.EDGE_SIGN_ON ?? 'https://auth.nntin.xyz/',
     tokenSeconds: Number(env.EDGE_TOKEN_SECONDS ?? 3600),
     ...(arrivals && { arrive: (record) => arrivals.write(`${JSON.stringify(record)}\n`) }),

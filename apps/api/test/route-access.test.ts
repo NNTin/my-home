@@ -25,18 +25,19 @@ const answered = { schema: { response: { 200: OK } } };
 const ok = () => ({ ok: true });
 
 const ORIGIN = 'https://home.example';
-const config = (env: Config['env']) => ({
+const config = (env: Config['env'], requiredGroups: string[] = []) => ({
   identityRequired: env === 'production',
   agentUsernames: ['nntin-bot'],
   publicOrigin: ORIGIN,
+  requiredGroups,
 });
 
-function bare(rules: RouteRules, env: Config['env'] = 'production') {
+function bare(rules: RouteRules, env: Config['env'] = 'production', requiredGroups?: string[]) {
   const app = Fastify().withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(errorHandler);
-  app.addHook('onRoute', routeAccess({ rules, config: config(env) }));
+  app.addHook('onRoute', routeAccess({ rules, config: config(env, requiredGroups) }));
   return app;
 }
 
@@ -186,6 +187,90 @@ describe('who may call a route', () => {
   });
 });
 
+describe('the groups the site admits (API_REQUIRED_GROUPS)', () => {
+  const ADMITTED = ['authentik Admins', 'my-home-users'];
+  const NOT_ADMITTED = 'This identity is in none of the groups this site admits';
+  const rules: RouteRules = {
+    'GET /api/open': { access: 'public' },
+    'GET /api/probe': { access: 'probe' },
+    'GET /api/token': { access: 'bearer' },
+    'GET /api/mine': { access: 'signed-in' },
+    'POST /api/things/:id/purge': { access: 'owner', body: 'none' },
+  };
+  const serve = (env: Config['env'], groups: string[] = ADMITTED) => {
+    const app = bare(rules, env, groups);
+    for (const url of ['/api/open', '/api/probe', '/api/token', '/api/mine'])
+      app.get(url, answered, ok);
+    app.post('/api/things/:id/purge', { schema: { params: ID, ...answered.schema } }, ok);
+    return app;
+  };
+  const as = (groups?: string) => ({
+    ...owner,
+    ...(groups === undefined ? {} : { 'x-authentik-groups': groups }),
+  });
+
+  it('serves an identity in one of the groups, as the edge joins them', async () => {
+    const app = serve('production');
+    for (const groups of [
+      'authentik Admins|ao-users',
+      'my-home-users',
+      ' ao-users | my-home-users ',
+    ]) {
+      const res = await app.inject({ method: 'GET', url: '/api/mine', headers: as(groups) });
+      expect([groups, res.statusCode]).toEqual([groups, 200]);
+    }
+  });
+
+  it('refuses an identity in none of the groups, or without groups, before the route', async () => {
+    const app = serve('production');
+    for (const groups of [undefined, '', 'ao-users', 'authentik admins', 'my-home-users-x']) {
+      const res = await app.inject({ method: 'GET', url: '/api/mine', headers: as(groups) });
+      expect([groups, res.statusCode, res.json<{ message: string }>().message]).toEqual([
+        groups,
+        403,
+        NOT_ADMITTED,
+      ]);
+    }
+    const purge = await app.inject({
+      method: 'POST',
+      url: '/api/things/1/purge',
+      headers: { ...as('ao-users'), 'content-type': 'application/json' },
+      payload: '{not json',
+    });
+    expect(purge.statusCode).toBe(403);
+  });
+
+  it('leaves the routes that need no identity alone', async () => {
+    const app = serve('production');
+    for (const url of ['/api/open', '/api/probe', '/api/token']) {
+      const res = await app.inject({ method: 'GET', url, headers: as('ao-users') });
+      expect([url, res.statusCode]).toEqual([url, 200]);
+    }
+  });
+
+  it('applies outside production too, but leaves a request without an identity to the rules before', async () => {
+    const app = serve('test');
+    expect((await app.inject({ method: 'GET', url: '/api/mine' })).statusCode).toBe(200);
+    const res = await app.inject({ method: 'GET', url: '/api/mine', headers: as('ao-users') });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('checks no group when none is required', async () => {
+    const app = serve('production', []);
+    const res = await app.inject({ method: 'GET', url: '/api/mine', headers: as('ao-users') });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('is read from a comma-separated list', () => {
+    const base = { NODE_ENV: 'production', MCP_ENABLED: 'false' };
+    expect(loadConfig(base).requiredGroups).toEqual([]);
+    expect(
+      loadConfig({ ...base, API_REQUIRED_GROUPS: 'authentik Admins, my-home-users,' })
+        .requiredGroups,
+    ).toEqual(ADMITTED);
+  });
+});
+
 type Seen = { key: string; method: string; url: string };
 
 async function routesOf(env: NodeJS.ProcessEnv) {
@@ -253,6 +338,31 @@ describe('the manifest of this api (apps/api/route-access.json)', () => {
       ]);
       const mcp = await app.inject({ method: 'POST', url: '/api/mcp', payload: {} });
       expect(mcp.statusCode).toBe(401);
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe('the groups this api admits, on every route', () => {
+  it('refuses an identity in none of them on every route that needs an identity', async () => {
+    const { app, seen, close } = await routesOf({
+      NODE_ENV: 'production',
+      MCP_ENABLED: 'true',
+      PUBLIC_ORIGIN: 'https://home.example',
+      API_REQUIRED_GROUPS: 'authentik Admins,my-home-users',
+    });
+    try {
+      for (const { key, method, url } of seen) {
+        const access = ROUTE_ACCESS[key]?.access;
+        if (access === undefined || NO_IDENTITY.includes(access)) continue;
+        const res = await app.inject({
+          method: method as 'GET',
+          url: url.replace(/:(\w+)/g, 'x'),
+          headers: { 'x-authentik-username': 'stranger', 'x-authentik-groups': 'ao-users' },
+        });
+        expect([key, res.statusCode]).toEqual([key, 403]);
+      }
     } finally {
       await close();
     }

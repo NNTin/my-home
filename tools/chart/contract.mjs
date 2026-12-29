@@ -90,6 +90,11 @@ export function defaultChecks(rendered) {
     ['api migrates on start', () => near(rendered, 'MIGRATE_ON_START', /"false"/)],
     ['agent usernames not rendered', () => near(rendered, 'AGENT_USERNAMES', /"nntin-bot"/)],
     [
+      'the api must admit only the groups of the edge',
+      () =>
+        everyApiPod(rendered, 'API_REQUIRED_GROUPS', /value: "authentik Admins,my-home-users"$/),
+    ],
+    [
       'api liveness must use /api/health/live',
       () =>
         windows(rendered, /livenessProbe:/, 1).some((line) => line.includes('/api/health/live')),

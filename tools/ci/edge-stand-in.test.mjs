@@ -156,7 +156,7 @@ describe('the edge stand-in', () => {
     assert.equal(request.body, '{"a":1}');
     assert.equal(request.headers.authorization, undefined);
     assert.equal(request.headers['x-authentik-username'], 'nntin-bot');
-    assert.equal(request.headers['x-authentik-groups'], undefined);
+    assert.equal(request.headers['x-authentik-groups'], 'authentik Admins|ao-users');
     assert.equal(request.headers['x-my-home-actor'], 'agent');
     assert.equal(request.headers['x-forwarded-proto'], 'https');
   });
