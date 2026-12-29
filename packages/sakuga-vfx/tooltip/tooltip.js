@@ -40,6 +40,7 @@ class SakugaTooltip extends fx.Base {
     this.addEventListener('focusout', (e) => { const to = e.relatedTarget; if (!to || !(this.contains(to) || this.root.contains(to))) if (!over()) this.show(false); });
     this.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) { this.show(false); b.focus(); } });
     this.place = () => this.isOpen && this.placed(); this.follow(true);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(this.place).observe(tip);
   }
   placed() {
     const q = this.b.getBoundingClientRect(), t = this.tip, w = t.offsetWidth, h = t.offsetHeight, gap = 16, m = 8;

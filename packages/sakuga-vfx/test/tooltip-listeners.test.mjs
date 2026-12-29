@@ -29,3 +29,31 @@ test('a tooltip listens to the page’s scroll and resize while connected, and l
   el.connectedCallback();
   assert.equal(following(page, el), 2);
 });
+
+test('an open tooltip is placed again when its bubble changes size, as when its pictures arrive', () => {
+  const page = fakePage({ width: 1200, height: 900, dpr: 1 });
+  const observed = [];
+  page.window.ResizeObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe(target) {
+      observed.push({ target, callback: this.callback });
+    }
+  };
+  page.run(source);
+  const el = new (page.defined.get('sakuga-tooltip'))();
+  el.connectedCallback();
+  let placed = 0;
+  el.placed = () => {
+    placed += 1;
+  };
+  const bubble = observed.find((o) => o.target === el.tip);
+  assert.ok(bubble, 'the bubble is observed');
+  bubble.callback();
+  assert.equal(placed, 0, 'a closed tooltip is not placed');
+  el.show(true);
+  const opened = placed;
+  bubble.callback();
+  assert.equal(placed, opened + 1);
+});
