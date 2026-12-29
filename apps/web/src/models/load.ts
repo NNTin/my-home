@@ -44,28 +44,30 @@ async function loadCoat(url: string, device: DeviceClass) {
   return { texture, fetchMs: performance.now() - started };
 }
 
-interface EmbeddedImages {
-  textures: { source?: number; extensions?: { EXT_texture_webp?: { source: number } } }[];
-  images: { bufferView?: number; mimeType?: string; name?: string }[];
-}
+const field = (value: unknown, key: string): unknown =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+const at = (list: unknown, index: number): unknown =>
+  Array.isArray(list) ? list[index] : undefined;
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
 export const embeddedCoat =
   (device: DeviceClass) =>
   (parser: Pick<GLTFParser, 'json' | 'getDependency'>): GLTFLoaderPlugin => ({
     name: 'EXT_texture_webp',
     loadTexture(index) {
-      const json: EmbeddedImages = parser.json;
-      const def = json.textures[index];
-      const image = json.images[def?.extensions?.EXT_texture_webp?.source ?? def?.source ?? -1];
-      if (image?.bufferView === undefined) return null;
-      const view = image.bufferView;
+      const json: unknown = parser.json;
+      const def = at(field(json, 'textures'), index);
+      const source = field(field(field(def, 'extensions'), 'EXT_texture_webp'), 'source');
+      const chosen = source ?? field(def, 'source');
+      const image = typeof chosen === 'number' ? at(field(json, 'images'), chosen) : undefined;
+      const view = field(image, 'bufferView');
+      if (typeof view !== 'number') return null;
       const decoded = async () => {
-        const bytes: ArrayBuffer = await parser.getDependency('bufferView', view);
-        const texture = await decodeCoat(
-          new Blob([bytes], { type: image.mimeType ?? 'image/webp' }),
-          device,
-        );
-        texture.name = image.name ?? '';
+        const bytes: unknown = await parser.getDependency('bufferView', view);
+        if (!(bytes instanceof ArrayBuffer)) throw new Error(`no buffer view ${view}`);
+        const type = text(field(image, 'mimeType')) ?? 'image/webp';
+        const texture = await decodeCoat(new Blob([bytes], { type }), device);
+        texture.name = text(field(image, 'name')) ?? '';
         texture.wrapS = RepeatWrapping;
         texture.wrapT = RepeatWrapping;
         return texture;
