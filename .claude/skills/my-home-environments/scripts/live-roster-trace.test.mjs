@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { rosterTrace } from './live-roster-trace.mjs';
+import { pageVerdict, rosterTrace, rosterVerdict } from './live-roster-trace.mjs';
 
 const at = (ms, ...entries) => ({ at: 1000 + ms, entries });
 const walker = { id: 'walker-0001', quality: '', category: 'person' };
@@ -31,5 +31,39 @@ describe('the trace of a wait for the roster', () => {
       rosterTrace([], [], 0),
       'counted over time: no sample; entries: none; own lease: no lease',
     );
+  });
+});
+
+describe('the verdict of a wait for the roster', () => {
+  const agent = { id: 'agent-00001', quality: '', category: 'agent' };
+  const resting = { id: 'cat-0000001', quality: 'last-known', category: 'pet' };
+
+  it('passes at the first sample the page counted right before the deadline, however late it is read', () => {
+    const samples = [at(0, walker, agent), at(100, walker, agent), at(25_000, walker, agent)];
+    assert.deepEqual(rosterVerdict(samples, 1, 16_000), { reached: true, at: 1000 });
+  });
+
+  it('counts what the trace counts: neither agents nor last-known markers', () => {
+    const samples = [at(0, walker, self, agent, resting), at(300, walker, agent, resting)];
+    assert.deepEqual(rosterVerdict(samples, 1, 16_000), { reached: true, at: 1300 });
+    assert.match(
+      rosterTrace(samples, [], 1000),
+      /^counted over time: 2 \(0 ms–0 ms\), 1 \(300 ms–300 ms\);/,
+    );
+  });
+
+  it('fails once the page has passed the deadline without the count, and waits before that', () => {
+    assert.deepEqual(rosterVerdict([at(0, walker, self), at(15_100, walker)], 1, 16_000), {
+      reached: false,
+    });
+    assert.equal(rosterVerdict([at(0, walker, self), at(14_900, walker, self)], 1, 16_000), null);
+    assert.equal(rosterVerdict([], 0, 16_000), null);
+  });
+
+  it('gives the page the same verdict from its own samples', () => {
+    const samples = [at(0, walker, self), at(200, walker, agent)];
+    const page = new Function('window', `return ${pageVerdict(1, 16_000)};`);
+    assert.deepEqual(page({ __rosterSamples: samples }), { reached: true, at: 1200 });
+    assert.equal(page({}), null);
   });
 });

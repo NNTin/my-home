@@ -4,7 +4,13 @@ import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { profiled } from './page-profile.mjs';
 import { traceExit } from './live-exit-trace.mjs';
-import { readFullRoster, rosterTrace, watchOwnLeases } from './live-roster-trace.mjs';
+import {
+  pageVerdict,
+  readFullRoster,
+  rosterTrace,
+  rosterVerdict,
+  watchOwnLeases,
+} from './live-roster-trace.mjs';
 import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
@@ -86,29 +92,43 @@ const sampleRoster = (page) =>
   window.__rosterSampler = setInterval(() => window.__rosterSamples.push(read()), 100);
 })()`);
 
+const takeSamples = (page) =>
+  page
+    .evaluate(() => {
+      clearInterval(window.__rosterSampler);
+      return window.__rosterSamples ?? [];
+    })
+    .catch(() => []);
+
 async function markers(page, count, from) {
   const started = Date.now();
+  const origin = started - (performance.now() - from);
+  const deadline = started + TIMEOUT.REACTS;
+  const what = `${count} marker(s) left`;
+  const trace = (samples) => rosterTrace(samples, leasesOf.get(page) ?? [], started);
   await sampleRoster(page);
   try {
     await until(
       page,
-      `${count} marker(s) left`,
-      rosterIs(`(list) => list.length === ${count}`),
+      `the page to show ${what} or pass ${TIMEOUT.REACTS} ms`,
+      pageVerdict(count, deadline),
       undefined,
       {
-        timeout: TIMEOUT.REACTS,
+        timeout: TIMEOUT.APPEARS,
         show: readRoster,
         polling: 100,
       },
     );
   } catch (error) {
-    const samples = await page.evaluate(() => window.__rosterSamples ?? []).catch(() => []);
-    const trace = rosterTrace(samples, leasesOf.get(page) ?? [], started);
-    throw new Error(`${error.message}; ${trace}`, { cause: error });
-  } finally {
-    await page.evaluate(() => clearInterval(window.__rosterSampler)).catch(() => undefined);
+    throw new Error(`${error.message}; ${trace(await takeSamples(page))}`, { cause: error });
   }
-  return Math.round(performance.now() - from);
+  const samples = await takeSamples(page);
+  const verdict = rosterVerdict(samples, count, deadline);
+  if (verdict?.reached) return Math.round(verdict.at - origin);
+  const shown = await page.evaluate(readRoster).catch(() => 'unreadable');
+  throw new Error(
+    `waited ${TIMEOUT.REACTS} ms for ${what}; it was ${JSON.stringify(shown)}; ${trace(samples)}`,
+  );
 }
 
 async function walked(walker, from) {
