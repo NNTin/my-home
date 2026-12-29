@@ -210,6 +210,52 @@ describe('RoomProbe', () => {
     expect(asked).toHaveLength(4);
   });
 
+  it('waits for the shadows a frame still has to draw, and captures again once they or the textures settled', () => {
+    const { asked, uniforms, probe, scene } = probing();
+    const at: Vec3 = [1, 1.6, 1];
+    expect(probe.update(scene, viewAt(at, { inputs: { pending: true, key: '1:0' } }))).toBe(true);
+    expect(asked).toHaveLength(0);
+    expect(uniforms.probeWeight.value.x).toBe(0);
+    expect(probe.update(scene, viewAt(at, { inputs: { pending: false, key: '1:0' } }))).toBe(false);
+    expect(asked).toHaveLength(1);
+    expect(probe.update(scene, viewAt(at, { inputs: { pending: false, key: '1:0' } }))).toBe(false);
+    expect(asked).toHaveLength(1);
+    probe.update(scene, viewAt(at, { inputs: { pending: false, key: '1:4' } }));
+    expect(asked).toHaveLength(2);
+    expect(probe.update(scene, viewAt(at, { inputs: { pending: true, key: '2:4' } }))).toBe(true);
+    expect(asked).toHaveLength(2);
+    expect(uniforms.probeWeight.value.x).toBe(1);
+    probe.update(scene, viewAt(at, { inputs: { pending: false, key: '2:4' } }));
+    expect(asked).toHaveLength(3);
+  });
+
+  it('ends on a capture of the complete inputs, whatever order the shadows and textures came in', () => {
+    const last = (steps: [boolean, string][]) => {
+      const { asked, probe, scene } = probing();
+      let seen = -1;
+      steps.forEach(([pending, key], step) => {
+        const before = asked.length;
+        probe.update(scene, viewAt([1, 1.6, 1], { inputs: { pending, key } }));
+        if (asked.length > before) seen = step;
+      });
+      return seen;
+    };
+    const early: [boolean, string][] = [
+      [false, '0:0'],
+      [false, '0:3'],
+      [true, '1:3'],
+      [false, '1:3'],
+      [false, '1:6'],
+    ];
+    const late: [boolean, string][] = [
+      [true, '1:0'],
+      [true, '2:0'],
+      [false, '2:6'],
+    ];
+    expect(last(early)).toBe(early.length - 1);
+    expect(last(late)).toBe(late.length - 1);
+  });
+
   it('keeps the environment with `studio`, without the environment light, outside the eye view or a room', () => {
     const { asked, uniforms, probe, scene } = probing();
     uniforms.probeWeight.value.set(1, 1);

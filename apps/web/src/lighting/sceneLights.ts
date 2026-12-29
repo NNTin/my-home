@@ -299,6 +299,12 @@ export class SceneLights {
           : SUN_SHADOW_RADIUS_BEAUTIFUL;
   }
 
+  shadowsPending(): boolean {
+    return [this.sun, ...this.lamps].some(
+      (light) => shadowDrawn(light) && light.shadow.needsUpdate,
+    );
+  }
+
   redrawLampShadows() {
     this.lamps.forEach((lamp) => {
       if (shadowDrawn(lamp) && lamp.intensity > 0) lamp.shadow.needsUpdate = true;
