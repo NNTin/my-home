@@ -4,6 +4,7 @@ import { SkSlider } from '../hud/SkSlider';
 import { inScope } from '../scope/scope';
 import { NO_RENDER, renderSupport, type RenderSupport } from '../graphics/renderSupport';
 import { Group, Pick, type Props } from './GraphicsFields';
+import { Tipped } from '../info-tips/InfoTip';
 
 let asked: Promise<RenderSupport> | undefined;
 
@@ -46,14 +47,16 @@ export function RenderSettings({
           [1024, '1024'],
         ]}
       />
-      <SkSlider
-        label="Bounces"
-        value={renderBounces}
-        min={2}
-        max={12}
-        step={1}
-        onChange={(bounces) => setGraphics('renderBounces', bounces)}
-      />
+      <Tipped id="renderBounces">
+        <SkSlider
+          label="Bounces"
+          value={renderBounces}
+          min={2}
+          max={12}
+          step={1}
+          onChange={(bounces) => setGraphics('renderBounces', bounces)}
+        />
+      </Tipped>
       <Pick
         {...props}
         option="denoiser"

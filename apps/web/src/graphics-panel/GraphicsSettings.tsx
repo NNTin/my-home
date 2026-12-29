@@ -12,6 +12,7 @@ import { LAPSE_RATES, setLapse, stopLapse, useLapse } from '../lighting/timeLaps
 import { nativePort } from '../native/port';
 import { setPerfShown, usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
+import { InfoTip, Tipped } from '../info-tips/InfoTip';
 import { EffectsSwitch, QualityControl } from '../overlay/QualityControl';
 import { ColourSettings } from './ColourSettings';
 import { Group, Pick, Segments, Switch, type Props } from './GraphicsFields';
@@ -98,12 +99,7 @@ function Lighting(props: Props) {
   return (
     <>
       <Group legend="Lighting">
-        <Switch
-          {...props}
-          option="dynamicLighting"
-          label="Dynamic lighting"
-          tip="The lamps nearest the view light it, chosen again as the view moves"
-        />
+        <Switch {...props} option="dynamicLighting" label="Dynamic lighting" />
         <Pick
           {...props}
           option="lamps"
@@ -115,12 +111,7 @@ function Lighting(props: Props) {
             [12, '12'],
           ]}
         />
-        <Switch
-          {...props}
-          option="environmentLight"
-          label="Environment light"
-          tip="The soft light of the surroundings on every surface"
-        />
+        <Switch {...props} option="environmentLight" label="Environment light" />
         <Segments
           {...props}
           option="reflections"
@@ -151,27 +142,12 @@ function Lighting(props: Props) {
             ['off', 'Off'],
           ]}
         />
-        <Switch
-          {...props}
-          option="tufts"
-          label="Grass tufts"
-          tip="Tufts of grass on the lawns in beautiful frames"
-        />
-        <Switch
-          {...props}
-          option="bloom"
-          label="Bloom"
-          tip="A faint glow around lit lamps and the brightest highlights in beautiful frames"
-        />
-        <Switch
-          {...props}
-          option="surfaceNoise"
-          label="Surface variation"
-          tip="Floors and walls a little glossier or duller from place to place"
-        />
+        <Switch {...props} option="tufts" label="Grass tufts" />
+        <Switch {...props} option="bloom" label="Bloom" />
+        <Switch {...props} option="surfaceNoise" label="Surface variation" />
       </Group>
       <Group legend="Shadows">
-        <Switch {...props} option="shadows" label="Shadows" tip="The sun and lamps cast shadows" />
+        <Switch {...props} option="shadows" label="Shadows" />
         <Pick
           {...props}
           option="sunShadowMap"
@@ -182,18 +158,8 @@ function Lighting(props: Props) {
             [4096, 'High'],
           ]}
         />
-        <Switch
-          {...props}
-          option="softShadows"
-          label="Soft shadows"
-          tip="The sun’s shadow has soft edges in beautiful frames"
-        />
-        <Switch
-          {...props}
-          option="contactHardening"
-          label="Contact-hardening shadows"
-          tip="With soft shadows: the sun’s shadow is sharp where it meets what casts it and softer farther away, in beautiful frames"
-        />
+        <Switch {...props} option="softShadows" label="Soft shadows" />
+        <Switch {...props} option="contactHardening" label="Contact-hardening shadows" />
         <Pick
           {...props}
           option="shadowLamps"
@@ -222,29 +188,33 @@ function SunMode(props: Props) {
   const size = props.phone ? 'compact' : undefined;
   return (
     <>
-      <SkSegmented
-        label="Sun"
-        size={size}
-        value={lapse === undefined ? props.graphics.sun : 'lapse'}
-        options={[
-          { value: 'live', label: 'Real time' },
-          { value: 'fixed', label: 'Fixed time' },
-          { value: 'lapse', label: 'Time lapse' },
-        ]}
-        onChange={(next) => {
-          if (next === 'lapse') return setLapse(lapse ?? LAPSE_RATES[0]);
-          stopLapse();
-          setGraphics('sun', next === 'fixed' ? 'fixed' : 'live');
-        }}
-      />
-      {lapse !== undefined && (
+      <Tipped id="sun">
         <SkSegmented
-          label="Time lapse speed"
+          label="Sun"
           size={size}
-          value={String(lapse)}
-          options={LAPSE_RATES.map((rate) => ({ value: String(rate), label: `${rate}×` }))}
-          onChange={(next) => setLapse(LAPSE_RATES.find((rate) => String(rate) === next))}
+          value={lapse === undefined ? props.graphics.sun : 'lapse'}
+          options={[
+            { value: 'live', label: 'Real time' },
+            { value: 'fixed', label: 'Fixed time' },
+            { value: 'lapse', label: 'Time lapse' },
+          ]}
+          onChange={(next) => {
+            if (next === 'lapse') return setLapse(lapse ?? LAPSE_RATES[0]);
+            stopLapse();
+            setGraphics('sun', next === 'fixed' ? 'fixed' : 'live');
+          }}
         />
+      </Tipped>
+      {lapse !== undefined && (
+        <Tipped id="lapse">
+          <SkSegmented
+            label="Time lapse speed"
+            size={size}
+            value={String(lapse)}
+            options={LAPSE_RATES.map((rate) => ({ value: String(rate), label: `${rate}×` }))}
+            onChange={(next) => setLapse(LAPSE_RATES.find((rate) => String(rate) === next))}
+          />
+        </Tipped>
       )}
     </>
   );
@@ -255,39 +225,43 @@ function Environment(props: Props) {
   return (
     <>
       <Group legend="Backdrop">
-        <label className="field">
-          Backdrop{' '}
-          <SkField size="compact">
-            <select
-              value={backdrop ?? ''}
-              onChange={(e) => {
-                const found = BACKDROPS.find((b) => b === e.target.value);
-                if (found) setGraphics('backdrop', found);
-                else clearGraphics('backdrop');
-              }}
-            >
-              <option value="">The view’s own</option>
-              {BACKDROPS.map((b) => (
-                <option key={b} value={b}>
-                  {BACKDROP_LABEL[b]}
-                </option>
-              ))}
-            </select>
-          </SkField>
-        </label>
+        <Tipped id="backdrop">
+          <label className="field">
+            Backdrop{' '}
+            <SkField size="compact">
+              <select
+                value={backdrop ?? ''}
+                onChange={(e) => {
+                  const found = BACKDROPS.find((b) => b === e.target.value);
+                  if (found) setGraphics('backdrop', found);
+                  else clearGraphics('backdrop');
+                }}
+              >
+                <option value="">The view’s own</option>
+                {BACKDROPS.map((b) => (
+                  <option key={b} value={b}>
+                    {BACKDROP_LABEL[b]}
+                  </option>
+                ))}
+              </select>
+            </SkField>
+          </label>
+        </Tipped>
       </Group>
       <Group legend="Time and sun">
         <SunMode {...props} />
         {sun === 'fixed' && (
-          <SkSlider
-            label="Fixed time"
-            text={clockText}
-            value={sunMinute}
-            min={0}
-            max={1425}
-            step={15}
-            onChange={(minute) => setGraphics('sunMinute', minute)}
-          />
+          <Tipped id="sunMinute">
+            <SkSlider
+              label="Fixed time"
+              text={clockText}
+              value={sunMinute}
+              min={0}
+              max={1425}
+              step={15}
+              onChange={(minute) => setGraphics('sunMinute', minute)}
+            />
+          </Tipped>
         )}
       </Group>
     </>
@@ -303,32 +277,31 @@ function Advanced(props: Props) {
   return (
     <>
       <Group legend="Performance">
-        <Switch
-          {...props}
-          option="stepDown"
-          label="Automatic step-down"
-          tip="On a slow device the view draws faster frames by itself"
-        />
-        <SkToggle
-          className="toggle"
-          size="compact"
-          label="Performance readout"
-          checked={perf}
-          onChange={setPerfShown}
-        />
+        <Switch {...props} option="stepDown" label="Automatic step-down" />
+        <Tipped id="perfReadout">
+          <SkToggle
+            className="toggle"
+            size="compact"
+            label="Performance readout"
+            checked={perf}
+            onChange={setPerfShown}
+          />
+        </Tipped>
       </Group>
       <Group legend="Motion">
         <EffectsSwitch />
-        <SkSegmented
-          label="Reduced motion"
-          size={props.phone ? 'compact' : undefined}
-          value={motion}
-          options={[
-            { value: 'system', label: 'Follow the system' },
-            { value: 'calm', label: 'Always calm' },
-          ]}
-          onChange={(next) => setMotion(next === 'calm' ? 'calm' : 'system')}
-        />
+        <Tipped id="motion">
+          <SkSegmented
+            label="Reduced motion"
+            size={props.phone ? 'compact' : undefined}
+            value={motion}
+            options={[
+              { value: 'system', label: 'Follow the system' },
+              { value: 'calm', label: 'Always calm' },
+            ]}
+            onChange={(next) => setMotion(next === 'calm' ? 'calm' : 'system')}
+          />
+        </Tipped>
       </Group>
       {app && (
         <Group legend="Hand tracking">
@@ -344,25 +317,16 @@ function Advanced(props: Props) {
         </Group>
       )}
       <Group legend="Diagnostics">
-        <Switch
-          {...props}
-          option="diagnostics"
-          label="Send AR diagnostics"
-          tip="At the end of each Automatic walk and Locate run, the phone sends its timings and poses to this site"
-        />
+        <Switch {...props} option="diagnostics" label="Send AR diagnostics" />
         {props.graphics.diagnostics && (
-          <Switch
-            {...props}
-            option="diagnosticsFrames"
-            label="Include camera frames"
-            tip="Also send the camera picture, 10 frames a second; off, no picture leaves the phone"
-          />
+          <Switch {...props} option="diagnosticsFrames" label="Include camera frames" />
         )}
       </Group>
       <div className="buttons">
         <SkButton size="compact" variant="secondary" onClick={resetGraphicsSettings}>
           Reset to defaults
         </SkButton>
+        <InfoTip id="reset" />
       </div>
     </>
   );

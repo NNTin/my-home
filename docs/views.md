@@ -124,6 +124,20 @@ in git or in the first load.
 - The poses stand in the kitchen, the bath room, the corridor, two cutaways and the section, not in the living room:
   there the runner draws a white frame once the room's own light is on.
 
+## Info tips
+
+Every control of the five tabs has an ⓘ beside it, `InfoTip` in
+[`apps/web/src/info-tips/InfoTip.tsx`](../apps/web/src/info-tips/InfoTip.tsx), on `sakuga-tooltip`. It opens on
+hover with a mouse, on keyboard focus and on a tap; Escape closes it, and a screen reader reads its text as the
+button's description.
+
+- **The text** ([`tips.ts`](../apps/web/src/info-tips/tips.ts)) says what the control does and what it costs, and
+  for an option a preset sets, what each preset sets (from `PRESET_VALUES`).
+- **A control with a visual effect** shows its two images side by side, each with its label; they load the first
+  time the tip opens. On a large screen (at least 1000 × 700) a Split wipe switch lays one over the other with a
+  line to drag or a slider to move. A control without a visual effect shows its text only.
+- `apps/web/src/overlay/ViewPanel.tips.test.tsx` opens all five tabs and fails on a control without a tip.
+
 ## Where the code is
 
 | Part                                               | File                                                         |
@@ -139,6 +153,7 @@ in git or in the first load.
 | Opening, leaving and resetting a view, the address | `apps/web/src/home-viewer/Viewer.tsx`                        |
 | Wall tops as cut faces                             | `apps/web/src/builder/wallFaces.ts`, `builder/drawList.ts`   |
 | The info-tip images: poses, shooter, check         | `apps/web/info-tips/poses.json`, `tools/info-tips/shoot.mjs` |
+| The info tips: controls, texts, the tip            | `apps/web/src/info-tips/`                                    |
 
 The chunk is asked for when the viewer opens and is not part of the main chunk
 (`apps/web/bundle-budget.json`). Until it is here the viewer is complete without named views; a capture of a

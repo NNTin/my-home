@@ -81,7 +81,7 @@ describe('the Views control', () => {
 
   it('a section chooses where it looks and moves its cut with a slider', () => {
     const { onView, group } = show({ kind: 'section', look: 'north', at: 2 });
-    const slider = group.getByLabelText(/Cut at/);
+    const slider = group.getByRole('slider', { name: /Cut at/ });
     expect(slider).toHaveAttribute('min', '0');
     expect(Number(slider.getAttribute('max'))).toBeCloseTo(sectionRange(home, 'north').depth);
     expect(slider).toHaveAttribute('aria-valuetext', '2 m');

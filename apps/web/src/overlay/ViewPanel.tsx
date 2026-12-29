@@ -10,6 +10,7 @@ import type { ViewLooks } from '../quality/viewLooks';
 import { SkTabs } from '../hud/SkTabs';
 import { SkFold } from '../hud/SkFold';
 import { SkPanel } from '../hud/SkPanel';
+import { Tipped } from '../info-tips/InfoTip';
 
 interface Props {
   scene: HomeScene;
@@ -56,6 +57,7 @@ interface Item {
 }
 
 interface Group {
+  id: string;
   name: string;
   all: string;
   items: Item[];
@@ -63,22 +65,79 @@ interface Group {
 }
 
 function ViewToggle({
+  id,
   label,
   on,
   onChange,
 }: {
+  id: string;
   label: string;
   on: boolean;
   onChange(on: boolean): void;
 }) {
   return (
-    <SkToggle
-      className="toggle"
-      size="compact"
-      label={label}
-      checked={on}
-      onChange={() => onChange(!on)}
-    />
+    <Tipped id={id}>
+      <SkToggle
+        className="toggle"
+        size="compact"
+        label={label}
+        checked={on}
+        onChange={() => onChange(!on)}
+      />
+    </Tipped>
+  );
+}
+
+function ShowHide({ groups }: { groups: Group[] }) {
+  return (
+    <fieldset className="show-hide">
+      <legend>Show / hide</legend>
+      {groups
+        .filter((g) => g.items.length > 0)
+        .map((g) => {
+          const count = g.items.filter((i) => i.shown).length;
+          return (
+            <Tipped key={g.name} id={g.id} top>
+              <SkFold
+                className="toggle-group"
+                size="compact"
+                title={g.name}
+                note={`${count} of ${g.items.length} shown`}
+              >
+                <div className="buttons" role="group" aria-label={g.all}>
+                  <SkButton
+                    size="compact"
+                    variant="secondary"
+                    onClick={() => g.setAll(true)}
+                    disabled={count === g.items.length}
+                  >
+                    Show all
+                  </SkButton>
+                  <SkButton
+                    size="compact"
+                    variant="secondary"
+                    onClick={() => g.setAll(false)}
+                    disabled={count === 0}
+                  >
+                    Hide all
+                  </SkButton>
+                </div>
+                {g.items.map((i) => (
+                  <SkCheckbox
+                    key={i.id}
+                    className="toggle"
+                    size="compact"
+                    checked={i.shown}
+                    onChange={i.toggle}
+                  >
+                    {i.name}
+                  </SkCheckbox>
+                ))}
+              </SkFold>
+            </Tipped>
+          );
+        })}
+    </fieldset>
   );
 }
 
@@ -107,6 +166,7 @@ export function ViewPanel({
 
   const groups: Group[] = [
     {
+      id: 'hiddenLevels',
       name: 'Hide a level',
       all: 'All levels',
       items: [...scene.levels].reverse().map((l) => ({
@@ -118,6 +178,7 @@ export function ViewPanel({
       setAll: (shown) => set({ hiddenLevels: hidden(scene.levels, shown) }),
     },
     {
+      id: 'hiddenApartments',
       name: 'Apartments',
       all: 'All apartments',
       items: scene.apartments.map((a) => ({
@@ -129,6 +190,7 @@ export function ViewPanel({
       setAll: (shown) => set({ hiddenApartments: hidden(scene.apartments, shown) }),
     },
     {
+      id: 'hiddenOutdoor',
       name: 'Outdoor',
       all: 'All outdoor',
       items: [
@@ -164,62 +226,32 @@ export function ViewPanel({
         </div>
       ) : (
         <div role="tabpanel" aria-label="View">
-          <ViewToggle label="Room names" on={visibility.showRoomNames} onChange={onRoomNames} />
-          <ViewToggle label="Compass letters" on={compassLetters} onChange={onCompassLetters} />
-          <ViewToggle label="Plan colours" on={looks.planColours} onChange={looks.onPlanColours} />
           <ViewToggle
+            id="roomNames"
+            label="Room names"
+            on={visibility.showRoomNames}
+            onChange={onRoomNames}
+          />
+          <ViewToggle
+            id="compassLetters"
+            label="Compass letters"
+            on={compassLetters}
+            onChange={onCompassLetters}
+          />
+          <ViewToggle
+            id="planColours"
+            label="Plan colours"
+            on={looks.planColours}
+            onChange={looks.onPlanColours}
+          />
+          <ViewToggle
+            id="ceilingLights"
             label="Ceiling lights"
             on={looks.ceilingLights}
             onChange={looks.onCeilingLights}
           />
           {views}
-          <fieldset className="show-hide">
-            <legend>Show / hide</legend>
-            {groups
-              .filter((g) => g.items.length > 0)
-              .map((g) => {
-                const count = g.items.filter((i) => i.shown).length;
-                return (
-                  <SkFold
-                    key={g.name}
-                    className="toggle-group"
-                    size="compact"
-                    title={g.name}
-                    note={`${count} of ${g.items.length} shown`}
-                  >
-                    <div className="buttons" role="group" aria-label={g.all}>
-                      <SkButton
-                        size="compact"
-                        variant="secondary"
-                        onClick={() => g.setAll(true)}
-                        disabled={count === g.items.length}
-                      >
-                        Show all
-                      </SkButton>
-                      <SkButton
-                        size="compact"
-                        variant="secondary"
-                        onClick={() => g.setAll(false)}
-                        disabled={count === 0}
-                      >
-                        Hide all
-                      </SkButton>
-                    </div>
-                    {g.items.map((i) => (
-                      <SkCheckbox
-                        key={i.id}
-                        className="toggle"
-                        size="compact"
-                        checked={i.shown}
-                        onChange={i.toggle}
-                      >
-                        {i.name}
-                      </SkCheckbox>
-                    ))}
-                  </SkFold>
-                );
-              })}
-          </fieldset>
+          <ShowHide groups={groups} />
         </div>
       )}
     </SkPanel>
