@@ -258,7 +258,7 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   tier, the beautiful tier walking, each with `stepdown=off`. The results of the earlier loads wait in
   `sessionStorage`; a browser that keeps nothing there gets the table of the first load alone.
 - Each load times itself (the first frame, the settled view, the shader compile, the texture uploads made after
-  the page attached, the room reflections captured, the JS heap) and then makes **runs** of 4 s (`run=`, 1 to 30): the first view turning, the
+  the page attached, the room reflections captured, the room light probes captured, the JS heap) and then makes **runs** of 4 s (`run=`, 1 to 30): the first view turning, the
   whole house turning, or a walk forward and turning. A run starts once no new shader program has been linked
   for 400 ms, and gives the time from one drawn frame to the next (median, 95th percentile, worst), the GPU
   time of a frame where the browser has `EXT_disjoint_timer_query_webgl2`, the draw calls, the triangles and
@@ -268,7 +268,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   `renderScale` Performance may choose), the antialiasing (FXAA) off, the environment light off, the output
   pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
   grading costs), the surface noise off (where Surface variation is on: its row is what the noise costs), the room
-  reflections off (the maps reflected: its row is what the room's cube costs). In the
+  reflections off (the maps reflected: its row is what the room's cube costs), the room light probe off (the
+  studio's diffuse light under a ceiling: its row is what the room's irradiance costs). In the
   beautiful tier it is run with the sun's contact-hardening edge drawn with the fixed soft filter instead
   (`contactHardening` off for the run; without contact hardening the row matches now), and without bloom
   (the row is what the bloom costs; without `bloom` it matches now). A light what-if asks the

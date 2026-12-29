@@ -8,6 +8,7 @@ import type {
 import type { FrameGovernor } from '../quality/governor';
 import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
 import { surfaceSwitches } from '../finishes/surface';
+import { PROBE_MEASURE } from '../lighting/probe';
 import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections';
 import { outputSwitches } from '../scene/output';
 import { createScope } from '../scope/scope';
@@ -164,10 +165,21 @@ interface Memory {
   memory?: { usedJSHeapSize?: number };
 }
 
+function captures(name: string) {
+  const durations = performance.getEntriesByName(name).map((e) => e.duration);
+  if (durations.length === 0) return undefined;
+  return {
+    count: durations.length,
+    ms: durations.reduce((sum, ms) => sum + ms, 0),
+    slowestMs: Math.max(...durations),
+  };
+}
+
 export function boot({ tier, walk }: Phase, settledMs: number | undefined): PerfBoot {
   const first = performance.getEntriesByName(FIRST_FRAME_MARK)[0]?.startTime;
   const compiles = performance.getEntriesByName(COMPILE_MEASURE);
-  const reflections = performance.getEntriesByName(REFLECTION_MEASURE).map((e) => e.duration);
+  const reflections = captures(REFLECTION_MEASURE);
+  const probes = captures(PROBE_MEASURE);
   const perf = governor().perf();
   const heap = (performance as Memory).memory?.usedJSHeapSize;
   return {
@@ -182,13 +194,8 @@ export function boot({ tier, walk }: Phase, settledMs: number | undefined): Perf
     programs: perf.programs,
     textures: perf.textures,
     uploads: bridge.uploads?.take() ?? { count: 0, ms: 0, slowest: [] },
-    ...(reflections.length > 0 && {
-      reflections: {
-        count: reflections.length,
-        ms: reflections.reduce((sum, ms) => sum + ms, 0),
-        slowestMs: Math.max(...reflections),
-      },
-    }),
+    ...(reflections && { reflections }),
+    ...(probes && { probes }),
     ...(typeof heap === 'number' && heap > 0 && { heapBytes: heap }),
   };
 }

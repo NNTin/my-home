@@ -27,6 +27,7 @@ import {
   noiseSurface,
   noiseTint,
   patchSurface,
+  probeUniforms,
   reflectionUniforms,
   shadeSurface,
   shareSurface,
@@ -304,8 +305,8 @@ describe('the patch of the standard shader', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
-    expect(shader.uniforms).toEqual({ ...uniforms, ...reflectionUniforms });
-    for (const [name, uniform] of Object.entries(reflectionUniforms))
+    expect(shader.uniforms).toEqual({ ...uniforms, ...reflectionUniforms, ...probeUniforms });
+    for (const [name, uniform] of Object.entries({ ...reflectionUniforms, ...probeUniforms }))
       expect((shader.uniforms as Record<string, unknown>)[name], name).toBe(uniform);
     const after = (source: string, chunk: string, code: string) => {
       expect(source.split(code), code).toHaveLength(2);
@@ -328,12 +329,21 @@ describe('the patch of the standard shader', () => {
       'lights_fragment_maps',
       'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
     );
+    after(shader.fragmentShader, 'common', 'uniform vec3 probeSh0[ 9 ];');
+    after(
+      shader.fragmentShader,
+      'lights_fragment_maps',
+      'shGetIrradianceAt( probeNormal, probeSh1 )',
+    );
+    expect(shader.fragmentShader.indexOf('iblIrradiance = mix( iblIrradiance,')).toBeLessThan(
+      shader.fragmentShader.indexOf('radiance = mix( radiance,'),
+    );
     expect(shader.fragmentShader).toContain(
       `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,
     );
   });
 
-  it('keeps the room reflection under the defines three gives a material lit by a PMREM cube', () => {
+  it('keeps the room reflection and the room probe under the defines three gives a material lit by a PMREM cube', () => {
     const pmrem = /envMapTypeDefine = parameters\.envMapPMREM === true \? '(\w+)' : '(\w+)'/.exec(
       threeBuild,
     );
@@ -360,11 +370,20 @@ describe('the patch of the standard shader', () => {
       'uniform samplerCube reflectionMap;',
       'textureLod( reflectionMap,',
       'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
+      'uniform vec3 probeSh0[ 9 ];',
+      'shGetIrradianceAt( probeNormal, probeSh0 )',
+      'shGetIrradianceAt( probeNormal, probeSh1 )',
     ];
     const lit = compiled(pmremType);
     expect(lit).toContain('radiance += iblRadiance;');
     expect(lit.indexOf(reflection[2] ?? '')).toBeGreaterThan(
       lit.indexOf('radiance += iblRadiance;'),
+    );
+    expect(lit.indexOf(reflection[4] ?? '')).toBeGreaterThan(
+      lit.indexOf('iblIrradiance += getIBLIrradiance( geometryNormal );'),
+    );
+    expect(lit.indexOf(reflection[4] ?? '')).toBeLessThan(
+      lit.indexOf('RE_IndirectSpecular( radiance, iblIrradiance,'),
     );
     for (const code of reflection) expect(lit, code).toContain(code);
     const cube = compiled(cubeType);

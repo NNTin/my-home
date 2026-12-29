@@ -116,6 +116,7 @@ function fakeEnvironment() {
       rooms.push({ at, background: background.getHexString() });
       return target(`room ${rooms.length}`);
     },
+    irradiance: () => new Promise(() => undefined),
     dispose: vi.fn(),
   };
   return { environment, made, rooms };

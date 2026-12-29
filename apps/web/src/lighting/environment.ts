@@ -4,15 +4,20 @@ import {
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
+  CubeCamera,
+  HalfFloatType,
   Mesh,
   MeshBasicMaterial,
   PMREMGenerator,
   Scene,
+  type SphericalHarmonics3,
   Vector3,
   type Texture,
+  WebGLCubeRenderTarget,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { LightProbeGenerator } from 'three/addons/lights/LightProbeGenerator.js';
 import type { Vec3 } from '../geom/types';
 import { skyScene, type Sky } from './sky';
 
@@ -96,10 +101,40 @@ export const REFLECTION_SIZE = 256;
 const ROOM_NEAR = 0.05;
 const ROOM_FAR = 60;
 
+export const PROBE_SIZE = 64;
+
 export interface SceneEnvironment {
   studio: Texture;
   room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
+  irradiance(scene: Scene, at: Vec3, background: Color): Promise<SphericalHarmonics3>;
   dispose(): void;
+}
+
+function capturing<T>(renderer: WebGLRenderer, scene: Scene, background: Color, draw: () => T): T {
+  const shown = scene.background;
+  const { shadowMap } = renderer;
+  const { autoUpdate, needsUpdate } = shadowMap;
+  scene.background = background;
+  shadowMap.autoUpdate = false;
+  shadowMap.needsUpdate = false;
+  try {
+    return draw();
+  } finally {
+    scene.background = shown;
+    shadowMap.autoUpdate = autoUpdate;
+    shadowMap.needsUpdate = needsUpdate;
+  }
+}
+
+async function projected(
+  renderer: WebGLRenderer,
+  target: WebGLCubeRenderTarget,
+): Promise<SphericalHarmonics3> {
+  try {
+    return (await LightProbeGenerator.fromCubeRenderTarget(renderer, target)).sh;
+  } finally {
+    target.dispose();
+  }
 }
 
 export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
@@ -107,23 +142,19 @@ export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
   const studio = prefiltered(generator, studioScene());
   return {
     studio: studio.texture,
-    room(scene, at, background) {
-      const shown = scene.background;
-      const { shadowMap } = renderer;
-      const { autoUpdate, needsUpdate } = shadowMap;
-      scene.background = background;
-      shadowMap.autoUpdate = false;
-      shadowMap.needsUpdate = false;
-      try {
-        return generator.fromScene(scene, 0, ROOM_NEAR, ROOM_FAR, {
+    room: (scene, at, background) =>
+      capturing(renderer, scene, background, () =>
+        generator.fromScene(scene, 0, ROOM_NEAR, ROOM_FAR, {
           size: REFLECTION_SIZE,
           position: new Vector3(...at),
-        });
-      } finally {
-        scene.background = shown;
-        shadowMap.autoUpdate = autoUpdate;
-        shadowMap.needsUpdate = needsUpdate;
-      }
+        }),
+      ),
+    irradiance(scene, at, background) {
+      const target = new WebGLCubeRenderTarget(PROBE_SIZE, { type: HalfFloatType });
+      const camera = new CubeCamera(ROOM_NEAR, ROOM_FAR, target);
+      camera.position.set(...at);
+      capturing(renderer, scene, background, () => camera.update(renderer, scene));
+      return projected(renderer, target);
     },
     dispose() {
       studio.dispose();

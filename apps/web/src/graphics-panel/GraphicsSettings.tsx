@@ -133,6 +133,15 @@ function Lighting(props: Props) {
         />
         <Segments
           {...props}
+          option="indirectLight"
+          label="Indirect light"
+          choices={[
+            ['room', 'Room'],
+            ['studio', 'Studio'],
+          ]}
+        />
+        <Segments
+          {...props}
           option="ambientOcclusion"
           label="Ambient occlusion"
           choices={[

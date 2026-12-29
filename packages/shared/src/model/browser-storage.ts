@@ -133,6 +133,7 @@ export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
 export const TONE_MAPPINGS = ['neutral', 'agx', 'aces'] as const;
 export const CONTRASTS = ['off', 'low', 'medium', 'high'] as const;
 export const REFLECTIONS = ['box', 'room', 'studio'] as const;
+export const INDIRECT_LIGHTS = ['room', 'studio'] as const;
 export const EXPOSURE_STOPS = { min: -2, max: 2 } as const;
 export const WHITE_BALANCE_KELVIN = { min: 4000, neutral: 6500, max: 12000 } as const;
 
@@ -148,6 +149,7 @@ export const GraphicsChoice = z.object({
   lamps: z.literal([0, 2, 6, 12]),
   environmentLight: z.boolean(),
   reflections: z.enum(REFLECTIONS),
+  indirectLight: z.enum(INDIRECT_LIGHTS),
   ambientOcclusion: z.enum(['ultra', 'high', 'low', 'off']),
   sun: z.enum(['live', 'fixed']),
   sunMinute: z.int().min(0).max(1439),

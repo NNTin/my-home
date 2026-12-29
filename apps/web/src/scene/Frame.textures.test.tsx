@@ -14,7 +14,12 @@ const order = vi.hoisted((): string[] => []);
 vi.mock('../lighting/environment', () => {
   const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
   return {
-    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    sceneEnvironment: () => ({
+      studio: null,
+      room: target,
+      irradiance: () => Promise.resolve({ coefficients: [] }),
+      dispose: () => undefined,
+    }),
     skyEnvironment: target,
   };
 });

@@ -167,4 +167,13 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
     expect(broken).toContain('reflectionWeightTypo');
     expect(compiles(broken, 'broken-reflection')).toMatch(/undeclared identifier/);
   });
+
+  it('compiles the room probe with the environment, so its block is checked too', () => {
+    const broken = fragment(true, PHONE, ENVIRONMENT).replace(
+      'shGetIrradianceAt( probeNormal, probeSh1 )',
+      'shGetIrradianceAt( probeNormal, probeShTypo )',
+    );
+    expect(broken).toContain('probeShTypo');
+    expect(compiles(broken, 'broken-probe')).toMatch(/undeclared identifier/);
+  });
 });

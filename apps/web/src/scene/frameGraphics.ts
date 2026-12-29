@@ -11,11 +11,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
-import { reflectionUniforms } from '../finishes/surface';
+import { probeUniforms, reflectionUniforms } from '../finishes/surface';
 import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
 import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import type { Emitter } from '../lighting/lamps';
+import { RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
 import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
 import { skyKey, skyOf, type Sky } from '../lighting/sky';
@@ -49,18 +50,24 @@ export function useEnvironments(
   sunShadow: SunShadowFrames,
 ): Environments {
   const reflections = useRef<RoomReflections | undefined>(undefined);
+  const probe = useRef<RoomProbe | undefined>(undefined);
+  const invalidate = useThree((s) => s.invalidate);
   useLayoutEffect(() => {
     const { scene } = get();
     const environment = sceneEnvironment(gl);
     const made = new RoomReflections(environment, reflectionUniforms);
+    const probed = new RoomProbe(environment, probeUniforms, () => invalidate());
     scene.environment = environment.studio;
     reflections.current = made;
+    probe.current = probed;
     return () => {
       reflections.current = undefined;
+      probe.current = undefined;
       scene.environment = null;
+      probed.dispose();
       made.dispose();
     };
-  }, [gl, get]);
+  }, [gl, get, invalidate]);
   const sky = useHeldSky(rig);
   useLayoutEffect(() => {
     const environment = skyEnvironment(gl, sky);
@@ -73,9 +80,12 @@ export function useEnvironments(
   return useMemo(
     () => ({
       reflections,
+      probe,
+      pending: () => probe.current?.capturing ?? false,
       castersChanged() {
         sunShadow.castersChanged();
         reflections.current?.changed();
+        probe.current?.changed();
       },
     }),
     [sunShadow],
@@ -84,6 +94,8 @@ export function useEnvironments(
 
 export interface Environments {
   reflections: RefObject<RoomReflections | undefined>;
+  probe: RefObject<RoomProbe | undefined>;
+  pending(): boolean;
   castersChanged(): void;
 }
 
@@ -113,6 +125,7 @@ const LIGHT_SETTINGS = [
   'dynamicLighting',
   'environmentLight',
   'reflections',
+  'indirectLight',
 ] as const;
 
 export function useFrameLights(
@@ -147,14 +160,16 @@ export function useFrameLights(
     sunShadow,
     askLights,
     showSettings: () => lights.setOptions(lightOptions(shown())),
-    environment({ scene, camera, rig, emitters, moving }, { reflections }) {
-      const { environmentLight: on, reflections: mode } = shown();
+    environment({ scene, camera, rig, emitters, moving }, { reflections, probe }) {
+      const { environmentLight: on, reflections: mode, indirectLight } = shown();
       scene.environmentIntensity = on ? environmentIntensity(rig, eye) : 0;
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       const { x, y, z } = camera.position;
       const at: Vec3 = [x, y, z];
       const background = rigBackdrop(rig, eye).top;
       const view = { mode, lit: on, eye, interior, at, moving, background, rig, emitters };
+      reflections.current?.hide();
+      probe.current?.update(scene, { ...view, mode: indirectLight });
       reflections.current?.update(scene, view);
     },
   };
