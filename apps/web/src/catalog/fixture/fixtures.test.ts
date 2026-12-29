@@ -1,6 +1,6 @@
 import { catalog, effectiveParams, furnitureSize } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
-import { blackBody, luminance } from '../kelvin';
+import { luminance, seenLamp } from '../kelvin';
 import { pieces } from '../registry';
 
 function downlight(light: string) {
@@ -18,11 +18,14 @@ describe('the downlight', () => {
     ['warm', 2700],
     ['neutral', 3500],
     ['daylight', 5000],
-  ])('lights %s at %i K, with a luminous intensity of 65 cd', (light, kelvin) => {
-    const [emitter] = downlight(light).emitters;
-    expect(emitter?.color).toBe(blackBody(kelvin));
-    expect((emitter?.intensity ?? 0) * luminance(blackBody(kelvin))).toBeCloseTo(65, 9);
-  });
+  ])(
+    'lights %s at %i K as an adapted eye sees it, with a luminous intensity of 65 cd',
+    (light, kelvin) => {
+      const [emitter] = downlight(light).emitters;
+      expect(emitter?.color).toBe(seenLamp(kelvin));
+      expect((emitter?.intensity ?? 0) * luminance(seenLamp(kelvin))).toBeCloseTo(65, 9);
+    },
+  );
 
   it('has a lens that glows in the colour of its light, and casts no shadow', () => {
     const { parts, emitters } = downlight('warm');

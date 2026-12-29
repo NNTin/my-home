@@ -3,12 +3,12 @@ import { LACQUER } from '../../cabinet';
 import { colorParam, cylinder, dimension, lathe, numberParam, shade } from '../../parts';
 import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
-import { blackBody, luminance } from '../../kelvin';
+import { luminance, seenLamp } from '../../kelvin';
 
 const KELVIN = { warm: 2700, neutral: 3500, daylight: 5000 } as const;
 const kindOf = (values: ParamValues) =>
   (String(values.light) in KELVIN ? String(values.light) : 'warm') as keyof typeof KELVIN;
-const colourOf = (values: ParamValues) => blackBody(KELVIN[kindOf(values)]);
+const colourOf = (values: ParamValues) => seenLamp(KELVIN[kindOf(values)]);
 
 const CANDELA = 65;
 const LENS_GLOW = 2.5;

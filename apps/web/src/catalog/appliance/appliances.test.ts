@@ -4,7 +4,7 @@ import { partShape } from '../../builder/drawList';
 import { boundsOf } from '../../piece-page/Inspector';
 import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
-import { blackBody, luminance } from '../kelvin';
+import { luminance, seenLamp } from '../kelvin';
 import { pieces } from '../registry';
 
 function draw(id: string, overrides: Record<string, unknown> = {}) {
@@ -216,8 +216,8 @@ describe('the appliances and fixtures', () => {
       expect(piece.emits!(values, ctx)).toEqual([
         {
           position: [0, -0.25, 0],
-          color: blackBody(2700),
-          intensity: 65 / luminance(blackBody(2700)),
+          color: seenLamp(2700),
+          intensity: 65 / luminance(seenLamp(2700)),
           range: 6,
         },
       ]);
