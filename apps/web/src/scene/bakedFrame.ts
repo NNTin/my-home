@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { bakeUniforms } from '../finishes/bakedSurface';
 import { bakeLampLight } from '../finishes/surface';
 import { BakedLamps, type ShownBake } from '../lighting/bakedLamps';
-import { bakeClient } from '../lighting/bakeWorker';
 import type { LightRig } from '../lighting/rig';
 import type { FrameControl } from './frameControl';
 
@@ -12,13 +11,11 @@ export const bakedLampScale = (rig: Pick<LightRig, 'lamps'>): number =>
 export function useBakedLamps(invalidate: () => void): RefObject<BakedLamps | undefined> {
   const baked = useRef<BakedLamps | undefined>(undefined);
   useEffect(() => {
-    const baking = bakeClient();
-    const made = new BakedLamps(baking.baker, invalidate);
+    const made = new BakedLamps(invalidate);
     baked.current = made;
     return () => {
       baked.current = undefined;
-      made.stop();
-      baking.close();
+      made.dispose();
     };
   }, [invalidate]);
   return baked;

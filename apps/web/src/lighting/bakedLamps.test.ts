@@ -1,6 +1,6 @@
 import { DataUtils } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BakedLamps, bakeHere, bakeLamps, packBakes, type Baker } from './bakedLamps';
+import { BakedLamps, bakeLamps, packBakes, type Baker } from './bakedLamps';
 import { bakeBox, type BakeBox } from './lampBake';
 import type { Emitter } from './lamps';
 
@@ -18,17 +18,13 @@ const emitter = (id: string, x: number, box: BakeBox): Emitter => ({
   bounds: [{ low: box.min, high: box.max }],
 });
 
-const flush = async () => {
-  for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
-};
-
 function counting(): { baker: Baker; asked: string[] } {
   const asked: string[] = [];
   return {
     asked,
     baker: (box, lamps) => {
       asked.push(box.id);
-      return bakeHere(box, lamps);
+      return bakeBox(box, lamps);
     },
   };
 }
@@ -60,30 +56,32 @@ describe('packing the bakes into textures', () => {
 });
 
 describe('the baked lamps of a home', () => {
-  it('shows nothing until every room is baked, then tells the frame', async () => {
+  it('bakes one room a frame, asks for the next, and shows the light once every room is baked', () => {
     const baked = vi.fn();
-    const lamps = new BakedLamps(bakeHere, baked);
+    const lamps = new BakedLamps(baked);
     const emitters = [emitter('a1', 2, A)];
     expect(lamps.update(BOXES, emitters)).toBeUndefined();
-    await flush();
-    expect(baked).toHaveBeenCalled();
+    expect(baked).toHaveBeenCalledTimes(1);
     const shown = lamps.update(BOXES, emitters);
     expect(shown?.packed.slabs).toHaveLength(2);
+    expect(baked).toHaveBeenCalledTimes(1);
     expect(lamps.update(BOXES, emitters)).toBe(shown);
   });
 
-  it('bakes again only the room a changed lamp reaches, and keeps the old light meanwhile', async () => {
+  it('bakes again only the room a changed lamp reaches, and keeps the old light meanwhile', () => {
     const { baker, asked } = counting();
-    const lamps = new BakedLamps(baker, () => {});
-    lamps.update(BOXES, [emitter('a1', 2, A), emitter('b1', 6, B)]);
-    await flush();
-    const before = lamps.update(BOXES, [emitter('a1', 2, A), emitter('b1', 6, B)]);
+    const lamps = new BakedLamps(() => {}, baker);
+    const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
+    lamps.update(BOXES, lit);
+    const before = lamps.update(BOXES, lit);
+    expect(before).toBeDefined();
     expect(asked.sort()).toEqual(['a', 'b']);
     asked.length = 0;
     const moved = [emitter('a1', 2, A), emitter('b1', 6.5, B)];
-    expect(lamps.update(BOXES, moved)).toBe(before);
-    await flush();
+    const after = lamps.update(BOXES, moved);
     expect(asked).toEqual(['b']);
-    expect(lamps.update(BOXES, moved)).not.toBe(before);
+    expect(after).not.toBe(before);
+    expect(lamps.update(BOXES, lit)).not.toBe(after);
+    expect(asked).toEqual(['b', 'b']);
   });
 });

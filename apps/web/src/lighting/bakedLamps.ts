@@ -12,9 +12,13 @@ import type { Vec3 } from '../geom/types';
 import type { Emitter } from './lamps';
 import { bakeBox, boxKey, type BakeBox, type BakeLamp, type BoxBake } from './lampBake';
 
-export type Baker = (box: BakeBox, lamps: readonly BakeLamp[]) => Promise<BoxBake>;
+export type Baker = (box: BakeBox, lamps: readonly BakeLamp[]) => BoxBake;
 
-export const bakeHere: Baker = (box, lamps) => Promise.resolve(bakeBox(box, lamps));
+interface Owed {
+  box: BakeBox;
+  lamps: readonly BakeLamp[];
+  key: string;
+}
 
 const MAP_WIDTH = 2048;
 
@@ -130,17 +134,16 @@ export interface ShownBake {
 
 export class BakedLamps {
   private readonly bakes = new Map<string, BoxBake>();
-  private readonly asked = new Set<string>();
+  private owed: Owed[] = [];
   private boxes: readonly BakeBox[] = [];
   private emitters: readonly Emitter[] | undefined;
   private keys: string[] = [];
   private shownKey = '';
   private current: ShownBake | undefined;
-  private stopped = false;
 
   constructor(
-    private readonly baker: Baker,
     private readonly baked: () => void,
+    private readonly baker: Baker = bakeBox,
   ) {}
 
   get shown(): ShownBake | undefined {
@@ -153,23 +156,15 @@ export class BakedLamps {
       this.boxes = boxes;
       this.emitters = emitters;
       this.keys = boxes.map((box) => boxKey(box, lamps));
-      boxes.forEach((box, index) => this.ask(box, lamps, this.keys[index] ?? ''));
+      this.owed = boxes.flatMap((box, index) => {
+        const key = this.keys[index] ?? '';
+        return this.bakes.has(key) ? [] : [{ box, lamps, key }];
+      });
     }
+    const next = this.owed.shift();
+    if (next) this.bakes.set(next.key, this.baker(next.box, next.lamps));
+    if (this.owed.length > 0) this.baked();
     return this.show();
-  }
-
-  private ask(box: BakeBox, lamps: readonly BakeLamp[], key: string): void {
-    if (this.bakes.has(key) || this.asked.has(key)) return;
-    this.asked.add(key);
-    void this.bake(box, lamps, key);
-  }
-
-  private async bake(box: BakeBox, lamps: readonly BakeLamp[], key: string): Promise<void> {
-    const bake = await this.baker(box, lamps);
-    this.asked.delete(key);
-    if (this.stopped) return;
-    this.bakes.set(key, bake);
-    this.baked();
   }
 
   private show(): ShownBake | undefined {
@@ -185,11 +180,6 @@ export class BakedLamps {
     this.current = { packed, volume, map };
     this.shownKey = joined;
     return this.current;
-  }
-
-  stop(): void {
-    this.stopped = true;
-    this.dispose();
   }
 
   dispose(): void {
