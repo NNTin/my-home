@@ -106,7 +106,7 @@ in git or in the first load.
 - **Which controls have one:** `image` in [`apps/web/src/info-tips/controls.ts`](../apps/web/src/info-tips/controls.ts),
   the list of every control of the five tabs. A control whose effect is not in the 3D view (the graphics card,
   the Advanced tab), is seen only in a Render (the render mode's settings) or only after a move (dynamic
-  lighting) has none.
+  lighting) has none, and so has one the runner cannot draw (below).
 - **The shooter**, [`tools/info-tips/shoot.mjs`](../tools/info-tips/shoot.mjs), runs the built api on PGlite
   (migrated and released with `home.json` and its seed first, so the furniture and lamps are there) and the web
   app (`vite preview`) on the runner, opens each view once in Chromium on SwiftShader, and for each side
@@ -120,7 +120,11 @@ in git or in the first load.
   each pose sets only settings that exist, in a view of the home), `node tools/info-tips/check.mjs <folder>`
   (both images of every pose, WebP at the size of the list, the two not the same picture, nothing else; run by
   the shooter and by the web image's build with `INFO_TIPS=required`), and the tests in `tools/info-tips/`.
-- **A pose whose two images come out the same** fails the check: move it where the effect shows.
+- **A pose whose two images come out the same** fails the check: move it where the effect shows. A picture with
+  almost no variation (a spread under 0.03: a white or black frame) fails the shooter.
+- **Contact-hardening shadows** have no image: the runner's software GPU draws a blank frame with them on.
+- The poses stand in the kitchen, the bath room, the corridor, two cutaways and the section, not in the living room:
+  there the runner draws a white frame once the room's own light is on.
 
 ## Where the code is
 

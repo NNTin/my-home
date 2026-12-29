@@ -1,6 +1,13 @@
 {
-  "viewport": { "width": 800, "height": 500 },
-  "image": { "width": 640, "height": 400, "quality": 80 },
+  "viewport": {
+    "width": 800,
+    "height": 500
+  },
+  "image": {
+    "width": 640,
+    "height": 400,
+    "quality": 80
+  },
   "day": "2026-06-15T09:00:00Z",
   "base": {
     "preset": "high",
@@ -15,171 +22,400 @@
   "poses": [
     {
       "control": "preset",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "The whole room: every option of the preset at once",
-      "off": { "label": "Performance", "graphics": { "preset": "performance" } },
-      "on": { "label": "Cinematic", "graphics": { "preset": "cinematic" } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "The whole kitchen: every option of the preset at once",
+      "off": {
+        "label": "Performance",
+        "graphics": {
+          "preset": "performance"
+        }
+      },
+      "on": {
+        "label": "High",
+        "graphics": {
+          "preset": "high"
+        }
+      }
     },
     {
       "control": "quality",
-      "view": "/?view=eye&room=souterrain-living-room",
+      "view": "/?view=eye&room=souterrain-kitchen",
       "why": "The still frame with and without the beautiful tier's light and shadows",
-      "off": { "label": "Fast", "graphics": { "quality": "fast" } },
-      "on": { "label": "Beautiful", "graphics": { "quality": "beautiful" } }
+      "off": {
+        "label": "Fast",
+        "graphics": {
+          "quality": "fast"
+        }
+      },
+      "on": {
+        "label": "Beautiful",
+        "graphics": {
+          "quality": "beautiful"
+        }
+      }
     },
     {
       "control": "renderScale",
       "view": "/?view=eye&room=souterrain-kitchen",
       "why": "The cabinet fronts and their edges show the fewer pixels",
-      "off": { "label": "50 %", "graphics": { "renderScale": 0.5 } },
-      "on": { "label": "100 %", "graphics": { "renderScale": 1 } }
+      "off": {
+        "label": "50 %",
+        "graphics": {
+          "renderScale": 0.5
+        }
+      },
+      "on": {
+        "label": "100 %",
+        "graphics": {
+          "renderScale": 1
+        }
+      }
     },
     {
       "control": "antialiasing",
       "view": "/?view=eye&room=souterrain-kitchen",
       "why": "The many straight edges of the kitchen show the stair steps",
-      "off": { "label": "Off", "graphics": { "antialiasing": "off" } },
-      "on": { "label": "Super", "graphics": { "antialiasing": "supersampled" } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "antialiasing": "off"
+        }
+      },
+      "on": {
+        "label": "Super",
+        "graphics": {
+          "antialiasing": "supersampled"
+        }
+      }
     },
     {
       "control": "toneMapping",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "The window's bright light against the darker room",
-      "off": { "label": "Neutral", "graphics": { "toneMapping": "neutral" } },
-      "on": { "label": "ACES", "graphics": { "toneMapping": "aces" } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "The window's bright light against the darker kitchen",
+      "off": {
+        "label": "Neutral",
+        "graphics": {
+          "toneMapping": "neutral"
+        }
+      },
+      "on": {
+        "label": "ACES",
+        "graphics": {
+          "toneMapping": "aces"
+        }
+      }
     },
     {
       "control": "exposure",
-      "view": "/?view=eye&room=souterrain-living-room",
+      "view": "/?view=eye&room=souterrain-kitchen",
       "why": "A room with both a bright window and dark corners",
-      "off": { "label": "−1 EV", "graphics": { "exposure": -1 } },
-      "on": { "label": "+1 EV", "graphics": { "exposure": 1 } }
+      "off": {
+        "label": "−1 EV",
+        "graphics": {
+          "exposure": -1
+        }
+      },
+      "on": {
+        "label": "+1 EV",
+        "graphics": {
+          "exposure": 1
+        }
+      }
     },
     {
       "control": "whiteBalance",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "The white walls take the colour of the balance",
-      "off": { "label": "4500 K", "graphics": { "whiteBalance": 4500 } },
-      "on": { "label": "9000 K", "graphics": { "whiteBalance": 9000 } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "The white walls and cabinets take the colour of the balance",
+      "off": {
+        "label": "4500 K",
+        "graphics": {
+          "whiteBalance": 4500
+        }
+      },
+      "on": {
+        "label": "9000 K",
+        "graphics": {
+          "whiteBalance": 9000
+        }
+      }
     },
     {
       "control": "contrast",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "The light and dark of the room's furniture",
-      "off": { "label": "Off", "graphics": { "contrast": "off" } },
-      "on": { "label": "High", "graphics": { "contrast": "high" } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "The light and dark of the cabinet fronts and the floor",
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "contrast": "off"
+        }
+      },
+      "on": {
+        "label": "High",
+        "graphics": {
+          "contrast": "high"
+        }
+      }
     },
     {
       "control": "lamps",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "At night the lamps are the room's only light",
-      "off": { "label": "None", "graphics": { "sunMinute": 1380, "lamps": 0 } },
-      "on": { "label": "12", "graphics": { "sunMinute": 1380, "lamps": 12 } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "At night the kitchen's downlights are its only light",
+      "off": {
+        "label": "None",
+        "graphics": {
+          "sunMinute": 1380,
+          "lamps": 0
+        }
+      },
+      "on": {
+        "label": "12",
+        "graphics": {
+          "sunMinute": 1380,
+          "lamps": 12
+        }
+      }
     },
     {
       "control": "environmentLight",
-      "view": "/?view=eye&room=souterrain-living-room",
+      "view": "/?view=eye&room=souterrain-kitchen",
       "why": "The walls away from the window are lit by the surroundings alone",
-      "off": { "label": "Off", "graphics": { "environmentLight": false } },
-      "on": { "label": "On", "graphics": { "environmentLight": true } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "environmentLight": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "environmentLight": true
+        }
+      }
     },
     {
       "control": "reflections",
       "view": "/?view=eye&room=souterrain-bath-room",
       "why": "The glossy tiles of the bath room mirror the room",
-      "off": { "label": "Studio", "graphics": { "reflections": "studio" } },
-      "on": { "label": "Room, fitted", "graphics": { "reflections": "box" } }
+      "off": {
+        "label": "Studio",
+        "graphics": {
+          "reflections": "studio"
+        }
+      },
+      "on": {
+        "label": "Room, fitted",
+        "graphics": {
+          "reflections": "box"
+        }
+      }
     },
     {
       "control": "indirectLight",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "The light from the window that bounces into the room",
-      "off": { "label": "Studio", "graphics": { "indirectLight": "studio" } },
-      "on": { "label": "Room", "graphics": { "indirectLight": "room" } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "The light from the window that bounces into the kitchen",
+      "off": {
+        "label": "Studio",
+        "graphics": {
+          "indirectLight": "studio"
+        }
+      },
+      "on": {
+        "label": "Room",
+        "graphics": {
+          "indirectLight": "room"
+        }
+      }
     },
     {
       "control": "ambientOcclusion",
       "view": "/?view=eye&room=souterrain-kitchen",
       "why": "The corners, the cabinets and where they meet the floor",
-      "off": { "label": "Off", "graphics": { "ambientOcclusion": "off" } },
-      "on": { "label": "Ultra", "graphics": { "ambientOcclusion": "ultra" } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "ambientOcclusion": "off"
+        }
+      },
+      "on": {
+        "label": "Ultra",
+        "graphics": {
+          "ambientOcclusion": "ultra"
+        }
+      }
     },
     {
       "control": "tufts",
       "view": "/?view=cutaway&level=ground-floor",
       "why": "The lawns around the house",
-      "off": { "label": "Off", "graphics": { "tufts": false } },
-      "on": { "label": "On", "graphics": { "tufts": true } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "tufts": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "tufts": true
+        }
+      }
     },
     {
       "control": "bloom",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "At night the lit lamps glow",
-      "off": { "label": "Off", "graphics": { "sunMinute": 1380, "bloom": false } },
-      "on": { "label": "On", "graphics": { "sunMinute": 1380, "bloom": true } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "At night the lit downlights glow",
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "sunMinute": 1380,
+          "bloom": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "sunMinute": 1380,
+          "bloom": true
+        }
+      }
     },
     {
       "control": "surfaceNoise",
       "view": "/?view=eye&room=souterrain-corridor",
       "why": "The long floor of the corridor catches the light unevenly",
-      "off": { "label": "Off", "graphics": { "surfaceNoise": false } },
-      "on": { "label": "On", "graphics": { "surfaceNoise": true } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "surfaceNoise": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "surfaceNoise": true
+        }
+      }
     },
     {
       "control": "shadows",
       "view": "/?view=cutaway&level=ground-floor",
       "why": "The walls' shadows on the floors and the ground in the morning sun",
-      "off": { "label": "Off", "graphics": { "shadows": false } },
-      "on": { "label": "On", "graphics": { "shadows": true } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "shadows": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "shadows": true
+        }
+      }
     },
     {
       "control": "sunShadowMap",
       "view": "/?view=cutaway&level=ground-floor",
       "why": "The edges of the walls' shadows on the floors",
-      "off": { "label": "Low", "graphics": { "sunShadowMap": 1024 } },
-      "on": { "label": "High", "graphics": { "sunShadowMap": 4096 } }
+      "off": {
+        "label": "Low",
+        "graphics": {
+          "sunShadowMap": 1024
+        }
+      },
+      "on": {
+        "label": "High",
+        "graphics": {
+          "sunShadowMap": 4096
+        }
+      }
     },
     {
       "control": "softShadows",
       "view": "/?view=cutaway&level=ground-floor",
       "why": "The edges of the walls' shadows on the floors",
-      "off": { "label": "Off", "graphics": { "softShadows": false } },
-      "on": { "label": "On", "graphics": { "softShadows": true } }
-    },
-    {
-      "control": "contactHardening",
-      "view": "/?view=cutaway&level=ground-floor",
-      "why": "A shadow sharp at the wall and soft at its far end",
-      "off": { "label": "Off", "graphics": { "softShadows": true, "contactHardening": false } },
-      "on": { "label": "On", "graphics": { "softShadows": true, "contactHardening": true } }
+      "off": {
+        "label": "Off",
+        "graphics": {
+          "softShadows": false
+        }
+      },
+      "on": {
+        "label": "On",
+        "graphics": {
+          "softShadows": true
+        }
+      }
     },
     {
       "control": "shadowLamps",
-      "view": "/?view=eye&room=souterrain-living-room",
-      "why": "At night the furniture casts the lamps' shadows",
-      "off": { "label": "None", "graphics": { "sunMinute": 1380, "shadowLamps": 0 } },
-      "on": { "label": "4", "graphics": { "sunMinute": 1380, "shadowLamps": 4 } }
+      "view": "/?view=eye&room=souterrain-kitchen",
+      "why": "At night the cabinets cast the downlights' shadows",
+      "off": {
+        "label": "None",
+        "graphics": {
+          "sunMinute": 1380,
+          "shadowLamps": 0
+        }
+      },
+      "on": {
+        "label": "4",
+        "graphics": {
+          "sunMinute": 1380,
+          "shadowLamps": 4
+        }
+      }
     },
     {
       "control": "backdrop",
       "view": "/?view=section&look=north",
       "why": "The section shows the most of what lies behind the house",
-      "off": { "label": "Sky", "graphics": { "backdrop": "sky" } },
-      "on": { "label": "Studio, dark", "graphics": { "backdrop": "studio-dark" } }
+      "off": {
+        "label": "Sky",
+        "graphics": {
+          "backdrop": "sky"
+        }
+      },
+      "on": {
+        "label": "Studio, dark",
+        "graphics": {
+          "backdrop": "studio-dark"
+        }
+      }
     },
     {
       "control": "sunMinute",
       "view": "/?view=cutaway&level=ground-floor",
       "why": "The sun's light and the shadows' direction across the house",
-      "off": { "label": "08:00", "graphics": { "sunMinute": 480 } },
-      "on": { "label": "17:00", "graphics": { "sunMinute": 1020 } }
+      "off": {
+        "label": "08:00",
+        "graphics": {
+          "sunMinute": 480
+        }
+      },
+      "on": {
+        "label": "17:00",
+        "graphics": {
+          "sunMinute": 1020
+        }
+      }
     },
     {
       "control": "planColours",
       "view": "/?view=cutaway&level=souterrain",
       "why": "The cutaway shows every room of the apartment from above",
-      "off": { "label": "Off", "storage": { "my-home.plan-colours": "off" } },
-      "on": { "label": "On", "storage": { "my-home.plan-colours": "on" } }
+      "off": {
+        "label": "Off",
+        "storage": {
+          "my-home.plan-colours": "off"
+        }
+      },
+      "on": {
+        "label": "On",
+        "storage": {
+          "my-home.plan-colours": "on"
+        }
+      }
     }
   ]
 }

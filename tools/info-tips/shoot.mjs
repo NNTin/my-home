@@ -102,11 +102,18 @@ function applyStorage([storage, redrawMs]) {
   });
 }
 
+export const BLANK_SPREAD = 0.03;
+
 export function brightness({ channels }) {
   const rgb = channels.slice(0, 3);
   const mean = rgb.reduce((sum, c) => sum + c.mean, 0) / rgb.length / 255;
   const spread = rgb.reduce((sum, c) => sum + c.stdev, 0) / rgb.length / 255;
-  return `mean ${mean.toFixed(3)}, spread ${spread.toFixed(3)}`;
+  return {
+    mean,
+    spread,
+    blank: spread < BLANK_SPREAD,
+    text: `mean ${mean.toFixed(3)}, spread ${spread.toFixed(3)}`,
+  };
 }
 
 async function opened(page, url) {
@@ -153,7 +160,10 @@ async function shootView(browser, origin, poses, { view, shots }, out, failed) {
           .toFile(path.join(out, shot.file));
         const how = redrawn ? 'in place' : 'after a reload';
         const seconds = ((Date.now() - begun) / 1000).toFixed(1);
-        console.log(`${shot.file}: ${how}, ${seconds} s, ${brightness(await sharp(png).stats())}`);
+        const seen = brightness(await sharp(png).stats());
+        console.log(`${shot.file}: ${how}, ${seconds} s, ${seen.text}`);
+        if (seen.blank)
+          failed.push(`${shot.file}: a blank picture (${seen.text}): nothing of the view drew`);
       } catch (error) {
         failed.push(`${shot.file}: ${error.message.split('\n')[0]}`);
         console.log(`${shot.file}: failed after ${((Date.now() - begun) / 1000).toFixed(1)} s`);

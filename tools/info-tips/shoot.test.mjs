@@ -80,12 +80,15 @@ describe('the info-tip shooter', () => {
     assert.match(HIDE_HUD, /canvas:not\(\.sakuga-fx\)[^{]*\{ visibility: visible !important; \}/);
   });
 
-  it('logs how bright and how varied a picture is, as numbers only', () => {
+  it('logs how bright and how varied a picture is, as numbers only, and finds a blank one', () => {
     const channel = (mean, stdev) => ({ mean, stdev });
     const stats = {
       channels: [channel(255, 0), channel(0, 51), channel(127.5, 25.5), channel(9, 9)],
     };
-    assert.equal(brightness(stats), 'mean 0.500, spread 0.100');
+    assert.equal(brightness(stats).text, 'mean 0.500, spread 0.100');
+    assert.equal(brightness(stats).blank, false);
+    const white = { channels: [channel(250, 4), channel(250, 4), channel(250, 4)] };
+    assert.equal(brightness(white).blank, true);
   });
 
   it('reads its options and refuses others', () => {
