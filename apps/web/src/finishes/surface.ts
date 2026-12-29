@@ -23,10 +23,12 @@ import {
 import { INTERIOR_SLOTS, patchRoomBounds } from '../graphics/roomBounds';
 import {
   BAKED,
+  BAKED_REFLECTION,
   BAKED_DEFINE,
   BAKED_PARS,
   bakedLampsOn,
   bakeUniforms,
+  roomCubeUniforms,
   setBakedLamps,
 } from './bakedSurface';
 
@@ -137,8 +139,10 @@ uniform float reflectionBox;
 uniform vec3 reflectionMin;
 uniform vec3 reflectionMax;
 uniform vec3 reflectionAt;
+#ifndef BAKED_LAMPS
 uniform sampler2D probeSh0;
 uniform sampler2D probeSh1;
+#endif
 uniform vec3 probeMin[ 2 ];
 uniform vec3 probeMax[ 2 ];
 uniform vec2 probeWeight;
@@ -174,7 +178,7 @@ break;
 #endif`;
 
 const PROBE = `
-#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM ) && !defined( BAKED_LAMPS )
 if ( probeWeight.x + probeWeight.y > 0.0 ) {
 vec3 probeNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
 vec3 probeSh[ 9 ];
@@ -183,7 +187,7 @@ if (${probeSlot(0, 'x')} else if (${probeSlot(1, 'y')}
 #endif`;
 
 const REFLECTION = `
-#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && defined( ENVMAP_TYPE_PMREM )
+#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && defined( ENVMAP_TYPE_PMREM ) && !defined( BAKED_LAMPS )
 if ( reflectionWeight > 0.0 && ${inBox('reflectionMin', 'reflectionMax')} ) {
 vec3 reflectionDir = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
 reflectionDir = transformDirectionByInverseViewMatrix( reflectionDir, viewMatrix );
@@ -284,7 +288,7 @@ const after = (source: string, chunk: string, code: string) => {
 
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms, interiorUniforms);
-  Object.assign(shader.uniforms, bakeUniforms);
+  Object.assign(shader.uniforms, bakeUniforms, roomCubeUniforms);
   const pars = `${bakedLampsOn() ? BAKED_DEFINE : ''}\n${FRAGMENT_PARS}\n${BAKED_PARS}`;
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
@@ -294,7 +298,7 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   shader.fragmentShader = after(
     after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
     'lights_fragment_maps',
-    `${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}`,
+    `${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}\n${BAKED_REFLECTION}`,
   );
 }
 

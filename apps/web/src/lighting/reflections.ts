@@ -3,6 +3,7 @@ import { Color, type Scene, type Texture, type Vector3, type WebGLRenderTarget }
 import type { Vec3 } from '../geom/types';
 import type { SceneEnvironment } from './environment';
 import { insideLampOutline, roomAt, type LampRoom } from './lamps';
+import { RoomCubes, type RoomCubeUniforms } from './roomCubes';
 import type { SunInterior } from './sunShadow';
 
 export type Reflections = GraphicsChoice['reflections'];
@@ -50,6 +51,7 @@ export interface ReflectionView {
   background: string;
   rig: unknown;
   emitters: unknown;
+  baked?: boolean | undefined;
 }
 
 interface ShownRoom {
@@ -65,30 +67,55 @@ export class RoomReflections {
   private rig: unknown;
   private emitters: unknown;
   private readonly background = new Color();
+  private readonly cubes: RoomCubes | undefined;
 
   constructor(
     private readonly environment: SceneEnvironment,
     private readonly uniforms: ReflectionUniforms,
-  ) {}
+    cubeUniforms?: RoomCubeUniforms,
+  ) {
+    this.cubes =
+      cubeUniforms &&
+      new RoomCubes((scene, at) => environment.room(scene, at, this.background), cubeUniforms);
+  }
 
   changed(): void {
     this.version += 1;
   }
 
-  update(scene: Scene, view: ReflectionView): void {
+  update(scene: Scene, view: ReflectionView): boolean {
     if (view.rig !== this.rig || view.emitters !== this.emitters) {
       this.rig = view.rig;
       this.emitters = view.emitters;
       this.changed();
     }
     this.hide();
-    if (view.mode === 'studio' || !view.lit || !reflectionSwitches.on) return;
+    if (view.mode === 'studio' || !view.lit || !reflectionSwitches.on) return false;
+    if (view.baked && this.cubes) return this.showRooms(scene, this.cubes, view);
     const room = view.eye && view.interior ? roomAt(view.interior.rooms, view.at) : undefined;
     if (room) this.showRoom(scene, room, view);
+    return false;
   }
 
   hide(): void {
     this.uniforms.reflectionWeight.value = 0;
+    this.cubes?.hide();
+  }
+
+  private showRooms(scene: Scene, cubes: RoomCubes, view: ReflectionView): boolean {
+    const rooms = view.interior?.rooms ?? [];
+    this.background.set(view.background);
+    this.uniforms.reflectionIntensity.value = ROOM_INTENSITY;
+    this.uniforms.reflectionBox.value = view.mode === 'box' ? 1 : 0;
+    const start = performance.now();
+    const owed = cubes.update(scene, {
+      rooms,
+      at: view.at,
+      moving: view.moving,
+      version: this.version,
+    });
+    performance.measure(REFLECTION_MEASURE, { start, end: performance.now() });
+    return owed;
   }
 
   private showRoom(scene: Scene, room: LampRoom, view: ReflectionView) {
@@ -116,6 +143,7 @@ export class RoomReflections {
   }
 
   dispose(): void {
+    this.cubes?.dispose();
     this.room?.target.dispose();
     this.room = undefined;
     this.uniforms.reflectionWeight.value = 0;

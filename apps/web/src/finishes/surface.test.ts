@@ -22,7 +22,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import { FinishMaterials } from './materials';
 import { INTERIOR_SLOTS } from '../graphics/roomBounds';
-import { bakeUniforms } from './bakedSurface';
+import { bakeUniforms, roomCubeUniforms } from './bakedSurface';
 import {
   bakeLampLight,
   fitSurfaceRoughness,
@@ -350,6 +350,7 @@ describe('the patch of the standard shader', () => {
       ...probeUniforms,
       ...interiorUniforms,
       ...bakeUniforms,
+      ...roomCubeUniforms,
     };
     expect(shader.uniforms).toEqual({ ...uniforms, ...shared });
     for (const [name, uniform] of Object.entries(shared))
