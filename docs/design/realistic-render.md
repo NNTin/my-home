@@ -983,6 +983,8 @@ package requires three below 0.188 and would block upgrades of three; the addons
   so it is graded like the frame. It needs a half-float frame: on the 8-bit fallback nothing is brighter than
   white, and no frame blooms. It is drawn in every beautiful frame and in a moving frame the AO shades, so on a desktop it stays while the view moves and on a phone it is there at rest only. Its programs link while the beautiful tier is compiled ahead.
   The measuring page's what-if "Bloom off" draws the beautiful tier without it.
+  glslang compiles its passes and the output pass under every grading as three hands raw shaders to WebGL
+  (`scene/outputShaders.glsl.test.ts`).
 - No depth of field or vignette.
 
 ### 6.7 Determinism
