@@ -359,7 +359,7 @@ export function FrameLoop({
       void compiled();
     }
     if (p.compiling) return void governor.frameHeld();
-    if (output.gpuBehind()) return void invalidate();
+    if (output.gpuBehind(!governor.moving)) return void invalidate();
 
     const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
     lampChanges.current += lamps.reassigned;

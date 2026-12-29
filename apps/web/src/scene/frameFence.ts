@@ -14,7 +14,7 @@ type NoFences = Pick<WebGLRenderingContext, 'flush'>;
 
 export interface FrameFence {
   placed(): void;
-  clear(): boolean;
+  clear(atRest?: boolean): boolean;
   dispose(): void;
 }
 
@@ -41,14 +41,14 @@ export function frameFence(
       if (!fences.length) headSince = now();
       fences.push(sync);
     },
-    clear() {
+    clear(atRest = false) {
       const head = fences[0];
       const open = fences.filter((sync) => !signalled(sync));
       if (head && open[0] === head && now() - headSince >= maxMs) open.shift();
       for (const sync of fences) if (!open.includes(sync)) gl.deleteSync(sync);
       if (open[0] !== head) headSince = now();
       fences = open;
-      return fences.length < inFlight;
+      return fences.length < (atRest ? 1 : inFlight);
     },
     dispose() {
       for (const sync of fences) gl.deleteSync(sync);

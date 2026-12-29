@@ -38,12 +38,13 @@ function frames(
   { cost, cap = FRAME_FENCE_MS, inFlight = FRAMES_IN_FLIGHT }: Record<string, number>,
   asked: (ms: number) => boolean,
   untilMs: number,
+  atRest: (ms: number) => boolean = () => false,
 ) {
   const { gl, gpu, submit, now } = slowGpu(cost ?? 0);
   const fence = frameFence(gl, cap, now, inFlight);
   const drawn: number[] = [];
   for (gpu.at = 0; gpu.at < untilMs; gpu.at += RAF_MS) {
-    if (!asked(gpu.at) || !fence.clear()) continue;
+    if (!asked(gpu.at) || !fence.clear(atRest(gpu.at))) continue;
     submit();
     fence.placed();
     drawn.push(gpu.at);
@@ -109,6 +110,28 @@ describe('the frames in flight', () => {
     const during = ({ drawn }: { drawn: number[] }) => drawn.filter(dragging).length;
     expect(during(frames({ cost: 1500 }, asked, 3000))).toBeGreaterThanOrEqual(1);
     expect(during(frames({ cost: 1500, inFlight: 1 }, asked, 3000))).toBe(0);
+  });
+
+  it('keeps a frame at rest to an idle GPU, so the second slot waits for the first frame of a move', () => {
+    const { gl, gpu, submit, now } = slowGpu(3000);
+    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    expect(fence.clear(true)).toBe(true);
+    submit();
+    fence.placed();
+    expect(fence.clear(true)).toBe(false);
+    expect(fence.clear()).toBe(true);
+    gpu.at = 3000;
+    expect(fence.clear(true)).toBe(true);
+  });
+
+  it('draws a walk that starts right after the refine and a frame the settle owed, as on CI’s SwiftShader', () => {
+    const settling = (ms: number) => ms === 0 || ms === 6 * RAF_MS;
+    const walking = (ms: number) => ms >= 200 && ms < 200 + 40 * RAF_MS;
+    const asked = (ms: number) => settling(ms) || walking(ms);
+    const atRest = (ms: number) => !walking(ms);
+    const during = ({ drawn }: { drawn: number[] }) => drawn.filter(walking).length;
+    expect(during(frames({ cost: 1500 }, asked, 3000, atRest))).toBeGreaterThanOrEqual(1);
+    expect(during(frames({ cost: 1500 }, asked, 3000))).toBe(0);
   });
 
   it.each([3000, 8000])(
