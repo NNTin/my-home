@@ -192,7 +192,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   browsers: A walks on a phone and shares its position, B watches in Orbit and sees A after a move,
   pass a doorway, turn, snap on a Move on the map and follow the stair; B walks and shares too and each sees the
   other once, never itself; a late joiner C sees both; stopping, sharing again, cut writes, a reloaded viewer
-  and a dropped connection leave no duplicate or lingering marker. Nothing stored changes. Every
+  and a dropped connection leave no duplicate or lingering marker. A's walk again prints a trace of leaving its
+  page (as the cutaway opened again after eye level does), so a document that never loads shows whether the
+  old page's WebGL context held the renderer. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
 - `nightly-timed.sh --log FILE... [--history DIR] [--record FILE] [--lane NAME --out FILE]`: the nightly's judge of the timed lines a
