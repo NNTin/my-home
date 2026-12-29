@@ -59,7 +59,9 @@ describe('an info tip', () => {
     render(<InfoTip id="reflections" />);
     open('About Reflections');
     const wipe = screen.getByRole('switch', { name: 'Split wipe' });
-    act(() => fireEvent.click(wipe));
+    act(() => {
+      fireEvent.click(wipe);
+    });
     const split = screen.getByRole('slider', { name: /^Split, Studio on the left/ });
     expect(split).toHaveAttribute('aria-valuenow', '50');
     expect(screen.getAllByRole('img')).toHaveLength(2);
