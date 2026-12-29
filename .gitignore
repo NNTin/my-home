@@ -16,3 +16,4 @@ apps/web/bundle-report.json
 reports/mutation/
 .stryker-tmp/
 my-home-diagnostics-*.zip
+apps/web/public/info-tips/

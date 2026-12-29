@@ -73,12 +73,16 @@ The job `bundle` builds the web app and checks it against the bundle budgets (`p
 job of the run, and the remedy is a measured raise of the budget by its own pull request from `develop`
 ([testing.md](testing.md#before-a-push)).
 
+The job `info-tips` renders the Views panel's info-tip images from the pull request's model and checks them, as
+`publish` does on `develop` ([views.md](views.md#info-tip-images)); no ruleset requires it, and a red one fails
+`develop`'s `publish` after the merge. It keeps no image: none is uploaded.
+
 A pull request publishes no images, builds no preview and deploys nothing: `develop`'s run checks it in a browser
 after the merge ([From develop to main](#from-develop-to-main)).
 
 In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
-and `chart`; `test-postgres`, `docker`, `bundle` and mutation are skipped. The `my-home-stacks` skill has the commands.
+and `chart`; `test-postgres`, `docker`, `bundle`, `info-tips` and mutation are skipped. The `my-home-stacks` skill has the commands.
 
 The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. The
 `mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
@@ -175,7 +179,8 @@ flowchart TD
   `main` back, and its red job stays until the raise merges.
 - **No second build.** The [main workflow](../.github/workflows/main.yml) checks nothing again: `develop`'s run
   checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
-  them only when no run of `develop` published that commit. A version tag or a manual run reuses them the same way.
+  them only when no run of `develop` published that commit. A `publish` that builds the web image renders its
+  info-tip images first ([views.md](views.md#info-tip-images)), and the image's build fails without every one. A version tag or a manual run reuses them the same way.
 - **A tag or a manual run checks nothing first.** A `v*` tag or a `workflow_dispatch` of `main.yml` deploys its
   commit to the shared staging without `check`, `test-postgres`, `docker` or `chart` having passed for it; only the
   staging checks run, after the deploy. A commit of `develop` or `main` passed them already; any other branch has

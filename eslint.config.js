@@ -118,6 +118,21 @@ export default tseslint.config(
     rules: { 'hud/no-emoji-label': 'error' },
   },
   {
+    files: ['tools/info-tips/shoot.mjs'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'document',
+          'window',
+          'localStorage',
+          'sessionStorage',
+          'MutationObserver',
+          'StorageEvent',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+  {
     files: ['apps/render/src/page.mjs'],
     languageOptions: { globals: { window: 'readonly', document: 'readonly' } },
   },

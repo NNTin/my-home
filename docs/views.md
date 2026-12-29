@@ -91,6 +91,41 @@ is rebuilt when the cutaway changes. Drawn under the wall above, a dark top lay 
 showed there as a dotted line at every floor. A window sill is not a cut. The builder gives each wall its top
 faces (`WallFace` with `part: 'top'`, items `<wall id>/top-<n>`).
 
+## Info-tip images
+
+Each control of the Views panel with a visual effect has two comparison images of one pose, its setting off (or
+low) and on (or high). They are renders of the model, never photos, made by CI for each release and served by
+its web image as static files under `/info-tips/<control>.off.webp` and `.on.webp`, 640 × 400; nothing of them is
+in git or in the first load.
+
+- **The poses** are one list, [`apps/web/info-tips/poses.json`](../apps/web/info-tips/poses.json): per control
+  a named view (the camera), why it shows the effect best, and each side's label and the graphics settings (or
+  stored choices) it sets over the base. Every pose renders from the same base (a preset, the beautiful tier, a
+  fixed time of day unless the pose sets its own, the step-down off) at 800 × 500 pixels on a day fixed by
+  `day`, so a release's images change only when its rendering does.
+- **Which controls have one:** `image` in [`apps/web/src/info-tips/controls.ts`](../apps/web/src/info-tips/controls.ts),
+  the list of every control of the five tabs. A control whose effect is not in the 3D view (the graphics card,
+  the Advanced tab), is seen only in a Render (the render mode's settings) or only after a move (dynamic
+  lighting) has none, and so has one the runner cannot draw (below).
+- **The shooter**, [`tools/info-tips/shoot.mjs`](../tools/info-tips/shoot.mjs), runs the built api on PGlite
+  (migrated and released with `home.json` and its seed first, so the furniture and lamps are there) and the web
+  app (`vite preview`) on the runner, opens each view once in Chromium on SwiftShader, and for each side
+  writes its settings to the browser's storage: the open view follows it as it follows another tab, and is
+  loaded again only when it draws nothing new within 5 s. It waits for the settled frame, shoots the viewport
+  with everything but the 3D view hidden and writes WebP into the folder info-tips of `apps/web/public/`, which git ignores. `--only a,b` shoots
+  single poses.
+- **In CI** the action [`info-tips`](../.github/actions/info-tips/action.yml) runs it in `publish`, before the
+  web image is built, and in the pull request's job `info-tips` ([ci.md](ci.md#what-a-pull-request-runs)).
+- **The offline checks:** `apps/web/src/info-tips/poses.test.ts` (every control with an image has one pose, and
+  each pose sets only settings that exist, in a view of the home), `node tools/info-tips/check.mjs <folder>`
+  (both images of every pose, WebP at the size of the list, the two not the same picture, nothing else; run by
+  the shooter and by the web image's build with `INFO_TIPS=required`), and the tests in `tools/info-tips/`.
+- **A pose whose two images come out the same** fails the check: move it where the effect shows. A picture with
+  almost no variation (a spread under 0.03: a white or black frame) fails the shooter.
+- **Contact-hardening shadows** have no image: the runner's software GPU draws a blank frame with them on.
+- The poses stand in the kitchen, the bath room, the corridor, two cutaways and the section, not in the living room:
+  there the runner draws a white frame once the room's own light is on.
+
 ## Where the code is
 
 | Part                                               | File                                                         |
@@ -105,6 +140,7 @@ faces (`WallFace` with `part: 'top'`, items `<wall id>/top-<n>`).
 | The lazy chunk `render-views` (all of the above)   | `apps/web/src/views/render-views.ts`                         |
 | Opening, leaving and resetting a view, the address | `apps/web/src/home-viewer/Viewer.tsx`                        |
 | Wall tops as cut faces                             | `apps/web/src/builder/wallFaces.ts`, `builder/drawList.ts`   |
+| The info-tip images: poses, shooter, check         | `apps/web/info-tips/poses.json`, `tools/info-tips/shoot.mjs` |
 
 The chunk is asked for when the viewer opens and is not part of the main chunk
 (`apps/web/bundle-budget.json`). Until it is here the viewer is complete without named views; a capture of a

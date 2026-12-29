@@ -19,8 +19,11 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/sakuga-vfx packages/sakuga-vfx
 COPY apps/web apps/web
+COPY tools/info-tips tools/info-tips
 ARG VITE_BUILD_ID=dev
-RUN pnpm --filter @my-home/web build
+ARG INFO_TIPS=optional
+RUN pnpm --filter @my-home/web build \
+    && if [ "$INFO_TIPS" = required ]; then node tools/info-tips/check.mjs apps/web/dist/info-tips; fi
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
 ENV API_UPSTREAM=http://api:3000 APP_COMMIT="" APP_RELEASE=""
