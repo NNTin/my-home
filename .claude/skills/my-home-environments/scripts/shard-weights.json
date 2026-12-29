@@ -1,5 +1,5 @@
 {
-  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: the phone's noon parts from run 48554025554 and dusk taken alike; the desktop's guessed from 20 s a stop at its walk of −0.35 to +0.3 m (#1087), until a run's time lines refresh them; its /interior parts take the weights of the same walks without the preset.",
+  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. visual-diff: both passes of each part in run 52624934415. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: the phone's noon parts from run 48554025554 and dusk taken alike; the desktop's guessed from 20 s a stop at its walk of −0.35 to +0.3 m (#1087), until a run's time lines refresh them; its /interior parts take the weights of the same walks without the preset.",
   "perf": {
     "phone": 258,
     "desktop": 328.6
@@ -120,23 +120,23 @@
     "phone/piece/window.tilt-turn": 17.3
   },
   "visual-diff": {
-    "default": 23.9,
-    "souterrain": 27.4,
-    "ground-floor": 27.8,
-    "first-floor": 25,
-    "orbit-180": 145.9,
-    "steep": 33.9,
-    "phone": 19.6,
-    "default-beautiful": 28.8,
-    "walk-fast": 37.7,
-    "phone-auto": 19.5,
-    "cutaway-fast": 20.8,
-    "cutaway-beautiful": 18.2,
-    "section-fast": 35.1,
-    "section-beautiful": 43,
-    "eye-fast": 20.5,
-    "eye-beautiful": 27.8,
-    "interior-beautiful": 27.8
+    "default": 35.7,
+    "souterrain": 41.5,
+    "ground-floor": 43.3,
+    "first-floor": 52.3,
+    "orbit-180": 40,
+    "steep": 51.6,
+    "phone": 21.7,
+    "default-beautiful": 50.9,
+    "walk-fast": 146.8,
+    "phone-auto": 25.9,
+    "cutaway-fast": 38.3,
+    "cutaway-beautiful": 52.9,
+    "section-fast": 67.1,
+    "section-beautiful": 93.7,
+    "eye-fast": 107.6,
+    "eye-beautiful": 137.9,
+    "interior-beautiful": 460.7
   },
   "light": {
     "phone/inside/noon": 120.9,
