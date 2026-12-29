@@ -1,6 +1,6 @@
 import { DataUtils } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BakedLamps, bakeLamps, packBakes, type Baker } from './bakedLamps';
+import { BAKE_SLICE_MS, BakedLamps, bakeLamps, packBakes, type Baker } from './bakedLamps';
 import { bakeBox, NODE_FLOATS, type BakeBox } from './lampBake';
 import type { Emitter } from './lamps';
 
@@ -55,40 +55,102 @@ describe('packing the bakes into textures', () => {
   });
 });
 
+function queued(): { schedule: (run: () => void) => void; flush: () => number } {
+  const runs: (() => void)[] = [];
+  return {
+    schedule: (run) => runs.push(run),
+    flush: () => {
+      let slices = 0;
+      for (let run = runs.shift(); run; run = runs.shift()) {
+        slices += 1;
+        run();
+      }
+      return slices;
+    },
+  };
+}
+
+const still = () => 0;
+
 describe('the baked lamps of a home', () => {
-  it('bakes one room a frame, asks for the next, and shows the light once every room is baked', () => {
+  it('bakes off the frame loop, then asks for one frame that shows every room', () => {
     const baked = vi.fn();
-    const lamps = new BakedLamps(baked);
+    const { schedule, flush } = queued();
+    const lamps = new BakedLamps(baked, { schedule, now: still });
     const emitters = [emitter('a1', 2, A)];
     expect(lamps.update(BOXES, emitters)).toBeUndefined();
+    expect(baked).not.toHaveBeenCalled();
+    expect(lamps.update(BOXES, emitters)).toBeUndefined();
+    expect(flush()).toBe(1);
     expect(baked).toHaveBeenCalledTimes(1);
     const shown = lamps.update(BOXES, emitters);
     expect(shown?.packed.slabs).toHaveLength(2);
-    expect(baked).toHaveBeenCalledTimes(1);
     expect(lamps.update(BOXES, emitters)).toBe(shown);
+    expect(flush()).toBe(0);
+  });
+
+  it('yields between slices of its time budget, so input and frames run between them', () => {
+    const { baker, asked } = counting();
+    const { schedule, flush } = queued();
+    let clock = 0;
+    const now = () => (clock += BAKE_SLICE_MS);
+    const lamps = new BakedLamps(() => {}, { baker, schedule, now });
+    lamps.update(BOXES, [emitter('a1', 2, A)]);
+    expect(flush()).toBe(2);
+    expect(asked.sort()).toEqual(['a', 'b']);
+  });
+
+  it('bakes on a timer of its own, and nothing more once disposed', () => {
+    vi.useFakeTimers();
+    try {
+      const kept = counting();
+      const baked = vi.fn();
+      const lamps = new BakedLamps(baked, { baker: kept.baker });
+      lamps.update(BOXES, [emitter('a1', 2, A)]);
+      expect(kept.asked).toEqual([]);
+      vi.runAllTimers();
+      expect(kept.asked.sort()).toEqual(['a', 'b']);
+      expect(baked).toHaveBeenCalledTimes(1);
+      const dropped = counting();
+      const gone = new BakedLamps(() => {}, { baker: dropped.baker });
+      gone.update(BOXES, [emitter('a1', 2, A)]);
+      gone.dispose();
+      vi.runAllTimers();
+      expect(dropped.asked).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('bakes again only the room a changed lamp reaches, and keeps the old light meanwhile', () => {
     const { baker, asked } = counting();
-    const lamps = new BakedLamps(() => {}, baker);
+    const { schedule, flush } = queued();
+    const lamps = new BakedLamps(() => {}, { baker, schedule, now: still });
     const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
     lamps.update(BOXES, lit);
+    flush();
     const before = lamps.update(BOXES, lit);
     expect(before).toBeDefined();
     expect(asked.sort()).toEqual(['a', 'b']);
     asked.length = 0;
     const moved = [emitter('a1', 2, A), emitter('b1', 6.5, B)];
+    expect(lamps.update(BOXES, moved)).toBe(before);
+    flush();
     const after = lamps.update(BOXES, moved);
     expect(asked).toEqual(['b']);
     expect(after).not.toBe(before);
+    lamps.update(BOXES, lit);
+    flush();
     expect(lamps.update(BOXES, lit)).not.toBe(after);
     expect(asked).toEqual(['b', 'b']);
   });
 
   it('shows no bake while a new set of boxes bakes, so no slab points at another box', () => {
-    const lamps = new BakedLamps(() => {});
+    const { schedule, flush } = queued();
+    const lamps = new BakedLamps(() => {}, { schedule, now: still });
     const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
     lamps.update(BOXES, lit);
+    flush();
     const before = lamps.update(BOXES, lit);
     expect(before).toBeDefined();
     expect(lamps.update([...BOXES], [...lit])).toBe(before);
@@ -96,6 +158,7 @@ describe('the baked lamps of a home', () => {
     const D: BakeBox = { id: 'd', min: [4.1, 0, 4.2], max: [8, 2.5, 8] };
     const more = [C, D, ...BOXES];
     expect(lamps.update(more, lit)).toBeUndefined();
+    flush();
     expect(lamps.update(more, lit)?.packed.slabs).toHaveLength(4);
   });
 });

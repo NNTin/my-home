@@ -484,10 +484,12 @@ describe('the frame loop with the surface variation', () => {
     );
     await frames(drawn, 2);
     await flush();
-    await frames(drawn, 2);
+    await vi.waitFor(async () => {
+      await frames(drawn, 1);
+      expect(bakeUniforms.bakeVolume.value).not.toBeNull();
+    });
     expect(bakedLampsOn()).toBe(true);
     const volume = bakeUniforms.bakeVolume.value;
-    expect(volume).not.toBeNull();
     expect(bakeUniforms.bakeMap.value).not.toBeNull();
     expect(bakeUniforms.bakeIntensity.value).toBe(rig.lamps.on ? rig.lamps.intensity : 0);
     bakedSky(rig).forEach((sky, axis) =>
