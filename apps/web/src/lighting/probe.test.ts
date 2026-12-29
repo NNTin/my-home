@@ -4,6 +4,7 @@ import type { Vec3 } from '../geom/types';
 import type { LampRoom } from './lamps';
 import {
   PROBE_BLEND,
+  PROBE_INTENSITY,
   PROBE_MEASURE,
   probeRooms,
   RoomProbe,
@@ -150,10 +151,14 @@ describe('RoomProbe', () => {
     expect(uniforms.probeMin.value[0]?.toArray()).toEqual([0, 0, 0]);
     expect(uniforms.probeMax.value[0]?.toArray()).toEqual([6, 2.5, 6]);
     expect(uniforms.probeWeight.value.toArray()).toEqual([1, 0]);
-    expect(uniforms.probeIntensity.value).toBe(1);
+    expect(uniforms.probeIntensity.value).toBe(PROBE_INTENSITY);
     expect(performance.getEntriesByName(PROBE_MEASURE)).toHaveLength(1);
     probe.update(scene, viewAt([1, 1.6, 1]));
     expect(asked).toHaveLength(1);
+  });
+
+  it('lights a room at 0.35 of its irradiance, the studio fill’s level under a ceiling, so the probe moves the fill and the exposure keeps the frame’s level', () => {
+    expect(PROBE_INTENSITY).toBe(0.35);
   });
 
   it('captures both rooms at a door in one frame, each into its own target, and none while moving', () => {

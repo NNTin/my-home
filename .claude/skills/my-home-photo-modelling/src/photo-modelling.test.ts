@@ -10,7 +10,7 @@ import { fakeSite, photo, type Sent, status } from '../../my-home-environments/s
 import { captureIo } from '../../my-home-environments/src/testing';
 import { fetchPhotos } from './commands/fetch';
 import { grid } from './commands/grid';
-import { overlayShots } from './commands/overlay-shots';
+import { graphicsOf, overlayShots } from './commands/overlay-shots';
 import { pose } from './commands/pose';
 import { tools } from './commands/tools';
 import { gridArgs } from './grid';
@@ -469,8 +469,20 @@ describe('overlay-shots.sh and tools.sh (scripts.test.sh)', () => {
     [['--opacity', '2', 'abc']],
     [['--minute', '1440', 'abc']],
     [['--minute', 'noon', 'abc']],
+    [['--graphics', 'indirectLight', 'abc']],
+    [['--graphics', 'indirect light=studio', 'abc']],
+    [['--graphics', 'lamps=12;x', 'abc']],
   ])('overlay-shots %j is a usage error', async (args) => {
     expect((await run(overlay(), ['staging', ...args])).code).toBe(EXIT.usage);
+  });
+
+  it('overlay-shots passes --graphics to the shot as settings, numbers and booleans typed', () => {
+    expect(graphicsOf('indirectLight=studio,lamps=12,bloom=false,exposure=-0.5')).toEqual({
+      indirectLight: 'studio',
+      lamps: 12,
+      bloom: false,
+      exposure: -0.5,
+    });
   });
 
   it('overlay-shots refuses an output inside the repository', async () => {
