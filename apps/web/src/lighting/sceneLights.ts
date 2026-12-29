@@ -12,6 +12,7 @@ import type { Vec3 } from '../geom/types';
 import { assignPool, litEmitters, type Emitter } from './lamps';
 import type { LightRig } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/defaults';
+import { clearRoomBounds, setRoomBounds } from '../graphics/roomBounds';
 
 export const SUN_SHADOW_RADIUS = 1;
 export const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
@@ -213,6 +214,7 @@ export class SceneLights {
     this.lamps.forEach((lamp, index) => {
       const id = this.slots[index];
       const held = id === undefined ? undefined : byId.get(id);
+      setRoomBounds(index, held?.emitter.bounds);
       if (!held) {
         lamp.intensity = 0;
         this.drawnFor[index] = '';
@@ -285,6 +287,7 @@ export class SceneLights {
   }
 
   dispose() {
+    clearRoomBounds();
     this.sun.dispose();
     for (const lamp of this.lamps) lamp.dispose();
   }

@@ -38,6 +38,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "fast-check": "4.11.0",
+    "glslang-validator-prebuilt-predownloaded": "0.0.2",
     "jsdom": "^31.0.1",
     "tsx": "4.23.15",
     "vite": "^8.3.8",

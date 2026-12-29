@@ -19,6 +19,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { patchRoomBounds } from '../graphics/roomBounds';
 
 export const SURFACE_NOISE = {
   size: 256,
@@ -229,6 +230,7 @@ export const surfaceOf = (material: Material): SurfaceUniforms => shaded.get(mat
 
 MeshStandardMaterial.prototype.onBeforeCompile = function (this: Material, shader) {
   patchSurface(shader, surfaceOf(this));
+  patchRoomBounds(shader);
 };
 
 export interface Surface {

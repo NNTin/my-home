@@ -1,6 +1,8 @@
 import type { HomeScene } from '../builder/buildHome';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { Part, PieceEmitter } from '../catalog/types';
+import type { RoomBounds } from '../graphics/roomBounds';
+import { openNeighbours, roomBounds } from './roomOpenings';
 
 export const POOL_SIZE = { phone: 6, desktop: 12 } as const;
 export const SHADOW_LAMPS = { phone: 0, desktop: 4 } as const;
@@ -15,10 +17,13 @@ export interface LampRoom {
   outline: Vec2[];
   floor: number;
   ceiling: number;
+  open?: readonly string[];
 }
 
-export function lampRooms(scene: Pick<HomeScene, 'roomFloors' | 'levels'>): LampRoom[] {
-  return scene.roomFloors.flatMap((f) => {
+export function lampRooms(
+  scene: Pick<HomeScene, 'roomFloors' | 'levels'> & Partial<Pick<HomeScene, 'walls'>>,
+): LampRoom[] {
+  const rooms = scene.roomFloors.flatMap((f): LampRoom[] => {
     const level = scene.levels.find((l) => l.id === f.levelId);
     if (!level) return [];
     return [
@@ -30,6 +35,12 @@ export function lampRooms(scene: Pick<HomeScene, 'roomFloors' | 'levels'>): Lamp
         ceiling: level.elevation + level.height,
       },
     ];
+  });
+  if (!scene.walls) return rooms;
+  const open = openNeighbours(rooms, scene.walls);
+  return rooms.map((room) => {
+    const ids = open.get(room.id);
+    return ids ? { ...room, open: ids } : room;
   });
 }
 
@@ -54,6 +65,7 @@ export interface Emitter {
   range: number;
   roomId?: string;
   outline?: readonly Vec2[];
+  bounds?: readonly RoomBounds[];
 }
 
 export function roomRange(position: Vec3, range: number, room: LampRoom | undefined): number {
@@ -95,7 +107,7 @@ export function sceneEmitters(
         color: e.color,
         intensity: e.intensity,
         range: roomRange(position, e.range, room),
-        ...(room && { roomId: room.id, outline: room.outline }),
+        ...(room && { roomId: room.id, outline: room.outline, bounds: roomBounds(room, rooms) }),
       };
     }),
   );
