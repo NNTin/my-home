@@ -16,6 +16,7 @@ import {
   UnsignedByteType,
   Vector3,
   type Material,
+  type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 
@@ -93,7 +94,8 @@ const glsl = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : St
 const LUMINANCE = `vec3( ${LUMINANCE_WEIGHTS.map(glsl).join(', ')} )`;
 
 const VERTEX_PARS = `
-varying vec2 vSurfaceNoiseUv;`;
+varying vec2 vSurfaceNoiseUv;
+varying vec3 vReflectionWorld;`;
 
 const VERTEX = `
 vec4 surfaceAt = vec4( transformed, 1.0 );
@@ -106,14 +108,67 @@ surfaceAt = instanceMatrix * surfaceAt;
 surfaceAt = modelMatrix * surfaceAt;
 vec3 surfaceFacing = abs( transformDirectionByInverseViewMatrix( transformedNormal, viewMatrix ) );
 vec2 surfacePlane = surfaceFacing.y >= max( surfaceFacing.x, surfaceFacing.z ) ? surfaceAt.xz : surfaceFacing.x >= surfaceFacing.z ? surfaceAt.zy : surfaceAt.xy;
-vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};`;
+vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};
+vReflectionWorld = surfaceAt.xyz;`;
 
 const FRAGMENT_PARS = `
 uniform vec3 surfaceRoughness;
 uniform sampler2D surfaceNoise;
 uniform float surfaceNoiseAmplitude;
 uniform float surfaceNoiseTint;
-varying vec2 vSurfaceNoiseUv;`;
+varying vec2 vSurfaceNoiseUv;
+varying vec3 vReflectionWorld;
+#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+uniform samplerCube reflectionMap;
+uniform float reflectionWeight;
+uniform float reflectionIntensity;
+uniform float reflectionMaxLod;
+uniform float reflectionBox;
+uniform vec3 reflectionMin;
+uniform vec3 reflectionMax;
+uniform vec3 reflectionAt;
+#endif`;
+
+const REFLECTION_EDGE = 0.05;
+
+const REFLECTION = `
+#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && defined( ENVMAP_TYPE_PMREM )
+if ( reflectionWeight > 0.0 && all( greaterThan( vReflectionWorld, reflectionMin - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, reflectionMax + ${glsl(REFLECTION_EDGE)} ) ) ) {
+vec3 reflectionDir = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
+reflectionDir = transformDirectionByInverseViewMatrix( reflectionDir, viewMatrix );
+if ( reflectionBox > 0.0 ) {
+vec3 reflectionStep = reflectionDir + vec3( equal( reflectionDir, vec3( 0.0 ) ) ) * 1e-5;
+vec3 reflectionWall = ( mix( reflectionMin, reflectionMax, step( 0.0, reflectionStep ) ) - vReflectionWorld ) / reflectionStep;
+float reflectionReach = max( min( min( reflectionWall.x, reflectionWall.y ), reflectionWall.z ), 0.0 );
+reflectionDir = vReflectionWorld + reflectionDir * reflectionReach - reflectionAt;
+}
+float reflectionRough = clamp( material.roughness, 0.0, 1.0 );
+vec3 reflected = textureLod( reflectionMap, reflectionDir, reflectionMaxLod * reflectionRough * ( 2.0 - reflectionRough ) ).rgb;
+radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );
+}
+#endif`;
+
+export interface ReflectionUniforms {
+  reflectionMap: { value: Texture | null };
+  reflectionWeight: { value: number };
+  reflectionIntensity: { value: number };
+  reflectionMaxLod: { value: number };
+  reflectionBox: { value: number };
+  reflectionMin: { value: Vector3 };
+  reflectionMax: { value: Vector3 };
+  reflectionAt: { value: Vector3 };
+}
+
+export const reflectionUniforms: ReflectionUniforms = {
+  reflectionMap: { value: null },
+  reflectionWeight: { value: 0 },
+  reflectionIntensity: { value: 1 },
+  reflectionMaxLod: { value: 0 },
+  reflectionBox: { value: 0 },
+  reflectionMin: { value: new Vector3() },
+  reflectionMax: { value: new Vector3() },
+  reflectionAt: { value: new Vector3() },
+};
 
 const FRAGMENT = `
 #ifdef USE_MAP
@@ -143,16 +198,16 @@ const after = (source: string, chunk: string, code: string) => {
 };
 
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
-  Object.assign(shader.uniforms, uniforms);
+  Object.assign(shader.uniforms, uniforms, reflectionUniforms);
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
     'worldpos_vertex',
     VERTEX,
   );
   shader.fragmentShader = after(
-    after(shader.fragmentShader, 'common', FRAGMENT_PARS),
-    'roughnessmap_fragment',
-    FRAGMENT,
+    after(after(shader.fragmentShader, 'common', FRAGMENT_PARS), 'roughnessmap_fragment', FRAGMENT),
+    'lights_fragment_maps',
+    REFLECTION,
   );
 }
 

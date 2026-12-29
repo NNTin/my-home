@@ -11,10 +11,13 @@ import { FrameGovernor } from '../quality/governor';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
 
-vi.mock('../lighting/environment', () => ({
-  studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
-  skyEnvironment: () => ({ texture: null, dispose: () => undefined }),
-}));
+vi.mock('../lighting/environment', () => {
+  const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
+  return {
+    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    skyEnvironment: target,
+  };
+});
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
 const gpu = vi.hoisted(() => ({ behind: false, renders: 0 }));

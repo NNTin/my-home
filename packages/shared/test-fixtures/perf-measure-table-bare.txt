@@ -37,6 +37,7 @@
 | Environment light off | not available | not available | not available | not available | not available | not available |
 | Output grading off | not available | not available | not available | not available | not available | not available |
 | Surface noise off | not available | not available | not available | not available | not available | not available |
+| Room reflections off | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, the first view turning)
 
@@ -55,12 +56,12 @@
 
 #### Loading
 
-| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | JS heap |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Fast | not available | not available | not available | not available | not available | not available | not available | not available | not available |
-| Fast, walking | not available | not available | not available | not available | not available | not available | not available | not available | not available |
-| Beautiful | not available | not available | not available | not available | not available | not available | not available | not available | not available |
-| Beautiful, walking | not available | not available | not available | not available | not available | not available | not available | not available | not available |
+| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | Room reflection captures | JS heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | not available | not available | not available | not available | not available | not available | not available | not available | not available | not available |
+| Fast, walking | not available | not available | not available | not available | not available | not available | not available | not available | not available | not available |
+| Beautiful | not available | not available | not available | not available | not available | not available | not available | not available | not available | not available |
+| Beautiful, walking | not available | not available | not available | not available | not available | not available | not available | not available | not available | not available |
 
 #### Long animation frames
 

@@ -8,6 +8,7 @@ import type {
 import type { FrameGovernor } from '../quality/governor';
 import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
 import { surfaceSwitches } from '../finishes/surface';
+import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections';
 import { outputSwitches } from '../scene/output';
 import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
@@ -59,6 +60,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   outputSwitches.scale = whatIf === 'scale-0.75' ? 0.75 : 1;
   outputSwitches.grading = whatIf !== 'grading-off';
   surfaceSwitches.noise = whatIf !== 'surface-noise-off';
+  reflectionSwitches.on = whatIf !== 'room-reflections-off';
   bridge.invalidate();
 }
 
@@ -164,6 +166,7 @@ interface Memory {
 export function boot({ tier, walk }: Phase, settledMs: number | undefined): PerfBoot {
   const first = performance.getEntriesByName(FIRST_FRAME_MARK)[0]?.startTime;
   const compiles = performance.getEntriesByName(COMPILE_MEASURE);
+  const reflections = performance.getEntriesByName(REFLECTION_MEASURE).map((e) => e.duration);
   const perf = governor().perf();
   const heap = (performance as Memory).memory?.usedJSHeapSize;
   return {
@@ -178,6 +181,13 @@ export function boot({ tier, walk }: Phase, settledMs: number | undefined): Perf
     programs: perf.programs,
     textures: perf.textures,
     uploads: bridge.uploads?.take() ?? { count: 0, ms: 0, slowest: [] },
+    ...(reflections.length > 0 && {
+      reflections: {
+        count: reflections.length,
+        ms: reflections.reduce((sum, ms) => sum + ms, 0),
+        slowestMs: Math.max(...reflections),
+      },
+    }),
     ...(typeof heap === 'number' && heap > 0 && { heapBytes: heap }),
   };
 }

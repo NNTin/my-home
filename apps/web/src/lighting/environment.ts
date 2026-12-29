@@ -1,5 +1,6 @@
 import {
   BackSide,
+  type Color,
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
@@ -7,9 +8,12 @@ import {
   MeshBasicMaterial,
   PMREMGenerator,
   Scene,
+  Vector3,
+  type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import type { Vec3 } from '../geom/types';
 import { skyScene, type Sky } from './sky';
 
 export interface StudioPanel {
@@ -60,10 +64,7 @@ export function studioScene(): Scene {
 
 const BLUR = 0.04;
 
-function prefiltered(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
-  const generator = new PMREMGenerator(renderer);
-  const target = generator.fromScene(scene, BLUR);
-  generator.dispose();
+function disposeScene(scene: Scene) {
   const geometries = new Set<BufferGeometry>();
   scene.traverse((object) => {
     const mesh = object as Mesh<BufferGeometry, MeshBasicMaterial>;
@@ -72,11 +73,61 @@ function prefiltered(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
     mesh.material.dispose();
   });
   for (const geometry of geometries) geometry.dispose();
+}
+
+function prefiltered(generator: PMREMGenerator, scene: Scene): WebGLRenderTarget {
+  const target = generator.fromScene(scene, BLUR);
+  disposeScene(scene);
   return target;
 }
 
-export const studioEnvironment = (renderer: WebGLRenderer): WebGLRenderTarget =>
-  prefiltered(renderer, studioScene());
+function once(renderer: WebGLRenderer, scene: Scene): WebGLRenderTarget {
+  const generator = new PMREMGenerator(renderer);
+  const target = prefiltered(generator, scene);
+  generator.dispose();
+  return target;
+}
 
 export const skyEnvironment = (renderer: WebGLRenderer, sky: Sky): WebGLRenderTarget =>
-  prefiltered(renderer, skyScene(sky));
+  once(renderer, skyScene(sky));
+
+export const REFLECTION_SIZE = 256;
+
+const ROOM_NEAR = 0.05;
+const ROOM_FAR = 60;
+
+export interface SceneEnvironment {
+  studio: Texture;
+  room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
+  dispose(): void;
+}
+
+export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
+  const generator = new PMREMGenerator(renderer);
+  const studio = prefiltered(generator, studioScene());
+  return {
+    studio: studio.texture,
+    room(scene, at, background) {
+      const shown = scene.background;
+      const { shadowMap } = renderer;
+      const { autoUpdate, needsUpdate } = shadowMap;
+      scene.background = background;
+      shadowMap.autoUpdate = false;
+      shadowMap.needsUpdate = false;
+      try {
+        return generator.fromScene(scene, 0, ROOM_NEAR, ROOM_FAR, {
+          size: REFLECTION_SIZE,
+          position: new Vector3(...at),
+        });
+      } finally {
+        scene.background = shown;
+        shadowMap.autoUpdate = autoUpdate;
+        shadowMap.needsUpdate = needsUpdate;
+      }
+    },
+    dispose() {
+      studio.dispose();
+      generator.dispose();
+    },
+  };
+}

@@ -134,7 +134,7 @@ export function FrameLoop({
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
   const lit = useFrameLights(settings, invalidate, { eye, interior, finishes: finishSet });
   const { lights, askLights, sunShadow } = lit;
-  useEnvironments(gl, get, rig, finishSet);
+  const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
   const notice = useRef(onNotice);
   useEffect(() => {
     notice.current = onNotice;
@@ -156,7 +156,7 @@ export function FrameLoop({
     (): FrameControl => ({
       governor,
       castersChanged() {
-        sunShadow.castersChanged();
+        environments.castersChanged();
         pending.current.lampShadows = true;
         invalidate();
       },
@@ -183,7 +183,7 @@ export function FrameLoop({
       drawNow: (tier) => still.current.draw(tier),
       askLights,
     }),
-    [governor, invalidate, finishSet, output, lights, askLights, sunShadow],
+    [governor, invalidate, finishSet, output, lights, askLights, sunShadow, environments],
   );
   useGraphicsCompiles(lights, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
@@ -289,7 +289,7 @@ export function FrameLoop({
       emitters,
       focus: eye || !target ? at : vec3(target),
     });
-    lit.environment(scene, rig, eye);
+    lit.environment({ scene, camera, rig, emitters, moving: governor.moving }, environments);
     sunShadow.draw(scene, camera, governor.moving);
     if (p.lampShadows && !governor.moving) {
       p.lampShadows = false;

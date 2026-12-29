@@ -11,10 +11,13 @@ import { FrameLoop } from './Frame';
 
 const order = vi.hoisted((): string[] => []);
 
-vi.mock('../lighting/environment', () => ({
-  studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
-  skyEnvironment: () => ({ texture: null, dispose: () => undefined }),
-}));
+vi.mock('../lighting/environment', () => {
+  const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
+  return {
+    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    skyEnvironment: target,
+  };
+});
 
 vi.mock('./output', async (original) => {
   const real = await original<typeof import('./output')>();

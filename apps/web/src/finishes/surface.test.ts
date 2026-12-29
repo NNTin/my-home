@@ -23,6 +23,7 @@ import {
   noiseSurface,
   noiseTint,
   patchSurface,
+  reflectionUniforms,
   shadeSurface,
   shareSurface,
   SURFACE_NOISE,
@@ -167,7 +168,9 @@ describe('the patch of the standard shader', () => {
     const uniforms = uniformsOf(shaded(true, SURFACE_NOISE.amplitude, SURFACE_NOISE.tint));
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniforms);
-    expect(shader.uniforms).toEqual(uniforms);
+    expect(shader.uniforms).toEqual({ ...uniforms, ...reflectionUniforms });
+    for (const [name, uniform] of Object.entries(reflectionUniforms))
+      expect((shader.uniforms as Record<string, unknown>)[name], name).toBe(uniform);
     const after = (source: string, chunk: string, code: string) => {
       expect(source.split(code), code).toHaveLength(2);
       expect(source.indexOf(code), code).toBeGreaterThan(source.indexOf(include(chunk)));
@@ -181,6 +184,13 @@ describe('the patch of the standard shader', () => {
       shader.fragmentShader,
       'roughnessmap_fragment',
       'diffuseColor.rgb *= 1.0 + surfaceNoiseTint * surfaceGrain;',
+    );
+    after(shader.vertexShader, 'worldpos_vertex', 'vReflectionWorld = surfaceAt.xyz;');
+    after(shader.fragmentShader, 'common', 'uniform samplerCube reflectionMap;');
+    after(
+      shader.fragmentShader,
+      'lights_fragment_maps',
+      'radiance = mix( radiance, reflected * reflectionIntensity, reflectionWeight );',
     );
     expect(shader.fragmentShader).toContain(
       `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,

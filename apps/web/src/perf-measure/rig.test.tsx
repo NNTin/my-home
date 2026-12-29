@@ -7,10 +7,13 @@ import { FrameLoop } from '../scene/Frame';
 import { bridge, MeasureRig } from './rig';
 import { lightsAsked } from './what-if';
 
-vi.mock('../lighting/environment', () => ({
-  studioEnvironment: () => ({ texture: null, dispose: () => undefined }),
-  skyEnvironment: () => ({ texture: null, dispose: () => undefined }),
-}));
+vi.mock('../lighting/environment', () => {
+  const target = () => ({ texture: { mipmaps: [] }, dispose: () => undefined });
+  return {
+    sceneEnvironment: () => ({ studio: null, room: target, dispose: () => undefined }),
+    skyEnvironment: target,
+  };
+});
 
 vi.mock('../scene/output', () => ({
   FrameOutput: class {
