@@ -54,11 +54,11 @@ its branches.
 `.github/workflows/pr.yml` reads `stack`. Only the top pull request runs everything: its head holds every change
 below it.
 
-| Pull request                   | Runs                                                                                                                                                                                    |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| standalone, or the stack's top | `check` in full, `test-postgres`, `docker`, `chart`, `bundle`, mutation (top: from `develop`, every layer); no preview and no browser checks                                            |
-| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types; no tests or build) and `chart`; `test-postgres`, `docker`, `bundle` and mutation skipped |
-| a push to `develop`            | `develop.yml`: the preview and its browser checks, `check`, `test-postgres` and `bundle` beside them; then `main` fast-forwards (`docs/ci.md` § From develop to main)                   |
+| Pull request                   | Runs                                                                                                                                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| standalone, or the stack's top | `check` in full, `test-postgres`, `docker`, `chart`, `bundle`, `info-tips`, mutation (top: from `develop`, every layer); no preview and no browser checks                                            |
+| below the top                  | light: `check` up to `pnpm typecheck` (privacy, title, goldens, ratchets, lint, format, types; no tests or build) and `chart`; `test-postgres`, `docker`, `bundle`, `info-tips` and mutation skipped |
+| a push to `develop`            | `develop.yml`: the preview and its browser checks, `check`, `test-postgres` and `bundle` beside them; then `main` fast-forwards (`docs/ci.md` § From develop to main)                                |
 
 The job `changes` writes which one it chose to its summary. A skipped required job counts as passed. A lower pull
 request's light run is no proof of its own: read the top pull request's run before saying a stack is green.

@@ -1,0 +1,40 @@
+name: The info-tip images
+description: >-
+  Renders the comparison images of the Views panel's info tips from the 3D model, each pose of
+  apps/web/info-tips/poses.json with its setting off and on, into apps/web/public/info-tips, so the web image
+  built after it serves them (docs/views.md § Info-tip images). It builds the api and the web app, runs them
+  on the runner (PGlite, vite preview) and shoots them in Playwright's Chromium on SwiftShader.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - shell: bash
+      env:
+        HUSKY: '0'
+      run: pnpm install --frozen-lockfile
+    - name: The Playwright version of the lockfile
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - name: Chromium for the workspace's Playwright
+      shell: bash
+      run: (cd .claude/skills && node_modules/.bin/playwright install --with-deps chromium)
+    - name: Build the api and the web app
+      shell: bash
+      run: pnpm --filter @my-home/api build && pnpm --filter @my-home/web exec vite build
+    - name: Shoot each pose off and on, and check the images
+      shell: bash
+      run: |
+        set -euo pipefail
+        start=$(date +%s)
+        node tools/info-tips/shoot.mjs --out apps/web/public/info-tips --jobs 2
+        size=$(du -sk apps/web/public/info-tips | cut -f1)
+        echo "### Info-tip images: $(ls apps/web/public/info-tips | wc -l) files, ${size} KB, $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"

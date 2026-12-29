@@ -128,6 +128,7 @@ export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
               {LABELS[key]}
             </span>
             <SkSlider
+              head={false}
               label={LABELS[key]}
               unit="°"
               min={min}

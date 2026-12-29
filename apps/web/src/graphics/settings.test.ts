@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   GRAPHICS_OPTIONS,
@@ -25,6 +26,7 @@ import {
   setPreset,
   shownPreset,
   storedGraphics,
+  useGraphics,
 } from './settings';
 import { devicePreset, PRESET_OPTIONS, PRESET_VALUES } from './presets';
 
@@ -351,5 +353,31 @@ describe('the graphics line of the perf readout', () => {
     expect(gpuPower('auto')).toEqual({});
     expect(gpuPower('performance')).toEqual({ powerPreference: 'high-performance' });
     expect(gpuPower('battery')).toEqual({ powerPreference: 'low-power' });
+  });
+});
+
+describe('a choice made in another tab', () => {
+  const another = (value: GraphicsChosen) => {
+    window.localStorage.setItem(GRAPHICS_KEY, JSON.stringify({ v: 1, value }));
+    window.dispatchEvent(new StorageEvent('storage', { key: GRAPHICS_KEY }));
+  };
+
+  it('applies here at once, over the address, while the view is open', () => {
+    resetGraphicsForTests();
+    window.history.replaceState(null, '', '/?quality=fast');
+    const { result, unmount } = renderHook(() => useGraphics(false));
+    expect(result.current.quality).toBe('fast');
+    act(() => another({ quality: 'beautiful', ambientOcclusion: 'off' }));
+    expect(result.current.quality).toBe('beautiful');
+    expect(result.current.ambientOcclusion).toBe('off');
+    act(() => another({ quality: 'beautiful' }));
+    expect(result.current.ambientOcclusion).toBe(presetDefaults('high').ambientOcclusion);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'my-home.keys' }));
+    });
+    expect(result.current.quality).toBe('beautiful');
+    unmount();
+    another({ quality: 'fast' });
+    expect(graphicsNow(false).quality).toBe('beautiful');
   });
 });

@@ -15,6 +15,8 @@ import { SkPanel } from './SkPanel';
 import { SkSegmented } from './SkSegmented';
 import { SkSlider } from './SkSlider';
 import { SkTabs } from './SkTabs';
+import { SkToggle } from './SkToggle';
+import { unnamedControls } from '../test/unnamedControls';
 import { SkNotice, SkToast, type SkToastHandle } from './SkToast';
 
 fakeTime();
@@ -244,6 +246,46 @@ describe('SkSlider', () => {
     expect(onChange).toHaveBeenLastCalledWith(1.25);
     fireEvent.keyDown(slider, { key: 'End' });
     expect(onChange).toHaveBeenLastCalledWith(3);
+  });
+
+  it('shows its name and its value with the unit, rounded to its step, and follows a drag', () => {
+    const { container } = render(
+      <SkSlider label="Cut at" value={7 / 3} min={0} max={3} step={0.05} unit=" m" />,
+    );
+    const words = () => container.querySelector('.sk-slider-words')?.textContent;
+    expect(words()).toBe('Cut at2.33 m');
+    expect(container.querySelector('.sk-slider-words')).toHaveAttribute('aria-hidden', 'true');
+    const slider = screen.getByRole('slider', { name: 'Cut at' });
+    fireEvent.keyDown(slider, { key: 'End' });
+    expect(words()).toBe('Cut at3 m');
+    expect(unnamedControls(container)).toEqual([]);
+  });
+
+  it('shows the value in its own words and reads them out after its name', () => {
+    const { container } = render(
+      <SkSlider label="Exposure" value={0.5} unit=" EV" text={(v) => `+${v} EV`} />,
+    );
+    expect(container.querySelector('.sk-slider-value')?.textContent).toBe('+0.5 EV');
+    expect(screen.getByRole('slider', { name: 'Exposure, +0.5 EV' })).toBeInTheDocument();
+  });
+
+  it('without a head is the bare slider, and the test of visible words names it', () => {
+    const { container } = render(<SkSlider head={false} label="Turn" value={3} />);
+    expect(container.querySelector('.sk-slider-row')).toBeNull();
+    expect(unnamedControls(container)).toEqual(['sakuga-slider "Turn"']);
+  });
+});
+
+describe('SkToggle', () => {
+  it('shows its label as its words when it has no other, and they flip it', () => {
+    const onChange = vi.fn();
+    const { container } = render(<SkToggle label="Shadows" checked={false} onChange={onChange} />);
+    const words = container.querySelector('.sk-toggle-words');
+    if (!words) throw new Error('no words');
+    expect(words.textContent).toBe('Shadows');
+    expect(unnamedControls(container)).toEqual([]);
+    fireEvent.click(words);
+    expect(onChange).toHaveBeenLastCalledWith(true);
   });
 });
 

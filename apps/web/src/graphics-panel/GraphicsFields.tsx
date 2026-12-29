@@ -77,9 +77,7 @@ export function Switch({
       title={tip}
       checked={graphics[option]}
       onChange={(on) => setGraphics(option, on)}
-    >
-      {label}
-    </SkToggle>
+    />
   );
 }
 

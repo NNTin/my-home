@@ -2712,6 +2712,30 @@ sakuga-badge[data-count]::after {
   -webkit-user-select: none;
 }
 
+.sk-slider-row,
+.panel .sk-slider-row,
+.sheet .panel .sk-slider-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.25rem 0;
+  --sk-slider-width: 100%;
+}
+
+.sk-slider-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sk-slider-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .panel sakuga-field,
 .walk-hud sakuga-field {
   --sk-field-width: 100%;

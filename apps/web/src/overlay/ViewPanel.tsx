@@ -78,9 +78,7 @@ function ViewToggle({
       label={label}
       checked={on}
       onChange={() => onChange(!on)}
-    >
-      {label}
-    </SkToggle>
+    />
   );
 }
 

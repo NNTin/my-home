@@ -36,9 +36,7 @@ export function SkToggle({
     size,
     title,
     disabled: disabled || undefined,
-    className: children === undefined ? className : undefined,
   });
-  if (children === undefined) return toggle;
   const flip = () => {
     if (!host || disabled) return;
     if (host.flip) host.flip();
@@ -47,7 +45,7 @@ export function SkToggle({
   return (
     <span className={['sk-toggle-row', className].filter(Boolean).join(' ')}>
       <span className="sk-toggle-words" aria-hidden="true" onClick={flip}>
-        {children}
+        {children ?? label}
       </span>
       {toggle}
     </span>

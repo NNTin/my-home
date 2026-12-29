@@ -140,6 +140,8 @@ jobs:
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
+      - name: The info-tip images the web image serves
+        uses: ./.github/actions/info-tips
       - name: Publish web image
         id: web
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -148,7 +150,9 @@ jobs:
           file: apps/web/Dockerfile
           push: true
           tags: ${{ steps.tags.outputs.web }}
-          build-args: VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
+          build-args: |
+            VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
+            INFO_TIPS=required
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}

@@ -6,7 +6,9 @@ import { graphicsNow, GRAPHICS_KEY } from '../graphics/settings';
 import { CHUNKS_ATTRIBUTE } from '../published/states';
 import { watchNative } from '../native/port';
 import { lapseRate } from '../lighting/timeLapse';
+import { VIEW_TABS } from './ViewPanel';
 import { fakeApi, homeSummary } from '../test/fakeApi';
+import { unnamedControls } from '../test/unnamedControls';
 
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
 
@@ -106,6 +108,24 @@ describe('the tabs of the Views panel', () => {
     fireEvent.click(environment.getByLabelText('Fixed time'));
     expect(graphicsNow(false).sun).toBe('fixed');
     expect(environment.getByRole('slider', { name: /Fixed time, 12:00/ })).toBeInTheDocument();
+    expect(environment.getByText('12:00')).toBeInTheDocument();
+  });
+
+  it('show the name of every slider and switch in all five tabs, and each slider its value', async () => {
+    await open('/?view=section');
+    const seen: Record<string, number> = {};
+    const unnamed: string[] = [];
+    for (const { label } of VIEW_TABS) {
+      if (label === 'Environment') fireEvent.click((await tab(label)).getByLabelText('Fixed time'));
+      await tab(label);
+      const panel = screen.getByRole('tabpanel', { name: label });
+      unnamed.push(...unnamedControls(panel).map((control) => `${label}: ${control}`));
+      for (const control of panel.querySelectorAll('sakuga-slider, sakuga-toggle'))
+        seen[control.localName] = (seen[control.localName] ?? 0) + 1;
+    }
+    expect(unnamed).toEqual([]);
+    expect(seen['sakuga-slider']).toBeGreaterThanOrEqual(4);
+    expect(seen['sakuga-toggle']).toBeGreaterThanOrEqual(5);
   });
 
   it('offer hand tracking in Advanced only inside the Android app', async () => {

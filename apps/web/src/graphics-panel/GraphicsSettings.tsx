@@ -280,7 +280,8 @@ function Environment(props: Props) {
         <SunMode {...props} />
         {sun === 'fixed' && (
           <SkSlider
-            label={`Fixed time, ${clockText(sunMinute)}`}
+            label="Fixed time"
+            text={clockText}
             value={sunMinute}
             min={0}
             max={1425}
@@ -314,9 +315,7 @@ function Advanced(props: Props) {
           label="Performance readout"
           checked={perf}
           onChange={setPerfShown}
-        >
-          Performance readout
-        </SkToggle>
+        />
       </Group>
       <Group legend="Motion">
         <EffectsSwitch />

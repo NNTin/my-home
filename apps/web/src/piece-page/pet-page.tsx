@@ -179,6 +179,7 @@ function Playground({
         </div>
         <div className="pet-timeline">
           <SkSlider
+            head={false}
             label="Animation progress"
             min={0}
             max={100}
