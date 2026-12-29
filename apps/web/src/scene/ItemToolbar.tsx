@@ -9,6 +9,7 @@ const TOOLBAR_HEIGHT = 96;
 const TOOLBAR_GAP = 12;
 const EDGE = 4;
 export const HUD_ROW_HEIGHT = 64;
+export const HUD_TOP_HEIGHT = 112;
 
 export function toolbarPosition(
   anchor: [number, number],
@@ -18,7 +19,7 @@ export function toolbarPosition(
     max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
   return [
     clamp(anchor[0], TOOLBAR_HALF_WIDTH + EDGE, size.width - TOOLBAR_HALF_WIDTH - EDGE),
-    clamp(anchor[1] - TOOLBAR_GAP, TOOLBAR_HEIGHT + EDGE, size.height - HUD_ROW_HEIGHT),
+    clamp(anchor[1] - TOOLBAR_GAP, HUD_TOP_HEIGHT + TOOLBAR_HEIGHT, size.height - HUD_ROW_HEIGHT),
   ];
 }
 

@@ -5,6 +5,7 @@ import { App } from '../App';
 import '../home-viewer/home-viewer';
 import {
   HUD_ROW_HEIGHT,
+  HUD_TOP_HEIGHT,
   markToolbarInputs,
   toolbarInView,
   toolbarPosition,
@@ -195,8 +196,12 @@ describe('toolbarPosition', () => {
   it('stays inside the view near its edges', () => {
     expect(toolbarPosition([10, 300], view)[0]).toBe(188);
     expect(toolbarPosition([385, 300], view)[0]).toBe(202);
-    expect(toolbarPosition([195, 20], view)[1]).toBe(100);
     expect(toolbarPosition([195, 900], view)[1]).toBe(536);
+  });
+  it('keeps its top under the top bar, whose Walk and level buttons lie over it (z 19)', () => {
+    const [, y] = toolbarPosition([195, 20], view);
+    expect(y).toBe(208);
+    expect(y - 96).toBeGreaterThanOrEqual(HUD_TOP_HEIGHT);
   });
   it('keeps clear of the row of controls at the bottom of the view (Edit, Views, Tools)', () => {
     const [, y] = toolbarPosition([340, 590], view);
