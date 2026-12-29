@@ -134,7 +134,9 @@ function handOver({ number, where, revision, views, before, dirs }, { plan, out 
     return;
   }
   const old = Object.fromEntries(
-    views.flatMap((view) => (before[view] ? [[view, before[view]]] : [])),
+    views.flatMap((view) =>
+      /^[0-9a-f]{64}$/.test(before[view] ?? '') ? [[view, before[view]]] : [],
+    ),
   );
   plan({ number: pull, revision, views, old, dirs });
 }

@@ -53,7 +53,7 @@ Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on
 \`baseline\` writes the known-good hashes (default FILE: ${BASELINE_FILE}) from the manifests of shoots, e.g. every
 shard's first/ of a pull request's artifact (gh run download <run> -n visual-diff-<commit>): the views shot replace
 theirs, the others are kept; a shoot in another browser replaces the whole baseline and needs every view. The
-manifests hold hashes only: no screenshot is committed. staging-checks.sh judges every shot against it.`;
+manifests hold hashes only: no screenshot is committed. A new view enters it as "pending": judged views report it without failing, and the next baseline sets its hash. staging-checks.sh judges every shot against it.`;
 
 export interface VisualDiffDeps extends PlaywrightDeps {
   readonly connect: Connect;

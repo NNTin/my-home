@@ -103,8 +103,10 @@ it. Each attempt has a minute; a stalled fetch is stopped and tried again, three
 
 A change of what a view shows (the house, the seed, a piece, a HUD colour) needs new hashes in
 `visual-baseline.json` ([deployment.md](deployment.md#checks-on-staging), "The visual baseline"), and only CI's
-browser can shoot them. A pull request leaves the baseline alone; say in its description which views it changes
-and why.
+browser can shoot them. A pull request leaves the hashes alone; say in its description which views it changes
+and why. A pull request that adds a view adds it to the baseline as `"pending"`: `visual-diff` shoots and reports
+it without failing, and the bot's pull request below writes its hash in place of `"pending"`, after which it fails
+on a change like every other view.
 
 On `develop`, `visual-diff` compares each view with the baseline and reports it (`VISUAL_BASELINE=report`); the two
 shoots of one build must still match. When a view changed, the job `visual-baseline` of that run opens the pull
