@@ -95,18 +95,15 @@ export function ViewsControl({
               </select>
             </SkField>
           </label>
-          <div className="field cut-at">
-            <span aria-hidden="true">Cut at</span>
-            <SkSlider
-              label="Cut at"
-              min={0}
-              max={Math.round(sectionRange(scene, view.look).depth * 100) / 100}
-              step={0.05}
-              unit=" m"
-              value={view.at}
-              onInput={(at) => onView({ ...view, at })}
-            />
-          </div>
+          <SkSlider
+            label="Cut at"
+            min={0}
+            max={Math.round(sectionRange(scene, view.look).depth * 100) / 100}
+            step={0.05}
+            unit=" m"
+            value={view.at}
+            onInput={(at) => onView({ ...view, at })}
+          />
         </>
       )}
       {view?.kind === 'eye' && rooms.length > 1 && (

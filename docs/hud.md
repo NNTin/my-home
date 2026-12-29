@@ -62,8 +62,13 @@ during a scroll.
   text does (four flat `drop-shadow`s, no blur), in `sakuga-icon-button` and for a `HudIcon` in a clear button.
 - **The choices:** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
   the furniture panel's number), `SkToggle` (the painted switch: Edit, Room names, Plan colours, Effects, a cutaway's Apartment
-  focus; its words flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` for "Cut at". Edit is in the stage tools, on a
+  focus; its words flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` (Cut at, exposure, white
+  balance, bounces, fixed time). Edit is in the stage tools, on a
   phone and in a desktop's lower right corner, and on the piece page's second header line.
+- **Every slider and switch shows its words:** `SkSlider` puts its name and its value with the unit above the
+  track (`text` for other words, rounded to the step otherwise; `head={false}` only where the row shows both
+  already, as the playground and the pose editor do), `SkToggle` its label next to the switch. The test of the
+  Views panel walks its five tabs with `unnamedControls` (`src/test/unnamedControls.ts`) and fails on one without.
 - **The painted toggle's frames** come lazily (`hud/toggle.ts`, `virtual:sakuga-toggle-frames`): the two rest frames
   once the loading screen has gone, all 43 on idle with effects on; their files are `sakuga-toggle-rest-*.webp` and
   `sakuga-toggle-frames-*.webp` (lazy budgets with `ext: ".webp"`, checked by `check:bundle`).

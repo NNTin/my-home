@@ -47,7 +47,7 @@ export function RenderSettings({
         ]}
       />
       <SkSlider
-        label={`Bounces, ${renderBounces}`}
+        label="Bounces"
         value={renderBounces}
         min={2}
         max={12}

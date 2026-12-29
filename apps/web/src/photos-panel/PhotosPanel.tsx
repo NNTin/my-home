@@ -209,18 +209,15 @@ function Detail({
             Lay the photo over the 3D view
           </SkCheckbox>
           {overlay.on && (
-            <div className="field">
-              <span aria-hidden="true">Opacity</span>
-              <SkSlider
-                label="Opacity"
-                unit="%"
-                min={10}
-                max={100}
-                step={5}
-                value={Math.round(overlay.opacity * 100)}
-                onInput={(v) => onOverlay({ ...overlay, opacity: v / 100 })}
-              />
-            </div>
+            <SkSlider
+              label="Opacity"
+              unit="%"
+              min={10}
+              max={100}
+              step={5}
+              value={Math.round(overlay.opacity * 100)}
+              onInput={(v) => onOverlay({ ...overlay, opacity: v / 100 })}
+            />
           )}
           <PoseEditor photo={photo} photos={photos} onDraft={onDraftPose} />
         </div>

@@ -28,7 +28,9 @@ export function ColourSettings(props: Props) {
         ]}
       />
       <SkSlider
-        label={`Exposure, ${stopsText(exposure)}`}
+        label="Exposure"
+        unit=" EV"
+        text={stopsText}
         value={exposure}
         min={EXPOSURE_STOPS.min}
         max={EXPOSURE_STOPS.max}
@@ -36,7 +38,9 @@ export function ColourSettings(props: Props) {
         onChange={(stops) => setGraphics('exposure', stops)}
       />
       <SkSlider
-        label={`White balance, ${kelvinText(whiteBalance)}`}
+        label="White balance"
+        unit=" K"
+        text={kelvinText}
         value={whiteBalance}
         min={WHITE_BALANCE_KELVIN.min}
         max={WHITE_BALANCE_KELVIN.max}

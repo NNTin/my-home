@@ -40,6 +40,9 @@ describe("the Rendering tab's colour group", () => {
     show({ ...graphicsDefaults(false), exposure: -0.5, whiteBalance: 7200 });
     expect(element('sakuga-slider[label="Exposure, −0.5 EV"]')).toBeTruthy();
     expect(element('sakuga-slider[label="White balance, 7200 K, warmer"]')).toBeTruthy();
+    expect(screen.getByText('−0.5 EV')).toBeInTheDocument();
+    expect(screen.getByText('7200 K, warmer')).toBeInTheDocument();
+    expect(screen.getByText('Exposure')).toBeInTheDocument();
   });
 
   it('stores the tone mapping, exposure, white balance, contrast and dithering on the device', () => {
