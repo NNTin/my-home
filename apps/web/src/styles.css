@@ -2595,7 +2595,19 @@ a:hover {
     top: auto;
     bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
     left: calc(10.5rem + env(safe-area-inset-left, 0px));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(
+      100% - 7.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
     transform: none;
+  }
+
+  .viewer.walking .perf-readout dl {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
   }
 }
 

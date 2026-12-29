@@ -1249,7 +1249,7 @@ the canvas' size in pixels, and the mode: orbit with its cutaway, or walk with i
 third column with the budgets of §10.1 for this device class next to the measured values. Without a clipboard
 (no secure context, or permission refused) the table is shown selected, to be copied by hand. Copying draws no
 frame. The readout folds to its two buttons; it starts folded where the view is low (a phone held sideways),
-and while walking it stands clear of the walk controls.
+and while walking it stands clear of the walk controls: held sideways, its rows scroll below the walk bar.
 
 ## 11. Testing and verification
 
