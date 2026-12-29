@@ -71,6 +71,7 @@ export function haloMesh(
   });
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
+  mesh.raycast = () => undefined;
   mesh.renderOrder = 10;
   mesh.onBeforeRender = (renderer) => void renderer.getDrawingBufferSize(viewport);
   return mesh;

@@ -84,4 +84,18 @@ describe('the baked lamps of a home', () => {
     expect(lamps.update(BOXES, lit)).not.toBe(after);
     expect(asked).toEqual(['b', 'b']);
   });
+
+  it('shows no bake while a new set of boxes bakes, so no slab points at another box', () => {
+    const lamps = new BakedLamps(() => {});
+    const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
+    lamps.update(BOXES, lit);
+    const before = lamps.update(BOXES, lit);
+    expect(before).toBeDefined();
+    expect(lamps.update([...BOXES], [...lit])).toBe(before);
+    const C: BakeBox = { id: 'c', min: [0, 0, 4.2], max: [3.9, 2.5, 8] };
+    const D: BakeBox = { id: 'd', min: [4.1, 0, 4.2], max: [8, 2.5, 8] };
+    const more = [C, D, ...BOXES];
+    expect(lamps.update(more, lit)).toBeUndefined();
+    expect(lamps.update(more, lit)?.packed.slabs).toHaveLength(4);
+  });
 });
