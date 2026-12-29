@@ -10,8 +10,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const {
-  allowed, atDoor, BASE, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, meanLuminance, mostStops,
-  NEAR_DOOR, pastDoor, SHORT_STRIDE, STRIDE,
+  allowed, atDoor, BASE, BLOCKING, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, mostStops,
+  MOVING_SETTLED, NEAR_DOOR, pastDoor, SAME_POSE, settledFindings, SHORT_STRIDE, STOP_NOISE, stopFindings,
+  stopsAllowed, stopsBetween, STOPS_PER_METRE, STRIDE, TIMES,
 } =
   await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'brightness.mjs')).href
@@ -107,13 +108,92 @@ check('a build that reports no light state is checked for the brightness only', 
   assert.equal(daylightKnown(walk([0.3])), true);
 });
 
-check('the mean brightness of pixels is their luma, 0 to 1, whatever the alpha', () => {
-  assert.equal(meanLuminance(new Uint8ClampedArray([0, 0, 0, 255])), 0);
-  assert.ok(Math.abs(meanLuminance(new Uint8ClampedArray([255, 255, 255, 0])) - 1) < 1e-9);
-  const half = meanLuminance(new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]));
-  assert.ok(Math.abs(half - 0.5) < 1e-9);
-  assert.ok(Math.abs(meanLuminance(new Uint8ClampedArray([0, 255, 0, 255])) - 0.7152) < 1e-9);
-  assert.equal(meanLuminance(new Uint8ClampedArray([])), 0);
+check('a stop is a doubling of the light, measured either way, and black counts as very dark', () => {
+  assert.ok(Math.abs(stopsBetween(0.1, 0.2) - 1) < 1e-12);
+  assert.ok(Math.abs(stopsBetween(0.2, 0.1) - 1) < 1e-12);
+  assert.equal(stopsBetween(0.3, 0.3), 0);
+  assert.ok(Number.isFinite(stopsBetween(0, 0.1)));
+});
+
+check('between two stops the light may change by 0.05 stops plus 0.5 a metre', () => {
+  assert.equal(STOP_NOISE, 0.05);
+  assert.equal(STOPS_PER_METRE, 0.5);
+  assert.ok(Math.abs(stopsAllowed(0.2) - 0.15) < 1e-12);
+});
+
+const lit = (lights, each = 0.12) => lights.map((linear, i) => ({ x: i * each, z: 2, linear }));
+
+check("a walk whose light changes by half a stop a metre passes, and names its steepest pair", () => {
+  const { found, steepest } = stopFindings(lit([0.1, 0.1 * 2 ** 0.06, 0.1 * 2 ** 0.12, 0.1 * 2 ** 0.18]));
+  assert.deepEqual(found, []);
+  assert.ok(steepest.share > 0 && steepest.share < 1);
+});
+
+check("develop's phone walk into the corridor fails it: a stop's worth in 0.76 m", () => {
+  const { found, steepest } = stopFindings(lit([0.04, 0.05, 0.06, 0.07, 0.08], 0.19));
+  assert.ok(found.length > 0);
+  assert.match(found[0], /stops, more than/);
+  assert.ok(steepest.share > 1);
+  assert.ok(found.some((f) => f.includes('1.00 stops')));
+});
+
+check('noise counts once over any span, so a slow climb cannot hide in short strides', () => {
+  const climb = lit(Array.from({ length: 11 }, (_, i) => 0.1 * 2 ** (0.04 * i)), 0.04);
+  for (let i = 1; i < climb.length; i++)
+    assert.ok(stopsBetween(climb[i - 1].linear, climb[i].linear) < stopsAllowed(0.04));
+  assert.ok(stopFindings(climb).found.length > 0);
+});
+
+check('coming back to the same place with another light fails, however short the walk', () => {
+  const back = [...lit([0.1, 0.1]), { x: 0, z: 2, linear: 0.13 }];
+  assert.equal(stopFindings(back).found.length, 2);
+});
+
+const frame = (luma, x = 0, moving = false) => ({ luma, x, z: 2, moving });
+const strode = (moving, settled) => ({ x: settled.x, z: 2, strode: true, moving, settled });
+
+check('moving against settled: within 3 % at the same pose passes, more fails and says where', () => {
+  assert.equal(MOVING_SETTLED, 0.03);
+  const fine = settledFindings([strode(frame(0.3, 0, true), frame(0.305))]);
+  assert.deepEqual(fine.found, []);
+  assert.ok(Math.abs(fine.largest - 0.005 / 0.305) < 1e-12);
+  const pop = settledFindings([strode(frame(0.3, 0, true), frame(0.33))]);
+  assert.equal(pop.found.length, 1);
+  assert.match(pop.found[0], /while moving had brightness 0\.300 and the settled one 0\.330: 9\.1 %/);
+});
+
+check('moving against settled is not compared when no frame was drawn while moving, or at another pose', () => {
+  assert.ok(SAME_POSE <= 0.02);
+  const { found, unmeasured } = settledFindings([
+    { x: 0, z: 2, strode: false, settled: frame(0.3) },
+    strode(undefined, frame(0.3)),
+    strode(frame(0.1, 0, true), frame(0.3, 0.05)),
+  ]);
+  assert.deepEqual(found, []);
+  assert.equal(unmeasured.length, 2);
+  assert.match(unmeasured[0], /no frame was drawn while moving/);
+  assert.match(unmeasured[1], /0\.050 m from the settled one/);
+});
+
+check('only the old brightness step at noon blocks; the new limits and the dusk run report', () => {
+  assert.deepEqual(BLOCKING, {
+    step: { noon: true, dusk: false },
+    stops: { noon: false, dusk: false },
+    settled: { noon: false, dusk: false },
+  });
+  assert.deepEqual(Object.keys(TIMES), ['noon', 'dusk']);
+});
+
+check("noon is minute 780 of a June day and dusk minute 1170 of an equinox day, in the home's time", () => {
+  const minute = (iso) => {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'CET', hourCycle: 'h23', hour: 'numeric', minute: 'numeric' })
+      .formatToParts(new Date(iso));
+    const read = (type) => Number(parts.find((p) => p.type === type).value);
+    return read('hour') * 60 + read('minute');
+  };
+  assert.equal(minute(TIMES.noon), 780);
+  assert.equal(minute(TIMES.dusk), 1170);
+  assert.equal(new Date(TIMES.dusk).getUTCMonth(), 2);
 });
 
 const home = JSON.parse(readFileSync(path.join(process.env.HOMES_DIR, 'home.json'), 'utf8'));

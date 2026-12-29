@@ -609,15 +609,15 @@ describe('the staging-checks decisions', () => {
     expect(compareFails('')).toBe(true);
   });
 
-  it('summaryOf counts ok lines and lists failures and skips', () => {
+  it('summaryOf counts ok lines and lists failures, limits reported over and skips', () => {
     const text = summaryOf({
       at: { name: 'walk', where: 'staging', commit: 'abcdef0123', release: '' },
       passed: false,
-      log: 'ok    a\nFAIL  b\nskip  c\ntime  walk 1.0 s\n',
+      log: 'ok    a\nFAIL  b\nover  d\nskip  c\ntime  walk 1.0 s\n',
       compare: null,
     });
     expect(text).toBe(
-      '### walk on staging at abcdef0: FAILED\n\n1 checks passed.\n\n- FAIL  b\n- skip  c\n\n<details><summary>Time per part</summary>\n\n| Part | Seconds |\n| --- | --- |\n| walk | 1.0 |\n\n</details>\n\n',
+      '### walk on staging at abcdef0: FAILED\n\n1 checks passed.\n\n- FAIL  b\n- over  d\n- skip  c\n\n<details><summary>Time per part</summary>\n\n| Part | Seconds |\n| --- | --- |\n| walk | 1.0 |\n\n</details>\n\n',
     );
   });
 

@@ -895,6 +895,18 @@
   },
   {
     "file": "light-smoke.mjs",
+    "name": "${where}: between any two stops the light changes by at most ${STOP_NOISE} + ${STOPS_PER_METRE} stops a metre",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "${where}: after a stride, the settled frame's brightness is within ${MOVING_SETTLED * 100} % of the last frame drawn while moving, at the same pose",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "light-smoke.mjs",
     "name": "${where}: no error on the page",
     "home": ["browser"],
     "note": "the journey through the door"

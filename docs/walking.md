@@ -395,8 +395,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/compass-smoke.sh staging`: Sensors and By hand with mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, each shot's photo and then its model render
   (both answered in the browser, nothing stored), and a reload
-- `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment: the picture's
-  brightness between stops, no light at the eye
+- `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment, at noon and at dusk:
+  the picture's brightness and its stops a metre between stops, the settled frame against the last one drawn
+  while moving, no light at the eye (the limits that block are in `brightness.mjs` `BLOCKING`)
 - `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md), and the Requests list and the walk
   options upright and held across (`walk-requests.mjs`, with six requests answered in the browser)
 - `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,3m`

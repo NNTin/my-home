@@ -23,6 +23,7 @@ import { frameMarks } from './frameMarks';
 import { compileSteps } from './warm-up';
 import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
+import { screenOf, useFrameSampler } from './frameSampler';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -46,9 +47,17 @@ function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
 
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
-function useFrameOutput(gl: WebGLRenderer) {
+function useFrameOutput(gl: WebGLRenderer, governor: FrameGovernor) {
   const output = useMemo(() => new FrameOutput(gl), [gl]);
+  const sampler = useFrameSampler();
   useEffect(() => () => output.dispose(), [output]);
+  useEffect(() => {
+    const screen = screenOf(gl);
+    output.onDrawn(({ position }, tier) =>
+      sampler.record(screen, { moving: governor.moving, tier, x: position.x, z: position.z }),
+    );
+    return () => output.onDrawn(undefined);
+  }, [gl, output, sampler, governor]);
   return output;
 }
 
@@ -129,7 +138,7 @@ export function FrameLoop({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
-  const output = useFrameOutput(gl);
+  const output = useFrameOutput(gl, governor);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
   const lit = useFrameLights(settings, invalidate, { eye, interior, finishes: finishSet });

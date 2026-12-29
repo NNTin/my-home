@@ -96,9 +96,8 @@ export function selectParts(check, parts, shard = process.env.SMOKE_SHARD) {
   return new Set(mine);
 }
 
-export function recordCheck(name, ok) {
-  if (process.env.CHECK_NAMES)
-    appendFileSync(process.env.CHECK_NAMES, `${ok ? 'ok' : 'FAIL'}\t${name}\n`);
+export function recordCheck(name, ok, word = ok ? 'ok' : 'FAIL') {
+  if (process.env.CHECK_NAMES) appendFileSync(process.env.CHECK_NAMES, `${word}\t${name}\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'shard') {
