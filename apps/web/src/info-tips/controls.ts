@@ -58,7 +58,7 @@ export const CONTROLS: readonly Control[] = [
   lighting('shadows', 'Shadows', true),
   lighting('sunShadowMap', 'Shadow quality', true),
   lighting('softShadows', 'Soft shadows', true),
-  lighting('contactHardening', 'Contact-hardening shadows'),
+  lighting('contactHardening', 'Contact-hardening shadows', true),
   lighting('shadowLamps', 'Lamps with shadows', true),
   environment('backdrop', 'Backdrop', true),
   environment('sun', 'Sun'),

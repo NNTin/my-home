@@ -116,6 +116,16 @@ export function brightness({ channels }) {
   };
 }
 
+export const SAID_SHOWN = 3;
+
+export function pageSaid(messages) {
+  const distinct = [...new Set(messages)];
+  if (!distinct.length) return '';
+  const shown = distinct.slice(-SAID_SHOWN).join(' | ');
+  const more = distinct.length > SAID_SHOWN ? ` (and ${distinct.length - SAID_SHOWN} more)` : '';
+  return `; the page said: ${shown}${more}`;
+}
+
 async function opened(page, url) {
   await page.goto(url, { waitUntil: 'load', timeout: TIMEOUT.PAGE });
   await waitForViewerSurface(page);
@@ -134,7 +144,11 @@ async function shootView(browser, origin, poses, { view, shots }, out, failed) {
     await context.addInitScript({ content: siteScript(petsAtRest) });
     await context.addInitScript(seedStorage, shots[0].storage);
     const page = await context.newPage();
+    const said = [];
     page.on('pageerror', (error) => console.log(`  page error in ${view}: ${error.message}`));
+    page.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type())) said.push(message.text());
+    });
     await page.clock.setFixedTime(new Date(poses.day));
     try {
       await opened(page, new URL(view, origin).href);
@@ -146,6 +160,7 @@ async function shootView(browser, origin, poses, { view, shots }, out, failed) {
     let shown = JSON.stringify(shots[0].storage);
     for (const shot of shots) {
       const begun = Date.now();
+      said.length = 0;
       try {
         const same = JSON.stringify(shot.storage) === shown;
         const redrawn = same || (await page.evaluate(applyStorage, [shot.storage, REDRAW_MS]));
@@ -163,7 +178,9 @@ async function shootView(browser, origin, poses, { view, shots }, out, failed) {
         const seen = brightness(await sharp(png).stats());
         console.log(`${shot.file}: ${how}, ${seconds} s, ${seen.text}`);
         if (seen.blank)
-          failed.push(`${shot.file}: a blank picture (${seen.text}): nothing of the view drew`);
+          failed.push(
+            `${shot.file}: a blank picture (${seen.text}): nothing of the view drew${pageSaid(said)}`,
+          );
       } catch (error) {
         failed.push(`${shot.file}: ${error.message.split('\n')[0]}`);
         console.log(`${shot.file}: failed after ${((Date.now() - begun) / 1000).toFixed(1)} s`);
