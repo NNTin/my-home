@@ -1,3 +1,4 @@
+import type { Looks } from '../quality/viewLooks';
 import type { HomeActor, SpotPlacement } from '@my-home/shared';
 import type { WalkWorld } from '../walk/world';
 import { lazy, Suspense, useMemo, useRef, type ReactNode, type RefObject } from 'react';
@@ -69,7 +70,7 @@ export interface SceneProps {
   frame?: (FrameRequest & { key: number }) | undefined;
   quality?: Quality;
   onNotice?(message: string): void;
-  planColours?: boolean;
+  looks?: Looks | undefined;
   lightsOff?: ReadonlySet<string> | undefined;
   rigView?: RigView | undefined;
   backdrop?: Backdrop | undefined;
@@ -132,7 +133,7 @@ export function Scene({
   frame,
   quality = 'fast',
   onNotice,
-  planColours = false,
+  looks,
   lightsOff,
   rigView,
   backdrop,
@@ -176,7 +177,7 @@ export function Scene({
         pieces={pieces}
         quality={quality}
         onNotice={onNotice}
-        planColours={planColours}
+        looks={looks}
         lightsOff={lightsOff}
         beautifulChunk={beautifulChunk}
         graphics={graphics}

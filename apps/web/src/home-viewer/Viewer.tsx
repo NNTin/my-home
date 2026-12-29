@@ -84,7 +84,7 @@ import { clockText, solarDirection } from '../lighting/sceneTime';
 import { useSceneTime } from '../lighting/useSceneTime';
 import { SceneClock } from '../overlay/SceneClock';
 import { filterPhotos, NO_FILTERS } from '../photos/filters';
-import { usePlanColours } from '../quality/planColours';
+import { useViewLooks } from '../quality/viewLooks';
 import { useQuality } from '../quality/setting';
 import {
   focusVisibility,
@@ -223,7 +223,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const mobile = layout !== 'desktop';
   useBindings();
   const [quality, setQuality] = useQuality(mobile);
-  const [planColours, setPlanColours] = usePlanColours();
+  const looks = useViewLooks();
   useKeyboardViewport(mobile);
   const resetView = useRef<(() => void) | undefined>(undefined);
   const [initial] = useState(initialPanel);
@@ -1247,7 +1247,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             frame={frame}
             quality={quality}
             onNotice={showNotice}
-            planColours={planColours}
+            looks={looks}
             lightsOff={lightsOff}
             measure={measure}
           />
@@ -1276,7 +1276,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 return focus ? all.filter(focus.shows) : all;
               }}
               loading={placements.loading}
-              planColours={planColours}
+              looks={looks}
               phone={mobile}
               on={rendering && !walking && !viewed}
               visibility={visibility}
@@ -1428,8 +1428,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                   views={viewsControl}
                   quality={quality}
                   onQuality={setQuality}
-                  planColours={planColours}
-                  onPlanColours={setPlanColours}
+                  looks={looks}
                 />
               ) : panel === 'furniture' ? (
                 addOpen ? (
@@ -1482,8 +1481,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                       views={viewsControl}
                       quality={quality}
                       onQuality={setQuality}
-                      planColours={planColours}
-                      onPlanColours={setPlanColours}
+                      looks={looks}
                       phone={false}
                       onClose={closeSurface}
                     />

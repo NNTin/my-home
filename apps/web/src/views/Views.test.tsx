@@ -91,6 +91,21 @@ describe('named views in the viewer', () => {
     expect(lastScene?.lettersHidden).toBe(true);
   });
 
+  it('hides the ceiling lights by default, and the switch shows them again on this device', async () => {
+    await open('/');
+    const lights = screen.getByRole('switch', { name: 'Ceiling lights' });
+    expect(lights).not.toBeChecked();
+    expect(lastScene?.looks?.ceilingLights).toBe(false);
+    fireEvent.click(lights);
+    expect(screen.getByRole('switch', { name: 'Ceiling lights' })).toBeChecked();
+    expect(lastScene?.looks?.ceilingLights).toBe(true);
+    expect(localStorage.getItem('my-home.ceiling-lights')).toBe('on');
+    expect(window.location.search).toBe('');
+    fireEvent.click(screen.getByRole('switch', { name: 'Ceiling lights' }));
+    expect(lastScene?.looks?.ceilingLights).toBe(false);
+    expect(localStorage.getItem('my-home.ceiling-lights')).toBe('off');
+  });
+
   it('a named view keeps its clean look and gives both choices back when it closes', async () => {
     const views = await open('/?hints=off');
     fireEvent.click(screen.getByRole('switch', { name: 'Room names' }));

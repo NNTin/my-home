@@ -228,6 +228,10 @@ describe('phone layout', () => {
     expect(lastScene?.lettersHidden).toBe(true);
     fireEvent.click(panel.getByRole('switch', { name: 'Compass letters' }));
     expect(lastScene?.lettersHidden).toBe(false);
+    expect(panel.getByRole('switch', { name: 'Ceiling lights' })).not.toBeChecked();
+    expect(lastScene?.looks?.ceilingLights).toBe(false);
+    fireEvent.click(panel.getByRole('switch', { name: 'Ceiling lights' }));
+    expect(lastScene?.looks?.ceilingLights).toBe(true);
     const outdoor = panel.getByRole('group', { name: 'Outdoor' });
     expect(outdoor).not.toHaveAttribute('open');
     expect(outdoor).toHaveTextContent('4 of 4 shown');

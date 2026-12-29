@@ -176,7 +176,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 | Phone view panel (`ViewPanel.tsx`)                        | Content of the sheet                                                              | —                                                                                                                   | —                     | —                               |
 | "Show / hide…" groups (`details`)                         | _`sakuga-fold`_ (§5.6)                                                            | press: squash of the summary; hit: the chevron flips; follow-through: the body springs open; close: shrinks         | —                     | open, closed                    |
 | Show all / Hide all                                       | _`sakuga-button` compact secondary_                                               | upstream's secondary (small squash, three wedges)                                                                   | —                     | disabled when nothing to do     |
-| Room names, Plan colours (switches)                       | _`sakuga-toggle`_, the painted switch (§5.13), in a row: label left, switch right | the drawn flip (§5.13)                                                                                              | カチッ (painted)      | on, off, disabled               |
+| Room names, Plan colours, Ceiling lights (switches)       | _`sakuga-toggle`_, the painted switch (§5.13), in a row: label left, switch right | the drawn flip (§5.13)                                                                                              | カチッ (painted)      | on, off, disabled               |
 | Each level, apartment, outdoor area, Terrain (checkboxes) | `sakuga-checkbox` (compact on the phone)                                          | upstream: crescents, crystals, the tick draws, glint; untick: a small puff                                          | ズザッ (ticking only) | checked, unchecked, disabled    |
 | Effects (new, §10.4)                                      | _`sakuga-toggle`_                                                                 | the drawn flip; switching on plays nothing (effects were off), switching off plays the flip, then effects stop      | カチッ (painted)      | on, off                         |
 | Furniture panel: catalogue items                          | _`sakuga-card`_ (§5.9)                                                            | squash, three wedges at the corner                                                                                  | —                     | rest, selected                  |
@@ -281,8 +281,8 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.8 Upstream's toggle, and what the app does not use
 
-- **`sakuga-toggle`, the painted switch, is used for four switches** (owner): Edit mode, Room
-  names, Plan colours and Effects, the settings that stand alone. Lists of show/hide settings (levels,
+- **`sakuga-toggle`, the painted switch, is used for five switches** (owner): Edit mode, Room
+  names, Plan colours, Ceiling lights and Effects, the settings that stand alone. Lists of show/hide settings (levels,
   apartments, outdoor areas, Terrain, a photo's tags, the piece page's options) stay checkboxes: a column of
   painted switches with a splash each would be too much, and too tall. Its frames load lazily (§5.13, §9.3).
 - **`sakuga-rating`** has no use in the app.

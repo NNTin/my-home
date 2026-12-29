@@ -213,12 +213,14 @@ function FurnitureItem({
   touch,
   toolbar,
   editable,
+  inert,
 }: {
   draw: FurnitureDraw;
   handlers: FurnitureHandlers;
   touch: boolean;
   toolbar: ItemToolbarSlot | undefined;
   editable: boolean;
+  inert: boolean;
 }) {
   const { item, fixed, moving, merged } = draw;
   const { start, move, end } = useDrag(item, handlers);
@@ -229,20 +231,22 @@ function FurnitureItem({
   const ring = Math.max(size.width, size.depth) / 2 + 0.2;
   const ringWidth = touch ? TOUCH_RING_WIDTH : RING_WIDTH;
   const pointer = (kind: Drag['kind']) =>
-    editable
-      ? {
-          onPointerDown: start(kind),
-          onPointerMove: move,
-          onPointerUp: end,
-          onPointerCancel: end,
-        }
-      : {
-          onClick: (e: ThreeEvent<MouseEvent>) => {
-            if (e.button !== 0 || !onCanvas(e.nativeEvent)) return;
-            e.stopPropagation();
-            handlers.onSelect(item.id);
-          },
-        };
+    inert
+      ? {}
+      : editable
+        ? {
+            onPointerDown: start(kind),
+            onPointerMove: move,
+            onPointerUp: end,
+            onPointerCancel: end,
+          }
+        : {
+            onClick: (e: ThreeEvent<MouseEvent>) => {
+              if (e.button !== 0 || !onCanvas(e.nativeEvent)) return;
+              e.stopPropagation();
+              handlers.onSelect(item.id);
+            },
+          };
   const ringMesh = (radius: number, kind: 'rotate' | 'turn') => (
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
@@ -284,12 +288,14 @@ export function FurnitureLayer({
   touch = false,
   toolbar,
   editable = true,
+  inert = false,
 }: {
   items: readonly FurnitureView[];
   handlers: FurnitureHandlers;
   touch?: boolean;
   toolbar?: ItemToolbarSlot | undefined;
   editable?: boolean;
+  inert?: boolean;
 }) {
   const frame = useFrameControl();
   const casters = items.map((i) => `${i.id}:${i.position.join(',')}:${i.rotationY}`).join('|');
@@ -310,7 +316,8 @@ export function FurnitureLayer({
           handlers={handlers}
           touch={touch}
           toolbar={toolbar}
-          editable={editable}
+          editable={editable && !inert}
+          inert={inert}
         />
       ))}
     </group>
