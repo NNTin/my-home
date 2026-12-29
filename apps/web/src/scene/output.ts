@@ -74,6 +74,7 @@ export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boole
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
 
 export const DRAWN_WAIT_MS = 1000;
+export const FRAME_FENCE_MS = 10_000;
 const WARM_UP_WAIT_MS = 10_000;
 
 export class FrameOutput {
@@ -136,7 +137,7 @@ export class FrameOutput {
   private readonly fence: FrameFence;
 
   constructor(private readonly renderer: WebGLRenderer) {
-    this.fence = frameFence(renderer.getContext(), DRAWN_WAIT_MS);
+    this.fence = frameFence(renderer.getContext(), FRAME_FENCE_MS);
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');

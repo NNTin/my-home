@@ -7,6 +7,7 @@ export type FrameFenceContext = Pick<
   | 'SYNC_GPU_COMMANDS_COMPLETE'
   | 'SYNC_STATUS'
   | 'SIGNALED'
+  | 'isContextLost'
 >;
 
 type NoFences = Pick<WebGLRenderingContext, 'flush'>;
@@ -42,7 +43,7 @@ export function frameFence(
     clear() {
       if (!sync) return true;
       const signalled = gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED;
-      if (!signalled && now() - since < maxMs) return false;
+      if (!signalled && !gl.isContextLost() && now() - since < maxMs) return false;
       drop();
       return true;
     },
