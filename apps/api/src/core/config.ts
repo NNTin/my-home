@@ -17,6 +17,7 @@ const EnvSchema = z.object({
   APP_RELEASE: z.preprocess(emptyToUndefined, z.string().optional()),
   ALLOW_DATABASE_RESET: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   RESET_PUBLIC: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
+  ALLOW_NO_IDENTITY: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   HOME_FILES: z.preprocess(emptyToUndefined, z.string().optional()),
   PURGE_HOMES: z.preprocess(emptyToUndefined, z.string().optional()),
   PHOTO_MAX_UPLOAD_BYTES: z.preprocess(
@@ -85,6 +86,7 @@ export type Config = {
   commit: string | null;
   release: string | null;
   allowDatabaseReset: boolean;
+  identityRequired: boolean;
   resetPublic: boolean;
   homeFiles: string[] | undefined;
   purgeHomes: string[];
@@ -153,6 +155,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const e = result.data;
   const mcpEnabled = e.MCP_ENABLED ?? e.NODE_ENV !== 'production';
+  if (e.ALLOW_NO_IDENTITY && e.ENVIRONMENT_NAME !== 'development') {
+    throw new Error(
+      `Invalid environment:\nALLOW_NO_IDENTITY is for a stack without an edge, never ${e.ENVIRONMENT_NAME}`,
+    );
+  }
   return {
     env: e.NODE_ENV,
     host: e.HOST,
@@ -166,6 +173,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: e.APP_COMMIT ?? null,
     release: e.APP_RELEASE ?? null,
     allowDatabaseReset: e.ALLOW_DATABASE_RESET,
+    identityRequired: e.NODE_ENV === 'production' && !e.ALLOW_NO_IDENTITY,
     resetPublic: e.RESET_PUBLIC,
     homeFiles: e.HOME_FILES?.split(',')
       .map((file) => file.trim())

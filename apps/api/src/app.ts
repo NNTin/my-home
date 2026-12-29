@@ -13,6 +13,7 @@ import { mcpRoutes } from './mcp/route';
 import { readViewer } from './mcp/viewer';
 import type { Renderer, Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
+import { routeAccess } from './core/route-access';
 import { masksClient, type AskMasks } from './masks/client';
 import { accessOffRoutes, accessRoutes } from './routes/access';
 import { agentSpotRoutes } from './routes/agent-spots';
@@ -92,6 +93,7 @@ export async function buildApp(
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(errorHandler);
+  app.addHook('onRoute', routeAccess({ config }));
   if (deps.describe) await deps.describe(app);
 
   const masks =

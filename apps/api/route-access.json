@@ -1,0 +1,355 @@
+{
+  "GET /api/health/live": {
+    "access": "public"
+  },
+  "GET /api/health": {
+    "access": "probe"
+  },
+  "GET /api/homes": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:id": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:id": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/import": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:id/export": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/homes/:homeId/settings": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:homeId/settings": {
+    "access": "signed-in"
+  },
+  "GET /api/bootstrap": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/layout": {
+    "access": "owner"
+  },
+  "DELETE /api/homes/:homeId/layout": {
+    "access": "owner"
+  },
+  "GET /api/homes/:homeId/layout/proposals": {
+    "access": "owner"
+  },
+  "GET /api/homes/:homeId/layout/proposals/:proposalId": {
+    "access": "owner"
+  },
+  "PUT /api/homes/:homeId/layout/proposals/:proposalId": {
+    "access": "owner"
+  },
+  "POST /api/homes/:homeId/layout/proposals/:proposalId/decision": {
+    "access": "owner"
+  },
+  "POST /api/homes/:homeId/photos": {
+    "access": "signed-in",
+    "body": "raw"
+  },
+  "GET /api/homes/:homeId/photos": {
+    "access": "signed-in"
+  },
+  "GET /api/photos/:id": {
+    "access": "signed-in"
+  },
+  "GET /api/photos/:id/image": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/photos/:id/thumbnail": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "PATCH /api/photos/:id": {
+    "access": "signed-in"
+  },
+  "GET /api/photos/:id/pose-history": {
+    "access": "signed-in"
+  },
+  "POST /api/photos/:id/pose-history/:changeId/undo": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "DELETE /api/photos/:id": {
+    "access": "owner"
+  },
+  "POST /api/photos/:id/restore": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "POST /api/photos/:id/purge": {
+    "access": "owner",
+    "body": "none",
+    "response": "raw"
+  },
+  "POST /api/homes/:homeId/photo-requests": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/photo-requests": {
+    "access": "signed-in"
+  },
+  "GET /api/photo-requests/:id": {
+    "access": "signed-in"
+  },
+  "POST /api/photo-requests/:id/fulfil": {
+    "access": "signed-in"
+  },
+  "POST /api/photo-requests/:id/cancel": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "POST /api/photo-requests/:id/reopen": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "POST /api/photo-requests/:id/restore": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "DELETE /api/photo-requests/:id": {
+    "access": "owner"
+  },
+  "POST /api/photo-requests/:id/purge": {
+    "access": "owner",
+    "body": "none",
+    "response": "raw"
+  },
+  "GET /api/homes/:homeId/trash": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/:homeId/trash/empty": {
+    "access": "owner",
+    "body": "none"
+  },
+  "POST /api/homes/:homeId/generated-images": {
+    "access": "signed-in",
+    "body": "raw"
+  },
+  "GET /api/homes/:homeId/generated-images": {
+    "access": "signed-in"
+  },
+  "GET /api/generated-images/:id": {
+    "access": "signed-in"
+  },
+  "GET /api/generated-images/:id/image": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/generated-images/:id/thumbnail": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/generated-images/:id/texture": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "PATCH /api/generated-images/:id": {
+    "access": "signed-in"
+  },
+  "DELETE /api/generated-images/:id": {
+    "access": "owner"
+  },
+  "POST /api/generated-images/:id/restore": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "POST /api/generated-images/:id/purge": {
+    "access": "owner",
+    "body": "none",
+    "response": "raw"
+  },
+  "GET /api/image-generation/limit": {
+    "access": "signed-in"
+  },
+  "PUT /api/image-generation/limit": {
+    "access": "signed-in"
+  },
+  "DELETE /api/image-generation/limit": {
+    "access": "owner"
+  },
+  "POST /api/image-generation/attempts": {
+    "access": "signed-in"
+  },
+  "GET /api/image-generation/attempts": {
+    "access": "signed-in"
+  },
+  "GET /api/catalog/types": {
+    "access": "signed-in"
+  },
+  "GET /api/catalog/usage": {
+    "access": "signed-in"
+  },
+  "GET /api/whoami": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/uses": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/uses/:useId/history": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/:homeId/uses/:useId/history/:entryId/undo": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "GET /api/homes/:homeId/placements": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/:homeId/placements": {
+    "access": "signed-in"
+  },
+  "PATCH /api/homes/:homeId/placements/:id": {
+    "access": "signed-in"
+  },
+  "DELETE /api/homes/:homeId/placements/:id": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/:homeId/placements/:id/restore": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "GET /api/homes/:homeId/agent-spots": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/opening-overrides": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:homeId/opening-overrides/:useId": {
+    "access": "signed-in"
+  },
+  "GET /api/notes": {
+    "access": "signed-in"
+  },
+  "POST /api/notes": {
+    "access": "signed-in"
+  },
+  "PATCH /api/notes/:id": {
+    "access": "signed-in"
+  },
+  "DELETE /api/notes/:id": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/seed": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "PUT /api/homes/:homeId/seed": {
+    "access": "signed-in"
+  },
+  "GET /api/android/ingests/:id": {
+    "access": "owner"
+  },
+  "GET /api/android/placement-commands/:id": {
+    "access": "owner"
+  },
+  "GET /api/android/context": {
+    "access": "owner"
+  },
+  "POST /api/homes/:homeId/diagnostics": {
+    "access": "signed-in",
+    "body": "raw"
+  },
+  "GET /api/homes/:homeId/diagnostics": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:homeId/diagnostics/:id": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/homes/:id/live": {
+    "access": "signed-in"
+  },
+  "GET /api/homes/:id/live/stream": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "POST /api/homes/:id/live/leases": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:id/live/leases/:leaseId": {
+    "access": "signed-in"
+  },
+  "DELETE /api/homes/:id/live/leases/:leaseId": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:id/live/doors/:openingId": {
+    "access": "signed-in"
+  },
+  "PUT /api/homes/:id/live/status": {
+    "access": "signed-in"
+  },
+  "DELETE /api/homes/:id/live/doors/:openingId": {
+    "access": "signed-in"
+  },
+  "DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId": {
+    "access": "signed-in"
+  },
+  "GET /api/masks/status": {
+    "access": "signed-in"
+  },
+  "POST /api/homes/:id/pets/appearance": {
+    "access": "signed-in"
+  },
+  "GET /api/access/grants": {
+    "access": "signed-in"
+  },
+  "GET /api/access/status": {
+    "access": "signed-in"
+  },
+  "POST /api/access/keys": {
+    "access": "signed-in"
+  },
+  "POST /api/access/grants/:id/revoke": {
+    "access": "signed-in",
+    "body": "none"
+  },
+  "DELETE /api/access/grants/:id": {
+    "access": "signed-in"
+  },
+  "ALL /api/oauth/register": {
+    "access": "public",
+    "body": "raw",
+    "response": "raw"
+  },
+  "ALL /api/oauth/token": {
+    "access": "public",
+    "body": "raw",
+    "response": "raw"
+  },
+  "GET /api/oauth/authorize": {
+    "access": "signed-in",
+    "response": "raw"
+  },
+  "GET /api/oauth/requests/:id": {
+    "access": "signed-in"
+  },
+  "POST /api/oauth/consent": {
+    "access": "signed-in"
+  },
+  "ALL /api/mcp": {
+    "access": "bearer",
+    "body": "raw",
+    "response": "raw"
+  },
+  "ALL /.well-known/oauth-protected-resource": {
+    "access": "public",
+    "body": "raw",
+    "response": "raw"
+  },
+  "ALL /.well-known/oauth-protected-resource/api/mcp": {
+    "access": "public",
+    "body": "raw",
+    "response": "raw"
+  },
+  "ALL /.well-known/oauth-authorization-server": {
+    "access": "public",
+    "body": "raw",
+    "response": "raw"
+  }
+}
