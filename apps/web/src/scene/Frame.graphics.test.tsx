@@ -9,9 +9,11 @@ import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import { rigFor, type LightRig } from '../lighting/rig';
 import type { SunInterior } from '../lighting/sunShadow';
 import { FrameGovernor, SETTLE_MS } from '../quality/governor';
+import { SceneLights } from '../lighting/sceneLights';
 import { fakeClock } from '../test/governorRig';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
+import { SunShadowFrames } from './sunShadowFrames';
 
 const probes = vi.hoisted(() => ({ at: [] as unknown[] }));
 
@@ -47,8 +49,12 @@ vi.mock('./output', () => ({
     setBackdrop = () => undefined;
     setAmbientOcclusion = () => undefined;
     useStencil = () => undefined;
-    render = () => {
+    render = (scene: { traverse(visit: (o: object) => void): void }) => {
       gpu.renders += 1;
+      scene.traverse((o) => {
+        const shadow = (o as { shadow?: { needsUpdate: boolean } }).shadow;
+        if (shadow) shadow.needsUpdate = false;
+      });
     };
     gpuBehind = (atRest: boolean) => {
       gpu.atRest.push(atRest);
@@ -214,6 +220,26 @@ describe('the frame loop with the graphics settings', () => {
     governor.setMoving('walk', false);
   });
 
+  it('fits the shadows of a frame before the room light reads whether they are drawn', async () => {
+    const order: string[] = [];
+    const fit = vi.spyOn(SunShadowFrames.prototype, 'draw');
+    const pending = vi.spyOn(SceneLights.prototype, 'shadowsPending');
+    fit.mockImplementation(() => void order.push('fit'));
+    pending.mockImplementation(() => {
+      order.push('pending');
+      return false;
+    });
+    try {
+      const governor = new FrameGovernor(undefined, { stepDown: false });
+      const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Asked />));
+      await frames(drawn, 2);
+      expect(order.slice(0, 2)).toEqual(['fit', 'pending']);
+    } finally {
+      fit.mockRestore();
+      pending.mockRestore();
+    }
+  });
+
   it('keeps the lights and holds no frame when a light setting changes within them', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
     const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop));
@@ -376,16 +402,18 @@ describe('the frame loop with the surface variation', () => {
     expect(governor.perf()).toMatchObject({ heldFrames, compileRuns });
   });
 
-  it('settles in a room the probe lights, a capture of each new scene minute holding nothing', async () => {
+  it('settles in a room the probe lights, captured once its first shadows are drawn, a capture of each new scene minute holding nothing', async () => {
     const { clock, advance } = fakeClock();
     const governor = new FrameGovernor(clock, { stepDown: false });
     probes.at = [];
     const drawn = await ReactThreeTestRenderer.create(inRoom(governor, { ...rig }));
     await frames(drawn, 2);
+    expect(probes.at).toEqual([]);
+    await frames(drawn, 1);
     expect(probes.at).toEqual([[0, 1.25, 0]]);
     for (let minute = 1; minute <= 3; minute += 1) {
       await drawn.update(inRoom(governor, { ...rig }));
-      await drawn.advanceFrames(1, 16);
+      await frames(drawn, 2);
       expect(probes.at).toHaveLength(1 + minute);
       await settle(drawn, governor, advance);
       expect(governor.state).toBe('settled');

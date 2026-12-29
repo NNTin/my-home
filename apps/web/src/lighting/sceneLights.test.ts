@@ -559,6 +559,21 @@ describe('the sun’s shadow map', () => {
     expect(l.sun.shadow.needsUpdate).toBe(true);
   });
 
+  it('tells a frame its shadows are still to be drawn: a sun fit or a lamp redraw, until the render drew them', () => {
+    const l = fitted();
+    const clear = () => {
+      for (const light of [l.sun, ...l.lamps]) light.shadow.needsUpdate = false;
+    };
+    clear();
+    expect(l.shadowsPending()).toBe(false);
+    l.fitSunShadow(lookingDown(), true);
+    expect(l.shadowsPending()).toBe(true);
+    clear();
+    for (const lamp of l.lamps) lamp.intensity = 1;
+    l.redrawLampShadows();
+    expect(l.shadowsPending()).toBe(l.lamps.some(shadowDrawn));
+  });
+
   it('hardens at the contact in a beautiful frame only with contact hardening and soft shadows on', () => {
     const desktop = graphicsDefaults(false);
     expect(lightOptions(desktop).contactHardening).toBe(false);

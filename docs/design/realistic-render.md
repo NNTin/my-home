@@ -819,8 +819,12 @@ drawn.
   metre, so a walk through a door blends one room into the next. Each lights only the surfaces inside its
   room's box (as the reflections'), so a room's light never shows through a wall; a surface outside both keeps
   the studio. A room is captured while the eye is in it or within the metre, again when the light rig, the
-  lamps or the casters change, and never while the view moves; a capture lights its room in its own frame,
-  so the frame that settles the view has the light, nothing holds the settle and no frame is drawn for it.
+  lamps, the casters, a shadow map or the loaded textures change, and never while the view moves. A capture
+  draws no shadow map of its own, so a frame whose sun or lamp shadows are still to be drawn waits with it and
+  asks for the next frame, which captures with them; the frame's shadows are fitted before the room's light is
+  captured. The last capture so always has the complete scene, whatever order its textures and shadows came
+  in. A capture lights its room in its own frame, so the frame that settles the view has the light and nothing
+  holds the settle.
   A capture that fails keeps the room's last light. No light is added:
   three's `LightProbe` would link `USE_LIGHT_PROBES` into every program, while these are uniforms of the one
   patched program, so a room or the option links none. The measuring page times each capture. `studio`, or
