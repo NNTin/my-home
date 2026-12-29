@@ -200,7 +200,8 @@ none)`, and `BASE_CSS`'s `:host` resets the variable so it never reaches another
   what is in it can be used; it stays open while hovered), the bubble in the top layer (`popover="manual"`, fixed,
   above the button or flipped below it, kept on screen, following a scroll or resize, its arrow at the button),
   an `open` attribute and a `toggle` event (`detail.open`) when it opens or closes. A hover leaves after 160 ms;
-  Escape puts the focus back on the button.
+  Escape puts the focus back on the button. It listens to the page's scroll and resize only while connected, and
+  closes when removed (`test/tooltip-listeners.test.mjs`).
 
 - `button` and `icon-button`: `appearance="clear"`: no box at rest, a crisp edge (`-webkit-text-stroke`
   under the fill), `tone="dark|light"`, `backing`; focus with an edge ring, pressed as an ink fill with a paper edge;

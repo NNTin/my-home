@@ -214,6 +214,12 @@ function element(rect = { left: 0, top: 0, width: 0, height: 0 }, host) {
     removeAttribute: (name) => attributes.delete(name),
     addEventListener() {},
     append() {},
+    matches: () => false,
+    focus() {},
+    assignedNodes: () => [],
+    toggleAttribute: (name, on) => (on ? attributes.set(name, '') : attributes.delete(name), on),
+    showPopover() {},
+    hidePopover() {},
     getRootNode: () => ({ host }),
     getBoundingClientRect() {
       const { left, top, width, height } = this.rect;
@@ -244,7 +250,7 @@ function seeded(seed) {
  * @param {{ width: number, height: number, dpr: number, seed?: number, rects?: Record<string, { left: number, top: number, width: number, height: number }> }} options
  */
 export function fakePage({ width, height, dpr, seed = 1, rects = {} }) {
-  const page = { defined: new Map(), canvases: [], scrollX: 0, scrollY: 0 };
+  const page = { defined: new Map(), canvases: [], scrollX: 0, scrollY: 0, listeners: [] };
   class HTMLElement {
     constructor() {
       Object.assign(this, element(rects[':host'], this));
@@ -303,7 +309,10 @@ export function fakePage({ width, height, dpr, seed = 1, rects = {} }) {
     get scrollY() {
       return page.scrollY;
     },
-    addEventListener() {},
+    addEventListener: (type, fn) => page.listeners.push({ type, fn }),
+    removeEventListener: (type, fn) => {
+      page.listeners = page.listeners.filter((l) => l.type !== type || l.fn !== fn);
+    },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     requestAnimationFrame() {},

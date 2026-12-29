@@ -39,12 +39,21 @@ class SakugaTooltip extends fx.Base {
     b.addEventListener('focus', () => this.show(true)); b.addEventListener('click', () => this.show(!this.isOpen || this.root.activeElement === b));
     this.addEventListener('focusout', (e) => { const to = e.relatedTarget; if (!to || !(this.contains(to) || this.root.contains(to))) if (!over()) this.show(false); });
     this.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) { this.show(false); b.focus(); } });
-    this.place = () => this.isOpen && this.placed(); addEventListener('scroll', this.place, { capture: true, passive: true }); addEventListener('resize', this.place);
+    this.place = () => this.isOpen && this.placed(); this.follow(true);
   }
   placed() {
     const q = this.b.getBoundingClientRect(), t = this.tip, w = t.offsetWidth, h = t.offsetHeight, gap = 16, m = 8;
     const below = q.top - gap - h < m && innerHeight - q.bottom > q.top, left = Math.max(m, Math.min(q.left + q.width / 2 - w / 2, innerWidth - m - w));
     t.style.left = left + 'px'; t.style.top = (below ? q.bottom + gap : q.top - gap - h) + 'px'; t.style.setProperty('--ax', Math.max(18, Math.min(w - 18, q.left + q.width / 2 - left)) + 'px'); t.classList.toggle('below', below);
+  }
+  follow(on) {
+    if (!this.place || on === !!this.following) return; this.following = on; const f = on ? 'addEventListener' : 'removeEventListener';
+    window[f]('scroll', this.place, { capture: true, passive: true }); window[f]('resize', this.place);
+  }
+  connectedCallback() { super.connectedCallback(); if (this.isConnected) this.follow(true); }
+  disconnectedCallback() {
+    if (this.place) { this.follow(false); this.show(false); const t = this.tip; t.classList.remove('shown'); try { if (t.matches(':popover-open')) t.hidePopover(); } catch {} }
+    super.disconnectedCallback();
   }
   show(on = true) {
     if (on === this.isOpen) return; this.isOpen = on; this.s.to = on ? 1 : 0; this.s.d = on ? 15 : 34;
