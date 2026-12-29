@@ -846,6 +846,18 @@ drawn.
   a cool one. With the lamp factor 0.028, the lamps of "Our home" light the floors of its lamp-lit rooms
   (kitchen, corridor, living room, bed room) to 0.65 to 0.77 by day, the level the daylight inside gives, and
   1.7 times that at dusk.
+- **A downlight shines downward (D134).** Its emitter has a `beam`: its full 65 cd from straight down to
+  `inner` 30°, falling off by a smooth step to `outer` 70°, and a `residual` 5 % beyond it and upward, for the
+  trim and the housing. A real recessed downlight leaves its ceiling nearly dark, where a light in every direction
+  25 cm under it drew a bright disc around each lamp, which the room probe then spread over the room. The floor
+  under and around a lamp keeps its light (a point 1.5 m to the side of a lamp 2.1 m above is at more than 95 %),
+  so the lamp factor's floors hold; its total output falls to that of a small recessed light. Each pool light holds
+  its emitter's beam as the cosines of `outer` and `inner` and the residual, in a uniform beside its room boxes
+  (`graphics/roomBounds.ts`, `setLampBeam`). The lights chunk scales it by the step of the cosine between straight
+  down and the way from the light to the fragment, taken in the world. An emitter without a beam (the strips)
+  holds (−1, 1, 1), its whole light in every direction. It is a few operations per pool light per pixel and no
+  change of program. Render mode traces a beamed emitter as a `SpotLight` straight down with the same step (its
+  `angle` the outer, its penumbra ending at the inner), and leaves out the residual: its bounces light the ceiling.
 - **A lit lamp has a visible source.** The downlight's lens glows in the lamp's colour (`glow`, emissive) and
   the LED strips glow in theirs, while their room's lamps are on; a room switched off takes the glow off its
   lamp parts (`lampsShown` of `lighting/lamps.ts`, in the viewer and in render mode). The lens is one more
@@ -1527,3 +1539,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D131 | Bloom thresholds the half-float frame at the view's exposure and adds a dual-filter blur of 5 half-resolution mips in the output pass                                                      | A threshold in exposed light keeps the halo to lit lenses and the brightest highlights by day and at dusk alike. The dual filter is two small shaders of our own, 9 draws at half resolution or less, where three's `UnrealBloomPass` blurs each mip with two separable passes and composites in a pass of its own                                                     |
 | D132 | A lamp's colour keeps half of its distance from daylight in mired, the half an eye adapted to the room sees                                                                                | The full black body of 2700 K turned walls, ceiling and the white screen orange, where a photo of the lit room shows them warm white. A white balance of the frame would also turn the daylight through a window and the sky blue, and would have to know which light fills the view; the lamp's colour needs neither                                                  |
 | D133 | Under a ceiling, the environment's diffuse light is the room's irradiance: nine SH coefficients of a 64 px capture, two uniform slots each kept to its room's box; no `LightProbe`         | A `LightProbe` adds a define to every program, and one probe would light the other rooms and the garden with the eye's room. The box keeps a room's light in it; the second slot blends a door over a metre. A capture draws the scene six times at 64 px, projected on the GPU, nothing read back; it replaces the studio fill at 0.35                                |
+| D134 | A downlight's light falls off from 30° to 70° off straight down to a residual 5 %, a uniform per pool light                                                                                | A point light 25 cm under the ceiling lit it 16 times as much per area as the floor 2.1 m below, where a real downlight leaves it nearly dark. A step of one cosine per pool light keeps the programs, and the candela on the axis stay, so the floors the lamp factor was chosen for hold                                                                             |

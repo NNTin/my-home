@@ -219,6 +219,7 @@ describe('the appliances and fixtures', () => {
           color: seenLamp(2700),
           intensity: 65 / luminance(seenLamp(2700)),
           range: 6,
+          beam: { inner: Math.PI / 6, outer: (7 * Math.PI) / 18, residual: 0.05 },
         },
       ]);
     }

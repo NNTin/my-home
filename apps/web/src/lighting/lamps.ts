@@ -1,7 +1,7 @@
 import type { HomeScene } from '../builder/buildHome';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { Part, PieceEmitter } from '../catalog/types';
-import type { RoomBounds } from '../graphics/roomBounds';
+import type { Beam, RoomBounds } from '../graphics/roomBounds';
 import { openNeighbours, roomBounds } from './roomOpenings';
 
 export const POOL_SIZE = { phone: 6, desktop: 12 } as const;
@@ -63,6 +63,7 @@ export interface Emitter {
   color: string;
   intensity: number;
   range: number;
+  beam?: Beam;
   roomId?: string;
   outline?: readonly Vec2[];
   bounds?: readonly RoomBounds[];
@@ -107,6 +108,7 @@ export function sceneEmitters(
         color: e.color,
         intensity: e.intensity,
         range: roomRange(position, e.range, room),
+        ...(e.beam && { beam: e.beam }),
         ...(room && { roomId: room.id, outline: room.outline, bounds: roomBounds(room, rooms) }),
       };
     }),

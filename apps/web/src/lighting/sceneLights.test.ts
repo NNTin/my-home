@@ -4,6 +4,7 @@ import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
+import { roomBoundsUniforms } from '../graphics/roomBounds';
 import { CONTACT_RADIUS } from './contactShadow';
 import {
   BIAS_TEXELS,
@@ -95,6 +96,20 @@ describe('the scene lights', () => {
     expect(lamp.distance).toBe(4);
     expect(lamp.intensity).toBeCloseTo(65 * rigFor({ kind: 'free' }).lamps.intensity, 9);
     expect(`#${lamp.color.getHexString()}`).toBe('#fff0dc');
+  });
+
+  it('gives each light its emitter’s beam, and none to a light whose emitter has none or that is dark', () => {
+    const l = lights(true);
+    const beam = { inner: 0.5, outer: 1.2, residual: 0.05 };
+    const [a0, a1] = [emitter('a0', 0, 'a'), emitter('a1', 1, 'a')];
+    l.update({ emitters: [{ ...a0, beam }, a1], focus: [0, 0, 2] });
+    const slotOf = (id: string) => l.assignment.indexOf(id);
+    const value = (slot: number) => roomBoundsUniforms.lampBeam.value[slot]?.toArray();
+    expect(value(slotOf('a0'))).toEqual([Math.cos(1.2), Math.cos(0.5), 0.05]);
+    expect(value(slotOf('a1'))).toEqual([-1, 1, 1]);
+    l.update({ emitters: [a1], focus: [0, 0, 2] });
+    expect(l.lamps.map((_, slot) => value(slot))).toEqual(l.lamps.map(() => [-1, 1, 1]));
+    l.dispose();
   });
 
   it('lights the same lamps the same way whatever tier is drawn: the pool knows no tier', () => {
