@@ -1,3 +1,7 @@
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('light-layers');
+
 export const LIGHT_LAYERS = ['ambient', 'lamps', 'sky'] as const;
 export type LightLayer = (typeof LIGHT_LAYERS)[number];
 export type LightLayers = Readonly<Record<LightLayer, boolean>>;
