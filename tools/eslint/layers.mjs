@@ -11,7 +11,7 @@ export const packages = [
       ['editor'],
       ['finishes', 'lighting'],
       ['placements', 'editMode', 'quality', 'compass', 'measure'],
-      ['photos'],
+      ['photos', 'info-tips'],
       ['walk', 'photos-panel'],
       ['overlay', 'capture', 'android-app', 'colour-wheel', 'panels', 'agents', 'walk-hud'],
       ['scene', 'graphics-panel'],

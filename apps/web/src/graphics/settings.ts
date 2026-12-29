@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   BACKDROPS,
   GRAPHICS_OPTIONS,
@@ -12,6 +12,7 @@ import {
   type Preset,
   type Quality,
 } from '@my-home/shared';
+import { inScope } from '../scope/scope';
 import { readStored, storedValue, writeStored } from '../storage/stored';
 import { presetDefaults, type Graphics } from './defaults';
 import { devicePreset, PRESET_OPTIONS, PRESET_VALUES } from './presets';
@@ -149,6 +150,19 @@ export function storedGraphics(): GraphicsChosen {
   return current().stored;
 }
 
+function followOtherTab(event: Event) {
+  if (!(event instanceof StorageEvent)) return;
+  if (event.key !== GRAPHICS_KEY && event.key !== null) return;
+  const before = current();
+  const stored = read();
+  if (JSON.stringify(stored) === JSON.stringify(before.stored)) return;
+  const chosen = { ...before.chosen };
+  for (const option of GRAPHICS_OPTIONS)
+    if (stored[option] !== before.stored[option]) chosen[option] = stored[option];
+  state = { stored, chosen, loadedGpu: before.loadedGpu };
+  for (const listener of listeners) listener();
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => {
@@ -160,6 +174,13 @@ const snapshot = () => current();
 
 export function useGraphics(phone: boolean): Graphics {
   const now = useSyncExternalStore(subscribe, snapshot, snapshot);
+  useEffect(
+    () =>
+      inScope((scope) => {
+        scope.listen(window, 'storage', followOtherTab);
+      }),
+    [],
+  );
   return resolveGraphics({
     search: window.location.search,
     stored: now.stored,
