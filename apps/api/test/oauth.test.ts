@@ -18,7 +18,7 @@ import {
 } from '../src/db/access';
 import { clients, events, grants, pending, tokens } from '../src/db/access-schema';
 import type { ClientDocumentResult } from '../src/routes/client-document';
-import { REGISTRATIONS_PER_IP } from '../src/routes/oauth';
+import { REGISTRATIONS } from '../src/routes/oauth';
 import { clearAccess, createTestApp } from './helpers';
 
 const ORIGIN = 'https://home.test';
@@ -62,7 +62,7 @@ describe('the authorization server', () => {
 
   const register = async (body: Record<string, unknown> = {}) => {
     const response = await call('POST', '/api/oauth/register', {
-      headers: { 'x-forwarded-for': `198.51.100.${ip++ % 250}` },
+      headers: { 'cf-connecting-ip': `198.51.100.${ip++ % 250}` },
       json: { client_name: 'Fixture client', redirect_uris: [REDIRECT], ...body },
     });
     return response;
@@ -310,7 +310,7 @@ describe('the authorization server', () => {
       { client_name: 'Not a list', redirect_uris: REDIRECT },
     ])('refuses the registration %j', async (body) => {
       const response = await call('POST', '/api/oauth/register', {
-        headers: { 'x-forwarded-for': '198.51.100.251' },
+        headers: { 'cf-connecting-ip': '198.51.100.251' },
         json: body,
       });
       expect(response.statusCode).toBe(400);
@@ -348,13 +348,13 @@ describe('the authorization server', () => {
     });
 
     it('is limited per address', async () => {
-      const from = { 'x-forwarded-for': '203.0.113.77, 10.0.0.1' };
+      const from = { 'cf-connecting-ip': '203.0.113.77' };
       const send = () =>
         call('POST', '/api/oauth/register', {
           headers: from,
           json: { client_name: 'Many', redirect_uris: [REDIRECT] },
         });
-      for (let i = 0; i < REGISTRATIONS_PER_IP; i++) expect((await send()).statusCode).toBe(201);
+      for (let i = 0; i < REGISTRATIONS.perIp; i++) expect((await send()).statusCode).toBe(201);
       const limited = await send();
       expect(limited.statusCode).toBe(429);
       expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
@@ -521,7 +521,7 @@ describe('the authorization server', () => {
       invalidGrant(await refresh('https://other.test/client.json', 'mhr_unknown'));
       await register({ client_uri: 'https://other.test/client.json' });
       const asId = await call('POST', '/api/oauth/register', {
-        headers: { 'x-forwarded-for': '198.51.100.252' },
+        headers: { 'cf-connecting-ip': '198.51.100.252' },
         json: {
           client_id: 'https://other.test/client.json',
           client_name: 'Named itself',
