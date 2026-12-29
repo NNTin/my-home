@@ -49,15 +49,16 @@ export function viewActions({
     if (cutaway) openView(cutaway);
     else showLevel(v);
   };
+  const levelOf = (v: Visibility) =>
+    scene.levels.find((l) => l.index === v.maxLevelIndex)?.id ??
+    scene.levels.filter((l) => !v.hiddenLevels.includes(l.id)).at(-1)?.id;
+  const chosenLevelId = levelOf(chosenVisibility);
   const freeVisibility = (): Visibility | undefined => {
     if (!shown) return undefined;
     const { before, view } = shown;
-    return view.kind === 'cutaway'
+    return view.kind === 'cutaway' && levelOf(before) !== view.levelId
       ? showUpTo(scene, before, chosenVisibility.maxLevelIndex)
       : before;
   };
-  const chosenLevelId =
-    scene.levels.find((l) => l.index === chosenVisibility.maxLevelIndex)?.id ??
-    scene.levels.filter((l) => !chosenVisibility.hiddenLevels.includes(l.id)).at(-1)?.id;
   return { openView, showLevel, chooseLevel, freeVisibility, chosenLevelId };
 }

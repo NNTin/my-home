@@ -248,6 +248,17 @@ describe('named views in the viewer', () => {
     expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'ground-floor' });
   });
 
+  it('Roof → Cutaway → Free brings the roof back', async () => {
+    await open('/?hints=off');
+    fireEvent.click(openLevelPicker().getByLabelText('Roof'));
+    expect(screen.getByRole('button', { name: 'Level: Roof' })).toBeInTheDocument();
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Cutaway' }));
+    expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'first-floor' });
+    fireEvent.click((await viewsGroup()).getByRole('radio', { name: 'Free' }));
+    expect(query()).toEqual({ hints: 'off' });
+    expect(screen.getByRole('button', { name: 'Level: Roof' })).toBeInTheDocument();
+  });
+
   it('a floor chosen after orbiting a cutaway re-cuts at it, and Free → Cutaway keeps it', async () => {
     await open('/?view=cutaway&level=souterrain&hints=off');
     act(() => lastScene?.onOrbit?.());
