@@ -412,8 +412,7 @@ export function buildHome(
   const levelFinishes = (levelId: string): RoomFinishes =>
     (levelId === interiorLevel && interiorDefaults) || SHELL_FINISHES;
   const rooms = model.rooms.map((r) => ({
-    id: r.id,
-    levelId: r.levelId,
+    ...r,
     outline: toOutline(r.outline),
     finishes: roomFinishes(model, r),
     faces: roomWallFaces(model, r),

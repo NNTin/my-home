@@ -89,9 +89,10 @@ export function interiorLevelId(model: Pick<HomeModel, 'levels'>): LevelId | und
 
 export function modelledInside(
   model: Pick<HomeModel, 'levels' | 'apartments'>,
-  room: Pick<Room, 'levelId' | 'apartmentId'>,
+  room: Pick<Room, 'levelId' | 'apartmentId' | 'finishes'>,
 ): boolean {
   if (room.levelId === interiorLevelId(model)) return true;
+  if (room.apartmentId === undefined && room.finishes !== undefined) return true;
   return model.apartments.some((a) => a.id === room.apartmentId && a.kind === 'digital');
 }
 

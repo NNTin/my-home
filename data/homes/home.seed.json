@@ -636,6 +636,21 @@
       }
     },
     {
+      "id": "ground-floor-ceiling-panel-1",
+      "typeId": "fixture.ceiling-panel",
+      "name": "Stairwell · ceiling panel",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -6.95
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.25
+      }
+    },
+    {
       "id": "ground-floor-chair-1",
       "typeId": "furniture.chair",
       "name": "HQ office · chair 1",
@@ -866,7 +881,7 @@
       "name": "HQ office · chair 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.92
       },
       "rotationY": 6.2832,
@@ -942,7 +957,7 @@
       "levelId": "ground-floor",
       "position": {
         "x": 2.4,
-        "z": -4.6
+        "z": -4
       },
       "rotationY": -1.5708,
       "params": {}
@@ -1045,7 +1060,7 @@
       "name": "HQ office · desk 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.22
       },
       "rotationY": 3.1416,
@@ -1170,11 +1185,25 @@
       "name": "HQ office · laptop 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.27
       },
       "rotationY": 3.1416,
       "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-outdoor-lamp-1",
+      "typeId": "fixture.outdoor-lamp",
+      "name": "Entrance passage · wall lamp",
+      "levelId": "ground-floor",
+      "position": {
+        "x": -0.05,
+        "z": -4.5
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.8,
       "params": {}
     },
     {
@@ -1298,6 +1327,21 @@
         "height": 0.8,
         "support": "bracket",
         "width": 1.4
+      }
+    },
+    {
+      "id": "ground-floor-smoke-detector-1",
+      "typeId": "fixture.smoke-detector",
+      "name": "Stairwell · smoke detector",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -7.3
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.12
       }
     },
     {
@@ -1827,6 +1871,18 @@
       }
     },
     {
+      "id": "souterrain-composter-1",
+      "typeId": "garden.composter",
+      "name": "Garden · composter",
+      "levelId": "souterrain",
+      "position": {
+        "x": -7.3,
+        "z": -15.65
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {}
+    },
+    {
       "id": "souterrain-corner-panel-1",
       "typeId": "bath.corner-panel",
       "name": "Bath room · dark tiled corner",
@@ -1917,6 +1973,20 @@
       },
       "rotationY": 1.5707963267948966,
       "params": {}
+    },
+    {
+      "id": "souterrain-deck-box-1",
+      "typeId": "garden.deck-box",
+      "name": "Garden · deck box",
+      "levelId": "souterrain",
+      "position": {
+        "x": -7.92,
+        "z": -11.7
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "width": 1.4
+      }
     },
     {
       "id": "souterrain-desk-1",
@@ -2403,6 +2473,35 @@
       "params": {}
     },
     {
+      "id": "souterrain-feeder-post-1",
+      "typeId": "garden.feeder-post",
+      "name": "Garden · bird feeder post",
+      "levelId": "souterrain",
+      "position": {
+        "x": 14.45,
+        "z": -11.6
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.6,
+        "feeders": 1
+      }
+    },
+    {
+      "id": "souterrain-fire-bowl-1",
+      "typeId": "garden.fire-bowl",
+      "name": "Garden · fire bowl",
+      "levelId": "souterrain",
+      "position": {
+        "x": -5.87,
+        "z": -11.63
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.8
+      }
+    },
+    {
       "id": "souterrain-fitting-1",
       "typeId": "bath.fitting",
       "name": "Bath room · valve cover over the toilet, left",
@@ -2879,6 +2978,38 @@
       }
     },
     {
+      "id": "souterrain-kerb-bed-1",
+      "typeId": "garden.kerb",
+      "name": "Garden · bed kerb",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.05,
+        "z": -11.8
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.08,
+        "height": 0.1,
+        "width": 2.9
+      }
+    },
+    {
+      "id": "souterrain-kerb-bed-2",
+      "typeId": "garden.kerb",
+      "name": "Garden · bed kerb",
+      "levelId": "souterrain",
+      "position": {
+        "x": -1.25,
+        "z": -12.9
+      },
+      "rotationY": 1.435,
+      "params": {
+        "depth": 0.08,
+        "height": 0.1,
+        "width": 2.22
+      }
+    },
+    {
       "id": "souterrain-laundry-hamper-1",
       "typeId": "bath.laundry-hamper",
       "name": "Bath room · laundry hamper",
@@ -2892,6 +3023,38 @@
         "depth": 0.3,
         "height": 0.55,
         "width": 0.3
+      }
+    },
+    {
+      "id": "souterrain-lavender-1",
+      "typeId": "garden.grass",
+      "name": "Garden · lavender",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.6,
+        "z": -12.4
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#8a9a86",
+        "diameter": 0.6,
+        "height": 0.45
+      }
+    },
+    {
+      "id": "souterrain-lavender-2",
+      "typeId": "garden.grass",
+      "name": "Garden · lavender",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.4,
+        "z": -13.1
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#8a9a86",
+        "diameter": 0.7,
+        "height": 0.45
       }
     },
     {
@@ -3079,6 +3242,49 @@
       "params": {}
     },
     {
+      "id": "souterrain-paling-1",
+      "typeId": "garden.paling-edging",
+      "name": "Garden · paling edging",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.2,
+        "z": -12.2
+      },
+      "rotationY": 2.214,
+      "params": {
+        "width": 1
+      }
+    },
+    {
+      "id": "souterrain-paling-2",
+      "typeId": "garden.paling-edging",
+      "name": "Garden · paling edging",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.1,
+        "z": -13.3
+      },
+      "rotationY": 2.531,
+      "params": {
+        "width": 2.441
+      }
+    },
+    {
+      "id": "souterrain-parasol-1",
+      "typeId": "garden.parasol",
+      "name": "Garden · parasol",
+      "levelId": "souterrain",
+      "position": {
+        "x": -3.96,
+        "z": -13.11
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 2.2,
+        "width": 2.8
+      }
+    },
+    {
       "id": "souterrain-pc-tower-1",
       "typeId": "furniture.pc-tower",
       "name": "Work room · PC tower",
@@ -3133,6 +3339,23 @@
       },
       "rotationY": 0,
       "params": {}
+    },
+    {
+      "id": "souterrain-planter-2",
+      "typeId": "garden.planter",
+      "name": "Garden · terracotta pot",
+      "levelId": "souterrain",
+      "position": {
+        "x": -5.17,
+        "z": -14.34
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#c98b6b",
+        "diameter": 0.5,
+        "height": 0.4,
+        "plantHeight": 0
+      }
     },
     {
       "id": "souterrain-printer-3d-1",
@@ -3742,7 +3965,7 @@
       },
       "rotationY": 0,
       "params": {
-        "diameter": 0.6
+        "diameter": 0.65
       }
     },
     {
@@ -3756,7 +3979,7 @@
       },
       "rotationY": 0,
       "params": {
-        "diameter": 0.6
+        "diameter": 0.65
       }
     },
     {
@@ -4411,6 +4634,42 @@
   ],
   "notes": [
     {
+      "id": "ef2dc816-3563-4939-b71b-7bb3bdc7c986",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-ceiling-panel-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A square surface LED panel on the hall's ceiling, south of the attic floor's opening, seen from the stair hall's landing. Its distance from the arriving flight's width and the far wall (the hall's south wall): x 1.8, z -6.95 ±0.4; 0.25 across ±0.08. The only photo of it; e9d57bd1 does not show the ceiling.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "31fdbdf3-2ac9-487a-ab6a-5f0be53ac3ea",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-outdoor-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 524019e8, c923a05f (#1247). The square dark outdoor wall lamp on the west facade beside the arch, about 0.5 south of the arch's front face (z −4.5 ±0.3); its middle level with the arch's top, so its bottom about 1.8 above the ground-floor datum, 2.0 above the passage (±0.25).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:30:00.000Z",
+      "updatedAt": "2026-12-30T21:30:00.000Z"
+    },
+    {
+      "id": "d8834167-6c6f-4545-852d-300c0ffc410b",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-smoke-detector-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A round smoke detector on the hall's ceiling, just north of the panel and in line with it: x 1.8, z -7.3 ±0.4; 0.12 across ±0.03. The only photo of it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
       "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
       "subject": {
         "kind": "use",
@@ -4471,6 +4730,30 @@
       "updatedAt": "2026-12-30T19:00:00.000Z"
     },
     {
+      "id": "a12e3214-7c76-5655-ab68-b07baf7bf79b",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-composter-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The black thermo-composter right of the shed front, against its north wall, its front to the east and about flush with the shed front; at x -7.3, z -15.65 ±0.3 to the shed. The type's 0.8 × 0.8 × 1, its size in cd9e7326 next to the door (±0.1). Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "b88b8558-5c9d-5643-8715-f5a632054d39",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-deck-box-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey deck box left of the shed, its front to the east; front at x -7.67, centre z -11.7 ±0.3 to the shed. Width 1.4 ±0.15 against the shed front in 18c36948 and cd9e7326; depth and height the type's. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
       "subject": {
         "kind": "use",
@@ -4507,6 +4790,126 @@
       "updatedAt": "2026-12-30T12:00:00.000Z"
     },
     {
+      "id": "746e09cc-84c9-5efd-a62e-9b60c051360c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-feeder-post-1"
+      },
+      "body": "Source: estimated-from-photo, photo 467038c6 (#1241). The wooden post with one crossbar and a hanging feeder, in a black tyre-tub, north of the chairs by the north facade's east end; at x 14.45, z -11.6 ±0.4. 467038c6 calibrated on the facade's vanishing point (yaw 244 ±3) and the north-east corner's downpipe; one photo only. Tub 0.6 across (the tyre), post 2 high ±0.2, bar along the facade.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "19416664-6e50-54c9-a7ac-417cf1b8b1a6",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-fire-bowl-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The rusty fire bowl on its legs in front of the deck box; at x -5.87, z -11.63 ±0.3 to the shed. Diameter 0.8 ±0.1 (18c36948 cast 0.83; the deck box's width as scale in cd9e7326). Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "6ffb0324-612f-57b3-bc32-c6b5bc8b668a",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-kerb-bed-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). The low concrete kerb along its south side, on the drainage strip's gravel; 2.90 long, 0.08 wide, 0.1 above the ground (91915e85, b5322b32). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "fc364665-eb55-57d3-aa53-6159092901fc",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-kerb-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). The low concrete kerb along its west side, toward the gravel by the house's west corner; 2.22 long, 0.08 wide, 0.1 above the ground (91915e85, b5322b32). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "f6e18d8b-dbf2-57a5-ba41-56f1dae0497f",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-lavender-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). A low grey-green lavender clump in the bed, drawn as ornamental grass (a shrub costs ten times the triangles); 0.6 ±0.15 across, 0.45 high. Colour of its lit leaves in e367a8a1. The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered. The bed's two bare shrubs are left out for the triangle budget.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "a8ae9b76-dfae-54b6-9a8b-64d40301e749",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-lavender-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). A low grey-green lavender clump in the bed, drawn as ornamental grass (a shrub costs ten times the triangles); 0.7 ±0.15 across, 0.45 high. Colour of its lit leaves in e367a8a1. The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered. The bed's two bare shrubs are left out for the triangle budget.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "8748f81a-88fa-5832-99f4-a4578be5512c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-paling-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). Chestnut paling on wire along the short east side of the bed, toward the lawn; 1.00 long, 0.28 high (the type's, against the drainage kerb in e367a8a1). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "68460996-f7ca-53ed-8e92-1004278902a7",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-paling-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). Chestnut paling on wire along the long north-west side of the bed, toward the lawn; 2.44 long, 0.28 high (the type's, against the drainage kerb in e367a8a1). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "d4f05485-548c-530e-82fa-a90f44aab3d8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-parasol-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey cantilever parasol, closed, on its cross of four square slabs in front of the shed; mast foot at x -3.96, z -12.21 ±0.3 to the shed (18c36948), the canopy's arm reaching north. It is the parasol 91915e85 and e367a8a1 show by the house's north-west corner: one parasol, not two. Canopy size the type's least: closed, it is not seen. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "3f406b0a-6d02-56e6-8ac1-973bfffbf5a0",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-planter-2"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The large empty terracotta pot right of the slab path, before the composter; at x -5.17, z -14.34 ±0.3 to the shed. Top 0.5 ±0.08 across, 0.4 high, against the composter's 0.8 in cd9e7326. Colour of its lit side in cd9e7326 and e367a8a1. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
       "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
       "subject": {
         "kind": "use",
@@ -4541,6 +4944,30 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T19:00:00.000Z",
       "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "6cbec4ef-8f25-53bb-a9ae-9a0cd898bfdd",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-stepping-stone-1"
+      },
+      "body": "Source: estimated-from-photo, photos 467038c6, d35352ff, 345f4716 (#1241). One of the lawn's two round concrete covers; diameter 0.65 ±0.05. 467038c6 calibrated on the north facade casts them 0.6 to 0.9 m south-west of the stored places, from one photo, so the places stay until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "ac3e61be-b6ab-54a0-a6cb-17162c15f117",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-stepping-stone-2"
+      },
+      "body": "Source: estimated-from-photo, photos 467038c6, d35352ff, 345f4716 (#1241). One of the lawn's two round concrete covers; diameter 0.65 ±0.05. 467038c6 calibrated on the north facade casts them 0.6 to 0.9 m south-west of the stored places, from one photo, so the places stay until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
     },
     {
       "id": "b528e79f-7f9e-554b-a42c-82101dc4901d",

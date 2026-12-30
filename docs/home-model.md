@@ -462,9 +462,10 @@ store and the metres one tile of it covers ([below](#a-texture-from-the-image-st
 - **`walls` is the room's wall finish.** Every wall face takes the `walls` finish of the room it borders, unless
   the room names that face in `faces` ([below](#one-wall-face-with-its-own-finish)); a face that borders no room
   is an outer face and takes the facade finish.
-- **Only rooms modelled inside take finishes:** the rooms of the lowest level (the souterrain of "Our home") and
-  the rooms of a [digital apartment](#digital-apartments). Every other room is a neutral shell (`shell.neutral`),
-  and `finishes` on one of them is an error.
+- **Only rooms modelled inside take finishes:** the rooms of the lowest level (the souterrain of "Our home"), the
+  rooms of a [digital apartment](#digital-apartments) and the house's shared rooms (no `apartmentId`, such as the
+  stairwell) that name finishes from photos. Every other room is a neutral shell (`shell.neutral`), and `finishes`
+  on one of them is an error.
 - **Defaults are plain indoors on purpose:** a room nobody has refined looks neutral, not falsely specific.
 - **The ground itself** (terrain where no area covers it) is `soil.plain`, and cut faces are `cut.dark`. Neither
   is in the model; `cut.dark` cannot be named by a home.
@@ -598,7 +599,7 @@ and the seed script, not in the editor:
   wall opening's `type` is one its type carries; a gate has a `typeId`, other fences none
 - names are unique across all uses, ignoring case
 - every finish use names a finish of the library that is for that kind of surface; a `tint` only on a tintable
-  finish, a `rotation` only on a room's floor; `finishes` only on rooms of the lowest level
+  finish, a `rotation` only on a room's floor; `finishes` only on rooms of the lowest level, of a digital apartment or shared
 - a wall face with its own finish names a wall with a face in that room, a stretch inside the wall that overlaps
   no other of the room, and a band below the wall's top
 
