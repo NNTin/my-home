@@ -735,6 +735,7 @@ the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pa
 - The **fire bowl**, the **parasol**, the **paling edging** and the **feeder post** are from the garden photos
   (`18c36948`, `26bc18ad`, `cd9e7326`, `91915e85`, `b5322b32`, `467038c6`, `d35352ff`): estimates that each
   placement refines. The parasol's size is its open canopy's, the width from the base's edge to the canopy's;
-  only its base stands in plan, so you walk under the canopy. Closed, the canopy hangs from the arm's end as a
+  only its base stands in plan, so you walk under the canopy. The canopy is at most the width less 54 cm across,
+  so its edge stays clear of the mast. Closed, the canopy hangs from the arm's end as a
   slim cone. The palings are drawn straight and a curved bed takes several pieces; the kerb is one concrete
   strip and the pillar a brick column, so neither draws them. The feeders are plain boxes on a cord.

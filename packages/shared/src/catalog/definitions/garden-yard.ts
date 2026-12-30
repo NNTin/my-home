@@ -19,7 +19,7 @@ export const fireBowl = defineType({
     legs: count(3, 3, 4),
   },
   snapping: { wall: 'none' },
-  footprint: 'rectangle',
+  footprint: 'ellipse',
 });
 
 const num = (values: ParamValues, key: string) => Number(values[key]);
