@@ -377,8 +377,8 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
-    const finish = () => renderer.getContext().finish();
-    if (steps) await warmUp(renderer, scene, camera, paced(steps, finish), this.warmed);
+    const idle = () => gpuIdle(renderer.getContext(), WARM_UP_WAIT_MS);
+    if (steps) await warmUp(renderer, scene, camera, paced(steps, idle), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.addBloom(this.draw(scene, camera, 'beautiful').frame, true);

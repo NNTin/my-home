@@ -49,11 +49,11 @@ export function compileSteps(
   };
 }
 
-export function paced(steps: WarmSteps, finish: () => void): WarmSteps {
+export function paced(steps: WarmSteps, idle: () => Promise<void>): WarmSteps {
   return {
     ...steps,
     next: async () => {
-      if (!steps.ended()) finish();
+      if (!steps.ended()) await idle();
       await steps.next();
     },
   };

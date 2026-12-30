@@ -199,18 +199,26 @@ describe('the warm-up after a compile', () => {
     expect(gaveUp).toBe(1);
   });
 
-  it('paced, finishes the GPU work of the last step before each yield, and not once the compile ended', async () => {
+  it('paced, waits for the GPU work of the last step before each yield, and not once the compile ended', async () => {
     const log: string[] = [];
     let ended = false;
+    let idle: () => void = () => undefined;
     const steps = paced(
       {
         next: async () => void log.push('yield'),
         done: () => void log.push('done'),
         ended: () => ended,
       },
-      () => void log.push('gpu'),
+      () => {
+        log.push('gpu');
+        return new Promise<void>((resolve) => (idle = resolve));
+      },
     );
-    await steps.next();
+    const first = steps.next();
+    await Promise.resolve();
+    expect(log).toEqual(['gpu']);
+    idle();
+    await first;
     steps.done();
     ended = true;
     await steps.next();
