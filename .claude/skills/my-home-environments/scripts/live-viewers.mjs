@@ -17,7 +17,7 @@ import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
 import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureCondition, figureStill, until } from './waits.mjs';
+import { figure, figureCondition, figureStill, stateIs, until } from './waits.mjs';
 
 const NEAR = 0.05;
 const WALKED_M = 0.25;
@@ -144,6 +144,16 @@ async function markers(page, count, from) {
   );
 }
 
+async function shares(page, who, from) {
+  await stateIs(page, 'share', 'sharing', {
+    what: `${who}'s Walk to share its position`,
+    timeout: TIMEOUT.APPEARS,
+  });
+  console.log(
+    `      (${who}'s Walk shares ${Math.round(performance.now() - from)} ms after it was entered)`,
+  );
+}
+
 async function walked(walker, from) {
   return until(
     walker,
@@ -242,7 +252,9 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await walkAndWatch(check, { walker, watcher });
     await moveAndWatch(check, { walker });
 
+    const watcherEntered = performance.now();
     await enterWalk(watcher, base, homeId);
+    await shares(watcher, 'B', watcherEntered);
     await markers(walker, 1, performance.now());
     await markers(watcher, 1, performance.now());
     const [walkerId] = (await watcher.evaluate(readRoster)).map((entry) => entry.id);
@@ -304,11 +316,14 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       async () => [true],
       () => enterWalk(walker, base, homeId),
     );
-    const back = await markers(watcher, 1, entered).catch(() => null);
+    const back = await shares(walker, 'A', entered)
+      .then(() => markers(watcher, 1, entered))
+      .catch((error) => error);
+    const seen = typeof back === 'number';
     check(
       'B sees A again after A walks again',
-      back !== null,
-      `${back ?? 'never'} ms; A's lease request ${await leased}`,
+      seen,
+      `${seen ? `${back} ms` : `never: ${back.message}`}; A's lease request ${await leased}`,
     );
 
     const from = await figure(walker);
