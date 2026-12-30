@@ -222,6 +222,7 @@ describe('furniture types', () => {
       'furniture.monitor-riser',
       'furniture.cube-tower-open',
       'furniture.pc-tower',
+      'furniture.storage-tray',
       'furniture.tool-cabinet',
       'furniture.workbench',
     ]);

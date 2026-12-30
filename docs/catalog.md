@@ -504,6 +504,7 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 | `furniture.pc-tower`         | floor    | 22 × 45 × 47 cm, black, three fans behind the front, standing at 75 cm                                   | glass side (left, right, none)                                                                                    |
 | `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                                                        |
 | `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                                                            |
+| `furniture.storage-tray`     | floor    | 30 × 30 × 6 cm, an open white box with 8 mm walls and bottom                                             | colour and sizes                                                                                                  |
 
 - The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
   the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
@@ -523,6 +524,11 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 - The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
   the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill
   the rows from the top: glass doors (with a glass shelf), then drawers, then doors; the rest are open.
+- Pieces stand **in a cube** of either tower and in the **storage tray**: their cells carry them, and a piece that
+  fits in one does not overlap its tower or tray ([furniture.md](furniture.md#the-geometry-check)). The tray is the
+  one under the two cameras in the right top glass-door cube of the Work room's tower with inserts (`20e36a22`,
+  `deee27c9`, `4aa0a71e`): about 30 cm wide (0.83 to 0.9 of the cube) and 6 cm high (±2 cm), on the cube's floor
+  under its glass shelf.
 - The **desk**'s pedestal stands at the right or the left end (seen from the front), or nowhere. Between panel
   sides it is built in, three drawers under the top, where the desk leaves 75 cm of knee room. Under a sit/stand
   top it is a container of its own: 40 cm wide, 60 high, two drawers, on the floor inside the leg, from a desk

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../catalog/catalog';
+import { cubeCells, cubeInserts, cubeLayout, trayCells, type PieceCell } from '../catalog/cells';
 import { effectiveParams } from '../catalog/effective';
 import { furnitureSize } from './fit';
 import { HomeModel } from './home-model';
@@ -272,6 +273,104 @@ describe('the geometry check on the fixture home', () => {
   it('skips what the reference check reports: an unknown type or level', () => {
     expect(rulesOf([piece('furniture.nothing', 0, 0)])).toEqual([]);
     expect(rulesOf([piece('furniture.bed', 0, 0, { levelId: 'attic' })])).toEqual([]);
+  });
+});
+
+describe("pieces standing in a cube tower's cell", () => {
+  const TOWER = 'furniture.cube-tower-doors';
+  const TRAY = 'furniture.storage-tray';
+  const there = <T>(value: T | undefined, what: string): T => {
+    if (value === undefined) throw new Error(`the fixture has ${what}`);
+    return value;
+  };
+  const valuesOf = (typeId: string) =>
+    effectiveParams(there(catalog.get(typeId), typeId), {}).values;
+  const towerValues = valuesOf(TOWER);
+  const cells = cubeCells(towerValues, cubeInserts(towerValues));
+  const cell = (index: number) => there(cells[index], `cell ${index}`);
+  const tower = piece(TOWER, -2.8, -1.5, { rotationY: Math.PI / 2 });
+  const rightTopBelowShelf = cell(2);
+  const towerHeight = sizeOf(TOWER).height;
+  const inCell = (
+    inside: PieceCell,
+    typeId: string,
+    rest: Partial<CheckedPiece> = {},
+    [dx, dz] = [0, 0],
+    holder = tower,
+  ) => {
+    const [x, z] = there(
+      transform(
+        [[inside.center[0] + dx, inside.center[1] + dz]],
+        [holder.position.x, holder.position.z],
+        holder.rotationY,
+      )[0],
+      'a point',
+    );
+    return piece(typeId, x, z, {
+      rotationY: holder.rotationY,
+      elevation: (holder.elevation ?? 0) + inside.floor,
+      ...rest,
+    });
+  };
+  const bothOverlap = (a: CheckedPiece, b: CheckedPiece) => [
+    `error overlap ${a.id}`,
+    `error overlap ${b.id}`,
+  ];
+
+  it('lays out two cells per glass cube, below and above its shelf, and none in a drawer or door row', () => {
+    expect(cells).toHaveLength(8);
+    expect(rightTopBelowShelf.center[0]).toBeGreaterThan(0);
+    expect(rightTopBelowShelf.floor).toBeLessThan(cell(3).floor);
+    expect(rulesOf([tower])).toEqual([]);
+  });
+
+  it("support: a tray stands on a cell's floor, one above it floats", () => {
+    const tray = inCell(rightTopBelowShelf, TRAY);
+    expect(rulesOf([tower, tray])).toEqual([]);
+    const floating = { ...tray, elevation: (tray.elevation ?? 0) + 0.05 };
+    expect(rulesOf([tower, floating])).toEqual([`error support ${tray.id}`]);
+    expect(rulesOf([floating])).toEqual([`error support ${tray.id}`]);
+  });
+
+  it('support: a tray stands on the glass shelf, in the cell above it', () => {
+    expect(rulesOf([tower, inCell(cell(3), TRAY)])).toEqual([]);
+  });
+
+  it('overlap: a tray within its cell overlaps nothing, one poking out of it overlaps the tower', () => {
+    const sideways = inCell(rightTopBelowShelf, TRAY, {}, [0.05, 0]);
+    expect(rulesOf([tower, sideways])).toEqual(bothOverlap(tower, sideways));
+    const forwards = inCell(rightTopBelowShelf, TRAY, {}, [0, 0.06]);
+    expect(rulesOf([tower, forwards])).toEqual(bothOverlap(tower, forwards));
+    const throughShelf = inCell(rightTopBelowShelf, TRAY, { params: { height: 0.2 } });
+    expect(rulesOf([tower, throughShelf])).toEqual(bothOverlap(tower, throughShelf));
+  });
+
+  it('overlap: a drawer row holds no piece', () => {
+    const layout = cubeLayout(towerValues);
+    const drawerFloor = layout.cellY(2) - layout.cellHeight / 2;
+    const inDrawer = inCell({ ...rightTopBelowShelf, floor: drawerFloor }, TRAY);
+    expect(rulesOf([tower, inDrawer]).filter((r) => r.includes('overlap'))).toEqual(
+      bothOverlap(tower, inDrawer),
+    );
+  });
+
+  it('a piece stands in a tray that stands in a cell', () => {
+    const tray = inCell(rightTopBelowShelf, TRAY);
+    const inside = there(trayCells(valuesOf(TRAY))[0], "the tray's inside");
+    const small = { width: 0.1, depth: 0.1, height: 0.04 };
+    const inTray = inCell(inside, TRAY, { params: small }, [0, 0], tray);
+    expect(rulesOf([tower, tray, inTray])).toEqual([]);
+    const onTheRim = inCell(inside, TRAY, { params: small }, [0.12, 0], tray);
+    expect(rulesOf([tower, tray, onTheRim])).toEqual(bothOverlap(tray, onTheRim));
+  });
+
+  it("restingHeights: a piece in a cell rests on its floor, not on the tower's top", () => {
+    const tray = inCell(rightTopBelowShelf, TRAY);
+    const heights = check.restingHeights([tower], tray);
+    expect(heights).toContain(tray.elevation);
+    expect(heights).not.toContain(towerHeight);
+    const onTop = { ...tray, elevation: towerHeight };
+    expect(check.restingHeights([tower], onTop)).toEqual([towerHeight]);
   });
 });
 

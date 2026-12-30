@@ -1,6 +1,7 @@
+import { cubeInserts } from '@my-home/shared';
 import { definePiece } from '../../types';
 import { furnitureDimensions } from '../size';
-import { cubeInserts, cubeTower } from '../work-room';
+import { cubeTower } from '../work-room';
 
 export default definePiece({
   id: 'furniture.cube-tower-doors',
