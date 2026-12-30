@@ -625,14 +625,20 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 A type with `texture` in its definition (the text says which surface it covers) lets a placement show an
 approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
-| Type                    | The texture covers          |
-| ----------------------- | --------------------------- |
-| `furniture.sofa`        | the upholstery              |
-| `furniture.rug`         | the field inside the border |
-| `furniture.corner-sofa` | the upholstery              |
+| Type                    | The texture covers           | Fit     |
+| ----------------------- | ---------------------------- | ------- |
+| `furniture.sofa`        | the upholstery               | `tile`  |
+| `furniture.rug`         | the field inside the border  | `tile`  |
+| `furniture.corner-sofa` | the upholstery               | `tile`  |
+| `decor.wall-art`        | the picture inside the frame | `whole` |
 
-- The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
-  covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, then the seed's export. A
+- **The fit** (`textureFit`, default `tile`) says how the image is drawn. `tile` repeats it every
+  `textureMetres`. `whole` draws it once over the surface, edge to edge and clamped, stretched to the surface's
+  shape, so the image is made in the piece's own shape (an `artwork` with the piece's size). A round picture
+  shows the middle of an image that covers the circle's square.
+- A `tile` type's placement takes `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
+  covers), together or not at all. A `whole` type's takes `textureImageId` alone and refuses `textureMetres`.
+  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, then the seed's export. A
   type without `texture` refuses them. The app has no field for them; editing the piece's other parameters keeps
   them.
 - Without the texture (not approved, not in this environment, still loading) the piece draws its colour and

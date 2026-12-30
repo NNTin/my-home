@@ -5,7 +5,7 @@ import {
   measuredRoughness,
   resolveFinish,
 } from '@my-home/shared';
-import { RepeatWrapping, SRGBColorSpace, Texture } from 'three';
+import { ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { batchKey, partItems, type DrawItem } from '../builder/drawList';
 import { box, textured } from '../catalog/parts';
@@ -15,7 +15,8 @@ import { surfaceUniforms } from './surface';
 import { FinishTextures, textureFailed, type TextureEvent } from './textures';
 
 const OAK: CustomTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
-const WEAVE: CustomTexture = { imageId: 'ai-22222222-2222-4222-8222-222222222222', metres: 0.25 };
+const WEAVE = { imageId: 'ai-22222222-2222-4222-8222-222222222222', metres: 0.25 } as const;
+const PRINT: CustomTexture = { imageId: 'ai-33333333-3333-4333-8333-333333333333' };
 
 type Answer = { resolve(t: Texture | undefined): void; reject(e: Error): void };
 
@@ -95,6 +96,17 @@ describe('a texture from the image store', () => {
     expect(texture.colorSpace).toBe(SRGBColorSpace);
     expect(texture.anisotropy).toBe(8);
     expect(textures.counts()).toEqual({ loaded: 1, failed: 0, pending: 0 });
+  });
+
+  it('drawn whole is clamped and shown once, upright, as a colour', async () => {
+    const { textures, arrive } = make();
+    textures.requestCustom(PRINT);
+    const texture = await arrive(PRINT);
+    expect(textures.custom(PRINT)).toBe(texture);
+    expect([texture.wrapS, texture.wrapT]).toEqual([ClampToEdgeWrapping, ClampToEdgeWrapping]);
+    expect([texture.repeat.x, texture.repeat.y]).toEqual([1, -1]);
+    expect([texture.offset.x, texture.offset.y]).toEqual([0, 1]);
+    expect(texture.colorSpace).toBe(SRGBColorSpace);
   });
 
   it('that the store does not serve is no failure: missing, pending or rejected there', async () => {

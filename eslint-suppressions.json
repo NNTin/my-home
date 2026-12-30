@@ -1714,7 +1714,7 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 11
+      "count": 9
     }
   },
   "packages/shared/src/catalog/definitions/specs.ts": {
