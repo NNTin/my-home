@@ -45,7 +45,7 @@ export const wardrobe = defineType({
   params: {
     color: color('#d9cbb3'),
     width: length(1.2, 0.5, 3.5),
-    height: length(2.0, 1.6, 2.6),
+    height: length(2.0, 1.2, 2.6),
     depth: length(0.6, 0.35, 0.65),
     doors: count(2, 1, 8),
     mirrorDoor: count(0, 0, 8),

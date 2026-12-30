@@ -642,7 +642,7 @@ describe('the MCP endpoint', () => {
         max: 3.5,
       });
       expect(wardrobe.parameters.find((p) => p.key === 'height')).toMatchObject({
-        min: 1.6,
+        min: 1.2,
         max: 2.6,
       });
     });

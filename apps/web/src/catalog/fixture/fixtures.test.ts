@@ -4,15 +4,17 @@ import { beamShare } from '../../graphics/roomBounds';
 import { luminance, seenLamp } from '../kelvin';
 import { pieces } from '../registry';
 
-function downlight(light: string) {
-  const type = catalog.get('fixture.downlight');
-  const piece = pieces.get('fixture.downlight');
-  if (!type || !piece) throw new Error('the downlight is in the catalogue');
-  const { values } = effectiveParams(type, { light });
+function built(id: string, overrides: Record<string, string | number>) {
+  const type = catalog.get(id);
+  const piece = pieces.get(id);
+  if (!type || !piece) throw new Error(`${id} is in the catalogue`);
+  const { values } = effectiveParams(type, overrides);
   const size = furnitureSize(values);
   const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
   return { parts: piece.parts(values, ctx), emitters: piece.emits?.(values, ctx) ?? [] };
 }
+
+const downlight = (light: string) => built('fixture.downlight', { light });
 
 describe('the downlight', () => {
   it.each([
@@ -118,5 +120,60 @@ describe('the outdoor wall fixtures', () => {
       (part.center[2] ?? 0) + (part.size[1] ?? 0) / 2;
     expect(front(found(dot, 'the dot'))).toBeGreaterThan(front(found(face, 'the knob')) + 0.001);
     expect(front(found(dot, 'the dot'))).toBeCloseTo(size.depth / 2, 9);
+  });
+});
+
+describe('the ceiling panel', () => {
+  const panel = (overrides: Record<string, string | number> = {}) =>
+    built('fixture.ceiling-panel', overrides);
+
+  it.each([
+    ['warm', 2700],
+    ['neutral', 4000],
+    ['daylight', 5000],
+  ])('lights %s at %i K, with a luminous intensity of 160 cd', (light, kelvin) => {
+    const [emitter] = panel({ light }).emitters;
+    expect(emitter?.color).toBe(seenLamp(kelvin));
+    expect((emitter?.intensity ?? 0) * luminance(seenLamp(kelvin))).toBeCloseTo(160, 9);
+  });
+
+  it('spreads its light wider than a downlight, below the ceiling', () => {
+    const [emitter] = panel().emitters;
+    const [spot] = downlight('neutral').emitters;
+    expect(emitter?.position[1]).toBeLessThan(0);
+    expect(emitter?.beam?.outer).toBeGreaterThan(spot?.beam?.outer ?? Infinity);
+    expect(emitter?.beam?.inner).toBeGreaterThan(spot?.beam?.inner ?? Infinity);
+  });
+
+  it('hangs under the ceiling, its diffuser glowing in the colour of its light', () => {
+    const { parts, emitters } = panel();
+    for (const part of parts) expect(part.center[1] + part.size[1] / 2).toBeLessThanOrEqual(0);
+    const diffuser = parts.find((part) => part.role === 'glass');
+    expect(diffuser?.color).toBe(emitters[0]?.color);
+    expect(diffuser?.material).toMatchObject({ lamp: true, castShadow: false });
+    expect(parts.filter((part) => part.material?.lamp)).toEqual([diffuser]);
+  });
+
+  it('is square or round, of its size', () => {
+    const shapes = (shape: string) =>
+      panel({ shape, diameter: 0.45 }).parts.map((part) => [part.shape, part.size[0]]);
+    expect(shapes('square')).toEqual([
+      ['box', 0.45],
+      ['box', 0.45 - 0.024],
+    ]);
+    expect(shapes('round').map(([shape]) => shape)).toEqual(['cylinder', 'cylinder']);
+  });
+});
+
+describe('the smoke detector', () => {
+  it('is a round dome under the ceiling, of its diameter, and gives no light', () => {
+    const { parts, emitters } = built('fixture.smoke-detector', { diameter: 0.12 });
+    expect(emitters).toEqual([]);
+    expect(Math.max(...parts.map((part) => part.size[0]))).toBeCloseTo(0.12, 9);
+    for (const part of parts) {
+      expect(part.shape).toBe('cylinder');
+      expect(part.center[1] + part.size[1] / 2).toBeLessThanOrEqual(1e-9);
+      expect(part.center[1] - part.size[1] / 2).toBeGreaterThanOrEqual(-0.05 - 1e-9);
+    }
   });
 });
