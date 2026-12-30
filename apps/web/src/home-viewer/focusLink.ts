@@ -55,7 +55,8 @@ export interface FocusDeps {
   setVisibility: Dispatch<SetStateAction<Visibility>>;
   setFrame: Dispatch<SetStateAction<Frame | undefined>>;
   selectPiece(id: string): void;
-  selectItem(id: string): void;
+  clearPiece(): void;
+  dispatch(action: { type: 'select'; id: string }): void;
   openSurface(): void;
   showNotice(text: string): void;
 }
@@ -70,7 +71,8 @@ function focusItem(deps: FocusDeps, item: EditorItem, ptz?: PtzState): boolean {
   deps.setVisibility((v) =>
     focusVisibility(scene, v, { levelId: level.id, ...(apartmentId && { apartmentId }) }),
   );
-  deps.selectItem(item.id);
+  deps.clearPiece();
+  deps.dispatch({ type: 'select', id: item.id });
   deps.openSurface();
   deps.setFrame(framed(scene, itemTarget(ctx, item, level.elevation)));
   const camera = ptz && placedCamera(typeOf(ctx, item));

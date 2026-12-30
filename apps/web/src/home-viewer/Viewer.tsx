@@ -471,10 +471,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     {
       ...{ scene, ctx, pieces, items: editor.items, loading: placements.loading, showNotice },
       ...{ setVisibility, setFrame, selectPiece, openSurface: () => setSurface('furniture') },
-      selectItem: (id) => {
-        selection.clearPiece();
-        dispatch({ type: 'select', id });
-      },
+      ...{ clearPiece: selection.clearPiece, dispatch },
     },
     !!walkView,
   );
