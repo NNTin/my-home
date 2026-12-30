@@ -76,8 +76,8 @@ describe('outbuildings', () => {
 
   it('leaves open edges without walls', () => {
     const b = buildOutbuilding(passage);
-    expect(new Set(b.walls.map((w) => w.id.split(':')[1]))).toEqual(new Set(['0']));
-    expect(b.openings.map((o) => o.id)).toEqual(['passage-arch']);
+    expect(new Set(b.walls.map((w) => w.id.split(':')[1]))).toEqual(new Set(['0', '2']));
+    expect(b.openings.map((o) => o.id)).toEqual(['passage-arch', 'passage-north-door']);
   });
 
   it('are part of the scene and its bounds', () => {
