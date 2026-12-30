@@ -58,7 +58,10 @@ const validOverridesArb = (type: CatalogType): fc.Arbitrary<ParamValues> => {
           .option(fc.tuple(imageIdArb, metresArb), { nil: undefined })
           .map((pair) =>
             pair
-              ? [[TEXTURE_IMAGE_ID_KEY, pair[0]] as const, [TEXTURE_METRES_KEY, pair[1]] as const]
+              ? [
+                  [TEXTURE_IMAGE_ID_KEY, pair[0]] as const,
+                  ...(type.textureFit === 'whole' ? [] : [[TEXTURE_METRES_KEY, pair[1]] as const]),
+                ]
               : [],
           );
   return fc.tuple(chosen, texture).map(([a, b]) => Object.fromEntries([...a, ...b]));
@@ -131,15 +134,17 @@ describe('the effective params of a catalogue type', () => {
         ([type, overrides]) => {
           const { values, ignored } = effectiveParams(type, overrides);
           expect(Object.getPrototypeOf(values)).toBe(Object.prototype);
-          const texture = type.texture === undefined ? undefined : customTextureOf(overrides);
+          const texture =
+            type.texture === undefined ? undefined : customTextureOf(overrides, type.textureFit);
+          const textureKeys = type.textureFit === 'whole' ? [TEXTURE_IMAGE_ID_KEY] : TEXTURE_KEYS;
           for (const [key, spec] of Object.entries(type.params)) {
             if (spec.tier === 'basic') expect(validAlone(type, key, values[key]), key).toBe(true);
             else expect(values[key], key).toEqual(spec.default);
           }
-          const allowed = new Set([...Object.keys(type.params), ...(texture ? TEXTURE_KEYS : [])]);
+          const allowed = new Set([...Object.keys(type.params), ...(texture ? textureKeys : [])]);
           for (const key of Object.keys(values)) expect(allowed.has(key), key).toBe(true);
           if (texture) {
-            expect(customTextureOf(values)).toEqual(texture);
+            expect(customTextureOf(values, type.textureFit)).toEqual(texture);
             expect(basicOverridesSchema(type).safeParse(values).success).toBe(
               Object.keys(values).every(
                 (key) => basicSpecs(type).some(([k]) => k === key) || TEXTURE_KEYS.includes(key),
@@ -148,7 +153,9 @@ describe('the effective params of a catalogue type', () => {
           }
           const expected = Object.entries(overrides)
             .filter(([key, value]) =>
-              TEXTURE_KEYS.includes(key) ? texture === undefined : !validAlone(type, key, value),
+              TEXTURE_KEYS.includes(key)
+                ? texture === undefined || !textureKeys.includes(key)
+                : !validAlone(type, key, value),
             )
             .map(([key]) => key);
           expect([...ignored].sort()).toEqual(expected.sort());

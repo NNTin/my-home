@@ -1,5 +1,5 @@
 import { defineType } from '../types';
-import { choice, color, fixedLength, length } from './specs';
+import { choice, color, count, fixedLength, length } from './specs';
 
 export const downlight = defineType({
   id: 'fixture.downlight',
@@ -50,4 +50,64 @@ export const radiator = defineType({
   },
 });
 
-export const fixtures = [downlight, radiator];
+export const doorCanopy = defineType({
+  id: 'fixture.door-canopy',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Door canopy',
+  category: 'Facade',
+  placement: 'floor',
+  mounting: 'wall',
+  elevation: 2.0,
+  params: {
+    frameColor: color('#d6d9dc'),
+    panelColor: color('#e4e8e6'),
+    width: length(1.4, 0.9, 2.4),
+    depth: length(0.8, 0.5, 1.2),
+    height: length(0.25, 0.12, 0.4),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'none',
+});
+
+export const outdoorLamp = defineType({
+  id: 'fixture.outdoor-lamp',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Outdoor wall lamp',
+  category: 'Facade',
+  placement: 'floor',
+  mounting: 'wall',
+  elevation: 2.1,
+  params: {
+    color: color('#3b3e41'),
+    width: length(0.12, 0.08, 0.2),
+    height: length(0.25, 0.15, 0.4),
+    depth: length(0.1, 0.06, 0.15),
+    slots: count(5, 3, 8),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'none',
+});
+
+export const outdoorTap = defineType({
+  id: 'fixture.outdoor-tap',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Outdoor tap',
+  category: 'Facade',
+  placement: 'floor',
+  mounting: 'wall',
+  elevation: 0.86,
+  params: {
+    color: color('#cfd2d4'),
+    knobColor: color('#f3f3f1'),
+    width: fixedLength(0.08),
+    height: fixedLength(0.11),
+    depth: fixedLength(0.1),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'none',
+});
+
+export const fixtures = [downlight, radiator, doorCanopy, outdoorLamp, outdoorTap];

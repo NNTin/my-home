@@ -107,6 +107,9 @@ describe('catalog', () => {
       'electric.wall-fitting',
       'fixture.downlight',
       'fixture.radiator',
+      'fixture.door-canopy',
+      'fixture.outdoor-lamp',
+      'fixture.outdoor-tap',
       'garden.pergola',
       'garden.table',
       'garden.chair',
@@ -449,6 +452,9 @@ describe('catalog', () => {
       'electric.wall-fitting': ['fitting', 'color', 'width'],
       'fixture.downlight': ['trimColor', 'diameter', 'light'],
       'fixture.radiator': ['color', 'width', 'height', 'depth', 'valveSide'],
+      'fixture.door-canopy': ['frameColor', 'panelColor', 'width', 'depth', 'height'],
+      'fixture.outdoor-lamp': ['color', 'width', 'height', 'depth', 'slots'],
+      'fixture.outdoor-tap': ['color', 'knobColor'],
       'garden.pergola': [
         'woodColor',
         'roofColor',
@@ -517,6 +523,9 @@ describe('catalog', () => {
       'electric.wall-fitting': ['wall', 1.06],
       'fixture.downlight': ['ceiling', undefined],
       'fixture.radiator': ['wall', 0.1],
+      'fixture.door-canopy': ['wall', 2.0],
+      'fixture.outdoor-lamp': ['wall', 2.1],
+      'fixture.outdoor-tap': ['wall', 0.86],
     });
     expect(mountingsFor(type('furniture.shoe-cabinet'))).toEqual(['floor', 'wall']);
     expect(mountingsFor(type('kitchen.wall-cabinet'))).toEqual(['wall', 'floor']);

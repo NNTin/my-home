@@ -134,6 +134,7 @@ describe('catalogSections', () => {
       ['Workshop', ['Tool cabinet', 'Workbench']],
     ]);
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
+      ['Facade', ['fixture.door-canopy', 'fixture.outdoor-tap', 'fixture.outdoor-lamp']],
       ['Heating', ['fixture.radiator']],
       ['Lighting', ['fixture.downlight']],
     ]);
@@ -240,7 +241,7 @@ describe('CatalogPage', () => {
       section('Fixtures')
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(['Heating', 'Lighting']);
+    ).toEqual(['Facade', 'Heating', 'Lighting']);
   });
 
   it('filters as you type', async () => {
