@@ -117,7 +117,7 @@ describe('Sheet', () => {
     it('goes all the way up and back down', () => {
       layOut('height', 56, 700);
       render(<Harness start="half" />);
-      const bar = header();
+      const bar = Object.assign(header(), { setPointerCapture: vi.fn() });
       fireEvent(bar, pointerEvent('pointerdown', 100, 680));
       fireEvent(bar, pointerEvent('pointermove', 100, -400));
       expect(sheet().style.height).toBe('700px');

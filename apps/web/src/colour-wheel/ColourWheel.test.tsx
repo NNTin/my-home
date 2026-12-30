@@ -24,6 +24,8 @@ const box = (element: Element) =>
     toJSON: () => ({}),
   });
 
+const capturing = (element: Element) => Object.assign(element, { setPointerCapture: vi.fn() });
+
 describe('the colour wheel', () => {
   it('is a group of two sliders and a hex field, named by its light', () => {
     wheel('#06f6ad');
@@ -79,6 +81,7 @@ describe('the colour wheel', () => {
 
     const area = screen.getByTestId('colour-wheel-area');
     box(area);
+    capturing(area);
     fireEvent.pointerDown(area, { button: 0, pointerId: 2, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(area, { pointerId: 2, clientX: 0, clientY: 0 });
     expect(onChange).toHaveBeenLastCalledWith('#ffffff');
