@@ -1,7 +1,7 @@
 import { catalog, defaultParams, type ParamValues } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { previewContext, previewParts } from '../catalog-page/preview';
-import { box, cylinder } from '../catalog/parts';
+import { box, cylinder, rod } from '../catalog/parts';
 import { cutParts, sectionLabels, sectionOf, wallStub } from './section';
 
 const sectionFor = (id: string, overrides: ParamValues = {}) => {
@@ -47,6 +47,14 @@ describe('sectionOf', () => {
     const { shapes } = sectionFor('window.casement', { sashes: 2 });
     expect(roles(shapes)).toEqual(['wall', 'wall', 'frame', 'frame', 'frame', 'board', 'sill']);
     expect(rect(shapes[4]!)).toEqual([-0.06, 0.01, -0.535, 0.535]);
+  });
+
+  it('cuts a cylinder lying along x as its round end, one lying along z by its length', () => {
+    const across = cutParts([rod([0.1, 1, 0.3], 0.02, 1, '#000000', 'detail', 'x')]);
+    expect(across.map(rect)).toEqual([[0.29, 0.31, 0.99, 1.01]]);
+    const deep = cutParts([rod([0.1, 1, 0.3], 0.6, 0.03, '#000000', 'detail', 'z')]);
+    expect(deep.map(rect)).toEqual([[0.285, 0.315, 0.7, 1.3]]);
+    expect(cutParts([rod([0.4, 1, 0.3], 0.6, 0.03, '#000000', 'detail', 'z')])).toEqual([]);
   });
 
   it('cuts a roller shutter box outside and a curtain rod in the room', () => {
