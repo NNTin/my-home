@@ -17,8 +17,7 @@ import { roofIndex, type Visibility } from './visibility';
 
 export { IDENTITY, multiply, transform, type Matrix };
 
-export const CYLINDER_SEGMENTS = 24;
-export const ROUNDED_SEGMENTS = 2;
+export { CYLINDER_SEGMENTS, ROUNDED_SEGMENTS } from './segments';
 
 export interface DrawMaterial {
   transparent?: boolean;
