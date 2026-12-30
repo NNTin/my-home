@@ -1706,7 +1706,7 @@
       "count": 1
     },
     "escapes/no-non-null": {
-      "count": 6
+      "count": 4
     }
   },
   "packages/shared/src/catalog/catalog.ts": {

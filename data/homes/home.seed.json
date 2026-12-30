@@ -1604,18 +1604,19 @@
       "name": "Living room · cat tree",
       "levelId": "souterrain",
       "position": {
-        "x": 5.5,
-        "z": -0.9
+        "x": 5.43,
+        "z": -0.97
       },
-      "rotationY": -1.5707963267948966,
+      "rotationY": -2.356194490192345,
       "params": {
-        "bed": 0.45,
-        "cave": "none",
+        "basket": "right",
+        "cave": "cube",
         "depth": 0.5,
-        "fabricColor": "#e4d9c3",
+        "fabricColor": "#d7cbb3",
         "height": 1,
-        "width": 0.5,
-        "woodColor": "#d8ccb2"
+        "layout": "tower",
+        "width": 0.82,
+        "woodColor": "#d7cbb3"
       }
     },
     {
@@ -4064,6 +4065,18 @@
     }
   ],
   "notes": [
+    {
+      "id": "05138e7d-7f55-4b08-b19f-dc3369e0347c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-cat-tree-2"
+      },
+      "body": "Source: estimated-from-photo, photos 6c12d96e, 609d22da, 4ac8bd04, a58032de (#1199); heights to be refined by photo request f48756af (a folding rule beside the tree), still open. Layout tower: a cube cave (cave: cube) at the back left by the east wall, the basket on the right of the tall post (basket: right). Sizes: width 0.82 ±0.06 with the basket, depth 0.50 ±0.05 (the base about 0.57 × 0.50), height 1.00 ±0.12. Heights, scaled from the posts' 9.5 cm diameter (the lengths of the posts against their width in 6c12d96e and 609d22da): lower platform 0.27 ±0.05, cube floor 0.36 ±0.05, cube top 0.63 ±0.06, basket rim 0.52 ±0.07, bed board 0.80 ±0.07, bolster top 1.00 ±0.12. Colours: the plush (boards and bodies alike) #d7cbb3 ±12 per channel, from lit patches of the lower platform in 6c12d96e (165 150 123 against the wall's 182 178 172) and of the platform's edge in 609d22da, each divided by the wall's white in the same photo; the sisal reads about #cdbb94, within the type's default #d2c4a0. Position: in the living room's south-east corner (5.92, -0.48), standing diagonally with its front to the north-west (rotationY -3π/4 ±15°): the cube to the north-east against the east wall (4ac8bd04), the basket to the south-west, the bed against the south wall (609d22da). Centre x 5.43 ±0.08, z -0.97 ±0.08: the footprint's corners 2 cm off both walls. The stance is the least certain value: the base's front edge looks square to the camera in 6c12d96e and in 609d22da, whose stored poses are hand-set; the left-to-right order of the cube, the post and the basket in both is what makes it diagonal.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T13:10:00.000Z",
+      "updatedAt": "2026-12-30T13:10:00.000Z"
+    },
     {
       "id": "38d82f94-d66f-5b6c-ab18-9a3a17b6932d",
       "subject": {

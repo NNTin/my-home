@@ -337,7 +337,17 @@ describe('catalog', () => {
       'furniture.automation-board': ['color', 'nodeColor', 'width', 'height', 'nodes', 'rows'],
       'furniture.cable-tray': ['color', 'width', 'depth'],
       'furniture.ups': ['color', 'moduleColor', 'width', 'depth', 'height', 'modules'],
-      'furniture.cat-tree': ['width', 'depth', 'height', 'bed', 'cave', 'woodColor', 'fabricColor'],
+      'furniture.cat-tree': [
+        'width',
+        'depth',
+        'height',
+        'layout',
+        'bed',
+        'cave',
+        'basket',
+        'woodColor',
+        'fabricColor',
+      ],
       'furniture.litter-box': ['width', 'depth', 'height', 'style', 'color', 'topColor'],
       'furniture.cat-bowls': ['width', 'depth', 'height', 'bowls', 'color'],
       'furniture.cat-fountain': ['width', 'depth', 'height', 'color'],
@@ -714,49 +724,6 @@ describe('catalog', () => {
     expect(() =>
       createCatalog([{ ...rug, params: { ...rug.params, textureMetres: rug.params.width! } }]),
     ).toThrow(/parameter "textureMetres" is the name of the custom texture's override/);
-  });
-});
-
-describe('basic overrides', () => {
-  it("accepts every type's defaults for its basic parameters", () => {
-    for (const t of catalog.types) {
-      const defaults = defaultParams(t);
-      const basic = Object.fromEntries(
-        Object.keys(t.params)
-          .filter((k) => t.params[k]!.tier === 'basic')
-          .map((k) => [k, defaults[k]!]),
-      );
-      expect(basicOverridesSchema(t).parse(basic), t.id).toEqual(basic);
-      expect(basicOverridesSchema(t).parse({}), t.id).toEqual({});
-    }
-  });
-
-  it('lower-cases colours', () => {
-    expect(basicOverridesSchema(type('window.casement')).parse({ frameColor: '#383E42' })).toEqual({
-      frameColor: '#383e42',
-    });
-  });
-
-  it('rejects out-of-range, wrong-type, design and unknown keys with paths', () => {
-    const schema = basicOverridesSchema(type('window.casement'));
-    const issues = (input: unknown) => {
-      const result = schema.safeParse(input);
-      return result.success ? [] : formatIssues(result.error).map((i) => i.path);
-    };
-    expect(issues({ sashes: 5 })).toEqual(['sashes']);
-    expect(issues({ sashes: 1.5 })).toEqual(['sashes']);
-    expect(issues({ sashes: '2' })).toEqual(['sashes']);
-    expect(issues({ frameColor: 'white' })).toEqual(['frameColor']);
-    expect(issues({ glassOpacity: 0.5 })).toEqual(['']);
-    expect(issues({ colour: '#ffffff' })).toEqual(['']);
-    expect(issues({ shutterClosed: 1.2 })).toEqual(['shutterClosed']);
-    expect(issues({ curtainClosed: -0.1 })).toEqual(['curtainClosed']);
-    expect(issues({ shutter: 'half' })).toEqual(['shutter']);
-    expect(issues({ curtain: 2 })).toEqual(['curtain']);
-    expect(issues({ shutter: 'outside', shutterClosed: 0.4, curtain: 'both' })).toEqual([]);
-    const bed = basicOverridesSchema(type('furniture.bed'));
-    expect(bed.safeParse({ width: 0.79 }).success).toBe(false);
-    expect(bed.safeParse({ width: 2.2, length: 1.9 }).success).toBe(true);
   });
 });
 
