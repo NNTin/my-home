@@ -95,8 +95,28 @@ describe('the living room curtains', () => {
       ...west.filter((p) => p.shape === 'box').map((p) => p.center[0]),
       ...east.filter((p) => p.shape === 'box').map((p) => p.center[0] + EAST_AT),
     ];
-    expect(brackets).toHaveLength(3);
-    expect(brackets.filter((x) => Math.abs(x - pier) < 0.05)).toHaveLength(1);
+    const places = [...new Set(brackets.map((x) => x.toFixed(6)))].map(Number);
+    expect(places).toHaveLength(3);
+    expect(places.filter((x) => Math.abs(x - pier) < 0.05)).toEqual([expect.closeTo(pier, 9)]);
+  });
+
+  it('caps and holds a rod end that stops short of a far neighbour, and holds a shared end alone', () => {
+    const at = (pier: NonNullable<PieceContext['pier']>) =>
+      windowParts(ID, values({ curtain: 'left', curtainRodReach: 0.25 }), hole(pier)).filter(
+        (p) => p.role === 'curtain',
+      );
+    const far = at({ before: 0.3 });
+    expect(far.filter((p) => p.shape === 'cylinder')).toHaveLength(3);
+    expect(far.filter((p) => p.shape === 'box').map((p) => p.center[0])).toEqual([
+      expect.closeTo(-WIDTH / 2 - 0.25 + 0.05, 9),
+      expect.closeTo(WIDTH / 2 + 0.25 - 0.05, 9),
+    ]);
+    const near = at({ before: 0.1 });
+    expect(near.filter((p) => p.shape === 'cylinder')).toHaveLength(2);
+    expect(near.filter((p) => p.shape === 'box').map((p) => p.center[0])[0]).toBeCloseTo(
+      -WIDTH / 2 - 0.1,
+      9,
+    );
   });
 
   it('lays the UVs in metres of flat fabric along the cloth and up from the hem', () => {

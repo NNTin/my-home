@@ -236,14 +236,15 @@ function curtainPanel(L: WindowLayout, s: number, p: PanelSpec): Part[] {
   ];
 }
 
-function rodParts(
-  L: WindowLayout,
-  s: number,
-  ctx: PieceContext,
-  from: number,
-  to: number,
-  rod: RodPlace,
-): Part[] {
+interface RodEnds {
+  from: number;
+  to: number;
+  sharedFrom: boolean;
+  sharedTo: boolean;
+}
+
+function rodParts(L: WindowLayout, s: number, ends: RodEnds, rod: RodPlace): Part[] {
+  const { from, to } = ends;
   const { o } = L;
   const z = (t: number) => s * t;
   const across = (x: number, length: number, diameter: number): Part => ({
@@ -254,8 +255,7 @@ function rodParts(
   });
   const parts = [across((from + to) / 2, to - from, ROD)];
   const capDiameter = Math.max(ROD, Math.min(CAP_DIAMETER, 2 * (rod.ceiling - rod.y)));
-  const outerFrom = ctx.pier?.before === undefined;
-  const outerTo = ctx.pier?.after === undefined;
+  const [outerFrom, outerTo] = [!ends.sharedFrom, !ends.sharedTo];
   if (outerFrom) parts.push(across(from - CAP / 2, CAP, capDiameter));
   if (outerTo) parts.push(across(to + CAP / 2, CAP, capDiameter));
   const bracket = (x: number) =>
@@ -267,7 +267,7 @@ function rodParts(
       LACQUER,
     );
   const inset = Math.min(BRACKET_IN, (to - from) / 4);
-  if (outerFrom) parts.push(bracket(from + inset));
+  parts.push(bracket(outerFrom ? from + inset : from));
   parts.push(bracket(outerTo ? to - inset : to));
   return parts;
 }
@@ -278,8 +278,15 @@ export function curtainParts(L: WindowLayout, s: number, ctx: PieceContext): Par
   const from = -w / 2 - reach(ctx.pier?.before);
   const to = w / 2 + reach(ctx.pier?.after);
   const span = to - from;
+  const toMiddle = (pier: number | undefined) => pier !== undefined && reach(pier) >= pier - 1e-9;
   const rod = curtainRod(L, ctx);
-  const parts = rodParts(L, s, ctx, from, to, rod);
+  const ends = {
+    from,
+    to,
+    sharedFrom: toMiddle(ctx.pier?.before),
+    sharedTo: toMiddle(ctx.pier?.after),
+  };
+  const parts = rodParts(L, s, ends, rod);
   const top = Math.max(rod.y, Math.min(rod.y + ROD / 2 + HEADING, rod.ceiling - UNDER_LID));
   const hem =
     ctx.sill !== undefined ? -h / 2 - ctx.sill + Math.max(OVER_FLOOR, o.curtainHem) : -h / 2 - 0.15;
