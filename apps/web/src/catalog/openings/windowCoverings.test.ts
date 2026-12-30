@@ -1,4 +1,4 @@
-import { catalog, defaultParams, type ParamValues } from '@my-home/shared';
+import { catalog, customTextureKey, defaultParams, type ParamValues } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { boundsOf } from '../../test/pieces/extent';
 import type { Vec3 } from '../../geom/types';
@@ -193,5 +193,44 @@ describe('the living room curtains', () => {
     expect(tight.x.at(-1)).toBeGreaterThan(0.42);
     expect(tight.u.at(-1)).toBeCloseTo(1.4, 3);
     expect(Math.min(...tight.out(1))).toBeGreaterThanOrEqual(-0.03);
+  });
+});
+
+describe('a fabric texture on the curtains', () => {
+  const COLOR = defaultParams(need(catalog.get(ID)))['curtainColor'];
+  const TEXTURE = { textureImageId: 'ai-11111111-1111-4111-8111-111111111111', textureMetres: 0.6 };
+  const hung = (closed: number, over: ParamValues = TEXTURE) =>
+    windowParts(ID, values({ curtain: 'right', curtainClosed: closed, ...over }), WEST).filter(
+      (p) => p.role === 'curtain',
+    );
+
+  it('covers the front of each panel, and not its lining or the rod', () => {
+    const parts = hung(0.5);
+    const [front, lining] = sheets(parts);
+    expect(front?.material?.texture).toEqual({
+      imageId: TEXTURE.textureImageId,
+      metres: TEXTURE.textureMetres,
+    });
+    expect(front?.material?.finish).toBe('fabric.weave');
+    expect(front?.color).toBe(COLOR);
+    expect(lining?.material?.texture).toBeUndefined();
+    const rest = parts.filter((p) => p !== front);
+    expect(rest.length).toBeGreaterThan(1);
+    for (const part of rest) expect(part.material?.texture).toBeUndefined();
+  });
+
+  it('keeps its key whatever the curtain is closed to, so a slide keeps it', () => {
+    const key = (closed: number) => {
+      const texture = firstSheet(hung(closed)).material?.texture;
+      return texture && customTextureKey(texture);
+    };
+    expect(key(0)).toBeDefined();
+    expect(new Set([0, 0.3, 1].map(key)).size).toBe(1);
+  });
+
+  it('falls back to the curtain colour without one', () => {
+    const front = firstSheet(hung(0.5, {}));
+    expect(front.material?.texture).toBeUndefined();
+    expect(front.color).toBe(COLOR);
   });
 });

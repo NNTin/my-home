@@ -634,11 +634,13 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 
 ## A texture from the image store
 
-A type with `texture` in its definition (the text says which surface it covers) lets a placement show an
-approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
+A type with `texture` in its definition (the text says which surface it covers) lets a placement, or a window's
+override, show an approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
 | Type                    | The texture covers           | Fit     |
 | ----------------------- | ---------------------------- | ------- |
+| `window.casement`       | the front of the curtains    | `tile`  |
+| `window.tilt-turn`      | the front of the curtains    | `tile`  |
 | `furniture.sofa`        | the upholstery               | `tile`  |
 | `furniture.rug`         | the field inside the border  | `tile`  |
 | `furniture.corner-sofa` | the upholstery               | `tile`  |
@@ -650,8 +652,12 @@ approved generated texture instead of its finish there ([home-model.md](home-mod
   shows the middle of an image that covers the circle's square.
 - A `tile` type's placement takes `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
   covers), together or not at all. A `whole` type's takes `textureImageId` alone and refuses `textureMetres`.
-  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, then the seed's export. A
-  type without `texture` refuses them. The app has no field for them; editing the piece's other parameters keeps
+  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, or for a window with
+  `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type without
+  `texture` refuses them.
+- **A window's curtains** take the texture on the front of each panel, with the fold model's UVs in metres of flat
+  cloth, so the weave runs straight down and does not stretch over the folds; the lining and the rod keep their
+  colours. Opening or closing a curtain, by the slider, the key or a slide, keeps it. The app has no field for them; editing the piece's other parameters keeps
   them.
 - Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.

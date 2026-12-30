@@ -239,6 +239,22 @@ describe('seedIssues', () => {
     ]);
   });
 
+  it("takes a window's curtain texture as a pair, and refuses one half of it", () => {
+    const use = home.openings.find((o) => o.typeId === 'window.tilt-turn');
+    if (!use) throw new Error('the home has a tilt-and-turn window');
+    const textured = (params: Record<string, string | number>) => ({
+      openingOverrides: [{ useId: use.id, typeId: use.typeId, params }],
+    });
+    const imageId = 'ai-11111111-1111-4111-8111-111111111111';
+    expect(paths(textured({ textureImageId: imageId, textureMetres: 1.4 }))).toEqual([]);
+    expect(paths(textured({ textureImageId: imageId }))).toEqual([
+      'openingOverrides[0].params.textureMetres',
+    ]);
+    expect(paths(textured({ textureMetres: 1.4 }))).toEqual([
+      'openingOverrides[0].params.textureImageId',
+    ]);
+  });
+
   it('checks notes: type in the catalogue, use in the model or placed', () => {
     const note = {
       id: '00000000-0000-4000-8000-000000000001',
