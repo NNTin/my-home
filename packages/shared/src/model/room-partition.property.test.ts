@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
@@ -31,8 +31,8 @@ describe.each(HOMES)('the rooms of %s', (_name, home) => {
       ) &&
     corners.every((a, i) => distanceToSegment(p, a, corners[(i + 1) % corners.length] ?? a) > 0.01);
 
-  it('hold every point inside the building and away from the walls exactly once, and every lookup agrees', () => {
-    fc.assert(
+  it('hold every point inside the building and away from the walls exactly once, and every lookup agrees', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...levels),
         fc.double({ min: Math.min(...xs), max: Math.max(...xs), noNaN: true }),

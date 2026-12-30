@@ -32,11 +32,11 @@ Add a lazy page that prints paste-ready markdown, like `/?render=measure`, and n
 ## Writing a property
 
 ```ts
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 
-it('gives every route back from its path', () => {
-  fc.assert(
+it('gives every route back from its path', async () => {
+  await fc.assert(
     fc.property(route, (any) => {
       expect(parseRoute(pathOf(any))).toEqual(any);
     }),
@@ -45,8 +45,8 @@ it('gives every route back from its path', () => {
 });
 ```
 
-- Pass `propertyConfig()` to every `fc.assert`. Pass `propertyConfig('pglite')` for a property that writes through
-  PGlite, because those runs are slow.
+- Pass `propertyConfig()` to every `fc.assert`, and await it: it returns a promise, also for a synchronous
+  property. Pass `propertyConfig('pglite')` for a property that writes through PGlite, because those runs are slow.
 - Put arbitraries more than one package needs in
   [`packages/shared/test-fixtures/arbitraries.ts`](../packages/shared/test-fixtures/arbitraries.ts), beside
   [`property.ts`](../packages/shared/test-fixtures/property.ts). An arbitrary only one test needs stays in that test.
@@ -111,7 +111,7 @@ Fixing one:
 3. Keep the counterexample, so that every pull request runs it from then on:
 
    ```ts
-   fc.assert(property, { ...propertyConfig(), examples: [['/catalog/openings/']] });
+   await fc.assert(property, { ...propertyConfig(), examples: [['/catalog/openings/']] });
    ```
 
    Each `examples` entry is the tuple of the property's arguments.

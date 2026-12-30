@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
 import {
@@ -127,8 +127,8 @@ const validAlone = (type: CatalogType, key: string, value: unknown) =>
   basicOverridesSchema(type).safeParse({ [key]: value }).success;
 
 describe('the effective params of a catalogue type', () => {
-  it('pass the schema for any stored JSON, and ignore exactly the keys that are invalid', () => {
-    fc.assert(
+  it('pass the schema for any stored JSON, and ignore exactly the keys that are invalid', async () => {
+    await fc.assert(
       fc.property(
         typeArb.chain((type) => fc.tuple(fc.constant(type), anyOverridesArb(type))),
         ([type, overrides]) => {
@@ -165,8 +165,8 @@ describe('the effective params of a catalogue type', () => {
     );
   }, 60_000);
 
-  it('take valid overrides unchanged, ignoring none', () => {
-    fc.assert(
+  it('take valid overrides unchanged, ignoring none', async () => {
+    await fc.assert(
       fc.property(
         typeArb.chain((type) => fc.tuple(fc.constant(type), validOverridesArb(type))),
         ([type, overrides]) => {
@@ -179,8 +179,8 @@ describe('the effective params of a catalogue type', () => {
     );
   });
 
-  it('are the defaults for overrides that are no object', () => {
-    fc.assert(
+  it('are the defaults for overrides that are no object', async () => {
+    await fc.assert(
       fc.property(typeArb, notAnObject, (type, overrides) => {
         expect(effectiveParams(type, overrides)).toEqual({
           values: defaultParams(type),
@@ -193,8 +193,8 @@ describe('the effective params of a catalogue type', () => {
 });
 
 describe('centimetres as text', () => {
-  it('read back what they wrote within half a millimetre', () => {
-    fc.assert(
+  it('read back what they wrote within half a millimetre', async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -1000, max: 1000, noNaN: true }), (metres) => {
         const read = parseCm(formatCm(metres));
         expect(read).toBeDefined();
@@ -214,8 +214,8 @@ describe('centimetres as text', () => {
     expect(parseCm('5.5.5')).toBeUndefined();
   });
 
-  it('never throw on any text, and read only finite metres', () => {
-    fc.assert(
+  it('never throw on any text, and read only finite metres', async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.string(),

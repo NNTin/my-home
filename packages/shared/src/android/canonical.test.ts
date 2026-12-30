@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
 import { AndroidContext, canonicalJson } from './index';
@@ -91,8 +91,8 @@ const counter = (seed: number) => {
   };
 };
 
-export function corpus(): Entry[] {
-  return fc.sample(context, { seed: SEED, numRuns: RUNS }).map(({ value, order }) => ({
+export async function corpus(): Promise<Entry[]> {
+  return (await fc.sample(context, { seed: SEED, numRuns: RUNS })).map(({ value, order }) => ({
     json: JSON.stringify(shuffled(value, counter(order))),
     canonical: canonicalJson(value),
     accepted: AndroidContext.safeParse(value).success,
@@ -100,8 +100,8 @@ export function corpus(): Entry[] {
 }
 
 describe('the canonical JSON of a signed context', () => {
-  it('does not change when keys are shuffled at any depth', () => {
-    fc.assert(
+  it('does not change when keys are shuffled at any depth', async () => {
+    await fc.assert(
       fc.property(value, fc.integer(), (any, order) => {
         expect(canonicalJson(shuffled(any, counter(order)))).toBe(canonicalJson(any));
       }),
@@ -109,8 +109,8 @@ describe('the canonical JSON of a signed context', () => {
     );
   });
 
-  it('gives the value back through JSON.parse', () => {
-    fc.assert(
+  it('gives the value back through JSON.parse', async () => {
+    await fc.assert(
       fc.property(value, (any) => {
         expect(JSON.parse(canonicalJson(any))).toEqual(JSON.parse(JSON.stringify(any)));
       }),
@@ -131,8 +131,8 @@ describe('the canonical JSON of a signed context', () => {
       expect(extra(JSON.parse(unsigned) as Record<string, unknown>)).toBe(false);
   });
 
-  it('is the corpus Kotlin reads, written from this seed: WRITE_CORPUS=1 writes it again', () => {
-    const fresh = corpus();
+  it('is the corpus Kotlin reads, written from this seed: WRITE_CORPUS=1 writes it again', async () => {
+    const fresh = await corpus();
     if (process.env.WRITE_CORPUS === '1')
       writeFileSync(CORPUS, `${JSON.stringify(fresh, null, 2)}\n`);
     expect(JSON.parse(readFileSync(CORPUS, 'utf8'))).toEqual(fresh);

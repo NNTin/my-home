@@ -84,8 +84,8 @@ In a stack of pull requests only the top one runs all of this: its head holds ev
 targets every layer's lines from `develop`. A pull request below the top runs light: `check` up to the type check,
 and `chart`; `test-postgres`, `docker`, `bundle`, `info-tips` and mutation are skipped. The `my-home-stacks` skill has the commands.
 
-The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. The
-`mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
+The [Android workflow](../.github/workflows/android.yml) selects Android changes by path, the
+fixtures Kotlin reads in `packages/shared/test-fixtures/android` among them. The `mutation` job runs every mutation target the PR changes in full, one check per target, and fails below the
 target's floor. The nightly runs them all, so a nightly score below a floor points at a gap in the PR's selection.
 `mutation-result` is the one result of those jobs, and the check a ruleset requires: the targets' own checks
 change name with what a PR touches. It always runs. It passes when every planned target passed, and when nothing

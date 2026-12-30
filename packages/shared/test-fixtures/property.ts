@@ -1,4 +1,4 @@
-import type fc from 'fast-check';
+import type * as fc from 'fast-check';
 
 export const PULL_REQUEST_SEED = 528;
 export const NIGHTLY_FACTOR = 10;

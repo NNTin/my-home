@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   distanceToSegment,
   HomeModel,
@@ -83,8 +83,8 @@ const agree = (polygon: Vec2[], point: Vec2) => {
 };
 
 describe('every copy of point in polygon', () => {
-  it('agrees on a star-shaped polygon, for any point away from its edges', () => {
-    fc.assert(
+  it('agrees on a star-shaped polygon, for any point away from its edges', async () => {
+    await fc.assert(
       fc.property(
         starArb,
         fc.tuple(
@@ -97,8 +97,8 @@ describe('every copy of point in polygon', () => {
     );
   });
 
-  it('agrees on every room and outdoor area of both homes, for any point near it', () => {
-    fc.assert(
+  it('agrees on every room and outdoor area of both homes, for any point near it', async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...outlines),
         fc.double({ min: -0.2, max: 1.2, noNaN: true }),

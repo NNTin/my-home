@@ -6,6 +6,7 @@ on:
       - apps/android/**
       - tools/android/**
       - charts/my-home-android-distribution/**
+      - packages/shared/test-fixtures/android/**
       - .github/workflows/android.yml
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - apps/android/**
       - tools/android/**
       - charts/my-home-android-distribution/**
+      - packages/shared/test-fixtures/android/**
       - .github/workflows/android.yml
 
 permissions:

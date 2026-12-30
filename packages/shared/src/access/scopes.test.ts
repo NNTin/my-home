@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { scopeNames } from '../../test-fixtures/arbitraries';
 import { propertyConfig } from '../../test-fixtures/property';
@@ -51,8 +51,8 @@ describe('the scopes', () => {
     expect(allowsScope([], 'home:read')).toBe(false);
   });
 
-  it('give every non-empty subset back from its parameter, in any order and spacing', () => {
-    fc.assert(
+  it('give every non-empty subset back from its parameter, in any order and spacing', async () => {
+    await fc.assert(
       fc.property(
         scopeNames,
         fc.shuffledSubarray([...SCOPE_NAMES], { minLength: 1 }),
@@ -67,8 +67,8 @@ describe('the scopes', () => {
     );
   });
 
-  it('are read from any parameter without throwing, as a non-empty known list or nothing', () => {
-    fc.assert(
+  it('are read from any parameter without throwing, as a non-empty known list or nothing', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), scopeNames.map(formatScopeParam)), (value) => {
         const parsed = parseScopeParam(value);
         if (parsed === undefined) return;

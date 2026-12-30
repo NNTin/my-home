@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Conflict, ListHistoryResponse, ListPlacementsResponse, Placement } from '@my-home/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { propertyConfig, propertyTimeout } from '../../../packages/shared/test-fixtures/property';

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   brandTypeId,
   LevelId,
@@ -184,8 +184,8 @@ function server(known: Map<string, Known>, op: PendingOp): Placement {
 }
 
 describe('pending ops', () => {
-  it('sees no change between an item and itself, nor between a placement read twice', () => {
-    fc.assert(
+  it('sees no change between an item and itself, nor between a placement read twice', async () => {
+    await fc.assert<[Placement]>(
       fc.property(placement('a'), (p) => {
         const item = toEditorItem(p);
         expect(changedFields(item, item)).toEqual({});
@@ -213,8 +213,8 @@ describe('pending ops', () => {
     );
   });
 
-  it('reaches a fixpoint: once the server has applied every op, nothing is pending', () => {
-    fc.assert(
+  it('reaches a fixpoint: once the server has applied every op, nothing is pending', async () => {
+    await fc.assert(
       fc.property(scenario(true), ({ rows, desired }) => {
         const known = knownOf(rows);
         const ops = pendingOps(known, desired);

@@ -1,5 +1,5 @@
 import { ACTOR_STATES } from '@my-home/shared';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import { playingFor, clipTime } from './clips';
@@ -41,9 +41,9 @@ describe('locating a frame in a clip', () => {
     expect(clipTime({ seconds: 4, loop: true }, sample)).toBeUndefined();
     expect(clipTime({ seconds: 0.8, loop: false }, sample)).toBeCloseTo(0.6);
   });
-  it('returns to the same phase after whole strides, regardless of frame time', () => {
+  it('returns to the same phase after whole strides, regardless of frame time', async () => {
     const clip = { seconds: 0.52, strideMetres: 0.36, loop: true };
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 1000 }),
         fc.integer({ min: 1, max: 359 }),

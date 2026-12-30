@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../../packages/shared/test-fixtures/property';
 import { DOORWAY, twoRooms } from '../../test/navWorld';
@@ -86,8 +86,8 @@ describe('a path through a home', () => {
 describe('any path', () => {
   const index = fc.nat({ max: nav.nodes.length - 1 });
 
-  it('walks only along edges of the navigation, from its start to its goal', () => {
-    fc.assert(
+  it('walks only along edges of the navigation, from its start to its goal', async () => {
+    await fc.assert(
       fc.property(index, index, (from, to) => {
         const hops = findPath(nav, from, to);
         if (!hops) return;
@@ -99,8 +99,8 @@ describe('any path', () => {
     );
   });
 
-  it('is never longer than the way through any third place', () => {
-    fc.assert(
+  it('is never longer than the way through any third place', async () => {
+    await fc.assert(
       fc.property(index, index, index, (from, via, to) => {
         const [direct, first, second] = [
           findPath(nav, from, to),
@@ -116,7 +116,7 @@ describe('any path', () => {
     );
   });
 
-  it('is a shortest one, on stairs and over jumps too: no search without an estimate finds a cheaper', () => {
+  it('is a shortest one, on stairs and over jumps too: no search without an estimate finds a cheaper', async () => {
     const cheapest = (from: number, to: number) => {
       const cost = new Map<number, number>([[from, 0]]);
       const open = new Set<number>([from]);
@@ -138,7 +138,7 @@ describe('any path', () => {
       return undefined;
     };
     const high = nav.nodes.flatMap((node, i) => (node.y > 0 ? [i] : []));
-    fc.assert(
+    await fc.assert(
       fc.property(index, fc.constantFrom(...high), fc.boolean(), (low, up, climb) => {
         const [from, to] = climb ? [low, up] : [up, low];
         const hops = findPath(nav, from, to);
@@ -150,8 +150,8 @@ describe('any path', () => {
     );
   });
 
-  it('never passes a closed door: the two rooms stay apart', () => {
-    fc.assert(
+  it('never passes a closed door: the two rooms stay apart', async () => {
+    await fc.assert(
       fc.property(
         fc.nat({ max: shut.nodes.length - 1 }),
         fc.nat({ max: shut.nodes.length - 1 }),
@@ -165,8 +165,8 @@ describe('any path', () => {
     );
   });
 
-  it('keeps its ends and its jumps when straightened', () => {
-    fc.assert(
+  it('keeps its ends and its jumps when straightened', async () => {
+    await fc.assert(
       fc.property(index, index, (from, to) => {
         const hops = findPath(nav, from, to);
         if (!hops) return;

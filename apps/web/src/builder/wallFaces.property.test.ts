@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { pointInPolygon } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
@@ -137,8 +137,8 @@ const cornerCases: [Case][] = [
 ];
 
 describe('the faces of a wall with cuts', () => {
-  it('draw exactly the wall without its clipped cuts, each spot once, as the grid sweep finds it', () => {
-    fc.assert(
+  it('draw exactly the wall without its clipped cuts, each spot once, as the grid sweep finds it', async () => {
+    await fc.assert(
       fc.property(casesArb, ({ wall, cuts }) => {
         const regions = faceRegions(wall.from, wall.to, wall.height, cuts);
         const grid = cells(wall, clipped(wall, cuts));
@@ -157,8 +157,8 @@ describe('the faces of a wall with cuts', () => {
     );
   });
 
-  it('have simple outlines and holes, each hole strictly inside its outline', () => {
-    fc.assert(
+  it('have simple outlines and holes, each hole strictly inside its outline', async () => {
+    await fc.assert(
       fc.property(casesArb, ({ wall, cuts }) => {
         for (const region of faceRegions(wall.from, wall.to, wall.height, cuts)) {
           expect(signedArea(region.outline)).toBeGreaterThan(0);
@@ -234,8 +234,8 @@ describe('simplifying a loop', () => {
         }),
     );
 
-  it('is idempotent and keeps the area', () => {
-    fc.assert(
+  it('is idempotent and keeps the area', async () => {
+    await fc.assert(
       fc.property(loopArb, (loop) => {
         const once = simplify(loop);
         expect(simplify(once)).toEqual(once);

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { Color, Light } from 'three';
 import type { WebGLExtensions } from 'three/src/renderers/webgl/WebGLExtensions.js';
 import { WebGLLights } from 'three/src/renderers/webgl/WebGLLights.js';
@@ -75,8 +75,8 @@ const joined = (a: LightSet, b: LightSet): LightSet => ({
 });
 
 describe('the programs the scene lights need', () => {
-  it('links no new program for a light setting the lights were made for: three keeps its light state', () => {
-    fc.assert(
+  it('links no new program for a light setting the lights were made for: three keeps its light state', async () => {
+    await fc.assert(
       fc.property(fc.array(choice, { minLength: 1, maxLength: 8 }), (choices) => {
         const l = made({});
         const { key } = programKey(l);
@@ -94,8 +94,8 @@ describe('the programs the scene lights need', () => {
     );
   });
 
-  it('makes more lights only for a setting beyond its set, after the ones it has, and shows each setting', () => {
-    fc.assert(
+  it('makes more lights only for a setting beyond its set, after the ones it has, and shows each setting', async () => {
+    await fc.assert(
       fc.property(choice, fc.array(choice, { maxLength: 8 }), (first, later) => {
         const l = made(first);
         const { key } = programKey(l);
