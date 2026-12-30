@@ -1,13 +1,18 @@
 import {
+  NoBlending,
   PerspectiveCamera,
+  RawShaderMaterial,
+  WebGLRenderTarget,
   type Object3D,
   type Scene,
+  type Texture,
   type WebGLRenderer,
-  type WebGLRenderTarget,
 } from 'three';
 import type { LensView } from '../cameras/look';
 import { drawnInset, type InsetRect, type StageSize } from '../cameras/inset';
 import { verticalFov } from '../photos/frustum';
+import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
+import { SUM_FRAGMENT } from './still';
 
 const FAR = 500;
 const DEGREES = 180 / Math.PI;
@@ -48,6 +53,19 @@ export class InsetPass {
   private key = '';
   private shown: string | undefined;
   private hidden: Object3D | undefined;
+  private lens: WebGLRenderTarget | undefined;
+  private readonly source: { value: Texture | null } = { value: null };
+  private readonly copy = fullScreenTriangle(
+    new RawShaderMaterial({
+      name: 'my-home still sum',
+      uniforms: { tDiffuse: this.source, weight: { value: 1 } },
+      vertexShader: FULL_SCREEN_VERTEX,
+      fragmentShader: SUM_FRAGMENT,
+      blending: NoBlending,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
 
   aimAt(next: InsetAim | undefined): boolean {
     const key = next ? JSON.stringify([next.id, next.view, next.rect, next.stage]) : '';
@@ -89,18 +107,22 @@ export class InsetPass {
     this.publish(wanted ? aim : undefined);
     if (!wanted) return false;
     const { x, y, width, height } = insetPixels(aim.rect, aim.stage, frame);
+    const lens = this.lensTarget(width, height, frame);
     const { autoClear } = renderer;
     const hidden = this.hidden?.visible === true ? this.hidden : undefined;
     if (hidden) hidden.visible = false;
-    frame.viewport.set(x, y, width, height);
-    frame.scissor.set(x, y, width, height);
-    frame.scissorTest = true;
     try {
-      renderer.setRenderTarget(frame);
+      renderer.setRenderTarget(lens);
       renderer.setClearColor(0x000000, 0);
       renderer.clear(true, true, false);
       renderer.autoClear = false;
       renderer.render(scene, this.camera);
+      frame.viewport.set(x, y, width, height);
+      frame.scissor.set(x, y, width, height);
+      frame.scissorTest = true;
+      this.source.value = lens.texture;
+      renderer.setRenderTarget(frame);
+      renderer.render(this.copy, this.camera);
     } finally {
       renderer.autoClear = autoClear;
       frame.viewport.set(0, 0, frame.width, frame.height);
@@ -110,6 +132,17 @@ export class InsetPass {
     }
     this.draws += 1;
     return true;
+  }
+
+  private lensTarget(width: number, height: number, frame: WebGLRenderTarget) {
+    const { type } = frame.texture;
+    if (this.lens?.texture.type !== type) {
+      this.lens?.dispose();
+      this.lens = new WebGLRenderTarget(width, height, { type, depthBuffer: true });
+    } else if (this.lens.width !== width || this.lens.height !== height) {
+      this.lens.setSize(width, height);
+    }
+    return this.lens;
   }
 }
 

@@ -19,16 +19,30 @@ const aim = (over: Partial<InsetAim> = {}): InsetAim => ({
 });
 
 function fakeRenderer(frame: WebGLRenderTarget, hidden?: Group) {
-  const seen: { viewport: number[]; scissor: boolean; hiddenShown: boolean | undefined }[] = [];
+  let target: WebGLRenderTarget | null = null;
+  const seen: {
+    into: 'frame' | 'lens';
+    depth: boolean;
+    size: number[];
+    viewport: number[];
+    scissor: boolean;
+    hiddenShown: boolean | undefined;
+  }[] = [];
   const renderer = {
     autoClear: true,
-    setRenderTarget: vi.fn(),
+    setRenderTarget: vi.fn((next: WebGLRenderTarget | null) => {
+      target = next;
+    }),
     setClearColor: vi.fn(),
     clear: vi.fn(),
     render: vi.fn(() => {
+      if (!target) return;
       seen.push({
-        viewport: frame.viewport.toArray(),
-        scissor: frame.scissorTest,
+        into: target === frame ? 'frame' : 'lens',
+        depth: target.depthBuffer,
+        size: [target.width, target.height],
+        viewport: target.viewport.toArray(),
+        scissor: target.scissorTest,
         hiddenShown: hidden?.visible,
       });
     }),
@@ -48,8 +62,8 @@ describe("the camera picture's pass", () => {
     });
   });
 
-  it('draws the same scene from the lens into its corner of the frame, then gives the frame back', () => {
-    const frame = new WebGLRenderTarget(3200, 1800);
+  it('draws the lens view with a depth buffer, copies it into its corner of the frame, then gives the frame back', () => {
+    const frame = new WebGLRenderTarget(3200, 1800, { depthBuffer: false });
     const frustum = new Group();
     const pass = new InsetPass();
     pass.hideWhileDrawing(frustum);
@@ -58,7 +72,24 @@ describe("the camera picture's pass", () => {
     const scene = new Scene();
     expect(pass.draw(renderer, scene, frame)).toBe(true);
     expect(renderer.render).toHaveBeenCalledWith(scene, pass.camera);
-    expect(seen).toEqual([{ viewport: [2528, 144, 640, 360], scissor: true, hiddenShown: false }]);
+    expect(seen).toEqual([
+      {
+        into: 'lens',
+        depth: true,
+        size: [640, 360],
+        viewport: [0, 0, 640, 360],
+        scissor: false,
+        hiddenShown: false,
+      },
+      {
+        into: 'frame',
+        depth: false,
+        size: [3200, 1800],
+        viewport: [2528, 144, 640, 360],
+        scissor: true,
+        hiddenShown: false,
+      },
+    ]);
     expect(frame.viewport.toArray()).toEqual([0, 0, 3200, 1800]);
     expect(frame.scissorTest).toBe(false);
     expect(frustum.visible).toBe(true);
@@ -101,7 +132,7 @@ describe("the camera picture's pass", () => {
     fast = true;
     expect(pass.draw(renderer, new Scene(), frame)).toBe(false);
     expect(drawnInset.now()).toBeUndefined();
-    expect(renderer.render).toHaveBeenCalledTimes(1);
+    expect(renderer.render).toHaveBeenCalledTimes(2);
     expect(pass.draws).toBe(1);
   });
 });

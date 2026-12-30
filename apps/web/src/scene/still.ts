@@ -18,7 +18,7 @@ export const STILL_SAMPLES = 16;
 
 export const STILL_SAMPLES_PER_FRAME = 2;
 
-const SUM_FRAGMENT = `
+export const SUM_FRAGMENT = `
   precision highp float;
   uniform sampler2D tDiffuse;
   uniform float weight;

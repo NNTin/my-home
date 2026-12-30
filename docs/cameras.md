@@ -107,8 +107,10 @@ exported into the seed: no route of their own. The piece page's playground turns
 - **Controls:** a click on it opens **Look through**. Its ✕ ("Close camera picture") hides it, and **Picture** in
   the PTZ panel shows or hides it; the device remembers the choice as the stored value `my-home.camera-inset`
   (version 1, a boolean, shown when unset or unreadable).
-- **Drawing:** the same scene is drawn from `lensView` into a scissored corner of the frame's own render target
-  (`scene/cameraInset.ts`), before bloom and the output pass, so it is graded as the view is and links no new
+- **Drawing:** the same scene is drawn from `lensView` into a target of the picture's size with its own depth
+  buffer, since the frame's shaded and still targets have none, and copied into a scissored corner of the frame's
+  render target with the still sum's shader (`scene/cameraInset.ts`), before bloom and the output pass, so it is
+  graded as the view is and links no new
   program. The camera's frustum is hidden while it is drawn. It draws only in frames the view draws anyway, and
   asks for one only when the camera's state, the stage's size or the choice changes, never on every frame.
 
