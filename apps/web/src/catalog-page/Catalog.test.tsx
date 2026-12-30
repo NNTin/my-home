@@ -138,7 +138,7 @@ describe('catalogSections', () => {
       ['Lighting', ['fixture.downlight']],
     ]);
     expect(sections[3]!.groups.map((g) => [g.name, g.types.map((t) => t.name)])).toEqual([
-      ['Garden', ['Bird house', 'Wheelie bin']],
+      ['Garden', ['Bin enclosure', 'Bird house', 'Dustbin', 'Wheelie bin']],
       ['Patio', ['Garden bench', 'Garden chair', 'Garden table', 'Lean-to pergola']],
       ['Plants', ['Hedge', 'Ornamental grass', 'Planter', 'Shrub', 'Tree']],
       [
