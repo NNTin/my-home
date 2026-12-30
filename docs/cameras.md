@@ -113,6 +113,13 @@ camera and its frustum all use this one function; a test holds the model layer's
 The model layer turns each camera's `pan` node about y and its `tilt` node about the head's axis to the camera's
 state in `ptzStore`, or to its home position while it has none. A change draws one frame on demand.
 
+While a camera is selected, its **view frustum** shows what it sees in the scene (`scene/CameraFrustum.tsx`): four
+edges from the lens in the HUD's accent and translucent sides in its ink, 1.5 m long, from the lens pose and
+`fovAt` of the zoom, as wide and high as the camera's frame. It follows pan, tilt and zoom live and is rebuilt
+only when the state or the placement changes, with the photo markers' line and basic materials, and it takes no
+clicks. It stops at its length, not at the first wall. Deselecting hides it, and so does any view from a lens: a
+camera looked through or a photo's **View from here**.
+
 ## The numbers and their sources
 
 They are named constants (`PIXY_PAN_DEGREES` and the others in `camera.ts`) with each one's source in
