@@ -17,15 +17,18 @@ const type = (id: string): CatalogType => {
 const IMAGE = 'ai-11111111-1111-4111-8111-111111111111';
 
 describe('the fit of a texture from the image store', () => {
-  it('is said by the sofas and the rug, which tile, and the picture, drawn whole', () => {
+  it('is said by the sofas, the rug and the curtains of the windows, which tile, and the picture, drawn whole', () => {
     const taking = catalog.types.filter((t) => t.texture !== undefined);
     expect(taking.map((t) => [t.id, t.textureFit ?? 'tile'])).toEqual([
+      ['window.casement', 'tile'],
+      ['window.tilt-turn', 'tile'],
       ['furniture.sofa', 'tile'],
       ['furniture.rug', 'tile'],
       ['furniture.corner-sofa', 'tile'],
       ['decor.wall-art', 'whole'],
     ]);
     expect(type('decor.wall-art').texture).toBe('The picture inside the frame');
+    expect(type('window.tilt-turn').texture).toBe('The curtains');
   });
 
   it('whole: a placement takes the image alone and refuses metres', () => {

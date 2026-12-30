@@ -538,8 +538,8 @@ holds only its id, and the viewer loads it at runtime.
 - **On a surface:** `textureImageId` (`ai-<uuid>`) and `textureMetres` (0.05 to 20: the metres one tile covers,
   measured on the real photo) on a finish use, wherever a finish use is allowed. `finish` and `tint` stay: they
   are what is drawn without the texture.
-- **On a piece:** the same two names in the parameters of a placement in the seed, for a type that takes a
-  texture ([catalog.md](catalog.md#a-texture-from-the-image-store)). A type whose texture fits `whole` (a
+- **On a piece:** the same two names in the parameters of a placement in the seed, or of a window's override
+  (its curtains), for a type that takes a texture ([catalog.md](catalog.md#a-texture-from-the-image-store)). A type whose texture fits `whole` (a
   picture) takes `textureImageId` alone: its image is drawn once over the surface, not tiled.
 - **Only an approved texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves
   the image only while it is of kind `texture` or `artwork` (a picture's image, drawn once), approved by the owner and not in the trash. Cite only an approved

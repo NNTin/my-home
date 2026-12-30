@@ -122,6 +122,10 @@ The viewer loads an approved texture from the image store at runtime and draws i
   what every environment without the image shows, and the texture takes that finish's roughness.
 - **On a piece** (`furniture.sofa`, `furniture.rug`): `PATCH /api/homes/:homeId/placements/:id` on staging with both names in
   `params`, then export the seed as for every placement.
+- **On a window's curtains** (`window.casement`, `window.tilt-turn`): both names in the window's override,
+  `uses.sh staging --allow-write set <use-id> --param textureImageId=ai-… --param textureMetres=<metres>` (it
+  writes `PUT /api/homes/:homeId/opening-overrides/:useId`), then export the seed. The front of the panels shows
+  it.
 - **On a picture** (`decor.wall-art`): `textureImageId` alone, of an approved `artwork`; the piece draws it once
   over its picture area, so it takes no `textureMetres`. Make the image with the piece's own `--size`: an image of
   another shape is stretched.

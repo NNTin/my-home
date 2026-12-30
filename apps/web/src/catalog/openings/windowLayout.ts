@@ -1,5 +1,6 @@
 import type { ParamValues } from '@my-home/shared';
-import { colorParam, numberParam } from '../parts';
+import { FABRIC } from '../cabinet';
+import { colorParam, numberParam, textured } from '../parts';
 import type { Part, PieceContext } from '../types';
 
 export type PartFn = (
@@ -66,5 +67,19 @@ export function windowLayout(ctx: PieceContext, values: ParamValues) {
   const frameInner = frameOuter - frameDepth;
   const sashOuter = frameOuter - Math.min(0.01, frameDepth / 4);
   const sashInner = Math.max(-d / 2, sashOuter - o.sashDepth);
-  return { o, w, h, d, f, frameDepth, setback, frameOuter, frameInner, sashOuter, sashInner };
+  const fabric = textured(FABRIC, values);
+  return {
+    o,
+    w,
+    h,
+    d,
+    f,
+    frameDepth,
+    setback,
+    frameOuter,
+    frameInner,
+    sashOuter,
+    sashInner,
+    fabric,
+  };
 }

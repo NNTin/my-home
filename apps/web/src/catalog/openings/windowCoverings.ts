@@ -231,7 +231,7 @@ function curtainPanel(L: WindowLayout, s: number, p: PanelSpec): Part[] {
     });
   const uvs = rows.map((r) => wave.u.map((u): Vec2 => [u, (1 - r) * height]));
   return [
-    sheet(faces(0), uvs, o.curtainColor, 'curtain', FABRIC),
+    sheet(faces(0), uvs, o.curtainColor, 'curtain', L.fabric),
     sheet(faces(LINING), uvs, o.curtainLining, 'curtain', FABRIC),
   ];
 }

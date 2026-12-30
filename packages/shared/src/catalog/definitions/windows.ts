@@ -62,6 +62,7 @@ export const casementWindow = defineType({
   openingTypes: ['window'],
   preview: wallWindowPreview,
   params: wallWindowParams,
+  texture: 'The curtains',
   allowance: wallWindowAllowance,
 });
 
@@ -74,6 +75,7 @@ export const tiltTurnWindow = defineType({
   openingTypes: ['window'],
   preview: wallWindowPreview,
   params: wallWindowParams,
+  texture: 'The curtains',
   allowance: wallWindowAllowance,
 });
 
