@@ -1,7 +1,8 @@
-import { type HomeActor, LevelId } from '@my-home/shared';
+import { type HomeActor, LevelId, RoomId, typeId } from '@my-home/shared';
+import { ptzStore } from './cameras/ptz-store';
 import { actorOf } from './actors/actor';
 import { actorStore } from './actors/store';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import './home-viewer/home-viewer';
@@ -43,6 +44,68 @@ afterEach(() => {
   localStorage.clear();
   lastScene = undefined;
   window.history.replaceState(null, '', '/');
+  ptzStore.clear();
+});
+
+const sceneNow = () => {
+  if (!lastScene) throw new Error('no scene yet');
+  return lastScene;
+};
+
+const CAMERA = 'souterrain-emeet-pixy-1';
+const camera = () =>
+  testPlacement({
+    id: CAMERA,
+    typeId: typeId('electric.emeet-pixy'),
+    name: 'Work room · left camera',
+    roomId: RoomId.parse('souterrain-bedroom'),
+    position: { x: -3.5, z: 2 },
+    params: { homePan: -30 },
+  });
+const ptzOf = () => within(screen.getByRole('group', { name: 'Pan, tilt and zoom' }));
+
+describe('a camera', () => {
+  it('?camera= selects it and opens its PTZ panel, and &ptz= sets its state', async () => {
+    await openAt(`?camera=${CAMERA}&ptz=40,10,1.2`, { placements: [camera(), testPlacement()] });
+    await vi.waitFor(() => expect(lastScene?.furniture.find((f) => f.selected)?.id).toBe(CAMERA));
+    expect(ptzOf().getByText('40° right')).toBeInTheDocument();
+    expect(ptzOf().getByText('10° up')).toBeInTheDocument();
+    expect(sceneNow().frame).toBeDefined();
+  });
+
+  it('starts at its home position without &ptz=, and says so for an unknown camera', async () => {
+    await openAt(`?camera=${CAMERA}`, { placements: [camera()] });
+    expect(await screen.findByText('30° left')).toBeInTheDocument();
+    cleanup();
+    await openAt('?camera=souterrain-emeet-pixy-9', { placements: [camera()] });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not found in this home');
+  });
+
+  it('opens its panel when a click selects it, and no panel for another piece', async () => {
+    await openAt('?hints=off', { placements: [camera(), testPlacement()] });
+    act(() => sceneNow().handlers.onSelect('souterrain-bed-1'));
+    expect(screen.queryByRole('group', { name: 'Pan, tilt and zoom' })).toBeNull();
+    act(() => sceneNow().handlers.onSelect(CAMERA));
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Pan right' }));
+    const placed = sceneNow().furniture.find((f) => f.id === CAMERA)?.camera;
+    if (!placed) throw new Error('the camera has no capability in the scene');
+    expect(ptzStore.of(CAMERA, placed)).toEqual({ pan: -25, tilt: 0, zoom: 1 });
+    expect(screen.queryByRole('button', { name: 'Set as home' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Pan, tilt and zoom' })).toBeNull();
+  });
+
+  it('is in the Cameras list of Tools, which selects it without finding it in 3D', async () => {
+    await openAt('?hints=off', { placements: [camera(), testPlacement()] });
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+    const cameras = within(screen.getByRole('group', { name: 'Cameras' }));
+    expect(cameras.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
+      'Work room · left camera',
+    ]);
+    fireEvent.click(cameras.getByRole('button', { name: /Work room · left camera/ }));
+    expect(sceneNow().furniture.find((f) => f.selected)?.id).toBe(CAMERA);
+    expect(ptzOf().getByText('30° left')).toBeInTheDocument();
+  });
 });
 
 describe('?focus=<useId>', () => {

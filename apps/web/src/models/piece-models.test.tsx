@@ -16,7 +16,7 @@ import { modelRow } from './assets';
 import { flatMaterials, loadPieceModel, type LoadedPiece } from './piece-load';
 import { useState } from 'react';
 import { ASSET_TURN, PieceModels, placedRoots, turnHead, type PlacedModel } from './piece-models';
-import { ptzStore, type PlacedCamera } from './ptz-store';
+import { ptzStore, type PlacedCamera } from '../cameras/ptz-store';
 
 vi.mock('./piece-load', async (original) => ({
   ...(await original<typeof import('./piece-load')>()),

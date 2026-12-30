@@ -62,7 +62,8 @@ clicks and the wheel reach the 3D view between the controls. One surface opens a
 (the Views panel: its View tab has the named views, Save image, Render, room names, plan colours and the
 show/hide groups; its other tabs are the graphics settings, `docs/graphics.md`), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
-lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
+lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; selecting a camera opens it with the
+camera's PTZ panel ([cameras.md](cameras.md#selecting-a-camera-and-its-panel)); outside Edit it closes when the selection
 ends. On a phone the selected window, door, gate or item shows a chip at the top, under the level button: its name
 opens the sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
@@ -75,7 +76,7 @@ Tools opens one panel at a time.
 
 - **Views** contains named views, plan colours, quality, and show/hide groups.
 - **Furniture controls** contains the [furniture settings and selection details](furniture.md). **Add** remains
-  its own picker in Edit mode.
+  its own picker in Edit mode. Selecting a camera opens it on the camera, with its PTZ panel.
 - **Photos** opens the [gallery](photos.md#browsing-photos), with **Trash** at its end. **Requests** opens the photo
   requests.
 

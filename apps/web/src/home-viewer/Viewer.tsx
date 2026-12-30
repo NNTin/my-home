@@ -12,6 +12,7 @@ import {
   type PhotoRequest,
 } from '@my-home/shared';
 import { flaggedItems, nameOf, selectedInfo, toolbarItem } from '../overlay/inspectorItems';
+import { camerasOf, linkedFocus, useFocusLink, useOpenOnCamera } from './focusLink';
 import { PetInspector } from '../overlay/PetInspector';
 import { useSelectedPet } from '../overlay/useSelectedPet';
 import { useNotice } from '../hud/notice';
@@ -87,7 +88,6 @@ import { filterPhotos, NO_FILTERS } from '../photos/filters';
 import { useViewLooks } from '../quality/viewLooks';
 import { useQuality } from '../quality/setting';
 import {
-  focusVisibility,
   framed,
   itemTarget,
   piecePageHref,
@@ -128,10 +128,6 @@ import { useWalkWorld } from '../walk/useWalkWorld';
 import { useDragProbe, useDragProfile } from '../walk/useDragProbe';
 import { MeasureBar } from '../measure/MeasureBar';
 import { useMeasuring } from '../measure/measuring';
-
-function initialFocus(): string | undefined {
-  return new URLSearchParams(window.location.search).get('focus') ?? undefined;
-}
 
 const catalogTypeName = (typeId: string) => catalog.get(typeId)?.name ?? typeId;
 
@@ -471,34 +467,17 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     ? { points: measured.points, pickRef: measurement.pickRef, onPick: measurement.pick }
     : undefined;
 
-  const [focusId, setFocusId] = useState(() => (walkView ? undefined : initialFocus()));
-  if (focusId !== undefined) {
-    const piece = pieces.get(focusId);
-    const item = piece ? undefined : editor.items.find((i) => i.id === focusId);
-    if (piece || item || !placements.loading) {
-      setFocusId(undefined);
-      const level = item && scene.levels.find((l) => l.id === item.levelId);
-      if (piece) {
-        setVisibility((v) => focusVisibility(scene, v, piece));
-        selectPiece(piece.id);
-        setSurface('furniture');
-        setFrame(framed(scene, piece));
-      } else if (item && level) {
-        const apartmentId = ctx.plans
-          .get(item.levelId)
-          ?.rooms.find((r) => r.id === item.roomId)?.apartmentId;
-        setVisibility((v) =>
-          focusVisibility(scene, v, { levelId: level.id, ...(apartmentId && { apartmentId }) }),
-        );
+  const focusLink = useFocusLink(
+    {
+      ...{ scene, ctx, pieces, items: editor.items, loading: placements.loading, showNotice },
+      ...{ setVisibility, setFrame, selectPiece, openSurface: () => setSurface('furniture') },
+      selectItem: (id) => {
         selection.clearPiece();
-        dispatch({ type: 'select', id: item.id });
-        setSurface('furniture');
-        setFrame(framed(scene, itemTarget(ctx, item, level.elevation)));
-      } else {
-        showNotice('Not found in this home');
-      }
-    }
-  }
+        dispatch({ type: 'select', id });
+      },
+    },
+    !!walkView,
+  );
 
   const { openView, showLevel, chooseLevel, freeVisibility, chosenLevelId } = viewActions({
     scene,
@@ -521,7 +500,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   if (viewAsked && views && !walking) {
     namedViews.answer();
     const asked = views.parseView(window.location.search, scene);
-    if (asked) openView(asked, focusId !== undefined || initialFocus() === undefined);
+    if (asked) openView(asked, focusLink.pending || !linkedFocus(window.location.search));
   }
   const [waited, setWaited] = useState(false);
   if (waited !== (view !== undefined && !presented)) {
@@ -690,6 +669,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
 
   const selected =
     selectedItem && selectedInfo(ctx, selectedItem, model.id, items, found.get(selectedItem.id));
+  useOpenOnCamera(
+    selected?.camera?.id,
+    mobile ? showFurniture : () => setSurface((s) => s ?? 'inspector'),
+  );
 
   const selectedOpening = scene.openings.find((o) => o.id === selectedPiece?.id);
   const pieceInfo: PieceInfo | undefined = selectedPiece && {
@@ -1004,6 +987,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const toolsMenu = (
     <ToolsMenu
       {...controls}
+      cameras={camerasOf(ctx, items)}
+      onCamera={focusLink.focus}
       status={stageStatus}
       touch={mobile}
       helpAsked={helpAsked}

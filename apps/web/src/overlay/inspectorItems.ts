@@ -8,6 +8,7 @@ import {
   typeOf,
   type EditorContext,
 } from '../editor/operations';
+import { placedCamera } from '../editor/placedCamera';
 import { piecePageHref } from '../placements/focus';
 import type { SelectedInfo, FlaggedItem, RoomInfo } from './FurniturePanel';
 
@@ -37,6 +38,7 @@ export function selectedInfo(
   const plan = ctx.plans.get(item.levelId);
   const room = plan?.rooms.find((r) => r.id === item.roomId);
   const resolved = typeOf(ctx, item);
+  const camera = placedCamera(resolved);
   const problems: string[] = [];
   if (collision?.wallIds.length) problems.push('Overlaps a wall');
   if (collision?.itemIds.length) {
@@ -56,6 +58,7 @@ export function selectedInfo(
     elevation: elevationOfItem(item),
     hangsAt: mountHeightOf(ctx, item),
     params: { typeId: item.typeId, overrides: item.params },
+    ...(camera && { camera: { id: item.id, camera } }),
     problems,
   };
 }

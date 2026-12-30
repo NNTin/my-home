@@ -7,7 +7,7 @@ import { modelsWarmed } from '../actors/report';
 import { afterLoading, loadingScreenUp } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import { loadPieceModel, type LoadedPiece } from './piece-load';
-import { usePtz, type PlacedCamera } from './ptz-store';
+import { usePtz, type PlacedCamera } from '../cameras/ptz-store';
 import type { ModelsOutcome } from './useDrawn';
 
 export interface PlacedModel {

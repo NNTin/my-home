@@ -1,4 +1,3 @@
-import { homePtz } from '@my-home/shared';
 import { groundAt, type HomeScene } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
 import type { Visibility } from '../builder/visibility';
@@ -7,7 +6,7 @@ import { mountingOfItem, type EditorItem } from '../editor/item';
 import { mountHeightOf, typeOf, type EditorContext } from '../editor/operations';
 import type { FurnitureView, LooseView } from './FurnitureLayer';
 import type { ResolvedFurniture } from '../catalog/furniture';
-import type { PlacedCamera } from '../models/ptz-store';
+import { placedCamera } from '../editor/placedCamera';
 
 const DEGREES = 180 / Math.PI;
 
@@ -23,19 +22,6 @@ export function looseView(type: ResolvedFurniture | undefined): LooseView | unde
 }
 
 const UNKNOWN_PARTS = unknownParts();
-
-const cameras = new WeakMap<ResolvedFurniture, PlacedCamera>();
-
-export function placedCamera(type: ResolvedFurniture | undefined): PlacedCamera | undefined {
-  const capability = type?.type.camera;
-  if (!type || !capability) return undefined;
-  let camera = cameras.get(type);
-  if (!camera) {
-    camera = { capability, home: homePtz(capability, type.values) };
-    cameras.set(type, camera);
-  }
-  return camera;
-}
 
 export function furnitureViews(
   ctx: EditorContext,
