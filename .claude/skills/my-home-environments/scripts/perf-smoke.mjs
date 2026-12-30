@@ -12,6 +12,7 @@ import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs'
 import { frontPaintCold } from './front-paint.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
+import { cameraBudgets } from './perf-camera.mjs';
 import { catalogueCold } from './perf-catalogue.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
@@ -319,6 +320,10 @@ async function main() {
         await viewBudgets(device, viewer);
         limits.doing('petting an actor and sending it for a walk');
         await actorBudgets(device, viewer);
+        if (device === 'desktop') {
+          limits.doing('turning a camera');
+          await cameraBudgets(viewer, { check, counted });
+        }
         if (sharesLive(device)) {
           limits.doing('sharing a live marker');
           await liveBudgets(viewer.page, { base, homeId: home.id, model, counted });

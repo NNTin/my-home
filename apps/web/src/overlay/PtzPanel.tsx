@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSlider } from '../hud/SkSlider';
+import { insetChoice, useInsetShown } from '../cameras/inset';
 import { lookStore, useLooking } from '../cameras/look';
 import { ptzStore, usePtz, type PlacedCamera } from '../cameras/ptz-store';
 
@@ -187,6 +188,7 @@ export function PtzPanel({
           Home
         </SkButton>
         <LookButton id={id} />
+        <InsetButton />
         {editing && onSetHome && (
           <SkButton
             size="compact"
@@ -204,6 +206,21 @@ export function PtzPanel({
         )}
       </div>
     </div>
+  );
+}
+
+function InsetButton() {
+  const shown = useInsetShown();
+  return (
+    <SkButton
+      size="compact"
+      variant="secondary"
+      pressed={shown}
+      title="The camera's picture in a corner of the view"
+      onClick={() => insetChoice.set(!shown)}
+    >
+      Picture
+    </SkButton>
   );
 }
 

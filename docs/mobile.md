@@ -45,6 +45,10 @@ distance** a step below them), **Settings** (the scene clock, where the scene ha
 shortcuts, the Android app) and **Diagnostics** (the measuring pages). A choice of a
 panel opens its sheet and closes the menu. Escape or Tools again closes the menu and returns focus to Tools.
 
+A selected camera's picture ([cameras.md](cameras.md#the-cameras-picture)) shows on a phone held sideways, in
+the lower right corner above the stage tools; held upright it is not shown, and **Look through** gives the full
+view.
+
 Every measuring page (`?render=measure`, `?hud=measure`, `?perf=measure`, `?android=measure`) has the paper
 **← Home** of the other pages at its top (`overlay/HomeBack.tsx`).
 

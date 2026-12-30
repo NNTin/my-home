@@ -254,6 +254,21 @@ body {
   gap: 0.25rem;
 }
 
+.camera-inset {
+  position: absolute;
+  z-index: 5;
+  border-radius: var(--hud-r-compact);
+  outline: var(--hud-line-compact);
+  box-shadow: var(--hud-sh-compact);
+  cursor: pointer;
+}
+
+.camera-inset-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+
 .look-through {
   position: absolute;
   inset: 0;

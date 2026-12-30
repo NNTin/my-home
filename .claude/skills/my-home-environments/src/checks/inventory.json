@@ -2798,6 +2798,12 @@
     "note": "counted: without an actor the two actor budgets would not be measured"
   },
   {
+    "file": "perf-camera.mjs",
+    "name": "on a ${DEVICE}: the home has a camera to turn",
+    "home": ["perf"],
+    "note": "counted: without a camera the two camera budgets would not be measured"
+  },
+  {
     "file": "front-paint.mjs",
     "name": "${FRONT_PAINT}: the trace has the front layer's paints",
     "home": ["perf"],
