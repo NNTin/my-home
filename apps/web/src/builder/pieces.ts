@@ -48,10 +48,13 @@ export function ceilingStepOf(
 
 type Pier = NonNullable<PieceContext['pier']>;
 
+const reaches = (reach: number | undefined, gap: number) =>
+  reach !== undefined && reach >= gap / 2 - 1e-9;
+
 export function pierOf(
   opening: Opening,
   others: readonly Opening[],
-  curtained: (other: Opening) => boolean = () => false,
+  rodReach: (other: Opening) => number | undefined = () => undefined,
 ): Pier | undefined {
   const [from, to] = [opening.offset.value, opening.offset.value + opening.width.value];
   const rest = others.filter((o) => o !== opening);
@@ -66,8 +69,8 @@ export function pierOf(
   return {
     ...(before && { before: before.gap / 2 }),
     ...(after && { after: after.gap / 2 }),
-    ...(before && curtained(before.o) && { rodBefore: true }),
-    ...(after && curtained(after.o) && { rodAfter: true }),
+    ...(before && reaches(rodReach(before.o), before.gap) && { rodBefore: true }),
+    ...(after && reaches(rodReach(after.o), after.gap) && { rodAfter: true }),
   };
 }
 
@@ -79,8 +82,11 @@ export const ceilingInside =
     return ceilingHeightAt(model, levelId, sx + dx * at + dz * r, sz + dz * at - dx * r);
   };
 
-const hangsCurtain = (overrides: PieceOverrides | undefined) => (other: Opening) =>
-  String(pieceUse(other.typeId, other.id, overrides).values.curtain ?? 'none') !== 'none';
+const rodReachOf = (overrides: PieceOverrides | undefined) => (other: Opening) => {
+  const { values } = pieceUse(other.typeId, other.id, overrides);
+  if (String(values.curtain ?? 'none') === 'none') return undefined;
+  return Number(values.curtainRodReach);
+};
 
 export const openingContext = (
   opening: Opening,
@@ -94,7 +100,7 @@ export const openingContext = (
   const top = opening.sill.value + opening.height.value;
   const clearHeight = heightAt(BOX.nearest);
   const step = ceilingStepOf(heightAt);
-  const pier = pierOf(opening, others, hangsCurtain(overrides));
+  const pier = pierOf(opening, others, rodReachOf(overrides));
   return {
     width: opening.width.value,
     height: opening.height.value,

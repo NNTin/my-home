@@ -21,6 +21,7 @@ const curtained = opening('curtained', 'window.tilt-turn', 1, 0.9);
 const door = opening('door', 'door.interior', 2.1, 0.8);
 const bare = opening('bare', 'window.tilt-turn', 2.1, 0.9);
 const neighbour = opening('neighbour', 'window.tilt-turn', 2.1, 0.9);
+const farther = opening('farther', 'window.tilt-turn', 2.3, 0.9);
 const curtain = { curtain: 'left' };
 const nowhere = () => undefined;
 const contextBeside = (next: Opening, overrides: Map<string, ParamValues>) =>
@@ -54,5 +55,23 @@ describe('the pier of a curtained window', () => {
     const one = new Map([['curtained', curtain]]);
     expect(contextBeside(next, one).pier).toEqual({ after: expect.closeTo(0.1, 9) });
     expect(rodsOf(one, next)).toHaveLength(3);
+  });
+
+  it("caps its rod where the neighbour's rod stops short of the pier's middle", () => {
+    const short = new Map<string, ParamValues>([
+      ['curtained', curtain],
+      ['farther', { ...curtain, curtainRodReach: 0.1 }],
+    ]);
+    expect(contextBeside(farther, short).pier).toEqual({ after: expect.closeTo(0.2, 9) });
+    expect(rodsOf(short, farther)).toHaveLength(3);
+    const long = new Map<string, ParamValues>([
+      ['curtained', curtain],
+      ['farther', { ...curtain, curtainRodReach: 0.25 }],
+    ]);
+    expect(contextBeside(farther, long).pier).toEqual({
+      after: expect.closeTo(0.2, 9),
+      rodAfter: true,
+    });
+    expect(rodsOf(long, farther)).toHaveLength(2);
   });
 });
