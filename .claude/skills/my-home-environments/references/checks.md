@@ -140,8 +140,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   colour wheel colours its LED strip and the light it casts (a hue key steps it on), and on the phone the inspector takes
   40 % of the height upright and stays usable across. In the viewer, `/?focus=<a window of the home>` selects it
   (the chip shows its name and links its piece page) and an unknown id says "Not found in this home".
-  The kitchen, corridor and fixture types are all listed, **Fixtures** is a section of its own (Heating,
-  Lighting), and each of their piece pages is under its kind, says how the piece is mounted and offers **Place**
+  The kitchen, corridor and fixture types are all listed, **Fixtures** is a section of its own with
+  exactly the catalogue's fixture types, grouped by their categories in the page's order (read from
+  `/api/catalog/types`, `catalog-sections.mjs`), and each of their piece pages is under its kind, says how the piece is mounted and offers **Place**
   only when it stands on the floor; a desktop screenshot of each (`<out>-<family>-<variant>.png`).
   The patio and garden types (kind `outdoor`) are a section of their own, **Outdoor**, and
   each of their piece pages is under `/catalog/outdoor/`, says it stands on the ground outside and offers no

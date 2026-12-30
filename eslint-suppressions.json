@@ -17,7 +17,7 @@
   },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
-      "count": 90
+      "count": 88
     },
     "size/max-depth": {
       "count": 8

@@ -1,4 +1,5 @@
 import { watchClicks } from './click-readout.mjs';
+import * as sections from './catalog-sections.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { catalogueParts, recordCheck, stopwatch } from './parts.mjs';
@@ -326,13 +327,12 @@ async function smoke(out, homeId) {
             .locator(CARD)
             .evaluateAll((links) => links.map((a) => a.dataset.typeId))
             .catch(() => []);
+          const expected = sections.fixturesSection(await sections.catalogueTypes(page));
           check(
             `${label}: "Fixtures" is its own section, by category`,
             (await page.getByRole('heading', { level: 2, name: 'Fixtures' }).isVisible()) &&
-              groups.join(',') === 'Heating,Lighting' &&
-              fixtureCards.every((id) => id.startsWith('fixture.')) &&
-              fixtureCards.length === 2,
-            `${groups.join(', ')}; ${fixtureCards.join(', ')}`,
+              sections.sectionShown(expected, { groups, ids: fixtureCards }),
+            sections.sectionDetail(expected, { groups, ids: fixtureCards }),
           );
         }
         const gardenListed = [...listed].filter((id) => id.startsWith('garden.'));

@@ -326,7 +326,7 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 
 The kitchen types and the kitchen's appliances are kind `furniture` (category "Kitchen"; the washing machine is
 in "Bath room", below); the fixtures are kind `fixtures`
-(categories "Lighting" and "Heating"), placed like furniture, each with its own stable placement id
+(categories "Lighting", "Heating" and "Facade"), placed like furniture, each with its own stable placement id
 ([userdata.md](userdata.md#ids-and-names-of-new-furniture-and-fixtures)).
 
 **Every room of the souterrain has a light fixture** (`lighting/lamps.test.ts` reads the home and the seed):

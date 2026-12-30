@@ -318,8 +318,9 @@ The registry rejects a module whose `id` does not match its folder, that lacks `
 `dimensions`, has no shared type or is missing for a type, with the file path in the error, so a
 broken piece fails the tests and the build.
 
-The catalogue smoke pins the "Fixtures" section to its two types, Heating and Lighting (`catalog-smoke.mjs`): a
-new built-in piece is kind `furniture`, as the bath room's are, or the smoke changes with the owner's leave.
+The catalogue smoke checks the "Fixtures" section against the catalogue the environment serves
+(`catalog-sections.mjs`): every type of kind `fixtures`, grouped by category, and nothing else. A new fixture type
+or category needs no change to the smoke.
 
 ## What every piece is checked for
 
