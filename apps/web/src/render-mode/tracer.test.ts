@@ -84,7 +84,7 @@ vi.mock('three-gpu-pathtracer/webgpu', () => {
       this.resets += 1;
     }
     setSize() {}
-    setScene() {}
+    async setScene() {}
     renderSample() {
       this.presented.push(this._denoiser);
     }
@@ -161,7 +161,7 @@ async function traced(denoiser: typeof source | null = source, samples = 256) {
   const tracer = made.tracers.at(-1) as FakeTracer;
   const checkpoints: { samples: number; denoised: boolean }[] = [];
   trace.onCheckpoint = ({ samples, denoised }) => checkpoints.push({ samples, denoised });
-  trace.start(scene, {} as PerspectiveCamera);
+  await trace.start(scene, {} as PerspectiveCamera);
   const reach = (min: number) => {
     tracer.dispatchEvent({
       type: 'progress',
