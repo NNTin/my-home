@@ -298,7 +298,7 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
             ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-current
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.image.outputs.digest }}
@@ -326,7 +326,7 @@ jobs:
             echo "- image \`$IMAGE@$IMAGE_DIGEST\`"
             echo "- chart \`$CHART:$version\` (\`$digest\`)"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.CHART }}
           subject-digest: ${{ steps.chart.outputs.digest }}
