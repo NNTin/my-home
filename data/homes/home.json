@@ -9654,11 +9654,51 @@
         },
         {
           "x": {
-            "value": -9,
+            "value": -3.6,
             "source": "estimated-from-photo"
           },
           "z": {
             "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
             "source": "estimated-from-photo"
           }
         }
@@ -9672,6 +9712,188 @@
         "source": "estimated-from-photo",
         "photos": ["97e4b230-069c-4beb-8185-322f2eef2306", "a543d461-6629-4902-8f4d-0b30273f38fb"],
         "note": "Lawn"
+      }
+    },
+    {
+      "id": "gravel-souterrain-shed",
+      "name": "Gravel by the garden shed",
+      "kind": "gravel",
+      "ownerApartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "elevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "Gravel in front of the shed and south of it, at the lawn's level; its edge to the lawn ±0.5 (18c36948 calibrated on the shed front, 26bc18ad, cd9e7326)"
+      },
+      "finish": {
+        "finish": "gravel.fine",
+        "source": "estimated-from-photo",
+        "photos": [
+          "18c36948-18af-4709-bf2a-0c6af90eeceb",
+          "26bc18ad-660c-49e3-9b02-1598ed9f0bcb",
+          "cd9e7326-a764-4518-ae66-6659f6919deb"
+        ],
+        "note": "Light grey chippings round the shed, the deck box, the fire bowl and the parasol"
+      }
+    },
+    {
+      "id": "path-souterrain-shed",
+      "name": "Slab path from the shed",
+      "kind": "path",
+      "ownerApartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "elevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "One row of square concrete slabs, about 0.4 each, from the shed doors east across the gravel; its line ±0.3, its end ±0.5 (18c36948)"
+      },
+      "finish": {
+        "finish": "paving.concrete-slab",
+        "source": "estimated-from-photo",
+        "photos": ["18c36948-18af-4709-bf2a-0c6af90eeceb"],
+        "note": "Square grey concrete slabs, 0.4 ±0.05"
       }
     },
     {
