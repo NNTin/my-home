@@ -13,7 +13,9 @@
     "textures-desktop": 18.8,
     "views-desktop": 140.6,
     "signed-out-phone": 13.4,
-    "signed-out-desktop": 18.7
+    "signed-out-desktop": 18.7,
+    "curtains-phone": 20,
+    "curtains-desktop": 25
   },
   "catalog": {
     "desktop/catalogue": 248.4,

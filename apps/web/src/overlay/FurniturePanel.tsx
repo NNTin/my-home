@@ -13,6 +13,8 @@ import { RoomChip, type RoomInfo } from './RoomChip';
 import { ProblemNote } from '../problem/ProblemNote';
 import type { Problem } from '../problem/problem';
 import { PtzPanel, type SelectedCamera } from './PtzPanel';
+import { CurtainSlider } from './CurtainSlider';
+import type { CurtainOf } from '../curtains/curtainState';
 
 export type { RoomInfo };
 
@@ -43,6 +45,7 @@ export interface PieceInfo {
   typeName: string;
   href: string;
   between?: string[];
+  curtain?: CurtainOf;
 }
 
 export interface FlaggedItem {
@@ -199,6 +202,29 @@ function EditButtons({ props }: { props: Props }) {
   );
 }
 
+function PieceChip({ piece, compact }: { piece: PieceInfo; compact: boolean }) {
+  return (
+    <div className="selection piece-chip" aria-label="Selected piece">
+      <p>
+        {!compact ? (
+          <>
+            <strong>{piece.name}</strong> ({piece.typeName})
+          </>
+        ) : (
+          piece.typeName
+        )}
+      </p>
+      {piece.between && piece.between.length > 0 && (
+        <p className="note">Between {piece.between.join(' and ')}</p>
+      )}
+      {piece.curtain && <CurtainSlider curtain={piece.curtain} />}
+      <div className="buttons">
+        <PieceLink href={piece.href} name={piece.name} />
+      </div>
+    </div>
+  );
+}
+
 export function FurniturePanel(props: Props) {
   const { sync, settings, selected, piece } = props;
   const set = (patch: Partial<EditorSettings>) => props.onSettings({ ...settings, ...patch });
@@ -239,23 +265,7 @@ export function FurniturePanel(props: Props) {
       </div>
     </div>
   ) : piece ? (
-    <div className="selection piece-chip" aria-label="Selected piece">
-      <p>
-        {!compact ? (
-          <>
-            <strong>{piece.name}</strong> ({piece.typeName})
-          </>
-        ) : (
-          piece.typeName
-        )}
-      </p>
-      {piece.between && piece.between.length > 0 && (
-        <p className="note">Between {piece.between.join(' and ')}</p>
-      )}
-      <div className="buttons">
-        <PieceLink href={piece.href} name={piece.name} />
-      </div>
-    </div>
+    <PieceChip piece={piece} compact={compact} />
   ) : props.room ? (
     <RoomChip room={props.room} />
   ) : (

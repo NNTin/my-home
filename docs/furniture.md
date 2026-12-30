@@ -139,6 +139,22 @@ S=.claude/skills/my-home-environments/scripts
 $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
 ```
 
+### Curtains
+
+- A click or tap on a curtain selects its window, as one on the window does. The **Selected** area of a window
+  with a curtain (on a phone, a second row of its chip at the top of the 3D view) has a **Curtain** slider from
+  Open to Closed, in view mode and in edit mode; `C` ("Open or close the curtain") opens or closes the selected
+  window's curtain, in walk mode too. One window use is one curtain: a pair of panels (`curtain: both`) moves
+  together, two uses move each on its own.
+- The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion
+  (`docs/graphics.md`) they jump. They are meshes of their own beside the window's: a change builds only those
+  panels again, from the fold function, never the house. The frame governor is `moving` (source `curtains`)
+  while one moves, and `data-app-curtains` says `moving` or `still` (`docs/published-states.md`).
+- It is not saved: `apps/web/src/curtains/curtainState.ts` keeps `useId → closed` for the page's life, from the
+  effective `curtainClosed`, and writes no override, placement, history entry or local setting. A reload starts
+  from the seed again; the seed's value changes as every seed value does (`uses.sh set`, the export, a pull
+  request), so staging stays as git has it while the views are shot.
+
 ## View mode and edit mode
 
 Every visit starts in **view mode**, so a stray click, drag or touch cannot change anything. There an item (or a

@@ -4,22 +4,23 @@ Use one action list for shortcut dispatch, help, current bindings in the HUD, an
 
 ## Default bindings
 
-| Context                   | Action                                                                                      | Default                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Viewer                    | Keyboard shortcuts                                                                          | `?`                                                            |
-| Viewer                    | Close or cancel the focused surface, cancel the active tool, clear selection, or leave Walk | `Escape`                                                       |
-| Orbit and Edit            | Open Views                                                                                  | `V`                                                            |
-| Orbit and Walk            | Open or close the map                                                                       | `M`                                                            |
-| Orbit                     | Turn view north-up                                                                          | `N`                                                            |
-| Orbit                     | Enter Walk                                                                                  | `Shift+W`                                                      |
-| Walk                      | Forward / back                                                                              | `W` / `S`, or `↑` / `↓`                                        |
-| Walk                      | Strafe left / right                                                                         | `A` / `D`                                                      |
-| Walk with manual turning  | Turn left / right                                                                           | `Q` / `E`, or `←` / `→`                                        |
-| Edit with a selected item | Rotate by one step / rotate back                                                            | `R` / `Shift+R`                                                |
-| Edit with a selected item | Duplicate                                                                                   | `Shift+D`                                                      |
-| Edit with a selected item | Delete                                                                                      | `Delete` or `Backspace`                                        |
-| Edit                      | Undo                                                                                        | `Ctrl/Cmd+Z`                                                   |
-| Edit                      | Redo                                                                                        | `Ctrl/Cmd+Shift+Z`, with `Ctrl+Y` as a Windows/Linux alternate |
+| Context                                 | Action                                                                                      | Default                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Viewer                                  | Keyboard shortcuts                                                                          | `?`                                                            |
+| Viewer                                  | Close or cancel the focused surface, cancel the active tool, clear selection, or leave Walk | `Escape`                                                       |
+| Viewer with a curtained window selected | Open or close the curtain                                                                   | `C`                                                            |
+| Orbit and Edit                          | Open Views                                                                                  | `V`                                                            |
+| Orbit and Walk                          | Open or close the map                                                                       | `M`                                                            |
+| Orbit                                   | Turn view north-up                                                                          | `N`                                                            |
+| Orbit                                   | Enter Walk                                                                                  | `Shift+W`                                                      |
+| Walk                                    | Forward / back                                                                              | `W` / `S`, or `↑` / `↓`                                        |
+| Walk                                    | Strafe left / right                                                                         | `A` / `D`                                                      |
+| Walk with manual turning                | Turn left / right                                                                           | `Q` / `E`, or `←` / `→`                                        |
+| Edit with a selected item               | Rotate by one step / rotate back                                                            | `R` / `Shift+R`                                                |
+| Edit with a selected item               | Duplicate                                                                                   | `Shift+D`                                                      |
+| Edit with a selected item               | Delete                                                                                      | `Delete` or `Backspace`                                        |
+| Edit                                    | Undo                                                                                        | `Ctrl/Cmd+Z`                                                   |
+| Edit                                    | Redo                                                                                        | `Ctrl/Cmd+Shift+Z`, with `Ctrl+Y` as a Windows/Linux alternate |
 
 The default movement positions and rotation keys carry forward the existing behavior. Use the printed character for letter keys and show the detected chord during capture. Arrows offer a layout-independent movement preset, and users can set letter positions that suit their own keyboards. The proposed duplicate key gives the browser its bookmark shortcut. Delete needs an active Edit selection. `Backspace` deletes too, because a Mac laptop has no forward Delete key; fields, editable content and composition keep their own Backspace. Edit entry, Photos, Catalogue, Render, scene clock, Reset view and Measure start unassigned.
 

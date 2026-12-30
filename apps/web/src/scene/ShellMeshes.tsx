@@ -16,6 +16,9 @@ import { onCanvas } from './canvasEvent';
 import { shellOf } from './prepared';
 import { useFrameControl } from './Frame';
 import { useReplacedPieces } from './replacedPieces';
+import { isCurtainPanel } from '../catalog/openings/window';
+import { curtainOf } from '../curtains/curtainState';
+import { CurtainPanels } from './CurtainPanels';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
@@ -45,6 +48,15 @@ function frontmost(scene: Object3D, e: ThreeEvent<MouseEvent>, group: Object3D) 
 function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
   const handlers = useContext(Pieces);
   const get = useThree((s) => s.get);
+  const curtain = useMemo(
+    () => piece.use && curtainOf({ id: piece.id, values: piece.use.values }),
+    [piece],
+  );
+  const still = useMemo(
+    () => (curtain ? piece.parts.filter((p) => !isCurtainPanel(p)) : piece.parts),
+    [piece, curtain],
+  );
+  const state = handlers?.highlightId === piece.id ? HIGHLIGHT : undefined;
   const onClick =
     handlers && shown
       ? (e: ThreeEvent<MouseEvent>) => {
@@ -61,10 +73,8 @@ function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
       visible={shown}
       {...(onClick && { onClick })}
     >
-      <PartsMesh
-        parts={piece.parts}
-        {...(handlers?.highlightId === piece.id && { state: HIGHLIGHT })}
-      />
+      <PartsMesh parts={still} {...(state && { state })} />
+      {curtain && piece.use && <CurtainPanels curtain={curtain} use={piece.use} state={state} />}
     </group>
   );
 }

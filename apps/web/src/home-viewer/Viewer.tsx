@@ -1,7 +1,6 @@
 import { inScope } from '../scope/scope';
 import { paramSteps } from '../editor/params';
 import {
-  catalog,
   magneticDeclinationOf,
   northBearingOf,
   planRoomAt,
@@ -70,9 +69,11 @@ import { HudCorners, type Surface } from '../overlay/HudCorners';
 import { SelectionLabel } from '../overlay/SelectionLabel';
 import { Minimap, WalkHud } from '../walk/LazyWalk';
 import { walkLayers } from '../walk/walkLayers';
-import { focusOnRoom, openingSides, roomFloorAt, roomToAddTo } from '../placements/rooms';
+import { focusOnRoom, roomFloorAt, roomToAddTo } from '../placements/rooms';
 import { useSelection } from '../placements/selection';
-import { FurniturePanel, type PieceInfo, type RoomInfo } from '../overlay/FurniturePanel';
+import { FurniturePanel, type RoomInfo } from '../overlay/FurniturePanel';
+import { pieceInfoOf } from './pieceInfo';
+import { curtainKey } from '../curtains/curtainState';
 import { PieceToolbar, type FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import { Hints } from '../overlay/Hints';
 import { usePhoneSheet } from '../overlay/phoneSheet';
@@ -130,8 +131,6 @@ import { useWalkWorld } from '../walk/useWalkWorld';
 import { useDragProbe, useDragProfile } from '../walk/useDragProbe';
 import { MeasureBar } from '../measure/MeasureBar';
 import { useMeasuring } from '../measure/measuring';
-
-const catalogTypeName = (typeId: string) => catalog.get(typeId)?.name ?? typeId;
 
 const panels = () => import('../panels/panels');
 const AddFurniturePanel = lazy(async () => ({ default: (await panels()).AddFurniturePanel }));
@@ -661,13 +660,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     mobile ? showFurniture : () => setSurface((s) => s ?? 'inspector'),
   );
 
-  const selectedOpening = scene.openings.find((o) => o.id === selectedPiece?.id);
-  const pieceInfo: PieceInfo | undefined = selectedPiece && {
-    name: selectedPiece.name,
-    typeName: catalogTypeName(selectedPiece.typeId),
-    href: piecePageHref(selectedPiece.typeId, model.id, selectedPiece.id),
-    between: selectedOpening ? openingSides(scene, selectedOpening) : [],
-  };
+  const pieceInfo = pieceInfoOf(scene, selectedPiece, model.id);
   const roomShown =
     selectedRoom !== undefined &&
     visibleScene(scene, visibility).roomFloors.some((r) => r.id === selectedRoom.id);
@@ -929,7 +922,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       case 'redo':
         return editing && placements.canRedo && (void placements.redo(), true);
       default:
-        return false;
+        return curtainKey(id, pieceInfo);
     }
   };
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -1272,6 +1265,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               name={inspected.name}
               typeName={inspected.typeName}
               href={inspected.href}
+              curtain={pieceInfo?.curtain}
               onDetails={showFurniture}
               onClose={() => {
                 pet?.dismiss();

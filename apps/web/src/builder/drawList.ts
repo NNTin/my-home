@@ -8,7 +8,7 @@ import {
   type ResolvedFinish,
 } from '@my-home/shared';
 import type { Part } from '../catalog/types';
-import type { HomeScene, Prism, Surface, WallFace } from './buildHome';
+import type { HomeScene, OpeningDescriptor, Prism, Surface, WallFace } from './buildHome';
 import type { UvFrame } from './types';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import { frameIn, IDENTITY, multiply, transform, type Matrix } from './matrix';
@@ -260,10 +260,20 @@ export interface PieceDraw {
   rotationY: number;
   rotationX: number;
   parts: Part[];
+  use?: Pick<OpeningDescriptor, 'values' | 'context'>;
 }
 
 const pieceMatrix = (p: Pick<PieceDraw, 'position' | 'rotationY' | 'rotationX'>) =>
   transform(p.position, p.rotationY, p.rotationX);
+
+const wallPiece = (o: Box & Pick<PieceDraw, 'id' | 'parts'>, group: DrawGroup): PieceDraw => ({
+  id: o.id,
+  group,
+  position: o.center,
+  rotationY: o.rotationY,
+  rotationX: 0,
+  parts: o.parts,
+});
 
 export function scenePieceDraws(scene: HomeScene): PieceDraw[] {
   const structure = (id: string): DrawGroup => ({ kind: 'structure', id });
@@ -276,14 +286,7 @@ export function scenePieceDraws(scene: HomeScene): PieceDraw[] {
       rotationX: w.tilt,
       parts: w.parts,
     })),
-    ...scene.openings.map((o) => ({
-      id: o.id,
-      group: levelGroup(o),
-      position: o.center,
-      rotationY: o.rotationY,
-      rotationX: 0,
-      parts: o.parts,
-    })),
+    ...scene.openings.map((o) => ({ ...wallPiece(o, levelGroup(o)), use: o })),
     ...scene.fences.flatMap((f) =>
       f.parts
         ? [
@@ -298,16 +301,7 @@ export function scenePieceDraws(scene: HomeScene): PieceDraw[] {
           ]
         : [],
     ),
-    ...scene.outbuildings.flatMap((b) =>
-      b.openings.map((o) => ({
-        id: o.id,
-        group: structure(b.id),
-        position: o.center,
-        rotationY: o.rotationY,
-        rotationX: 0,
-        parts: o.parts,
-      })),
-    ),
+    ...scene.outbuildings.flatMap((b) => b.openings.map((o) => wallPiece(o, structure(b.id)))),
   ];
 }
 

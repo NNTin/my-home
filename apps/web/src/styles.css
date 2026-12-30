@@ -2382,6 +2382,24 @@ ul.chips .chip {
   max-width: calc(100% - 6rem);
 }
 
+.piece-toolbar:has(.piece-toolbar-row) {
+  flex-wrap: wrap;
+}
+
+.piece-toolbar-row {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+}
+
+.piece-toolbar-row .curtain-slider,
+.piece-chip .curtain-slider {
+  flex: 1;
+  width: 100%;
+}
+
 .piece-toolbar .item-toolbar-name {
   min-width: 0;
   max-width: none;

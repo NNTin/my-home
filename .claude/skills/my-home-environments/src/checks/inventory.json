@@ -792,6 +792,60 @@
     "note": "permissions, modes, reloads, touch and the upload through the edge"
   },
   {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: ?focus= selects the south window and shows its Curtain slider",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: the slider starts from the seed, open",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: End slides it closed",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: and the panels come to rest",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: Home slides it open again",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: C closes it with a spring, moving and then still",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: a reload shows the seed's value again",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: nothing was written",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
+    "name": "${where}: no page errors",
+    "home": ["browser"],
+    "note": "the curtain control on staging: keys on the real slider, the published state, no write"
+  },
+  {
     "file": "full-sheet.mjs",
     "name": "${held}: the ${name} sheet opens to the full height",
     "home": ["browser"],
