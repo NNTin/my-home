@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent, type WheelEvent } from 'react';
 import { draggedPtz, lookStore, wheelFactor, zoomedPtz, type LensView } from '../cameras/look';
 import { ptzStore } from '../cameras/ptz-store';
-import { SkIconButton } from '../hud/SkIconButton';
+import { SkClose } from '../hud/SkClose';
 import { PtzBar, type SelectedCamera } from './PtzPanel';
 
 export interface Look {
@@ -74,7 +74,7 @@ function LookFrame({
     <div className="look-through" role="region" aria-label="The camera's view">
       <div className="look-frame" data-testid="look-frame" {...gestures} />
       <div className="look-close">
-        <SkIconButton icon="close" label="Leave this view" onClick={lookStore.leave} />
+        <SkClose thing="camera view" onClose={lookStore.leave} />
       </div>
       {compact && (
         <div className="look-bar">

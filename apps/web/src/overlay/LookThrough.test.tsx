@@ -52,7 +52,7 @@ describe('looking through a camera', () => {
     expect(view()).toBeNull();
     fireEvent.click(panel.getByRole('button', { name: 'Look through' }));
     fireEvent.click(
-      within(view() ?? document.body).getByRole('button', { name: 'Leave this view' }),
+      within(view() ?? document.body).getByRole('button', { name: 'Close camera view' }),
     );
     expect(view()).toBeNull();
     expect(panel.getByRole('button', { name: 'Look through' })).toBeInTheDocument();

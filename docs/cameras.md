@@ -86,10 +86,10 @@ exported into the seed: no route of their own. The piece page's playground turns
 - **Turning it:** the PTZ panel stays in use over the view. A drag in the frame pans and tilts by the field of
   view it covers, and the view follows the hand; a pinch or the wheel zooms; all within the camera's limits. On a
   phone the sheet folds down and a compact bar of step buttons and **Home** lies over the view.
-- **Leaving:** ✕, Escape, or **Leave this view** in the panel. One first-person view at a time: a walk, a photo's
-  **View from here**, a named view chosen, a link or **Cameras** entry that focuses a piece, or the camera deleted
-  or undone leaves it too, and **Look through** ends a photo's view. A named view shown before it waits and comes
-  back after it. The viewer's camera goes back where it was.
+- **Leaving:** its ✕ ("Close camera view"), Escape, or **Leave this view** in the panel. One first-person view
+  at a time: a walk, a photo's **View from here**, a named view chosen, a link or **Cameras** entry that focuses a
+  piece, or the camera deleted or undone leaves it too, and **Look through** ends a photo's view. A named view
+  shown before it waits and comes back after it. The viewer's camera goes back where it was.
 - **Cost:** one view of the same scene, no second render target; it draws on demand, so a still view costs
   nothing.
 - **Links:** `?camera=<useId>&look=through` opens the view, with `&ptz=` for its direction.
