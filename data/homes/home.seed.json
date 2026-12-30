@@ -3314,23 +3314,6 @@
       }
     },
     {
-      "id": "souterrain-planter-3",
-      "typeId": "garden.planter",
-      "name": "Garden · small terracotta pot",
-      "levelId": "souterrain",
-      "position": {
-        "x": -4.89,
-        "z": -14.62
-      },
-      "rotationY": 0,
-      "params": {
-        "color": "#c98b6b",
-        "diameter": 0.3,
-        "height": 0.25,
-        "plantHeight": 0
-      }
-    },
-    {
       "id": "souterrain-printer-3d-1",
       "typeId": "furniture.printer-3d",
       "name": "Work room · 3D printer",
@@ -4841,18 +4824,6 @@
         "id": "souterrain-planter-2"
       },
       "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The large empty terracotta pot right of the slab path, before the composter; at x -5.17, z -14.34 ±0.3 to the shed. Top 0.5 ±0.08 across, 0.4 high, against the composter's 0.8 in cd9e7326. Colour of its lit side in cd9e7326 and e367a8a1. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
-      "createdBy": "agent",
-      "updatedBy": "agent",
-      "createdAt": "2026-12-30T21:00:00.000Z",
-      "updatedAt": "2026-12-30T21:00:00.000Z"
-    },
-    {
-      "id": "0c801232-98b1-541b-8ee0-61af20a48916",
-      "subject": {
-        "kind": "use",
-        "id": "souterrain-planter-3"
-      },
-      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The small terracotta pot beside the large one; at x -4.89, z -14.62 ±0.3 to the shed. 0.3 ±0.05 across (18c36948, e367a8a1). A third pot, a rectangular trough with plants in 18c36948, is left out for the triangle budget. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
       "createdBy": "agent",
       "updatedBy": "agent",
       "createdAt": "2026-12-30T21:00:00.000Z",
