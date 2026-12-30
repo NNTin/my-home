@@ -236,20 +236,20 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
       mesh.finish === PART_FINISH && !mesh.texture
         ? batchMaterial(mesh.material)
         : materials.material(mesh.finish, mesh.material, undefined, mesh.texture);
-    const key = `${source.uuid}|${mesh.castShadow}`;
-    let copy = copies.get(key);
+    let copy = copies.get(source.uuid);
     if (!copy) {
       copy = source.clone();
       copy.clippingPlanes = null;
       if ('envMap' in copy) Object.assign(copy, { envMap: null, envMapIntensity: 1 });
-      copy.castShadow = mesh.castShadow;
-      copies.set(key, copy);
+      copies.set(source.uuid, copy);
     }
     return copy;
   };
   let triangles = 0;
   for (const mesh of meshes) {
-    scene.add(new Mesh(mesh.geometry, materialOf(mesh)));
+    const traced = new Mesh(mesh.geometry, materialOf(mesh));
+    traced.visibleToShadowRays = mesh.castShadow;
+    scene.add(traced);
     triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
   }
 

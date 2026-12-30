@@ -59,7 +59,6 @@ vi.mock('three-gpu-pathtracer/webgpu', () => {
     renderDelay = 100;
     fadeDuration = 500;
     synchronizeRenderSize = true;
-    asyncCompile = false;
     _denoiser: unknown = null;
     presented: unknown[] = [];
     targets: number[] = [];
