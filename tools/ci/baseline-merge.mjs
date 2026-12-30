@@ -11,14 +11,14 @@ export const MARKER = 'Held by the job `auto-merge`';
 
 export const USAGE = `baseline-merge.mjs [<head sha>] [--dry-run]
 
-After a run of the workflow "Pull request" completed on ${BRANCH} (docs/ci.md § A pull request that changes
+After a run of the workflow "Pull request" or "codeql" completed on ${BRANCH} (docs/ci.md § A pull request that changes
 views), or by hand without <head sha>. It reads the open pull request from ${BRANCH} into develop and merges it
 (gh pr merge --squash --match-head-commit) with the GitHub App's token GH_TOKEN, whose push starts develop's run,
 when all of this holds:
 - it is the App's (SLUG): opened by "SLUG[bot]" from this repository into develop, every commit authored by it;
 - it changes ${BASELINE} alone, at most one line per view and the browser line each way, and the file still
   holds only "browser" (a Chromium version) and "views" (a name and a sha256 each);
-- every check run on its head completed as ${PASSING.join(', ')}, and ${REQUIRED.join(', ')} succeeded;
+- the newest check run of each name on its head (a newer run of the same name supersedes an older one) completed as ${PASSING.join(', ')}, and ${REQUIRED.join(', ')} succeeded;
 - it is not flapping: a commit landed on develop between the last commit that set the baseline and the commit
   whose run shot these hashes (the artifact "visual-diff-<sha>" its description names). Otherwise nothing
   explains the change: it labels the pull request ${HOLD} and comments once per head ("${MARKER}").
@@ -41,7 +41,9 @@ const BROWSER = /^chromium \S+$/;
  *   base: { ref: string, sha: string }, labels?: { name: string }[],
  * }} Pull
  * @typedef {{ filename: string, status: string, additions: number, deletions: number }} File
- * @typedef {{ name: string, status: string, conclusion: string | null }} CheckRun
+ * @typedef {{
+ *   name: string, status: string, conclusion: string | null, id?: number, started_at?: string | null,
+ * }} CheckRun
  * @typedef {{
  *   api: (path: string) => unknown,
  *   gh: (args: string[]) => Ran,
@@ -133,10 +135,32 @@ export function refusals(given) {
 }
 
 /**
- * @param {readonly CheckRun[]} runs
+ * @param {CheckRun} a
+ * @param {CheckRun} b
+ */
+const newer = (a, b) =>
+  (a.started_at ?? '').localeCompare(b.started_at ?? '') || (a.id ?? 0) - (b.id ?? 0);
+
+/**
+ * @param {readonly CheckRun[]} all
+ * @returns {CheckRun[]}
+ */
+export function newestRuns(all) {
+  /** @type {Map<string, CheckRun>} */
+  const newest = new Map();
+  for (const run of all) {
+    const known = newest.get(run.name);
+    if (!known || newer(run, known) > 0) newest.set(run.name, run);
+  }
+  return [...newest.values()];
+}
+
+/**
+ * @param {readonly CheckRun[]} all
  * @returns {{ waiting: string[], failed: string[], missing: string[] }}
  */
-export function greenness(runs) {
+export function greenness(all) {
+  const runs = newestRuns(all);
   const waiting = runs.filter((run) => run.status !== 'completed').map((run) => run.name);
   const failed = runs
     .filter((run) => run.status === 'completed' && !PASSING.includes(run.conclusion ?? ''))
