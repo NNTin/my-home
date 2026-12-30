@@ -94,6 +94,26 @@ exported into the seed: no route of their own. The piece page's playground turns
   nothing.
 - **Links:** `?camera=<useId>&look=through` opens the view, with `&ptz=` for its direction.
 
+## The camera's picture
+
+- **The picture:** while a camera is selected, a picture of its view sits in the lower right corner of the stage,
+  above the corner's controls (`overlay/CameraInset.tsx`), so the head can be steered and its view seen at once,
+  without leaving the orbit view. It is 16:9, up to 320 px wide and 30 % of the stage on a desktop, up to 224 px
+  and 35 % on a phone held sideways, and never taller than 40 % of the stage (`insetRect` in `cameras/inset.ts`);
+  where that leaves it under 120 px wide, it is not shown.
+- **Where it is off:** on a phone held upright, where **Look through** fills the view instead
+  ([mobile.md](mobile.md#stage-tools-and-tools)), on the fast quality tier ([graphics.md](graphics.md)), and
+  while a camera is looked through.
+- **Controls:** a click on it opens **Look through**. Its ✕ ("Close camera picture") hides it, and **Picture** in
+  the PTZ panel shows or hides it; the device remembers the choice as the stored value `my-home.camera-inset` (`cameras/insetChoice.ts`)
+  (version 1, a boolean, shown when unset or unreadable).
+- **Drawing:** the same scene is drawn from `lensView` into a target of the picture's size with its own depth
+  buffer, since the frame's shaded and still targets have none, and copied into a scissored corner of the frame's
+  render target with the still sum's shader (`scene/cameraInset.ts`), before bloom and the output pass, so it is
+  graded as the view is and links no new
+  program. The camera's frustum is hidden while it is drawn. It draws only in frames the view draws anyway, and
+  asks for one only when the camera's state, the stage's size or the choice changes, never on every frame.
+
 ## Which camera is which
 
 A camera's id is its **use id** (`souterrain-emeet-pixy-1`), and its name is the placement's name. A link to a

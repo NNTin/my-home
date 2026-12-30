@@ -2,6 +2,7 @@ import { useEffect, useRef, type PointerEvent, type WheelEvent } from 'react';
 import { draggedPtz, lookStore, wheelFactor, zoomedPtz, type LensView } from '../cameras/look';
 import { ptzStore } from '../cameras/ptz-store';
 import { SkClose } from '../hud/SkClose';
+import { CameraInset } from './CameraInset';
 import { PtzBar, type SelectedCamera } from './PtzPanel';
 
 export interface Look {
@@ -57,7 +58,11 @@ interface LookProps {
 }
 
 export function LookThrough({ look, ...rest }: LookProps) {
-  return look ? <LookFrame key={look.selected.id} selected={look.selected} {...rest} /> : null;
+  return look ? (
+    <LookFrame key={look.selected.id} selected={look.selected} {...rest} />
+  ) : (
+    <CameraInset />
+  );
 }
 
 function LookFrame({

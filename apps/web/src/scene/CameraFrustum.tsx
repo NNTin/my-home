@@ -1,12 +1,14 @@
 import type { PtzState } from '@my-home/shared';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { DoubleSide } from 'three';
+import { DoubleSide, type Group } from 'three';
 import { lensView } from '../cameras/look';
 import { usePtz, type PlacedCamera } from '../cameras/ptz-store';
 import type { Vec3 } from '../geom/types';
 import { frustumCorners } from '../photos/frustum';
 import type { FurnitureView } from './FurnitureLayer';
+import { cameraInset } from './cameraInset';
+import { CameraInsetRig } from './CameraInsetRig';
 import type { RoseTarget } from '../compass/Compass';
 import {
   frustumLines,
@@ -79,15 +81,23 @@ function Frustum({ piece, camera }: { piece: FurnitureView; camera: PlacedCamera
   );
 }
 
+const hiddenInInset = (group: Group | null) => {
+  cameraInset.hideWhileDrawing(group ?? undefined);
+  return () => cameraInset.hideWhileDrawing(undefined);
+};
+
 export function CameraFrustums({ items }: { items: readonly FurnitureView[] }) {
   return (
-    <group userData={NEVER_CAPTURED}>
-      {items.map((piece) =>
-        piece.selected && piece.camera ? (
-          <Frustum key={piece.id} piece={piece} camera={piece.camera} />
-        ) : null,
-      )}
-    </group>
+    <>
+      <group userData={NEVER_CAPTURED} ref={hiddenInInset}>
+        {items.map((piece) =>
+          piece.selected && piece.camera ? (
+            <Frustum key={piece.id} piece={piece} camera={piece.camera} />
+          ) : null,
+        )}
+      </group>
+      <CameraInsetRig items={items} />
+    </>
   );
 }
 

@@ -27,6 +27,7 @@ import { FxaaPass } from './fxaa';
 import { STILL_SAMPLES, STILL_SAMPLES_PER_FRAME, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
+import { cameraInset } from './cameraInset';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
 import {
   CONTRAST_AMOUNT,
@@ -309,6 +310,7 @@ export class FrameOutput {
       shadedMoving,
     } = drawnStill ?? this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
+    cameraInset.draw(renderer, scene, frame);
     this.addBloom(frame, drawn === 'beautiful' || shadedMoving);
     this.still.showing(still);
     this.shownTier = tier = drawn;

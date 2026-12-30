@@ -73,6 +73,10 @@ export type PetsWanted = z.infer<typeof PetsWanted>;
 
 export const StoredPets = versioned(PETS_VERSION, PetsWanted);
 
+export const CAMERA_INSET_VERSION = 1;
+
+export const StoredCameraInset = versioned(CAMERA_INSET_VERSION, z.boolean());
+
 export const KEY_BINDINGS_VERSION = 1;
 
 export const StoredKeyBindings = z.object({
