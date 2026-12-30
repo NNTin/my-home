@@ -432,6 +432,9 @@ export function noiseSurface(material: Material, on: boolean): void {
   uniforms.surfaceNoise.value = amplitude > 0 || tint > 0 ? surfaceNoiseTexture() : null;
 }
 
+export const untinted = (material: Material): boolean =>
+  shaded.get(material)?.surfaceVertexTint.value === 0;
+
 export function untintSurface(material: Material): void {
   const uniforms = shaded.get(material);
   if (uniforms) uniforms.surfaceVertexTint.value = 0;
