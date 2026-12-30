@@ -3699,6 +3699,26 @@
       }
     },
     {
+      "id": "souterrain-wall-art-2",
+      "typeId": "decor.wall-art",
+      "name": "Bed room · canvas",
+      "levelId": "souterrain",
+      "position": {
+        "x": 10.76,
+        "z": -1.69
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.21,
+      "params": {
+        "color": "#ebe8e2",
+        "frame": "none",
+        "height": 0.59,
+        "secondShare": 0,
+        "width": 0.88
+      }
+    },
+    {
       "id": "souterrain-wall-cabinet-2",
       "typeId": "kitchen.wall-cabinet",
       "name": "Kitchen · wall cabinet left",
@@ -4220,6 +4240,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T12:00:00.000Z",
       "updatedAt": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "id": "694b4b68-dc94-464e-8e2c-626d97b33d79",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-2"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, c8e8a1ec, ee036151 (#1222). An unframed canvas on the south wall above the chest of drawers. Size 0.88 ±0.1 × 0.59 ±0.07 m (ratio 1.49, likely a 90 × 60 canvas), bottom edge at 1.21 ±0.07, centre x 10.76 ±0.08: 6f475fad, camera fitted on the canvas's edges and the chest's top front edge (heading, pitch and roll from their vanishing points, f 1665, the phone's focal length; f 1600 to 1730 moves the size by 1 %), its position triangulated from the chest's top front corners at the chest's 0.78 width and an assumed 0.95 height (#785), which set the ±. Colours only, #ebe8e2 ±0.03, the print's light ground, one even colour (secondShare 0): the print shows a photograph of a person, and the render keeps people generic, so it shows no likeness of it (orchestrator decision on #1222). Refined by photo request ff328801 (a folding rule on the canvas).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T18:00:00.000Z",
+      "updatedAt": "2026-12-30T18:00:00.000Z"
     },
     {
       "id": "18700b08-0b69-4d65-80c5-8fa9c6495815",

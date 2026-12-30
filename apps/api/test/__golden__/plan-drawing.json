@@ -2994,6 +2994,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-wall-art-2",
+   "polygon": [
+    [
+     11.2,
+     -1.68
+    ],
+    [
+     10.32,
+     -1.68
+    ],
+    [
+     10.32,
+     -1.7
+    ],
+    [
+     11.2,
+     -1.7
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-wall-cabinet-2",
    "polygon": [
     [
