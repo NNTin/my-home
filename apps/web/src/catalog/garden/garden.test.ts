@@ -342,10 +342,10 @@ describe('the rebuilt garden pieces', () => {
     expect(boundsOf(parts).max[1]).toBeCloseTo(1.5);
   });
 
-  it('a bin enclosure has a post at each end of every bay, front and back, and a lid on top', () => {
+  it('a bin enclosure has a front post at each end of every bay, two at the back, and a lid on top', () => {
     for (const bays of [1, 3, 4]) {
       const parts = draw('garden.bin-enclosure', { bays });
-      expect(parts.filter((p) => p.role === 'post')).toHaveLength(2 * (bays + 1));
+      expect(parts.filter((p) => p.role === 'post')).toHaveLength(bays + 3);
       expect(boundsOf(parts).max[1]).toBeCloseTo(1.15);
     }
   });
