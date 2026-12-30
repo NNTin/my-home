@@ -1,7 +1,7 @@
 import { catalog, defaultParams, type ParamValues } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { previewContext, previewParts } from '../catalog-page/preview';
-import { box, cylinder } from '../catalog/parts';
+import { box, cylinder, rod } from '../catalog/parts';
 import { cutParts, sectionLabels, sectionOf, wallStub } from './section';
 
 const sectionFor = (id: string, overrides: ParamValues = {}) => {
@@ -49,6 +49,14 @@ describe('sectionOf', () => {
     expect(rect(shapes[4]!)).toEqual([-0.06, 0.01, -0.535, 0.535]);
   });
 
+  it('cuts a cylinder lying along x as its round end, one lying along z by its length', () => {
+    const across = cutParts([rod([0.1, 1, 0.3], 0.02, 1, '#000000', 'detail', 'x')]);
+    expect(across.map(rect)).toEqual([[0.29, 0.31, 0.99, 1.01]]);
+    const deep = cutParts([rod([0.1, 1, 0.3], 0.6, 0.03, '#000000', 'detail', 'z')]);
+    expect(deep.map(rect)).toEqual([[0.285, 0.315, 0.7, 1.3]]);
+    expect(cutParts([rod([0.4, 1, 0.3], 0.6, 0.03, '#000000', 'detail', 'z')])).toEqual([]);
+  });
+
   it('cuts a roller shutter box outside and a curtain rod in the room', () => {
     const { shapes, labels } = sectionFor('window.tilt-turn', {
       shutter: 'outside',
@@ -59,7 +67,7 @@ describe('sectionOf', () => {
     expect(shutter[0]).toEqual([-0.36, -0.18, 0.6, 0.8]);
     expect(shutter[1]).toEqual([-0.212, -0.198, -0.6, 0.6]);
     expect(shapes.filter((s) => s.role === 'curtain').map(rect)).toEqual([
-      [0.259, 0.281, 0.739, 0.761],
+      [0.309, 0.331, 0.739, 0.761],
     ]);
     expect(labels.map((l) => l.name)).toContain('Shutter box height');
     expect(labels.find((l) => l.name === 'Shutter box depth')!.label).toBe('18.0 cm');

@@ -1,7 +1,8 @@
 import { catalog, defaultParams, effectiveParams, furnitureSize } from '@my-home/shared';
 import { Box3, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY, partItems, partShape, ROUNDED_SEGMENTS, transform } from '../builder/drawList';
+import { IDENTITY, partItems, ROUNDED_SEGMENTS, transform } from '../builder/drawList';
+import { partShape } from '../builder/partShape';
 import { previewContext, previewParts } from '../catalog-page/preview';
 import { boundsOf } from '../piece-page/Inspector';
 import { cutParts } from '../piece-page/section';

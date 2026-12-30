@@ -26,9 +26,20 @@ export function wallStub(ctx: PieceContext): Part[] {
   return parts;
 }
 
+const lyingAlong = (part: Part): 'x' | 'z' | undefined => {
+  if (part.shape !== 'cylinder' || Math.abs(Math.sin(part.rotationX ?? 0)) <= 0.5) return undefined;
+  return Math.abs(Math.sin(part.rotationY)) > 0.5 ? 'x' : 'z';
+};
+
 function cutDepth(part: Part): [number, number] | undefined {
   const [cx, , cz] = part.center;
-  const [sx, , sz] = part.size;
+  const [sx, sy, sz] = part.size;
+  const lying = lyingAlong(part);
+  if (lying) {
+    const [across, deep] = lying === 'x' ? [sy, sx] : [sx, sy];
+    if (Math.abs(cx) >= across / 2 - EPS) return undefined;
+    return [cz - deep / 2, cz + deep / 2];
+  }
   if (part.shape === 'cylinder' || part.shape === 'lathe') {
     const [rx, rz] = [sx / 2, sz / 2];
     const t = 1 - (cx / rx) ** 2;
@@ -62,7 +73,7 @@ export function cutParts(parts: readonly Part[]): SectionShape[] {
     const z = cutDepth(part);
     if (!z) return [];
     const [, cy] = part.center;
-    const half = part.size[1] / 2;
+    const half = (lyingAlong(part) ? part.size[0] : part.size[1]) / 2;
     return [{ role: part.role, color: part.color, z, y: [cy - half, cy + half] }];
   });
 }

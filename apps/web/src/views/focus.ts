@@ -1,5 +1,6 @@
 import { pointInPolygon, resolveFinish, solidWalls, type HomeModel } from '@my-home/shared';
 import { buildHome, type HomeScene, type PieceOverrides } from '../builder/buildHome';
+import { sheet } from '../catalog/parts';
 import type { Part } from '../catalog/types';
 import { toOutline } from '../geom/plan';
 import type { Box, Vec2, Vec3 } from '../geom/types';
@@ -69,10 +70,54 @@ function below(profile: readonly Vec2[], limit: number): Vec2[] {
   return out;
 }
 
+const chunks = <T>(list: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, r) =>
+    list.slice(r * size, (r + 1) * size),
+  );
+
+function clipSheet(part: Extract<Part, { shape: 'sheet' }>, top: number): Part[] {
+  const { columns, center } = part;
+  const rows = chunks(
+    part.points.map(([x, y, z]): Vec3 => [x + center[0], y + center[1], z + center[2]]),
+    columns,
+  );
+  const uvRows = chunks(part.uvs, columns);
+  const first = rows.findIndex((row) => row.every((p) => p[1] <= top));
+  if (first === 0) return [part];
+  const [above, below, uvAbove, uvBelow] = [
+    rows[first - 1],
+    rows[first],
+    uvRows[first - 1],
+    uvRows[first],
+  ];
+  if (first < 0 || !above || !below || !uvAbove || !uvBelow) return [];
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const cut = above.map((p, c) => {
+    const q = below[c] ?? p;
+    const t = p[1] === q[1] ? 0 : Math.min(1, Math.max(0, (top - q[1]) / (p[1] - q[1])));
+    const none: Vec2 = [0, 0];
+    const [a, b] = [uvAbove[c] ?? none, uvBelow[c] ?? none];
+    return {
+      point: [lerp(q[0], p[0], t), lerp(q[1], p[1], t), lerp(q[2], p[2], t)] as Vec3,
+      uv: [lerp(b[0], a[0], t), lerp(b[1], a[1], t)] as Vec2,
+    };
+  });
+  return [
+    sheet(
+      [cut.map((k) => k.point), ...rows.slice(first)],
+      [cut.map((k) => k.uv), ...uvRows.slice(first)],
+      part.color,
+      part.role,
+      part.material,
+    ),
+  ];
+}
+
 export function clipParts(parts: readonly Part[], top: number): Part[] {
   return parts.flatMap((part): Part[] => {
     const [cx, cy, cz] = part.center;
     if (part.rotationX || part.shape === 'lathe') return cy <= top ? [part] : [];
+    if (part.shape === 'sheet') return clipSheet(part, top);
     if (part.shape === 'extrude') {
       const limit = top - cy;
       const ys = part.profile.map((p) => p[1]);

@@ -16,7 +16,7 @@ export interface PieceContext {
   outside?: 1 | -1;
   headroom?: number;
   ceilingStep?: { reach: number; headroom: number };
-  pier?: { before?: number; after?: number };
+  pier?: { before?: number; after?: number; rodBefore?: true; rodAfter?: true };
 }
 
 export type PartRole =
@@ -70,7 +70,8 @@ interface PartBase {
 export type PartShape =
   | { shape: 'box' | 'cylinder' }
   | { shape: 'roundedBox'; radius: number }
-  | { shape: 'extrude' | 'lathe'; profile: Vec2[] };
+  | { shape: 'extrude' | 'lathe'; profile: Vec2[] }
+  | { shape: 'sheet'; columns: number; points: Vec3[]; uvs: Vec2[] };
 
 export type Part = PartBase & PartShape;
 

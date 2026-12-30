@@ -7,6 +7,8 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       boardColor: 'Window board colour',
       shutter: 'Roller shutter',
       curtainHem: 'Curtain hem above the floor',
+      curtainFabric: 'Curtain width, laid flat',
+      curtainLining: 'Curtain lining colour',
       frameSetback: 'Frame set back from the outside',
       glassDepth: 'Glass thickness',
       frostedColor: 'Frosted glass colour',
@@ -23,7 +25,7 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       curtain: { both: 'Both sides' },
     },
     allowance:
-      'The curtain and its rod on the room side, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
+      'The curtain, its folds and its rod on the room side, the rod past the opening by its reach, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
   },
   'window.tilt-turn': {
     labels: {
@@ -31,6 +33,8 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       boardColor: 'Window board colour',
       shutter: 'Roller shutter',
       curtainHem: 'Curtain hem above the floor',
+      curtainFabric: 'Curtain width, laid flat',
+      curtainLining: 'Curtain lining colour',
       frameSetback: 'Frame set back from the outside',
       glassDepth: 'Glass thickness',
       frostedColor: 'Frosted glass colour',
@@ -47,7 +51,7 @@ export const windowsAbout: Readonly<Record<string, TypeAbout>> = {
       curtain: { both: 'Both sides' },
     },
     allowance:
-      'The curtain and its rod on the room side, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
+      'The curtain, its folds and its rod on the room side, the rod past the opening by its reach, down to the floor, in front of a lowered box over the window; the shutter box above and outside; the window board and the outside sill.',
   },
   'window.roof': {
     allowance: 'The cladding frame stands proud of the roof.',

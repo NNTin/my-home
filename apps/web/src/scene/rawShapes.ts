@@ -5,6 +5,7 @@ import type { Vec3 } from '../geom/types';
 export interface RawShape {
   vertices: number;
   index: ArrayLike<number> | undefined;
+  uv?: ArrayLike<number>;
   write(position: Float32Array, normal: Float32Array, at: number): void;
 }
 
@@ -126,12 +127,14 @@ export function rawCylinder(radius: number, height: number): RawShape | undefine
   };
 }
 
-export function rawGeometry(geometry: BufferGeometry): RawShape {
+export function rawGeometry(geometry: BufferGeometry, ownUv = false): RawShape {
   const from = geometry.getAttribute('position');
   const normals = geometry.getAttribute('normal');
+  const uv = ownUv ? geometry.getAttribute('uv')?.array : undefined;
   return {
     vertices: from.count,
     index: geometry.index?.array,
+    ...(uv && { uv }),
     write(position, normal, start) {
       position.set(from.array, start * 3);
       normal.set(normals.array, start * 3);

@@ -1,15 +1,35 @@
 import { FABRIC, LACQUER } from '../cabinet';
-import { extrude, shade } from '../parts';
+import type { Vec2, Vec3 } from '../../geom/types';
+import { box, cylinder, extrude, shade, sheet } from '../parts';
 import type { Part, PieceContext } from '../types';
 import type { PartFn, WindowLayout } from './windowLayout';
 
 const ROD = 0.022;
-const ROD_OFF_WALL = 0.09;
-const ROD_OFF_FACE = 0.06;
+const ROD_OFF_WALL = 0.14;
+const ROD_OFF_FACE = 0.11;
 const UNDER_CEILING = 0.03;
 const OVER_FLOOR = 0.015;
 const SHORTEST_PANEL = 0.05;
 const THINNEST = 0.001;
+const CAP = 0.025;
+const CAP_DIAMETER = 0.03;
+const BRACKET = 0.015;
+const BRACKET_IN = 0.05;
+const UNDER_LID = 0.005;
+
+const EYELET_PITCH = 0.18;
+const EDGE = 0.04;
+const STACKED = 0.3;
+const MEET = 0.01;
+const HEADING = 0.025;
+const HEM_DEPTH = 0.85;
+const LINING = 0.003;
+const BACK_CLEAR = 0.01;
+const SHALLOWEST = 0.016;
+const CLOTH_ROWS = 4;
+const BOW_STEPS = 4;
+const MOST_BOW_STEPS = 36;
+const MOST_QUADS = 150;
 
 const RAIL = 0.02;
 const RAIL_DEPTH = 0.018;
@@ -81,58 +101,212 @@ export function shutterParts(L: WindowLayout, ctx: PieceContext, part: PartFn): 
   return parts;
 }
 
-export function curtainRod(L: WindowLayout, ctx: PieceContext): { y: number; t: number } {
+export interface RodPlace {
+  y: number;
+  t: number;
+  mount: number;
+  ceiling: number;
+}
+
+export function curtainRod(L: WindowLayout, ctx: PieceContext): RodPlace {
   const { o, h, d } = L;
   const room = ctx.headroom ?? Infinity;
   const underCeiling = Math.max(room - UNDER_CEILING - ROD / 2, Math.min(ROD / 2, room - ROD / 2));
   const step = ctx.ceilingStep;
   if (step && underCeiling < o.curtainRodHeight && step.headroom - room >= 2 * ROD) {
     const onFace = Math.min(o.curtainRodHeight, (room + step.headroom) / 2);
-    return { y: h / 2 + onFace, t: -d / 2 - step.reach - ROD_OFF_FACE };
+    const face = -d / 2 - step.reach;
+    return {
+      y: h / 2 + onFace,
+      t: face - ROD_OFF_FACE,
+      mount: face,
+      ceiling: h / 2 + step.headroom,
+    };
   }
-  return { y: h / 2 + Math.min(o.curtainRodHeight, underCeiling), t: -d / 2 - ROD_OFF_WALL };
+  return {
+    y: h / 2 + Math.min(o.curtainRodHeight, underCeiling),
+    t: -d / 2 - ROD_OFF_WALL,
+    mount: -d / 2,
+    ceiling: h / 2 + room,
+  };
 }
 
-export function curtainParts(L: WindowLayout, s: number, ctx: PieceContext, part: PartFn): Part[] {
+export interface EyeletWave {
+  x: number[];
+  out: (scale: number) => number[];
+  u: number[];
+  eyelets: number[];
+  depth: number;
+}
+
+const polyline = (x: readonly number[], out: readonly number[]) => {
+  let length = 0;
+  for (let i = 1; i < x.length; i++) {
+    length += Math.hypot((x[i] ?? 0) - (x[i - 1] ?? 0), (out[i] ?? 0) - (out[i - 1] ?? 0));
+  }
+  return length;
+};
+
+function bisect(low: number, high: number, below: (at: number) => boolean): number {
+  for (let i = 0; i < 48; i++) {
+    const mid = (low + high) / 2;
+    if (below(mid)) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+export function eyeletWave(fabric: number, extent: number, back: number): EyeletWave {
+  const edge = Math.min(EDGE, fabric / 4);
+  const bows = Math.max(1, Math.round((fabric - 2 * edge) / EYELET_PITCH));
+  const arc = (fabric - 2 * edge) / bows;
+  const steps = Math.max(2, Math.min(BOW_STEPS, Math.floor(MOST_BOW_STEPS / bows)));
+  const lift = Array.from({ length: steps + 1 }, (_, k) => Math.sin((Math.PI * k) / steps));
+  const spaced = (pitch: number) => lift.map((_, k) => (k * pitch) / steps);
+  const bow = (depth: number, front: boolean) =>
+    lift.map((f) => (front ? depth * f : -Math.min(depth * f, Math.max(0, back))));
+  const shallowest = Math.min(SHALLOWEST, Math.max(0, back));
+  const widest = bisect(0, arc, (p) => polyline(spaced(p), bow(shallowest, true)) <= arc);
+  const behind = lift.map((f) => -Math.max(0, back) * f);
+  const narrowest = bisect(0, widest, (p) => polyline(spaced(p), behind) < arc);
+  const pitch = Math.min(widest, Math.max(narrowest, (extent - 2 * edge) / bows));
+  const along = spaced(pitch);
+  const solve = (front: boolean) =>
+    bisect(0, arc, (depth) => polyline(along, bow(depth, front)) < arc);
+  const depths = [solve(true), solve(false)] as const;
+  const x = [0];
+  const shape = [0];
+  const eyelets = [edge];
+  for (let b = 0; b < bows; b++) {
+    const front = b % 2 === 0;
+    const start = edge + b * pitch;
+    const offsets = bow(depths[front ? 0 : 1], front);
+    along.forEach((a, k) => {
+      if (b > 0 && k === 0) return;
+      x.push(start + a);
+      shape.push(offsets[k] ?? 0);
+    });
+    eyelets.push(start + pitch);
+  }
+  const last = edge + bows * pitch;
+  x.push(last + edge);
+  shape.push(0);
+  const out = (scale: number) => shape.map((v) => v * scale);
+  const u = x.map((_, i) => polyline(x.slice(0, i + 1), shape.slice(0, i + 1)));
+  return { x, out, u, eyelets, depth: Math.max(...depths) };
+}
+
+interface PanelSpec {
+  end: number;
+  toward: 1 | -1;
+  extent: number;
+  rod: RodPlace;
+  top: number;
+  bottom: number;
+}
+
+function curtainPanel(L: WindowLayout, s: number, p: PanelSpec): Part[] {
+  const { o } = L;
+  const onWall = p.rod.mount === -L.d / 2;
+  const back = p.rod.mount - (onWall ? o.boardOverhang : 0) - p.rod.t;
+  const wave = eyeletWave(o.curtainFabric, p.extent, back - BACK_CLEAR - LINING);
+  const across = Math.max(1, wave.x.length - 1);
+  const bands = Math.max(1, Math.min(CLOTH_ROWS, Math.floor(MOST_QUADS / across)));
+  const rows = Array.from({ length: bands + 1 }, (_, r) => r / bands);
+  const height = p.top - p.bottom;
+  const faces = (inset: number) =>
+    rows.map((r) => {
+      const out = wave.out(1 - (1 - HEM_DEPTH) * r);
+      const y = p.top - r * height;
+      return wave.x.map((x, i): Vec3 => {
+        const prev = Math.max(0, i - 1);
+        const next = Math.min(wave.x.length - 1, i + 1);
+        const dx = (wave.x[next] ?? x) - (wave.x[prev] ?? x);
+        const dOut = (out[next] ?? 0) - (out[prev] ?? 0);
+        const len = Math.hypot(dx, dOut) || 1;
+        const [nx, nOut] = [dOut / len, -dx / len];
+        const t = p.rod.t - ((out[i] ?? 0) + inset * nOut);
+        return [p.end + p.toward * (x + inset * nx), y, s * t];
+      });
+    });
+  const uvs = rows.map((r) => wave.u.map((u): Vec2 => [u, (1 - r) * height]));
+  return [
+    sheet(faces(0), uvs, o.curtainColor, 'curtain', FABRIC),
+    sheet(faces(LINING), uvs, o.curtainLining, 'curtain', FABRIC),
+  ];
+}
+
+interface RodEnds {
+  from: number;
+  to: number;
+  sharedFrom: boolean;
+  sharedTo: boolean;
+}
+
+function rodParts(L: WindowLayout, s: number, ends: RodEnds, rod: RodPlace): Part[] {
+  const { from, to } = ends;
+  const { o } = L;
+  const z = (t: number) => s * t;
+  const across = (x: number, length: number, diameter: number): Part => ({
+    ...cylinder([x, rod.y, z(rod.t)], diameter, length, o.curtainRodColor, 'curtain'),
+    rotationX: Math.PI / 2,
+    rotationY: Math.PI / 2,
+    material: LACQUER,
+  });
+  const parts = [across((from + to) / 2, to - from, ROD)];
+  const capDiameter = Math.max(ROD, Math.min(CAP_DIAMETER, 2 * (rod.ceiling - rod.y)));
+  const [outerFrom, outerTo] = [!ends.sharedFrom, !ends.sharedTo];
+  if (outerFrom) parts.push(across(from - CAP / 2, CAP, capDiameter));
+  if (outerTo) parts.push(across(to + CAP / 2, CAP, capDiameter));
+  const bracket = (x: number) =>
+    box(
+      [x, rod.y, z((rod.t + rod.mount) / 2)],
+      [BRACKET, BRACKET, Math.abs(rod.mount - rod.t)],
+      o.curtainRodColor,
+      'curtain',
+      LACQUER,
+    );
+  const inset = Math.min(BRACKET_IN, (to - from) / 4);
+  parts.push(bracket(outerFrom ? from + inset : from));
+  parts.push(bracket(outerTo ? to - inset : to));
+  return parts;
+}
+
+export function curtainParts(L: WindowLayout, s: number, ctx: PieceContext): Part[] {
   const { o, w, h } = L;
   const reach = (pier = Infinity) => Math.min(o.curtainRodReach, Math.max(0, pier));
   const from = -w / 2 - reach(ctx.pier?.before);
   const to = w / 2 + reach(ctx.pier?.after);
   const span = to - from;
-  const { y: rodY, t: rodT } = curtainRod(L, ctx);
-  const parts = [
-    part(
-      (from + to) / 2,
-      rodY,
-      rodT - ROD / 2,
-      rodT + ROD / 2,
-      [span, ROD],
-      o.curtainRodColor,
-      'curtain',
-      LACQUER,
-    ),
-  ];
-  const top = rodY - 0.01;
+  const toMiddle = (pier: number | undefined) => pier !== undefined && reach(pier) >= pier - 1e-9;
+  const rod = curtainRod(L, ctx);
+  const ends = {
+    from,
+    to,
+    sharedFrom: toMiddle(ctx.pier?.before) && ctx.pier?.rodBefore === true,
+    sharedTo: toMiddle(ctx.pier?.after) && ctx.pier?.rodAfter === true,
+  };
+  const parts = rodParts(L, s, ends, rod);
+  const top = Math.max(rod.y, Math.min(rod.y + ROD / 2 + HEADING, rod.ceiling - UNDER_LID));
   const hem =
     ctx.sill !== undefined ? -h / 2 - ctx.sill + Math.max(OVER_FLOOR, o.curtainHem) : -h / 2 - 0.15;
   const bottom = Math.min(hem, top - SHORTEST_PANEL);
-  const bunched = Math.min(0.32, span / 4);
-  const panel = (fromEnd: 1 | -1, full: number) => {
-    const width = bunched + (full - bunched) * o.curtainClosed;
-    const x = fromEnd > 0 ? to - width / 2 : from + width / 2;
-    return part(
-      x,
-      (top + bottom) / 2,
-      rodT - 0.035,
-      rodT + 0.005,
-      [width, top - bottom],
-      o.curtainColor,
-      'curtain',
-    );
+  const panel = (fromEnd: 1 | -1, room: number) => {
+    const closedExtent = Math.max(0, room - MEET);
+    const open = Math.min(closedExtent, STACKED * o.curtainFabric);
+    const extent = open + (Math.min(closedExtent, o.curtainFabric) - open) * o.curtainClosed;
+    return curtainPanel(L, s, {
+      end: fromEnd > 0 ? to : from,
+      toward: fromEnd > 0 ? -1 : 1,
+      extent,
+      rod,
+      top,
+      bottom,
+    });
   };
   const leftEnd = s > 0 ? 1 : -1;
-  if (o.curtain === 'both') parts.push(panel(1, span / 2), panel(-1, span / 2));
-  else parts.push(panel(o.curtain === 'left' ? leftEnd : (-leftEnd as 1 | -1), span));
+  if (o.curtain === 'both') parts.push(...panel(1, span / 2), ...panel(-1, span / 2));
+  else parts.push(...panel(o.curtain === 'left' ? leftEnd : (-leftEnd as 1 | -1), span));
   return parts;
 }
 

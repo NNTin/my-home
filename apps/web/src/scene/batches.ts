@@ -28,8 +28,8 @@ import {
   type DrawGroup,
   type DrawItem,
   type DrawMaterial,
-  type DrawShape,
 } from '../builder/drawList';
+import type { DrawShape } from '../builder/partShape';
 import { SECTION_PLANES } from '../finishes/planes';
 import { glowOfMaterial, type Glow } from '../finishes/glow';
 import { at, placeVertices, rawBox, rawCylinder, rawGeometry, type RawShape } from './rawShapes';
@@ -88,6 +88,26 @@ function polygonGeometry(outline: Vec3[], holes: Vec3[][]): BufferGeometry {
   g.setAttribute('position', new BufferAttribute(position, 3));
   g.setAttribute('normal', new BufferAttribute(normal, 3));
   g.setIndex(index);
+  return g;
+}
+
+export function sheetIndex(columns: number, rows: number): number[] {
+  const index: number[] = [];
+  for (let r = 0; r + 1 < rows; r++) {
+    for (let c = 0; c + 1 < columns; c++) {
+      const [a, b] = [r * columns + c, (r + 1) * columns + c];
+      index.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return index;
+}
+
+function sheetGeometry(columns: number, points: Vec3[], uvs: Vec2[]): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(points.flat()), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs.flat()), 2));
+  g.setIndex(columns > 1 ? sheetIndex(columns, points.length / columns) : []);
+  g.computeVertexNormals();
   return g;
 }
 
@@ -171,6 +191,8 @@ export function shapeGeometry(shape: DrawShape): BufferGeometry {
     }
     case 'polygon':
       return polygonGeometry(shape.outline, shape.holes);
+    case 'sheet':
+      return sheetGeometry(shape.columns, shape.points, shape.uvs);
   }
 }
 
@@ -244,7 +266,28 @@ function rawShape(shape: DrawShape): RawShape {
       : shape.kind === 'cylinder'
         ? rawCylinder(shape.diameter / 2, shape.height)
         : undefined;
-  return direct ?? rawGeometry(shapeGeometry(shape));
+  return direct ?? rawGeometry(shapeGeometry(shape), shape.kind === 'sheet');
+}
+
+function placeWithUvs(
+  item: DrawItem,
+  raw: RawShape,
+  {
+    position,
+    normal,
+    uv,
+  }: { position: Float32Array; normal: Float32Array; uv: Float32Array | undefined },
+  v: number,
+) {
+  const count = raw.vertices;
+  const own = raw.uv;
+  const local = !own && !item.uv && !projectsInWorld(item.shape);
+  if (uv && own) for (let k = 0; k < count * 2; k++) uv[v * 2 + k] = at(own, k);
+  if (uv && local) projectUvs(position, normal, uv, v, count, boxProjection);
+  placeVertices(position, normal, v, count, item.matrix);
+  if (uv && !local && !own) {
+    projectUvs(position, normal, uv, v, count, item.uv ? planar(item.uv) : boxProjection);
+  }
 }
 
 function merge(
@@ -266,12 +309,7 @@ function merge(
   for (const { item, raw } of raws) {
     const count = raw.vertices;
     raw.write(position, normal, v);
-    const local = !item.uv && !projectsInWorld(item.shape);
-    if (uv && local) projectUvs(position, normal, uv, v, count, boxProjection);
-    placeVertices(position, normal, v, count, item.matrix);
-    if (uv && !local) {
-      projectUvs(position, normal, uv, v, count, item.uv ? planar(item.uv) : boxProjection);
-    }
+    placeWithUvs(item, raw, { position, normal, uv }, v);
     const [r, green, b] = linearRgb(item.tint);
     for (let k = 0; k < count; k++) {
       const to = (v + k) * colorSize;

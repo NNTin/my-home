@@ -167,6 +167,8 @@ describe('catalog', () => {
       'curtainClosed',
       'curtainColor',
       'curtainHem',
+      'curtainFabric',
+      'curtainRodReach',
       'blind',
       'blindClosed',
       'blindColor',

@@ -6,6 +6,8 @@ import { buildHome } from './buildHome';
 import type { Vec2 } from '../geom/types';
 import { toOutline } from '../geom/plan';
 
+const close = (value: number): unknown => expect.closeTo(value, 9);
+
 function planPoint(
   center: [number, number, number],
   at: [number, number, number],
@@ -63,18 +65,20 @@ describe('the curtains of the living room in the real home', () => {
     type Cloth = (typeof cloth)[number];
     const inPlan = (p: Cloth) => {
       const [x, z] = planPoint(p.center, built.center, built.rotationY);
-      return { x: [x - p.size[0] / 2, x + p.size[0] / 2], z };
+      const long = p.shape === 'cylinder' ? p.size[1] : p.size[0];
+      return { x: [x - long / 2, x + long / 2], z };
     };
     const floor = built.center[1] - context.height / 2 - (context.sill ?? 0);
     const y = (p: Cloth) => {
       const mid = built.center[1] + p.center[1] - floor;
-      return { bottom: mid - p.size[1] / 2, top: mid + p.size[1] / 2 };
+      const tall = p.shape === 'cylinder' ? p.size[0] : p.size[1];
+      return { bottom: mid - tall / 2, top: mid + tall / 2 };
     };
-    const rod = found(cloth.find((p) => p.size[1] < 0.05));
-    const panel = found(cloth.find((p) => p.size[1] > 0.5));
+    const rod = found(cloth.find((p) => p.shape === 'cylinder'));
+    const panel = found(cloth.find((p) => p.shape === 'sheet'));
     return { context, rod, panel, inPlan, y };
   });
-  const near = (values: number[]): unknown[] => values.map((v): unknown => expect.closeTo(v, 9));
+  const near = (values: number[]): unknown[] => values.map((v): unknown => close(v));
 
   it('have the box over them: head and underside 2.03, the ceiling beyond it 2.15, 0.30 from the wall', () => {
     for (const { context } of windows) {
@@ -84,13 +88,16 @@ describe('the curtains of the living room in the real home', () => {
       expect(context.ceilingStep?.headroom).toBeCloseTo(0.12, 9);
     }
     const piers = windows.map((w) => w.context.pier ?? {});
-    expect(piers.map((pier) => Object.keys(pier))).toEqual([['after'], ['before']]);
+    expect(piers.map((pier) => Object.keys(pier))).toEqual([
+      ['after', 'rodAfter'],
+      ['before', 'rodBefore'],
+    ]);
     for (const pier of piers) expect(pier.after ?? pier.before).toBeCloseTo(0.1, 9);
   });
 
   it('hang their rods on the face of the box, not under it (31ca7d51)', () => {
     for (const { rod, inPlan, y } of windows) {
-      expect(inPlan(rod).z).toBeCloseTo(-0.48 - 0.3 - 0.06, 3);
+      expect(inPlan(rod).z).toBeCloseTo(-0.48 - 0.3 - 0.11, 3);
       expect(y(rod).bottom).toBeGreaterThan(2.03);
       expect(y(rod).top).toBeLessThan(2.15);
     }
@@ -103,7 +110,13 @@ describe('the curtains of the living room in the real home', () => {
       [pier, 0.48 + 2.53 + 0.88 + 0.25],
     ].map(near);
     expect(windows.map((w) => w.inPlan(w.rod).x)).toEqual(ends);
-    expect(windows.map((w) => w.inPlan(w.panel).x)).toEqual(ends);
+    const gap = 0.01;
+    expect(windows.map((w) => w.inPlan(w.panel).x)).toEqual(
+      [
+        [0.48 + 1.45 - 0.25, pier - gap],
+        [pier + gap, 0.48 + 2.53 + 0.88 + 0.25],
+      ].map(near),
+    );
   });
 
   it('end 0.40 above the floor, in front of the box', () => {
@@ -112,5 +125,16 @@ describe('the curtains of the living room in the real home', () => {
       expect(y(panel).top).toBeGreaterThan(2.03);
       expect(inPlan(panel).z + panel.size[2] / 2).toBeLessThan(-0.78);
     }
+  });
+
+  it('cap the west rod at the pier when the east window hangs no curtain', () => {
+    const alone = buildHome(
+      model,
+      new Map([['window-souterrain-living-room-south', { curtain: 'right', ...closed }]]),
+    );
+    const west = found(alone.openings.find((o) => o.id === ids[0]));
+    expect(west.context.pier).toEqual({ after: close(0.1) });
+    const rods = west.parts.filter((p) => p.role === 'curtain' && p.shape === 'cylinder');
+    expect(rods).toHaveLength(3);
   });
 });
