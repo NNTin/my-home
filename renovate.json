@@ -205,6 +205,11 @@
     {
       "matchPackageNames": ["docker.io/library/postgres"],
       "groupName": "PostgreSQL"
+    },
+    {
+      "description": "The preview's kind node follows the server's Kubernetes minor (RKE2 1.36) and the charts' kubeVersion (<1.37); raise both with the server.",
+      "matchPackageNames": ["docker.io/kindest/node"],
+      "allowedVersions": "<1.37.0"
     }
   ]
 }
