@@ -2799,9 +2799,9 @@
   },
   {
     "file": "perf-drag.mjs",
-    "name": "on a ${device}: the drag moved an item, drew frames and rebuilt the walking world",
+    "name": "on a ${device}: the drag moved an item, rebuilt the walking world and drew its last step",
     "home": ["perf"],
-    "note": "counted: the measurement itself dragged and drew, so its times are never a false zero; the times are drag lines, reported"
+    "note": "counted: the measurement itself dragged and drew, so its times are never a false zero; the times are drag lines, reported; a slow GPU draws the last step after the drag, which the run waits for up to LAST_STEP_SHOWN_MS"
   },
   {
     "file": "perf-drag.mjs",
