@@ -127,6 +127,41 @@ describe('a camera', () => {
     expect(lookStore.looking()).toBeUndefined();
   });
 
+  it('leaves the view when the camera looked through is deleted', async () => {
+    await openAt('?hints=off', { placements: [camera()] });
+    enterEditMode();
+    act(() => sceneNow().handlers.onSelect(CAMERA));
+    const chosen = sceneNow().visibility;
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Look through' }));
+    expect(sceneNow().visibility).not.toEqual(chosen);
+    fireEvent.keyDown(window, { key: 'Delete' });
+    await vi.waitFor(() => expect(sceneNow().furniture.some((f) => f.id === CAMERA)).toBe(false));
+    expect(lookStore.looking()).toBeUndefined();
+    expect(sceneNow().viewpoint).toBeUndefined();
+    expect(sceneNow().visibility).toEqual(chosen);
+    expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
+  });
+
+  it('leaves the view when the placement of the camera looked through is undone', async () => {
+    await openAt('?hints=off', { placements: [camera()] });
+    enterEditMode();
+    act(() => sceneNow().handlers.onSelect(CAMERA));
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    await vi.waitFor(() => expect(sceneNow().furniture).toHaveLength(2));
+    await act(() => pass(20));
+    const copy = sceneNow().furniture.find((f) => f.id !== CAMERA);
+    if (!copy) throw new Error('no copy of the camera');
+    act(() => sceneNow().handlers.onSelect(copy.id));
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Look through' }));
+    expect(lookStore.looking()).toBe(copy.id);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await vi.waitFor(() => expect(sceneNow().furniture).toHaveLength(1));
+    expect(lookStore.looking()).toBeUndefined();
+    expect(sceneNow().viewpoint).toBeUndefined();
+    expect(sceneNow().photoMarkers).toEqual([]);
+    expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
+  });
+
   it('is in the Cameras list of Tools, which selects it without finding it in 3D', async () => {
     await openAt('?hints=off', { placements: [camera(), testPlacement()] });
     fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
