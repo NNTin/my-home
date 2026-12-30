@@ -25,6 +25,7 @@ Settled with the owner:
   through the copy tool, when the owner asks.
 - **Privacy:** sending the source photos to OpenAI for generation is accepted by the owner. Images (real or
   generated, thumbnails, base64, links) never go into git, issues or pull requests; they are cited by server id.
+  The one exception: a picture's artwork the owner approved is committed with the app as an asset (§ 6).
 - **Skills:** six Codex skills, each with a Claude worker workflow:
 
 | Skill        | Input                              | Output                                                                                             | Used for                                                    |
@@ -170,7 +171,7 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | `GET /homes/:homeId/generated-images`             | list; filters `kind`, `status`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
-| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture or artwork not in the trash, else 404                   | all          |
+| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404                      | all          |
 | `PATCH /generated-images/:id`                     | note, tags, subjects; `status` only for the owner                                             | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |
@@ -325,7 +326,8 @@ flowchart TD
   An illustrated or painted figure the artwork shows is kept as printed (the owner's decision); no person is ever
   added, and a framed photograph of people is never made into an artwork.
 - **Check:** the result's width to height must match `params.size` within 3 % (`rejected-by-check`, no upload).
-- **Use:** the picture's image on a picture's piece, drawn once over its area, never tiled, § 6.
+- **Use:** once the owner approved it, the picture's image is committed with the app as an asset and the
+  picture's piece draws it once over its area, never tiled (§ 6).
 
 ### 5.6 Restyle
 
@@ -342,12 +344,14 @@ flowchart TD
 
 ## 6. Textures at runtime
 
-An approved `artwork` is served and loaded the same way as a texture; a piece draws it once over its picture
-area instead of tiling it ([catalog.md](../catalog.md#a-texture-from-the-image-store)).
+An approved `artwork` is not loaded at runtime: the owner decided that a picture's image is part of the 3D
+environment, so it is committed with the app as an asset and the seed names that asset
+([catalog.md](../catalog.md#a-pictures-artwork)). `/texture` never serves one.
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
 loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo. An approved generated
-texture lives in the image store. Every committed texture is a CC0 file in `apps/web/src/finishes/textures/`.
+texture lives in the image store, except a picture's artwork. Every committed finish texture is a CC0 file in
+`apps/web/src/finishes/textures/`.
 
 ```mermaid
 flowchart LR

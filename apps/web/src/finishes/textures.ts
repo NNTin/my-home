@@ -1,6 +1,7 @@
 import { createScope } from '../scope/scope';
 import {
   customTextureKey,
+  isArtworkTexture,
   deviceTextureFiles,
   finishes,
   TEXTURE_SIZES,
@@ -23,7 +24,7 @@ import {
   type LoadTexture,
 } from './load';
 import { transientTextureError } from './textureErrors';
-import { offersTexture, textureUrl } from './urls';
+import { artworkUrl, offersTexture, textureUrl } from './urls';
 
 export type { LoadCustomTexture, LoadTexture };
 
@@ -61,15 +62,15 @@ type Repeat = readonly [across: number, up: number];
 
 export const ANISOTROPY = { phone: 4, desktop: 8 } as const;
 
-function fit(texture: Texture, metres: number | undefined) {
-  if (metres === undefined) {
+function fit(texture: Texture, custom: CustomTexture) {
+  if (isArtworkTexture(custom)) {
     texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
     texture.repeat.set(1, -1);
     texture.offset.set(0, 1);
     return;
   }
   texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(1 / metres, -1 / metres);
+  texture.repeat.set(1 / custom.metres, -1 / custom.metres);
 }
 
 export class FinishTextures {
@@ -93,7 +94,15 @@ export class FinishTextures {
     private readonly loadCustom: LoadCustomTexture = loadCustomFromNetwork,
     private readonly offers: (path: string) => boolean = offersTexture,
     private readonly retryMs: readonly number[] = TEXTURE_RETRY_MS,
+    private readonly artworkUrlOf: (file: string) => string | undefined = artworkUrl,
   ) {}
+
+  private loadOf(custom: CustomTexture): Promise<Texture | undefined> {
+    const size = TEXTURE_SIZES[this.device];
+    if (!isArtworkTexture(custom)) return this.loadCustom(custom.imageId, size);
+    const url = this.artworkUrlOf(`${custom.artwork}-${size}.webp`);
+    return url ? this.load(url) : Promise.resolve(undefined);
+  }
 
   requestCustom(custom: CustomTexture): void {
     const key = customTextureKey(custom);
@@ -106,9 +115,7 @@ export class FinishTextures {
   private async arriveCustom(key: string, custom: CustomTexture) {
     let texture: Texture | undefined;
     try {
-      texture = await this.retried(() =>
-        this.inTime(this.loadCustom(custom.imageId, TEXTURE_SIZES[this.device]), custom.imageId),
-      );
+      texture = await this.retried(() => this.inTime(this.loadOf(custom), key));
     } catch {
       return this.arrived({ handOver: () => this.settle(0, 1, { custom: key }) });
     }
@@ -118,7 +125,7 @@ export class FinishTextures {
       });
     }
     if (this.disposed) return texture.dispose();
-    fit(texture, custom.metres);
+    fit(texture, custom);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = ANISOTROPY[this.device];
     const made = texture;

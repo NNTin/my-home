@@ -451,6 +451,7 @@ describe('catalog', () => {
         'color',
         'secondColor',
         'secondShare',
+        'artwork',
       ],
       'electric.wall-fitting': ['fitting', 'color', 'width'],
       'fixture.downlight': ['trimColor', 'diameter', 'light'],

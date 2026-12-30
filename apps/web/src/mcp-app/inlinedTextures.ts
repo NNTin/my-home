@@ -11,6 +11,8 @@ export const inlinedFile = (path: string) => path.replace(/-\d+\.webp$/, '-512.w
 export const textureUrl = (path: string): string | undefined =>
   files[`../finishes/textures/${inlinedFile(path)}`];
 
+export const artworkUrl = (_file: string): string | undefined => undefined;
+
 export const offersTexture = (path: string): boolean => textureUrl(path) !== undefined;
 
 export function bytesOf(dataUrl: string): Uint8Array<ArrayBuffer> {

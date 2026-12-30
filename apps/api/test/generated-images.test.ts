@@ -430,18 +430,12 @@ describe('generated images API', () => {
       expect((await texture(created.id)).statusCode).toBe(200);
     });
 
-    it('serves an approved artwork as a texture, and neither a pending nor a rejected one', async () => {
+    it("never serves an artwork, approved or not: a picture's artwork is committed with the app", async () => {
       const artwork = await upload(meta({ kind: 'artwork' }));
-      const pending = await texture(artwork.id);
-      expect(pending.statusCode).toBe(404);
-      expect(refusal(pending).message).toContain('not an approved texture or artwork');
       await approve(artwork.id);
-      const served = await texture(artwork.id);
-      expect(served.statusCode).toBe(200);
-      expect(served.headers['content-type']).toBe('image/webp');
-      const rejected = await upload(meta({ kind: 'artwork' }));
-      await patch(rejected.id, { status: 'rejected' });
-      expect((await texture(rejected.id)).statusCode).toBe(404);
+      const answer = await texture(artwork.id);
+      expect(answer.statusCode).toBe(404);
+      expect(refusal(answer).message).toContain('not an approved texture');
     });
 
     it('never serves an approved image of another kind, nor an unknown id', async () => {

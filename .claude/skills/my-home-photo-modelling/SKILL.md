@@ -148,7 +148,8 @@ geometry rules are untouched. Upper floors take no finishes from photos: the gro
 8. **Check** the render on staging against the photos, side by side on your machine, and adjust a tint that reads
    wrong. PRs show renders of the model only.
 
-**Photos are named by id and never uploaded or committed. No texture made from a photo is ever committed:** a
+**Photos are named by id and never uploaded or committed. No texture made from a photo is ever committed** (but a
+picture's artwork the owner approved, [catalog.md](../../../docs/catalog.md#a-pictures-artwork)): a
 texture cut from the owner's photo would put the photo into git. An approved generated texture stays in the image
 store and is named by its `ai-` id (`docs/home-model.md` § A texture from the image store).
 
