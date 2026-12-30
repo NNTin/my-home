@@ -1,5 +1,7 @@
+import { HomeModel } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
-import { buildHome } from '../builder/buildHome';
+import homeJson from '../../../../data/homes/home.json';
+import { buildHome, type HomeScene } from '../builder/buildHome';
 import type { Box, Vec3 } from '../geom/types';
 import { furniture } from '../catalog/furniture';
 import { createContext, typeOf } from '../editor/operations';
@@ -117,5 +119,86 @@ describe('framing an object of the home', () => {
     expect(itemTarget(ctx, hangs, 1).center[1]).toBeCloseTo(2.33 + size.height / 2);
     const unknown = itemTarget(ctx, { ...stands, typeId: 'no-such-type' }, 0);
     expect(unknown.radius).toBeGreaterThan(0);
+  });
+});
+
+describe('framing an exterior opening', () => {
+  const bounds = { min: [-10, -3, -10] as Vec3, max: [10, 6, 10] as Vec3 };
+  const window = {
+    center: [3, -1, 5] as Vec3,
+    radius: 0.6,
+    exterior: true,
+    kind: 'opening' as const,
+    levelId: 'souterrain',
+    facing: 0,
+  };
+  const ground = (top: number, outline: [number, number][]): HomeScene['terrain'][number] => ({
+    id: `ground-${top}`,
+    name: 'ground',
+    outline,
+    holes: [],
+    bottom: -5,
+    top,
+  });
+
+  it('looks at it straight along its wall, from the side away from the home', () => {
+    const from = frameFor({ bounds, walls: [], terrain: [] }, window).from;
+    expect(from[0]).toBeCloseTo(0, 9);
+    expect(from[2]).toBeGreaterThan(0);
+    expect(from[1]).toBeCloseTo(Math.sin(25 * DEG));
+    const turned = frameFor({ bounds }, { ...window, center: [5, -1, 3], facing: Math.PI / 2 });
+    expect(turned.from[0]).toBeGreaterThan(0);
+    expect(turned.from[2]).toBeCloseTo(0, 9);
+  });
+
+  it('keeps the outside view while the ground in front stays below the line of sight', () => {
+    const well = ground(-1.6, [
+      [0, 5],
+      [6, 5],
+      [6, 6],
+      [0, 6],
+    ]);
+    const garden = ground(-0.9, [
+      [-10, 6],
+      [10, 6],
+      [10, 10],
+      [-10, 10],
+    ]);
+    const from = frameFor({ bounds, terrain: [well, garden] }, window).from;
+    expect(from[2]).toBeGreaterThan(0);
+    expect(from[1]).toBeCloseTo(Math.sin(25 * DEG));
+  });
+
+  it('looks from the room when the ground outside rises above the line of sight, as at a window in a light well', () => {
+    const well = ground(-1.6, [
+      [0, 5],
+      [6, 5],
+      [6, 6],
+      [0, 6],
+    ]);
+    const garden = ground(0, [
+      [-10, 6],
+      [10, 6],
+      [10, 10],
+      [-10, 10],
+    ]);
+    const from = frameFor({ bounds, terrain: [well, garden] }, window).from;
+    expect(from[0]).toBeCloseTo(0, 9);
+    expect(from[2]).toBeLessThan(0);
+    expect(from[1]).toBeCloseTo(Math.sin(60 * DEG));
+  });
+
+  it('shows the living room’s south window in the souterrain from inside, its light well hiding it outside', () => {
+    const scene = buildHome(HomeModel.parse(structuredClone(homeJson)));
+    const south = scenePieces(scene).get('window-souterrain-living-room-south');
+    if (!south) throw new Error('no south window in the living room');
+    const from = frameFor(scene, south).from;
+    expect(from[2]).toBeLessThan(0);
+    const walls = scene.walls.filter((w) => w.levelId === south.levelId);
+    const inside = {
+      ...south,
+      center: [south.center[0], south.center[1], south.center[2] - 0.3] as Vec3,
+    };
+    expect(hiddenBy(walls, inside.center, sightOfFrame(from))).toBe(false);
   });
 });

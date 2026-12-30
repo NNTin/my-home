@@ -1,5 +1,5 @@
 import { brandTypeId, catalog } from '@my-home/shared';
-import type { HomeScene } from '../builder/buildHome';
+import { groundAt, type HomeScene } from '../builder/buildHome';
 import type { WallSegment } from '../builder/wallTypes';
 import { UNKNOWN_SIZE } from '../catalog/furniture';
 import { clearSight, type Sight } from './clearSide';
@@ -19,6 +19,7 @@ export interface ScenePiece {
   exterior: boolean;
   center: Vec3;
   radius: number;
+  facing?: number;
 }
 
 const boxRadius = (b: Box) => Math.hypot(...b.size) / 2;
@@ -51,6 +52,7 @@ export function scenePieces(scene: HomeScene): Map<string, ScenePiece> {
       exterior: wallKind.get(o.wallId) !== 'interior',
       center: o.center,
       radius: boxRadius(o),
+      facing: o.rotationY,
     });
   }
   for (const b of scene.outbuildings) {
@@ -63,6 +65,7 @@ export function scenePieces(scene: HomeScene): Map<string, ScenePiece> {
         exterior: true,
         center: o.center,
         radius: boxRadius(o),
+        facing: o.rotationY,
       });
     }
   }
@@ -112,9 +115,41 @@ export interface FocusTarget {
   exterior: boolean;
   kind?: ScenePiece['kind'];
   levelId?: string;
+  facing?: number | undefined;
 }
 
 const INSIDE_FROM: [number, number] = [0.55, 0.75];
+
+const SIGHT_REACH = 4;
+const ROOM_ELEVATION = 60 * DEG;
+const SIGHT_STEP = 0.25;
+
+function outwardOf(
+  scene: Pick<HomeScene, 'bounds'>,
+  target: FocusTarget,
+): [number, number] | undefined {
+  if (target.facing === undefined) return undefined;
+  const { min, max } = scene.bounds;
+  const away = [
+    target.center[0] - (min[0] + max[0]) / 2,
+    target.center[2] - (min[2] + max[2]) / 2,
+  ] as const;
+  const normal: [number, number] = [Math.sin(target.facing), Math.cos(target.facing)];
+  return normal[0] * away[0] + normal[1] * away[1] < 0 ? [-normal[0], -normal[1]] : normal;
+}
+
+function groundHides(
+  terrain: HomeScene['terrain'],
+  center: Vec3,
+  { direction, elevation }: Sight,
+): boolean {
+  const rise = Math.tan(elevation);
+  for (let t = SIGHT_STEP; t <= SIGHT_REACH; t += SIGHT_STEP) {
+    const at: [number, number] = [center[0] + direction[0] * t, center[2] + direction[1] * t];
+    if (groundAt(terrain, at, -Infinity) > center[1] + rise * t) return true;
+  }
+  return false;
+}
 
 function sightOf(scene: Pick<HomeScene, 'bounds'>, target: FocusTarget): Sight {
   const { min, max } = scene.bounds;
@@ -122,21 +157,39 @@ function sightOf(scene: Pick<HomeScene, 'bounds'>, target: FocusTarget): Sight {
   const [dx, dz] = [target.center[0] - cx, target.center[2] - cz];
   const length = Math.hypot(dx, dz);
   const outward = target.exterior && length >= 0.5;
-  const [x, z] = outward ? [dx / length, dz / length] : INSIDE_FROM;
+  const [x, z] = outward ? (outwardOf(scene, target) ?? [dx / length, dz / length]) : INSIDE_FROM;
   const norm = Math.hypot(x, z);
   const elevation =
-    (target.kind === 'roof-window' ? 55 : target.exterior && target.kind ? 25 : 60) * DEG;
+    target.kind === 'roof-window'
+      ? 55 * DEG
+      : target.exterior && target.kind
+        ? 25 * DEG
+        : ROOM_ELEVATION;
   return { direction: [x / norm, z / norm], elevation };
 }
 
+function sightFor(scene: Parameters<typeof frameFor>[0], target: FocusTarget): Sight {
+  const open = sightOf(scene, target);
+  const buried =
+    target.exterior &&
+    scene.terrain !== undefined &&
+    groundHides(scene.terrain, target.center, open);
+  if (target.exterior && !buried) return open;
+  const inside: Sight = buried
+    ? { direction: [-open.direction[0], -open.direction[1]], elevation: ROOM_ELEVATION }
+    : open;
+  const around = scene.walls?.filter((wall) => wall.levelId === target.levelId) ?? [];
+  return around.length === 0 ? inside : clearSight(around, target, inside.direction);
+}
+
 export function frameFor(
-  scene: Pick<HomeScene, 'bounds'> & { walls?: readonly WallSegment[] },
+  scene: Pick<HomeScene, 'bounds'> & {
+    walls?: readonly WallSegment[];
+    terrain?: HomeScene['terrain'];
+  },
   target: FocusTarget,
 ): FrameRequest {
-  const open = sightOf(scene, target);
-  const around = scene.walls?.filter((wall) => wall.levelId === target.levelId) ?? [];
-  const { direction, elevation } =
-    target.exterior || around.length === 0 ? open : clearSight(around, target, open.direction);
+  const { direction, elevation } = sightFor(scene, target);
   return {
     center: target.center,
     radius: target.radius,
