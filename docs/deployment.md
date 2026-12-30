@@ -37,9 +37,11 @@ flowchart LR
 ## How a deploy happens
 
 1. `publish` pushes the api, web, render and masks images (tags in [container-images.md](container-images.md#triggers-and-tags)).
-2. `deploy` runs once per environment, in the GitHub environment of that name: `production` and `staging` from
-   `main`, `staging` alone from a tag or a dispatch. `develop` has no `deploy`: the job `preview` installs the
-   same chart in its own cluster. A pull request publishes nothing.
+2. `deploy (staging)` deploys staging, in the GitHub environment of that name, from `main`, a tag or a dispatch.
+   From `main`, `deploy (production)` follows only once `staging-after-merge` passed on staging for the same
+   commit ([Checks on staging](#checks-on-staging)); a tag or a dispatch deploys staging alone. Both run the
+   action [`.github/actions/deploy`](../.github/actions/deploy/action.yml). `develop` has no deploy: the job
+   `preview` installs the same chart in its own cluster. A pull request publishes nothing.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
      `0.1.0-main.<run id>` or `0.1.0-staging.<run id>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
      differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`, `render.enabled`, `masks.enabled`), keyed by that name: a change to one of
@@ -240,7 +242,9 @@ same on both; the table names them as on staging. After a push to `main` three t
 job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate,
 `mcp-app`, whose 3D pictures staging's own render service draws on staging's own machine, and `perf`'s drag
 profile alone (`PERF_ONLY=drag`, both devices, in the browser the job already has), so every commit of `main`
-leaves a drag profile to compare a preview's with.
+leaves a drag profile to compare a preview's with. Production is deployed only after this job passed: a commit
+that fails on staging leaves production on the commit before, and the red run of `main` is fixed at once by a
+pull request into `develop`, whose promotion deploys both.
 
 ### What runs where, and what fails what
 
@@ -260,7 +264,7 @@ against its own past.
 | Pixels                                | `visual-diff`: every view shot twice, and against the baseline                                                                                                                                   | shot against shot, or a shot against the baseline, fails (until the nightly has been green for a week) | every view in both tiers: shot against shot fails; against the last green night, reported                                       |
 | Piece pages                           | the 3D page of each catalogue type                                                                                                                                                               | the pages the pull request touched                                                                     | every one                                                                                                                       |
 | Mutation                              | StrykerJS on the audited targets ([`testing.md`](testing.md#mutation-testing))                                                                                                                   | the changed lines, reported; a lowered floor fails `check`                                             | every target; floors held from 2026-12-27                                                                                       |
-| After the merge                       | `mcp`, `mcp-app` and the drag profile on staging (`staging-after-merge`)                                                                                                                         | —                                                                                                      | —                                                                                                                               |
+| After the merge                       | `mcp`, `mcp-app` and the drag profile on staging (`staging-after-merge`); production waits for them                                                                                              | —                                                                                                      | —                                                                                                                               |
 
 A failed night blocks no pull request, merge or deploy; it is read the next morning and fixed before new work. A
 night that could not judge staging is not counted, which is neither a pass nor a failure
@@ -622,7 +626,7 @@ during those checks, including the runner hosting kind.
 ## Roll back production
 
 Production follows the newest `0.1.0-main.*` chart. To roll back, pin it to the chart of an earlier green `main`
-run. Find the chart version in the run's `deploy` summary ("Published my-home 0.1.0-main.N"), or list them with
+run. Find the chart version in the run's `deploy (production)` summary ("Published my-home 0.1.0-main.N"), or list them with
 `gh api /users/NNTin/packages/container/charts%2Fmy-home/versions --jq '.[].metadata.container.tags[]'`.
 
 In NNTin/lair.nntin.xyz `clusters/nuc/my-home/production/release.yaml`, replace the `semver`/`semverFilter` lines of

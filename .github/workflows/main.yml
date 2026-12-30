@@ -28,7 +28,6 @@ jobs:
     outputs:
       revision: ${{ steps.ref.outputs.revision }}
       channel: ${{ steps.ref.outputs.channel }}
-      environments: ${{ steps.ref.outputs.environments }}
       api-digest: ${{ steps.api.outputs.digest || steps.reuse.outputs.api }}
       web-digest: ${{ steps.web.outputs.digest || steps.reuse.outputs.web }}
       render-digest: ${{ steps.render.outputs.digest || steps.reuse.outputs.render }}
@@ -45,10 +44,10 @@ jobs:
           set -euo pipefail
           revision=$(git rev-parse HEAD)
           short=${revision:0:7}
-          channel=staging environments='["staging"]'
+          channel=staging
           tags=(sha-$short)
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            channel=main environments='["production","staging"]'
+            channel=main
             tags+=(main)
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tags=("${GITHUB_REF#refs/tags/}")
@@ -56,7 +55,6 @@ jobs:
           fi
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
-          echo "environments=$environments" >> "$GITHUB_OUTPUT"
           echo "tags=${tags[*]}" >> "$GITHUB_OUTPUT"
           if [[ -x .claude/skills/my-home-environments/scripts/mcp-app-smoke.sh ]]; then
             echo "mcp-app-smoke=true" >> "$GITHUB_OUTPUT"
@@ -168,69 +166,36 @@ jobs:
           cache-to: type=gha,scope=masks,mode=max
 
   deploy:
-    name: deploy (${{ matrix.environment }})
+    name: deploy (staging)
     needs: publish
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: ${{ fromJSON(needs.publish.outputs.environments) }}
     outputs:
-      release-staging: ${{ steps.chart.outputs.release-staging }}
-      release-production: ${{ steps.chart.outputs.release-production }}
+      release: ${{ steps.deploy.outputs.release }}
     permissions:
       contents: read
       packages: write
     environment:
-      name: ${{ matrix.environment }}
-      url: ${{ matrix.environment == 'production' && 'https://home.nntin.xyz' || 'https://home-staging.nntin.xyz' }}
+      name: staging
+      url: https://home-staging.nntin.xyz
     concurrency:
-      group: ${{ matrix.environment }}
+      group: staging
       queue: max
-    env:
-      REVISION: ${{ needs.publish.outputs.revision }}
-      CHANNEL: ${{ matrix.environment == 'production' && 'main' || 'staging' }}
-      HOST: ${{ matrix.environment == 'production' && 'home.nntin.xyz' || 'home-staging.nntin.xyz' }}
-      ENVIRONMENT: ${{ matrix.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.publish.outputs.revision }}
-      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - uses: ./.github/actions/deploy
+        id: deploy
         with:
-          version: v4.2.4
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-      - uses: ./.github/actions/skills
-      - name: Publish chart
-        id: chart
-        env:
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          API_DIGEST: ${{ needs.publish.outputs.api-digest }}
-          WEB_DIGEST: ${{ needs.publish.outputs.web-digest }}
-          RENDER_DIGEST: ${{ needs.publish.outputs.render-digest }}
-          MASKS_DIGEST: ${{ needs.publish.outputs.masks-digest }}
-        run: |
-          set -euo pipefail
-          version="0.1.0-$CHANNEL.$GITHUB_RUN_ID"
-          python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST" "$RENDER_DIGEST" "$MASKS_DIGEST"
-          python3 tools/stamp-chart-environment.py "$ENVIRONMENT"
-          printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
-          printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
-          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
-          release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
-          echo "release-$ENVIRONMENT=$release" >> "$GITHUB_OUTPUT"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-          echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit \`$REVISION\` → $ENVIRONMENT (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Wait until the environment runs this commit as this release
-        env:
-          RELEASE: ${{ steps.chart.outputs.release }}
-        run: .claude/skills/my-home-environments/scripts/wait-for-release.sh "$HOST" "$REVISION" "$RELEASE"
+          environment: staging
+          revision: ${{ needs.publish.outputs.revision }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+          api-digest: ${{ needs.publish.outputs.api-digest }}
+          web-digest: ${{ needs.publish.outputs.web-digest }}
+          render-digest: ${{ needs.publish.outputs.render-digest }}
+          masks-digest: ${{ needs.publish.outputs.masks-digest }}
 
   staging-after-merge:
     needs: [publish, deploy]
@@ -257,7 +222,7 @@ jobs:
       - name: The real edge lets MCP through on staging
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
-          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release }}
         run: |
           if [ "$TOKEN_SET" != true ]; then
             echo "::error::The secret NNTIN_BOT_TOKEN is not set: staging was not checked after the merge (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
@@ -281,16 +246,47 @@ jobs:
       - name: The MCP App and its pictures on staging, drawn by staging's own render service
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
-          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release }}
         run: |
           "$SCRIPTS/staging-checks.sh" mcp-app "$REVISION" --out staging-checks
       - name: The drag profile on staging, the baseline of main
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
-          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release }}
           PERF_ONLY: drag
         run: |
           "$SCRIPTS/staging-checks.sh" perf "$REVISION" --out staging-checks
+
+  deploy-production:
+    name: deploy (production)
+    needs: [publish, staging-after-merge]
+    if: >-
+      !cancelled() && needs.publish.outputs.channel == 'main'
+      && needs.staging-after-merge.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    environment:
+      name: production
+      url: https://home.nntin.xyz
+    concurrency:
+      group: production
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+      - uses: ./.github/actions/deploy
+        with:
+          environment: production
+          revision: ${{ needs.publish.outputs.revision }}
+          registry-token: ${{ secrets.GITHUB_TOKEN }}
+          api-digest: ${{ needs.publish.outputs.api-digest }}
+          web-digest: ${{ needs.publish.outputs.web-digest }}
+          render-digest: ${{ needs.publish.outputs.render-digest }}
+          masks-digest: ${{ needs.publish.outputs.masks-digest }}
 
   environment-checks:
     needs: [publish, deploy]
@@ -311,4 +307,4 @@ jobs:
       mcp-app-smoke: ${{ needs.publish.outputs.mcp-app-smoke }}
       publish-result: ${{ needs.publish.result }}
       deploy-result: ${{ needs.deploy.result }}
-      staging-release: ${{ needs.deploy.outputs.release-staging }}
+      staging-release: ${{ needs.deploy.outputs.release }}

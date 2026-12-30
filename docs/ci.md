@@ -163,7 +163,9 @@ flowchart TD
   run -->|All passed| promote[promote: main fast-forwards to this commit]
   run -->|A check failed| fix[Fix by the next pull request into develop]
   fix --> merge
-  promote --> deploy[main.yml: the same images, deployed to production and staging]
+  promote --> deploy[main.yml: the same images, deployed to staging]
+  deploy --> after[staging-after-merge: mcp, mcp-app and the drag profile on staging]
+  after -->|All passed| production[deployed to production]
 ```
 
 - **Why `develop` checks again.** A pull request's checks ran on it merged into `develop` as `develop` was then.
@@ -182,8 +184,10 @@ flowchart TD
   lacks is refused, because nothing but `promote` may push it. [deployment.md](deployment.md#the-preview-of-develop)
   says how the App is set up. `promote` does not wait for `bundle`: a budget that the code outgrew does not hold
   `main` back, and its red job stays until the raise merges.
-- **No second build.** The [main workflow](../.github/workflows/main.yml) checks nothing again: `develop`'s run
-  checked the same commit. Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
+- **No second build.** The [main workflow](../.github/workflows/main.yml) runs no check of `develop` again but
+  the drag profile: `develop`'s run checked the same commit. What only staging has, the real edge and its render
+  service, it checks in `staging-after-merge` before production is deployed
+  ([deployment.md](deployment.md#checks-on-staging)). Its `publish` tags `develop`'s images `main` by their digests and deploys them; it builds
   them only when no run of `develop` published that commit. A `publish` that builds the web image renders its
   info-tip images first ([views.md](views.md#info-tip-images)), and the image's build fails without every one. A version tag or a manual run reuses them the same way.
 - **A tag or a manual run checks nothing first.** A `v*` tag or a `workflow_dispatch` of `main.yml` deploys its
@@ -251,7 +255,7 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 | Trigger                                     | Destination and purpose                                                                                                                                                                                                                                               |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Push to `develop`                           | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                                                                                                        |
-| Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.                                                                                                        |
+| Push to `main`                              | Deploy to staging. Check MCP and the MCP App on staging against the real edge and render service, and profile a drag there as the baseline for PRs. Then deploy to production.                                                                                        |
 | Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                                                                                                                                   |
 | [Nightly](../.github/workflows/nightly.yml) | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`.                                                        |
 | [CodeQL](../.github/workflows/codeql.yml)   | Every pull request, also a stacked one and one retargeted to `develop` (`edited`), every push to `develop`, and Mondays at 03:41 UTC: the `security-extended` queries over the TypeScript and the workflows ([security.md](security.md#static-analysis-and-secrets)). |

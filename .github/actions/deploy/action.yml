@@ -1,0 +1,85 @@
+name: Deploy one environment
+description: >-
+  Publishes the chart of this run's images for staging or production and waits until the environment runs this
+  commit as that release (docs/deployment.md § How a deploy happens). The job checks out the revision first, and
+  runs in the GitHub environment of that name with its concurrency group.
+inputs:
+  environment:
+    description: staging or production
+    required: true
+  revision:
+    description: The commit the images were built from
+    required: true
+  registry-token:
+    description: GITHUB_TOKEN, to push the chart to ghcr.io
+    required: true
+  api-digest:
+    description: The api image's digest
+    required: true
+  web-digest:
+    description: The web image's digest
+    required: true
+  render-digest:
+    description: The render image's digest
+    required: true
+  masks-digest:
+    description: The masks image's digest
+    required: true
+outputs:
+  release:
+    description: The release the environment states once it runs the chart
+    value: ${{ steps.chart.outputs.release }}
+runs:
+  using: composite
+  steps:
+    - name: Which environment
+      id: where
+      shell: bash
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+      run: |
+        case "$ENVIRONMENT" in
+          production) echo "channel=main" >> "$GITHUB_OUTPUT"; echo "host=home.nntin.xyz" >> "$GITHUB_OUTPUT" ;;
+          staging) echo "channel=staging" >> "$GITHUB_OUTPUT"; echo "host=home-staging.nntin.xyz" >> "$GITHUB_OUTPUT" ;;
+          *) echo "::error::the deploy takes staging or production, not '$ENVIRONMENT'"; exit 2 ;;
+        esac
+    - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      with:
+        version: v4.2.4
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+    - uses: ./.github/actions/skills
+    - name: Publish chart
+      id: chart
+      shell: bash
+      env:
+        REGISTRY_TOKEN: ${{ inputs.registry-token }}
+        REVISION: ${{ inputs.revision }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        CHANNEL: ${{ steps.where.outputs.channel }}
+        HOST: ${{ steps.where.outputs.host }}
+        API_DIGEST: ${{ inputs.api-digest }}
+        WEB_DIGEST: ${{ inputs.web-digest }}
+        RENDER_DIGEST: ${{ inputs.render-digest }}
+        MASKS_DIGEST: ${{ inputs.masks-digest }}
+      run: |
+        set -euo pipefail
+        version="0.1.0-$CHANNEL.$GITHUB_RUN_ID"
+        python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST" "$RENDER_DIGEST" "$MASKS_DIGEST"
+        python3 tools/stamp-chart-environment.py "$ENVIRONMENT"
+        printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
+        printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
+        helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+        release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
+        echo "release=$release" >> "$GITHUB_OUTPUT"
+        echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
+        echo "Commit \`$REVISION\` → $ENVIRONMENT (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
+    - name: Wait until the environment runs this commit as this release
+      shell: bash
+      env:
+        HOST: ${{ steps.where.outputs.host }}
+        REVISION: ${{ inputs.revision }}
+        RELEASE: ${{ steps.chart.outputs.release }}
+      run: .claude/skills/my-home-environments/scripts/wait-for-release.sh "$HOST" "$REVISION" "$RELEASE"

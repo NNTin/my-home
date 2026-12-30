@@ -224,9 +224,34 @@ printf '%s\\n' "$STUB_HEAD"`,
   });
 
   it("versions a chart by the run's id, which grows across workflows, not by its run number, which restarts with a file", () => {
-    const deploy = jobOf(main, 'deploy');
-    assert.match(deploy, /^ {10}version="0\.1\.0-\$CHANNEL\.\$GITHUB_RUN_ID"$/m);
+    const deploy = readFileSync(new URL('../actions/deploy/action.yml', workflows), 'utf8');
+    assert.match(deploy, /^ {8}version="0\.1\.0-\$CHANNEL\.\$GITHUB_RUN_ID"$/m);
     assert.doesNotMatch(deploy, /GITHUB_RUN_NUMBER|run_number/);
+  });
+
+  it('deploys production only after the checks on staging passed for the same commit', () => {
+    const staging = jobOf(main, 'deploy');
+    const production = jobOf(main, 'deploy-production');
+    assert.match(staging, /^ {4}name: deploy \(staging\)$/m);
+    assert.match(staging, /^ {4}environment:\n {6}name: staging$/m);
+    assert.doesNotMatch(staging, /production|matrix/);
+    assert.match(production, /^ {4}name: deploy \(production\)$/m);
+    assert.match(production, /^ {4}environment:\n {6}name: production$/m);
+    assert.match(production, /^ {4}needs: \[publish, staging-after-merge\]$/m);
+    assert.match(
+      production,
+      /needs\.publish\.outputs\.channel == 'main'\n {6}&& needs\.staging-after-merge\.result == 'success'$/m,
+    );
+    assert.match(production, /^ {4}concurrency:\n {6}group: production\n {6}queue: max$/m);
+    assert.match(jobOf(main, 'staging-after-merge'), /^ {4}needs: \[publish, deploy\]$/m);
+    for (const [job, where] of [
+      [staging, 'staging'],
+      [production, 'production'],
+    ]) {
+      assert.match(job, /^ {6}- uses: \.\/\.github\/actions\/deploy$/m);
+      assert.match(job, new RegExp(`^ {10}environment: ${where}$`, 'm'));
+    }
+    assert.doesNotMatch(main, /deploy \(\$\{\{ matrix\.environment \}\}\)|outputs\.environments/);
   });
 
   it('runs every job after publish, whatever the jobs beside it did', () => {
@@ -236,7 +261,12 @@ printf '%s\\n' "$STUB_HEAD"`,
       );
     const names = (jobs) => jobs.map((job) => job.split(':')[0]);
     assert.deepEqual(names(after(develop)), ['environment-checks', 'promote', 'visual-baseline']);
-    assert.deepEqual(names(after(main)), ['deploy', 'staging-after-merge', 'environment-checks']);
+    assert.deepEqual(names(after(main)), [
+      'deploy',
+      'staging-after-merge',
+      'deploy-production',
+      'environment-checks',
+    ]);
     for (const job of [...after(develop), ...after(main)])
       assert.match(
         job,
