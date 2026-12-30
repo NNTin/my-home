@@ -26,6 +26,7 @@ const validValue = (spec: ParamSpec): fc.Arbitrary<string | number> => {
         .map((digits) => `#${digits.join('')}`);
     case 'length':
     case 'angle':
+    case 'factor':
       return fc.double({ min: spec.min, max: spec.max, noNaN: true });
     case 'count':
       return fc.integer({ min: spec.min, max: spec.max });

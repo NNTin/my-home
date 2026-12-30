@@ -1,7 +1,8 @@
 import { inFront } from '../spots';
 import { defineType } from '../types';
 import { PIECE_MODEL_SIZES } from '../piece-models';
-import { choice, color, fixedLength, length } from './specs';
+import { EMEET_PIXY_CAMERA as PIXY_CAMERA } from '../camera';
+import { angle, choice, color, factor, fixedLength, length } from './specs';
 
 export const screen = defineType({
   id: 'furniture.screen',
@@ -106,8 +107,12 @@ export const emeetPixy = defineType({
     width: fixedLength(PIXY.width),
     height: fixedLength(PIXY.height),
     depth: fixedLength(PIXY.depth),
+    homePan: angle(0, ...PIXY_CAMERA.pan),
+    homeTilt: angle(0, ...PIXY_CAMERA.tilt),
+    homeZoom: factor(1, ...PIXY_CAMERA.zoom),
   },
   model: 'electric.emeet-pixy',
+  camera: PIXY_CAMERA,
   snapping: { wall: 'none' },
   footprint: 'rectangle',
 });

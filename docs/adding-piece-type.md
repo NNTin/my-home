@@ -85,9 +85,10 @@ export const lamp = defineType({
   `preview` hole for the piece page. A count with a minimum width per part (`sashes`, `leaves`)
   gets `each: { minWidth, one, other }`; `openingFitIssues` reports a count that does not fit.
 - Besides colours, lengths, counts and design numbers there are **angles** (`angle(0)`: whole degrees,
-  shown with a slider), **fractions** (`fraction(0)`: 0 to 1 in 5 % steps, shown in %) and **choices**
-  (`choice(['none', 'both'])`: one of a fixed list, the first the default). Both are basic; the playground
-  and the per-use editor give them a slider and a drop-down list.
+  shown with a slider), **fractions** (`fraction(0)`: 0 to 1 in 5 % steps, shown in %), **factors**
+  (`factor(1, 1, 1.5)`: a factor within its limits in 5 % steps, shown in %, such as a camera's zoom) and
+  **choices** (`choice(['none', 'both'])`: one of a fixed list, the first the default). All are basic; the
+  playground and the per-use editor give them a slider and a drop-down list.
 - A **choice of finish** (`finishChoice(['plastic.matt', 'wood.veneer'])`) is a choice whose values are
   finish ids, labelled in the listing with the finishes' names, the first the default. `catalog` refuses, at import, an id the
   finish library does not have and a finish that is not for parts (its `surfaces` lack `part`). Like every basic

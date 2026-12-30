@@ -1,4 +1,4 @@
-import { ListPlacementsResponse, Placement, UseConflict } from '@my-home/shared';
+import { ApiError, ListPlacementsResponse, Placement, UseConflict } from '@my-home/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { placementStore } from '../src/db/placements';
 import { seedHomes } from '../src/db/seed';
@@ -185,6 +185,23 @@ describe('placements', () => {
         ).statusCode,
       ).toBe(404);
       expect(await list()).toEqual([]);
+    });
+
+    it("saves a camera's home position within its limits and refuses one beyond them", async () => {
+      const camera = { typeId: 'electric.emeet-pixy', position: { x: -3, z: 2.5 } };
+      const home = { homePan: -40, homeTilt: 15, homeZoom: 1.25 };
+      expect((await place({ ...camera, params: home })).params).toEqual(home);
+      for (const params of [
+        { homePan: 151 },
+        { homeTilt: -85 },
+        { homeZoom: 1.6 },
+        { homeZoom: 0.9 },
+      ]) {
+        const refused = await inject('POST', url, { ...camera, levelId: 'souterrain', params });
+        expect(refused.statusCode, JSON.stringify(params)).toBe(400);
+        const paths = ApiError.parse(refused.json()).issues?.map((issue) => issue.path);
+        expect(paths).toContain(`params.${Object.keys(params)[0]}`);
+      }
     });
   });
 

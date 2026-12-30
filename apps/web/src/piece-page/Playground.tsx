@@ -15,7 +15,8 @@ import { SkButton } from '../hud/SkButton';
 export function designText(spec: ListedParamSpec, value: string | number): string {
   if (spec.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec.type === 'number' && spec.unit) return `${value} ${spec.unit}`;
-  if (spec.type === 'fraction' && typeof value === 'number') return formatPercent(value);
+  if ((spec.type === 'fraction' || spec.type === 'factor') && typeof value === 'number')
+    return formatPercent(value);
   if (spec.type === 'angle' && typeof value === 'number') return formatDegrees(value);
   if (spec.type === 'choice')
     return spec.options.find((o) => o.value === value)?.label ?? String(value);

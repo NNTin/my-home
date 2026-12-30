@@ -11,6 +11,7 @@ import {
   type ComponentProps,
 } from 'react';
 import type { Vec3 } from '../geom/types';
+import type { PlacedCamera } from '../models/ptz-store';
 import { useFrameControl } from './frameControl';
 import { modelLayer, type ModelLayer } from './modelLayer';
 import { modelledPieces } from './modelledPieces';
@@ -32,6 +33,7 @@ export interface ModelledItem {
   model?: PieceModelId | undefined;
   position: Vec3;
   rotationY: number;
+  camera?: PlacedCamera | undefined;
 }
 
 export interface PieceModelFrame {
@@ -65,8 +67,8 @@ export function PieceModelsHeld({
   const scene = useThree((s) => s.scene);
   const placed = useMemo(
     () =>
-      items.flatMap(({ id, model, position, rotationY }) =>
-        model ? [{ id, model, position, rotationY }] : [],
+      items.flatMap(({ id, model, position, rotationY, camera }) =>
+        model ? [{ id, model, position, rotationY, camera }] : [],
       ),
     [items],
   );

@@ -1,3 +1,4 @@
+import type { CameraCapability } from './camera';
 import type { PieceModelId } from './piece-models';
 import type { CellsOf } from './cells';
 import type { OpeningType } from './opening-type';
@@ -83,6 +84,7 @@ export interface CatalogType {
   params: Readonly<Record<string, ParamSpec>>;
   texture?: string;
   model?: PieceModelId;
+  camera?: CameraCapability;
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'corner' | 'chamfer' | 'none';
   plan?: (values: ParamValues) => PlanPiece[];

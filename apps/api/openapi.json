@@ -25706,6 +25706,7 @@
                                     "number",
                                     "fraction",
                                     "angle",
+                                    "factor",
                                     "choice"
                                   ]
                                 },

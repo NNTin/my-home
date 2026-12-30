@@ -234,6 +234,31 @@ function AngleControl({ spec, value, onInput, onChange }: ControlProps<'angle', 
   );
 }
 
+function FactorControl({ spec, value, onInput, onChange }: ControlProps<'factor', number>) {
+  const percent = (v: number) => Math.round(v * 100);
+  return (
+    <div className="playground-row">
+      <span className="playground-label" aria-hidden="true">
+        {spec.label}
+      </span>
+      <div className="playground-control">
+        <SkSlider
+          className="playground-slider"
+          head={false}
+          label={spec.label}
+          unit="%"
+          min={percent(spec.min)}
+          max={percent(spec.max)}
+          step={percent(spec.step)}
+          value={percent(value)}
+          onInput={(v) => onInput(v / 100)}
+          onChange={(v) => onChange(v / 100)}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ChoiceControl({ spec, value, onChange }: ControlProps<'choice', string>) {
   const id = useId();
   return (
@@ -286,6 +311,8 @@ export function BasicControl({
       return <FractionControl spec={spec} {...number} />;
     case 'angle':
       return <AngleControl spec={spec} {...number} />;
+    case 'factor':
+      return <FactorControl spec={spec} {...number} />;
     case 'choice':
       return <ChoiceControl spec={spec} {...text} />;
     case 'number':

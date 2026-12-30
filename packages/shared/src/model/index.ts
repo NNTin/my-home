@@ -6,6 +6,7 @@ export * from './floor-plan';
 export * from './headroom';
 export * from './health';
 export * from './actors';
+export * from './ptz';
 export * from './agent-spots';
 export * from './status-ids';
 export * from './home-model';

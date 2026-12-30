@@ -74,7 +74,7 @@ describe('Playground controls, generated from the specs', () => {
           expect(fewer.hasAttribute('disabled')).toBe(spec.default === spec.min);
           expect(more.hasAttribute('disabled')).toBe(spec.default === spec.max);
           controls += 2;
-        } else if (spec.type === 'fraction') {
+        } else if (spec.type === 'fraction' || spec.type === 'factor') {
           expect(playground().getByRole('slider', { name: spec.label })).toHaveAttribute(
             'aria-valuenow',
             String(Math.round(spec.default * 100)),

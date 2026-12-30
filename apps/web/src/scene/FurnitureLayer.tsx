@@ -1,4 +1,5 @@
 import type { PieceModelId } from '@my-home/shared';
+import type { PlacedCamera } from '../models/ptz-store';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useRuns } from '../scope/useRuns';
@@ -27,6 +28,7 @@ export interface FurnitureView {
   mounting?: 'wall' | 'ceiling';
   loose?: LooseView;
   model?: PieceModelId;
+  camera?: PlacedCamera;
   selected: boolean;
   colliding: boolean;
 }
