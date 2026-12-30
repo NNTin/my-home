@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { mobilePage, traceStates } from './smoke-page.mjs';
+import { mobilePage, openPhonePanel, traceStates } from './smoke-page.mjs';
 
 describe('the pages of the mobile check', () => {
   it("fixes the date and leaves the frames and timers to Chrome, so a tap's wait for a stable target waits on the app's frames", async () => {
@@ -94,5 +95,46 @@ describe('the pages of the mobile check', () => {
       ['click', 'click reached the window'],
     );
     assert.equal(window.__longFrames, undefined);
+  });
+
+  it('taps a button in Tools only once the panel has sprung open and come to rest', async () => {
+    const steps = [];
+    const spring = ['translateY(40px)', 'translateY(3px)', ''];
+    const panel = { style: { transform: spring[0] } };
+    globalThis.document = { querySelector: () => panel };
+    const page = {
+      getByRole: (role, { name }) =>
+        role === 'button'
+          ? { tap: async () => void steps.push(`tap ${name}`) }
+          : {
+              waitFor: async () => void steps.push('Tools shown'),
+              getByRole: (_role, { name: inside }) => ({
+                tap: async () => void steps.push(`tap ${inside} at ${panel.style.transform}`),
+              }),
+            },
+      waitForFunction: async (predicate, label) => {
+        for (const transform of spring) {
+          panel.style.transform = transform;
+          if (predicate(label)) return void steps.push(`${label} at rest`);
+        }
+        throw new Error('never at rest');
+      },
+    };
+    try {
+      await openPhonePanel(page, 'Scene clock, 13:00, Live', { rest: false });
+    } finally {
+      delete globalThis.document;
+    }
+    assert.deepEqual(steps, [
+      'tap Tools',
+      'Tools shown',
+      'Tools at rest',
+      'tap Scene clock, 13:00, Live at ',
+    ]);
+  });
+
+  it('opens a button in Tools only through openPhonePanel, which waits for the panel to rest', async () => {
+    const source = await readFile(new URL('./mobile-smoke.mjs', import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /getByRole\('region', \{ name: 'Tools'/);
   });
 });

@@ -1000,11 +1000,7 @@ async function smoke(out, homeId) {
     await firstRunHintsChecks(page, check);
 
     const liveClock = { name: 'Scene clock, 13:00, Live', exact: true };
-    await page.getByRole('button', { name: 'Tools', exact: true }).tap();
-    await page
-      .getByRole('region', { name: 'Tools', exact: true })
-      .getByRole('button', liveClock)
-      .tap();
+    await openPhonePanel(page, liveClock.name, { rest: false });
     const clock = page.getByRole('region', { name: 'Scene clock', exact: true });
     const clockField = clock.getByRole('textbox', { name: 'Scene time in 24-hour format' });
     await clockField.fill('12:00');
