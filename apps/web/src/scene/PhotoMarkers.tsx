@@ -9,6 +9,9 @@ import { onCanvas } from './canvasEvent';
 import { matchingVerticalFov } from '../photos/frustum';
 import { CAMERA, TRIPOD, VIEW_HALF_ANGLE, VIEW_LENGTH } from '../live-feed/figures';
 import { EYE_HEIGHT } from '../walk/world';
+import { MARKER } from '../lighting/unseen';
+
+const NEVER_CAPTURED = { [MARKER]: true };
 
 export interface PhotoMarkerView {
   id: string;
@@ -118,9 +121,13 @@ export function PhotoMarkers({
   touch?: boolean;
   onSelect(id: string): void;
 }) {
-  return markers.map((marker) => (
-    <PhotoMarker key={marker.id} marker={marker} touch={touch} onSelect={onSelect} />
-  ));
+  return (
+    <group userData={NEVER_CAPTURED}>
+      {markers.map((marker) => (
+        <PhotoMarker key={marker.id} marker={marker} touch={touch} onSelect={onSelect} />
+      ))}
+    </group>
+  );
 }
 
 export interface RequestGhostView {
@@ -170,7 +177,13 @@ function RequestCamera({ ghost }: { ghost: RequestGhostView }) {
 }
 
 export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
-  return ghosts.map((ghost) => <RequestCamera key={ghost.id} ghost={ghost} />);
+  return (
+    <group userData={NEVER_CAPTURED}>
+      {ghosts.map((ghost) => (
+        <RequestCamera key={ghost.id} ghost={ghost} />
+      ))}
+    </group>
+  );
 }
 
 export interface Viewpoint {
