@@ -1130,7 +1130,9 @@ URL and from the Views panel.
   cap. The building's quad is drawn after the terrain's, so where a wall stands in soil the wall's cap wins
   (D57).
 - A cap's quad is a copy of its finish's material that takes the finish's surface values (`shareSurface` of
-  `finishes/surface.ts`), so it draws the finish's roughness.
+  `finishes/surface.ts`), so it draws the finish's roughness. Before each draw it takes the finish's maps and its
+  outdoor light (`syncCap` of `views/caps.ts`): the soil's sky and its intensity arrive and change after the cap is
+  made, and a cap that kept its first ones drew a darker soil depending on load timing.
 - A wall is drawn as faces, which have no inside (§8.1): what is counted of it is its solid stretches, the
   boxes between and around its openings, which are not drawn (D61).
 - The counting meshes are the closed solids again, positions only, merged by what is shown and hidden together

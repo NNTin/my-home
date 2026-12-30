@@ -7,17 +7,12 @@ import {
   AlwaysStencilFunc,
   BackSide,
   DecrementWrapStencilOp,
-  DoubleSide,
   FrontSide,
   IncrementWrapStencilOp,
-  KeepStencilOp,
   LessEqualDepth,
   MeshBasicMaterial,
-  NotEqualStencilFunc,
   Plane,
-  ZeroStencilOp,
   type Material,
-  type MeshStandardMaterial,
   type Side,
   type Vector3,
   type WebGLRenderer,
@@ -29,16 +24,17 @@ import type { Visibility } from '../builder/visibility';
 import { useFrameControl } from '../scene/Frame';
 import {
   CAP_FINISH,
+  capMaterial,
   capQuad,
   capSolids,
   furnitureItems,
   homeItems,
   type CapKind,
   type CapSolids,
+  syncCap,
 } from './caps';
 import { sectionPlane, type NamedView } from './named';
 import { SECTION_PLANES } from '../finishes/planes';
-import { shareSurface } from '../finishes/surface';
 
 const ORDER: Record<CapKind, { count: number; quad: number }> = {
   soil: { count: 1, quad: 2 },
@@ -141,16 +137,7 @@ export function SectionCut({
     const cap = (kind: CapKind) => {
       const source = frame?.finishes.material(CAP_FINISH[kind]);
       if (!source) return undefined;
-      const material = source.clone();
-      shareSurface(source, material);
-      material.side = DoubleSide;
-      material.clippingPlanes = null;
-      material.stencilWrite = true;
-      material.stencilFunc = NotEqualStencilFunc;
-      material.stencilRef = 0;
-      material.stencilFail = KeepStencilOp;
-      material.stencilZFail = ZeroStencilOp;
-      material.stencilZPass = ZeroStencilOp;
+      const material = capMaterial(source);
       return { kind, source, material };
     };
     return [cap('soil'), cap('dark')].filter((c) => c !== undefined);
@@ -198,7 +185,7 @@ export function SectionCut({
           material={q.material}
           renderOrder={ORDER[q.kind].quad}
           onBeforeRender={(_renderer, _scene, camera) => {
-            syncMaps(q.source, q.material);
+            syncCap(q.source, q.material);
             q.material.depthFunc = cut.cutAway(camera.position) ? AlwaysDepth : LessEqualDepth;
           }}
           onAfterRender={clearCount}
@@ -207,10 +194,4 @@ export function SectionCut({
       ))}
     </group>
   );
-}
-
-function syncMaps(from: MeshStandardMaterial, to: MeshStandardMaterial) {
-  to.map = from.map;
-  to.normalMap = from.normalMap;
-  to.roughnessMap = from.roughnessMap;
 }

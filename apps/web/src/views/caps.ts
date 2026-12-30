@@ -1,5 +1,16 @@
 import { CUT_FINISH, TERRAIN_FINISH } from '@my-home/shared';
-import { Box3, BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three';
+import {
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  KeepStencilOp,
+  Matrix4,
+  NotEqualStencilFunc,
+  Vector3,
+  ZeroStencilOp,
+  type MeshStandardMaterial,
+} from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
 import {
@@ -14,12 +25,35 @@ import {
   type PlacementDraw,
 } from '../builder/drawList';
 import { shapeGeometry } from '../scene/batches';
+import { shareSurface } from '../finishes/surface';
 
 export type CapKind = 'soil' | 'dark';
 export const CAP_FINISH: Record<CapKind, string> = {
   soil: TERRAIN_FINISH.finish,
   dark: CUT_FINISH.finish,
 };
+
+export function capMaterial(source: MeshStandardMaterial): MeshStandardMaterial {
+  const material = source.clone();
+  shareSurface(source, material);
+  material.side = DoubleSide;
+  material.clippingPlanes = null;
+  material.stencilWrite = true;
+  material.stencilFunc = NotEqualStencilFunc;
+  material.stencilRef = 0;
+  material.stencilFail = KeepStencilOp;
+  material.stencilZFail = ZeroStencilOp;
+  material.stencilZPass = ZeroStencilOp;
+  return material;
+}
+
+export function syncCap(from: MeshStandardMaterial, to: MeshStandardMaterial): void {
+  to.map = from.map;
+  to.normalMap = from.normalMap;
+  to.roughnessMap = from.roughnessMap;
+  to.envMap = from.envMap;
+  to.envMapIntensity = from.envMapIntensity;
+}
 
 export interface CapSolids {
   key: string;
