@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { layerShare, useLightLayers } from './bakedFrame';
+import { BAKED_GAIN, layerGain, useLightLayers } from './bakedFrame';
 
 describe('the baked layers a page keeps', () => {
   it('keeps every layer without ?light=, and never asks for more', () => {
@@ -19,9 +19,13 @@ describe('the baked layers a page keeps', () => {
     expect(invalidate).toHaveBeenCalled();
   });
 
-  it('shares a kept layer fully and a dropped one not at all', () => {
+  it('gives a kept layer its calibrated gain and a dropped one none', () => {
     const layers = { ambient: false, lamps: false, sky: true };
-    expect(layerShare(layers, 'sky')).toBe(1);
-    expect(layerShare(layers, 'lamps')).toBe(0);
+    expect(layerGain(layers, 'sky')).toBe(BAKED_GAIN.sky);
+    expect(layerGain(layers, 'lamps')).toBe(0);
+  });
+
+  it('keeps the gains of the calibration against S_GI and S_LAMPS', () => {
+    expect(BAKED_GAIN).toEqual({ ambient: 0.24, lamps: 3.86, sky: 39.4 });
   });
 });

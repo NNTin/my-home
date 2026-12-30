@@ -62,8 +62,10 @@ export function showBake(shown: ShownBake | undefined, scale: number, sky: Vec3)
 
 const ALL_LAYERS: LightLayers = { ambient: true, lamps: true, sky: true };
 
-export const layerShare = (layers: LightLayers, layer: LightLayer): number =>
-  layers[layer] ? 1 : 0;
+export const BAKED_GAIN: Record<LightLayer, number> = { ambient: 0.24, lamps: 3.86, sky: 39.4 };
+
+export const layerGain = (layers: LightLayers, layer: LightLayer): number =>
+  layers[layer] ? BAKED_GAIN[layer] : 0;
 
 export function useLightLayers(invalidate: () => void, search: string): LightLayers {
   const [layers, setLayers] = useState(ALL_LAYERS);

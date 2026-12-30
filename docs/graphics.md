@@ -76,7 +76,8 @@ defaults. A choice made on such a page is still stored, and wins for the rest of
 
 `?light=` keeps, with `baked`, only the layers it names, comma-separated: `ambient` (the night ambient), `lamps` (the
 lamp bake), `sky` (the sky through the windows); `?light=none` keeps none of them, leaving the sun, the lit lenses
-and the outdoor light. It is not an option and never stored; it isolates a layer for calibration against render mode.
+and the outdoor light. It is not an option and never stored; it isolates a layer for calibration against render mode. Each kept layer
+has its gain from that calibration, `BAKED_GAIN` in `scene/bakedFrame.ts` (D140).
 
 **Reset to defaults** stores an empty value and sets every option to its default for the visit, those of the
 address too.

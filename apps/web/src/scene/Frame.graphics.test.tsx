@@ -21,7 +21,7 @@ import { FrameGovernor, SETTLE_MS } from '../quality/governor';
 import { SceneLights } from '../lighting/sceneLights';
 import { fakeClock } from '../test/governorRig';
 import { BakedLamps } from '../lighting/bakedLamps';
-import { bakedSky } from './bakedFrame';
+import { BAKED_GAIN, bakedSky } from './bakedFrame';
 import { FrameLoop } from './Frame';
 import { useFrameControl, type FrameControl } from './frameControl';
 import { SunShadowFrames } from './sunShadowFrames';
@@ -513,9 +513,12 @@ describe('the frame loop with the surface variation', () => {
     expect(bakedLampsOn()).toBe(true);
     const volume = bakeUniforms.bakeVolume.value;
     expect(bakeUniforms.bakeMap.value).not.toBeNull();
-    expect(bakeUniforms.bakeIntensity.value).toBe(rig.lamps.on ? rig.lamps.intensity : 0);
+    expect(bakeUniforms.bakeIntensity.value).toBeCloseTo(
+      (rig.lamps.on ? rig.lamps.intensity : 0) * BAKED_GAIN.lamps,
+      6,
+    );
     bakedSky(rig).forEach((sky, axis) =>
-      expect(bakeUniforms.bakeSky.value.getComponent(axis)).toBeCloseTo(sky, 6),
+      expect(bakeUniforms.bakeSky.value.getComponent(axis)).toBeCloseTo(sky * BAKED_GAIN.sky, 5),
     );
     const slab = bakeUniforms.bakeSlab.value[0]?.toArray();
     held.camera?.position.set(2.5, 1.6, -2.5);
