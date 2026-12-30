@@ -701,5 +701,12 @@ the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pa
 | `garden.log`            | Stone & wood | 80 cm long, 35 cm across, lying                                      |                                 |
 | `garden.bird-house`     | Garden       | 150 cm high on a three-legged stand 60 cm wide, two-tier roof        |                                 |
 | `garden.bin`            | Garden       | 58 × 73 × 107 cm, a 240 l wheelie bin, wheels and handle at the back |                                 |
+| `garden.bin-enclosure`  | Garden       | 220 × 80 × 115 cm, stained slats, a door and a lid a bay             | bays (1–4)                      |
+| `garden.dustbin`        | Garden       | 36 cm across, 62 high, galvanised, ribbed, a grip and two handles    |                                 |
 | `garden.pillar`         | Stone & wood | 49 cm square, 120 cm high, clinker bricks under a concrete cap       |                                 |
 | `garden.kerb`           | Stone & wood | 100 cm long, 15 thick, 25 high; up to 15 m; open (you step over it)  |                                 |
+
+- The **bin enclosure** and the **dustbin** are from the driveway photos (`ff771272`, `d630b29e`), their sizes
+  scaled on the 240 l wheelie bin: estimates that each placement refines. The enclosure is posts at every bay,
+  boards with 2.5 cm gaps on the front, the back and the sides, and a lid of boards on a top rail; its doors and
+  lids do not open. The dustbin's handles are its widest part, so its diameter is measured across them.
