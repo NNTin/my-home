@@ -70,7 +70,7 @@ import { SelectionLabel } from '../overlay/SelectionLabel';
 import { Minimap, WalkHud } from '../walk/LazyWalk';
 import { walkLayers } from '../walk/walkLayers';
 import { focusOnRoom, roomFloorAt, roomToAddTo } from '../placements/rooms';
-import { useSelection } from '../placements/selection';
+import { pieceMarks, useSelection } from '../placements/selection';
 import { FurniturePanel, type RoomInfo } from '../overlay/FurniturePanel';
 import { pieceInfoOf } from './pieceInfo';
 import { curtainKey } from '../curtains/curtainState';
@@ -1206,7 +1206,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 ? undefined
                 : {
                     onSelectPiece: selectPiece,
-                    highlightId: selection.highlight,
+                    ...pieceMarks(selection, lookId !== undefined),
                     ...(!editing && { onSelectRoom: selectRoomAt }),
                   }
             }

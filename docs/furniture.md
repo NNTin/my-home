@@ -146,6 +146,17 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
   Open to Closed, in view mode and in edit mode; `C` ("Open or close the curtain") opens or closes the selected
   window's curtain, in walk mode too. One window use is one curtain: a pair of panels (`curtain: both`) moves
   together, two uses move each on its own.
+- A selected window's curtain also slides by hand in the 3D view (not in walk mode): press one of its panels
+  (the left button, or one finger) and drag it along the rod. Its leading edge moves with the pointer, projected
+  onto the rod's line on screen, from where it was grabbed, between open and closed; the folds follow, and the
+  release keeps the value. The first click or tap only selects the window, so a stray touch while looking around
+  moves nothing; a panel behind a wall, or another window's, leaves the press to the orbit. The cursor over a
+  selected window's panel is `ew-resize`. While it slides the orbit is held (`scene/orbitHold.ts`, beside what
+  turns the orbit off for a walk or a look through a camera). The slide ends, and lets the orbit go, when its
+  pointer lifts or is cancelled anywhere, a second finger touches, the window is deselected (Escape, a walk,
+  measuring, a look through a camera), or the window changes or goes (an undo, a delete).
+  The canvas's `data-curtain` gives the selected panel's open and closed leading edge and a point to press on it,
+  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`).
 - The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion
   (`docs/graphics.md`) they jump. They are meshes of their own beside the window's: a change builds only those
   panels again, from the fold function, never the house. The frame governor is `moving` (source `curtains`)

@@ -34,6 +34,7 @@ import { type FurnitureHandlers, type FurnitureView, type ItemToolbarSlot } from
 import { PlacedFurniture } from './PlacedFurniture';
 import { PLAIN_LOOKS, type Looks } from '../quality/viewLooks';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
+import { useOrbitHeld } from './orbitHold';
 
 function PauseFrames({ paused }: { paused: boolean }) {
   const get = useThree((state) => state.get);
@@ -236,6 +237,7 @@ export function SceneOrbit({
   calm?: boolean;
 }) {
   const held = useRef(false);
+  const holding = useOrbitHeld();
   useTimedDamping();
   return (
     <OrbitControls
@@ -243,7 +245,7 @@ export function SceneOrbit({
       enableDamping={!calm}
       target={target}
       maxPolarAngle={Math.PI * 0.95}
-      enabled={enabled}
+      enabled={enabled && !holding}
       onStart={() => {
         governor.setMoving('orbit', true);
         held.current = true;

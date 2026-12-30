@@ -110,6 +110,9 @@ Its Requests list lies beside the movement pad and the buttons, never on them
   and level buttons lie over them, and their foot above the row of controls at the bottom (`toolbarPosition`).
   The item's name is whole in a row of its own above the buttons: rotate left and right, **▲ ▼** (raise or lower it by 5 cm; for a
   piece on a wall or raised), duplicate, delete, and **⋯** for the furniture panel (its mounting and height in cm). A **long press** on an item (0.45 s without moving) opens that panel too.
+- **Curtains**: one finger on a selected window's curtain panel drags it along its rod
+  ([furniture.md](furniture.md#curtains)); two fingers still pinch and turn the view. A long press on a panel
+  opens nothing.
 - **Photos**: camera markers have a tap target larger than the camera they show.
 - In the panels, on/off settings are switches and every control is at least 44 px high.
 

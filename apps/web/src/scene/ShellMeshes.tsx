@@ -1,6 +1,6 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
-import { Raycaster, type Object3D } from 'three';
+import { Raycaster } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import {
   groupShown,
@@ -17,32 +17,20 @@ import { shellOf } from './prepared';
 import { useFrameControl } from './Frame';
 import { useReplacedPieces } from './replacedPieces';
 import { curtainOf } from '../curtains/curtainState';
-import { CurtainPanels, isCurtainPanel } from './CurtainPanels';
+import { CurtainPanels } from './CurtainPanels';
+import { isCurtainPanel } from './curtainParts';
+import { drawn, frontmost } from './frontmost';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
   highlightId?: string | undefined;
+  selectedId?: string | undefined;
   onSelectRoom?(point: [number, number, number]): void;
 }
 
 const Pieces = createContext<PieceHandlers | undefined>(undefined);
 const HIGHLIGHT: PartState = { selected: true, colliding: false };
 const CLICK_SLOP = 6;
-
-function drawn(object: Object3D) {
-  for (let o: Object3D | null = object; o; o = o.parent) if (!o.visible) return false;
-  return true;
-}
-
-function frontmost(scene: Object3D, e: ThreeEvent<MouseEvent>, group: Object3D) {
-  const raycaster = new Raycaster(e.ray.origin, e.ray.direction);
-  raycaster.camera = e.camera;
-  const hit = raycaster
-    .intersectObject(scene, true)
-    .find((h) => 'isMesh' in h.object && drawn(h.object));
-  for (let o: Object3D | null = hit?.object ?? null; o; o = o.parent) if (o === group) return true;
-  return false;
-}
 
 function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
   const handlers = useContext(Pieces);
@@ -73,7 +61,14 @@ function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
       {...(onClick && { onClick })}
     >
       <PartsMesh parts={still} {...(state && { state })} />
-      {curtain && piece.use && <CurtainPanels curtain={curtain} use={piece.use} state={state} />}
+      {curtain && piece.use && (
+        <CurtainPanels
+          curtain={curtain}
+          use={piece.use}
+          state={state}
+          selected={handlers?.selectedId === piece.id}
+        />
+      )}
     </group>
   );
 }

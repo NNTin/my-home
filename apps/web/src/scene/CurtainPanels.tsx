@@ -1,14 +1,14 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
-import type { ParamValues } from '@my-home/shared';
-import { pieces } from '../catalog/registry';
-import type { Part, PartState, PieceContext } from '../catalog/types';
+import type { PartState } from '../catalog/types';
 import { useCurtainTarget, type CurtainOf } from '../curtains/curtainState';
 import { sakuga } from '../hud/sakuga';
 import { publisher } from '../published/states';
 import type { FrameGovernor } from '../quality/governor';
 import { useFrameControl } from './frameControl';
 import { PartsMesh } from './PartsMesh';
+import { curtainPanels, type CurtainUse } from './curtainParts';
+import { useCurtainDrag } from './useCurtainDrag';
 
 export const CURTAIN_SPRING = 12;
 const LONGEST_STEP = 0.05;
@@ -47,28 +47,16 @@ function tell(governor: FrameGovernor | undefined) {
   else published.clear();
 }
 
-export interface CurtainUse {
-  typeId: string;
-  values: ParamValues;
-  context: PieceContext;
-}
-
-export const isCurtainPanel = (part: Part): boolean =>
-  part.role === 'curtain' && part.shape === 'sheet';
-
-export const curtainPanels = ({ typeId, values, context }: CurtainUse, closed: number): Part[] =>
-  (pieces.get(typeId)?.parts({ ...values, curtainClosed: closed }, context) ?? []).filter(
-    isCurtainPanel,
-  );
-
 export function CurtainPanels({
   curtain,
   use,
   state,
+  selected = false,
 }: {
   curtain: CurtainOf;
   use: CurtainUse;
   state?: PartState | undefined;
+  selected?: boolean;
 }) {
   const target = useCurtainTarget(curtain) ?? { closed: curtain.closed, motion: 'spring' };
   const frame = useFrameControl();
@@ -103,9 +91,14 @@ export function CurtainPanels({
     if (moving) invalidate();
   }, [moving, goal, invalidate]);
   const parts = useMemo(() => curtainPanels(use, shown), [use, shown]);
+  const drag = useCurtainDrag(curtain, use, selected, parts, shown);
   useEffect(() => {
     frame?.castersChanged();
     invalidate();
   }, [frame, invalidate, parts]);
-  return <PartsMesh parts={parts} {...(state && { state })} />;
+  return (
+    <group {...drag}>
+      <PartsMesh parts={parts} {...(state && { state })} />
+    </group>
+  );
 }
