@@ -284,7 +284,7 @@ importers:
         specifier: ^10.1.10
         version: 10.1.10
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.2
+        specifier: ^1.32.3
         version: 1.32.3(zod@4.6.7)
       drizzle-orm:
         specifier: ^0.45.4
@@ -410,14 +410,14 @@ importers:
         version: 0.9.18(three@0.187.0)
     devDependencies:
       '@modelcontextprotocol/client':
-        specifier: ^2.4.0
+        specifier: ^2.6.0
         version: 2.6.0
       '@modelcontextprotocol/core':
-        specifier: ^2.4.0
+        specifier: ^2.6.0
         version: 2.6.0
       '@modelcontextprotocol/ext-apps':
-        specifier: 2.0.4
-        version: 2.0.4(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+        specifier: 2.2.0
+        version: 2.2.0(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@react-three/test-renderer':
         specifier: ~9.1.1
         version: 9.1.1(@react-three/fiber@9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0))(react@19.3.1)(three@0.187.0)
@@ -1579,8 +1579,8 @@ packages:
     resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/ext-apps@2.0.4':
-    resolution: {integrity: sha512-B+PcbuGiaf0e5I3uy4iO5tS3Abo+5w8JvZFzHMzQdq9yVwP836zJkw2+KCGOQ0r4TM1fuQi4JdnbuWjkS4aBvg==}
+  '@modelcontextprotocol/ext-apps@2.2.0':
+    resolution: {integrity: sha512-7xYXgH9Zwk0pvHevUeeR6d7lOp4Ni3zE5HkyGLEA4dIQU9rVsscKlQQ3+qWSPx9rt2kH+xNJ64KllRUMf0epjQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@modelcontextprotocol/client': ^2.0.0
@@ -5319,7 +5319,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@modelcontextprotocol/ext-apps@2.0.4(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+  '@modelcontextprotocol/ext-apps@2.2.0(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/core@2.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
       '@modelcontextprotocol/client': 2.6.0
       '@modelcontextprotocol/core': 2.6.0
