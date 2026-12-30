@@ -175,6 +175,36 @@ on a far door. `"project"` with `"at"` draws model points into the photo, to com
 - What a photo from below cannot show (the steps above the ceiling's edge) and what it shows dark (the space under
   a landing): ask for it.
 
+### German stair rules
+
+DIN 18065 (Gebäudetreppen) and the Landesbauordnung, for a stair required to reach a flat (notwendige Treppe):
+
+|                  | Building with at most two flats | Any other building (this house: three flats) |
+| ---------------- | ------------------------------- | -------------------------------------------- |
+| Usable width     | ≥ 0.80 m                        | ≥ 1.00 m                                     |
+| Rise (Steigung)  | 0.14 to 0.20 m                  | 0.14 to 0.19 m                               |
+| Going (Auftritt) | 0.23 to 0.37 m                  | 0.26 to 0.37 m                               |
+
+- **Step rule (Schrittmaßregel):** 2 R + G = 0.59 to 0.65 m, ideally 0.63. A flight has equal risers.
+- **Headroom (lichte Durchgangshöhe):** at least 2.00 m, vertically above the nosing line and above landings, up
+  to the underside of whatever is over it (a flight, a landing, a slab, the roof).
+- **Landings:** at least as deep as the flight is wide; one after at most 18 risers.
+- **Nosing:** a going under 0.26 needs at least 0.02 of overlap (Unterschneidung).
+- **Railing:** at least 0.90 m high (1.10 where the fall is over 12 m), gaps of at most 0.12 m. The builder's bars
+  are at most 12.5 cm apart centre to centre (`STAIR_DETAIL`); at 14 mm thick that leaves at most 0.111 m clear.
+- **Stairwell:** the floor above is open wherever the headroom over a nosing would fall below 2.00. The builder
+  opens it over every step less than 2.2 m below the next floor (`docs/home-model.md` § Stairs), which keeps that.
+
+Using them:
+
+- A count of risers and the level difference give the rise. A rise outside the range points to a wrong count or a
+  wrong level, not to a non-compliant stair: say which, and ask for a photo (a folding rule upright against two
+  risers).
+- **Unmeasured stairs** (upper floors no one can photograph): derive them from the level difference, the house
+  shell and what photos from below show, and choose the count that keeps the rules. Mark every value
+  `estimated-from-photo` with its ± and reasoning, and check the headroom against the roof and the slabs above.
+- An old stair may break a rule. The photos win over the rule, with a note.
+
 ## A folding rule in the photo
 
 When the owner lays a folding rule (Zollstock) or tape in the picture, it is the best scale there is:
