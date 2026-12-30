@@ -267,21 +267,33 @@ Basic parameters a use may set (all off by default, so a window looks the same e
 says otherwise): `handleSide` (`right`/`left`, as seen from the room), `glazing` (`clear`, or `frosted`: pale
 and nearly opaque, its pattern not drawn), `boardColor`, a **roller shutter**
 (`shutter`: `none`, `outside` = a box on the facade, `inside` = a lid over the window in the room with the
-slats in the outer reveal; `shutterClosed` 0–100 %; `shutterColor`) and a **curtain** (`curtain`:
-`none`, `both`, `left`, `right`; `curtainClosed` 0–100 %; `curtainColor`; `curtainHem`, the lower edge above
-the floor, 0 = down to the floor) on a black rod 15 cm above the
-opening (but at least 3 cm under the ceiling: `headroom`), reaching 25 cm past it, the panels down to the floor.
-Where a lowered box over the window leaves the rod no room (`ceilingStep`), the rod hangs on the box's face, 6 cm
-in front of it at half its height, and the panels in front of the box. Beside another opening the rod ends in
-the middle of the pier (`pier`), so two windows side by side read as one rod. A **blind** (`blind`: `none`,
-`pleated`, `roller`; `blindClosed` 0–100 %; `blindColor`) is clamped onto each sash, in front of its room face: a
-pleated blind (Plissee) between a rail at the top of the glass and one that closing moves down to its bottom, in
-2 cm folds of slightly translucent cloth with a cord 9 cm inside each edge; a roller blind from a cassette on the
-sash's top down to a bar, its cloth nearly opaque. The shutter, the curtain and the blind are drawn in
-[`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Privacy film is not
-modelled. Per-window values are overrides in
-the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
-change from one to the other keeps a use's overrides.
+slats in the outer reveal; `shutterClosed` 0–100 %; `shutterColor`) and an eyelet **curtain** (`curtain`:
+`none`, `both`, `left`, `right`, the side a panel stacks at; `curtainClosed` 0–100 %; `curtainColor`;
+`curtainHem`, the lower edge above the floor, 0 = down to the floor; `curtainFabric`, a panel's width laid
+flat, 1.40 m by default; `curtainRodReach`, how far the rod runs past the opening, 25 cm by default).
+
+- **Rod:** a round black rod 2.2 cm thick, 15 cm above the opening (but at least 3 cm under the ceiling:
+  `headroom`), 14 cm in front of the wall, with an end cap and a bracket at each outer end. Where a lowered box
+  over the window leaves it no room (`ceilingStep`), it hangs on the box's face, 11 cm in front of it at half
+  its height. Beside another opening the rod ends in the middle of the pier (`pier`), where one bracket holds
+  both halves, so two windows side by side read as one rod.
+- **Panel:** an eyelet every 18 cm of fabric, 4 cm of cloth past the outer ones, the cloth between two eyelets
+  alternately in front of and behind the rod. The fabric keeps its width: open (0 %), a panel stacks at its end
+  in 0.3 of its width, in deep folds; closing spreads it towards the other end (or the middle, for `both`), the
+  waves growing wider and shallower, until it reaches the end or its fabric lies nearly flat. Its heading
+  stands 2.5 cm above the rod, and its waves are 15 % shallower at the hem. Where there is little room behind
+  the rod, the stack widens rather than press the cloth into the wall.
+- **Cloth:** a front face in `curtainColor` and a lining behind it in the design colour `curtainLining` (white).
+  Its UVs are metres of flat fabric along the cloth and up from the hem, so a texture follows the folds without
+  stretching. A panel takes at most 600 triangles. A **blind** (`blind`: `none`,
+  `pleated`, `roller`; `blindClosed` 0–100 %; `blindColor`) is clamped onto each sash, in front of its room face: a
+  pleated blind (Plissee) between a rail at the top of the glass and one that closing moves down to its bottom, in
+  2 cm folds of slightly translucent cloth with a cord 9 cm inside each edge; a roller blind from a cassette on the
+  sash's top down to a bar, its cloth nearly opaque. The shutter, the curtain and the blind are drawn in
+  [`openings/windowCoverings.ts`](../apps/web/src/catalog/openings/windowCoverings.ts). Privacy film is not
+  modelled. Per-window values are overrides in
+  the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
+  change from one to the other keeps a use's overrides.
 
 ## Hinged doors (`door.interior`, `door.exterior`)
 

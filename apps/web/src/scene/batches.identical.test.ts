@@ -10,9 +10,9 @@ import {
   shellItems,
   transform,
   type DrawItem,
-  type DrawShape,
   type Matrix,
 } from '../builder/drawList';
+import type { DrawShape } from '../builder/partShape';
 import { furniture } from '../catalog/furniture';
 import { batches, boxProjection, finishHasTexture, planar, shapeGeometry } from './batches';
 

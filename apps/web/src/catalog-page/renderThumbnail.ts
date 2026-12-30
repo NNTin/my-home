@@ -12,7 +12,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { PART_FINISH, partItems, partShape } from '../builder/drawList';
+import { PART_FINISH, partItems } from '../builder/drawList';
+import { partShape } from '../builder/partShape';
 import type { Part } from '../catalog/types';
 import { finishMaterials } from '../finishes/materials';
 import { createScope } from '../scope/scope';

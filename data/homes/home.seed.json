@@ -4035,9 +4035,11 @@
       "typeId": "window.tilt-turn",
       "params": {
         "curtain": "right",
-        "curtainClosed": 1,
-        "curtainColor": "#d5d5c6",
-        "curtainHem": 0.4,
+        "curtainClosed": 0,
+        "curtainColor": "#979b8c",
+        "curtainFabric": 1.4,
+        "curtainHem": 0.25,
+        "curtainRodReach": 0.15,
         "handleSide": "left"
       }
     },
@@ -4046,9 +4048,11 @@
       "typeId": "window.tilt-turn",
       "params": {
         "curtain": "left",
-        "curtainClosed": 1,
-        "curtainColor": "#d5d5c6",
-        "curtainHem": 0.4
+        "curtainClosed": 0,
+        "curtainColor": "#979b8c",
+        "curtainFabric": 1.4,
+        "curtainHem": 0.33,
+        "curtainRodReach": 0.35
       }
     },
     {
@@ -4099,6 +4103,30 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T12:00:00.000Z",
       "updatedAt": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "id": "18700b08-0b69-4d65-80c5-8fa9c6495815",
+      "subject": {
+        "kind": "use",
+        "id": "window-souterrain-living-room-south"
+      },
+      "body": "Source: estimated-from-photo, photos aea903ad, cacdb660, 6ea7de32, b2b0c0cb (#1194). The west panel, stacking at the west end. Rod reach 0.15 ±0.08 past the west jamb, from the end cap in aea903ad. Hem 0.25 ±0.1 above the floor (aea903ad, cast to the curtain's plane 0.36 m in front of the wall; the closer the rod stands to the wall, the lower). Colour #979b8c ±8 per channel, a grey sage: the lit fold crests of both stacks read 0.63, 0.64 and 0.60 of the wall's white in daylight in aea903ad, the only photo with the fabric and a white in the same light (the window frames are backlit there; in 6ea7de32, b2b0c0cb and cacdb660 the cloth is lamp-lit and reads olive). Lining white. Fabric 1.40 ±0.1 m laid flat: 8 eyelets, the width of a ready-made eyelet panel, and the open east stack, 0.44 m in aea903ad, at 0.3 of it. Rod: one black round rod over the pair, on the face of the ceiling box, its centre 2.06 to 2.07 ±0.03 (aea903ad, camera fitted on the floor line, the box underside and the window heads, checked on the box's west end); the model's 2.09 stands within that. Open (curtainClosed 0) as in daylight in aea903ad, the later of the two photos; cacdb660 shows them closed. Refined by photo request 7fccf438 (a folding rule at the hem and the rod's ends).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T14:00:00.000Z",
+      "updatedAt": "2026-12-30T14:00:00.000Z"
+    },
+    {
+      "id": "9e4ef5ea-4ad6-4be4-a9c7-c99017f5ce26",
+      "subject": {
+        "kind": "use",
+        "id": "window-souterrain-living-room-south-east"
+      },
+      "body": "Source: estimated-from-photo, photos aea903ad, cacdb660, 6ea7de32, b2b0c0cb (#1194). The east panel, stacking at the east end. Rod reach 0.35 ±0.08 past the east jamb, from the end cap in aea903ad. Hem 0.33 ±0.1 above the floor (aea903ad, as for the west panel). Colour #979b8c ±8 per channel, a grey sage: the lit fold crests of both stacks read 0.63, 0.64 and 0.60 of the wall's white in daylight in aea903ad, the only photo with the fabric and a white in the same light (the window frames are backlit there; in 6ea7de32, b2b0c0cb and cacdb660 the cloth is lamp-lit and reads olive). Lining white. Fabric 1.40 ±0.1 m laid flat: 8 eyelets, the width of a ready-made eyelet panel, and the open east stack, 0.44 m in aea903ad, at 0.3 of it. Rod: one black round rod over the pair, on the face of the ceiling box, its centre 2.06 to 2.07 ±0.03 (aea903ad, camera fitted on the floor line, the box underside and the window heads, checked on the box's west end); the model's 2.09 stands within that. Open (curtainClosed 0) as in daylight in aea903ad, the later of the two photos; cacdb660 shows them closed. Refined by photo request 7fccf438 (a folding rule at the hem and the rod's ends).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T14:00:00.000Z",
+      "updatedAt": "2026-12-30T14:00:00.000Z"
     }
   ]
 }

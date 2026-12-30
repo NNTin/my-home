@@ -14,6 +14,8 @@ const wallWindowParams = {
   curtainClosed: fraction(0),
   curtainColor: color('#9ea596'),
   curtainHem: length(0, 0, 1.5),
+  curtainFabric: length(1.4, 0.3, 4),
+  curtainRodReach: length(0.25, 0, 0.6),
   blind: choice(['none', 'pleated', 'roller']),
   blindClosed: fraction(0),
   blindColor: color('#a9b1b8'),
@@ -34,16 +36,16 @@ const wallWindowParams = {
   sillOverhang: fixedLength(0.05),
   shutterBoxHeight: fixedLength(0.2),
   shutterBoxDepth: fixedLength(0.18),
+  curtainLining: color('#f2f0ea', 'design'),
   curtainRodColor: color('#2b2b2b', 'design'),
   curtainRodHeight: fixedLength(0.15),
-  curtainRodReach: fixedLength(0.25),
 };
 
 const wallWindowAllowance = {
-  sides: 0.25,
+  sides: 0.65,
   above: 0.2,
   below: 0.15,
-  front: 0.125,
+  front: 0.3,
   back: 0.18,
   toFloor: true,
   pastStep: true,

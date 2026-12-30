@@ -4,6 +4,7 @@ import realHomeJson from '../../../../data/homes/home.json';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import { buildHome } from '../builder/buildHome';
 import { partItems, shellItems } from '../builder/drawList';
+import { sheet } from '../catalog/parts';
 import type { Part } from '../catalog/types';
 import { batches, shapeGeometry } from '../scene/batches';
 import { cutawayFocus, clipBox, clipParts, FOCUS_CUT, FOCUS_HEIGHT, focusWallTops } from './focus';
@@ -197,6 +198,25 @@ describe('windows and doors at the cut', () => {
     expect(clipParts([knob], 0.99)).toEqual([]);
     const tilted = box([0, 1, 0], [0.1, 0.6, 0.1], { rotationX: 0.4 });
     expect(clipParts([tilted], 0.99)).toEqual([]);
+  });
+
+  it('a sheet keeps its rows under the line and ends on it, its UVs cut with it', () => {
+    const cloth = sheet(
+      [2, 1, 0].map((y) => [[0, y, 0] as const, [1, y, 0.2] as const].map((p) => [...p])),
+      [2, 1, 0].map((v) => [[0, v] as const, [1, v] as const].map((p) => [...p])),
+      '#979b8c',
+      'curtain',
+    ) as Extract<Part, { shape: 'sheet' }>;
+    expect(clipParts([cloth], 3)).toEqual([cloth]);
+    expect(clipParts([cloth], -0.5)).toEqual([]);
+    const [cut] = clipParts([cloth], 1.5) as [Extract<Part, { shape: 'sheet' }>];
+    const world = cut.points.map(([x, y, z]) => [
+      x + cut.center[0],
+      y + cut.center[1],
+      z + cut.center[2],
+    ]);
+    expect(world.map((p) => p[1])).toEqual([1.5, 1.5, 1, 1, 0, 0]);
+    expect(cut.uvs.map((uv) => uv[1])).toEqual([1.5, 1.5, 1, 1, 0, 0]);
   });
 
   it('a box of the shell ends at the cut too', () => {

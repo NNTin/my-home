@@ -47,6 +47,10 @@ export function reach(part: Part, along: Vec3): Span {
       const half = hz * Math.abs(uz);
       return [at + Math.min(...flat) - half, at + Math.max(...flat) + half];
     }
+    case 'sheet': {
+      const flat = part.points.map(([px, py, pz]) => px * ux + py * uy + pz * uz);
+      return [at + Math.min(...flat), at + Math.max(...flat)];
+    }
     case 'lathe': {
       const round = Math.hypot(ux, uz);
       return [

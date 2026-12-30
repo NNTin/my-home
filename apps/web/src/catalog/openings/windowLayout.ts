@@ -26,6 +26,8 @@ export function windowOptions(values: ParamValues) {
     curtainClosed: clamp01(numberParam(values, 'curtainClosed')),
     curtainColor: colorParam(values, 'curtainColor'),
     curtainHem: Math.max(0, numberParam(values, 'curtainHem')),
+    curtainFabric: Math.max(0, numberParam(values, 'curtainFabric')),
+    curtainLining: colorParam(values, 'curtainLining'),
     blind: String(values.blind) as 'none' | 'pleated' | 'roller',
     blindClosed: clamp01(numberParam(values, 'blindClosed')),
     blindColor: colorParam(values, 'blindColor'),
@@ -46,7 +48,7 @@ export function windowOptions(values: ParamValues) {
     shutterBoxDepth: numberParam(values, 'shutterBoxDepth'),
     curtainRodColor: colorParam(values, 'curtainRodColor'),
     curtainRodHeight: numberParam(values, 'curtainRodHeight'),
-    curtainRodReach: numberParam(values, 'curtainRodReach'),
+    curtainRodReach: Math.max(0, numberParam(values, 'curtainRodReach')),
   };
 }
 

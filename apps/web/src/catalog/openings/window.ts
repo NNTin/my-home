@@ -122,7 +122,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
   );
 
   if (o.shutter !== 'none') parts.push(...shutterParts(L, ctx, part));
-  if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx, part));
+  if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx));
   if (o.blind !== 'none') for (const pane of panes) parts.push(...blindParts(L, pane, s, part));
   return parts;
 }

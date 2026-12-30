@@ -52,6 +52,31 @@ const span = (values: number[]) => {
   return { middle: (min + max) / 2, size: max - min };
 };
 
+export function sheet(
+  rows: readonly (readonly Vec3[])[],
+  uvs: readonly (readonly Vec2[])[],
+  color: string,
+  role: PartRole,
+  material?: PartMaterial,
+): Part {
+  const all = rows.flat();
+  const axis = (i: 0 | 1 | 2) => span(all.map((p) => p[i]));
+  const [x, y, z] = [axis(0), axis(1), axis(2)];
+  const thin = (n: number) => Math.max(n, 1e-3);
+  return {
+    shape: 'sheet',
+    center: [x.middle, y.middle, z.middle],
+    size: [thin(x.size), thin(y.size), thin(z.size)],
+    columns: rows[0]?.length ?? 0,
+    points: all.map(([px, py, pz]) => [px - x.middle, py - y.middle, pz - z.middle]),
+    uvs: uvs.flat().map(([u, v]) => [u, v]),
+    rotationY: 0,
+    color,
+    role,
+    ...(material && { material }),
+  };
+}
+
 export function extrude(
   origin: Vec3,
   outline: Vec2[],

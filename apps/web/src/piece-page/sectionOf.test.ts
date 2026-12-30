@@ -59,7 +59,7 @@ describe('sectionOf', () => {
     expect(shutter[0]).toEqual([-0.36, -0.18, 0.6, 0.8]);
     expect(shutter[1]).toEqual([-0.212, -0.198, -0.6, 0.6]);
     expect(shapes.filter((s) => s.role === 'curtain').map(rect)).toEqual([
-      [0.259, 0.281, 0.739, 0.761],
+      [0.309, 0.331, 0.739, 0.761],
     ]);
     expect(labels.map((l) => l.name)).toContain('Shutter box height');
     expect(labels.find((l) => l.name === 'Shutter box depth')!.label).toBe('18.0 cm');

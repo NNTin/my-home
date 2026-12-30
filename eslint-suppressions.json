@@ -655,7 +655,7 @@
       "count": 1
     },
     "size/max-lines": {
-      "count": 136
+      "count": 92
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
@@ -812,7 +812,7 @@
   },
   "apps/web/src/catalog/openings/window.test.ts": {
     "escapes/no-non-null": {
-      "count": 22
+      "count": 19
     }
   },
   "apps/web/src/catalog/partFinishes.test.ts": {
