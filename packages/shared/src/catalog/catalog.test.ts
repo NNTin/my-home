@@ -131,6 +131,10 @@ describe('catalog', () => {
       'garden.composter',
       'garden.deck-box',
       'garden.raised-bed',
+      'garden.fire-bowl',
+      'garden.parasol',
+      'garden.paling-edging',
+      'garden.feeder-post',
     ]);
     expect(catalog.get('furniture.bed')?.category).toBe('Bed room');
     expect(catalog.get('window.fixed')).toBeUndefined();
@@ -487,6 +491,18 @@ describe('catalog', () => {
       'garden.composter': ['color', 'hatchColor', 'width', 'depth', 'height'],
       'garden.deck-box': ['color', 'width', 'depth', 'height'],
       'garden.raised-bed': ['color', 'plantColor', 'width', 'depth', 'height', 'plantHeight'],
+      'garden.fire-bowl': ['color', 'diameter', 'height', 'legs'],
+      'garden.parasol': ['canopy', 'color', 'frameColor', 'slabColor', 'width', 'depth', 'height'],
+      'garden.paling-edging': ['color', 'width', 'depth', 'height'],
+      'garden.feeder-post': [
+        'color',
+        'tubColor',
+        'feederColor',
+        'width',
+        'depth',
+        'height',
+        'feeders',
+      ],
     });
     expect(type('furniture.bed').params.width).toEqual({
       type: 'length',

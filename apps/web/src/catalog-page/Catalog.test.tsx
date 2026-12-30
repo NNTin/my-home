@@ -141,7 +141,18 @@ describe('catalogSections', () => {
     expect(sections[3]!.groups.map((g) => [g.name, g.types.map((t) => t.name)])).toEqual([
       [
         'Garden',
-        ['Bin enclosure', 'Bird house', 'Deck box', 'Dustbin', 'Thermo-composter', 'Wheelie bin'],
+        [
+          'Bin enclosure',
+          'Bird feeder post',
+          'Bird house',
+          'Cantilever parasol',
+          'Deck box',
+          'Dustbin',
+          'Fire bowl',
+          'Paling edging',
+          'Thermo-composter',
+          'Wheelie bin',
+        ],
       ],
       ['Patio', ['Garden bench', 'Garden chair', 'Garden table', 'Lean-to pergola']],
       ['Plants', ['Hedge', 'Ornamental grass', 'Planter', 'Raised bed on legs', 'Shrub', 'Tree']],
