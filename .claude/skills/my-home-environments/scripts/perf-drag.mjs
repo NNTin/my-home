@@ -14,8 +14,9 @@ const { GITHUB_STEP_SUMMARY: summary } = process.env;
 const DRAG_RUNS = 5;
 export const PHONE_CPU_SLOWDOWN = 4;
 const DRAG_PATH = dragPath();
+export const LAST_STEP_SHOWN_MS = 12_000;
 
-export async function dragRun(path) {
+export async function dragRun([path, shownMs]) {
   const drag = window.__myHomeDrag;
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   const drawn = () => window.__myHomePerf?.().frames ?? 0;
@@ -41,8 +42,10 @@ export async function dragRun(path) {
   const countsBefore = counts();
   const stamps = [await frame()];
   let farthest = 0;
+  let afterLast = drawn();
   for (const offset of path) {
     drag.move(offset);
+    afterLast = drawn();
     stamps.push(await frame());
     const at = drag.where(id);
     farthest = Math.max(farthest, Math.hypot(at[0] - start[0], at[1] - start[1]));
@@ -59,6 +62,9 @@ export async function dragRun(path) {
   const compiles = countsAfter.compiles - countsBefore.compiles;
   const held = countsAfter.held - countsBefore.held;
   const late = countsAfter.late.slice(countsBefore.late.length);
+  const waited = performance.now();
+  while (drawn() <= afterLast && performance.now() - waited < shownMs) await frame();
+  const shown = drawn() > afterLast ? performance.now() - waited : undefined;
   drag.cancel();
   await frame();
   await frame();
@@ -69,6 +75,7 @@ export async function dragRun(path) {
     back: drag.where(id),
     report,
     frames,
+    shown,
     linked,
     linkedNames,
     programsNet,
@@ -102,7 +109,7 @@ export async function dragProfile(device, { context, page }, check) {
   const raw = { drag: [], idle: [] };
   try {
     for (let run = 0; run <= DRAG_RUNS; run++) {
-      const drag = await page.evaluate(dragRun, DRAG_PATH);
+      const drag = await page.evaluate(dragRun, [DRAG_PATH, LAST_STEP_SHOWN_MS]);
       const idle = await page.evaluate(idleRun, DRAG_PATH.length);
       if (run === 0) continue;
       raw.drag.push(drag);
@@ -114,19 +121,19 @@ export async function dragProfile(device, { context, page }, check) {
   }
   const dragged = raw.drag.filter(Boolean);
   check(
-    `on a ${device}: the drag moved an item, drew frames and rebuilt the walking world`,
+    `on a ${device}: the drag moved an item, rebuilt the walking world and drew its last step`,
     dragged.length === DRAG_RUNS &&
       dragged.every(
         (run) =>
           run.farthest > 0.05 &&
           run.report.commits > 0 &&
           run.report.rebuilds > 0 &&
-          run.frames > 0,
+          run.shown !== undefined,
       ),
     dragged
       .map(
         (run) =>
-          `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames, ${run.compiles} compiles holding ${run.held} frames`,
+          `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames, ${run.shown === undefined ? `the last step not drawn within ${LAST_STEP_SHOWN_MS} ms` : `the last step drawn after ${run.shown.toFixed(0)} ms`}, ${run.compiles} compiles holding ${run.held} frames`,
       )
       .join('; '),
   );
