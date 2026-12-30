@@ -6,10 +6,12 @@ import { profiled } from './page-profile.mjs';
 import { traceExit } from './live-exit-trace.mjs';
 import {
   pageVerdict,
+  peerTrace,
   readFullRoster,
+  readLiveStates,
   rosterTrace,
   rosterVerdict,
-  watchOwnLeases,
+  watchLeases,
 } from './live-roster-trace.mjs';
 import { clickProbe, exitTiming } from './live-exit-timing.mjs';
 import budgets from './nightly-budgets.json' with { type: 'json' };
@@ -83,6 +85,14 @@ async function shownAt(viewer, walker, from) {
 }
 
 const leasesOf = new WeakMap();
+const peerOf = new WeakMap();
+
+async function otherPage(page, from) {
+  const peer = peerOf.get(page);
+  if (!peer) return '';
+  const states = await peer.evaluate(readLiveStates).catch(() => null);
+  return `; ${peerTrace(states, leasesOf.get(peer) ?? [], from)}`;
+}
 
 const sampleRoster = (page) =>
   page.evaluate(`(() => {
@@ -120,14 +130,17 @@ async function markers(page, count, from) {
       },
     );
   } catch (error) {
-    throw new Error(`${error.message}; ${trace(await takeSamples(page))}`, { cause: error });
+    const taken = await takeSamples(page);
+    throw new Error(`${error.message}; ${trace(taken)}${await otherPage(page, started)}`, {
+      cause: error,
+    });
   }
   const samples = await takeSamples(page);
   const verdict = rosterVerdict(samples, count, deadline);
   if (verdict?.reached) return Math.round(verdict.at - origin);
   const shown = await page.evaluate(readRoster).catch(() => 'unreadable');
   throw new Error(
-    `waited ${TIMEOUT.REACTS} ms for ${what}; it was ${JSON.stringify(shown)}; ${trace(samples)}`,
+    `waited ${TIMEOUT.REACTS} ms for ${what}; it was ${JSON.stringify(shown)}; ${trace(samples)}${await otherPage(page, started)}`,
   );
 }
 
@@ -215,11 +228,14 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
   const [phone, desktop] = await Promise.all([launch(), launch()]);
   try {
     const b = await viewerContext(desktop, { host, token, writes });
+    const watcherLeases = watchLeases(b.context);
     const watcher = await open(b.context, base, homeId, false);
-    leasesOf.set(watcher, watchOwnLeases(watcher));
+    leasesOf.set(watcher, watcherLeases);
     const a = await viewerContext(phone, { host, token, phone: true, session, writes });
+    const walkerLeases = watchLeases(a.context);
     const walker = await open(a.context, base, homeId, true);
-    leasesOf.set(walker, watchOwnLeases(walker));
+    leasesOf.set(walker, walkerLeases);
+    peerOf.set(walker, watcher).set(watcher, walker);
     const asked = performance.now();
     const appeared = await markers(watcher, 1, asked);
     check('B sees the walker as soon as A walks', appeared <= TIMEOUT.REACTS, `${appeared} ms`);

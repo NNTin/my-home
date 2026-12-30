@@ -354,4 +354,25 @@ describe('a publisher that loses and finds its pose', () => {
     expect(states.at(-1)).toBe('sharing');
     stop();
   });
+
+  it('publishes its state on the page, so a check can tell a page that never leased', async () => {
+    const { api } = sharing();
+    let answer: (() => void) | undefined;
+    const lease = api.lease;
+    api.lease = vi.fn(async (...args: Parameters<LiveApi['lease']>) => {
+      await new Promise<void>((resolve) => (answer = resolve));
+      return lease(...args);
+    });
+    const shared = () => document.documentElement.getAttribute('data-app-share');
+    const stop = startSharing(
+      { homeId: 'home', source: 'walk', read: () => reading(1), onState: () => {} },
+      api,
+    );
+    expect(shared()).toBe('starting');
+    answer?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shared()).toBe('sharing');
+    stop();
+    expect(shared()).toBeNull();
+  });
 });

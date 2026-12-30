@@ -8,6 +8,7 @@ import type {
 } from '@my-home/shared/live';
 import { liveApi, type HeldLease, type LiveApi } from '../api/live';
 import { attempt } from '../save';
+import { publisher } from '../published/states';
 import { createScope } from '../scope/scope';
 import { liveFeed } from './feed';
 
@@ -94,10 +95,16 @@ export const afterFailure = (kind: WriteKind, sent: Sent): Sent => ({
 });
 
 export function startSharing(
-  { homeId, source, read, onState, onWrite }: Sharing,
+  { homeId, source, read, onState: tell, onWrite }: Sharing,
   api: LiveApi = liveApi,
 ): () => void {
   const scope = createScope();
+  const shared = publisher('share');
+  scope.onEnd(() => shared.clear());
+  const onState = (state: ShareState) => {
+    shared.set(state);
+    tell(state);
+  };
   const now = () => Date.now();
   let lease: (LiveLease & HeldLease) | undefined;
   let seq = 0;

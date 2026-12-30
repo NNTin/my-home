@@ -6,6 +6,7 @@ export interface AppStates {
   figure: 'moving' | 'still';
   live: 'moving' | 'still';
   feed: 'open' | 'connecting' | 'closed';
+  share: 'starting' | 'sharing' | 'unavailable';
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
   phone:
