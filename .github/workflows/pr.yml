@@ -423,7 +423,7 @@ jobs:
                 and (map(select(._meta.ui.resourceUri == "ui://my-home/picture/v1.html") | .name)
                   == ["capture_top_down", "capture_current_view", "capture_multiple_angles", "capture_selected_object"])'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_home","arguments":{}}}' \
-            | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 22'
+            | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 24'
           rpc '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"ui://my-home/viewer/v1.html"}}' \
             | jq -e '.result.contents[0] | .mimeType == "text/html;profile=mcp-app" and ._meta.ui.csp == {}
                 and (.text | length > 500000) and (.text | test("<title>my-home viewer</title>"))'
