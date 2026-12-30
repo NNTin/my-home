@@ -335,14 +335,16 @@ A **cell** is the inside of a piece that other pieces stand in, declared on its 
 `furniture.cube-tower-open`) and the inside of the storage tray (`furniture.storage-tray`). A cube behind a glass
 door is two cells, below and above its glass shelf, both behind the door's pane; a cube with a drawer or a door
 insert is none, the insert fills it. A cell is a box: the cube less its boards, from its floor to the board or
-shelf over it.
+shelf over it. The tray's cell is its inside, from its bottom up, open above: what stands in it may rise past its
+rim, and the cube around the tray still bounds it.
 
 - `support`: a piece whose bottom is at a cell's floor stands on it, like on a worktop.
 - `overlap`: a piece that fits wholly in a cell, inside its walls, on or over its floor and under its top (within
   5 mm), does not overlap the piece the cell belongs to. One that reaches out of it, sideways, through the front
   or through the shelf over it, still does. A piece in a tray in a cube overlaps neither.
-- `restingHeights`: a piece whose centre is over a cell and whose bottom is within the cell's height rests on the
-  cell's floor, not on the top of the piece around it; so a piece moved within a tower stays in its row.
+- `restingHeights`: a piece that fits in a cell in plan and whose bottom is within the cell's height rests on the
+  cell's floor, not on the top of the piece around it nor on anything at or over the cell's top; so a piece moved
+  within a tower stays in its row. One wider than a tray rests on its rim.
 
 It is a rule of the catalogue: there is no list of placement ids.
 

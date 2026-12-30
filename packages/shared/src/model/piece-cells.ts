@@ -14,7 +14,6 @@ interface CellHolder {
 }
 
 interface StandingPiece {
-  center: Vec2;
   parts: Vec2[][];
   bottom: number;
   top: number;
@@ -37,12 +36,14 @@ export const placedCells = (
     top: bottom + cell.floor + cell.height,
   }));
 
+const withinInPlan = (piece: StandingPiece, cell: PlacedCell) =>
+  piece.parts.every((part) =>
+    part.every((p) => pointInPolygon(p, cell.polygon, COLLISION_TOLERANCE)),
+  );
+
 export const cellAround = (holder: CellHolder, piece: StandingPiece, tolerance: number) =>
   holder.cells.find(
-    (c) =>
-      piece.bottom >= c.bottom - tolerance &&
-      piece.bottom < c.top &&
-      pointInPolygon(piece.center, c.polygon),
+    (c) => piece.bottom >= c.bottom - tolerance && piece.bottom < c.top && withinInPlan(piece, c),
   );
 
 export const fitsInACell = (piece: StandingPiece, holder: CellHolder) =>
@@ -50,9 +51,7 @@ export const fitsInACell = (piece: StandingPiece, holder: CellHolder) =>
     (c) =>
       piece.bottom >= c.bottom - COLLISION_TOLERANCE &&
       piece.top <= c.top + COLLISION_TOLERANCE &&
-      piece.parts.every((part) =>
-        part.every((p) => pointInPolygon(p, c.polygon, COLLISION_TOLERANCE)),
-      ),
+      withinInPlan(piece, c),
   );
 
 export const oneInTheOther = (a: StandingPiece & CellHolder, b: StandingPiece & CellHolder) =>

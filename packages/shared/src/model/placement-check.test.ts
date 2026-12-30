@@ -364,6 +364,27 @@ describe("pieces standing in a cube tower's cell", () => {
     expect(rulesOf([tower, tray, onTheRim])).toEqual(bothOverlap(tray, onTheRim));
   });
 
+  it('a piece taller than the tray stands in it, as long as it fits in the cube', () => {
+    const tray = inCell(rightTopBelowShelf, TRAY);
+    const inside = there(trayCells(valuesOf(TRAY))[0], "the tray's inside");
+    const tall = (height: number) =>
+      inCell(inside, TRAY, { params: { width: 0.1, depth: 0.1, height } }, [0, 0], tray);
+    expect(rulesOf([tower, tray, tall(0.12)])).toEqual([]);
+    const throughShelf = tall(0.17);
+    expect(rulesOf([tower, tray, throughShelf])).toEqual(bothOverlap(tower, throughShelf));
+  });
+
+  it('restingHeights: a piece wider than the tray rests on its rim', () => {
+    const tray = inCell(rightTopBelowShelf, TRAY);
+    const rim = (tray.elevation ?? 0) + sizeOf(TRAY).height;
+    const lid = {
+      ...inCell(rightTopBelowShelf, TRAY, { params: { width: 0.32, depth: 0.32, height: 0.02 } }),
+      elevation: rim,
+    };
+    expect(check.restingHeights([tower, tray], lid)).toContain(rim);
+    expect(rulesOf([tower, tray, lid])).toEqual([]);
+  });
+
   it("restingHeights: a piece in a cell rests on its floor, not on the tower's top", () => {
     const tray = inCell(rightTopBelowShelf, TRAY);
     const heights = check.restingHeights([tower], tray);

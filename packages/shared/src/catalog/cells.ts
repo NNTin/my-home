@@ -106,6 +106,6 @@ export function trayCells(values: ParamValues): PieceCell[] {
   ];
   const wall = Math.min(TRAY_WALL, w / 4, d / 4, h / 2);
   return [
-    { center: [0, 0], width: w - 2 * wall, depth: d - 2 * wall, floor: wall, height: h - wall },
+    { center: [0, 0], width: w - 2 * wall, depth: d - 2 * wall, floor: wall, height: Infinity },
   ];
 }
