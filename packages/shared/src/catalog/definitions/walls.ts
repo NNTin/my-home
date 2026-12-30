@@ -22,6 +22,8 @@ export const wallArt = defineType({
     depth: fixedLength(0.02),
     frameWidth: fixedLength(0.02),
   },
+  texture: 'The picture inside the frame',
+  textureFit: 'whole',
   snapping: { wall: 'back' },
   footprint: 'rectangle',
 });

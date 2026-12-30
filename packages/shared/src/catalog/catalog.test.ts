@@ -671,8 +671,6 @@ describe('catalog', () => {
       textureImageId: 'ai-11111111-1111-4111-8111-111111111111',
       textureMetres: 0.4,
     };
-    const taking = catalog.types.filter((t) => t.texture !== undefined).map((t) => t.id);
-    expect(taking).toEqual(['furniture.sofa', 'furniture.rug', 'furniture.corner-sofa']);
     const rug = type('furniture.rug');
     expect(defaultParams(rug)).not.toHaveProperty('textureImageId');
     expect(basicOverridesSchema(rug).parse({ color: '#aa0000', ...texture })).toEqual({

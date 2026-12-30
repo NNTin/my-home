@@ -1,4 +1,4 @@
-import { customTextureOf, formatCm, type ParamValues } from '@my-home/shared';
+import { customTextureOf, formatCm, type ParamValues, type TextureFit } from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { DimensionLine, Part, PartMaterial, PartRole } from './types';
 
@@ -268,8 +268,12 @@ export function colorParam(values: ParamValues, key: string): string {
   return value;
 }
 
-export function textured(material: PartMaterial, values: ParamValues): PartMaterial {
-  const texture = customTextureOf(values);
+export function textured(
+  material: PartMaterial,
+  values: ParamValues,
+  fit: TextureFit = 'tile',
+): PartMaterial {
+  const texture = customTextureOf(values, fit);
   return texture ? { ...material, texture } : material;
 }
 

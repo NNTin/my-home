@@ -1,3 +1,4 @@
+import type { TextureFit } from '../finishes/custom-texture';
 import type { CameraCapability } from './camera';
 import type { PieceModelId } from './piece-models';
 import type { CellsOf } from './cells';
@@ -83,6 +84,7 @@ export interface CatalogType {
   preview?: { width: number; height: number; sill: number; wallDepth: number };
   params: Readonly<Record<string, ParamSpec>>;
   texture?: string;
+  textureFit?: TextureFit;
   model?: PieceModelId;
   camera?: CameraCapability;
   snapping?: { wall: 'back' | 'any' | 'none' };

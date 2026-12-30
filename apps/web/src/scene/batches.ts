@@ -197,11 +197,9 @@ export const boxProjection: Project = (px, py, pz, nx, ny, nz) => {
 };
 
 export const planar = ({ origin: [ox, oy, oz], u, v }: UvFrame): Project => {
-  const w: [number, number, number] = [
-    u[1] * v[2] - u[2] * v[1],
-    u[2] * v[0] - u[0] * v[2],
-    u[0] * v[1] - u[1] * v[0],
-  ];
+  const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const length = Math.hypot(...cross) || 1;
+  const w = cross.map((value) => value / length);
   const along = (a: readonly number[], x: number, y: number, z: number) =>
     x * a[0]! + y * a[1]! + z * a[2]!;
   return (px, py, pz, nx, ny, nz) => {

@@ -6,6 +6,7 @@ import {
   TEXTURE_IMAGE_ID_KEY,
   TEXTURE_METRES_KEY,
   TEXTURE_PAIR_MESSAGE,
+  TEXTURE_WHOLE_MESSAGE,
   TextureMetres,
 } from '../finishes/custom-texture';
 import type { ParamSpec, ParamValues } from './params';
@@ -60,6 +61,15 @@ export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> 
     basicEntries(type).map(([key, spec]) => [key, valueSchema(spec).optional()]),
   );
   if (type.texture === undefined) return z.strictObject(shape).transform(withoutGaps);
+  if (type.textureFit === 'whole') {
+    return z
+      .strictObject({
+        ...shape,
+        [TEXTURE_IMAGE_ID_KEY]: GeneratedImageId.optional(),
+        [TEXTURE_METRES_KEY]: z.undefined({ error: TEXTURE_WHOLE_MESSAGE }).optional(),
+      })
+      .transform(withoutGaps);
+  }
   return z
     .strictObject({
       ...shape,
@@ -84,13 +94,15 @@ export function effectiveParams(
   if (overrides === null || typeof overrides !== 'object' || Array.isArray(overrides)) {
     return { values, ignored };
   }
-  const texture = type.texture === undefined ? undefined : customTextureOf(overrides);
+  const texture =
+    type.texture === undefined ? undefined : customTextureOf(overrides, type.textureFit);
   if (texture) {
     values[TEXTURE_IMAGE_ID_KEY] = texture.imageId;
-    values[TEXTURE_METRES_KEY] = texture.metres;
+    if (texture.metres !== undefined) values[TEXTURE_METRES_KEY] = texture.metres;
   }
   for (const [key, value] of Object.entries(overrides)) {
-    if (texture && (key === TEXTURE_IMAGE_ID_KEY || key === TEXTURE_METRES_KEY)) continue;
+    if (texture && key === TEXTURE_IMAGE_ID_KEY) continue;
+    if (texture?.metres !== undefined && key === TEXTURE_METRES_KEY) continue;
     const spec = Object.hasOwn(type.params, key) ? type.params[key] : undefined;
     const parsed = spec?.tier === 'basic' ? valueSchema(spec).safeParse(value) : undefined;
     if (parsed?.success) values[key] = parsed.data;

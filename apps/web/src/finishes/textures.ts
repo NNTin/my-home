@@ -9,7 +9,13 @@ import {
   type TextureFile,
   type TextureMap,
 } from '@my-home/shared';
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import {
+  ClampToEdgeWrapping,
+  NoColorSpace,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
+} from 'three';
 import {
   loadCustomFromNetwork,
   loadFromNetwork,
@@ -54,6 +60,17 @@ interface Arrival {
 type Repeat = readonly [across: number, up: number];
 
 export const ANISOTROPY = { phone: 4, desktop: 8 } as const;
+
+function fit(texture: Texture, metres: number | undefined) {
+  if (metres === undefined) {
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+    texture.repeat.set(1, -1);
+    texture.offset.set(0, 1);
+    return;
+  }
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(1 / metres, -1 / metres);
+}
 
 export class FinishTextures {
   private readonly requested = new Set<string>();
@@ -101,8 +118,7 @@ export class FinishTextures {
       });
     }
     if (this.disposed) return texture.dispose();
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.repeat.set(1 / custom.metres, -1 / custom.metres);
+    fit(texture, custom.metres);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = ANISOTROPY[this.device];
     const made = texture;

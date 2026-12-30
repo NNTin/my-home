@@ -109,6 +109,17 @@ const extentProblem = (type: TypeDefinition<string>): string | undefined =>
   footprintProblem(type) ??
   (type.allowance && allowanceProblem(type.allowance, type.placement === 'wall'));
 
+function textureProblem(type: TypeDefinition<string>): string | undefined {
+  if (type.texture === undefined) {
+    return type.textureFit === undefined
+      ? undefined
+      : '"textureFit" says how the custom texture of "texture" is drawn';
+  }
+  if (type.texture.trim() === '') return '"texture" says which surface a custom texture covers';
+  const taken = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY].find((key) => key in type.params);
+  return taken && `parameter "${taken}" is the name of the custom texture's override`;
+}
+
 export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog {
   const byId = new Map<string, CatalogType>();
   for (const type of types) {
@@ -137,11 +148,8 @@ export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog
       const problem = specProblem(spec);
       if (problem) fail(`parameter "${key}": ${problem}`);
     }
-    if (type.texture !== undefined) {
-      if (type.texture.trim() === '') fail('"texture" says which surface a custom texture covers');
-      const taken = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY].find((key) => key in type.params);
-      if (taken) fail(`parameter "${taken}" is the name of the custom texture's override`);
-    }
+    const texture = textureProblem(type);
+    if (texture) fail(texture);
     const unfit = extentProblem(type);
     if (unfit) fail(unfit);
     if (type.light) {
