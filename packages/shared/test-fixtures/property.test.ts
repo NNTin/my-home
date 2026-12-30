@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   NIGHTLY_FACTOR,
@@ -39,10 +39,10 @@ describe('the property configuration', () => {
       );
   });
 
-  it('names the seed and the path of a failure, so a nightly counterexample can be replayed', () => {
-    const failure = (() => {
+  it('names the seed and the path of a failure, so a nightly counterexample can be replayed', async () => {
+    const failure = await (async () => {
       try {
-        fc.assert(
+        await fc.assert(
           fc.property(fc.integer(), (n) => n < 10),
           propertyConfig('pure', { PROPERTY_SEED: '7' }),
         );

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seedArb } from '../../test-fixtures/arbitraries';
@@ -65,8 +65,8 @@ const movedArb = piecesArb.chain((pieces) =>
 );
 
 describe('the geometry check', () => {
-  it('asked for some pieces only, with the others prepared before, finds what the whole check finds for them', () => {
-    fc.assert(
+  it('asked for some pieces only, with the others prepared before, finds what the whole check finds for them', async () => {
+    await fc.assert(
       fc.property(
         piecesArb.chain((pieces) =>
           fc.tuple(
@@ -90,8 +90,8 @@ describe('the geometry check', () => {
     );
   });
 
-  it('finds a new error, when one piece moves, on that piece or on a piece that needs support', () => {
-    fc.assert(
+  it('finds a new error, when one piece moves, on that piece or on a piece that needs support', async () => {
+    await fc.assert(
       fc.property(movedArb, ({ pieces, index, onto, dx, dz }) => {
         const piece = pieces[index];
         if (!piece) return;
@@ -112,8 +112,8 @@ describe('the geometry check', () => {
     );
   });
 
-  it('keeps a piece’s issues when a piece more than 5 m away goes', () => {
-    fc.assert(
+  it('keeps a piece’s issues when a piece more than 5 m away goes', async () => {
+    await fc.assert(
       fc.property(piecesArb, (pieces) => {
         for (const piece of pieces)
           for (const far of pieces.filter((other) => apart(piece, other) > 5)) {
@@ -125,8 +125,8 @@ describe('the geometry check', () => {
     );
   });
 
-  it('describes every issue it finds, and any issue at all, in a sentence that is never empty', () => {
-    fc.assert(
+  it('describes every issue it finds, and any issue at all, in a sentence that is never empty', async () => {
+    await fc.assert(
       fc.property(
         piecesArb,
         fc.record({

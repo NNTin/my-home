@@ -8,7 +8,7 @@ import {
   type LivePose,
   type LivePublish,
 } from '@my-home/shared/live';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../packages/shared/test-fixtures/property';
 import { HttpProblem } from '../src/core/errors';
@@ -438,8 +438,8 @@ const EXAMPLES: [fc.Command<Model, Real>[]][] = [
 ];
 
 describe('the live feed against a model', () => {
-  it('agrees with the model on every outcome, the snapshot, the size and each goodbye, and every viewer replays the snapshot', () => {
-    fc.assert(
+  it('agrees with the model on every outcome, the snapshot, the size and each goodbye, and every viewer replays the snapshot', async () => {
+    await fc.assert(
       fc.property(commands, (cmds) => {
         const clock = manualClock();
         const real: Real = { clock, feed: liveFeed(clock), leases: [], viewers: [] };

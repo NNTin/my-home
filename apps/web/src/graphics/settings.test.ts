@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -138,8 +138,8 @@ describe('the graphics settings', () => {
     }
   });
 
-  it('take what was chosen this visit, then the address, then the store, then the default', () => {
-    fc.assert(
+  it('take what was chosen this visit, then the address, then the store, then the default', async () => {
+    await fc.assert(
       fc.property(
         searchArb,
         chosenArb,
@@ -179,8 +179,8 @@ describe('the graphics settings', () => {
     );
   });
 
-  it('keep each stored field that parses when others do not', () => {
-    fc.assert(
+  it('keep each stored field that parses when others do not', async () => {
+    await fc.assert(
       fc.property(
         chosenArb,
         fc.dictionary(fc.constantFrom(...GRAPHICS_OPTIONS, 'unknown'), junkArb),

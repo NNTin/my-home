@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { seedArb } from '../../test-fixtures/arbitraries';
@@ -42,8 +42,8 @@ const withDefaults = (p: SeedPlacement): SeedPlacement =>
     : p;
 
 describe('any seed', () => {
-  it('fits its home: the generator makes valid seeds', () => {
-    fc.assert(
+  it('fits its home: the generator makes valid seeds', async () => {
+    await fc.assert(
       fc.property(seeds, (seed) => {
         expect(seedIssues(seed, home)).toEqual([]);
       }),
@@ -51,8 +51,8 @@ describe('any seed', () => {
     );
   });
 
-  it('has one canonical form, whatever the order of its lists and params', () => {
-    fc.assert(
+  it('has one canonical form, whatever the order of its lists and params', async () => {
+    await fc.assert(
       fc.property(
         seeds.chain((seed) => fc.tuple(fc.constant(seed), shuffled(seed))),
         ([seed, mixed]) => {
@@ -66,8 +66,8 @@ describe('any seed', () => {
     );
   });
 
-  it('normalises once, and floor at 0 is the same as leaving them out', () => {
-    fc.assert(
+  it('normalises once, and floor at 0 is the same as leaving them out', async () => {
+    await fc.assert(
       fc.property(seeds, (seed) => {
         const normal = normalizeSeed(seed);
         expect(normalizeSeed(normal)).toEqual(normal);
@@ -78,9 +78,9 @@ describe('any seed', () => {
     );
   });
 
-  it('refuses a duplicated id, naming it and both places, and seedIssues reports it there', () => {
+  it('refuses a duplicated id, naming it and both places, and seedIssues reports it there', async () => {
     const lists = ['placements', 'openingOverrides', 'notes'] as const;
-    fc.assert(
+    await fc.assert(
       fc.property(
         seeds.filter(
           (s) => s.placements.length > 0 && s.openingOverrides.length > 0 && s.notes.length > 0,

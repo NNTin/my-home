@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
@@ -60,8 +60,8 @@ const hits = (result: ReturnType<typeof findCollisions>, id: string) => ({
 });
 
 describe('collisions between pieces', () => {
-  it('asked for some pieces only, are those of the whole check for these pieces', () => {
-    fc.assert(
+  it('asked for some pieces only, are those of the whole check for these pieces', async () => {
+    await fc.assert(
       fc.property(
         boxesArb.chain((boxes) =>
           fc.tuple(
@@ -83,8 +83,8 @@ describe('collisions between pieces', () => {
     );
   });
 
-  it('are symmetric, in plan, in height and in the collision map', () => {
-    fc.assert(
+  it('are symmetric, in plan, in height and in the collision map', async () => {
+    await fc.assert(
       fc.property(boxesArb, (boxes) => {
         const pieces = boxes.map(placed);
         const result = findCollisions(pieces, []);
@@ -102,8 +102,8 @@ describe('collisions between pieces', () => {
     );
   });
 
-  it('of pieces alone do not change when the whole set is turned by quarter turns and moved', () => {
-    fc.assert(
+  it('of pieces alone do not change when the whole set is turned by quarter turns and moved', async () => {
+    await fc.assert(
       fc.property(
         boxesArb,
         fc.integer({ min: 1, max: 3 }),
@@ -126,8 +126,8 @@ describe('collisions between pieces', () => {
     );
   });
 
-  it('never grow for a piece that shrinks, against pieces and walls', () => {
-    fc.assert(
+  it('never grow for a piece that shrinks, against pieces and walls', async () => {
+    await fc.assert(
       fc.property(
         boxesArb,
         fc.nat(),

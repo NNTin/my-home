@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
 import { REDIRECT_PARAMS, redirectBack, redirectUriProblem, sameRedirectUri } from './api';
@@ -79,8 +79,8 @@ const partsOf = (uri: string): Parts => {
 };
 
 describe('matching a redirect address', () => {
-  it('is reflexive for every valid address', () => {
-    fc.assert(
+  it('is reflexive for every valid address', async () => {
+    await fc.assert(
       fc.property(registered, (uri) => {
         expect(sameRedirectUri(uri, uri)).toBe(true);
       }),
@@ -88,7 +88,7 @@ describe('matching a redirect address', () => {
     );
   });
 
-  it('never matches another protocol or host, a fragment or a user name, and https only exactly', () => {
+  it('never matches another protocol or host, a fragment or a user name, and https only exactly', async () => {
     const given = fc
       .tuple(registered, fc.constantFrom(...Object.keys(MUTATIONS)), port, fc.boolean())
       .map(([uri, name, newPort, movePort]) => {
@@ -96,7 +96,7 @@ describe('matching a redirect address', () => {
         const mutate = MUTATIONS[name] ?? (() => uri);
         return { uri, given: movePort ? build({ ...parts, port: newPort }) : mutate(parts, uri) };
       });
-    fc.assert(
+    await fc.assert(
       fc.property(
         given,
         fc.webUrl({ withFragments: true, withQueryParameters: true }),
@@ -126,8 +126,8 @@ describe('matching a redirect address', () => {
     expect(sameRedirectUri('http://localhost:1/', 'http://user@localhost:80/')).toBe(false);
   });
 
-  it('matches a loopback address on any port, and nothing else that differs from it', () => {
-    fc.assert(
+  it('matches a loopback address on any port, and nothing else that differs from it', async () => {
+    await fc.assert(
       fc.property(
         valid(loopbackParts),
         port,
@@ -143,8 +143,8 @@ describe('matching a redirect address', () => {
     );
   });
 
-  it('matches an https address only exactly', () => {
-    fc.assert(
+  it('matches an https address only exactly', async () => {
+    await fc.assert(
       fc.property(
         valid(httpsParts),
         port,
@@ -175,8 +175,8 @@ describe('the address the answer goes back to', () => {
     { requiredKeys: [] },
   );
 
-  it('keeps the origin, path and query, and adds every parameter exactly once', () => {
-    fc.assert(
+  it('keeps the origin, path and query, and adds every parameter exactly once', async () => {
+    await fc.assert(
       fc.property(registered, params, (uri, added) => {
         const back = redirectBack(uri, added);
         expect(back.startsWith(uri)).toBe(true);

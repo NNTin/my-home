@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { BasicShadowMap, PCFShadowMap, PerspectiveCamera, Scene, type ShadowMapType } from 'three';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
@@ -68,13 +68,13 @@ describe('the shadow maps after the shadow type changes', () => {
     expect(view.casters.map(madeFor)).toEqual(view.casters.map(() => BasicShadowMap));
   });
 
-  it('never leave a light with a map of another kind than its shaders sample, whatever is switched and drawn', () => {
+  it('never leave a light with a map of another kind than its shaders sample, whatever is switched and drawn', async () => {
     const step = fc.record({
       contact: fc.boolean(),
       drawn: fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }),
       oneByOne: fc.boolean(),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(step, { minLength: 1, maxLength: 8 }), (steps) => {
         const pass = shadowPass();
         const view = scene();

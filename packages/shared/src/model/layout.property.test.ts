@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -134,8 +134,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'resolves soundly: a valid model that keeps the fixed geometry, or issues at real operations',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(operationsArb(home), (operations) => {
           expect(LayoutOperations.safeParse(operations).success).toBe(true);
           const snapshot = JSON.stringify(home);
@@ -169,8 +169,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'moves an interior wall back within a millimetre',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(fc.constantFrom(...interior), distance, (wall, by) => {
           const moved = resolved(home, [{ kind: 'moveWall', wallId: wall.id, by }]);
           if (!moved) return;
@@ -186,8 +186,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'sets a wall thickness back',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...interior),
           fc.integer({ min: 50, max: 600 }).map((n) => n / 1000),
@@ -212,8 +212,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'moves an opening along its wall and back',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(fc.constantFrom(...home.openings), distance, (opening, by) => {
           const at = (offset: number): LayoutOperation => ({
             kind: 'setOpening',
@@ -234,8 +234,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'adds an opening and removes it again, leaving the model as it was',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           operationArb(home, 1).filter((op) => op.kind === 'addOpening'),
           (add) => {
@@ -255,8 +255,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'splits a room and merges it back, keeping the area of every level',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(
           fc.constantFrom(...home.rooms).chain((room) => splitOf(room, 1)),
           (split) => {
@@ -280,8 +280,8 @@ describe.each(HOMES)('sequences of layout operations on %s', (_name, home) => {
 
   it(
     'resolves a batch as the same steps one at a time, when every step resolves',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(operationsArb(home), (operations) => {
           let model: HomeModel | undefined = home;
           for (const op of operations) model = model && resolved(model, [op]);

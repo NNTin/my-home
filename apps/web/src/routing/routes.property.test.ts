@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   catalogPiece,
@@ -28,8 +28,8 @@ const segments = (path: string) =>
   (path.endsWith('/') ? path.slice(0, -1) : path).split('/').map(decodeURIComponent);
 
 describe('the routes as properties', () => {
-  it('gives every route back from its path, with or without a trailing slash', () => {
-    fc.assert(
+  it('gives every route back from its path, with or without a trailing slash', async () => {
+    await fc.assert(
       fc.property(route, (any) => {
         expect(parseRoute(pathOf(any))).toEqual(any);
         if (any.page !== 'viewer') expect(parseRoute(`${pathOf(any)}/`)).toEqual(any);
@@ -38,8 +38,8 @@ describe('the routes as properties', () => {
     );
   });
 
-  it('never throws, on any string and on any path', () => {
-    fc.assert(
+  it('never throws, on any string and on any path', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), pathname), (path) => {
         expect(() => parseRoute(path)).not.toThrow();
       }),
@@ -47,8 +47,8 @@ describe('the routes as properties', () => {
     );
   });
 
-  it('reads a path with a trailing slash as the path without it', () => {
-    fc.assert(
+  it('reads a path with a trailing slash as the path without it', async () => {
+    await fc.assert(
       fc.property(
         pathname.filter((path) => !path.endsWith('/')),
         (path) => {
@@ -59,8 +59,8 @@ describe('the routes as properties', () => {
     );
   });
 
-  it('reads the path of a route it found as that route again', () => {
-    fc.assert(
+  it('reads the path of a route it found as that route again', async () => {
+    await fc.assert(
       fc.property(pathname, (path) => {
         const found = parseRoute(path);
         if (found.page !== 'not-found') expect(parseRoute(pathOf(found))).toEqual(found);
@@ -69,8 +69,8 @@ describe('the routes as properties', () => {
     );
   });
 
-  it('finds a route only at its own path, segment by decoded segment, a trailing slash aside', () => {
-    fc.assert(
+  it('finds a route only at its own path, segment by decoded segment, a trailing slash aside', async () => {
+    await fc.assert<[string]>(
       fc.property(fc.oneof(pathname, pastARoute), (path) => {
         const found = parseRoute(path);
         if (found.page !== 'not-found') expect(segments(path)).toEqual(segments(pathOf(found)));
