@@ -85,7 +85,6 @@ export function storedRender(homeId, meta) {
     homeId,
     version: 1,
     kind: 'model-render',
-    status: 'approved',
     generator: 'my-home',
     prompt: '',
     template: null,

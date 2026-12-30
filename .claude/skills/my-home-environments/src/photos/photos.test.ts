@@ -9,7 +9,7 @@ import { photosCopy } from '../commands/photos-copy';
 import { EXIT, execute } from '../exit';
 import { fakeSite, generated, gid, photo, photoRequest, type Sent, status } from '../fixtures';
 import { captureIo } from '../testing';
-import { annotateBody, planImages } from './decide';
+import { annotateBody, imageMeta, planImages } from './decide';
 import { headingToYaw, requestBody } from './requests';
 
 function list<T>(items: T[]) {
@@ -20,16 +20,16 @@ const fromPhoto = (id: string) => [{ kind: 'photo' as const, id, role: 'base' as
 
 function stagingImages() {
   return [
-    generated(6, 'geometry', 'approved', [
+    generated(6, 'geometry', [
       { kind: 'photo', id: 'ccc', role: 'base' },
       { kind: 'generated', id: gid(2), role: 'geometry' },
     ]),
-    generated(5, 'cleanup', 'pending', fromPhoto('aaa'), 4),
-    generated(4, 'cleanup', 'rejected', fromPhoto('aaa')),
-    generated(3, 'texture', 'pending', fromPhoto('zzz')),
-    generated(2, 'model-render', 'pending', []),
-    generated(1, 'cleanup', 'approved', fromPhoto('aaa')),
-    generated(0, 'cleanup', 'approved', fromPhoto('aaa')),
+    generated(5, 'cleanup', fromPhoto('aaa'), 4),
+    generated(4, 'cleanup', fromPhoto('aaa')),
+    generated(3, 'texture', fromPhoto('zzz')),
+    generated(2, 'model-render', []),
+    generated(1, 'cleanup', fromPhoto('aaa')),
+    generated(0, 'cleanup', fromPhoto('aaa')),
   ];
 }
 
@@ -56,18 +56,18 @@ function site() {
       case 'staging GET /api/homes/home/generated-images':
         return list(stagingImages());
       case 'production GET /api/homes/home/generated-images':
-        return list([generated(1, 'cleanup', 'approved', fromPhoto('aaa'))]);
+        return list([generated(1, 'cleanup', fromPhoto('aaa'))]);
       case 'production GET /api/homes/home/trash':
         return {
           photos: [photo('bbb')],
           requests: [],
-          generatedImages: [generated(0, 'cleanup', 'approved', fromPhoto('aaa'))],
+          generatedImages: [generated(0, 'cleanup', fromPhoto('aaa'))],
           retentionDays: 30,
         };
       case 'production POST /api/homes/home/photos':
         return status(201, photo('ccc'));
       case 'production POST /api/homes/home/generated-images':
-        return status(201, generated(6, 'geometry', 'pending', []));
+        return status(201, generated(6, 'geometry', []));
     }
     if (request.path.endsWith('/image') || request.path.endsWith('/thumbnail')) {
       return `image-bytes-of-${request.path}`;
@@ -435,12 +435,13 @@ describe('photos-copy.sh (photos.test.sh)', () => {
             .join(' '),
         ),
     ).toEqual([
-      `${gid(2)} model-render pending`,
-      `${gid(5)} cleanup pending`,
-      `${gid(6)} geometry approved`,
+      `${gid(2)} model-render`,
+      `${gid(4)} cleanup`,
+      `${gid(5)} cleanup`,
+      `${gid(6)} geometry`,
     ]);
     expect(io.errors()).toContain(
-      '3 of 7 generated image(s) to copy, 1 skipped for a missing source',
+      '4 of 7 generated image(s) to copy, 1 skipped for a missing source',
     );
     expect(io.errors()).toContain(`skipped ${gid(3)} (texture): not on the destination: photo:zzz`);
     expect(
@@ -494,8 +495,8 @@ describe('photos-copy.sh (photos.test.sh)', () => {
     const metas = uploads
       .filter((request) => request.path === '/api/homes/home/generated-images')
       .map((request) => JSON.parse(String(request.form?.get('meta'))) as Record<string, unknown>);
-    expect(metas.map((meta) => meta.id)).toEqual([gid(2), gid(5), gid(6)]);
-    expect(metas[2]).toEqual({
+    expect(metas.map((meta) => meta.id)).toEqual([gid(2), gid(4), gid(5), gid(6)]);
+    expect(metas[3]).toEqual({
       id: gid(6),
       kind: 'geometry',
       generator: 'codex',
@@ -516,7 +517,9 @@ describe('photos-copy.sh (photos.test.sh)', () => {
       metas[0]?.sources,
       'template' in (metas[0] ?? {}),
     ]).toEqual(['model-render', 'my-home', [], false]);
-    expect('supersedesId' in (metas[1] ?? {})).toBe(false);
+    expect(metas[2]?.supersedesId).toBe(gid(4));
+    const superseding = generated(5, 'cleanup', fromPhoto('aaa'), 4);
+    expect('supersedesId' in imageMeta(superseding, new Set())).toBe(false);
     expect(metas.some((meta) => 'status' in meta)).toBe(false);
     const image = uploads[0]?.form?.get('image');
     expect(image instanceof Blob ? image.type : null).toBe('image/webp');
@@ -550,7 +553,7 @@ describe('photos-copy.sh (photos.test.sh)', () => {
 describe('planImages', () => {
   it('copies a source before the image made from it, and skips what misses a source', () => {
     const plan = planImages(stagingImages(), new Set([gid(1), gid(0)]), new Set(['aaa', 'ccc']));
-    expect(plan.copy.map((image) => image.id)).toEqual([gid(2), gid(5), gid(6)]);
+    expect(plan.copy.map((image) => image.id)).toEqual([gid(2), gid(4), gid(5), gid(6)]);
     expect(plan.skipped).toEqual([{ id: gid(3), kind: 'texture', missing: ['photo:zzz'] }]);
   });
 });

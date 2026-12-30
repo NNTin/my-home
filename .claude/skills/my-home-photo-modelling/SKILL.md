@@ -90,8 +90,8 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 - **Measuring:** a size or position may come from a generated image, which may show things that are
   not there. Where a photo shows the item, find it again there and measure it (`measure.py`), and name the photo
   ids as the value's source. A colour is measured on the real photo, because generated colours drift. A part that
-  only the image shows is not modelled. An `ai-` id may be named as an aid once the owner approved the image.
-- Give the owner each new id, to approve or reject in the app.
+  only the image shows is not modelled. An `ai-` id may be named as an aid.
+- Give the owner each new id; it is usable at once.
 
 ### Perspective review checklist
 
@@ -119,7 +119,7 @@ geometry rules are untouched. Upper floors take no finishes from photos: the gro
    `--near` for photos taken from next door). Outside, only photos taken from the owner's garden, patio or the street.
 2. **Choose** the library finish that matches the **material and pattern**, not the lighting: a floor in lamp light
    and in daylight is the same floor. A generated texture ([my-home-ai-images](../my-home-ai-images/SKILL.md))
-   shows the pattern flat and evenly lit, as a reference for this choice; once the owner approved it, the use
+   shows the pattern flat and evenly lit, as a reference for this choice; the use
    may also name it (`textureImageId`, `textureMetres`), and the viewer draws it over the finish. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. `walls`
    is the finish that covers most of the room's walls; a wall that differs (a tiled wall, one coloured wall,
    tiles up to a height) gets its own entry in `finishes.faces` (`docs/home-model.md` § One wall face with its
@@ -149,8 +149,8 @@ geometry rules are untouched. Upper floors take no finishes from photos: the gro
    wrong. PRs show renders of the model only.
 
 **Photos are named by id and never uploaded or committed. No texture made from a photo is ever committed** (but a
-picture's artwork the owner approved, [catalog.md](../../../docs/catalog.md#a-pictures-artwork)): a
-texture cut from the owner's photo would put the photo into git. An approved generated texture stays in the image
+picture's artwork the owner chose, [catalog.md](../../../docs/catalog.md#a-pictures-artwork)): a
+texture cut from the owner's photo would put the photo into git. A generated texture stays in the image
 store and is named by its `ai-` id (`docs/home-model.md` § A texture from the image store).
 
 ## Rules

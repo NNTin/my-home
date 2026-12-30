@@ -87,7 +87,7 @@ Asks Codex for ONE generated image made from the owner's photos, with the prompt
                                           nothing moved; only the render is sent, never the photo; an ai- id
                                           is such a render, restyled again; --look names the one
                                           improvement to show
-  list [--kind K] [--status S] [--source photo:<id>|generated:<ai-id>] [--subject S] [--since TIME]
+  list [--kind K] [--source photo:<id>|generated:<ai-id>] [--subject S] [--since TIME]
                                           the stored generated images as a JSON array, newest first
   download [--dir DIR] [--thumbnail] <ai-id>...
                                           saves <ai-id>.webp and <ai-id>.json into DIR (default: a new temp
@@ -102,7 +102,7 @@ wait until the block ends, as status says, and never retry in a loop); 3 refused
 its check and was deleted; 1 any other error; 2 usage.
 
 The block and the calls are kept in staging's database, for every worker. One Codex call at a time on this
-machine (a lock). An uploaded image is pending until the owner approves it. Never commit or attach an image.`;
+machine (a lock). An uploaded image is usable once it is stored. Never commit or attach an image.`;
 
 const OPTIONS = {
   dir: 'value',
@@ -121,7 +121,6 @@ const OPTIONS = {
   supersedes: 'value',
   subject: 'value',
   kind: 'value',
-  status: 'value',
   source: 'value',
   since: 'value',
 } as const;
@@ -418,10 +417,10 @@ export function aiImage(deps: () => AiDeps = processAiDeps): Command {
       const options = parseOptions(rest, OPTIONS);
       const subjects = all(options, 'subject').map((value) => parseSubject('--subject', value));
       const filters = options.given.filter((option) =>
-        ['kind', 'status', 'source', 'since'].includes(option.name),
+        ['kind', 'source', 'since'].includes(option.name),
       );
       if (filters.length && command !== 'list') {
-        throw new UsageError('--kind, --status, --source and --since are filters of list');
+        throw new UsageError('--kind, --source and --since are filters of list');
       }
       const ids = [...options.positionals];
       const state = new Run(run, io);
@@ -433,9 +432,7 @@ export function aiImage(deps: () => AiDeps = processAiDeps): Command {
           case 'list': {
             if (ids.length) throw new UsageError('list takes no id');
             const pairs = options.given
-              .filter((option) =>
-                ['kind', 'status', 'source', 'since', 'subject'].includes(option.name),
-              )
+              .filter((option) => ['kind', 'source', 'since', 'subject'].includes(option.name))
               .map((option) => [option.name, option.value ?? ''] as const);
             io.out(
               pretty(
@@ -528,7 +525,7 @@ async function download(
       await state.api.bytes(`/api/generated-images/${id}/${thumbnail ? 'thumbnail' : 'image'}`),
     );
     state.io.out(
-      `${[file, meta.value.kind, meta.value.status, `from ${sourcesLine(meta.value)}`, meta.value.note].join('\t')}\n`,
+      `${[file, meta.value.kind, `from ${sourcesLine(meta.value)}`, meta.value.note].join('\t')}\n`,
     );
   }
   state.io.err(`${ids.length} image(s) in ${dir} (rm -rf it when done)\n`);
@@ -553,7 +550,7 @@ async function upload(state: Run, ids: string[]): Promise<Outcome> {
   await rm(file, { force: true });
   await rm(`${base}.json`, { force: true });
   state.io.out(`${id}\n`);
-  state.say('uploaded as pending: the owner approves it in the app');
+  state.say('uploaded: usable as soon as it is stored');
   return 'ok';
 }
 
@@ -865,9 +862,7 @@ async function generate(
       await rm(kept, { recursive: true, force: true });
       await state.recordAttempt(kind, 'ok', id);
       state.io.out(`${id}\n`);
-      state.say(
-        `uploaded as pending: look at it with 'ai-image.sh staging download ${id}'; the owner approves it in the app`,
-      );
+      state.say(`uploaded: look at it with 'ai-image.sh staging download ${id}'`);
       return 'ok';
     } catch (error) {
       if (unkept) await rm(unkept, { recursive: true, force: true });

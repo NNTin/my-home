@@ -118,9 +118,7 @@ export function planImages(
     image.sources
       .filter((ref) => (ref.kind === 'photo' ? !photosThere.has(ref.id) : !have.has(ref.id)))
       .map((ref) => `${ref.kind}:${ref.id}`);
-  let left = source
-    .filter((image) => image.status !== 'rejected' && !imagesThere.has(image.id))
-    .reverse();
+  let left = source.filter((image) => !imagesThere.has(image.id)).reverse();
   const copy: GeneratedImage[] = [];
   for (;;) {
     const ready = left.filter((image) => missing(image).length === 0);
@@ -136,7 +134,7 @@ export function planImages(
 }
 
 export function imageLine(image: GeneratedImage): string {
-  return [image.id, image.createdAt, image.kind, image.status].join('\t');
+  return [image.id, image.createdAt, image.kind].join('\t');
 }
 
 export function imageMeta(

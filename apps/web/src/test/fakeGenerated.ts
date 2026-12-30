@@ -1,4 +1,4 @@
-import { GeneratedImage, GeneratedImageStatus, generatedImageMove } from '@my-home/shared';
+import { GeneratedImage } from '@my-home/shared';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -17,16 +17,14 @@ interface GeneratedRequest {
 }
 
 const refused = (item: GeneratedImage, { action, body, actor }: GeneratedRequest) => {
-  if (actor === 'agent' && (action !== 'PATCH' || body?.status !== undefined)) {
-    return refusal(403, 'Forbidden', 'Only the owner approves');
+  if (actor === 'agent' && action !== 'PATCH') {
+    return refusal(403, 'Forbidden', 'Only the owner deletes');
   }
   if (action !== 'PATCH') return undefined;
-  const status = GeneratedImageStatus.optional().parse(body?.status);
-  const stale = body?.version !== item.version;
-  if (stale || (status && generatedImageMove(item, status))) {
+  if (body?.version !== item.version) {
     return refusal(409, 'Conflict', 'stale', {
       currentVersion: item.version,
-      conflicts: [stale ? 'version' : 'status'],
+      conflicts: ['version'],
     });
   }
   return undefined;

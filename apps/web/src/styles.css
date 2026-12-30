@@ -1089,10 +1089,6 @@ ul.chips .chip {
   white-space: nowrap;
 }
 
-.generated-badge.rejected {
-  text-decoration: line-through;
-}
-
 .generated-images h2 {
   margin: 0.75rem 0 0;
   font-size: 0.9375rem;
@@ -1115,11 +1111,6 @@ ul.chips .chip {
 .generated-id {
   font-size: 0.75rem;
   user-select: all;
-}
-
-.generated-status.approved,
-.generated-status.rejected {
-  font-weight: 700;
 }
 
 .generated-prompt p {

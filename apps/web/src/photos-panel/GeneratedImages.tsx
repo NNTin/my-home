@@ -12,11 +12,8 @@ const when = (iso: string) =>
 
 export function GeneratedBadge({ image }: { image: GeneratedImage }) {
   return (
-    <span className={`generated-badge ${image.status}`} title={generatedLabel(image)}>
-      <b>
-        {image.status === 'approved' ? '✓ ' : ''}
-        {shortMark(image)}
-      </b>
+    <span className="generated-badge" title={generatedLabel(image)}>
+      <b>{shortMark(image)}</b>
       <span>{kindLabel(image.kind)}</span>
     </span>
   );
@@ -128,8 +125,7 @@ export function GeneratedDetail({
         />
       )}
       <p>
-        <strong>{madeBy(image)}</strong> · {kindLabel(image.kind)} ·{' '}
-        <span className={`generated-status ${image.status}`}>{image.status}</span>
+        <strong>{madeBy(image)}</strong> · {kindLabel(image.kind)}
         <br />
         {when(image.createdAt)} · {image.image.width}×{image.image.height}
       </p>
@@ -153,28 +149,6 @@ export function GeneratedDetail({
         </details>
       )}
       <div className="buttons">
-        {image.status === 'pending' ? (
-          <>
-            <SkButton size="compact" onClick={() => void generated.setStatus(image, 'approved')}>
-              Approve
-            </SkButton>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={() => void generated.setStatus(image, 'rejected')}
-            >
-              Reject
-            </SkButton>
-          </>
-        ) : (
-          <SkButton
-            size="compact"
-            variant="secondary"
-            onClick={() => void generated.setStatus(image, 'pending')}
-          >
-            Back to pending
-          </SkButton>
-        )}
         <SkButton
           size="compact"
           variant="secondary"

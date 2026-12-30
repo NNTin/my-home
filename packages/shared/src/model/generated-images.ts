@@ -18,9 +18,6 @@ export const GeneratedImageKind = z.enum([
 ]);
 export type GeneratedImageKind = z.infer<typeof GeneratedImageKind>;
 
-export const GeneratedImageStatus = z.enum(['pending', 'approved', 'rejected']);
-export type GeneratedImageStatus = z.infer<typeof GeneratedImageStatus>;
-
 export const ImageGenerator = z.enum(['codex', 'my-home']);
 export type ImageGenerator = z.infer<typeof ImageGenerator>;
 
@@ -56,7 +53,6 @@ const Params = z.record(z.string(), z.unknown());
 const generatedFields = {
   id: GeneratedImageId,
   homeId: HomeId,
-  status: GeneratedImageStatus,
   version: z.number().int().positive(),
   prompt: z.string(),
   template: z.string().nullable(),
@@ -98,25 +94,6 @@ export const GeneratedImage = z.discriminatedUnion('generator', [
 ]);
 export type GeneratedImage = z.infer<typeof GeneratedImage>;
 
-export const GENERATED_IMAGE_MOVES: Readonly<
-  Record<GeneratedImageStatus, readonly GeneratedImageStatus[]>
-> = {
-  pending: ['approved', 'rejected'],
-  approved: ['pending'],
-  rejected: ['pending'],
-};
-
-export const generatedImageMove = (
-  image: { status: GeneratedImageStatus; deletedAt: unknown },
-  to: GeneratedImageStatus,
-): string | null => {
-  if (image.status === to) return null;
-  if (image.deletedAt !== null) return 'the image is in the trash: restore it first';
-  if (!GENERATED_IMAGE_MOVES[image.status].includes(to))
-    return `the image is ${image.status} and cannot become ${to}: set it back to pending first`;
-  return null;
-};
-
 export const CreateGeneratedImageMeta = z
   .strictObject({
     id: GeneratedImageId.optional(),
@@ -148,7 +125,6 @@ export const UpdateGeneratedImageBody = z.strictObject({
   note: Note.optional(),
   tags: Tags.optional(),
   subjects: Subjects.optional(),
-  status: GeneratedImageStatus.optional(),
 });
 export type UpdateGeneratedImageBody = z.input<typeof UpdateGeneratedImageBody>;
 
@@ -164,7 +140,6 @@ export const GeneratedImageSourceQuery = z
 
 export const ListGeneratedImagesQuery = z.object({
   kind: GeneratedImageKind.optional(),
-  status: GeneratedImageStatus.optional(),
   source: GeneratedImageSourceQuery.optional(),
   subject: SubjectQuery.optional(),
   since: Timestamp.optional(),

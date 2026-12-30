@@ -88,13 +88,13 @@ describe('generated images in the photo library', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('lists them apart from the photos, each marked with who made it, its kind and status', async () => {
+  it('lists them apart from the photos, each marked with who made it and its kind', async () => {
     const { panel } = await openGallery();
     expect(panel.getByRole('heading', { name: 'Generated images (3)' })).toBeInTheDocument();
     expect(generatedTiles(panel).map((img) => img.getAttribute('alt'))).toEqual([
-      expect.stringMatching(/^AI generated · Geometry · pending · /),
-      expect.stringMatching(/^Rendered from the model · Model render · pending · /),
-      expect.stringMatching(/^AI generated · Cleanup · pending · /),
+      expect.stringMatching(/^AI generated · Geometry · /),
+      expect.stringMatching(/^Rendered from the model · Model render · /),
+      expect.stringMatching(/^AI generated · Cleanup · /),
     ]);
     expect(generatedTiles(panel)[0]).toHaveAttribute(
       'src',
@@ -205,43 +205,26 @@ describe('generated images in the photo library', () => {
     ).toContain(`/api/generated-images/${TEXTURE}/image`);
   });
 
-  it('the owner approves and rejects', async () => {
+  it('has no approval: an image is usable once it exists', async () => {
     const { api, panel } = await openGallery();
     fireEvent.click(generatedTiles(panel)[2]!);
-    fireEvent.click(details(panel).getByRole('button', { name: 'Approve' }));
-    await waitFor(() => expect(api.generated.get(CLEANUP)!.status).toBe('approved'));
-    expect(await details(panel).findByText('approved')).toBeInTheDocument();
+    const detail = details(panel);
+    for (const name of ['Approve', 'Reject', 'Back to pending'])
+      expect(detail.queryByRole('button', { name })).toBeNull();
+    expect(detail.queryByText(/^(pending|approved|rejected)$/)).toBeNull();
     expect(generatedTiles(panel)[2]).toHaveAttribute(
       'alt',
-      expect.stringMatching(/Cleanup · approved/),
+      expect.stringMatching(/^AI generated · Cleanup · /),
     );
-    const bodies = () => api.calls('PATCH', /generated-images/).map(([, init]) => init?.body);
-    expect(bodies()).toEqual(['{"version":1,"status":"approved"}']);
-    expect(details(panel).queryByRole('button', { name: 'Reject' })).toBeNull();
-
-    fireEvent.click(details(panel).getByRole('button', { name: 'Back to pending' }));
-    await waitFor(() => expect(api.generated.get(CLEANUP)?.status).toBe('pending'));
-    expect(bodies()[1]).toBe('{"version":2,"status":"pending"}');
-    fireEvent.click(await details(panel).findByRole('button', { name: 'Reject' }));
-    await waitFor(() => expect(api.generated.get(CLEANUP)?.status).toBe('rejected'));
-    expect(await details(panel).findByText('rejected')).toBeInTheDocument();
+    expect(api.calls('PATCH', /generated-images/)).toEqual([]);
   });
 
-  it('says so when the image changed elsewhere, and keeps its status', async () => {
-    const { api, panel } = await openGallery();
-    fireEvent.click(generatedTiles(panel)[2]!);
-    api.generated.set(CLEANUP, testGeneratedImage({ ...cleanup, version: 2 }));
-    fireEvent.click(details(panel).getByRole('button', { name: 'Approve' }));
-    expect(await panel.findByRole('alert')).toBeInTheDocument();
-    expect(api.generated.get(CLEANUP)?.status).toBe('pending');
-  });
-
-  it('says so when the server refuses an approval', async () => {
+  it('says so when the server refuses a delete', async () => {
     const { api, panel } = await openGallery({ actor: 'agent' });
     fireEvent.click(generatedTiles(panel)[2]!);
-    fireEvent.click(details(panel).getByRole('button', { name: 'Approve' }));
-    expect(await panel.findByRole('alert')).toHaveTextContent('Only the owner approves');
-    expect(api.generated.get(CLEANUP)!.status).toBe('pending');
+    fireEvent.click(details(panel).getByRole('button', { name: 'Delete' }));
+    expect(await panel.findByRole('alert')).toHaveTextContent('Only the owner deletes');
+    expect(api.generated.get(CLEANUP)!.deletedAt).toBeNull();
   });
 
   it('deletes into the trash, restores, and deletes for good after asking', async () => {
@@ -252,7 +235,7 @@ describe('generated images in the photo library', () => {
     expect(api.generated.get(CLEANUP)!.deletedAt).not.toBeNull();
 
     fireEvent.click(await panel.findByRole('tab', { name: 'Trash (1)' }));
-    expect(panel.getByText(/^AI generated · Cleanup · pending · /)).toBeInTheDocument();
+    expect(panel.getByText(/^AI generated · Cleanup · /)).toBeInTheDocument();
     fireEvent.click(panel.getByRole('button', { name: 'Restore' }));
     expect(await panel.findByRole('tab', { name: 'Trash (0)' })).toBeInTheDocument();
     expect(api.generated.get(CLEANUP)!.deletedAt).toBeNull();

@@ -149,7 +149,7 @@ export interface Scene {
   cap?: string;
   block?: { until: string; estimated: boolean };
   move?: (from: string, to: string) => Promise<void>;
-  image?: { status?: GeneratedImage['status']; deletedAt?: string; photo?: 'deleted' };
+  image?: { deletedAt?: string; photo?: 'deleted' };
 }
 
 export function scene(setup: Scene = {}) {
@@ -169,7 +169,7 @@ export function scene(setup: Scene = {}) {
   const stored = new Map<string, { meta: Record<string, unknown>; image: string }>();
   const renders: string[][] = [];
   const asImage = (meta: Record<string, unknown>): GeneratedImage => ({
-    ...generated(1, (meta.kind as GeneratedImage['kind']) ?? 'cleanup', 'pending', []),
+    ...generated(1, (meta.kind as GeneratedImage['kind']) ?? 'cleanup', []),
     id: GeneratedImageId.parse(meta.id),
     ...(meta.params ? { params: meta.params as Record<string, unknown> } : {}),
     sources: (
@@ -178,7 +178,6 @@ export function scene(setup: Scene = {}) {
       ...source,
       status: source.kind === 'photo' ? (setup.image?.photo ?? ('current' as const)) : 'current',
     })),
-    ...(setup.image?.status ? { status: setup.image.status } : {}),
     ...(setup.image?.deletedAt ? { deletedAt: setup.image.deletedAt } : {}),
   });
   const limitRoute = (request: Sent) => {

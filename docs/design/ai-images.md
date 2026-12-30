@@ -25,7 +25,7 @@ Settled with the owner:
   through the copy tool, when the owner asks.
 - **Privacy:** sending the source photos to OpenAI for generation is accepted by the owner. Images (real or
   generated, thumbnails, base64, links) never go into git, issues or pull requests; they are cited by server id.
-  The one exception: a picture's artwork the owner approved is committed with the app as an asset (§ 6).
+  The one exception: a picture's artwork the owner chose is committed with the app as an asset (§ 6).
 - **Skills:** six Codex skills, each with a Claude worker workflow:
 
 | Skill        | Input                              | Output                                                                                             | Used for                                                    |
@@ -46,9 +46,8 @@ flowchart LR
   X -->|no| C[codex exec<br/>image generation]
   C -->|image| U[upload to staging<br/>media.generated_images]
   C -->|rate limit| L[save reset time<br/>media.image_generation_limit]
-  U --> A[owner approves<br/>in the photo library]
-  A --> M[worker models from it:<br/>catalogue, seed, finishes]
-  A --> T[texture used<br/>at runtime by the app]
+  U --> M[worker models from it:<br/>catalogue, seed, finishes]
+  U --> T[texture used<br/>at runtime by the app]
 ```
 
 ## 2. Data model
@@ -71,7 +70,7 @@ erDiagram
     text id PK
     text home_id
     text kind "geometry | perspective | cleanup | texture | artwork | restyle | model-render"
-    text status "pending | approved | rejected"
+    text status "unused: nothing reads or writes it"
     text generator "codex | my-home"
     text prompt
     text template "e.g. cleanup@3"
@@ -124,7 +123,7 @@ erDiagram
   id, and a check can be repeated.
 - **Composites:** `generated_image_sources` lists every source in order with its role. A perspective sheet is one
   row, with its views in `params`.
-- **Versioning:** a row is never edited apart from `status`, `note`, `tags`, subjects and `deleted_at`. A retry is
+- **Versioning:** a row is never edited apart from `note`, `tags`, subjects and `deleted_at`. A retry is
   a new row with `supersedes_id`; the old one stays until the owner deletes it.
 - **Subjects:** like photos (`docs/photos.md` § Subjects), so "perspectives of this type" is one query.
 - **Soft references:** a source that is deleted or purged later leaves the generated image intact, resolved as
@@ -132,33 +131,26 @@ erDiagram
 - **`image_generation_limit`:** one row per provider. **`image_generation_attempts`:** one row per Codex call,
   for the daily cap and to see what failed.
 
-### Status
+### No approval
 
-```mermaid
-stateDiagram-v2
-  [*] --> pending: uploaded by the script
-  pending --> approved: owner approves
-  pending --> rejected: owner rejects
-  approved --> rejected: owner rejects
-  rejected --> approved: owner approves
-```
+A generated image is usable as soon as it is stored: nobody approves or rejects it. The column `status` stays in
+the table, because a `media` migration only adds, and nothing reads or writes it.
 
-The trash is independent of the status (`deleted_at` next to `status`), as for photos:
+The trash works as for photos:
 
 ```mermaid
 stateDiagram-v2
   [*] --> Listed: uploaded
-  Listed --> Trash: owner deletes (deleted_at set, status kept)
-  Trash --> Listed: restore (unchanged, same status)
+  Listed --> Trash: owner deletes (deleted_at set)
+  Trash --> Listed: restore (unchanged)
   Trash --> [*]: purge / 30 days
 ```
 
-- Workers may **look at** `pending` images. A value recorded in `home.json` or the seed, and a texture used by the
-  app, may only cite an `approved` one.
-- Approving, rejecting, deleting and purging are the owner's actions; the api answers an agent with 403, as for
-  photos. Deleted generated images appear in the existing trash; restoring one brings it back unchanged, so an
-  approved texture is approved again and the app uses it at once. An image in the trash counts as not approved
-  for § 6 while it is there.
+- Workers use an image once it is stored: a value recorded in `home.json` or the seed, and a texture used by the
+  app, may cite it.
+- Deleting and purging are the owner's actions; the api answers an agent with 403, as for photos. Deleted
+  generated images appear in the existing trash; restoring one brings it back unchanged, so a restored texture
+  is used by the app at once. An image in the trash is not served for § 6 while it is there.
 
 ## 3. API
 
@@ -168,11 +160,11 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | Method and path                                   | Purpose                                                                                       | Who          |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------ |
 | `POST /homes/:homeId/generated-images`            | upload: multipart `meta` (kind, sources, prompt, template, model, params, subjects) + `image` | agent, owner |
-| `GET /homes/:homeId/generated-images`             | list; filters `kind`, `status`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
+| `GET /homes/:homeId/generated-images`             | list; filters `kind`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
-| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404                      | all          |
-| `PATCH /generated-images/:id`                     | note, tags, subjects; `status` only for the owner                                             | agent, owner |
+| `GET /generated-images/:id/texture`               | the WebP bytes of a texture that is not in the trash, else 404                      | all          |
+| `PATCH /generated-images/:id`                     | note, tags, subjects                                                                          | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |
 | `PUT /image-generation/limit`                     | record a limit; the stored `blockedUntil` only moves later                                    | agent, owner |
@@ -215,7 +207,7 @@ sequenceDiagram
       else image produced
         C-->>S: image file
         S->>S: checks (size, framing, structure)
-        S->>A: POST /homes/home/generated-images (pending)
+        S->>A: POST /homes/home/generated-images
         S->>A: POST attempt ok
         S-->>W: ai-<id>
       end
@@ -269,7 +261,7 @@ flowchart TD
   AW --> ART[artwork<br/>the picture's shape, drawn once]
   GEO & PER & CLE & TEX & ART --> CHK{A size or position<br/>is needed?}
   CHK -->|yes, no photo shows it| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
-  CHK -->|no, or a photo shows it| USE[use the approved image]
+  CHK -->|no, or a photo shows it| USE[use the image]
   Q --> RS{How a rendering change<br/>could look?}
   RS --> RST[restyle<br/>the model render alone]
   RST --> CMP[cite render and restyle<br/>side by side by id]
@@ -326,7 +318,7 @@ flowchart TD
   An illustrated or painted figure the artwork shows is kept as printed (the owner's decision); no person is ever
   added, and a framed photograph of people is never made into an artwork.
 - **Check:** the result's width to height must match `params.size` within 3 % (`rejected-by-check`, no upload).
-- **Use:** once the owner approved it, the picture's image is committed with the app as an asset and the
+- **Use:** once the owner chose it, the picture's image is committed with the app as an asset and the
   picture's piece draws it once over its area, never tiled (§ 6).
 
 ### 5.6 Restyle
@@ -344,12 +336,12 @@ flowchart TD
 
 ## 6. Textures at runtime
 
-An approved `artwork` is not loaded at runtime: the owner decided that a picture's image is part of the 3D
+An `artwork` is not loaded at runtime: the owner decided that a picture's image is part of the 3D
 environment, so it is committed with the app as an asset and the seed names that asset
 ([catalog.md](../catalog.md#a-pictures-artwork)). `/texture` never serves one.
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
-loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo. An approved generated
+loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo. A generated
 texture lives in the image store, except a picture's artwork. Every committed finish texture is a CC0 file in
 `apps/web/src/finishes/textures/`.
 
@@ -360,22 +352,22 @@ flowchart LR
     F[CC0 finish<br/>fallback]
   end
   subgraph staging / production db
-    T[generated_images<br/>kind texture, approved]
+    T[generated_images<br/>kind texture]
   end
   H --> APP[viewer]
   APP -->|GET /generated-images/:id/texture| T
-  T -->|200, approved| TEX[custom texture]
-  T -->|missing, not approved,<br/>offline, goldens| F
+  T -->|200| TEX[custom texture]
+  T -->|missing, in the trash,<br/>offline, goldens| F
 ```
 
-- A finish use in `home.json` and a placement override in the seed may name an **approved** texture by id
+- A finish use in `home.json` and a placement override in the seed may name a texture by id
   (`textureImageId`), with `textureMetres` per tile. A placement takes them only for a type that says which
   surface the texture covers. The reference is soft: the id may not exist in an environment.
-- The viewer does not read the status itself: it asks `GET /generated-images/:id/texture`, which serves only an
-  approved texture that is not in the trash, so the rule is the server's. The texture is drawn untinted over the
+- The viewer asks `GET /generated-images/:id/texture`, which serves a texture that is not in the trash, so the
+  rule is the server's. The texture is drawn untinted over the
   finish, which stays the fallback.
 - The viewer loads it lazily and falls back to the use's normal finish or colour while it loads, when it is
-  missing or not approved, offline and in goldens and CI, so renders stay deterministic.
+  missing or in the trash, offline and in goldens and CI, so renders stay deterministic.
 - Production shows a custom texture only after it was copied there (§ 8).
 
 ## 7. Privacy and fidelity
@@ -397,16 +389,13 @@ flowchart LR
 - `photos-copy.sh <from> <to>` also copies generated images (with their `model-render` sources) whose sources
   exist on the destination or are copied in the same run, keeping ids, sources and metadata. Only when the
   owner asks; `--dry-run` first. Limits and attempts are never copied.
-- A copy does not keep its status: it arrives as pending, because approving is the owner's on every environment
-  and the copy runs as an agent. A rejected image is not copied.
 
 ## 9. Library in the app
 
 - Generated images have a list of their own under the photos ([photos.md](../photos.md#in-the-app)), and carry
-  an **AI generated** badge with their kind and status everywhere.
+  an **AI generated** badge with their kind everywhere.
 - A photo's detail view lists the images generated from it; a generated image's detail shows its sources (links to
-  the photos), template, model, prompt and status, with **Approve** and **Reject** for the owner, and a tiled
-  preview for a texture.
+  the photos), template, model and prompt, with **Delete** for the owner, and a tiled preview for a texture.
 - Generated images are never camera markers, never answers to photo requests and never offered in "lay the photo
   over the 3D view". A geometry image is not laid over its photo's view either: its lines sit near the photo's
   edges, not on them (§ 12), so the photo itself stays the overlay.
@@ -415,7 +404,7 @@ flowchart LR
 ## 10. Claude worker skill
 
 `.claude/skills/my-home-ai-images/SKILL.md`: when to use each skill (§ 5) and when a photo request is better,
-the commands, the exit codes, the caps, approval, and the rules of § 7. `my-home-photo-modelling` links to it
+the commands, the exit codes, the caps, and the rules of § 7. `my-home-photo-modelling` links to it
 from Look, New kinds of objects and Finishes; `my-home-environments` documents the new copy behaviour.
 
 ```sh
@@ -427,7 +416,7 @@ $A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
 $A/ai-image.sh staging artwork <photo-id> --crop 700x950+800+600 --size 0.50x0.70 --object TEXT --subject use:<id>
 $A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look TEXT]
-$A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]
+$A/ai-image.sh staging list [--source photo:<id>] [--kind K]
 $A/ai-image.sh staging download [--dir DIR] <ai-id>...
 $A/ai-image.sh staging upload <file.png>
 ```

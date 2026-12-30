@@ -22,6 +22,6 @@ export const FinishUse = z
   .meta({
     id: 'FinishUse',
     description:
-      'A finish of the library chosen for a surface. "textureImageId" names an approved generated texture of the image store that the viewer loads over it, "textureMetres" the metres one tile covers.',
+      'A finish of the library chosen for a surface. "textureImageId" names a generated texture of the image store that the viewer loads over it, "textureMetres" the metres one tile covers.',
   });
 export type FinishUse = z.infer<typeof FinishUse>;

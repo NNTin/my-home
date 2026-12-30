@@ -63,7 +63,7 @@ Measured on one real cleanup (`ai-2ce4c31d-cb7b-401c-bb0f-26c136abfdff`) and its
 
 The minimum is **0.6** (`MY_HOME_AI_IMAGES_STRUCTURE_MIN`): below the one real pair with room to spare, above a
 visible zoom. It is set from a single pair, because a wrongly rejected image costs a Codex call and a wrongly
-accepted one still needs the owner's approval. Every cleanup stores its score (`params.structure`), so the
+accepted one is still looked at before it is used. Every cleanup stores its score (`params.structure`), so the
 minimum can be set again from the stored images once there are more.
 
 ## The results
