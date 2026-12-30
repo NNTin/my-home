@@ -273,7 +273,7 @@
         },
         "required": ["finish", "source"],
         "additionalProperties": false,
-        "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+        "description": "A finish of the library chosen for a surface. \"textureImageId\" names a generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
       },
       "EntranceInput": {
         "type": "object",
@@ -2290,7 +2290,7 @@
         },
         "required": ["finish", "source"],
         "additionalProperties": false,
-        "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+        "description": "A finish of the library chosen for a surface. \"textureImageId\" names a generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
       },
       "Entrance": {
         "type": "object",
@@ -19891,10 +19891,6 @@
                               "homeId": {
                                 "$ref": "#/components/schemas/Id"
                               },
-                              "status": {
-                                "type": "string",
-                                "enum": ["pending", "approved", "rejected"]
-                              },
                               "version": {
                                 "type": "integer",
                                 "exclusiveMinimum": 0,
@@ -20124,7 +20120,6 @@
                             "required": [
                               "id",
                               "homeId",
-                              "status",
                               "version",
                               "prompt",
                               "template",
@@ -20159,10 +20154,6 @@
                               },
                               "homeId": {
                                 "$ref": "#/components/schemas/Id"
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["pending", "approved", "rejected"]
                               },
                               "version": {
                                 "type": "integer",
@@ -20400,7 +20391,6 @@
                             "required": [
                               "id",
                               "homeId",
-                              "status",
                               "version",
                               "prompt",
                               "template",
@@ -20572,10 +20562,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -20806,7 +20792,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -20841,10 +20826,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -21082,7 +21063,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -21361,15 +21341,6 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["pending", "approved", "rejected"]
-            },
-            "in": "query",
-            "name": "status",
-            "required": false
-          },
-          {
-            "schema": {
-              "type": "string",
               "pattern": "^(photo|generated):.{1,64}$"
             },
             "in": "query",
@@ -21447,10 +21418,6 @@
                               },
                               "homeId": {
                                 "$ref": "#/components/schemas/Id"
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["pending", "approved", "rejected"]
                               },
                               "version": {
                                 "type": "integer",
@@ -21681,7 +21648,6 @@
                             "required": [
                               "id",
                               "homeId",
-                              "status",
                               "version",
                               "prompt",
                               "template",
@@ -21716,10 +21682,6 @@
                               },
                               "homeId": {
                                 "$ref": "#/components/schemas/Id"
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["pending", "approved", "rejected"]
                               },
                               "version": {
                                 "type": "integer",
@@ -21957,7 +21919,6 @@
                             "required": [
                               "id",
                               "homeId",
-                              "status",
                               "version",
                               "prompt",
                               "template",
@@ -22086,10 +22047,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -22320,7 +22277,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -22355,10 +22311,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -22596,7 +22548,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -22737,10 +22688,6 @@
                         }
                       ]
                     }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": ["pending", "approved", "rejected"]
                   }
                 },
                 "required": ["version"],
@@ -22776,10 +22723,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -23010,7 +22953,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -23045,10 +22987,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -23286,7 +23224,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -23561,10 +23498,6 @@
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
                         },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
-                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0,
@@ -23794,7 +23727,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -23829,10 +23761,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -24070,7 +23998,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -24295,10 +24222,6 @@
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
                         },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
-                        },
                         "version": {
                           "type": "integer",
                           "exclusiveMinimum": 0,
@@ -24528,7 +24451,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",
@@ -24563,10 +24485,6 @@
                         },
                         "homeId": {
                           "$ref": "#/components/schemas/Id"
-                        },
-                        "status": {
-                          "type": "string",
-                          "enum": ["pending", "approved", "rejected"]
                         },
                         "version": {
                           "type": "integer",
@@ -24804,7 +24722,6 @@
                       "required": [
                         "id",
                         "homeId",
-                        "status",
                         "version",
                         "prompt",
                         "template",

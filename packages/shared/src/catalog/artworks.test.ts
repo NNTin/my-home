@@ -34,7 +34,7 @@ describe("a picture's committed artwork", () => {
     expect(effectiveParams(art, store).ignored).toEqual(['textureImageId']);
   });
 
-  it('lists each artwork with the approved image it was made from and its shape', () => {
+  it('lists each artwork with the generated image it was made from and its shape', () => {
     expect(ARTWORK_IDS).toEqual([
       'living-room-print',
       'living-room-pair-south',

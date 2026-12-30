@@ -445,7 +445,7 @@ A **finish use** is:
 | `photos`   | Ids of photos in the photo store the choice was made from. Never a file name, never an upload                                               |
 | `note`     | Free text                                                                                                                                   |
 
-`textureImageId` and `textureMetres` are optional and go together: an approved generated texture of the image
+`textureImageId` and `textureMetres` are optional and go together: a generated texture of the image
 store and the metres one tile of it covers ([below](#a-texture-from-the-image-store)).
 
 | Where           | Field                                                  | Kind of surface            | Default when missing                                                                                                                                    |
@@ -532,7 +532,7 @@ phone fetches and the MCP App inlines, where its detail costs more than it shows
 manifest and the tests read the cuts. `pnpm test` checks the files against the
 manifest and the texture budgets. **No texture made from a photo is ever committed:** a texture cut from one of
 the owner's photos would put the photo into git. The one exception is a picture's artwork, a generated image the
-owner approved and decided to ship with the app ([catalog.md](catalog.md#a-pictures-artwork)).
+owner decided to ship with the app ([catalog.md](catalog.md#a-pictures-artwork)).
 
 ### A texture from the image store
 
@@ -547,20 +547,19 @@ holds only its id, and the viewer loads it at runtime.
   (its curtains), for a type that takes a texture ([catalog.md](catalog.md#a-texture-from-the-image-store)). A
   picture's image is no texture of the store: it is committed with the app
   ([catalog.md](catalog.md#a-pictures-artwork)).
-- **Only an approved texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves
-  the image only while it is of kind `texture`, approved by the owner and not in the trash. Cite only an approved
-  one; name the real photos in `photos` as for every finish.
+- **A stored texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves the
+  image while it is of kind `texture` and not in the trash; it is usable as soon as it is stored. Name the real
+  photos in `photos` as for every finish.
 - **The fallback is the finish.** While the texture loads, where the environment does not have the image
-  (production before a copy, a local database, the goldens and CI), where it is pending, rejected or in the
-  trash, and offline, the surface shows its `finish` and `tint`. An image the store does not serve is not a
+  (production before a copy, a local database, the goldens and CI), where it is in the trash, and offline, the surface shows its `finish` and `tint`. An image the store does not serve is not a
   failure; one that cannot be fetched is reported like a finish's file.
 - **The texture is drawn as it is:** the tint does not multiply it, it has no relief of its own (the surface is
   flat) and it takes the roughness and metalness of the `finish`, its roughness times the mean its set's
   roughness map measures where the set has one, so choose the finish of the same material.
   Planks and rows run along the texture's width, as in a library finish; `rotation` turns it on a room's floor.
 - **Size:** a phone draws it at 512 px, a desktop at 1024 px, scaled in the browser.
-- **Other environments** get the image through the copy tool, where it arrives pending until the owner approves
-  it there ([photos.md](photos.md#stores-per-environment-and-the-copy-tool)).
+- **Other environments** get the image through the copy tool, and show it once it is copied
+  ([photos.md](photos.md#stores-per-environment-and-the-copy-tool)).
 
 ### Actors
 
