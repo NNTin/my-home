@@ -6,6 +6,8 @@ import { buildHome } from './buildHome';
 import type { Vec2 } from '../geom/types';
 import { toOutline } from '../geom/plan';
 
+const close = (value: number): unknown => expect.closeTo(value, 9);
+
 function planPoint(
   center: [number, number, number],
   at: [number, number, number],
@@ -76,7 +78,7 @@ describe('the curtains of the living room in the real home', () => {
     const panel = found(cloth.find((p) => p.shape === 'sheet'));
     return { context, rod, panel, inPlan, y };
   });
-  const near = (values: number[]): unknown[] => values.map((v): unknown => expect.closeTo(v, 9));
+  const near = (values: number[]): unknown[] => values.map((v): unknown => close(v));
 
   it('have the box over them: head and underside 2.03, the ceiling beyond it 2.15, 0.30 from the wall', () => {
     for (const { context } of windows) {
@@ -131,7 +133,7 @@ describe('the curtains of the living room in the real home', () => {
       new Map([['window-souterrain-living-room-south', { curtain: 'right', ...closed }]]),
     );
     const west = found(alone.openings.find((o) => o.id === ids[0]));
-    expect(west.context.pier).toEqual({ after: expect.closeTo(0.1, 9) });
+    expect(west.context.pier).toEqual({ after: close(0.1) });
     const rods = west.parts.filter((p) => p.role === 'curtain' && p.shape === 'cylinder');
     expect(rods).toHaveLength(3);
   });

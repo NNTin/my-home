@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { windowParts } from '../catalog/openings/window';
 import { openingContext } from './pieces';
 
+const close = (value: number): unknown => expect.closeTo(value, 9);
+
 const metres = (value: number) => ({ value, source: 'estimated-from-photo' as const });
 const opening = (id: string, typeId: string, offset: number, width: number) =>
   Opening.parse({
@@ -42,7 +44,7 @@ describe('the pier of a curtained window', () => {
       ['neighbour', curtain],
     ]);
     expect(contextBeside(neighbour, both).pier).toEqual({
-      after: expect.closeTo(0.1, 9),
+      after: close(0.1),
       rodAfter: true,
     });
     expect(rodsOf(both, neighbour)).toHaveLength(2);
@@ -53,7 +55,7 @@ describe('the pier of a curtained window', () => {
     ['a window without a curtain', bare],
   ])('caps its rod beside %s', (_, next) => {
     const one = new Map([['curtained', curtain]]);
-    expect(contextBeside(next, one).pier).toEqual({ after: expect.closeTo(0.1, 9) });
+    expect(contextBeside(next, one).pier).toEqual({ after: close(0.1) });
     expect(rodsOf(one, next)).toHaveLength(3);
   });
 
@@ -62,14 +64,14 @@ describe('the pier of a curtained window', () => {
       ['curtained', curtain],
       ['farther', { ...curtain, curtainRodReach: 0.1 }],
     ]);
-    expect(contextBeside(farther, short).pier).toEqual({ after: expect.closeTo(0.2, 9) });
+    expect(contextBeside(farther, short).pier).toEqual({ after: close(0.2) });
     expect(rodsOf(short, farther)).toHaveLength(3);
     const long = new Map<string, ParamValues>([
       ['curtained', curtain],
       ['farther', { ...curtain, curtainRodReach: 0.25 }],
     ]);
     expect(contextBeside(farther, long).pier).toEqual({
-      after: expect.closeTo(0.2, 9),
+      after: close(0.2),
       rodAfter: true,
     });
     expect(rodsOf(long, farther)).toHaveLength(2);
