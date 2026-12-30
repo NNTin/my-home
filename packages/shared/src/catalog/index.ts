@@ -22,6 +22,7 @@ export {
   SCREEN_WALL_BEZEL,
   SCREEN_WALL_DEPTH,
 } from './definitions/furniture-sizes';
+export { PARASOL_BASE } from './definitions/garden-yard';
 export {
   automationLayout,
   backupLayout,
