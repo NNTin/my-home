@@ -108,4 +108,15 @@ describe('the outdoor wall fixtures', () => {
     expect(outlet.center[1] - outlet.size[1] / 2).toBeCloseTo(0, 9);
     expect(outlet.center[1] + outlet.size[1] / 2).toBeLessThan(size.height);
   });
+
+  it('the knob shows its dot in front of its face, never in the same plane', () => {
+    const { size, parts } = piece('fixture.outdoor-tap');
+    const [face, dot] = parts
+      .filter((part) => part.role === 'detail')
+      .sort((a, b) => b.size[0] - a.size[0]);
+    const front = (part: { center: number[]; size: number[] }) =>
+      (part.center[2] ?? 0) + (part.size[1] ?? 0) / 2;
+    expect(front(found(dot, 'the dot'))).toBeGreaterThan(front(found(face, 'the knob')) + 0.001);
+    expect(front(found(dot, 'the dot'))).toBeCloseTo(size.depth / 2, 9);
+  });
 });

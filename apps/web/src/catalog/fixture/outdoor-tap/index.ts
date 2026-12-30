@@ -9,6 +9,7 @@ const KNOB = 0.036;
 const KNOB_DEPTH = 0.02;
 const OUTLET = 0.02;
 const DOT = '#2f55a4';
+const DOT_DEPTH = 0.002;
 
 export default definePiece({
   id: 'fixture.outdoor-tap',
@@ -32,8 +33,16 @@ export default definePiece({
         'z',
         LACQUER,
       ),
-      rod([0, axis, d / 2 - KNOB_DEPTH / 2], KNOB, KNOB_DEPTH, knob, 'detail', 'z', LACQUER),
-      rod([0, axis, d / 2 - 0.0005], KNOB / 3, 0.001, DOT, 'detail', 'z', LACQUER),
+      rod(
+        [0, axis, bodyEnd + (KNOB_DEPTH - DOT_DEPTH) / 2],
+        KNOB,
+        KNOB_DEPTH - DOT_DEPTH,
+        knob,
+        'detail',
+        'z',
+        LACQUER,
+      ),
+      rod([0, axis, d / 2 - DOT_DEPTH / 2], KNOB / 3, DOT_DEPTH, DOT, 'detail', 'z', LACQUER),
       {
         ...cylinder([0, axis / 2, spout], OUTLET, axis, shade(chrome, -0.08), 'body'),
         material: LACQUER,
