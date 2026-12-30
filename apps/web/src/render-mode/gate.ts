@@ -192,7 +192,7 @@ async function measureView(
     kept = samples;
   };
   try {
-    trace.start(built, camera);
+    await trace.start(built, camera);
     traceStart = now();
     measurement.buildSeconds = traceStart - started;
     for (;;) {

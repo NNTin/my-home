@@ -1,5 +1,6 @@
 import { Matrix3, Matrix4, type BufferGeometry } from 'three';
-import { CYLINDER_SEGMENTS, type Matrix } from '../builder/drawList';
+import type { Matrix } from '../builder/drawList';
+import { segmentsAround } from '../builder/segments';
 import type { Vec3 } from '../geom/types';
 
 export interface RawShape {
@@ -55,39 +56,56 @@ export function rawBox(size: Vec3): RawShape {
   };
 }
 
-const RIM = CYLINDER_SEGMENTS + 1;
-const SIN: number[] = [];
-const COS: number[] = [];
-for (let x = 0; x < RIM; x++) {
-  const theta = (x / CYLINDER_SEGMENTS) * (Math.PI * 2) + 0;
-  SIN.push(Math.sin(theta));
-  COS.push(Math.cos(theta));
+interface Ring {
+  segments: number;
+  sin: number[];
+  cos: number[];
+  vertices: number;
+  index: Uint16Array;
 }
-const CAP_VERTICES = CYLINDER_SEGMENTS + RIM;
-const CYLINDER_VERTICES = RIM * 2 + CAP_VERTICES * 2;
 
-function cylinderIndex() {
+function ringOf(segments: number): Ring {
+  const rim = segments + 1;
+  const sin: number[] = [];
+  const cos: number[] = [];
+  for (let x = 0; x < rim; x++) {
+    const theta = (x / segments) * (Math.PI * 2) + 0;
+    sin.push(Math.sin(theta));
+    cos.push(Math.cos(theta));
+  }
+  const cap = segments + rim;
   const index: number[] = [];
-  for (let x = 0; x < CYLINDER_SEGMENTS; x++) {
-    index.push(x, RIM + x, x + 1, RIM + x, RIM + x + 1, x + 1);
+  for (let x = 0; x < segments; x++) {
+    index.push(x, rim + x, x + 1, rim + x, rim + x + 1, x + 1);
   }
   for (const top of [true, false]) {
-    const centre = RIM * 2 + (top ? 0 : CAP_VERTICES);
-    const rim = centre + CYLINDER_SEGMENTS;
-    for (let x = 0; x < CYLINDER_SEGMENTS; x++) {
-      if (top) index.push(rim + x, rim + x + 1, centre + x);
-      else index.push(rim + x + 1, rim + x, centre + x);
+    const centre = rim * 2 + (top ? 0 : cap);
+    const edge = centre + segments;
+    for (let x = 0; x < segments; x++) {
+      if (top) index.push(edge + x, edge + x + 1, centre + x);
+      else index.push(edge + x + 1, edge + x, centre + x);
     }
   }
-  return Uint16Array.from(index);
+  return { segments, sin, cos, vertices: rim * 2 + cap * 2, index: Uint16Array.from(index) };
 }
-const CYLINDER_INDEX = cylinderIndex();
+
+const RINGS = new Map<number, Ring>();
+const ring = (segments: number): Ring => {
+  let found = RINGS.get(segments);
+  if (!found) {
+    found = ringOf(segments);
+    RINGS.set(segments, found);
+  }
+  return found;
+};
 
 export function rawCylinder(radius: number, height: number): RawShape | undefined {
   if (!(radius > 0)) return undefined;
+  const { segments, sin: SIN, cos: COS, vertices, index } = ring(segmentsAround(radius * 2));
+  const rim = segments + 1;
   return {
-    vertices: CYLINDER_VERTICES,
-    index: CYLINDER_INDEX,
+    vertices,
+    index,
     write(position, normal, start) {
       const halfHeight = height / 2;
       const slope = (radius - radius) / height;
@@ -102,15 +120,15 @@ export function rawCylinder(radius: number, height: number): RawShape | undefine
         k += 3;
       };
       for (let row = 0; row < 2; row++) {
-        const ring = row * (radius - radius) + radius;
-        for (let x = 0; x < RIM; x++) {
+        const ringRadius = row * (radius - radius) + radius;
+        for (let x = 0; x < rim; x++) {
           const sin = at(SIN, x);
           const cos = at(COS, x);
           const scale = 1 / (Math.sqrt(sin * sin + slope * slope + cos * cos) || 1);
           put(
-            ring * sin,
+            ringRadius * sin,
             -row * height + halfHeight,
-            ring * cos,
+            ringRadius * cos,
             sin * scale,
             slope * scale,
             cos * scale,
@@ -118,8 +136,8 @@ export function rawCylinder(radius: number, height: number): RawShape | undefine
         }
       }
       for (const sign of [1, -1]) {
-        for (let x = 0; x < CYLINDER_SEGMENTS; x++) put(0, halfHeight * sign, 0, 0, sign, 0);
-        for (let x = 0; x < RIM; x++) {
+        for (let x = 0; x < segments; x++) put(0, halfHeight * sign, 0, 0, sign, 0);
+        for (let x = 0; x < rim; x++) {
           put(radius * at(SIN, x), halfHeight * sign, radius * at(COS, x), 0, sign, 0);
         }
       }

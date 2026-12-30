@@ -207,10 +207,13 @@ export default definePiece({
   | Helper                                          | Shape                                                                                       | For                                | Triangles           |
   | ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------- |
   | `box(center, size, …)`                          | A box                                                                                       | Boards, carcasses, panes           | 12                  |
-  | `cylinder(center, diameter, height, …)`         | An upright cylinder, elliptic with a `depth`                                                | Posts, discs, trunks               | 96                  |
-  | `roundedBox(center, size, radius, …)`           | A box whose edges and corners are rounded by `radius` (at most half its smallest side)      | Cushions, fronts, appliances       | 300                 |
+  | `cylinder(center, diameter, height, …)`         | An upright cylinder, elliptic with a `depth`                                                | Posts, discs, trunks               | 96; 48 to 5 cm wide |
+  | `roundedBox(center, size, radius, …)`           | A box whose edges and corners are rounded by `radius` (at most half its smallest side)      | Cushions, fronts, appliances       | 300; 108 to r 2 cm  |
   | `extrude(origin, outline, depth, …, rotationY)` | A closed outline in x/y about `origin`, extruded through `depth` along z, half to each side | Handles, legs, mouldings, worktops | 4 n − 4 (n corners) |
-  | `lathe(origin, profile, …)`                     | A profile of `[radius, y]` points about `origin`, turned about the y axis                   | Lamp shades, pots, turned legs     | 48 (n − 1)          |
+  | `lathe(origin, profile, …)`                     | A profile of `[radius, y]` points about `origin`, turned about the y axis                   | Lamp shades, pots, turned legs     | 24–48 (n − 1)       |
+  - **Small round parts take fewer triangles:** a cylinder or a lathe up to 5 cm across has 12 sides instead of
+    24, and a rounded box with a radius up to 2 cm one step a quarter round instead of two (`segmentsAround`,
+    `roundingSegments` in `builder/segments.ts`). The eye cannot tell them apart at that size.
   - **`extrude`** takes its turn as an argument, because the outline turns about `origin`, not about the middle
     of its box: `-Math.PI / 2` lays the outline's x along the piece's z, for a side view that runs along x (the
     hooks of `kitchen.wall-shelf`). The outline may wind either way.

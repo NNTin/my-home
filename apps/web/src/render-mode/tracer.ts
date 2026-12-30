@@ -117,7 +117,6 @@ export class Trace {
     tracer.fadeDuration = 0;
     tracer.synchronizeRenderSize = false;
     tracer.setSize(settings.width, settings.height);
-    tracer.asyncCompile = true;
     tracer.addEventListener('progress', (event) => {
       if (event.stage === 'denoising' || this.denoiser?.running) {
         this.reachedAt ??= this.now();
@@ -192,7 +191,7 @@ export class Trace {
     this.last = { stage: 'rendering', samples: 0, average: 0, done: false };
   }
 
-  start(built: TraceScene, camera: PerspectiveCamera) {
+  start(built: TraceScene, camera: PerspectiveCamera): Promise<void> {
     this.renderer.toneMappingExposure = built.exposure;
     this.last = { stage: 'building', samples: 0, average: 0, done: false };
     this.ahead = checkpoints(this.settings.samples);
@@ -202,7 +201,7 @@ export class Trace {
     this.handled = 0;
     this.finishing = false;
     this.tracer.pause = false;
-    this.tracer.setScene(built.scene, camera);
+    const building = this.tracer.setScene(built.scene, camera);
     this.stopped = false;
     const frames = this.frames.start();
     const step = () => {
@@ -212,6 +211,7 @@ export class Trace {
       if (!this.stopped) frames.frame(step);
     };
     frames.frame(step);
+    return building;
   }
 
   private checkpoint(samples: number) {
