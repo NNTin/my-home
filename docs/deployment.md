@@ -645,7 +645,10 @@ A rollback deploys the older commit's `data/homes` and its seed too: its release
 ## Databases and backups
 
 Production and staging each have their own PostgreSQL and credentials, in separate namespaces; staging pods cannot
-reach the production database. Production is dumped daily (`pg_dump`, 14 days kept). Backup and restore steps are
+reach the production database. Both run PostgreSQL 18.6 (`postgres:18.6-trixie`, provisioned in lair); CI's
+`test-postgres`, the nightly's api targets, Compose and the preview run the same image by digest, so the api is
+tested against the server production runs. A major version moves in lair first, by a planned upgrade of the stored
+data, and only then here. Production is dumped daily (`pg_dump`, 14 days kept). Backup and restore steps are
 in [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my-home/deployment.md#backups-and-restore).
 
 ### The api's access to the backup Jobs
