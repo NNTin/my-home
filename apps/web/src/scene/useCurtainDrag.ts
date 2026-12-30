@@ -16,9 +16,15 @@ export interface CurtainPointer {
   isPrimary: boolean;
 }
 
+export interface PointerCapture {
+  setPointerCapture(pointerId: number): void;
+  hasPointerCapture(pointerId: number): boolean;
+  releasePointerCapture(pointerId: number): void;
+}
+
 export interface SlideEvent {
   pointerId: number;
-  target: EventTarget | null;
+  target: PointerCapture;
   eventObject: Object3D;
   point: Vector3;
   pointer: Vector2;
@@ -33,7 +39,7 @@ export const startsSlide = (selected: boolean, e: CurtainPointer): boolean =>
 interface Slide {
   pointerId: number;
   travel: Travel;
-  target: Element;
+  target: PointerCapture;
   grabbed: number;
 }
 
@@ -156,7 +162,7 @@ export function useCurtainDrag(
     onPointerOut: () => cursor(''),
     onPointerDown: (e: SlideEvent) => {
       const { target } = e;
-      if (!startsSlide(selected, e.nativeEvent) || !(target instanceof Element)) return;
+      if (!startsSlide(selected, e.nativeEvent)) return;
       if (!(e.nativeEvent.target instanceof HTMLCanvasElement) || !inFront(e)) return;
       const x = e.eventObject.worldToLocal(e.point.clone()).x;
       const travel = travels[travelNear(x, travels, curtainStore.of(curtain))];

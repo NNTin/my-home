@@ -59,21 +59,23 @@ function press(
   { pointerId = 1, isPrimary = true, x = 0, front = firstMesh(object) } = {},
 ) {
   const canvas = document.createElement('canvas');
-  canvas.setPointerCapture = vi.fn();
-  canvas.hasPointerCapture = () => true;
-  canvas.releasePointerCapture = vi.fn();
+  const target = {
+    setPointerCapture: vi.fn(),
+    hasPointerCapture: () => true,
+    releasePointerCapture: vi.fn(),
+  };
   const stopPropagation = vi.fn();
   const event: SlideEvent = {
     pointerId,
     stopPropagation,
-    target: canvas,
+    target,
     eventObject: object,
     point: new Vector3(0, 2, 0),
     pointer: new Vector2(x, 0),
     intersections: front ? [{ object: front }] : [],
     nativeEvent: { button: 0, isPrimary, target: canvas, pointerId },
   };
-  return { event, stopPropagation };
+  return { event, stopPropagation, target };
 }
 
 afterEach(() => {
@@ -94,10 +96,12 @@ describe('a press on a curtain', () => {
     const down = press(object, { x: 0.2 });
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(down.event));
     expect(down.stopPropagation).toHaveBeenCalled();
+    expect(down.target.setPointerCapture).toHaveBeenCalledWith(1);
     expect(controls.enabled).toBe(false);
     expect(curtainStore.target(curtain).motion).toBe('follow');
     await ReactThreeTestRenderer.act(async () => handlers.onPointerUp?.(down.event));
     expect(controls.enabled).toBe(true);
+    expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
     expect(curtainStore.target(curtain).motion).toBe('spring');
     await renderer.unmount();
   });
