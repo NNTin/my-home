@@ -110,7 +110,7 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         if: steps.token.outputs.cluster == 'true'
         with:
-          version: v4.2.4
+          version: v4.3.3
       - name: Open the tunnel and its DNS record
         if: steps.token.outputs.present == 'true'
         env:
