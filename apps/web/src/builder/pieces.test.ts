@@ -74,4 +74,40 @@ describe('the pier of a curtained window', () => {
     });
     expect(rodsOf(long, farther)).toHaveLength(2);
   });
+
+  type Side = { reach: number } | 'bare' | 'door';
+  const pairing = (gap: number, a: Side, b: Side) => {
+    const left = opening('left', 'window.tilt-turn', 1, 0.9);
+    const right = opening(
+      'right',
+      b === 'door' ? 'door.interior' : 'window.tilt-turn',
+      1.9 + gap,
+      0.9,
+    );
+    const params = (side: Side): ParamValues | undefined =>
+      typeof side === 'object' ? { curtain: 'left', curtainRodReach: side.reach } : undefined;
+    const overrides = new Map<string, ParamValues>();
+    const [pa, pb] = [params(a), params(b)];
+    if (pa) overrides.set('left', pa);
+    if (pb) overrides.set('right', pb);
+    const type = catalog.get('window.tilt-turn');
+    if (!type) throw new Error('no window type');
+    const capsOf = (o: Opening, own: ParamValues) => {
+      const ctx = openingContext(o, 0.36, 1, () => nowhere, [left, right], overrides);
+      const parts = windowParts('window.tilt-turn', { ...defaultParams(type), ...own }, ctx);
+      return parts.filter((p) => p.role === 'curtain' && p.shape === 'cylinder').length - 1;
+    };
+    return [pa && capsOf(left, pa), pb && capsOf(right, pb)];
+  };
+
+  it.each([
+    ['both rods reach the middle', 0.4, { reach: 0.25 }, { reach: 0.2 }, [1, 1]],
+    ['only the left one reaches it', 0.4, { reach: 0.25 }, { reach: 0.1 }, [2, 2]],
+    ['only the right one reaches it', 0.4, { reach: 0.1 }, { reach: 0.25 }, [2, 2]],
+    ['neither, the neighbour far away', 1.2, { reach: 0.25 }, { reach: 0.25 }, [2, 2]],
+    ['the neighbour is a window without a curtain', 0.2, { reach: 0.25 }, 'bare', [2, undefined]],
+    ['the neighbour is a door', 0.2, { reach: 0.25 }, 'door', [2, undefined]],
+  ] as const)('shares a rod end only when both rods reach the pier: %s', (_, gap, a, b, caps) => {
+    expect(pairing(gap, a, b)).toEqual(caps);
+  });
 });
