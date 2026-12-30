@@ -3358,6 +3358,23 @@
       }
     },
     {
+      "id": "souterrain-planter-3",
+      "typeId": "garden.planter",
+      "name": "Garden · small terracotta pot",
+      "levelId": "souterrain",
+      "position": {
+        "x": -4.89,
+        "z": -14.62
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#c98b6b",
+        "diameter": 0.3,
+        "height": 0.25,
+        "plantHeight": 0
+      }
+    },
+    {
       "id": "souterrain-printer-3d-1",
       "typeId": "furniture.printer-3d",
       "name": "Work room · 3D printer",
@@ -3937,6 +3954,38 @@
         "diameter": 0.6,
         "height": 2.3,
         "leafColor": "#3f5a32"
+      }
+    },
+    {
+      "id": "souterrain-shrub-bed-1",
+      "typeId": "garden.shrub",
+      "name": "Garden · bare shrub",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0,
+        "z": -12.15
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.5,
+        "height": 0.8,
+        "leafColor": "#6e6152"
+      }
+    },
+    {
+      "id": "souterrain-shrub-bed-2",
+      "typeId": "garden.shrub",
+      "name": "Garden · bare shrub",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.9,
+        "z": -12.6
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.6,
+        "height": 0.9,
+        "leafColor": "#6e6152"
       }
     },
     {
@@ -4910,6 +4959,18 @@
       "updatedAt": "2026-12-30T21:00:00.000Z"
     },
     {
+      "id": "40bb1e0a-79a3-57f4-8e81-7bbba3ec22d8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-planter-3"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, e367a8a1 (#1241, #1285). The small empty terracotta pot beside the large one; at x -4.89, z -14.62 ±0.3 to the shed. 0.3 ±0.05 across, 0.25 high. Colour the large pot's. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6); e367a8a1 sees the shed about 2 m further north, which photo request 77d87841 is to settle.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
       "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
       "subject": {
         "kind": "use",
@@ -4932,6 +4993,30 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T19:00:00.000Z",
       "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "60199d7a-233e-588c-9901-32476106c96d",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shrub-bed-1"
+      },
+      "body": "Source: estimated-from-photo, photos 91915e85, b5322b32, e367a8a1 (#1241, #1285). One of the bed's two bare, leafless shrubs, between the lavender clumps; 0.5 ±0.15 across, 0.8 ±0.15 high against the paling's 0.28. Drawn as garden.shrub in a grey-brown of its twigs: the type has no bare branches. The bed north of the drainage strip's west end, ±0.7 as its paling and kerb (e367a8a1 calibrated on the north facade and the strip's kerb; 91915e85 disagrees on the far end); photo request 6189c818 is to settle it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "dba71492-7a93-5205-8494-6712ec0fec35",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shrub-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos 91915e85, b5322b32, e367a8a1 (#1241, #1285). One of the bed's two bare, leafless shrubs, between the lavender clumps; 0.6 ±0.15 across, 0.9 ±0.15 high against the paling's 0.28. Drawn as garden.shrub in a grey-brown of its twigs: the type has no bare branches. The bed north of the drainage strip's west end, ±0.7 as its paling and kerb (e367a8a1 calibrated on the north facade and the strip's kerb; 91915e85 disagrees on the far end); photo request 6189c818 is to settle it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
     },
     {
       "id": "d8ed39fa-f0dd-4b5c-a80a-24bb873183f8",

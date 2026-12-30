@@ -89,6 +89,13 @@ describe('garden pieces', () => {
 describe('the rebuilt garden pieces', () => {
   const trianglesOf = (parts: Part[]) => partBatches(parts).reduce((n, m) => n + m.triangles, 0);
 
+  it('a shrub costs at most 900 triangles, roses included', () => {
+    expect(trianglesOf(draw('garden.shrub'))).toBeLessThanOrEqual(900);
+    expect(trianglesOf(draw('garden.shrub', { flowers: 'roses' }))).toBeLessThanOrEqual(
+      900 + 14 * 12,
+    );
+  });
+
   it.each([
     ['garden.chair', {}, 2],
     ['garden.chair', { width: 0.7, depth: 0.75, height: 1.2 }, 2],
@@ -281,7 +288,7 @@ describe('the rebuilt garden pieces', () => {
   it('a shrub is a middle with clumps around it; its roses sit on the clumps', () => {
     const parts = draw('garden.shrub', { flowers: 'roses' });
     const leaves = parts.filter((p) => p.role === 'body');
-    expect(leaves).toHaveLength(8);
+    expect(leaves).toHaveLength(6);
     expect(leaves.every((p) => p.shape === 'lathe')).toBe(true);
     const flowers = parts.filter((p) => p.role === 'detail');
     for (const f of flowers) {
