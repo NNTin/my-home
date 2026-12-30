@@ -1551,6 +1551,48 @@
       "params": {}
     },
     {
+      "id": "souterrain-bin-5",
+      "typeId": "garden.bin",
+      "name": "Driveway · black bin, 120 l",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.08,
+        "z": 2.5
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.55,
+        "height": 0.93,
+        "width": 0.48
+      }
+    },
+    {
+      "id": "souterrain-bin-6",
+      "typeId": "garden.bin",
+      "name": "Driveway · black bin, 240 l",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.62,
+        "z": 2.6
+      },
+      "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "souterrain-bin-enclosure-1",
+      "typeId": "garden.bin-enclosure",
+      "name": "Driveway · bin enclosure",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.85,
+        "z": 1.1
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "color": "#1c1b1a"
+      }
+    },
+    {
       "id": "souterrain-bird-house-1",
       "typeId": "garden.bird-house",
       "name": "Garden · bird house",
@@ -2303,6 +2345,20 @@
       "rotationY": 0,
       "mounting": "ceiling",
       "params": {}
+    },
+    {
+      "id": "souterrain-dustbin-1",
+      "typeId": "garden.dustbin",
+      "name": "Driveway · dustbin",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.62,
+        "z": 2.42
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#99a4a7"
+      }
     },
     {
       "id": "souterrain-emeet-pixy-1",
@@ -4070,6 +4126,42 @@
   ],
   "notes": [
     {
+      "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-bin-5"
+      },
+      "body": "Source: estimated-from-photo, photos ff771272, d630b29e (#1237). The black 120 l bin, the middle of the row, its front to the south; at x 1.08, z 2.5 ±0.25. Size 0.48 × 0.55 × 0.93 ±0.08 (120 l, scaled on the 240 l bin). Camera of ff771272 calibrated with measure.py (the facade's eave, window head and sill as horizontals, f 1665, the 240 l bin's 1.07 as scale); that calibration alone misses the window by 0.3 m, so positions come from the order of the corner (x 0), the enclosure and the window's left edge (x 2.15) along the wall's foot, and the paving's east edge at x 1.9 (the lawn starts there in both photos). Colour the type's black: its body is unlit in both photos, so not measured.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T17:30:00.000Z",
+      "updatedAt": "2026-12-30T17:30:00.000Z"
+    },
+    {
+      "id": "3bb916e6-d8d2-4e12-a064-7496056aa7f7",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-bin-6"
+      },
+      "body": "Source: estimated-from-photo, photos ff771272, d630b29e (#1237). The black 240 l bin with a yellow lid, the east end of the row at the lawn's edge, its front to the south; at x 1.62, z 2.6 ±0.25. The type's 240 l size, the scale of these photos. The yellow lid is not drawn: garden.bin has no lid colour. Colour the type's black, not measured (unlit).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T17:30:00.000Z",
+      "updatedAt": "2026-12-30T17:30:00.000Z"
+    },
+    {
+      "id": "fd4fa38f-6078-43ce-ad7e-77d26d114e94",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-bin-enclosure-1"
+      },
+      "body": "Source: estimated-from-photo, photos ff771272, d630b29e (#1237). Three bays, the doors facing west onto the driveway, one end against the south facade under the window, running south: ff771272 shows the three doors on the face that recedes like the west wall and the arched lid's profile on the short south face. West front at x 0.45 ±0.12 (0.45 m east of the house's south-west corner), from the wall to z 2.2 ±0.3; depth 0.8 ±0.15 and height 1.15 ±0.10 as #1236's estimates, not measured here. Camera of ff771272 calibrated with measure.py (the facade's eave, window head and sill as horizontals, f 1665, the 240 l bin's 1.07 as scale); that calibration alone misses the window by 0.3 m, so positions come from the order of the corner (x 0), the enclosure and the window's left edge (x 2.15) along the wall's foot, and the paving's east edge at x 1.9 (the lawn starts there in both photos). Colour #1c1b1a: a lit board of the south face, corrected by the white render beside it (its tint #e5e3de reads 191 190 195), overcast light.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T17:30:00.000Z",
+      "updatedAt": "2026-12-30T17:30:00.000Z"
+    },
+    {
       "id": "05138e7d-7f55-4b08-b19f-dc3369e0347c",
       "subject": {
         "kind": "use",
@@ -4080,6 +4172,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T13:10:00.000Z",
       "updatedAt": "2026-12-30T13:10:00.000Z"
+    },
+    {
+      "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-dustbin-1"
+      },
+      "body": "Source: estimated-from-photo, photos ff771272, d630b29e (#1237). The galvanised dustbin, west end of the row of bins just south of the enclosure; at x 0.62, z 2.42 ±0.25. Size the type's: 0.36 across, 0.62 high, scaled on the 240 l bin beside it in d630b29e (both at the same depth). Camera of ff771272 calibrated with measure.py (the facade's eave, window head and sill as horizontals, f 1665, the 240 l bin's 1.07 as scale); that calibration alone misses the window by 0.3 m, so positions come from the order of the corner (x 0), the enclosure and the window's left edge (x 2.15) along the wall's foot, and the paving's east edge at x 1.9 (the lawn starts there in both photos). Colour #99a4a7: a lit patch of its body, corrected by the white render (overcast).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T17:30:00.000Z",
+      "updatedAt": "2026-12-30T17:30:00.000Z"
     },
     {
       "id": "38d82f94-d66f-5b6c-ab18-9a3a17b6932d",
