@@ -25,6 +25,7 @@ const ROUND = 0.012;
 const CUSHION = 0.03;
 const SHORT_POST_SHIFT = 0.04;
 const CLEAR = 0.03;
+const COLLAR = POST + 0.03;
 
 interface Tower {
   w: number;
@@ -75,7 +76,7 @@ function towerOf(values: ParamValues): Tower {
   const basketX = w / 2 - diameter / 2;
   const postX = basketX - diameter / 2 - POST / 2;
   const postZ = clamp(0.03, -d / 2 + POST, d / 2 - diameter / 2);
-  const cubeWidth = Math.min(CUBE, w * 0.45, postX - POST / 2 + w / 2);
+  const cubeWidth = Math.min(CUBE, w * 0.45, postX - COLLAR / 2 + w / 2);
   const cube = {
     x0: -w / 2,
     x1: -w / 2 + cubeWidth,
@@ -193,7 +194,7 @@ function cave(t: Tower, values: ParamValues): Part[] {
     slab(
       x - archWidth / 2,
       x + archWidth / 2,
-      face - 0.02,
+      face,
       face + 0.03,
       bottom,
       CUSHION,
@@ -290,7 +291,7 @@ function basket(t: Tower, values: ParamValues): Part[] {
       'detail',
       FABRIC,
     ),
-    { ...cylinder([p.x, b.rim, p.z], POST + 0.03, 0.035, plush, 'detail'), material: FABRIC },
+    { ...cylinder([p.x, b.rim, p.z], COLLAR, 0.035, plush, 'detail'), material: FABRIC },
   ];
 }
 

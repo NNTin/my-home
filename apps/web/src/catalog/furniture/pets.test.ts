@@ -44,7 +44,7 @@ describe('the cat tree as a tower', () => {
     const cube = parts.find((p) => p.role === 'body' && p.shape === 'roundedBox');
     assert(cube);
     expect(left(cube)).toBeCloseTo(-0.41);
-    expect(cube.size[0]).toBeCloseTo(0.345);
+    expect(cube.size[0]).toBeCloseTo(0.33);
     expect(parts.some((p) => p.shape === 'extrude')).toBe(true);
     expect(Math.max(...parts.map(top))).toBeCloseTo(1.0);
     expect(Math.min(...parts.map((p) => p.center[1] - p.size[1] / 2))).toBeCloseTo(0);
@@ -76,6 +76,55 @@ describe('the cat tree as a tower', () => {
       const posts = parts.filter((p) => p.role === 'post' && p.shape === 'cylinder');
       const tall = posts.reduce((a, b) => (b.size[1] > a.size[1] ? b : a));
       expect(left(tall)).toBeGreaterThanOrEqual(right(cube) - 1e-9);
+    }
+  });
+
+  const corners = [0.5, 1.2].flatMap((width) =>
+    [0.4, 1.0].flatMap((depth) =>
+      [0.5, 1.8].flatMap((height) =>
+        ['right', 'none'].map((basket) => ({ width, depth, height, basket })),
+      ),
+    ),
+  );
+  const extent = (p: Part, axis: 0 | 1 | 2) => {
+    if (!p.rotationX) return p.size[axis];
+    const along = p.rotationY ? 0 : 2;
+    return axis === along ? p.size[1] : p.size[0];
+  };
+  const span = (p: Part, axis: 0 | 1 | 2): [number, number] => [
+    p.center[axis] - extent(p, axis) / 2,
+    p.center[axis] + extent(p, axis) / 2,
+  ];
+  const inside = (p: Part, axis: 0 | 1 | 2, at: number) => {
+    const [low, high] = span(p, axis);
+    return low - 1e-9 <= at && at <= high + 1e-9;
+  };
+
+  it.each(corners)('keeps every part out of the cube, at %o', (size) => {
+    const parts = draw('furniture.cat-tree', { ...tower, ...size });
+    const cube = parts.find((p) => p.role === 'body' && p.shape === 'roundedBox');
+    assert(cube);
+    const into = parts.filter(
+      (p) =>
+        p !== cube &&
+        ([0, 1, 2] as const).every((axis) => {
+          const [a0, a1] = span(p, axis);
+          const [b0, b1] = span(cube, axis);
+          return Math.min(a1, b1) - Math.max(a0, b0) > 1e-6;
+        }),
+    );
+    expect(into.map((p) => `${p.role} ${p.shape}`)).toEqual([]);
+  });
+
+  it.each(corners)('lays the bed over both posts that carry it, at %o', (size) => {
+    const parts = draw('furniture.cat-tree', { ...tower, ...size });
+    const bed = parts.filter((p) => p.role === 'board').reduce((a, b) => (top(b) > top(a) ? b : a));
+    const carrying = parts.filter(
+      (p) => p.role === 'post' && Math.abs(top(p) - (bed.center[1] - bed.size[1] / 2)) < 1e-9,
+    );
+    expect(carrying).toHaveLength(2);
+    for (const post of carrying) {
+      expect(inside(bed, 0, post.center[0]) && inside(bed, 2, post.center[2])).toBe(true);
     }
   });
 
