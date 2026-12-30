@@ -1,20 +1,27 @@
 import { box, colorParam, lathe, shade } from '../../parts';
+import type { Vec2 } from '../../../geom/types';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { roundDimensions, sizeOf } from '../../furniture/size';
-import { bushProfile } from '../plants';
 import { jitter } from '../random';
 
-const CLUMPS = 7;
+const CLUMPS = 5;
 const FLOWERS = 14;
 const ROSE = 0.07;
+
+const crown = (radius: number, height: number): Vec2[] => [
+  [0, 0],
+  [radius, height * 0.3],
+  [radius * 0.62, height * 0.8],
+  [0, height],
+];
 
 export default definePiece({
   id: 'garden.shrub',
   parts: (values) => {
     const { width: w, height: h } = sizeOf(values);
     const leaf = colorParam(values, 'leafColor');
-    const parts: Part[] = [lathe([0, 0, 0], bushProfile(w * 0.4, h * 0.94, 0.3), leaf, 'body')];
+    const parts: Part[] = [lathe([0, 0, 0], crown(w * 0.4, h * 0.94), leaf, 'body')];
     const clumps = Array.from({ length: CLUMPS }, (_, i) => {
       const a = ((i + jitter(i) * 0.6) / CLUMPS) * 2 * Math.PI;
       const radius = w * (0.2 + 0.07 * jitter(i + 20));
@@ -26,7 +33,7 @@ export default definePiece({
       parts.push(
         lathe(
           [c.x, c.bottom, c.z],
-          bushProfile(c.radius, c.height, 0.05),
+          crown(c.radius, c.height),
           shade(leaf, 0.04 + (i % 3) * 0.05),
           'body',
         ),
