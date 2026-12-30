@@ -37,7 +37,7 @@ export const REQUIRED = [
 export const NAMESPACE = 'my-home';
 export const PREVIEW_CPU = { api: '2', web: '1' };
 export const NODE_IMAGE =
-  'mirror.gcr.io/kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed';
+  'mirror.gcr.io/kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5';
 
 /**
  * @typedef {{
