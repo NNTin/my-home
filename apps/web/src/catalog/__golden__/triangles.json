@@ -100,5 +100,8 @@
   "garden.bin-enclosure": 204,
   "garden.dustbin": 216,
   "garden.pillar": 24,
-  "garden.kerb": 20
+  "garden.kerb": 20,
+  "garden.composter": 48,
+  "garden.deck-box": 60,
+  "garden.raised-bed": 132
 }

@@ -4,6 +4,7 @@ import { doors } from './doors';
 import { fixtures } from './fixtures';
 import { furniture } from './furniture';
 import { garden } from './garden';
+import { gardenBoxes } from './garden-boxes';
 import { gates } from './gates';
 import { kitchen } from './kitchen';
 import { pets } from './pets';
@@ -30,4 +31,5 @@ export const definitions = [
   ...walls,
   ...fixtures,
   ...garden,
+  ...gardenBoxes,
 ];

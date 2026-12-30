@@ -85,4 +85,8 @@ export const gardenAbout: Readonly<Record<string, TypeAbout>> = {
       depth: 'Thickness',
     },
   },
+  'garden.raised-bed': {
+    labels: { color: 'Wood colour' },
+    allowance: 'The plants, as tall as their own parameter allows.',
+  },
 };
