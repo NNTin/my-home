@@ -7480,8 +7480,9 @@
       "outline": [
         {
           "x": {
-            "value": 13.42,
-            "source": "estimated-from-photo"
+            "value": 13.67,
+            "source": "estimated-from-photo",
+            "note": "The paving ends at a kerb 0.25 (±0.05) from the facade; the gravel strip lies between: 62a965b1, 33332418, 6e546125"
           },
           "z": {
             "value": -0.5,
@@ -7640,8 +7641,9 @@
         },
         {
           "x": {
-            "value": 13.42,
-            "source": "estimated-from-photo"
+            "value": 13.67,
+            "source": "estimated-from-photo",
+            "note": "The paving ends at a kerb 0.25 (±0.05) from the facade; the gravel strip lies between: 62a965b1, 33332418, 6e546125"
           },
           "z": {
             "value": -6.1,
@@ -7662,6 +7664,69 @@
           "0ab48d98-3898-47b3-a3bc-03040a4c8de7"
         ],
         "note": "Square grey concrete slabs of about 40 cm in staggered rows"
+      }
+    },
+    {
+      "id": "gravel-souterrain-patio-facade",
+      "name": "Patio gravel strip along the facade",
+      "kind": "gravel",
+      "ownerApartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": 13.42,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -0.5,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 13.67,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -0.5,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 13.67,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -6.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 13.42,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -6.1,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "elevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "Level with the patio paving, from the house's south-east corner to the rubble wall above the entrance flight"
+      },
+      "finish": {
+        "finish": "gravel.fine",
+        "source": "estimated-from-photo",
+        "photos": [
+          "62a965b1-07e6-412a-8612-f4b6cecce055",
+          "33332418-f6a0-4f9f-bac8-6d69117936b8",
+          "6e546125-2fed-4107-9948-81a824bae91f"
+        ],
+        "note": "Grey chippings between the facade and the paving's kerb"
       }
     },
     {

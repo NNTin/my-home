@@ -128,7 +128,9 @@ Invalid or stale overrides are ignored by `effectiveParams`.
 - A selected piece of furniture has the same link (desktop: in the panel; phone: ⓘ in its floating toolbar).
 - `/?focus=<useId>` frames a use: the cutaway goes to its level (with the roof for a roof window), the camera looks
   at it (from outside for exterior pieces, from above into the cutaway for interior doors and furniture), and it is
-  selected. An interior use is looked at from a side where no wall of its level stands in front of it
+  selected. An exterior door or window is looked at straight along its wall, from outside at 25°; where the ground
+  rises above that line within 4 m (a souterrain window in a light well), it is looked at from its room instead, as an
+  interior use. An interior use is looked at from a side where no wall of its level stands in front of it
   (`placements/clearSide.ts`): the nearest such side to the usual one at 60°, else from 75°. An unknown id shows "Not found in this home". `?walk=` wins when both are given.
 - A selected **camera** shows its PTZ panel in the **Selected** area, in view mode too: its pan, tilt and zoom
   change no stored data. `?camera=<useId>` selects it as `?focus=` does, and `&ptz=<pan>,<tilt>,<zoom>` also sets

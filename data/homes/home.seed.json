@@ -2063,6 +2063,20 @@
       }
     },
     {
+      "id": "souterrain-door-canopy-1",
+      "typeId": "fixture.door-canopy",
+      "name": "Patio · door canopy",
+      "levelId": "souterrain",
+      "position": {
+        "x": 13.82,
+        "z": -7.4
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 2.05,
+      "params": {}
+    },
+    {
       "id": "souterrain-downlight-10",
       "typeId": "fixture.downlight",
       "name": "Kitchen · downlight 4",
@@ -3051,6 +3065,20 @@
       "params": {}
     },
     {
+      "id": "souterrain-outdoor-tap-1",
+      "typeId": "fixture.outdoor-tap",
+      "name": "Patio · outdoor tap",
+      "levelId": "souterrain",
+      "position": {
+        "x": 13.47,
+        "z": -5.29
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 2.11,
+      "params": {}
+    },
+    {
       "id": "souterrain-pc-tower-1",
       "typeId": "furniture.pc-tower",
       "name": "Work room · PC tower",
@@ -3069,15 +3097,17 @@
       "name": "Patio · pergola",
       "levelId": "souterrain",
       "position": {
-        "x": 14.3,
-        "z": -9.6
+        "x": 15.27,
+        "z": -2
       },
       "rotationY": 1.5707963267948966,
       "params": {
-        "depth": 1.75,
+        "depth": 3.7,
         "frontHeight": 2.15,
         "height": 2.65,
-        "width": 2.9
+        "roofColor": "#6b6d6e",
+        "width": 2.65,
+        "woodColor": "#3c3f42"
       }
     },
     {
@@ -3207,6 +3237,22 @@
       "params": {}
     },
     {
+      "id": "souterrain-raised-bed-1",
+      "typeId": "garden.raised-bed",
+      "name": "Patio · raised bed",
+      "levelId": "souterrain",
+      "position": {
+        "x": 17.27,
+        "z": -2.4
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "depth": 0.5,
+        "height": 0.85,
+        "width": 0.9
+      }
+    },
+    {
       "id": "souterrain-rock-pile-1",
       "typeId": "garden.rock-pile",
       "name": "Patio · dry-stone pile",
@@ -3228,14 +3274,78 @@
       "name": "Patio · dry-stone pile by the door",
       "levelId": "souterrain",
       "position": {
-        "x": 14.34,
-        "z": -5.75
+        "x": 14.73,
+        "z": -5.95
       },
       "rotationY": 0,
       "params": {
-        "depth": 1,
-        "height": 0.6,
-        "width": 1.8
+        "depth": 0.6,
+        "height": 0.45,
+        "width": 1.74
+      }
+    },
+    {
+      "id": "souterrain-rock-pile-3",
+      "typeId": "garden.rock-pile",
+      "name": "Patio · large stone by the door",
+      "levelId": "souterrain",
+      "position": {
+        "x": 13.64,
+        "z": -6.12
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.4,
+        "height": 0.35,
+        "width": 0.6
+      }
+    },
+    {
+      "id": "souterrain-rock-pile-4",
+      "typeId": "garden.rock-pile",
+      "name": "Patio · dry-stone bed, lower tier by the gate",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.475,
+        "z": -5.225
+      },
+      "rotationY": 0.8988445647770796,
+      "params": {
+        "depth": 0.45,
+        "height": 0.5,
+        "width": 2
+      }
+    },
+    {
+      "id": "souterrain-rock-pile-5",
+      "typeId": "garden.rock-pile",
+      "name": "Patio · dry-stone bed, lower tier",
+      "levelId": "souterrain",
+      "position": {
+        "x": 17.775,
+        "z": -2.45
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.45,
+        "height": 0.5,
+        "width": 3.5
+      }
+    },
+    {
+      "id": "souterrain-rock-pile-6",
+      "typeId": "garden.rock-pile",
+      "name": "Patio · dry-stone bed, upper tier",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.725,
+        "z": -1.45
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.45,
+        "height": 1,
+        "width": 1.5
       }
     },
     {
@@ -3540,6 +3650,70 @@
         "diameter": 0.9,
         "height": 1.6,
         "leafColor": "#5d6b3c"
+      }
+    },
+    {
+      "id": "souterrain-shrub-3",
+      "typeId": "garden.shrub",
+      "name": "Patio · bare shrub 1",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.75,
+        "z": -3.6
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.8,
+        "height": 2.6,
+        "leafColor": "#6b5f4f"
+      }
+    },
+    {
+      "id": "souterrain-shrub-4",
+      "typeId": "garden.shrub",
+      "name": "Patio · bare shrub 2",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.8,
+        "z": -2.75
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.8,
+        "height": 2.4,
+        "leafColor": "#6b5f4f"
+      }
+    },
+    {
+      "id": "souterrain-shrub-5",
+      "typeId": "garden.shrub",
+      "name": "Patio · low pine",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.6,
+        "z": -4.35
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.45,
+        "height": 0.6,
+        "leafColor": "#2f4a2c"
+      }
+    },
+    {
+      "id": "souterrain-shrub-6",
+      "typeId": "garden.shrub",
+      "name": "Patio · evergreen shrub by the fence",
+      "levelId": "souterrain",
+      "position": {
+        "x": 18.95,
+        "z": -4.95
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.6,
+        "height": 2.3,
+        "leafColor": "#3f5a32"
       }
     },
     {
@@ -3937,6 +4111,23 @@
       "params": {
         "fitting": "double",
         "width": 0.15
+      }
+    },
+    {
+      "id": "souterrain-wall-fitting-8",
+      "typeId": "electric.wall-fitting",
+      "name": "Patio · outdoor socket",
+      "levelId": "souterrain",
+      "position": {
+        "x": 13.426,
+        "z": -6.54
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.08,
+      "params": {
+        "fitting": "socket",
+        "width": 0.08
       }
     },
     {
