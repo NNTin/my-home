@@ -18,9 +18,8 @@ export const gardenDescriptions: Readonly<Record<string, string>> = {
   'garden.bin':
     'A plastic waste bin on two wheels, its hinged lid and handle at the back; 240 litres by default.',
   'garden.bin-enclosure':
-    'A stained wooden box for wheelie bins, one bay per bin: each bay a door of horizontal slats and a slatted lid.',
-  'garden.dustbin':
-    'A round galvanised steel dustbin with ribs round its body, a lid with a grip and a handle at each side.',
+    'A stained wooden box for wheelie bins, one bay per bin: a door of horizontal boards a bay, under one lid.',
+  'garden.dustbin': 'A round galvanised steel dustbin with a lid and a handle at each side.',
   'garden.pillar':
     'A square pillar of clinker bricks with a concrete cap, at the end of a fence or beside a gate.',
   'garden.kerb':

@@ -96,9 +96,9 @@
   "garden.stepping-stone": 240,
   "garden.log": 672,
   "garden.bird-house": 312,
-  "garden.bin": 408,
-  "garden.bin-enclosure": 1176,
-  "garden.dustbin": 1152,
+  "garden.bin": 240,
+  "garden.bin-enclosure": 204,
+  "garden.dustbin": 216,
   "garden.pillar": 24,
   "garden.kerb": 20
 }
