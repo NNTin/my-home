@@ -37,7 +37,7 @@ describe('the stair of the real home', () => {
     expect(stair.rise).toBeCloseTo(2.6 / 13);
     expect(stair.rise).toBeLessThanOrEqual(STAIR_COUNTED_RISER.max + 1e-9);
     expect(stair.steps.map((s) => s.part).join(' ')).toBe(
-      [...Array(7).fill('tread'), 'landing', ...Array(4).fill('tread')].join(' '),
+      [...Array<string>(7).fill('tread'), 'landing', ...Array<string>(4).fill('tread')].join(' '),
     );
     stair.steps.forEach((s, i) => expect(top(s)).toBeCloseTo(FLOOR + stair.rise * (i + 1)));
     expect(top(stair.steps.at(-1)!) + stair.rise).toBeCloseTo(0);
@@ -114,7 +114,8 @@ describe('the stair of the real home', () => {
   });
 
   it('opens the floor above where one would hit one’s head, not over the first two steps', () => {
-    expect(stair.well).toEqual(
+    const round = (p: readonly number[]) => p.map((v) => Number(v.toFixed(6)));
+    expect(stair.well.map(round)).toEqual(
       [
         [0.485, -10.465],
         [2.59, -10.465],
@@ -122,7 +123,7 @@ describe('the stair of the real home', () => {
         [1.485, -8.425],
         [1.485, -7.645 - 2 * 0.26],
         [0.485, -7.645 - 2 * 0.26],
-      ].map(([x, z]) => [expect.closeTo(x!), expect.closeTo(z!)]),
+      ].map(round),
     );
     const ceiling = home.roomCeilings.find((c) => c.roomId === 'souterrain-stair-hall')!;
     expect(ceiling.holes).toEqual([stair.well]);
@@ -295,7 +296,7 @@ describe('any stair', () => {
     const counted = buildStair(along(path, { riserCount: dim(13) }), 0, 2.6);
     expect(counted.rise).toBeCloseTo(0.2);
     expect(counted.steps.map((s) => s.part).join(' ')).toBe(
-      [...Array(7).fill('tread'), 'landing', ...Array(4).fill('tread')].join(' '),
+      [...Array<string>(7).fill('tread'), 'landing', ...Array<string>(4).fill('tread')].join(' '),
     );
     const chosen = buildStair(along(path), 0, 2.6);
     expect(chosen.rise).toBeCloseTo(2.6 / 14);
