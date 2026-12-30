@@ -16,6 +16,7 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   Material,
   type Texture,
   type WebGLProgramParametersWithUniforms,
@@ -123,6 +124,12 @@ vec2 surfacePlane = surfaceFacing.y >= max( surfaceFacing.x, surfaceFacing.z ) ?
 vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};
 vReflectionWorld = surfaceAt.xyz;`;
 
+const REFLECTION_EDGE = 0.05;
+export const PROBE_SATURATION = 0.7;
+
+const inBox = (min: string, max: string) =>
+  `all( greaterThan( vReflectionWorld, ${min} - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, ${max} + ${glsl(REFLECTION_EDGE)} ) )`;
+
 const FRAGMENT_PARS = `
 uniform vec3 surfaceRoughness;
 uniform sampler2D surfaceNoise;
@@ -147,17 +154,18 @@ uniform vec3 probeMin[ 2 ];
 uniform vec3 probeMax[ 2 ];
 uniform vec2 probeWeight;
 uniform float probeIntensity;
-uniform float interiorScale[ ${INTERIOR_SLOTS} ];
+uniform vec4 interiorScale[ ${INTERIOR_SLOTS / 4} ];
 #endif
 uniform vec3 interiorMin[ ${INTERIOR_SLOTS} ];
 uniform vec3 interiorMax[ ${INTERIOR_SLOTS} ];
-uniform int interiorRooms;`;
-
-const REFLECTION_EDGE = 0.05;
-export const PROBE_SATURATION = 0.7;
-
-const inBox = (min: string, max: string) =>
-  `all( greaterThan( vReflectionWorld, ${min} - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, ${max} + ${glsl(REFLECTION_EDGE)} ) )`;
+uniform int interiorRooms;
+int interiorRoomAt() {
+for ( int i = 0; i < ${INTERIOR_SLOTS}; i ++ ) {
+if ( i >= interiorRooms ) break;
+if ( ${inBox('interiorMin[ i ]', 'interiorMax[ i ]')} ) return i;
+}
+return -1;
+}`;
 
 const probeSlot = (slot: 0 | 1, weight: 'x' | 'y') => `
 probeWeight.${weight} > 0.0 && ${inBox(`probeMin[ ${slot} ]`, `probeMax[ ${slot} ]`)} ) {
@@ -166,15 +174,14 @@ vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );
 iblIrradiance = mix( iblIrradiance, mix( vec3( dot( probeLight, ${LUMINANCE} ) ), probeLight, ${glsl(PROBE_SATURATION)} ) * probeIntensity, probeWeight.${weight} );
 }`;
 
+const ROOM = `
+#if defined( RE_IndirectDiffuse )
+int interiorRoom = interiorRoomAt();
+#endif`;
+
 const INTERIOR = `
 #if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
-for ( int i = 0; i < ${INTERIOR_SLOTS}; i ++ ) {
-if ( i >= interiorRooms ) break;
-if ( ${inBox('interiorMin[ i ]', 'interiorMax[ i ]')} ) {
-iblIrradiance *= interiorScale[ i ];
-break;
-}
-}
+if ( interiorRoom >= 0 ) iblIrradiance *= interiorScale[ interiorRoom / 4 ][ interiorRoom % 4 ];
 #endif`;
 
 const PROBE = `
@@ -248,14 +255,16 @@ export const probeUniforms: ProbeUniforms = {
 export interface InteriorUniforms {
   interiorMin: { value: Vector3[] };
   interiorMax: { value: Vector3[] };
-  interiorScale: { value: number[] };
+  interiorScale: { value: Vector4[] };
   interiorRooms: { value: number };
 }
 
 export const interiorUniforms: InteriorUniforms = {
   interiorMin: { value: vectors(INTERIOR_SLOTS) },
   interiorMax: { value: vectors(INTERIOR_SLOTS) },
-  interiorScale: { value: Array.from({ length: INTERIOR_SLOTS }, () => 1) },
+  interiorScale: {
+    value: Array.from({ length: INTERIOR_SLOTS / 4 }, () => new Vector4(1, 1, 1, 1)),
+  },
   interiorRooms: { value: 0 },
 };
 
@@ -298,7 +307,7 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   shader.fragmentShader = after(
     after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
     'lights_fragment_maps',
-    `${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}\n${BAKED_REFLECTION}`,
+    `${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}\n${BAKED_REFLECTION}`,
   );
 }
 

@@ -187,6 +187,7 @@ describe('the table of the measure page', () => {
       'Surface noise off',
       'Room reflections off',
       'Room light probe off',
+      'Lamp light baked (Interior)',
     ]);
     expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—']);
     expect(rows[1]).toEqual([
@@ -237,6 +238,7 @@ describe('the table of the measure page', () => {
         '0',
       ],
       ['Bloom off', ...Array<string>(6).fill('not available')],
+      ['Lamp light baked (Interior)', ...Array<string>(6).fill('not available')],
     ]);
     expect(
       rowsOf(report, '#### What if (fast tier, the first view turning)').map((cells) => cells[0]),

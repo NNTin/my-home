@@ -194,7 +194,7 @@ export function FrameLoop({
     }),
     [governor, invalidate, finishSet, output, lights, askLights, sunShadow, environments],
   );
-  useGraphicsCompiles(lights, output, settings, control);
+  useGraphicsCompiles(lit, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
 
   useTextureUploads(finishSet.textures, { governor, invalidate, gl, notice });

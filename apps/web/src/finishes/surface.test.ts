@@ -310,15 +310,23 @@ describe('the patch of the standard shader', () => {
     const shader = { uniforms: {}, vertexShader, fragmentShader };
     patchSurface(shader, uniformsOf(shaded(true)));
     const source = shader.fragmentShader;
-    expect(source).toContain(`uniform float interiorScale[ ${INTERIOR_SLOTS} ];`);
+    expect(source).toContain(`uniform vec4 interiorScale[ ${INTERIOR_SLOTS / 4} ];`);
     expect(source).toContain('if ( i >= interiorRooms ) break;');
-    const scaled = source.split('\n').filter((line) => line.includes('interiorScale[ i ]'));
-    expect(scaled).toEqual(['iblIrradiance *= interiorScale[ i ];']);
+    expect(source.split('interiorRoomAt()')).toHaveLength(3);
+    const scaled = source
+      .split('\n')
+      .filter((line) => line.includes('iblIrradiance *= interiorScale'));
+    expect(scaled).toEqual([
+      'if ( interiorRoom >= 0 ) iblIrradiance *= interiorScale[ interiorRoom / 4 ][ interiorRoom % 4 ];',
+    ]);
+    expect(source.indexOf('int interiorRoom = interiorRoomAt();')).toBeLessThan(
+      source.indexOf('iblIrradiance *= interiorScale'),
+    );
     expect(source.indexOf('iblIrradiance *= interiorScale')).toBeLessThan(
       source.indexOf('vec3 probeLight'),
     );
     expect(interiorUniforms.interiorRooms.value).toBe(0);
-    expect(interiorUniforms.interiorScale.value).toHaveLength(INTERIOR_SLOTS);
+    expect(interiorUniforms.interiorScale.value).toHaveLength(INTERIOR_SLOTS / 4);
   });
 
   it('replaces the studio’s diffuse light with the room’s at the probe’s weight, its intensity scaling only the room’s, its colour kept at 0.7 of its saturation', () => {

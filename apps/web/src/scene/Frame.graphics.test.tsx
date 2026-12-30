@@ -382,6 +382,28 @@ describe('the frame loop with the graphics settings', () => {
     expect(pointLights(drawn)).toEqual(lights);
     expect(governor.perf()).toMatchObject({ compileRuns, heldFrames });
   });
+
+  it('switches to the baked lamp light the measuring page asks for, and back to the setting after', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Control />));
+    await frames(drawn, 3);
+    expect(bakedLampsOn()).toBe(false);
+    await ReactThreeTestRenderer.act(async () => {
+      got.control?.askLights({ lampLight: 'baked', shadowLamps: 0 });
+      await Promise.resolve();
+    });
+    await frames(drawn, 1);
+    expect(bakedLampsOn()).toBe(true);
+    await drawn.advanceFrames(1, 16);
+    expect(governor.perf().shadowLights).toBe(1);
+    await ReactThreeTestRenderer.act(async () => {
+      got.control?.askLights(undefined);
+      await Promise.resolve();
+    });
+    await frames(drawn, 1);
+    expect(bakedLampsOn()).toBe(false);
+    await drawn.unmount();
+  });
 });
 
 describe('the frame loop with the surface variation', () => {
@@ -476,7 +498,7 @@ describe('the frame loop with the surface variation', () => {
     probes.at = [];
     await frames(baked, 3);
     expect(interiorUniforms.interiorRooms.value).toBe(living.rooms.length);
-    expect(interiorUniforms.interiorScale.value[0]).toBeGreaterThan(0);
+    expect(interiorUniforms.interiorScale.value[0]?.x).toBeGreaterThan(0);
     expect(probes.at).toEqual([]);
     expect(probeUniforms.probeWeight.value.toArray()).toEqual([0, 0]);
   });
