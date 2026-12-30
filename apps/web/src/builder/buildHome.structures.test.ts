@@ -87,6 +87,8 @@ describe('outbuildings', () => {
       'entrance-passage',
       'shed-ground-floor-garden',
       'compost-ground-floor-garden',
+      'compost-souterrain-garden',
+      'shed-souterrain-garden',
     ]);
     const shed = scene.outbuildings.find((b) => b.kind === 'shed')!;
     expect(shed.openings.map((o) => o.type)).toEqual(['door']);
@@ -102,8 +104,8 @@ describe('outbuildings', () => {
     model.terrain.patches = model.terrain.patches.filter((p) => p.id === 'terrain-light-well');
     model.building.roof = { type: 'flat' };
     const { min } = buildHome(model).bounds;
-    expect(min[0]).toBeCloseTo(-4.85);
-    expect(min[2]).toBeCloseTo(-10.95);
+    expect(min[0]).toBeCloseTo(-8.8 - 0.03 / 2);
+    expect(min[2]).toBeCloseTo(-16.9 - 0.05 / 2);
   });
 });
 
@@ -171,6 +173,6 @@ describe('roof windows', () => {
     expect(visibleScene(scene, wholeVisibility(scene)).roofWindows).toHaveLength(1);
     const attic = { ...wholeVisibility(scene), maxLevelIndex: 2 };
     expect(visibleScene(scene, attic).roofWindows).toEqual([]);
-    expect(visibleScene(scene, attic).outbuildings).toHaveLength(4);
+    expect(visibleScene(scene, attic).outbuildings).toHaveLength(6);
   });
 });

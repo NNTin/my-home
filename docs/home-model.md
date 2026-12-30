@@ -304,7 +304,7 @@ meet without a wall (the patio door at the corridor's open east end) touches bot
 A wall stands on every footprint edge (from point `edge` to the next) except those in `openEdges`,
 for example a carport's sides or a porch against the house. Openings are placed like wall openings (never on an open edge),
 measured from the edge's start point. Outbuildings have no levels or rooms and are always shown.
-`kind` is `garage`, `carport`, `shed`, `porch` or `compost` (a closed compost bin: a low box with a lid).
+`kind` is `garage`, `carport`, `shed`, `porch` or `compost` (a low box). Every kind is drawn with a flat roof at its `height`: a shed's gable and an open compost box's rim are drawn as that flat top.
 
 ### Roof and attic
 
@@ -635,7 +635,9 @@ level. Everything is axis-aligned and the terrain is simplified to levelled area
   road junction cuts off its south-east corner. A **garden shed** (`shed-ground-floor-garden`) and a
   **compost** (`compost-ground-floor-garden`) stand on its lawn.
 - **Lower level** (-1.65): the souterrain apartment's garden on the north side and its patio on the
-  east side.
+  east side. A wooden **compost box** (`compost-souterrain-garden`) stands against the north fence
+  near the lane, and a metal **garden shed** (`shed-souterrain-garden`), its doors facing east, in
+  the garden's north-west corner.
 - The **sunken entry** at the souterrain patio door: a paved landing at the souterrain floor, then
   seven irregular natural-stone steps up east to the patio, between rubble side walls (sloped terrain
   patches, drawn as embankments, falling from the patio to the landing and each step).
