@@ -122,11 +122,21 @@ describe('generated images in the photo library', () => {
     expect(panel.queryByRole('alert')).toBeNull();
   });
 
-  it('filters: only generated, only photos, and by kind', async () => {
+  it('filters: only generated, only model renders, only photos, and by kind', async () => {
     const { panel } = await openGallery();
-    fireEvent.change(panel.getByLabelText('AI generated'), { target: { value: 'only' } });
+    fireEvent.change(panel.getByLabelText('AI generated'), { target: { value: 'renders' } });
     expect(panel.queryByRole('img', { name: /^Hallway,/ })).toBeNull();
-    expect(generatedTiles(panel)).toHaveLength(3);
+    expect(generatedTiles(panel).map((img) => img.getAttribute('alt'))).toEqual([
+      expect.stringMatching(/Model render/),
+    ]);
+    expect(panel.queryByLabelText('Kind')).toBeNull();
+
+    fireEvent.change(panel.getByLabelText('AI generated'), { target: { value: 'ai' } });
+    expect(panel.queryByRole('img', { name: /^Hallway,/ })).toBeNull();
+    expect(generatedTiles(panel).map((img) => img.getAttribute('alt'))).toEqual([
+      expect.stringMatching(/Geometry/),
+      expect.stringMatching(/Cleanup/),
+    ]);
     expect(lastScene?.photoMarkers).toEqual([]);
 
     fireEvent.change(panel.getByLabelText('Kind'), { target: { value: 'cleanup' } });

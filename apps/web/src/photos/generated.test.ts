@@ -1,7 +1,7 @@
-import { RoomId } from '@my-home/shared';
+import { GeneratedImageKind, RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { testGeneratedImage, testPhoto } from '../test/fixtures';
-import { filterPhotos, NO_FILTERS } from './filters';
+import { filterPhotos, NO_FILTERS, type ImageChoice } from './filters';
 import { filterGenerated, generatedFrom, generatedLabel, modelRenderOf } from './generated';
 
 const hallway = testPhoto({ id: 'hallway', tags: ['wall'] });
@@ -38,11 +38,49 @@ describe('generated images in the library', () => {
     expect(ids(filterGenerated(images, photos, NO_FILTERS))).toEqual(['3', '2', '1']);
   });
 
-  it('"only photos" hides them and "only generated" hides the photos', () => {
+  it('"only photos" hides them, "only generated" shows the AI images and "only model renders" the renders', () => {
     expect(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'none' })).toEqual([]);
     expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'none' })).toHaveLength(2);
-    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'only' })).toEqual([]);
-    expect(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'only' })).toHaveLength(3);
+    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'ai' })).toEqual([]);
+    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'renders' })).toEqual([]);
+    expect(ids(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'ai' }))).toEqual(['3', '1']);
+    expect(ids(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'renders' }))).toEqual(['2']);
+  });
+
+  describe('which option shows each kind the store knows', () => {
+    const SHOWN_BY: Record<GeneratedImageKind, ImageChoice[]> = {
+      cleanup: ['', 'ai'],
+      perspective: ['', 'ai'],
+      texture: ['', 'ai'],
+      geometry: ['', 'ai'],
+      restyle: ['', 'ai'],
+      artwork: ['', 'ai'],
+      'model-render': ['', 'renders'],
+    };
+    const CHOICES: ImageChoice[] = ['', 'ai', 'renders', 'none'];
+
+    it('names every kind', () => {
+      expect(Object.keys(SHOWN_BY).sort()).toEqual([...GeneratedImageKind.options].sort());
+    });
+
+    it.each(GeneratedImageKind.options)('%s', (kind) => {
+      const image = testGeneratedImage({
+        kind,
+        generator: kind === 'model-render' ? 'my-home' : 'codex',
+        sources: [],
+      });
+      const shownBy = CHOICES.filter(
+        (ai) => filterGenerated([image], [], { ...NO_FILTERS, ai }).length > 0,
+      );
+      expect(shownBy).toEqual(SHOWN_BY[kind]);
+    });
+
+    it('photos show only with "photos and generated images" and "only photos"', () => {
+      expect(CHOICES.filter((ai) => filterPhotos(photos, { ...NO_FILTERS, ai }).length)).toEqual([
+        '',
+        'none',
+      ]);
+    });
   });
 
   it('filters by kind', () => {
