@@ -3,11 +3,22 @@ import type { TypeAbout } from '../about';
 export const petsAbout: Readonly<Record<string, TypeAbout>> = {
   'furniture.cat-tree': {
     labels: {
-      bed: 'Top bed diameter',
-      woodColor: 'Plywood colour',
+      bed: 'Top bed diameter (compact)',
+      basket: 'Basket (tower)',
+      woodColor: 'Board colour',
+      fabricColor: 'Plush colour',
     },
     options: {
-      cave: { round: 'Round cave' },
+      layout: {
+        compact: 'Compact: one post, a round bed and a cave beside it',
+        tower: 'Tower: posts, a lower platform, a cave, a basket and a bed on top',
+      },
+      cave: { round: 'Round cave', cube: 'Cube cave' },
+      basket: {
+        right: 'On the right of the tall post',
+        left: 'On the left, the tree mirrored',
+        none: 'No basket',
+      },
     },
   },
   'furniture.litter-box': {

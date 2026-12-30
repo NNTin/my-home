@@ -5,6 +5,7 @@ import { box, colorParam, cylinder, lathe, numberParam, rod } from '../../parts'
 import type { Part, PartMaterial } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
+import { tower } from './tower';
 
 const POST = 0.11;
 const RIM = 0.15;
@@ -132,20 +133,37 @@ function cave(tree: Tree, values: ParamValues): Part[] {
   const plywood = wood(colorParam(values, 'woodColor'));
   const r = fit.diameter / 2;
   const lid = fit.bottom + BOARD + fit.body;
+  const square = values.cave === 'cube';
   const board = (y: number) =>
     withMaterial(
-      cylinder([fit.x, y + BOARD / 2, fit.z], fit.diameter, BOARD, plywood.color, 'board'),
+      square
+        ? box(
+            [fit.x, y + BOARD / 2, fit.z],
+            [fit.diameter, BOARD, fit.diameter],
+            plywood.color,
+            'board',
+          )
+        : cylinder([fit.x, y + BOARD / 2, fit.z], fit.diameter, BOARD, plywood.color, 'board'),
       plywood.material,
     );
+  const body = square
+    ? box(
+        [fit.x, fit.bottom + BOARD + fit.body / 2, fit.z],
+        [fit.diameter - 0.01, fit.body, fit.diameter - 0.01],
+        colorParam(values, 'fabricColor'),
+        'body',
+        FABRIC,
+      )
+    : lathe(
+        [fit.x, fit.bottom + BOARD, fit.z],
+        ring(r - 0.005, r - 0.005 - WALL, fit.body),
+        colorParam(values, 'fabricColor'),
+        'body',
+        FABRIC,
+      );
   return [
     board(fit.bottom),
-    lathe(
-      [fit.x, fit.bottom + BOARD, fit.z],
-      ring(r - 0.005, r - 0.005 - WALL, fit.body),
-      colorParam(values, 'fabricColor'),
-      'body',
-      FABRIC,
-    ),
+    body,
     rod(
       [fit.x, fit.bottom + BOARD + fit.body * 0.45, fit.z + r - 0.015],
       Math.min(0.18, fit.body * 0.7),
@@ -181,6 +199,7 @@ function cave(tree: Tree, values: ParamValues): Part[] {
 export default definePiece({
   id: 'furniture.cat-tree',
   parts: (values) => {
+    if (values.layout === 'tower') return tower(values);
     const tree = treeOf(values);
     return [...base(tree, values), ...cave(tree, values), ...bed(tree, values)];
   },
