@@ -127,6 +127,7 @@ describe('catalogSections', () => {
           'Monitor riser',
           'Open cube tower',
           'PC tower',
+          'Storage tray',
         ],
       ],
       ['Workshop', ['Tool cabinet', 'Workbench']],
