@@ -318,40 +318,24 @@ async function smoke(out, homeId) {
               .filter((id) => !listed.has(id))
               .join(', ') || `${mountedListed.length} types`,
           );
-          const fixtures = page.getByRole('region', { name: 'Fixtures' });
-          const groups = await fixtures
-            .getByRole('heading', { level: 3 })
-            .allTextContents()
-            .catch(() => []);
-          const fixtureCards = await fixtures
-            .locator(CARD)
-            .evaluateAll((links) => links.map((a) => a.dataset.typeId))
-            .catch(() => []);
-          const expected = sections.fixturesSection(await sections.catalogueTypes(page));
+        }
+        const types = await sections.catalogueTypes(page);
+        const fixtures = await sections.compared(page, types, 'fixtures', 'Fixtures', CARD);
+        if (!fixtures) console.log(`skip  ${label}: this build has no fixture types`);
+        else
           check(
             `${label}: "Fixtures" is its own section, by category`,
-            (await page.getByRole('heading', { level: 2, name: 'Fixtures' }).isVisible()) &&
-              sections.sectionShown(expected, { groups, ids: fixtureCards }),
-            sections.sectionDetail(expected, { groups, ids: fixtureCards }),
+            fixtures.ok,
+            fixtures.detail,
           );
-        }
-        const gardenListed = [...listed].filter((id) => id.startsWith('garden.'));
-        if (gardenListed.length === 0) {
-          console.log(`skip  ${label}: this build has no outdoor types`);
-        } else {
-          const outdoor = page.getByRole('region', { name: 'Outdoor' });
-          const outdoorCards = await outdoor
-            .locator(CARD)
-            .evaluateAll((links) => links.map((a) => a.dataset.typeId))
-            .catch(() => []);
+        const outdoor = await sections.compared(page, types, 'outdoor', 'Outdoor', CARD);
+        if (!outdoor) console.log(`skip  ${label}: this build has no outdoor types`);
+        else
           check(
             `${label}: "Outdoor" is its own section with every garden type`,
-            (await page.getByRole('heading', { level: 2, name: 'Outdoor' }).isVisible()) &&
-              outdoorCards.length === gardenListed.length &&
-              outdoorCards.every((id) => id.startsWith('garden.')),
-            `${outdoorCards.length} of ${gardenListed.length}`,
+            outdoor.ok,
+            outdoor.detail,
           );
-        }
         check(`${label}: cards are listed`, total >= 10, `${total}`);
         await page
           .waitForFunction(() => !document.body.textContent.includes('…'), null, {
