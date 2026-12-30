@@ -21,7 +21,7 @@ export default definePiece({
   parts: (values) => {
     const { width: w, height: h } = sizeOf(values);
     const leaf = colorParam(values, 'leafColor');
-    const parts: Part[] = [lathe([0, 0, 0], crown(w * 0.4, h * 0.94), leaf, 'body')];
+    const parts: Part[] = [lathe([0, 0, 0], crown(w * 0.45, h * 0.94), leaf, 'body')];
     const clumps = Array.from({ length: CLUMPS }, (_, i) => {
       const a = ((i + jitter(i) * 0.6) / CLUMPS) * 2 * Math.PI;
       const radius = w * (0.2 + 0.07 * jitter(i + 20));
