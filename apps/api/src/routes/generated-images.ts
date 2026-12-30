@@ -103,7 +103,9 @@ export const generatedImageRoutes =
         }
         const processed = await processImage(
           upload.image,
-          meta.data.kind === 'texture' ? TEXTURE_QUALITY : PHOTO_QUALITY,
+          meta.data.kind === 'texture' || meta.data.kind === 'artwork'
+            ? TEXTURE_QUALITY
+            : PHOTO_QUALITY,
         );
         const result = await store.create(
           request.params.homeId,
@@ -173,7 +175,7 @@ export const generatedImageRoutes =
         const texture = await store.texture(request.params.id);
         if (!texture) {
           throw gone(
-            `"${request.params.id}" is not an approved texture here: the viewer keeps the surface's finish`,
+            `"${request.params.id}" is not an approved texture or artwork here: the viewer keeps the surface's finish or the piece's colours`,
           );
         }
         const etag = `"${texture.sha256}-texture"`;

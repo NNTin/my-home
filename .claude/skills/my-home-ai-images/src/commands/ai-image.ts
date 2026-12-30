@@ -31,7 +31,7 @@ import { parseSubject } from '../../../my-home-environments/src/photos/decide';
 import { listGenerated } from '../../../my-home-environments/src/photos/list';
 import { overlayShots } from '../../../my-home-photo-modelling/src/commands/overlay-shots';
 import { insideRepo } from '../../../my-home-photo-modelling/src/commands/fetch';
-import { scoreOf, shapeProblem, squareProblem, type Structure, viewportOf } from '../checks';
+import { flatProblem, scoreOf, shapeProblem, type Structure, viewportOf } from '../checks';
 import {
   accountLines,
   accountAllowed,
@@ -52,19 +52,9 @@ import {
   type Exec,
 } from '../client/codex';
 import { moveFile, type Rename } from '../files';
-import { fill, operatorRequest, readTemplate, viewList } from '../prompts';
-import { AI_ID, KINDS, type Kind, Refused, refuseText, VIEWS } from '../rules';
-import {
-  paramsOf,
-  type Plan,
-  poseOfBase,
-  restylePlan,
-  savePhoto,
-  sourcesOf,
-  targetOf,
-  texturePlan,
-  unfitBase,
-} from './request';
+import { operatorRequest, readTemplate } from '../prompts';
+import { AI_ID, KINDS, type Kind, Refused } from '../rules';
+import { paramsOf, planOf, poseOfBase, savePhoto, sourcesOf, targetOf, unfitBase } from './request';
 import { checkStructure, processImageDeps, sizeOf } from './structure-check';
 
 const CodexEvent = z.object({ type: z.string().optional(), thread_id: z.string().optional() });
@@ -86,6 +76,10 @@ Asks Codex for ONE generated image made from the owner's photos, with the prompt
   texture <photo-id> --crop WxH+X+Y --material TEXT [--metres N]
                                           a square, tileable texture; only the crop is sent; --metres is the
                                           real width one tile covers, measured on the photo
+  artwork <photo-id> --crop WxH+X+Y --size WxH --object TEXT
+                                          a framed picture's image, flat and front-on, in its own shape
+                                          (--size: its visible width x height in metres inside the frame);
+                                          only the crop is sent; drawn once over the picture, never tiled
   restyle <photo-id|ai-id> [--minute N] [--look TEXT]
                                           the "after" of a before/after: a render of the model from the
                                           photo's pose with the sun fixed at minute N (default 720), stored
@@ -100,7 +94,7 @@ Asks Codex for ONE generated image made from the owner's photos, with the prompt
                                           dir, never the repository)
   upload <file.png>                       uploads an image an earlier call generated but could not upload
 
-Options of the five kinds: --subject type:<typeId>|use:<useId> (repeatable: what the image shows),
+Options of the six kinds: --subject type:<typeId>|use:<useId> (repeatable: what the image shows),
 --supersedes <ai-id> (this image replaces that one), --home ID (default: the first home).
 
 Exit codes: 0 done; 75 Codex is blocked by its usage limit or the daily cap is reached (no request was sent;
@@ -119,6 +113,7 @@ const OPTIONS = {
   crop: 'value',
   material: 'value',
   metres: 'value',
+  size: 'value',
   minute: 'value',
   look: 'value',
   'no-render': 'flag',
@@ -562,57 +557,6 @@ async function upload(state: Run, ids: string[]): Promise<Outcome> {
   return 'ok';
 }
 
-function planOf(kind: Kind, options: ReturnType<typeof parseOptions>, body: string): Plan {
-  const value = (name: string) => last(options, name) ?? '';
-  switch (kind) {
-    case 'cleanup': {
-      const keep = value('keep');
-      if (keep) refuseText('--keep', keep);
-      return {
-        prompt: fill(body, 'keep', keep ? `Also keep unchanged: ${keep}.` : ''),
-        params: keep ? { keep } : {},
-        role: 'base',
-      };
-    }
-    case 'geometry': {
-      const render = !has(options, 'no-render');
-      const prompt = render
-        ? fill(
-            fill(
-              body,
-              'render_input',
-              '; Image 2: reference only, a render of a 3D model of the same room from the same camera',
-            ),
-            'render_rule',
-            ' Image 2 only tells which surfaces, openings and pieces of furniture to expect: where it and the photo disagree, the photo wins. Never copy the position of a line from Image 2 and never draw anything of Image 2 into the result.',
-          )
-        : fill(fill(body, 'render_input', ''), 'render_rule', '');
-      return { prompt, params: {}, role: 'base' };
-    }
-    case 'perspectives': {
-      const object = value('object');
-      if (!object) {
-        throw new UsageError(
-          'perspectives needs --object TEXT: which object, and what stands on it that is not part of it',
-        );
-      }
-      refuseText('--object', object);
-      const views = value('views') || 'front,right,back,top';
-      if (!VIEWS.test(views))
-        throw new UsageError('--views is up to four of front,right,left,back,top');
-      return {
-        prompt: fill(fill(body, 'object', object), 'views', viewList(views)),
-        params: { object, views: views.split(',') },
-        role: 'reference',
-      };
-    }
-    case 'restyle':
-      return restylePlan(options, body);
-    case 'texture':
-      return texturePlan(options, body);
-  }
-}
-
 function present(bin: string, env: NodeJS.ProcessEnv): boolean {
   return bin.includes('/') ? existsSync(bin) : locate(bin, env) !== null;
 }
@@ -885,10 +829,7 @@ async function generate(
           if (verdict.kept) params.structure = scoreOf(verdict.line);
           else problem = `the room's structure moved: ${verdict.line}`;
         }
-      } else if (kind === 'texture') {
-        problem = squareProblem(size);
-        if (!problem) params.tileSize = size.width;
-      }
+      } else problem = flatProblem(kind, size, params);
       if (problem) {
         await rm(kept, { recursive: true, force: true });
         await state.recordAttempt(kind, 'rejected-by-check');

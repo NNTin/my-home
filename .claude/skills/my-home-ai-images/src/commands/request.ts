@@ -4,8 +4,18 @@ import { type GeneratedImage, Photo } from '@my-home/shared';
 import { has, last, type parseOptions } from '../../../my-home-environments/src/args';
 import type { Api } from '../../../my-home-environments/src/client/api';
 import { CheckError, UsageError } from '../../../my-home-environments/src/exit';
-import { fill } from '../prompts';
-import { AI_ID, CROP, type Kind, METRES, MINUTE, PHOTO_ID, refuseText } from '../rules';
+import { fill, viewList } from '../prompts';
+import {
+  AI_ID,
+  CROP,
+  type Kind,
+  METRES,
+  MINUTE,
+  PHOTO_ID,
+  refuseText,
+  SIZE,
+  VIEWS,
+} from '../rules';
 
 type Options = ReturnType<typeof parseOptions>;
 
@@ -64,13 +74,14 @@ const ONLY_FOR: readonly [option: string, kind: Kind, message: string][] = [
   ['look', 'restyle', '--look is for restyle only'],
   ['no-render', 'geometry', '--no-render is for geometry only'],
   ['metres', 'texture', '--metres is for texture only'],
+  ['size', 'artwork', '--size is for artwork only'],
 ];
 
 function checkOptions(kind: Kind, options: Options): void {
   for (const [option, only, message] of ONLY_FOR)
     if (has(options, option) && kind !== only) throw new UsageError(message);
-  if (has(options, 'crop') && kind !== 'texture')
-    throw new UsageError(`--crop is for texture only: ${kind} sends the whole photo`);
+  if (has(options, 'crop') && kind !== 'texture' && kind !== 'artwork')
+    throw new UsageError(`--crop is for texture and artwork only: ${kind} sends the whole photo`);
   if (has(options, 'dir'))
     throw new UsageError('--dir is for download: a generated image is uploaded, not kept');
 }
@@ -186,4 +197,85 @@ export function texturePlan(options: Options, body: string): Plan {
     params: { crop, material, ...(metres ? { metres: Number(metres) } : {}) },
     role: 'reference',
   };
+}
+
+export function artworkPlan(options: Options, body: string): Plan {
+  const crop = last(options, 'crop') ?? '';
+  const size = last(options, 'size') ?? '';
+  const object = last(options, 'object') ?? '';
+  if (!CROP.test(crop))
+    throw new UsageError(
+      "artwork needs --crop WxH+X+Y in the photo's pixels: the frame and a little wall",
+    );
+  if (!SIZE.test(size))
+    throw new UsageError(
+      "artwork needs --size WxH: the picture's visible width x height in metres inside the frame, like 0.50x0.70",
+    );
+  const [width, height] = size.split('x').map(Number) as [number, number];
+  if (!(width > 0 && height > 0)) throw new UsageError('--size needs a width and a height above 0');
+  if (!object) throw new UsageError('artwork needs --object TEXT: which framed picture');
+  refuseText('--object', object);
+  const shape = width > height ? 'landscape' : width < height ? 'portrait' : 'square';
+  return {
+    prompt: fill(
+      fill(fill(fill(body, 'object', object), 'width', String(width)), 'height', String(height)),
+      'shape',
+      shape,
+    ),
+    params: { crop, size: { width, height }, object },
+    role: 'reference',
+  };
+}
+
+export function planOf(kind: Kind, options: Options, body: string): Plan {
+  const value = (name: string) => last(options, name) ?? '';
+  switch (kind) {
+    case 'cleanup': {
+      const keep = value('keep');
+      if (keep) refuseText('--keep', keep);
+      return {
+        prompt: fill(body, 'keep', keep ? `Also keep unchanged: ${keep}.` : ''),
+        params: keep ? { keep } : {},
+        role: 'base',
+      };
+    }
+    case 'geometry': {
+      const render = !has(options, 'no-render');
+      const prompt = render
+        ? fill(
+            fill(
+              body,
+              'render_input',
+              '; Image 2: reference only, a render of a 3D model of the same room from the same camera',
+            ),
+            'render_rule',
+            ' Image 2 only tells which surfaces, openings and pieces of furniture to expect: where it and the photo disagree, the photo wins. Never copy the position of a line from Image 2 and never draw anything of Image 2 into the result.',
+          )
+        : fill(fill(body, 'render_input', ''), 'render_rule', '');
+      return { prompt, params: {}, role: 'base' };
+    }
+    case 'perspectives': {
+      const object = value('object');
+      if (!object) {
+        throw new UsageError(
+          'perspectives needs --object TEXT: which object, and what stands on it that is not part of it',
+        );
+      }
+      refuseText('--object', object);
+      const views = value('views') || 'front,right,back,top';
+      if (!VIEWS.test(views))
+        throw new UsageError('--views is up to four of front,right,left,back,top');
+      return {
+        prompt: fill(fill(body, 'object', object), 'views', viewList(views)),
+        params: { object, views: views.split(',') },
+        role: 'reference',
+      };
+    }
+    case 'restyle':
+      return restylePlan(options, body);
+    case 'texture':
+      return texturePlan(options, body);
+    case 'artwork':
+      return artworkPlan(options, body);
+  }
 }

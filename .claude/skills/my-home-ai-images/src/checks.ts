@@ -15,6 +15,15 @@ export function shapeProblem(
     : `the result is ${result.width}x${result.height}, another shape than the photo (${source.width}x${source.height}): the framing changed`;
 }
 
+export function aspectProblem(
+  result: { width: number; height: number },
+  size: { width: number; height: number },
+): string | null {
+  return sameShape(result, size)
+    ? null
+    : `the result is ${result.width}x${result.height}, another shape than the picture (${size.width} x ${size.height} m): it was not drawn in the picture's own shape`;
+}
+
 export function squareProblem(result: { width: number; height: number }): string | null {
   return result.width === result.height
     ? null
@@ -65,4 +74,17 @@ export function viewportOf(image: { width: number; height: number }): string {
   return image.width >= image.height
     ? `${Math.round((1080 * image.width) / image.height)}x1080`
     : `1080x${Math.round((1080 * image.height) / image.width)}`;
+}
+
+export function flatProblem(
+  kind: string,
+  size: { width: number; height: number },
+  params: Record<string, unknown>,
+): string | null {
+  if (kind === 'artwork')
+    return aspectProblem(size, params.size as { width: number; height: number });
+  if (kind !== 'texture') return null;
+  const problem = squareProblem(size);
+  if (!problem) params.tileSize = size.width;
+  return problem;
 }
