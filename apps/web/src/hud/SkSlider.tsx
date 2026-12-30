@@ -10,6 +10,7 @@ export interface SkSliderProps {
   unit?: string;
   text?(value: number): string;
   head?: boolean;
+  size?: 'compact';
   disabled?: boolean;
   className?: string;
   onInput?(value: number): void;
@@ -28,6 +29,7 @@ export function SkSlider({
   unit = '',
   text,
   head = true,
+  size,
   disabled,
   className,
   onInput,
@@ -53,6 +55,7 @@ export function SkSlider({
     step,
     unit,
     value: String(value),
+    size,
     className: head ? undefined : className,
     disabled: disabled || undefined,
   });

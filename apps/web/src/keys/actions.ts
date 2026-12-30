@@ -8,6 +8,7 @@ export type ActionId =
   | 'north'
   | 'walk'
   | 'measure'
+  | 'curtain'
   | 'forward'
   | 'back'
   | 'strafe-left'
@@ -86,6 +87,14 @@ export const ACTIONS: readonly Action[] = [
     contexts: ['orbit'],
     kind: 'press',
     keys: [],
+  },
+  {
+    id: 'curtain',
+    name: 'Open or close the curtain',
+    group: 'Viewer',
+    contexts: ['viewer'],
+    kind: 'press',
+    keys: ['c'],
   },
   {
     id: 'forward',

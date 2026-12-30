@@ -65,7 +65,8 @@ furniture panel, which opens with Edit and is the selection's inspector: a selec
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; selecting a camera opens it with the
 camera's PTZ panel ([cameras.md](cameras.md#selecting-a-camera-and-its-panel)); outside Edit it closes when the selection
 ends. On a phone the selected window, door, gate or item shows a chip at the top, under the level button: its name
-opens the sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
+opens the sheet on that selection. A selected window with a curtain adds a second row to the chip, the compact
+**Curtain** slider, with its 44 px hit area ([furniture.md](furniture.md#curtains)). In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
 spaces it links. A trigger
 pressed again, the surface's ✕, or Escape, closes the surface and gives the focus back to the trigger.

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { curtainChecks } from './curtain-checks.mjs';
 import { cutawayControlChecks } from './cutaway-controls.mjs';
 import { fullSheetChecks } from './full-sheet.mjs';
 import { graphicsTabChecks } from './graphics-checks.mjs';
@@ -81,14 +82,16 @@ const DRAW_CALLS = { phone: [150, 250], desktop: [250, 400] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
 const DEVICES = ['phone', 'desktop'];
+const DEVICE_PARTS = {
+  frames: (browser, at) => frameChecks(browser, at),
+  textures: (browser, at) => textureChecks(browser, { ...at, token, check }),
+  views: (browser, at) => viewChecks(browser, at),
+  'signed-out': (browser, at) => signedOutChecks(browser, at),
+  curtains: (browser, at) => curtainChecks(browser, { ...at, token, time: REFERENCE_TIME, check }),
+};
 const PARTS = [
   'layout',
-  ...DEVICES.flatMap((device) => [
-    `frames-${device}`,
-    `textures-${device}`,
-    `views-${device}`,
-    `signed-out-${device}`,
-  ]),
+  ...DEVICES.flatMap((device) => Object.keys(DEVICE_PARTS).map((name) => `${name}-${device}`)),
 ];
 const PROBE = '/api/whoami';
 
@@ -914,24 +917,12 @@ async function smoke(out, homeId) {
   const lap = stopwatch();
   const parts = selectParts('mobile', PARTS);
   const deviceChecks = async () => {
-    for (const device of DEVICES) {
-      if (parts.has(`frames-${device}`)) {
-        await frameChecks(browser, { device, base, host, homeId });
-        lap(`frames-${device}`);
+    for (const device of DEVICES)
+      for (const [name, run] of Object.entries(DEVICE_PARTS)) {
+        if (!parts.has(`${name}-${device}`)) continue;
+        await run(browser, { device, base, host, homeId });
+        lap(`${name}-${device}`);
       }
-      if (parts.has(`textures-${device}`)) {
-        await textureChecks(browser, { device, base, host, homeId, token, check });
-        lap(`textures-${device}`);
-      }
-      if (parts.has(`views-${device}`)) {
-        await viewChecks(browser, { device, base, host, homeId });
-        lap(`views-${device}`);
-      }
-      if (parts.has(`signed-out-${device}`)) {
-        await signedOutChecks(browser, { device, base, host, homeId });
-        lap(`signed-out-${device}`);
-      }
-    }
   };
   try {
     if (process.env.MOBILE_SMOKE_ONLY === 'views') {

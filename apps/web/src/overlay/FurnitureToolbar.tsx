@@ -1,6 +1,8 @@
 import { SkClose } from '../hud/SkClose';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
+import type { CurtainOf } from '../curtains/curtainState';
+import { CurtainSlider } from './CurtainSlider';
 
 export const RAISE_STEP = 5;
 
@@ -82,12 +84,14 @@ export function PieceToolbar({
   name,
   typeName,
   href,
+  curtain,
   onDetails,
   onClose,
 }: {
   name: string;
   typeName: string;
   href?: string | undefined;
+  curtain?: CurtainOf | undefined;
   onDetails(): void;
   onClose(): void;
 }) {
@@ -113,6 +117,11 @@ export function PieceToolbar({
         </SkButton>
       )}
       <SkClose thing="selection" onClose={onClose} />
+      {curtain && (
+        <div className="piece-toolbar-row">
+          <CurtainSlider curtain={curtain} />
+        </div>
+      )}
     </div>
   );
 }

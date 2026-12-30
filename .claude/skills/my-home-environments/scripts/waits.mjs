@@ -73,6 +73,9 @@ export async function settled(page, { tier, timeout = TIMEOUT.SETTLE } = {}) {
 export const saved = (page, { timeout = TIMEOUT.ANSWER } = {}) =>
   stateIs(page, 'save', 'saved', { what: 'the placements to be saved', timeout });
 
+export const curtainsStill = (page, { timeout = TIMEOUT.REACTS } = {}) =>
+  stateIs(page, 'curtains', 'still', { what: 'the curtains to come to rest', timeout });
+
 export const mapIs = (page, state, { timeout = TIMEOUT.REACTS } = {}) =>
   stateIs(page, 'map', state === 'closed' ? ['closed', undefined] : state, {
     what: `the map to be ${state}`,
