@@ -3,10 +3,11 @@ name: my-home-ai-images
 description: >-
   Ask Codex for an AI-generated image made from the owner's photos of my-home, when a worker needs one for
   modelling: a room without its mess (cleanup), an object alone from the front, side, back and top
-  (perspectives), a flat tileable texture of a surface (texture), or a photo with its planes, edges and outlines
+  (perspectives), a flat tileable texture of a surface (texture), a framed picture's image seen front-on
+  (artwork), or a photo with its planes, edges and outlines
   drawn in (geometry). Use when clutter hides a room's surfaces or furniture, when an object has to be understood
   before it becomes a catalogue type, when a surface's material has to be judged, or when a photo's geometry is
-  hard to read. Covers the one script that calls Codex, its usage limit and caps, what a generated image may and
+  hard to read, or when a picture's piece should show the real picture. Covers the one script that calls Codex, its usage limit and caps, what a generated image may and
   may not be used for, and the prompt templates.
 ---
 
@@ -26,6 +27,7 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 - `$A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]`: an `ai-` id is a cleanup
 - `$A/ai-image.sh staging perspectives <photo-id>... --object "the white cabinet with two doors, without the machine on it" [--views front,right,back,top]`
 - `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks" [--metres 0.6]`
+- `$A/ai-image.sh staging artwork <photo-id> --crop 700x950+800+600 --size 0.50x0.70 --object "the framed print above the cat tree" [--subject use:<useId>]`
 - `$A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look "soft contact shadows under the furniture"]`
 - `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
 - `$A/ai-image.sh staging download [--dir DIR] [--thumbnail] <ai-id>...`
@@ -33,7 +35,7 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 The scripts start TypeScript commands in `src/` (the workspace package `.claude/skills`, so `pnpm install` first);
 wrong arguments are exit 2, as in my-home-environments' SKILL.md § Exit codes.
 
-Each of the five kinds makes **one image** in about a minute, uploads it to staging and prints its id,
+Each of the six kinds makes **one image** in about a minute, uploads it to staging and prints its id,
 `ai-<uuid>`. Nothing stays on this machine. To look at it, `download` saves `<ai-id>.webp` and `<ai-id>.json`
 into a new temp directory (or `--dir`, never inside the repository): convert it
 (`convert x.webp -resize 1600x1600 x.jpg`), and delete the directory when done.
@@ -54,6 +56,7 @@ into a new temp directory (or `--dir`, never inside the repository): convert it
 | an object's parts and construction, for a catalogue type              | `perspectives` | one sheet, the object alone, an orthographic view per panel                                                         |
 | a surface's material and pattern, to choose a finish or to show on it | `texture`      | a square texture that tiles, evenly lit                                                                             |
 | where the walls, floor, edges and objects are in a photo              | `geometry`     | the photo with planes coloured, edges and corners in white, openings outlined red, furniture orange                 |
+| a framed picture's image, for its piece to show it                    | `artwork`      | the picture inside the frame alone, flat and front-on, in the shape of `--size`, edge to edge                       |
 | how a rendering change could look, before it is built                 | `restyle`      | a render of the model from a photo's pose ("before", stored), drawn again as an architectural render ("after")      |
 | **a size, a position, or anything a photo does not show**             | none           | ask for a photo (`photo-requests.sh`, [workflow](../my-home-photo-modelling/references/workflow.md#photo-requests)) |
 
@@ -119,11 +122,14 @@ The viewer loads an approved texture from the image store at runtime and draws i
   what every environment without the image shows, and the texture takes that finish's roughness.
 - **On a piece** (`furniture.sofa`, `furniture.rug`): `PATCH /api/homes/:homeId/placements/:id` on staging with both names in
   `params`, then export the seed as for every placement.
+- **On a picture** (`decor.wall-art`): `textureImageId` alone, of an approved `artwork`; the piece draws it once
+  over its picture area, so it takes no `textureMetres`. Make the image with the piece's own `--size`: an image of
+  another shape is stretched.
 - **`textureMetres`** is the real width one tile covers. Measure it on the **real photo**
   ([measuring.md](../my-home-photo-modelling/references/measuring.md)): the width of the cropped patch, or of the
   rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image.
   A size read off the generated texture is allowed too, with the caveat above: it may show things that are not there.
-- **Only an approved texture**, `list --kind texture --status approved`. Pending, rejected or in the trash, the
+- **Only an approved texture**, `list --kind texture --status approved` (`--kind artwork` for a picture). Pending, rejected or in the trash, the
   viewer shows the finish; so does production until the image was copied there and approved.
 - **Check on staging** that the surface shows the texture: after the merge, or with the branch dispatched
   there (`docs/deployment.md` § Deploy something to staging). The goldens and CI
@@ -147,6 +153,13 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
 - **Texture:** crop a patch that shows only the surface, as large and as evenly lit as the photo allows
   (`grid.sh --crop` to find the pixels); stray objects in the patch were ignored, a skirting board or a shadow may
   not be. `--material` says what it is ("wood-look floor planks", "white wall tiles 15 cm"). Only the crop is sent.
+- **Artwork:** `--crop` takes the frame and a little wall around it, from the most frontal photo without glare
+  (a photo request for one, if none is); only the crop is sent. `--size` is the picture's visible width x height
+  in metres inside the frame, measured on the real photo with `measure.py` (scaled by the frame's width): the
+  result must have that shape within 3 %, or it is deleted (exit 4). Glare and reflections are asked away, but a
+  large glare spot hides what is under it, and Codex paints a guess there. Lettering stays as printed; a person
+  the artwork shows is left out and the scenery continued in its place. `--object` names the picture by where it
+  hangs and what it is ("the framed print above the cat tree"), never by what it shows. One image per picture.
 - **Geometry** works on a photo as it is, mess included: it outlines furniture and fixtures and leaves loose
   items alone. It is strongest on room edges, the ceiling's steps and the outlines of large furniture. By default the script first shoots the model from the photo's pose
   (`overlay-shots.sh`, in the photo's shape, through `ao-heavy`), stores that shot as a `model-render` image of

@@ -11,6 +11,7 @@ export const GENERATED_KINDS: { value: GeneratedImageKind; label: string }[] = [
   { value: 'geometry', label: 'Geometry' },
   { value: 'perspective', label: 'Perspectives' },
   { value: 'texture', label: 'Texture' },
+  { value: 'artwork', label: 'Artwork' },
   { value: 'restyle', label: 'Restyled render' },
   { value: 'model-render', label: 'Model render' },
 ];

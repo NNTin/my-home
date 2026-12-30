@@ -313,7 +313,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         .where(
           and(
             eq(generatedImages.id, id),
-            eq(generatedImages.kind, 'texture'),
+            inArray(generatedImages.kind, ['texture', 'artwork']),
             eq(generatedImages.status, 'approved'),
             isNull(generatedImages.deletedAt),
           ),

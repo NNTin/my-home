@@ -8,6 +8,7 @@ import { accountReset, limitMessage, resetFromMessage } from './limits';
 import { moveFile } from './files';
 import { fill, templateBody } from './prompts';
 import { Refused, refuseText } from './rules';
+import { aspectProblem } from './checks';
 import {
   FIRST,
   leftovers,
@@ -158,6 +159,48 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
         'oak planks',
         '--metres',
         'wide',
+      ],
+    ],
+    [['staging', 'artwork', PHOTO, '--size', '0.5x0.7', '--object', 'the framed print']],
+    [['staging', 'artwork', PHOTO, '--crop', '600x800+900+1200', '--object', 'the framed print']],
+    [
+      [
+        'staging',
+        'artwork',
+        PHOTO,
+        '--crop',
+        '600x800+900+1200',
+        '--size',
+        'tall',
+        '--object',
+        'the framed print',
+      ],
+    ],
+    [
+      [
+        'staging',
+        'artwork',
+        PHOTO,
+        '--crop',
+        '600x800+900+1200',
+        '--size',
+        '0x0.7',
+        '--object',
+        'the framed print',
+      ],
+    ],
+    [['staging', 'artwork', PHOTO, '--crop', '600x800+900+1200', '--size', '0.5x0.7']],
+    [
+      [
+        'staging',
+        'texture',
+        PHOTO,
+        '--crop',
+        '600x600+900+1200',
+        '--material',
+        'oak',
+        '--size',
+        '1x1',
       ],
     ],
     [['staging', 'perspectives', PHOTO]],
@@ -554,6 +597,80 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
     ).toBe(EXIT.broken);
   });
 
+  it('artwork sends only the crop, asks for the shape of --size and stores it; another shape exits 4 and is deleted', async () => {
+    const args = [
+      'staging',
+      'artwork',
+      PHOTO,
+      '--crop',
+      '700x950+800+600',
+      '--size',
+      '0.52x0.71',
+      '--object',
+      'the framed print above the cat tree',
+      '--subject',
+      'use:souterrain-wall-art-1',
+    ];
+    const s = scene({ resultSize: '1060 1448' });
+    const { code, out } = await s.run(...args);
+    expect([code, out]).toEqual([EXIT.ok, FIRST]);
+    expect(read(logs.convert)).toContain('-crop 700x950+800+600 +repage');
+    const sent = read(logs.stdin);
+    expect(sent).toContain('one portrait image of exactly this artwork');
+    expect(sent).toContain('a width to height ratio of 0.52 to 0.71');
+    expect(sent).toContain('reference photo of the framed print above the cat tree,');
+    expect(sent).toContain('leave the person out and continue the scenery');
+    expect(sent).not.toContain('{{');
+    const meta = s.stored.get(FIRST)?.meta as {
+      kind: string;
+      template: string;
+      params: Record<string, unknown>;
+      sources: { role: string }[];
+      subjects: { id: string }[];
+    };
+    expect([
+      meta.kind,
+      meta.template,
+      meta.params.size,
+      meta.params.crop,
+      meta.sources[0]?.role,
+      meta.subjects[0]?.id,
+    ]).toEqual([
+      'artwork',
+      'artwork@1',
+      { width: 0.52, height: 0.71 },
+      '700x950+800+600',
+      'reference',
+      'souterrain-wall-art-1',
+    ]);
+    expect(s.attempts.at(-1)).toMatchObject({ skill: 'artwork', outcome: 'ok' });
+
+    const square = scene({ resultSize: '1254 1254' });
+    const rejected = await square.run(...args);
+    expect(rejected.code).toBe(EXIT.broken);
+    expect(rejected.err).toContain('another shape than the picture');
+    expect(square.stored.size).toBe(0);
+    expect(square.attempts.at(-1)).toMatchObject({ outcome: 'rejected-by-check' });
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('artwork refuses an --object about people with exit 3, before Codex', async () => {
+    const s = scene();
+    const { code } = await s.run(
+      'staging',
+      'artwork',
+      PHOTO,
+      '--crop',
+      '700x950+800+600',
+      '--size',
+      '0.52x0.71',
+      '--object',
+      'the portrait of the people',
+    );
+    expect(code).toBe(EXIT.refused);
+    expect(read(logs.codex)).not.toContain('exec');
+  });
+
   it('perspectives attaches both photos, lists the views in reading order and stores the kind as perspective', async () => {
     const s = scene({ resultSize: '1448 1086' });
     const { code } = await s.run(
@@ -648,6 +765,12 @@ describe('the ai-image decisions', () => {
   it('fills templates and drops trailing empty lines as the shell did', () => {
     expect(templateBody('# x\n\n```text\na\n{{keep}}\n```\n')).toBe('a\n{{keep}}');
     expect(fill('a\n{{keep}}', 'keep', '')).toBe('a');
+  });
+
+  it('accepts an artwork within 3 % of its size, not at 5 %', () => {
+    const size = { width: 0.5, height: 0.7 };
+    expect(aspectProblem({ width: 1020, height: 1400 }, size)).toBeNull();
+    expect(aspectProblem({ width: 1050, height: 1400 }, size)).toContain('another shape');
   });
 
   it('refuses people and the location, and text that is not one short line', () => {

@@ -25,7 +25,7 @@ Settled with the owner:
   through the copy tool, when the owner asks.
 - **Privacy:** sending the source photos to OpenAI for generation is accepted by the owner. Images (real or
   generated, thumbnails, base64, links) never go into git, issues or pull requests; they are cited by server id.
-- **Skills:** five Codex skills, each with a Claude worker workflow:
+- **Skills:** six Codex skills, each with a Claude worker workflow:
 
 | Skill        | Input                              | Output                                                                                             | Used for                                                    |
 | ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -33,6 +33,7 @@ Settled with the owner:
 | Perspectives | one or more photos of an object    | the object alone from front, side, top and back                                                    | building the object's 3D model as a catalogue type          |
 | Cleanup      | a photo                            | the same framing without mess, people and anything legible                                         | seeing the room, its surfaces and furniture                 |
 | Texture      | a photo, a region of it            | a flat, tileable, square texture                                                                   | a custom texture on objects and surfaces, loaded at runtime |
+| Artwork      | a photo, the region of a picture   | the framed picture's image alone, flat and front-on, in the picture's own shape                    | the picture's image on its piece, drawn once, at runtime    |
 | Restyle      | a model render from a photo's pose | the same render drawn again as an architectural render, nothing moved                              | the "after" of a before/after for a change of the renderer  |
 
 ```mermaid
@@ -68,7 +69,7 @@ erDiagram
   generated_images {
     text id PK
     text home_id
-    text kind "geometry | perspective | cleanup | texture | restyle | model-render"
+    text kind "geometry | perspective | cleanup | texture | artwork | restyle | model-render"
     text status "pending | approved | rejected"
     text generator "codex | my-home"
     text prompt
@@ -114,7 +115,7 @@ erDiagram
 
 - **`media.generated_images`**: one row per image, metadata only, like `media.photos`. Image bytes are in
   `generated_image_blobs` and `generated_image_thumbnails`, re-encoded to WebP with all metadata stripped by the
-  same `processImage` as photos. A texture keeps its exact square size (no resize beyond the 2560 px cap) and a
+  same `processImage` as photos. A texture and an artwork are kept at a higher quality. A texture keeps its exact square size (no resize beyond the 2560 px cap) and a
   higher quality, so it tiles without seams.
 - **Ids:** server-issued, `ai-<uuid>`, so an id alone says that the image is generated.
 - **`model-render`:** a render of the model used as an input (geometry and restyle skills) is stored as a row of its own with
@@ -169,7 +170,7 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | `GET /homes/:homeId/generated-images`             | list; filters `kind`, `status`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
-| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404                      | all          |
+| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture or artwork not in the trash, else 404                   | all          |
 | `PATCH /generated-images/:id`                     | note, tags, subjects; `status` only for the owner                                             | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |
@@ -250,7 +251,7 @@ sequenceDiagram
 ## 5. The skills
 
 Each skill has a versioned Codex prompt template in `.claude/skills/my-home-ai-images/references/prompts/`
-(`geometry.md`, `perspectives.md`, `cleanup.md`, `texture.md`, `restyle.md`); the version is stored on the row. Every template
+(`geometry.md`, `perspectives.md`, `cleanup.md`, `texture.md`, `artwork.md`, `restyle.md`); the version is stored on the row. Every template
 starts with the shared rules of § 7.
 
 ```mermaid
@@ -263,7 +264,9 @@ flowchart TD
   O --> PER[perspectives<br/>one row per view]
   CL --> CLE[cleanup]
   TX --> TEX[texture<br/>square, tileable]
-  GEO & PER & CLE & TEX --> CHK{A size or position<br/>is needed?}
+  Q --> AW{A framed picture's<br/>image on its piece?}
+  AW --> ART[artwork<br/>the picture's shape, drawn once]
+  GEO & PER & CLE & TEX & ART --> CHK{A size or position<br/>is needed?}
   CHK -->|yes, no photo shows it| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
   CHK -->|no, or a photo shows it| USE[use the approved image]
   Q --> RS{How a rendering change<br/>could look?}
@@ -312,7 +315,18 @@ flowchart TD
   (default 1024 px) and `params.metres` (the real size one tile covers, measured from the photo).
 - **Use:** a custom texture on catalogue objects and room surfaces, § 6.
 
-### 5.5 Restyle
+### 5.5 Artwork
+
+- **Input:** a photo (`reference`) and the region of the framed picture with a little wall (`params.crop`), the
+  picture named in the prompt (`params.object`), and its visible width and height inside the frame in metres
+  (`params.size`), measured on the real photo.
+- **Output:** the artwork alone, rectified to a flat rectangle seen straight on, filling the image edge to edge,
+  without the frame, the wall, the glass or its glare, the colours and lettering as printed, nothing invented.
+  A person the artwork shows is left out and the scenery continued in its place; no person is ever added.
+- **Check:** the result's width to height must match `params.size` within 3 % (`rejected-by-check`, no upload).
+- **Use:** the picture's image on a picture's piece, drawn once over its area, never tiled, § 6.
+
+### 5.6 Restyle
 
 - **Input:** a photo's pose only: the model is shot from it with the sun fixed at a minute of the day
   (`params.sunMinute`, default 720) and stored as a `model-render` row, the `base` source; the photo is named as
@@ -326,6 +340,9 @@ flowchart TD
   a value, and never drawn by the viewer.
 
 ## 6. Textures at runtime
+
+An approved `artwork` is served and loaded the same way as a texture; a piece draws it once over its picture
+area instead of tiling it ([catalog.md](../catalog.md#a-texture-from-the-image-store)).
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
 loads it at runtime. The rule of `AGENTS.md`: never commit a texture made from a photo. An approved generated
@@ -358,7 +375,7 @@ flowchart LR
 
 ## 7. Privacy and fidelity
 
-- **Shared template rules:** keep the camera, framing and size (except perspectives and textures); never add
+- **Shared template rules:** keep the camera, framing and size (except perspectives, textures and artworks); never add
   people, text, logos or objects; never describe, identify or guess the location; remove or blur people, faces,
   reflections, documents, screens, framed photos, name plates and anything legible; blur any view out of a window
   that shows other buildings or the street.
@@ -403,6 +420,7 @@ $A/ai-image.sh staging cleanup <photo-id>
 $A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]
 $A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<id> --views front,right,back,top
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
+$A/ai-image.sh staging artwork <photo-id> --crop 700x950+800+600 --size 0.50x0.70 --object TEXT --subject use:<id>
 $A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look TEXT]
 $A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]
 $A/ai-image.sh staging download [--dir DIR] <ai-id>...
@@ -417,6 +435,7 @@ $A/ai-image.sh staging upload <file.png>
 | Cap                                | 20 per 24 hours, a safeguard           |
 | Texture tile size                  | 1024 px, WebP at high quality          |
 | Cleanup structure threshold        | 0.6, from one real pair                |
+| Artwork shape tolerance            | 3 % of width to height, as `sameShape` |
 | Field name for a texture reference | `textureImageId`, with `textureMetres` |
 
 ## 12. What Codex does

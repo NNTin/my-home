@@ -402,7 +402,7 @@ in the trash do not count.
 ## Generated images
 
 An image Codex generates from the owner's photos (a room without its mess, an object from several sides, a
-texture, a photo with its geometry drawn in) is stored here too, **never as a photo**: it has no pose, is no
+texture, a framed picture's image, a photo with its geometry drawn in) is stored here too, **never as a photo**: it has no pose, is no
 camera marker, answers no request and is not in the photo lists. The design is
 [ai-images.md](design/ai-images.md); workers make one with the
 [my-home-ai-images](../.claude/skills/my-home-ai-images/SKILL.md) skill.
@@ -417,10 +417,11 @@ camera marker, answers no request and is not in the photo lists. The design is
 | `media.image_generation_attempts`                                 | one row per call of the provider, with its outcome                                                 |
 
 - **Id:** `ai-<uuid>`, issued by the server, so an id alone says that the image is generated.
-- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, `restyle` (a model render drawn again as an
+- **Kind:** `cleanup`, `perspective`, `texture`, `artwork` (a framed picture's image, flat and front-on, in its
+  own shape), `geometry`, `restyle` (a model render drawn again as an
   architectural render, the "after" of a rendering change), or `model-render` (a render of the model, generator
-  `my-home`: the one the app keeps with a walk photo, or the one an agent shoots as a source). A texture is
-  stored at a higher quality; like every image it is scaled down only above 2560 px.
+  `my-home`: the one the app keeps with a walk photo, or the one an agent shoots as a source). A texture and an
+  artwork are stored at a higher quality; like every image it is scaled down only above 2560 px.
 - **Sources** are soft references of the same home, checked when the image is uploaded. Read back, each has a
   `status`: `current`, `deleted` (in the trash) or `missing` (purged). Only a model render may have none: an
   agent's has none, the app's names its photo (role `reference`).
@@ -429,7 +430,7 @@ camera marker, answers no request and is not in the photo lists. The design is
   The one exception: a `model-render` the **owner** uploads is stored as `approved`
   ([why](#the-models-picture-of-a-walk-photo)); an agent's stays `pending`.
 - **A texture in the viewer:** a finish use of `home.json` or a placement of the seed may name an approved
-  texture by its id; the viewer loads it from `…/texture` at runtime and shows the finish wherever that answers
+  texture by its id, and a picture's placement an approved artwork; the viewer loads it from `…/texture` at runtime and shows the finish wherever that answers
   404 ([home-model.md](home-model.md#a-texture-from-the-image-store)).
 - **Never edited:** apart from the status, the note, the tags and the subjects, a row stays as uploaded. A retry is
   a new image with `supersedesId`.
@@ -492,19 +493,19 @@ the 3D model drawn from the photo's pose.
 
 Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src/model/generated-images.ts).
 
-| Method and path                                            | Purpose                                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part   |
-| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `status`, `source=photo:<id>`, `subject`, `since`           |
-| `GET /generated-images/:id`                                | metadata with resolved sources                                                                  |
-| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                  |
-| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` that is approved and not in the trash, else 404 |
-| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects; `status` for the owner only                                |
-| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                  |
-| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                       |
-| `PUT /image-generation/limit`                              | record a limit's reset time                                                                     |
-| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                  |
-| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                    |
+| Method and path                                            | Purpose                                                                                              |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part        |
+| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `status`, `source=photo:<id>`, `subject`, `since`                |
+| `GET /generated-images/:id`                                | metadata with resolved sources                                                                       |
+| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                       |
+| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` or `artwork` approved and not in the trash, else 404 |
+| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects; `status` for the owner only                                     |
+| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                       |
+| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                            |
+| `PUT /image-generation/limit`                              | record a limit's reset time                                                                          |
+| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                       |
+| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                         |
 
 ## Agent workflow
 

@@ -50,6 +50,20 @@ describe('a generated image', () => {
     expect(GeneratedImage.safeParse({ ...image, version: 0 }).success).toBe(false);
   });
 
+  it('parses an artwork made by codex', () => {
+    expect(
+      GeneratedImage.safeParse({
+        ...image,
+        kind: 'artwork',
+        template: 'artwork@1',
+        params: { size: { width: 0.5, height: 0.7 } },
+      }).success,
+    ).toBe(true);
+    expect(
+      GeneratedImage.safeParse({ ...image, kind: 'artwork', generator: 'my-home' }).success,
+    ).toBe(false);
+  });
+
   it('needs the version it was read at to be changed', () => {
     expect(UpdateGeneratedImageBody.safeParse({ status: 'approved' }).success).toBe(false);
     expect(UpdateGeneratedImageBody.safeParse({ version: 3, status: 'approved' }).success).toBe(
