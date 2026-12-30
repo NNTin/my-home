@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { pageVerdict, rosterTrace, rosterVerdict } from './live-roster-trace.mjs';
+import { EventEmitter } from 'node:events';
+import {
+  pageVerdict,
+  peerTrace,
+  rosterTrace,
+  rosterVerdict,
+  watchLeases,
+} from './live-roster-trace.mjs';
 
 const at = (ms, ...entries) => ({ at: 1000 + ms, entries });
 const walker = { id: 'walker-0001', quality: '', category: 'person' };
@@ -65,5 +72,63 @@ describe('the verdict of a wait for the roster', () => {
     const page = new Function('window', `return ${pageVerdict(1, 16_000)};`);
     assert.deepEqual(page({ __rosterSamples: samples }), { reached: true, at: 1200 });
     assert.equal(page({}), null);
+  });
+});
+
+describe('the leases a check watches', () => {
+  const request = (method, path) => ({ method: () => method, url: () => `https://h${path}` });
+  const LEASE = '/api/homes/home/live/leases';
+
+  it('keeps a lease from the moment it is asked, before any answer, and only lease requests', async () => {
+    const context = new EventEmitter();
+    const leases = watchLeases(context);
+    const asked = request('POST', LEASE);
+    context.emit('request', request('PUT', `${LEASE}/lease-0001`));
+    context.emit('request', request('GET', '/api/homes/home/live/stream'));
+    context.emit('request', asked);
+    assert.equal(leases.length, 1);
+    assert.equal(leases[0].at, undefined);
+    context.emit('response', {
+      request: () => asked,
+      status: () => 201,
+      json: async () => ({ entityIds: ['mine-000001'] }),
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(
+      { status: leases[0].status, ids: leases[0].ids },
+      { status: 201, ids: ['mine-000001'] },
+    );
+    const lost = request('POST', LEASE);
+    context.emit('request', lost);
+    context.emit('requestfailed', lost);
+    assert.equal(leases[1].status, 'failed');
+  });
+
+  it('says a lease that was asked and never answered', () => {
+    assert.match(
+      rosterTrace([], [{ asked: 1300 }], 1000),
+      /; own lease: asked at 300 ms, no answer$/,
+    );
+  });
+});
+
+describe('the trace of the other page', () => {
+  it('tells a page that loaded its sharing but never asked for a lease', () => {
+    const states = { share: 'starting', feed: 'open', chunks: ['live-layer', 'live-share'] };
+    assert.equal(
+      peerTrace(states, [], 1000),
+      'the other page: share starting, feed open, live-share loaded; its leases: no lease',
+    );
+  });
+
+  it('tells a page that does not share, and its earlier leases', () => {
+    const states = { share: null, feed: 'connecting', chunks: [] };
+    const leases = [{ asked: 400, at: 420, status: 201, ids: ['other-00001'] }];
+    assert.equal(
+      peerTrace(states, leases, 1000),
+      'the other page: share none, feed connecting, live-share not loaded; ' +
+        'its leases: other-00001 (201) at -580 ms',
+    );
+    assert.equal(peerTrace(null, [], 0), 'the other page: unreadable; its leases: no lease');
   });
 });
