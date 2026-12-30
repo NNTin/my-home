@@ -11105,10 +11105,10 @@
         "note": "The same wood-look tiles as the stair below (ce4abd6c); the tint is the stair hall's"
       },
       "risers": {
-        "finish": "paint.plain",
+        "finish": "plaster.fine",
         "source": "estimated-from-photo",
-        "photos": ["ce4abd6c-aad2-45e8-83a0-ae4cfb090741"],
-        "note": "Light tiled risers and white plaster, as below (ce4abd6c)"
+        "photos": ["ce4abd6c-aad2-45e8-83a0-ae4cfb090741", "4fe4a2ae-fecc-40b6-b667-20f6d5e5084d"],
+        "note": "Light tiled risers and white plaster on the sides and the soffit (ce4abd6c, 4fe4a2ae): the hall walls' fine white plaster, so the flights draw with them"
       },
       "railing": {
         "finish": "wood.veneer",
