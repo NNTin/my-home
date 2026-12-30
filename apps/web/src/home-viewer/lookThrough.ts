@@ -19,6 +19,10 @@ export function useLook(views: readonly FurnitureView[], id: string | undefined)
   const state = usePtz(id ?? '', camera);
   const [x, y, z] = piece?.position ?? [0, 0, 0];
   const turn = piece?.rotationY ?? 0;
+  const gone = id !== undefined && !camera;
+  useEffect(() => {
+    if (gone) lookStore.leave();
+  }, [gone]);
   return useMemo(
     () =>
       id === undefined || !camera || !state
