@@ -226,7 +226,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
       );
       ended = await page.evaluate((key) => {
         const state = globalThis[key];
-        return state && { how: state.ended, gap: state.gap / 1000 };
+        return state && { how: state.ended, gap: state.gap / 1000, pushed: state.pushed };
       }, STRIDE_KEY);
     };
     const towards = async (metres, push) => {

@@ -47,6 +47,8 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
     still: 0,
     gap: 0,
     last: 0,
+    frames: 0,
+    pushed: 0,
     ended: '',
   };
   globalThis[key]?.stop?.();
@@ -56,18 +58,28 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
     state.pressed = true;
     state.since = performance.now();
     state.still = 0;
+    state.frames = 0;
+  };
+  const pushed = () => {
+    if (!state.pressed) return;
+    state.since = performance.now();
+    state.still = 0;
+    state.pushed = state.frames;
   };
   pad?.addEventListener('pointerdown', pressed, { once: true });
+  pad?.addEventListener('pointermove', pushed);
   let frame = 0;
   state.stop = () => {
     window.cancelAnimationFrame(frame);
     pad?.removeEventListener('pointerdown', pressed);
+    pad?.removeEventListener('pointermove', pushed);
   };
   const step = () => {
     const hud = document.querySelector('[data-testid=walk-hud]');
     const now = performance.now();
     if (state.last) state.gap = Math.max(state.gap, now - state.last);
     state.last = now;
+    if (state.pressed) state.frames += 1;
     if (hud) {
       const at = [Number(hud.dataset.x), Number(hud.dataset.z)];
       if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
@@ -82,6 +94,7 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
       if (walked || quiet) {
         state.done = true;
         state.ended = walked ? 'walked' : 'quiet';
+        state.stop();
         pad?.dispatchEvent(
           new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
         );
@@ -94,4 +107,4 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
 }
 
 export const stopLine = (stop, past) =>
-  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, longest frame ${stop.ended.gap.toFixed(2)} s` : ''}, after ${stop.seconds.toFixed(0)} s`;
+  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, pushed after ${stop.ended.pushed} frames, longest frame ${stop.ended.gap.toFixed(2)} s` : ''}, after ${stop.seconds.toFixed(0)} s`;
