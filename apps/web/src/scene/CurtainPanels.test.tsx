@@ -111,7 +111,7 @@ describe('curtain meshes in the scene', () => {
     const after = meshesOf(root);
     const changed = after.filter((m) => before.get(m) !== m.geometry);
     expect(changed.length).toBeGreaterThan(0);
-    const owners = new Set(changed.map((m) => m.parent));
+    const owners = new Set(changed.map((m) => m.parent?.parent));
     expect(owners.size).toBe(1);
     const [owner] = owners;
     expect(owner?.position.toArray()).toEqual(opening(SOUTH).center);

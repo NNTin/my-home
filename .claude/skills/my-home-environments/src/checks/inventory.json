@@ -823,6 +823,12 @@
   },
   {
     "file": "curtain-checks.mjs",
+    "name": "${where}: a drag of the selected panel along its rod half closes it, and the slider shows it",
+    "home": ["browser"],
+    "note": "the curtain drag on staging: a mouse or one finger on the panel, the published state, no write"
+  },
+  {
+    "file": "curtain-checks.mjs",
     "name": "${where}: C closes it with a spring, moving and then still",
     "home": ["browser"],
     "note": "the curtain control on staging: keys on the real slider, the published state, no write"

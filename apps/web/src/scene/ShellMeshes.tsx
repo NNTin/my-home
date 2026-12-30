@@ -17,11 +17,13 @@ import { shellOf } from './prepared';
 import { useFrameControl } from './Frame';
 import { useReplacedPieces } from './replacedPieces';
 import { curtainOf } from '../curtains/curtainState';
-import { CurtainPanels, isCurtainPanel } from './CurtainPanels';
+import { CurtainPanels } from './CurtainPanels';
+import { isCurtainPanel } from './curtainParts';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
   highlightId?: string | undefined;
+  selectedId?: string | undefined;
   onSelectRoom?(point: [number, number, number]): void;
 }
 
@@ -73,7 +75,14 @@ function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
       {...(onClick && { onClick })}
     >
       <PartsMesh parts={still} {...(state && { state })} />
-      {curtain && piece.use && <CurtainPanels curtain={curtain} use={piece.use} state={state} />}
+      {curtain && piece.use && (
+        <CurtainPanels
+          curtain={curtain}
+          use={piece.use}
+          state={state}
+          selected={handlers?.selectedId === piece.id}
+        />
+      )}
     </group>
   );
 }

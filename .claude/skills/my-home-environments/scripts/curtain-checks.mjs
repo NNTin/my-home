@@ -31,6 +31,46 @@ const labelIs = (page, wanted) =>
     () => false,
   );
 
+const point = (text) => text.split(',').map(Number);
+
+async function dragHalfway(page, context, device) {
+  const canvas = page.locator(SCENE).first();
+  const shown = await until(
+    page,
+    'the selected curtain on the canvas',
+    (scene) => document.querySelector(scene)?.dataset.curtain,
+    SCENE,
+    { timeout: TIMEOUT.REACTS },
+  ).then(
+    () => canvas.getAttribute('data-curtain'),
+    () => null,
+  );
+  const box = await canvas.boundingBox();
+  if (!shown || !box) return false;
+  const [open, closed, press] = shown.split(' ').map(point);
+  const from = [box.x + press[0], box.y + press[1]];
+  const to = [from[0] + (closed[0] - open[0]) / 2, from[1] + (closed[1] - open[1]) / 2];
+  const steps = 8;
+  const at = (k) => from.map((v, i) => Math.round(v + ((to[i] - v) * k) / steps));
+  if (device === 'phone') {
+    const finger = await context.newCDPSession(page);
+    const touch = (type, [x, y]) =>
+      finger.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      });
+    await touch('touchStart', at(0));
+    for (let k = 1; k <= steps; k++) await touch('touchMove', at(k));
+    await touch('touchEnd', at(steps));
+  } else {
+    await page.mouse.move(...at(0));
+    await page.mouse.down();
+    for (let k = 1; k <= steps; k++) await page.mouse.move(...at(k));
+    await page.mouse.up();
+  }
+  return true;
+}
+
 export async function curtainChecks(browser, { device, base, host, homeId, token, time, check }) {
   const where = `the curtain on a ${device}`;
   const context = await browser.newContext(DEVICE[device]);
@@ -82,6 +122,30 @@ export async function curtainChecks(browser, { device, base, host, homeId, token
     await page.keyboard.press('Home');
     check(`${where}: Home slides it open again`, await labelIs(page, 'Open'));
     await curtainsStill(page).catch(() => {});
+
+    const slid = await dragHalfway(page, context, device);
+    const half = await until(
+      page,
+      'the curtain slider to say about half closed',
+      () =>
+        [...document.querySelectorAll('sakuga-slider[label^="Curtain"]')].some((slider) =>
+          /^Curtain, (4[0-9]|5[0-9]|60)% closed$/.test(slider.getAttribute('label') ?? ''),
+        ),
+      null,
+      { timeout: TIMEOUT.REACTS },
+    ).then(
+      () => true,
+      () => false,
+    );
+    const rested = await curtainsStill(page).then(
+      () => true,
+      () => false,
+    );
+    check(
+      `${where}: a drag of the selected panel along its rod half closes it, and the slider shows it`,
+      slid && half && rested,
+      slid ? '' : 'no data-curtain on the canvas',
+    );
 
     if (device === 'desktop') {
       const states = await recordState(page, 'curtains');
