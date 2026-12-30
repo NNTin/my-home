@@ -2,13 +2,13 @@ name: my-home
 
 services:
   postgres:
-    image: mirror.gcr.io/library/postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    image: mirror.gcr.io/library/postgres:18.6-trixie@sha256:86c951e05bf56c93d95d397747fb8820ac76cc3bedb78f43abd83eedbe3666ae
     environment:
       POSTGRES_USER: myhome
       POSTGRES_PASSWORD: myhome
       POSTGRES_DB: myhome
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U myhome -d myhome']
       interval: 5s
@@ -57,4 +57,4 @@ services:
         condition: service_healthy
 
 volumes:
-  pgdata:
+  pgdata18:
