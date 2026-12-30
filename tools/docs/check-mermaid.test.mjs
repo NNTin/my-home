@@ -68,19 +68,30 @@ describe('blocks', () => {
 });
 
 describe('explain', () => {
-  it('takes the diagram line from a parse error and shortens the expected tokens', () => {
-    const expecting = `Expecting ${Array.from({ length: 30 }, (_, i) => `'T${i}'`).join(', ')}, got 'NEWLINE'`;
-    assert.deepEqual(explain(new Error(`Parse error on line 4:\n...a b\n---^\n${expecting}`)), {
+  it('takes the diagram line of a syntax error, its short message and the marked source', () => {
+    const error = Object.assign(
+      new Error(
+        'Error at line 4, column 6: Expected a node id, got the end of the text.\n' +
+          '4 |   a -->\n  |      ^\nExpected: a node id',
+      ),
+      { code: 'SYNTAX', line: 4, shortMessage: 'Expected a node id, got the end of the text.' },
+    );
+    assert.deepEqual(explain(error), {
       offset: 4,
-      detail: ['...a b', '---^', 'unexpected NEWLINE'],
+      detail: ['Expected a node id, got the end of the text.', '4 |   a -->', '  |      ^'],
     });
   });
 
-  it('keeps a message without a line', () => {
-    assert.deepEqual(explain(new Error('No diagram type detected')), {
-      offset: 0,
-      detail: ['No diagram type detected'],
-    });
+  it('keeps the first line of an error without a diagram line', () => {
+    const error = Object.assign(
+      new Error('No diagram type detected\nTo use a plugin, register it.'),
+      {
+        code: 'UNSUPPORTED_DIAGRAM',
+        line: 1,
+      },
+    );
+    assert.deepEqual(explain(error), { offset: 0, detail: ['No diagram type detected'] });
+    assert.deepEqual(explain('broken'), { offset: 0, detail: ['broken'] });
   });
 });
 
@@ -95,7 +106,8 @@ describe('the check', () => {
     const { problems } = await repo({ 'docs/a.md': doc(FLOW, broken) });
     assert.equal(problems.length, 1);
     assert.match(problems[0], /^docs\/a\.md:12 {2}mermaid diagram does not parse:\n/);
-    assert.match(problems[0], /unexpected NEWLINE/);
+    assert.match(problems[0], /Expected an arrow such as `->>`, got a line break/);
+    assert.match(problems[0], /\n {4}4 \| {3}A->>B: ask; then wait\n/);
   });
 
   it('fails a state note with a second colon and an unknown diagram type', async () => {
@@ -104,7 +116,7 @@ describe('the check', () => {
     assert.equal(problems.length, 2);
     assert.match(
       problems[0],
-      /^a\.md:7 {2}mermaid diagram does not parse:\n[\s\S]*unexpected DESCR/,
+      /^a\.md:7 {2}mermaid diagram does not parse:\n {4}Expected a state[\s\S]*got `: a puff`/,
     );
     assert.match(problems[1], /^b\.md:3 {2}mermaid diagram does not parse:\n {4}No diagram type/);
   });
