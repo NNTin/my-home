@@ -636,6 +636,21 @@
       }
     },
     {
+      "id": "ground-floor-ceiling-panel-1",
+      "typeId": "fixture.ceiling-panel",
+      "name": "Stairwell · ceiling panel",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -6.95
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.25
+      }
+    },
+    {
       "id": "ground-floor-chair-1",
       "typeId": "furniture.chair",
       "name": "HQ office · chair 1",
@@ -1312,6 +1327,21 @@
         "height": 0.8,
         "support": "bracket",
         "width": 1.4
+      }
+    },
+    {
+      "id": "ground-floor-smoke-detector-1",
+      "typeId": "fixture.smoke-detector",
+      "name": "Stairwell · smoke detector",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -7.3
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.12
       }
     },
     {
@@ -4425,6 +4455,18 @@
   ],
   "notes": [
     {
+      "id": "ef2dc816-3563-4939-b71b-7bb3bdc7c986",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-ceiling-panel-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A square surface LED panel on the hall's ceiling, south of the attic floor's opening, seen from the stair hall's landing. Its distance from the arriving flight's width and the far wall (the hall's south wall): x 1.8, z -6.95 ±0.4; 0.25 across ±0.08. The only photo of it; e9d57bd1 does not show the ceiling.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
       "id": "31fdbdf3-2ac9-487a-ab6a-5f0be53ac3ea",
       "subject": {
         "kind": "use",
@@ -4435,6 +4477,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T21:30:00.000Z",
       "updatedAt": "2026-12-30T21:30:00.000Z"
+    },
+    {
+      "id": "d8834167-6c6f-4545-852d-300c0ffc410b",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-smoke-detector-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A round smoke detector on the hall's ceiling, just north of the panel and in line with it: x 1.8, z -7.3 ±0.4; 0.12 across ±0.03. The only photo of it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
     },
     {
       "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
