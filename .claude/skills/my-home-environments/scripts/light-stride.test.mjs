@@ -14,8 +14,8 @@ const stop = {
 describe('the light check’s stop line', () => {
   it('says how a stride ended and its longest frame', () => {
     assert.equal(
-      stopLine({ ...stop, ended: { how: 'quiet', gap: 1.84 } }, -0.055),
-      'stop  -0.055 m past the door, brightness 0.291, light 0.0971, while moving 0.291, 3 frames, lamp light 0.00, stride quiet, longest frame 1.84 s, after 25 s',
+      stopLine({ ...stop, ended: { how: 'quiet', gap: 1.84, pushed: 2 } }, -0.055),
+      'stop  -0.055 m past the door, brightness 0.291, light 0.0971, while moving 0.291, 3 frames, lamp light 0.00, stride quiet, pushed after 2 frames, longest frame 1.84 s, after 25 s',
     );
   });
 
@@ -30,11 +30,14 @@ describe('the light check’s stop line', () => {
 function page() {
   const frames = [];
   const hud = { dataset: { x: '0.00', z: '0.00' } };
+  const listeners = {};
   const pad = {
-    addEventListener: (_type, run) => {
-      pad.press = run;
+    addEventListener: (type, run) => {
+      listeners[type] = run;
     },
-    removeEventListener: () => {},
+    removeEventListener: (type, run) => {
+      if (listeners[type] === run) delete listeners[type];
+    },
     dispatchEvent: () => {},
   };
   let clock = 0;
@@ -56,7 +59,8 @@ function page() {
   return {
     hud,
     attributes,
-    press: () => pad.press(),
+    press: () => listeners.pointerdown?.(),
+    push: () => listeners.pointermove?.(),
     frame(ms) {
       clock += ms;
       frames.shift()?.();
@@ -84,6 +88,31 @@ describe('a stride of the light check', () => {
       p.hud.dataset.x = '0.15';
       p.frame(3300);
       assert.equal(globalThis.stride.ended, 'walked');
+    } finally {
+      p.restore();
+    }
+  });
+
+  it('counts its quiet from the push, which a busy page delivers frames after the press', () => {
+    const p = page();
+    try {
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      p.frame(16);
+      p.push();
+      p.press();
+      p.frame(1600);
+      p.push();
+      p.frame(1600);
+      p.frame(1600);
+      p.push();
+      p.frame(1600);
+      assert.equal(globalThis.stride.done, false);
+      p.hud.dataset.x = '0.07';
+      p.frame(1600);
+      p.hud.dataset.x = '0.15';
+      p.frame(1600);
+      assert.equal(globalThis.stride.ended, 'walked');
+      assert.equal(globalThis.stride.pushed, 3);
     } finally {
       p.restore();
     }
