@@ -38,7 +38,7 @@ import {
   type RoofTrimDescriptor,
   type SkirtingDescriptor,
 } from './shellDetail';
-import { simplify, wallFaceShapes, wallUv, type WallEnd } from './wallFaces';
+import { simplify, wallFaceShapes, wallUv, withFaceApartment, type WallEnd } from './wallFaces';
 import { closedEnds, joinedWalls } from './wallJoins';
 import { wallRuns } from './wallRuns';
 import type { Box, Vec2, Vec3 } from '../geom/types';
@@ -522,7 +522,7 @@ export function buildHome(
     })) {
       wallFaces.push({
         ...face,
-        ...common,
+        ...withFaceApartment(common, model.rooms, face.roomId),
         id: `${wall.id}/${face.id}`,
         center: start,
         rotationY,
