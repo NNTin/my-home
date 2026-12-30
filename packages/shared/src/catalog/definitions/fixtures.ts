@@ -24,6 +24,49 @@ export const downlight = defineType({
   },
 });
 
+export const ceilingPanel = defineType({
+  id: 'fixture.ceiling-panel',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Ceiling panel light',
+  category: 'Lighting',
+  placement: 'floor',
+  mounting: 'ceiling',
+  params: {
+    color: color('#f4f4f1'),
+    shape: choice(['square', 'round']),
+    diameter: length(0.3, 0.15, 1.2),
+    light: choice(['neutral', 'warm', 'daylight']),
+    height: fixedLength(0.05),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+  allowance: {
+    below: 0.05,
+    emitter: 0.25,
+  },
+});
+
+export const smokeDetector = defineType({
+  id: 'fixture.smoke-detector',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Smoke detector',
+  category: 'Safety',
+  placement: 'floor',
+  mounting: 'ceiling',
+  params: {
+    color: color('#f4f4f1'),
+    diameter: length(0.1, 0.08, 0.16),
+    height: fixedLength(0.05),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'ellipse',
+  allowance: {
+    below: 0.05,
+  },
+});
+
 export const radiator = defineType({
   id: 'fixture.radiator',
   kind: 'fixtures',
@@ -110,4 +153,12 @@ export const outdoorTap = defineType({
   footprint: 'none',
 });
 
-export const fixtures = [downlight, radiator, doorCanopy, outdoorLamp, outdoorTap];
+export const fixtures = [
+  downlight,
+  ceilingPanel,
+  smokeDetector,
+  radiator,
+  doorCanopy,
+  outdoorLamp,
+  outdoorTap,
+];

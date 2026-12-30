@@ -16,6 +16,28 @@ export const fixturesAbout: Readonly<Record<string, TypeAbout>> = {
     allowance:
       'The trim is under the ceiling; the light hangs lower, to light the ceiling around it softly.',
   },
+  'fixture.ceiling-panel': {
+    labels: {
+      diameter: 'Size',
+      light: 'Light colour',
+      height: 'Thickness',
+    },
+    options: {
+      light: {
+        warm: 'Warm white (2700 K)',
+        neutral: 'Neutral white (4000 K)',
+        daylight: 'Daylight (5000 K)',
+      },
+    },
+    allowance:
+      'It is mounted on the ceiling and hangs below it; its light hangs lower, to light the ceiling around it softly.',
+  },
+  'fixture.smoke-detector': {
+    labels: {
+      height: 'Thickness',
+    },
+    allowance: 'It is mounted on the ceiling and hangs below it.',
+  },
   'fixture.radiator': {
     labels: {
       depth: 'Depth from the wall',

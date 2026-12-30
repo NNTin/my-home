@@ -79,6 +79,8 @@
   "decor.wall-art": 24,
   "electric.wall-fitting": 24,
   "fixture.downlight": 480,
+  "fixture.ceiling-panel": 24,
+  "fixture.smoke-detector": 384,
   "fixture.radiator": 624,
   "fixture.door-canopy": 200,
   "fixture.outdoor-lamp": 72,

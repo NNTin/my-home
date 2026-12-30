@@ -1662,6 +1662,21 @@
       }
     },
     {
+      "id": "souterrain-ceiling-panel-1",
+      "typeId": "fixture.ceiling-panel",
+      "name": "Stair hall · ceiling panel",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.5,
+        "z": -6.93
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.3
+      }
+    },
+    {
       "id": "souterrain-chair-1",
       "typeId": "garden.chair",
       "name": "Patio · chair 1",
@@ -2224,19 +2239,6 @@
       "position": {
         "x": 7.49,
         "z": -3.8
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
-      "id": "souterrain-downlight-23",
-      "typeId": "fixture.downlight",
-      "name": "Stair hall · downlight (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 1.6,
-        "z": -6.7
       },
       "rotationY": 0,
       "mounting": "ceiling",
@@ -3432,20 +3434,37 @@
       "params": {}
     },
     {
+      "id": "souterrain-shoe-cabinet-2",
+      "typeId": "furniture.shoe-cabinet",
+      "name": "Stair hall · shoe cabinet under the stair",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.47,
+        "z": -8.6
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "depth": 0.25,
+        "doors": 2,
+        "height": 1,
+        "width": 0.6
+      }
+    },
+    {
       "id": "souterrain-shoe-rack-1",
       "typeId": "furniture.shoe-rack",
       "name": "Stair hall · shoe rack",
       "levelId": "souterrain",
       "position": {
-        "x": 1.1,
-        "z": -6.58
+        "x": 0.92,
+        "z": -6.18
       },
       "rotationY": 3.141592653589793,
       "params": {
         "depth": 0.3,
         "height": 0.4,
         "tiers": 2,
-        "width": 1
+        "width": 0.85
       }
     },
     {
@@ -3521,6 +3540,21 @@
         "diameter": 0.9,
         "height": 1.6,
         "leafColor": "#5d6b3c"
+      }
+    },
+    {
+      "id": "souterrain-smoke-detector-1",
+      "typeId": "fixture.smoke-detector",
+      "name": "Stair hall · smoke detector",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.97,
+        "z": -6.9
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.14
       }
     },
     {
@@ -3951,17 +3985,18 @@
       "name": "Stair hall · tall cabinet",
       "levelId": "souterrain",
       "position": {
-        "x": 1.65,
+        "x": 1.31,
         "z": -6.23
       },
       "rotationY": 3.141592653589793,
       "mounting": "wall",
-      "elevation": 0.18,
+      "elevation": 0.47,
       "params": {
         "color": "#f1f1ee",
         "depth": 0.4,
-        "height": 1.95,
-        "width": 0.85
+        "handles": "none",
+        "height": 1.44,
+        "width": 0.83
       }
     },
     {
@@ -4194,6 +4229,18 @@
       "updatedAt": "2026-12-30T13:10:00.000Z"
     },
     {
+      "id": "99f90d5b-5357-47f1-bc88-ad2a00fb7223",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-ceiling-panel-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a, c3df4736 (#1245). A square surface-mounted LED panel on the ceiling over the hall's south part, in place of the placeholder downlight. Centre at x 1.50, z -6.93 ±0.15; 0.30 ±0.03 across (east-west). Along the hall it reads 0.40, but it is seen almost edge-on there, so it is taken as square, as it looks from below. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09. Light colour neutral: it reads white beside the warmer lamps elsewhere; not measured.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
       "subject": {
         "kind": "use",
@@ -4230,6 +4277,42 @@
       "updatedAt": "2026-12-30T12:00:00.000Z"
     },
     {
+      "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shoe-cabinet-2"
+      },
+      "body": "Source: estimated-from-photo, photos b36938e9, 4fe4a2ae (#1245). A white shoe cabinet with two flaps, back on the east wall, at the open south end of the storage space under the upper flight, its flaps facing west. Width 0.6 ±0.1, height 1.0 ±0.1, depth 0.25 ±0.05: the issue's estimates, not measured here. Centre z -8.6 ±0.25: its south side at the flight's top riser (z -8.425) and about 1.4 m north of the door's north jamb, a length the crates, bag and bottles in front of it along the wall fill. The crates, bags and suitcase stored under the flight are not modelled.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "6b3317c3-1802-4493-a2d2-ece89c3ee4c9",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shoe-rack-1"
+      },
+      "body": "Source: estimated-from-photo, photos c3df4736, 509cf19a (#1245). The metal rack with two tiers along the south wall, right under the hanging cabinet, from the west wall to its east leg about halfway under the cabinet (x 1.32 ±0.1): width 0.85 ±0.1, centre x 0.92, back on the wall (z -6.18). Height 0.40 and depth 0.30 kept: its top tier is just under the cabinet's bottom. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "d8ed39fa-f0dd-4b5c-a80a-24bb873183f8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-smoke-detector-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a (#1245). A round smoke detector on the ceiling, 0.53 ±0.1 west of the panel (to the right of it looking south), at x 0.97, z -6.90 ±0.15. Diameter 0.14 ±0.02. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
       "id": "b528e79f-7f9e-554b-a42c-82101dc4901d",
       "subject": {
         "kind": "use",
@@ -4252,6 +4335,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T18:00:00.000Z",
       "updatedAt": "2026-12-30T18:00:00.000Z"
+    },
+    {
+      "id": "6d7582ee-ef61-402b-9826-24d6c1ecfd16",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wardrobe-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a, c3df4736 (#1245). The white two-door cabinet hangs on the south wall above the shoe rack, its back on the wall. Width 0.83 ±0.04, top 1.91 ±0.03, bottom 0.47 ±0.08, so 1.44 ±0.1 high (was 1.95, standing); depth 0.42 ±0.05 (0.40 kept). Centre x 1.31 ±0.1 (was 1.65): east edge 1.73, west edge 0.90. No bar handles: a flat plate where the doors meet. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
     },
     {
       "id": "18700b08-0b69-4d65-80c5-8fa9c6495815",

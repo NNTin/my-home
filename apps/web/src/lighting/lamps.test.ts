@@ -277,7 +277,9 @@ describe('the lamps of "Our home"', () => {
 
   it('every light emits: a ceiling light below its ceiling, an RGB light above its floor, none past its room', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
-    const ceiling = items.filter((i) => i.typeId === 'fixture.downlight');
+    const ceiling = items.filter(
+      (i) => i.typeId === 'fixture.downlight' || i.typeId === 'fixture.ceiling-panel',
+    );
     const rgb = items.filter((i) => catalog.get(i.typeId)?.light);
     const displays = items.filter(
       (i) => i.typeId === 'furniture.display-cabinet' && i.params.light !== 'off',
