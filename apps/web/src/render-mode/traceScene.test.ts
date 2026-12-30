@@ -8,7 +8,7 @@ import {
   Texture,
   type MeshStandardMaterial,
 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
@@ -27,6 +27,7 @@ import {
   frameCamera,
   tracedLamp,
   shownItems,
+  traceCopy,
   traceFinishes,
   traceMeshes,
   whenTexturesArrived,
@@ -283,5 +284,35 @@ describe('the scene render mode traces', () => {
         z: frame.center[2],
       }),
     ).toBeCloseTo(0.1, 5);
+  });
+});
+
+describe('a traced copy of a material with a texture from the image store', () => {
+  const OAK = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 } as const;
+  const arrived = async (transparent: boolean) => {
+    const textures = new FinishTextures(
+      'desktop',
+      () => new Promise<Texture>(() => {}),
+      (path) => `/assets/${path}`,
+      1000,
+      () => Promise.resolve(new Texture()),
+    );
+    const materials = new FinishMaterials(textures);
+    const material = materials.material('paint.plain', { transparent }, undefined, OAK);
+    const before = traceCopy(material);
+    textures.requestCustom(OAK);
+    await vi.waitFor(() => expect(textures.custom(OAK)).toBeDefined());
+    return { before, after: traceCopy(material) };
+  };
+
+  it('draws the texture untinted: the tracer reads the vertex colours of the copy', async () => {
+    const { before, after } = await arrived(false);
+    expect(before.vertexColors).toBe(true);
+    expect(after.vertexColors).toBe(false);
+  });
+
+  it('keeps the vertex colours of a see-through one: they hold its opacity', async () => {
+    const { after } = await arrived(true);
+    expect(after.vertexColors).toBe(true);
   });
 });

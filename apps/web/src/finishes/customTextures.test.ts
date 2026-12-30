@@ -6,7 +6,13 @@ import {
   measuredRoughness,
   resolveFinish,
 } from '@my-home/shared';
-import { ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
+import {
+  ClampToEdgeWrapping,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Texture,
+  type MeshStandardMaterial,
+} from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { batchKey, partItems, type DrawItem } from '../builder/drawList';
 import { box, textured } from '../catalog/parts';
@@ -170,7 +176,33 @@ describe('a texture from the image store', () => {
   });
 });
 
+const tint = (material: MeshStandardMaterial) => surfaceUniforms(material)?.surfaceVertexTint.value;
+
+const programInputs = (material: MeshStandardMaterial) => ({
+  version: material.version,
+  key: material.customProgramCacheKey(),
+  vertexColors: material.vertexColors,
+  transparent: material.transparent,
+  side: material.side,
+  defines: { ...material.defines },
+  maps: [material.map, material.normalMap, material.roughnessMap, material.emissiveMap].map(
+    (map) => map !== null,
+  ),
+});
+
 describe('a material with a texture from the image store', () => {
+  it('keeps its shader program when the texture arrives: the same inputs, no recompile asked for', async () => {
+    for (const finish of ['paint.plain', 'tile.oak-look']) {
+      const { materials, textures, arrive } = make();
+      const material = materials.material(finish, undefined, undefined, OAK);
+      const before = programInputs(material);
+      textures.requestCustom(OAK);
+      await arrive(OAK);
+      expect(programInputs(material), finish).toEqual(before);
+      expect(tint(material), finish).toBe(0);
+    }
+  });
+
   it('shows the finish until the texture arrives, then the texture untinted', async () => {
     const { materials, textures, arrive, file } = make();
     const material = materials.material('tile.oak-look', undefined, undefined, OAK);
@@ -178,12 +210,12 @@ describe('a material with a texture from the image store', () => {
     textures.requestCustom(OAK);
     const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
-    expect(material.vertexColors).toBe(true);
+    expect(tint(material)).toBe(1);
     const texture = await arrive(OAK);
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     expect(material.roughnessMap).toBe(PLACEHOLDERS.roughness);
-    expect(material.vertexColors).toBe(false);
+    expect(tint(material)).toBe(0);
     await file('tile-oak-look/normal-1024.webp');
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
@@ -215,7 +247,7 @@ describe('a material with a texture from the image store', () => {
     const texture = await arrive(OAK);
     expect(custom.map).toBe(texture);
     expect(plain.map).toBe(PLACEHOLDERS.color);
-    expect(plain.vertexColors).toBe(true);
+    expect(tint(plain)).toBe(1);
     expect(other.map).toBe(PLACEHOLDERS.color);
   });
 
@@ -227,7 +259,7 @@ describe('a material with a texture from the image store', () => {
     await unavailable(OAK);
     const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
-    expect(material.vertexColors).toBe(true);
+    expect(tint(material)).toBe(1);
   });
 
   it('gives a plain finish a map to put the texture in', async () => {
@@ -247,7 +279,7 @@ describe('a material with a texture from the image store', () => {
     const texture = await arrive(OAK);
     const material = materials.material('paint.plain', undefined, undefined, OAK);
     expect(material.map).toBe(texture);
-    expect(material.vertexColors).toBe(false);
+    expect(tint(material)).toBe(0);
   });
 
   it('keeps the vertex colours of a see-through material: they hold its opacity', async () => {
@@ -256,7 +288,7 @@ describe('a material with a texture from the image store', () => {
     textures.requestCustom(OAK);
     const texture = await arrive(OAK);
     expect(glass.map).toBe(texture);
-    expect(glass.vertexColors).toBe(true);
+    expect(tint(glass)).toBe(1);
   });
 });
 

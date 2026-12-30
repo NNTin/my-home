@@ -372,6 +372,15 @@ describe('the patch of the standard shader', () => {
     after(shader.fragmentShader, 'common', 'uniform vec3 surfaceRoughness;');
     after(shader.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor *= clamp(');
     after(shader.fragmentShader, 'common', 'uniform float surfaceNoiseTint;');
+    after(shader.fragmentShader, 'common', 'uniform float surfaceVertexTint;');
+    after(
+      shader.fragmentShader,
+      'color_fragment',
+      'diffuseColor.rgb = mix( surfaceUntinted, diffuseColor.rgb, surfaceVertexTint );',
+    );
+    expect(shader.fragmentShader.indexOf('vec3 surfaceUntinted = diffuseColor.rgb;')).toBeLessThan(
+      shader.fragmentShader.indexOf(include('color_fragment')),
+    );
     after(
       shader.fragmentShader,
       'roughnessmap_fragment',

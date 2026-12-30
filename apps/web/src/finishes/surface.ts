@@ -135,6 +135,7 @@ uniform vec3 surfaceRoughness;
 uniform sampler2D surfaceNoise;
 uniform float surfaceNoiseAmplitude;
 uniform float surfaceNoiseTint;
+uniform float surfaceVertexTint;
 varying vec2 vSurfaceNoiseUv;
 varying vec3 vReflectionWorld;
 #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
@@ -307,11 +308,18 @@ if ( surfaceNoiseAmplitude > 0.0 || surfaceNoiseTint > 0.0 ) {
   diffuseColor.rgb *= 1.0 + surfaceNoiseTint * surfaceGrain;
 }`;
 
+const BEFORE_TINT = `
+vec3 surfaceUntinted = diffuseColor.rgb;`;
+
+const AFTER_TINT = `
+diffuseColor.rgb = mix( surfaceUntinted, diffuseColor.rgb, surfaceVertexTint );`;
+
 export interface SurfaceUniforms {
   surfaceRoughness: { value: Vector3 };
   surfaceNoise: { value: DataTexture | null };
   surfaceNoiseAmplitude: { value: number };
   surfaceNoiseTint: { value: number };
+  surfaceVertexTint: { value: number };
 }
 
 type Shader = Pick<
@@ -338,12 +346,13 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
     'worldpos_vertex',
     VERTEX,
   );
+  const tinted = after(
+    before(after(shader.fragmentShader, 'common', pars), 'color_fragment', BEFORE_TINT),
+    'color_fragment',
+    AFTER_TINT,
+  );
   shader.fragmentShader = after(
-    before(
-      after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
-      'lights_fragment_maps',
-      BEFORE_MAPS,
-    ),
+    before(after(tinted, 'roughnessmap_fragment', FRAGMENT), 'lights_fragment_maps', BEFORE_MAPS),
     'lights_fragment_maps',
     `${IBL_SPLIT}\n${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${IBL_JOIN}\n${REFLECTION}\n${BAKED_REFLECTION}`,
   );
@@ -354,6 +363,7 @@ const flat = (): SurfaceUniforms => ({
   surfaceNoise: { value: null },
   surfaceNoiseAmplitude: { value: 0 },
   surfaceNoiseTint: { value: 0 },
+  surfaceVertexTint: { value: 1 },
 });
 
 const shaded = new WeakMap<Material, SurfaceUniforms>();
@@ -420,6 +430,14 @@ export function noiseSurface(material: Material, on: boolean): void {
   uniforms.surfaceNoiseAmplitude.value = amplitude;
   uniforms.surfaceNoiseTint.value = tint;
   uniforms.surfaceNoise.value = amplitude > 0 || tint > 0 ? surfaceNoiseTexture() : null;
+}
+
+export const untinted = (material: Material): boolean =>
+  shaded.get(material)?.surfaceVertexTint.value === 0;
+
+export function untintSurface(material: Material): void {
+  const uniforms = shaded.get(material);
+  if (uniforms) uniforms.surfaceVertexTint.value = 0;
 }
 
 export function fitSurfaceRoughness(material: Material, fit?: MeasuredRoughness): void {
