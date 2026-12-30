@@ -2,7 +2,7 @@ name: Auto-merge
 
 on:
   workflow_run:
-    workflows: [Pull request]
+    workflows: [Pull request, codeql]
     types: [completed]
   workflow_dispatch:
 
