@@ -31,12 +31,16 @@ export interface WarmSteps {
 
 const NEXT_TASK_MS = 0;
 
+export interface PacedSteps extends WarmSteps {
+  hold(): void;
+}
+
 export function compileSteps(
   scope: Scope,
   quietMs: number,
   giveUp: () => void,
   compiling: () => boolean,
-): WarmSteps & { stop(): void } {
+): PacedSteps & { stop(): void } {
   let cancel = scope.after(quietMs, giveUp);
   return {
     next: () => scope.sleep(NEXT_TASK_MS),
@@ -44,16 +48,24 @@ export function compileSteps(
       cancel();
       cancel = scope.after(quietMs, giveUp);
     },
+    hold: () => {
+      cancel();
+      cancel = () => undefined;
+    },
     ended: () => scope.ended || !compiling(),
     stop: () => cancel(),
   };
 }
 
-export function paced(steps: WarmSteps, idle: () => Promise<void>): WarmSteps {
+export function paced(steps: PacedSteps, idle: () => Promise<void>): WarmSteps {
   return {
     ...steps,
     next: async () => {
-      if (!steps.ended()) await idle();
+      if (!steps.ended()) {
+        steps.hold();
+        await idle();
+        steps.done();
+      }
       await steps.next();
     },
   };

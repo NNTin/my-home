@@ -199,7 +199,26 @@ describe('the warm-up after a compile', () => {
     expect(gaveUp).toBe(1);
   });
 
-  it('paced, waits for the GPU work of the last step before each yield, and not once the compile ended', async () => {
+  it('holds its quiet spell while the warm-up waits for the GPU, and counts again from the next step', () => {
+    const { clock, advance } = manualClock();
+    let gaveUp = 0;
+    const steps = compileSteps(
+      createScope(clock),
+      5000,
+      () => (gaveUp += 1),
+      () => true,
+    );
+    steps.hold();
+    advance(20_000);
+    expect(gaveUp).toBe(0);
+    steps.done();
+    advance(4999);
+    expect(gaveUp).toBe(0);
+    advance(1);
+    expect(gaveUp).toBe(1);
+  });
+
+  it('paced, waits for the GPU work of the last step before each yield, its quiet spell held, and not once the compile ended', async () => {
     const log: string[] = [];
     let ended = false;
     let idle: () => void = () => undefined;
@@ -207,6 +226,7 @@ describe('the warm-up after a compile', () => {
       {
         next: async () => void log.push('yield'),
         done: () => void log.push('done'),
+        hold: () => void log.push('hold'),
         ended: () => ended,
       },
       () => {
@@ -216,12 +236,12 @@ describe('the warm-up after a compile', () => {
     );
     const first = steps.next();
     await Promise.resolve();
-    expect(log).toEqual(['gpu']);
+    expect(log).toEqual(['hold', 'gpu']);
     idle();
     await first;
     steps.done();
     ended = true;
     await steps.next();
-    expect(log).toEqual(['gpu', 'yield', 'done', 'yield']);
+    expect(log).toEqual(['hold', 'gpu', 'done', 'yield', 'done', 'yield']);
   });
 });

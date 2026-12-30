@@ -20,7 +20,7 @@ import {
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import type { Tier } from '../quality/governor';
-import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
+import { paced, warmedState, warmUp, type PacedSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 import { FxaaPass } from './fxaa';
@@ -366,7 +366,7 @@ export class FrameOutput {
     return { frame, tier: 'beautiful', shadedMoving: false, done };
   }
 
-  async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
+  async compile(scene: Scene, camera: Camera, steps?: PacedSteps): Promise<void> {
     const { renderer } = this;
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);

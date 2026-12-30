@@ -8,13 +8,14 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScope } from '../scope/scope';
 import { FrameOutput } from './output';
-import type { WarmSteps } from './warm-up';
+import { compileSteps } from './warm-up';
 
 type Renderer = ConstructorParameters<typeof FrameOutput>[0];
 
 const TIMEOUT_EXPIRED = 0x911b;
 const CONDITION_SATISFIED = 0x911c;
-const GPU_BUSY_MS = 3000;
+const GPU_BUSY_MS = 8000;
+const QUIET_MS = 5000;
 const SYNC: WebGLSync = {};
 
 function rig() {
@@ -48,22 +49,24 @@ function rig() {
     initTexture: () => undefined,
   };
   const scope = createScope();
-  const steps: WarmSteps = {
-    next: () => scope.sleep(0),
-    done: () => undefined,
-    ended: () => false,
-  };
-  return { output: new FrameOutput(fake as Renderer), steps, links, finish, scope };
+  const gaveUp = { count: 0 };
+  const steps = compileSteps(
+    scope,
+    QUIET_MS,
+    () => void (gaveUp.count += 1),
+    () => true,
+  );
+  return { output: new FrameOutput(fake as Renderer), steps, links, finish, scope, gaveUp };
 }
 
 afterEach(() => void vi.useRealTimers());
 
 describe('the warm-up without parallel shader compile', () => {
-  it('waits for an idle GPU before each link without ever blocking the page on finish', async () => {
+  it('waits for an idle GPU before each link, never blocking the page on finish nor giving up while the GPU works', async () => {
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'],
     });
-    const { output, steps, links, finish, scope } = rig();
+    const { output, steps, links, finish, scope, gaveUp } = rig();
     let ticks = 0;
     scope.every(100, () => void (ticks += 1));
     const compile = { done: false };
@@ -73,7 +76,7 @@ describe('the warm-up without parallel shader compile', () => {
     })();
     await vi.advanceTimersByTimeAsync(GPU_BUSY_MS - 200);
     expect(links).toEqual([]);
-    expect(ticks).toBeGreaterThanOrEqual(25);
+    expect(ticks).toBeGreaterThanOrEqual(GPU_BUSY_MS / 100 - 5);
     await vi.advanceTimersByTimeAsync(2 * GPU_BUSY_MS + 500);
     scope.end();
     expect(compile.done).toBe(true);
@@ -82,5 +85,6 @@ describe('the warm-up without parallel shader compile', () => {
     expect(first).toBeGreaterThanOrEqual(GPU_BUSY_MS);
     expect(second - first).toBeGreaterThanOrEqual(GPU_BUSY_MS);
     expect(finish).not.toHaveBeenCalled();
+    expect(gaveUp.count).toBe(0);
   });
 });
