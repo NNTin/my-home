@@ -132,12 +132,3 @@ export const windowDimensions = (typeId: string, values: ParamValues, ctx: Piece
     count: fittingCount(typeId, 'sashes', values, ctx.width),
     each: 'Sash',
   });
-
-export const isCurtainPanel = (part: Part): boolean =>
-  part.role === 'curtain' && part.shape === 'sheet';
-
-export function curtainPanels(values: ParamValues, ctx: PieceContext): Part[] {
-  const L = windowLayout(ctx, values);
-  if (L.o.curtain === 'none') return [];
-  return curtainParts(L, ctx.outside ?? 1, ctx).filter(isCurtainPanel);
-}

@@ -260,7 +260,7 @@ export interface PieceDraw {
   rotationY: number;
   rotationX: number;
   parts: Part[];
-  use?: Pick<OpeningDescriptor, 'values' | 'context'>;
+  use?: Pick<OpeningDescriptor, 'typeId' | 'values' | 'context'>;
 }
 
 const pieceMatrix = (p: Pick<PieceDraw, 'position' | 'rotationY' | 'rotationX'>) =>

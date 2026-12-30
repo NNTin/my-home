@@ -1,8 +1,8 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import type { ParamValues } from '@my-home/shared';
-import { curtainPanels } from '../catalog/openings/window';
-import type { PartState, PieceContext } from '../catalog/types';
+import { pieces } from '../catalog/registry';
+import type { Part, PartState, PieceContext } from '../catalog/types';
 import { useCurtainTarget, type CurtainOf } from '../curtains/curtainState';
 import { sakuga } from '../hud/sakuga';
 import { publisher } from '../published/states';
@@ -48,9 +48,18 @@ function tell(governor: FrameGovernor | undefined) {
 }
 
 export interface CurtainUse {
+  typeId: string;
   values: ParamValues;
   context: PieceContext;
 }
+
+export const isCurtainPanel = (part: Part): boolean =>
+  part.role === 'curtain' && part.shape === 'sheet';
+
+export const curtainPanels = ({ typeId, values, context }: CurtainUse, closed: number): Part[] =>
+  (pieces.get(typeId)?.parts({ ...values, curtainClosed: closed }, context) ?? []).filter(
+    isCurtainPanel,
+  );
 
 export function CurtainPanels({
   curtain,
@@ -93,10 +102,7 @@ export function CurtainPanels({
   useEffect(() => {
     if (moving) invalidate();
   }, [moving, goal, invalidate]);
-  const parts = useMemo(
-    () => curtainPanels({ ...use.values, curtainClosed: shown }, use.context),
-    [use, shown],
-  );
+  const parts = useMemo(() => curtainPanels(use, shown), [use, shown]);
   useEffect(() => {
     frame?.castersChanged();
     invalidate();

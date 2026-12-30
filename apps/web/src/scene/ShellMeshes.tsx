@@ -16,9 +16,8 @@ import { onCanvas } from './canvasEvent';
 import { shellOf } from './prepared';
 import { useFrameControl } from './Frame';
 import { useReplacedPieces } from './replacedPieces';
-import { isCurtainPanel } from '../catalog/openings/window';
 import { curtainOf } from '../curtains/curtainState';
-import { CurtainPanels } from './CurtainPanels';
+import { CurtainPanels, isCurtainPanel } from './CurtainPanels';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
