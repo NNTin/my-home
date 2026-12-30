@@ -89,4 +89,28 @@ export const gardenAbout: Readonly<Record<string, TypeAbout>> = {
     labels: { color: 'Wood colour' },
     allowance: 'The plants, as tall as their own parameter allows.',
   },
+  'garden.fire-bowl': {
+    labels: { color: 'Steel colour' },
+  },
+  'garden.parasol': {
+    labels: {
+      color: 'Canopy colour',
+      width: 'Width, base to canopy edge',
+      depth: 'Canopy width',
+    },
+  },
+  'garden.paling-edging': {
+    labels: {
+      color: 'Wood colour',
+      width: 'Length',
+      depth: 'Thickness',
+    },
+  },
+  'garden.feeder-post': {
+    labels: {
+      color: 'Wood colour',
+      width: 'Crossbar length',
+      depth: 'Tub width',
+    },
+  },
 };

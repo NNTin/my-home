@@ -7,9 +7,13 @@ export interface PhotoFilters {
   request: string;
   from: string;
   to: string;
-  ai: '' | 'only' | 'none';
+  ai: ImageChoice;
   kind: string;
 }
+
+export type ImageChoice = '' | 'ai' | 'renders' | 'none';
+
+const showsPhotos = (choice: ImageChoice) => choice === '' || choice === 'none';
 
 export const NO_FILTERS: PhotoFilters = {
   level: '',
@@ -30,7 +34,7 @@ const localDay = (iso: string) => {
 };
 
 export function filterPhotos(photos: Photo[], f: PhotoFilters): Photo[] {
-  if (f.ai === 'only') return [];
+  if (!showsPhotos(f.ai)) return [];
   return photos.filter((p) => {
     if (f.level && (f.level === OUTDOORS ? p.levelId !== null : p.levelId !== f.level))
       return false;

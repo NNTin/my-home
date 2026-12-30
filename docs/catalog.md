@@ -705,29 +705,33 @@ Identified in the owner's photos of the souterrain patio and garden. Kind `outdo
 the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pages say so and offer no **Place**
 (agents place them).
 
-| Type                    | Category     | Defaults                                                                   | Basic besides colours and sizes |
-| ----------------------- | ------------ | -------------------------------------------------------------------------- | ------------------------------- |
-| `garden.pergola`        | Patio        | lean-to, 320 × 260 cm, 245 cm at the facade, 215 at the posts; open        | posts (2–4)                     |
-| `garden.table`          | Patio        | 140 × 80 × 74 cm, dark metal frame, glass top                              |                                 |
-| `garden.chair`          | Patio        | 58 × 62 × 105 cm, seat at 45 cm, mesh seat and back                        |                                 |
-| `garden.bench`          | Patio        | 120 × 55 × 85 cm, seat at 45 cm, weathered slats, leaning back             |                                 |
-| `garden.planter`        | Plants       | 38 cm across, pot 50 cm, plant 40 cm (zinc pot, lavender)                  | shape (round, square)           |
-| `garden.shrub`          | Plants       | 90 cm across, 110 cm high                                                  | flowers (none, roses)           |
-| `garden.grass`          | Plants       | 60 cm across, 120 cm high                                                  |                                 |
-| `garden.hedge`          | Plants       | 200 × 60 × 150 cm, a clipped run of rounded blocks; 50 cm to 12 m          |                                 |
-| `garden.tree`           | Plants       | crown 350 cm across, 500 cm high, 180 cm of clear trunk; open              |                                 |
-| `garden.rock-pile`      | Stone & wood | 160 × 80 × 60 cm of dry-laid natural stones                                |                                 |
-| `garden.stepping-stone` | Stone & wood | 45 cm round, 3 cm thick; open                                              |                                 |
-| `garden.log`            | Stone & wood | 80 cm long, 35 cm across, lying                                            |                                 |
-| `garden.bird-house`     | Garden       | 150 cm high on a three-legged stand 60 cm wide, two-tier roof              |                                 |
-| `garden.bin`            | Garden       | 58 × 73 × 107 cm, a 240 l wheelie bin, wheels and handle at the back       |                                 |
-| `garden.bin-enclosure`  | Garden       | 220 × 80 × 115 cm, stained boards, a post at every bay                     | bays (1–4)                      |
-| `garden.dustbin`        | Garden       | 36 cm across, 62 high, galvanised, a lid and two handles                   |                                 |
-| `garden.pillar`         | Stone & wood | 49 cm square, 120 cm high, clinker bricks under a concrete cap             |                                 |
-| `garden.kerb`           | Stone & wood | 100 cm long, 15 thick, 25 high; up to 15 m; open (you step over it)        |                                 |
-| `garden.composter`      | Garden       | 80 × 80 × 100 cm, black plastic narrowing to the lid, a green hatch        |                                 |
-| `garden.deck-box`       | Garden       | 120 × 50 × 60 cm, grey plastic, panelled front, a lid                      |                                 |
-| `garden.raised-bed`     | Plants       | 80 × 50 × 80 cm, a 25 cm bed of boards on four legs, a shelf, plants 20 cm |                                 |
+| Type                    | Category     | Defaults                                                                                 | Basic besides colours and sizes |
+| ----------------------- | ------------ | ---------------------------------------------------------------------------------------- | ------------------------------- |
+| `garden.pergola`        | Patio        | lean-to, 320 × 260 cm, 245 cm at the facade, 215 at the posts; open                      | posts (2–4)                     |
+| `garden.table`          | Patio        | 140 × 80 × 74 cm, dark metal frame, glass top                                            |                                 |
+| `garden.chair`          | Patio        | 58 × 62 × 105 cm, seat at 45 cm, mesh seat and back                                      |                                 |
+| `garden.bench`          | Patio        | 120 × 55 × 85 cm, seat at 45 cm, weathered slats, leaning back                           |                                 |
+| `garden.planter`        | Plants       | 38 cm across, pot 50 cm, plant 40 cm (zinc pot, lavender)                                | shape (round, square)           |
+| `garden.shrub`          | Plants       | 90 cm across, 110 cm high                                                                | flowers (none, roses)           |
+| `garden.grass`          | Plants       | 60 cm across, 120 cm high                                                                |                                 |
+| `garden.hedge`          | Plants       | 200 × 60 × 150 cm, a clipped run of rounded blocks; 50 cm to 12 m                        |                                 |
+| `garden.tree`           | Plants       | crown 350 cm across, 500 cm high, 180 cm of clear trunk; open                            |                                 |
+| `garden.rock-pile`      | Stone & wood | 160 × 80 × 60 cm of dry-laid natural stones                                              |                                 |
+| `garden.stepping-stone` | Stone & wood | 45 cm round, 3 cm thick; open                                                            |                                 |
+| `garden.log`            | Stone & wood | 80 cm long, 35 cm across, lying                                                          |                                 |
+| `garden.bird-house`     | Garden       | 150 cm high on a three-legged stand 60 cm wide, two-tier roof                            |                                 |
+| `garden.bin`            | Garden       | 58 × 73 × 107 cm, a 240 l wheelie bin, wheels and handle at the back                     |                                 |
+| `garden.bin-enclosure`  | Garden       | 220 × 80 × 115 cm, stained boards, a post at every bay                                   | bays (1–4)                      |
+| `garden.dustbin`        | Garden       | 36 cm across, 62 high, galvanised, a lid and two handles                                 |                                 |
+| `garden.pillar`         | Stone & wood | 49 cm square, 120 cm high, clinker bricks under a concrete cap                           |                                 |
+| `garden.kerb`           | Stone & wood | 100 cm long, 15 thick, 25 high; up to 15 m; open (you step over it)                      |                                 |
+| `garden.composter`      | Garden       | 80 × 80 × 100 cm, black plastic narrowing to the lid, a green hatch                      |                                 |
+| `garden.deck-box`       | Garden       | 120 × 50 × 60 cm, grey plastic, panelled front, a lid                                    |                                 |
+| `garden.raised-bed`     | Plants       | 80 × 50 × 80 cm, a 25 cm bed of boards on four legs, a shelf, plants 20 cm               |                                 |
+| `garden.fire-bowl`      | Garden       | 65 cm across, 35 high, a rusty steel bowl on short legs                                  | legs (3–4)                      |
+| `garden.parasol`        | Garden       | 350 × 300 × 250 cm, a mast on a 100 cm cross base with four slabs, an arm, a grey canopy | canopy (closed, open)           |
+| `garden.paling-edging`  | Garden       | 100 cm long, 28 high, chestnut palings on two wires; up to 2.5 m; open                   |                                 |
+| `garden.feeder-post`    | Garden       | 200 cm high, a 90 cm crossbar, in a 50 cm rubber tub, two feeders                        | feeders (0–2)                   |
 
 - The **bin enclosure** and the **dustbin** are from the driveway photos (`ff771272`, `d630b29e`), their sizes
   scaled on the 240 l wheelie bin: estimates that each placement refines. Both are drawn plainly, for the whole
@@ -739,3 +743,10 @@ the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pa
   only (48, 60 and 132 triangles at their defaults), so placing several costs the house little: the composter's
   ribs, the deck box's wood grain and the raised bed's single boards are not drawn, and its plants are one block.
   Their lids and the composter's hatch do not open.
+- The **fire bowl**, the **parasol**, the **paling edging** and the **feeder post** are from the garden photos
+  (`18c36948`, `26bc18ad`, `cd9e7326`, `91915e85`, `b5322b32`, `467038c6`, `d35352ff`): estimates that each
+  placement refines. The parasol's size is its open canopy's, the width from the base's edge to the canopy's;
+  only its base stands in plan, so you walk under the canopy. The canopy is at most the width less 54 cm across,
+  so its edge stays clear of the mast. Closed, the canopy hangs from the arm's end as a
+  slim cone. The palings are drawn straight and a curved bed takes several pieces; the kerb is one concrete
+  strip and the pillar a brick column, so neither draws them. The feeders are plain boxes on a cord.

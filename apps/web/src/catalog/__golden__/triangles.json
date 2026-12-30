@@ -105,5 +105,9 @@
   "garden.kerb": 20,
   "garden.composter": 48,
   "garden.deck-box": 60,
-  "garden.raised-bed": 132
+  "garden.raised-bed": 132,
+  "garden.fire-bowl": 132,
+  "garden.parasol": 204,
+  "garden.paling-edging": 180,
+  "garden.feeder-post": 168
 }

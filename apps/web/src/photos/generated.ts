@@ -2,9 +2,10 @@ import {
   PhotoPose,
   type GeneratedImage,
   type GeneratedImageKind,
+  type ImageGenerator,
   type Photo,
 } from '@my-home/shared';
-import { filterPhotos, type PhotoFilters } from './filters';
+import { filterPhotos, type ImageChoice, type PhotoFilters } from './filters';
 
 export const GENERATED_KINDS: { value: GeneratedImageKind; label: string }[] = [
   { value: 'cleanup', label: 'Cleanup' },
@@ -19,25 +20,49 @@ export const GENERATED_KINDS: { value: GeneratedImageKind; label: string }[] = [
 export const kindLabel = (kind: GeneratedImageKind) =>
   GENERATED_KINDS.find((k) => k.value === kind)!.label;
 
+const IS_MODEL_RENDER: Record<ImageGenerator, boolean> = { codex: false, 'my-home': true };
+
+export const isModelRender = (image: Pick<GeneratedImage, 'generator'>) =>
+  IS_MODEL_RENDER[image.generator];
+
+const SHOWS: Record<ImageChoice, (image: Pick<GeneratedImage, 'generator'>) => boolean> = {
+  '': () => true,
+  ai: (image) => !isModelRender(image),
+  renders: isModelRender,
+  none: () => false,
+};
+
+export const showsImage = (choice: ImageChoice, image: Pick<GeneratedImage, 'generator'>) =>
+  SHOWS[choice](image);
+
 export const madeBy = (image: Pick<GeneratedImage, 'generator'>) =>
-  image.generator === 'codex' ? 'AI generated' : 'Rendered from the model';
+  isModelRender(image) ? 'Rendered from the model' : 'AI generated';
 
 export const shortMark = (image: Pick<GeneratedImage, 'generator'>) =>
-  image.generator === 'codex' ? 'AI' : 'Model';
+  isModelRender(image) ? 'Model' : 'AI';
 
 export const generatedLabel = (image: Pick<GeneratedImage, 'generator' | 'kind'>) =>
   `${madeBy(image)} · ${kindLabel(image.kind)}`;
 
-export const generatedFrom = (images: GeneratedImage[], photoId: string) =>
-  images.filter((image) => image.sources.some((s) => s.kind === 'photo' && s.id === photoId));
+export const generatedFrom = (
+  images: GeneratedImage[],
+  photoId: string,
+  choice: ImageChoice = '',
+) =>
+  images.filter(
+    (image) =>
+      showsImage(choice, image) &&
+      image.sources.some((s) => s.kind === 'photo' && s.id === photoId),
+  );
 
 export function filterGenerated(
   images: GeneratedImage[],
   photos: Photo[],
   f: PhotoFilters,
 ): GeneratedImage[] {
-  if (f.ai === 'none') return [];
-  const byKind = f.kind ? images.filter((image) => image.kind === f.kind) : images;
+  const byKind = images.filter(
+    (image) => showsImage(f.ai, image) && (!f.kind || image.kind === f.kind),
+  );
   if (!(f.level || f.room || f.tag || f.request || f.from || f.to)) return byKind;
   const matching = new Set<string>(
     filterPhotos(photos, { ...f, ai: '', kind: '' }).map((p) => p.id),

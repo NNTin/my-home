@@ -3928,6 +3928,44 @@
       }
     },
     {
+      "id": "souterrain-wall-art-3",
+      "typeId": "decor.wall-art",
+      "name": "Living room · two-panel canvas, south",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.49,
+        "z": -4.43
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.32,
+      "params": {
+        "artwork": "living-room-pair-south",
+        "frame": "none",
+        "height": 0.7,
+        "width": 0.5
+      }
+    },
+    {
+      "id": "souterrain-wall-art-4",
+      "typeId": "decor.wall-art",
+      "name": "Living room · two-panel canvas, north",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.49,
+        "z": -4.94
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.32,
+      "params": {
+        "artwork": "living-room-pair-north",
+        "frame": "none",
+        "height": 0.7,
+        "width": 0.5
+      }
+    },
+    {
       "id": "souterrain-wall-cabinet-2",
       "typeId": "kitchen.wall-cabinet",
       "name": "Kitchen · wall cabinet left",
@@ -4539,6 +4577,30 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T18:00:00.000Z",
       "updatedAt": "2026-12-30T18:00:00.000Z"
+    },
+    {
+      "id": "19cd36d7-d5a2-479e-b53b-41b9b6e68707",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-3"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the south panel; artwork living-room-pair-south, the generated artwork ai-b2fccc55 (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "bd80385e-00a3-4f8e-ab59-9edcc4e752f1",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-4"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the north panel; artwork living-room-pair-north, the generated artwork ai-534e7adb (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
     },
     {
       "id": "6d7582ee-ef61-402b-9826-24d6c1ecfd16",
