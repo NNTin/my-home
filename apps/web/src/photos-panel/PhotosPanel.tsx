@@ -338,7 +338,7 @@ export function PhotosPanel({
             onViewFromHere(false);
             onSelect(undefined);
           }}
-          generated={filters.ai === 'none' ? [] : generatedFrom(generated.images, selected.id)}
+          generated={generatedFrom(generated.images, selected.id, filters.ai)}
           images={generated.images}
           onSelect={select}
         />
@@ -372,7 +372,7 @@ export function PhotosPanel({
               generated={generated}
             />
             {shown.length === 0 ? (
-              filters.ai !== 'only' && (
+              (filters.ai === '' || filters.ai === 'none') && (
                 <p className="note">
                   {photos.photos.length === 0
                     ? 'No photos yet. Walk the figure to where you stand and take one.'

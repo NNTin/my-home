@@ -1,5 +1,11 @@
-import { OUTDOORS, filterOptions, NO_FILTERS, type PhotoFilters } from '../photos/filters';
-import { GENERATED_KINDS } from '../photos/generated';
+import {
+  OUTDOORS,
+  filterOptions,
+  NO_FILTERS,
+  type ImageChoice,
+  type PhotoFilters,
+} from '../photos/filters';
+import { GENERATED_KINDS, showsImage } from '../photos/generated';
 import type { GeneratedImages } from '../photos/useGeneratedImages';
 import type { Photos } from '../photos/usePhotos';
 import { SkButton } from '../hud/SkButton';
@@ -100,22 +106,23 @@ export function PhotoFilterFold({ filters, onFilters, levels, photos, generated 
             <SkField size="compact">
               <select
                 value={filters.ai}
-                onChange={(e) => set({ ai: e.target.value as PhotoFilters['ai'] })}
+                onChange={(e) => set({ ai: e.target.value as ImageChoice, kind: '' })}
               >
                 <option value="">Photos and generated images</option>
-                <option value="only">Only generated images</option>
+                <option value="ai">Only generated images</option>
+                <option value="renders">Only model renders</option>
                 <option value="none">Only photos</option>
               </select>
             </SkField>
           </label>
-          {filters.ai !== 'none' && (
+          {(filters.ai === '' || filters.ai === 'ai') && (
             <label className="field">
               Kind{' '}
               <SkField size="compact">
                 <select value={filters.kind} onChange={(e) => set({ kind: e.target.value })}>
                   <option value="">Any</option>
                   {GENERATED_KINDS.filter((k) =>
-                    generated.images.some((i) => i.kind === k.value),
+                    generated.images.some((i) => i.kind === k.value && showsImage(filters.ai, i)),
                   ).map((k) => (
                     <option key={k.value} value={k.value}>
                       {k.label}
