@@ -20,7 +20,7 @@ export function limitIssues(row, limits = LIMITS) {
   for (const [pose, { triangles }] of Object.entries(row.poses))
     if (triangles > limits.trianglesInPose)
       issues.push(`pose ${pose} has ${triangles} triangles, over ${limits.trianglesInPose}`);
-  if (Math.max(row.texture.width, row.texture.height) > limits.texturePixels)
+  if (row.texture && Math.max(row.texture.width, row.texture.height) > limits.texturePixels)
     issues.push(
       `a texture of ${row.texture.width} × ${row.texture.height}, over ${limits.texturePixels}`,
     );

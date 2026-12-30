@@ -189,7 +189,7 @@ same pose over 0.14 s.
 
 | File                                       | What                                                                           |
 | ------------------------------------------ | ------------------------------------------------------------------------------ |
-| `apps/web/src/models/assets/<name>.glb`    | the optimised model with one WebP atlas                                        |
+| `apps/web/src/models/assets/<name>.glb`    | the optimised model with one WebP atlas, or flat colours for a rigid model     |
 | `apps/web/src/models/assets/manifest.json` | a row per model: bytes, checksums, poses, clips, states, collision, provenance |
 | `tools/models/recipes/<name>.json`         | how the model is made from its source                                          |
 
@@ -217,7 +217,7 @@ Chili’s recipe, validate the artwork and write just the coat and its manifest 
 `pnpm models:build <name> <source.glb>` (through the heavy queue, about half a minute for Chili) reads the
 recipe and writes the model and its manifest row. `pnpm models:preview <model.glb> <out.png> [clip]` draws the
 poses, or eight frames of a clip, with a software rasteriser: the way to look at a model on a machine without a
-browser.
+browser. A rigid model is drawn at rest, panned, tilted and both.
 
 1. Split the source into the parts that do not touch; the recipe names a part by a point inside it.
 2. Per pose: turn it, scale it to its real size, put it on the floor over its pivot, facing `-z`.
@@ -240,11 +240,40 @@ browser.
 A source that already has a skeleton and clips needs the rig step replaced by a renaming of its clips; that is
 not built.
 
+## A rigid model with nodes
+
+A device whose parts turn, the EMEET PIXY webcam today (`emeet-pixy.glb`, row `electric.emeet-pixy`), is
+a **rigid model**: named nodes with pivots instead of a skin. The viewer turns a node; nothing bends.
+
+- **The source is a script** (`tools/models/sources/<name>.mjs`) that builds the parts from primitives
+  (`tools/models/lib/primitives.mjs`: a lathe, an extruded outline, a rounded box) in metres, facing `-z` with
+  the floor at y = 0. Each part is a node of the source named by the part, with a flat material. Run the script
+  to write the source outside git, then `pnpm models:build <name> <source.glb>`. Product images are a reference
+  for looking only: never committed, uploaded or made into a texture.
+- **The recipe lists `nodes`**, root first: each a `name`, a `parent` (all but the root), a `pivot` in the
+  source's coordinates and the `parts` it takes. Every part of the source is taken by one node; a node without
+  parts is a point the viewer reads, such as the PIXY's `lens`. The root's pivot is put on the floor at the
+  origin.
+- **The builder keeps the hierarchy:** each node becomes a glTF node at its pivot, unturned at rest, and its parts
+  hang from a child `<node>-mesh`, one primitive per material, so that quantizing never moves a pivot. The
+  source's materials are kept as flat colours (an emissive one for the PIXY's status LED); there is no atlas.
+- **The row** has a `rest` pose with the triangles and size, `nodes` with each pivot in model coordinates, the
+  `materials`, no `texture`, no clips and no states, and the provenance of every size: the PIXY's recipe names
+  its spec sources, the photo ids and the photo request that asks for a folding rule beside it.
+
+The PIXY's nodes are `base` (the round base and the folded clip, still), `pan` (the cap, post, yoke and side
+disc, about the vertical through the base's centre), `tilt` (the head about its long axis through the side disc)
+and `lens`, midway between the two lenses because which one captures is not known. At rest the lens looks
+along `-z`. Within the default limits it has 3,944 triangles and 35 kB.
+
 ## Tests
 
-- `tools/models/build.test.mjs`: each step by itself, and the whole pipeline on a made-up sheet of two boxes.
+- `tools/models/build.test.mjs`: each step by itself, the whole pipeline on a made-up sheet of two boxes, a
+  rigid recipe on two named boxes, and the primitives' windings.
 - `tools/models/assets.test.mjs`: every committed model against its row and the limits: bytes, checksum,
-  extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot.
+  extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot. A rigid
+  model's nodes are where its row says, and the PIXY pans and tilts about its axes, its lens faces `-z` and
+  follows both, it has its measured size, and its script still makes the source the GLB was built from.
   The tests also sample Chili’s exported walk 96 times per cycle, check planted paw drift under 5 mm,
   check ground contact within 2 mm and measure stretching at the paws. They sample the idle, turning,
   rest and jump clips too. The new clips match the seated and lying frames at their joins. A wash keeps
