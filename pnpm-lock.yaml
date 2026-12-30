@@ -265,15 +265,15 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
       tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
+        specifier: ^4.23.16
+        version: 4.23.17
       zod:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
       vitest:
         specifier: ^5.1.0
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1))
 
   apps/api:
     dependencies:
@@ -302,7 +302,7 @@ importers:
         specifier: ^10.4.0
         version: 10.4.0
       sharp:
-        specifier: ^0.35.5
+        specifier: ^0.35.6
         version: 0.35.6(@types/node@24.19.5)
       zod:
         specifier: ^4.6.7
@@ -331,10 +331,10 @@ importers:
         version: 13.2.0
       tsx:
         specifier: ^4.23.15
-        version: 4.23.15
+        version: 4.23.17
       vitest:
         specifier: ^5.1.0
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1))
 
   apps/masks:
     dependencies:
@@ -342,7 +342,7 @@ importers:
         specifier: 1.31.1
         version: 1.31.1
       sharp:
-        specifier: ^0.35.5
+        specifier: ^0.35.6
         version: 0.35.6(@types/node@24.19.5)
       zod:
         specifier: ^4.6.7
@@ -373,8 +373,8 @@ importers:
   apps/web:
     dependencies:
       '@mediapipe/tasks-vision':
-        specifier: 1.2.3
-        version: 1.2.3
+        specifier: 1.5.0
+        version: 1.5.0
       '@my-home/sakuga-vfx':
         specifier: workspace:*
         version: link:../../packages/sakuga-vfx
@@ -391,8 +391,8 @@ importers:
         specifier: 2.1.0
         version: 2.1.0(three@0.187.0)
       oidn-webgpu:
-        specifier: 0.6.1
-        version: 0.6.1
+        specifier: 0.7.1
+        version: 0.7.1
       react:
         specifier: ~19.3.1
         version: 19.3.1
@@ -477,10 +477,10 @@ importers:
         version: 3.10.3
       tsx:
         specifier: ^4.23.15
-        version: 4.23.15
+        version: 4.23.17
       vitest:
         specifier: ^5.1.0
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1))
 
 packages:
 
@@ -1564,8 +1564,8 @@ packages:
   '@mediapipe/tasks-vision@0.10.17':
     resolution: {integrity: sha512-CZWV/q6TTe8ta61cZXjfnnHsfWIdFhms03M9T7Cnd5y2mdpylJM0rF1qRq+wsQVRMLz1OYPVEBU9ph2Bx8cxrg==}
 
-  '@mediapipe/tasks-vision@1.2.3':
-    resolution: {integrity: sha512-sxJyfhbN+EamexhaaCmUlw7v8vWWMum7VDsORe6d4c8Dk/xlI4qiIgoSw9cE9hpvYhVRRVLIA8y605FbqWkNeQ==}
+  '@mediapipe/tasks-vision@1.5.0':
+    resolution: {integrity: sha512-xO/MMBsBGxJAdFMWOh4B95tPC4sP1p7qIYL3M3Is69r/h7/Vc0dfYAj4+MQRXQDG8TwwPzflgldiH/2FGrX6EQ==}
 
   '@mermaid-js/parser@2.0.1':
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
@@ -3498,8 +3498,8 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
-  oidn-webgpu@0.6.1:
-    resolution: {integrity: sha512-lb9ro4PUbJrzWc0CB0WUGfz4tR8StM+FIo6+/1xS+tHgRshucegU3YHlsmOLDbRmNXVMlahYz6ZUyuguQs4m0Q==}
+  oidn-webgpu@0.7.1:
+    resolution: {integrity: sha512-s6dmP4Ejklk/A3qnh7iIJIMSAa65YVZumb/jRZWSr8sF9vxGfPQTnwualoPbvfgpKw3zF2mWBW8R9crzYnYsWA==}
 
   on-exit-leak-free@2.1.2:
     resolution: {integrity: sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA==}
@@ -4049,6 +4049,11 @@ packages:
 
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+
+  tsx@4.23.17:
+    resolution: {integrity: sha512-faOh522HpBkBeqFaKEQfMjSXxikQ/VT5e61M37lAh9aUdyApbjDhN1Ccw/Tq7U+R1nP2w+G32mtDGx0MNR54VA==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -5298,7 +5303,7 @@ snapshots:
 
   '@mediapipe/tasks-vision@0.10.17': {}
 
-  '@mediapipe/tasks-vision@1.2.3': {}
+  '@mediapipe/tasks-vision@1.5.0': {}
 
   '@mermaid-js/parser@2.0.1':
     dependencies:
@@ -5888,6 +5893,15 @@ snapshots:
     optionalDependencies:
       vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
 
+  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
+      estree-walker: 3.0.3
+      magic-string: 1.5.4
+    optionalDependencies:
+      vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1)
+
   '@vitest/spy@5.1.2': {}
 
   abstract-logging@2.0.1: {}
@@ -6355,7 +6369,7 @@ snapshots:
       '@drizzle-team/brocli': 0.10.2
       '@esbuild-kit/esm-loader': 2.6.5
       esbuild: 0.25.12
-      tsx: 4.23.15
+      tsx: 4.23.17
 
   drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1):
     optionalDependencies:
@@ -7232,7 +7246,7 @@ snapshots:
 
   obug@3.0.0: {}
 
-  oidn-webgpu@0.6.1:
+  oidn-webgpu@0.7.1:
     dependencies:
       '@petamoriken/float16': 3.9.3
 
@@ -7802,6 +7816,12 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
+  tsx@4.23.17:
+    dependencies:
+      esbuild: 0.28.2
+    optionalDependencies:
+      fsevents: 2.3.3
+
   tunnel-rat@0.1.2(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       zustand: 4.5.7(@types/react@19.3.4)(react@19.3.1)
@@ -7896,6 +7916,21 @@ snapshots:
       tsx: 4.23.15
       yaml: 2.9.1
 
+  vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.7
+      postcss: 8.5.35
+      rolldown: 1.6.0
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 24.19.5
+      esbuild: 0.28.2
+      fsevents: 2.3.3
+      napi-windows-process-start-time: 0.1.0
+      tsx: 4.23.17
+      yaml: 2.9.1
+
   vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
@@ -7911,6 +7946,29 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
+      '@types/node': 24.19.5
+      jsdom: 31.3.0
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(jsdom@31.3.0)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.5.4
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.6
+      tinyexec: 1.6.0
+      tinyglobby: 0.2.17
+      vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.17)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1

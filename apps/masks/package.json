@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "onnxruntime-node": "1.31.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
