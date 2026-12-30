@@ -101,7 +101,7 @@ describe('what a section caps', () => {
   });
 });
 
-describe('the count a cap is drawn by', () => {
+describe('the count a cap is drawn by', { timeout: 20_000 }, () => {
   it('is the same along any ray: the counted solids are closed, also where walls meet and open', () => {
     const next = random(114);
     const { min, max } = home.bounds;

@@ -70,12 +70,14 @@ describe('an upper level not modelled inside', () => {
 
 describe('the attic of the real home, a designed digital floor', () => {
   it('draws its rooms in their own finishes, no surface a neutral shell', () => {
-    const attic = home.wallFaces.filter(
-      (f) => f.levelId === 'first-floor' && f.roomId !== undefined,
-    );
+    const designed = (roomId: string | undefined) =>
+      roomId !== undefined && roomId !== 'first-floor-stairwell';
+    const attic = home.wallFaces.filter((f) => f.levelId === 'first-floor' && designed(f.roomId));
     expect(attic.length).toBeGreaterThan(10);
     for (const face of attic) expect(face.finish.finish, face.id).not.toBe('shell.neutral');
-    for (const f of home.roomFloors.filter((r) => r.levelId === 'first-floor'))
+    for (const f of home.roomFloors.filter(
+      (r) => r.levelId === 'first-floor' && designed(r.roomId),
+    ))
       expect(f.finish.finish, f.id).not.toBe('shell.neutral');
   });
 });

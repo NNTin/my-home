@@ -1,8 +1,10 @@
 import {
   alongFlight,
+  pointInPolygon,
   stairFinishes,
   stairLayout,
   STAIR_MIN_GOING,
+  type Level,
   type Stair,
   type StairFinishes,
 } from '@my-home/shared';
@@ -15,7 +17,8 @@ export const STAIR_DETAIL = {
   tread: { thickness: 0.03, nosing: 0.02 },
   slab: 0.2,
   minGoing: STAIR_MIN_GOING,
-  headroom: 2.2,
+  headroom: 2.0,
+  floorSlab: 0.2,
   riserPlate: 0.01,
   railing: {
     reach: 0.05,
@@ -55,7 +58,31 @@ export interface StairDescriptor {
   finishes: StairFinishes;
 }
 
-export function buildStair(stair: Stair, from: number, to: number): StairDescriptor {
+export function buildStairs(stairs: readonly Stair[], levels: readonly Level[]): StairDescriptor[] {
+  const level = (id: string) => levels.find((l) => l.id === id);
+  const elevationOf = (id: string) => level(id)?.elevation.value ?? 0;
+  const build = (s: Stair, below?: Vec2[][]) =>
+    buildStair(
+      s,
+      elevationOf(s.levelId),
+      elevationOf(s.toLevelId),
+      below,
+      level(s.toLevelId)?.slabThickness.value,
+    );
+  const standing = stairs.map((s) => build(s));
+  return stairs.map((s, i) => {
+    const below = standing.filter((o) => o.toLevelId === s.levelId).map((o) => o.well);
+    return below.length === 0 ? (standing[i] ?? build(s)) : build(s, below);
+  });
+}
+
+export function buildStair(
+  stair: Stair,
+  from: number,
+  to: number,
+  wellsBelow: readonly Vec2[][] = [],
+  floorSlab: number = STAIR_DETAIL.floorSlab,
+): StairDescriptor {
   const D = STAIR_DETAIL;
   const width = stair.width.value;
   const height = to - from;
@@ -108,10 +135,13 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     return { center: [x, from, z] as Vec3, rotationY: f.rotationY, depth, outline };
   };
 
+  const overWell = (f: Flight) =>
+    wellsBelow.some((well) => pointInPolygon(at(f, f.start + f.run / 2), well));
   const bodies = walked.map((f, i) => {
     const end = f.start + f.run;
     const tread = (j: number) => rise * (f.base + j) - D.tread.thickness;
-    const under = i === 0 ? () => 0 : (along: number) => nosings(f, along) - rise - D.slab;
+    const standing = i === 0 && !overWell(f);
+    const under = standing ? () => 0 : (along: number) => nosings(f, along) - rise - D.slab;
     const outline: Vec2[] = [
       [f.start, under(f.start)],
       [end, under(end)],
@@ -200,7 +230,9 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     });
   }
 
-  const open = footprints.filter((s) => s.top > height - D.headroom + EPS).map((s) => s.corners);
+  const open = footprints
+    .filter((s) => s.top > height - floorSlab - D.headroom + EPS)
+    .map((s) => s.corners);
   const well = unionOutline(open, flights[0]?.dir ?? [1, 0]);
   return {
     id: stair.id,

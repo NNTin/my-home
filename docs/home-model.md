@@ -195,14 +195,15 @@ points therefore gives the direction of travel: seen from above with north (`-z`
 keeps turning right climbs clockwise. The builder spreads steps of at most 0.19 m over the
 rise between the two levels, or `riserCount` equal risers when the stair gives a count (from photos; the
 model check wants them 0.14 to 0.20 high and as many as the flights and landings take), shows the stair with `levelId` (and `apartmentId`), and cuts a
-stairwell opening in the floor of `toLevelId` over every step that is less than 2.2 m below it: the outline of
-those steps with the gap between the flights, an L where the flights end at different places.
+stairwell opening in the floor of `toLevelId` over every step that would have less than 2.00 m (DIN 18065) up to
+the underside of that floor's slab: the outline of those steps with the gap between the flights, an L where the
+flights end at different places. A stair with no `apartmentId` is the house's shared one.
 
 - **A half landing.** Two turning points with no room for a tread between their landings (less than 0.15 m)
   share one level landing: the stair turns back beside itself. The distance between the two flights' lines
   is then their width plus the gap the railing stands in.
 - **What the builder makes of it** (`apps/web/src/builder/stair.ts`, sizes in `STAIR_DETAIL`): treads 3 cm
-  thick that stand out 2 cm over the riser below; the first flight as a solid standing on the floor, every
+  thick that stand out 2 cm over the riser below; the first flight as a solid standing on the floor (or as a slab when it stands over another stair's opening), every
   later flight and every landing as a slab 0.2 m thick, open below; and on the inside of the turn a railing:
   a post beside the second riser, one at each turn and one at the top, a handrail 0.9 m above the nosings, a
   board under it along each flight, and round bars at most 12.5 cm apart. A straight stair has no railing, nor has one that turns both ways: its inside changes sides.
@@ -612,7 +613,8 @@ roof) is derived from geodata and fixed; refinements change only the inside (rul
   terrain model, orthophoto). Datenquelle: Bayerische Vermessungsverwaltung, CC BY 4.0.
 - **estimated-from-photo**: windows and doors (position, size, sill), floor levels, the light well,
   the fences, the drainage strips, the garden shed and the compost, from street-level and aerial
-  photos. The north facade was only seen at
+  photos; the house's shared stairwell above the souterrain (its rooms, walls and stair on the ground floor and in
+  the attic, in no apartment), from the photos taken in it looking up, the shell and DIN 18065. The north facade was only seen at
   a grazing angle.
 - **measured**: the souterrain room layout and its wall thicknesses. The owner measured every
   room's inside size except the boiler room's. One uniform outer wall thickness (0.48) and one

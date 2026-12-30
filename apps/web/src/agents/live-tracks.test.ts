@@ -202,7 +202,7 @@ describe('a live agent that leaves', () => {
     expect(stateOf(track)).toBe('leave');
     expect(walk.to).toMatchObject({ x: exit?.x, z: exit?.z });
     expect(stepOf(track, 1000).x).toBeCloseTo(known(spots.get(DESK)).at.x);
-    const end = 1000 + walkMs(walk);
+    const end = Math.ceil(1000 + walkMs(walk));
     expect(opacityOf(track, end - 1)).toBe(1);
     expect(settle(tracks, end + 1)).toBe(true);
     expect(track.leave?.fadeAt).toBe(end + 1);

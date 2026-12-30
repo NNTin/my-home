@@ -53,7 +53,9 @@ const variant = (change: (model: Record<string, unknown>) => void) => {
 
 describe('activity spots of the Agent HQ', () => {
   it('gives every room of both floors a spot of its purpose', () => {
-    const rooms = home.rooms.filter((r) => r.levelId !== 'souterrain').map((r) => r.id);
+    const rooms = home.rooms
+      .filter((r) => r.levelId !== 'souterrain' && r.apartmentId !== undefined)
+      .map((r) => r.id);
     expect(rooms.sort()).toEqual(Object.keys(PURPOSE).sort());
     for (const [room, activity] of Object.entries(PURPOSE))
       expect(
