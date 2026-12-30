@@ -1,8 +1,9 @@
-import { HOME_PTZ_KEYS, type ParamValues, type PtzState } from '@my-home/shared';
+import { clampPtz, HOME_PTZ_KEYS, type ParamValues, type PtzState } from '@my-home/shared';
 import type { KeyboardEvent } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSlider } from '../hud/SkSlider';
+import { lookStore, useLooking } from '../cameras/look';
 import { ptzStore, usePtz, type PlacedCamera } from '../cameras/ptz-store';
 
 export interface SelectedCamera {
@@ -185,6 +186,7 @@ export function PtzPanel({
         <SkButton size="compact" variant="secondary" onClick={home} title="Home">
           Home
         </SkButton>
+        <LookButton id={id} />
         {editing && onSetHome && (
           <SkButton
             size="compact"
@@ -201,6 +203,68 @@ export function PtzPanel({
           </SkButton>
         )}
       </div>
+    </div>
+  );
+}
+
+function LookButton({ id }: { id: string }) {
+  const looking = useLooking() === id;
+  return (
+    <SkButton
+      size="compact"
+      variant={looking ? 'primary' : 'secondary'}
+      onClick={() => (looking ? lookStore.leave() : lookStore.through(id))}
+    >
+      {looking ? 'Leave this view' : 'Look through'}
+    </SkButton>
+  );
+}
+
+interface BarStep {
+  step: StepButton;
+  next(s: PtzState): Partial<PtzState>;
+}
+
+const BAR: readonly BarStep[] = [
+  { step: { label: 'Pan left', icon: 'chevron-left' }, next: (s) => ({ pan: s.pan - PTZ_STEP }) },
+  { step: { label: 'Pan right', icon: 'chevron-right' }, next: (s) => ({ pan: s.pan + PTZ_STEP }) },
+  { step: { label: 'Tilt up', icon: 'chevron-up' }, next: (s) => ({ tilt: s.tilt + PTZ_STEP }) },
+  {
+    step: { label: 'Tilt down', icon: 'chevron-down' },
+    next: (s) => ({ tilt: s.tilt - PTZ_STEP }),
+  },
+  { step: { label: 'Zoom out', sign: '−' }, next: (s) => ({ zoom: s.zoom - ZOOM_STEP }) },
+  { step: { label: 'Zoom in', sign: '+' }, next: (s) => ({ zoom: s.zoom + ZOOM_STEP }) },
+];
+
+function stays(state: PtzState, next: Partial<PtzState>, camera: PlacedCamera) {
+  const moved = clampPtz({ ...state, ...next }, camera.capability);
+  return moved.pan === state.pan && moved.tilt === state.tilt && moved.zoom === state.zoom;
+}
+
+export function PtzBar({ selected }: { selected: SelectedCamera }) {
+  const { id, camera } = selected;
+  const state = usePtz(id, camera) ?? camera.home;
+  const change: Change = (next) => void ptzStore.set(id, { ...state, ...next }, camera);
+  const home = () => ptzStore.home(id);
+  return (
+    <div
+      className="ptz-bar"
+      role="group"
+      aria-label="Pan, tilt and zoom"
+      onKeyDown={(event) => keyed(event, state, change, home)}
+    >
+      {BAR.map(({ step, next }) => (
+        <Step
+          key={step.label}
+          step={step}
+          disabled={stays(state, next(state), camera)}
+          onClick={() => change(next(state))}
+        />
+      ))}
+      <SkButton size="compact" variant="secondary" onClick={home} title="Home">
+        Home
+      </SkButton>
     </div>
   );
 }

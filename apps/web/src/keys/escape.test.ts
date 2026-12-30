@@ -14,6 +14,7 @@ const closed: Omit<EscapeState, 'sheetOpen'> = {
   surfaceOpen: false,
   sheetExpanded: false,
   measuring: false,
+  looking: false,
   selected: false,
 };
 
@@ -25,6 +26,7 @@ const precedence: readonly (readonly [EscapeLayer, Screen, Open])[] = [
   ['level', 'both', { sheets: ['level'] }],
   ['phone-menu', 'phone', { sheets: ['tools'] }],
   ['add', 'both', { addOpen: true }],
+  ['look', 'both', { looking: true }],
   ['surface', 'desktop', { surfaceOpen: true }],
   ['sheet', 'phone', { sheetExpanded: true }],
   ['measure', 'both', { measuring: true }],

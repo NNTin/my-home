@@ -101,7 +101,8 @@ Its Requests list lies beside the movement pad and the buttons, never on them
 
 - **The 3D view**: one finger turns it, a pinch zooms, two fingers move it. The page itself never zooms or
   scrolls under these (`touch-action`), and **⟲ Reset view** at the foot of the view puts the camera back where
-  it started, fitted to the view as it is now. It is hidden while looking from a photo ("View from here").
+  it started, fitted to the view as it is now. It is hidden while looking from a photo ("View from here") or
+  through a camera ([cameras.md](cameras.md#looking-through-a-camera)).
 - **Furniture**: in view mode a tap selects an item and shows its name and piece page link, nothing moves. In
   [edit mode](furniture.md#view-mode-and-edit-mode) tap an item to select it and drag it to move it. The rotate ring is wide enough for a finger.
   The selected item's tools float above it, its foot over the item; their top stays under the top bar, whose Walk

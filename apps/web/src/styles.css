@@ -247,6 +247,51 @@ body {
   min-width: 0;
 }
 
+.ptz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.look-through {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+}
+
+.look-frame {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 0 0 100vmax var(--hud-camera);
+  outline: 1px solid var(--sk-dim);
+  cursor: grab;
+  touch-action: none;
+}
+
+.look-frame:active {
+  cursor: grabbing;
+}
+
+.look-close {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+}
+
+.look-bar {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem;
+  border-radius: var(--sk-r);
+  background: var(--sk-card);
+}
+
 .compass {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top, 0px));

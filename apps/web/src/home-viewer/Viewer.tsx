@@ -13,6 +13,9 @@ import {
 } from '@my-home/shared';
 import { flaggedItems, nameOf, selectedInfo, toolbarItem } from '../overlay/inspectorItems';
 import { camerasOf, linkedFocus, useFocusLink, useOpenOnCamera } from './focusLink';
+import { eyeOf, shownSelection, useLook, useLookId, viewpointOf } from './lookThrough';
+import { lookStore } from '../cameras/look';
+import { LookThrough } from '../overlay/LookThrough';
 import { PetInspector } from '../overlay/PetInspector';
 import { useSelectedPet } from '../overlay/useSelectedPet';
 import { useNotice } from '../hud/notice';
@@ -31,7 +34,8 @@ import {
 import { homeSettingsApi, photosApi } from '../api';
 import type { RoomFloorDescriptor } from '../builder/buildHome';
 import type { Vec2, Vec3 } from '../geom/types';
-import { currentLevel, orbitTarget, shownLevels } from './levels';
+import { currentLevel, orbitTarget } from './levels';
+import { useMapPhotos, usePhotoMarkers } from './photoViews';
 import { furniture as furnitureTypes } from '../catalog/furniture';
 import { compassMarkers } from '../compass/compass';
 import { defaultVisibility, roomLabels, visibleScene } from '../builder/visibility';
@@ -84,7 +88,7 @@ import { rigFor } from '../lighting/rig';
 import { clockText, solarDirection } from '../lighting/sceneTime';
 import { useSceneTime } from '../lighting/useSceneTime';
 import { SceneClock } from '../overlay/SceneClock';
-import { filterPhotos, NO_FILTERS } from '../photos/filters';
+import { NO_FILTERS } from '../photos/filters';
 import { useViewLooks } from '../quality/viewLooks';
 import { useQuality } from '../quality/setting';
 import {
@@ -96,7 +100,6 @@ import {
 } from '../placements/focus';
 import { useOpeningOverrides } from '../placements/useOpeningOverrides';
 import { usePlacements, useVisibleAgain } from '../placements/usePlacements';
-import { aspectOf, fovHOf, frustumCorners } from '../photos/frustum';
 import { usePhotoFocus } from '../photos/photoFocus';
 import { useViewpoint } from '../photos/viewpoint';
 import type { OverlaySettings, PhotosTab } from '../photos-panel/PhotosPanel';
@@ -108,7 +111,6 @@ import { usePhotos } from '../photos/usePhotos';
 import type { FurnitureHandlers } from '../scene/FurnitureLayer';
 import { furnitureViews } from '../scene/furnitureViews';
 import { houseOf } from '../scene/prepared';
-import type { PhotoMarkerView } from '../scene/PhotoMarkers';
 import { ActorOutlet, movingOf } from '../scene/ActorSlots';
 import { Scene } from '../scene/Scene';
 import { shownName, useNamedViews } from '../named-views/namedViews';
@@ -149,8 +151,6 @@ function initialPanel(): { panel: PanelId | undefined; snap: SheetSnap } {
   const snap = SNAPS.find((s) => s === params.get('sheet'));
   return { panel, snap: snap ?? (panel ? 'half' : 'collapsed') };
 }
-
-const VIEW_CONE_LENGTH = 0.8;
 
 const newId = () => `new-${crypto.randomUUID()}`;
 
@@ -300,6 +300,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     setStarted({ model, figure: start });
   }
   const walking = walkView !== undefined;
+  const lookId = useLookId(walking, photoFocus, view);
   const walk = useWalk(world, start, walking);
   const [declination, setDeclination] = useState(() => magneticDeclinationOf(model.building));
   const saveDeclination = async (degrees: number, source: DeclinationSource) =>
@@ -323,27 +324,19 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     viewedPhoto && (photoFocus.draft ? { ...viewedPhoto, pose: photoFocus.draft } : viewedPhoto);
   const viewpoint = useViewpoint(viewed);
 
-  const presented = walkView || viewedPhoto ? undefined : view;
+  const eyeView = eyeOf(viewedPhoto, lookId);
+  const presented = walkView || eyeView ? undefined : view;
   const visibility = useMemo(
-    () => eyeVisibility(scene, chosenVisibility, walkView, figureLevel?.id, viewedPhoto, shooting),
-    [scene, chosenVisibility, walkView, figureLevel?.id, viewedPhoto, shooting],
+    () => eyeVisibility(scene, chosenVisibility, walkView, figureLevel?.id, eyeView, shooting),
+    [scene, chosenVisibility, walkView, figureLevel?.id, eyeView, shooting],
   );
   const labels = useMemo(() => roomLabels(scene, visibility), [scene, visibility]);
 
-  const markersShown = !viewed && (walkView === 'third' || (!walking && photosOpen));
-  const photoMarkers = useMemo((): PhotoMarkerView[] => {
-    if (!markersShown) return [];
-    const levels = new Set(shownLevels(scene, visibility).map((l) => l.id));
-    return filterPhotos(photos.photos, photoFilters)
-      .filter((p) => p.levelId === null || levels.has(p.levelId))
-      .map((p) => ({
-        id: p.id,
-        position: [p.pose.position.x, p.pose.position.y, p.pose.position.z],
-        corners: frustumCorners(p.pose, fovHOf(p), aspectOf(p), VIEW_CONE_LENGTH, p.poseRoll),
-        selected: p.id === photoFocus.photoId,
-        measured: p.sensors?.source === 'sensor',
-      }));
-  }, [markersShown, scene, visibility, photos.photos, photoFilters, photoFocus.photoId]);
+  const markersShown = !eyeView && (walkView === 'third' || (!walking && photosOpen));
+  const photoMarkers = usePhotoMarkers({
+    ...{ shown: markersShown, scene, visibility, photos: photos.photos },
+    ...{ filters: photoFilters, selectedId: photoFocus.photoId },
+  });
 
   const requestSpot = (request: PhotoRequest) => {
     if (!request.position) return undefined;
@@ -362,19 +355,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     [scene, model],
   );
   const mapLevels = useMemo(() => minimapLevels(scene, ctx.plans, ground), [scene, ctx, ground]);
-  const mapPhotos = useMemo(
-    () =>
-      walking
-        ? photos.photos.map((p) => ({
-            id: p.id,
-            x: p.pose.position.x,
-            z: p.pose.position.z,
-            yaw: p.pose.yaw,
-            levelId: p.levelId ?? undefined,
-          }))
-        : [],
-    [walking, photos.photos],
-  );
+  const mapPhotos = useMapPhotos(walking, photos.photos);
   const placeFromMap = (point: [number, number], levelId: string) => {
     const on = scene.levels.find((l) => l.id === levelId);
     const spot = standAt(world, point, on?.elevation ?? 0);
@@ -392,9 +373,18 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const selectedItem = items.find((i) => i.id === editor.selectedId);
 
   const furniture = useMemo(
-    () => furnitureViews(ctx, items, scene, visibility, editor.selectedId, found),
-    [ctx, items, found, scene, visibility, editor.selectedId],
+    () =>
+      furnitureViews(
+        ctx,
+        items,
+        scene,
+        visibility,
+        shownSelection(lookId, editor.selectedId),
+        found,
+      ),
+    [ctx, items, found, scene, visibility, editor.selectedId, lookId],
   );
+  const look = useLook(furniture, lookId);
   const focusedLevel = views?.focusLevel(presented?.view);
   const focus = useMemo(
     () =>
@@ -868,6 +858,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           surfaceOpen: shown !== undefined,
           sheetExpanded: snap !== 'collapsed',
           measuring,
+          looking: look !== undefined,
           selected: (editor.selectedId ?? selectedPieceId ?? selection.roomId) !== undefined,
         });
         if (layer === undefined) return false;
@@ -878,6 +869,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           'phone-menu': closeSurface,
           add: closeAdd,
           surface: closeSurface,
+          look: lookStore.leave,
           sheet: () => changeSheetSnap('collapsed'),
           measure: stopMeasure,
           selection: () => (selection.clear(), dispatch({ type: 'select' })),
@@ -1214,7 +1206,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               if (walking) leaveWalk();
             }}
             requestGhosts={requestGhosts}
-            viewpoint={viewpoint}
+            viewpoint={viewpointOf(look, viewpoint)}
             paused={walking && photoFocus.cameraOpen}
             pieces={
               walking || measuring
@@ -1326,6 +1318,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             onScrub={setScrubbingClock}
           />
           {!walking && overviewMap}
+          <LookThrough look={look} compact={mobile} onCompact={() => setSnap('collapsed')} />
           {viewed && overlay.on && (
             <img
               className="photo-overlay"
@@ -1338,7 +1331,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             <>
               <StageTools
                 status={stageStatus}
-                onResetView={viewed ? undefined : closeView}
+                onResetView={eyeView ? undefined : closeView}
                 viewsOpen={panel === 'view' && snap !== 'collapsed'}
                 onViews={() =>
                   panel === 'view' && snap !== 'collapsed'
@@ -1443,7 +1436,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 levelOpen={sheet.isOpen('level')}
                 onLevelToggle={toggleLevel}
                 onLevelDismiss={() => sheet.close('level')}
-                onResetView={viewed ? undefined : closeView}
+                onResetView={eyeView ? undefined : closeView}
                 tone={hudTone}
               />
               {shown && shown !== 'map' && shown !== 'clock' && (

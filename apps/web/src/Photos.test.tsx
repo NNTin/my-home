@@ -1,5 +1,6 @@
 import { answer, asked } from './test/ask';
-import { LevelId, PhotoRequestId, RoomId } from '@my-home/shared';
+import { LevelId, PhotoRequestId, RoomId, typeId } from '@my-home/shared';
+import { lookStore } from './cameras/look';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import { App } from './App';
 import './home-viewer/home-viewer';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
-import { testPhoto, testRequest } from './test/fixtures';
+import { testPhoto, testPlacement, testRequest } from './test/fixtures';
 
 import { enterEditMode } from './test/editMode';
 import { useLoadingScreenGone } from './test/shownScene';
@@ -354,6 +355,25 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getByRole('button', { name: 'Leave this view' }));
       expect(lastScene!.viewpoint).toBeUndefined();
       expect(markerIds()).toHaveLength(4);
+    });
+
+    it("is one view at a time with a camera's look, and leaving goes back to the orbit", async () => {
+      const cameraId = 'souterrain-emeet-pixy-1';
+      const placements = [testPlacement({ id: cameraId, typeId: typeId('electric.emeet-pixy') })];
+      const { panel } = await openGallery({ placements });
+      fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
+      fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
+      expect(lastScene?.viewpoint?.pose).toEqual(hallway.pose);
+      act(() => lookStore.through(cameraId));
+      await waitFor(() => expect(lastScene?.viewpoint?.near).toBe(0.02));
+      expect(panel.getByRole('button', { name: 'View from here' })).toBeInTheDocument();
+      expect(document.querySelector('.photo-overlay')).toBeNull();
+      fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
+      expect(lookStore.looking()).toBeUndefined();
+      expect(lastScene?.viewpoint?.pose).toEqual(hallway.pose);
+      fireEvent.click(panel.getByRole('button', { name: 'Leave this view' }));
+      expect(lastScene?.viewpoint).toBeUndefined();
+      expect(lookStore.looking()).toBeUndefined();
     });
 
     it('keeps the same view when the lists are reloaded', async () => {

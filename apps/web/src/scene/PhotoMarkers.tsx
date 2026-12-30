@@ -1,7 +1,7 @@
 import { Billboard } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import type { Group, Mesh, PerspectiveCamera } from 'three';
+import type { Group, Mesh, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { PhotoPose } from '@my-home/shared';
 import type { Vec3 } from '../geom/types';
 import { turnRose, type RoseTarget } from '../compass/Compass';
@@ -191,21 +191,38 @@ export interface Viewpoint {
   roll: number;
   fovH: number;
   aspect: number;
+  near?: number;
+}
+
+interface KeptCamera {
+  position: Vector3;
+  quaternion: Quaternion;
+  fov: number;
+  near: number;
 }
 
 export function ViewpointRig({ viewpoint, rose }: { viewpoint: Viewpoint; rose?: RoseTarget }) {
   const get = useThree((s) => s.get);
+  const kept = useRef<KeptCamera>(undefined);
   useEffect(() => {
     const camera = get().camera as PerspectiveCamera;
-    const { x, y, z } = viewpoint.pose.position;
-    get().invalidate();
+    const before = {
+      position: camera.position.clone(),
+      quaternion: camera.quaternion.clone(),
+      fov: camera.fov,
+      near: camera.near,
+    };
+    kept.current = before;
     return () => {
-      camera.fov = 45;
+      camera.position.copy(before.position);
+      camera.quaternion.copy(before.quaternion);
+      camera.fov = before.fov;
+      camera.near = before.near;
       camera.updateProjectionMatrix();
-      camera.position.set(x + 5, y + 8, z + 8);
       get().invalidate();
     };
-  }, [get, viewpoint]);
+  }, [get]);
+  useEffect(() => get().invalidate(), [get, viewpoint]);
 
   useFrame((state) => {
     const camera = state.camera as PerspectiveCamera;
@@ -217,8 +234,10 @@ export function ViewpointRig({ viewpoint, rose }: { viewpoint: Viewpoint; rose?:
       (matchingVerticalFov(viewpoint.fovH, viewpoint.aspect, state.size.width / state.size.height) *
         180) /
       Math.PI;
-    if (Math.abs(camera.fov - fov) > 1e-3) {
+    const near = viewpoint.near ?? kept.current?.near ?? camera.near;
+    if (Math.abs(camera.fov - fov) > 1e-3 || camera.near !== near) {
       camera.fov = fov;
+      camera.near = near;
       camera.updateProjectionMatrix();
     }
   });
