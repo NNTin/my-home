@@ -5886,10 +5886,10 @@
         "x": {
           "value": 0.36,
           "source": "estimated-from-photo",
-          "note": "A balustrade on the well's free edge, over the lower flight's fourth step: the floor west of the arriving flight stays floor, and the stair's railing closes the gap between the flights"
+          "note": "A balustrade on the attic opening's free edge: its north face stands on the edge over the lower flight's third step, where the floor opens by DIN 18065's 2.00 m of headroom under the 0.25 slab (±0.05 with the slab). The floor west of the arriving flight stays floor, and the stair's railing closes the gap between the flights"
         },
         "z": {
-          "value": -8.625,
+          "value": -8.365,
           "source": "estimated-from-photo"
         }
       },
@@ -5899,7 +5899,7 @@
           "source": "estimated-from-photo"
         },
         "z": {
-          "value": -8.625,
+          "value": -8.365,
           "source": "estimated-from-photo"
         }
       },
