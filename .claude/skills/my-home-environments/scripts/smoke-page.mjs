@@ -19,6 +19,7 @@ export async function openPhonePanel(page, name, { rest = true } = {}) {
   try {
     await tools.waitFor({ timeout: TIMEOUT.REACTS });
   } catch (error) {
+    const place = await page.evaluate(underTools).catch(() => undefined);
     const state = await page
       .evaluate(() => ({
         pressed: [...document.querySelectorAll('.hud-tools')].map((el) =>
@@ -32,10 +33,12 @@ export async function openPhonePanel(page, name, { rest = true } = {}) {
         sheet: document.documentElement.dataset.appSheet,
         phone: document.documentElement.dataset.appPhone,
         phoneChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'phone').slice(-8),
+        taps: (window.__taps ?? []).slice(-12),
+        longFrames: window.__longFrames?.slice(-8),
       }))
       .catch(() => undefined);
     throw new Error(
-      `${error.message}\nTools on timeout: ${JSON.stringify(state) ?? 'unavailable'}`,
+      `${error.message}\nTools on timeout: ${JSON.stringify({ ...state, ...place }) ?? 'unavailable'}`,
       {
         cause: error,
       },
@@ -67,17 +70,49 @@ export function traceStates() {
     attributes: true,
     attributeFilter: ['data-app-view', 'data-app-tier', 'data-app-sheet', 'data-app-phone'],
   });
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      const control = event
-        .composedPath()
-        .find((el) => el instanceof Element && /^(SAKUGA-|BUTTON|A$|CANVAS)/.test(el.tagName));
-      window.__taps.push({ t: Math.round(performance.now()), on: labelOf(control) });
-      if (window.__taps.length > 40) window.__taps.shift();
-    },
-    { capture: true },
-  );
+  window.__longFrames = [];
+  const tapped = (type) => (event) => {
+    const control = event
+      .composedPath()
+      .find((el) => el instanceof Element && /^(SAKUGA-|BUTTON|A$|CANVAS)/.test(el.tagName));
+    window.__taps.push({ t: Math.round(performance.now()), type, on: labelOf(control) });
+    if (window.__taps.length > 60) window.__taps.shift();
+  };
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'contextmenu', 'click'])
+    document.addEventListener(type, tapped(type), { capture: true });
+  window.addEventListener('click', tapped('click reached the window'));
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        window.__longFrames.push({
+          t: Math.round(entry.startTime),
+          ms: Math.round(entry.duration),
+        });
+      window.__longFrames.splice(0, Math.max(0, window.__longFrames.length - 20));
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  } catch {
+    window.__longFrames = undefined;
+  }
+}
+
+export function underTools() {
+  const box = (el) => {
+    const r = el?.getBoundingClientRect();
+    return r && [r.left, r.top, r.right, r.bottom].map(Math.round);
+  };
+  const tools = document.querySelector('.stage-tools .hud-tools');
+  const r = tools?.getBoundingClientRect();
+  let under = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  while (under?.shadowRoot) {
+    const inner = under.shadowRoot.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!inner || inner === under) break;
+    under = inner;
+  }
+  return {
+    under: under && `${under.tagName}.${under.className}`,
+    tools: box(tools),
+    toolbar: box(document.querySelector('.item-toolbar')),
+  };
 }
 
 function describeScreen() {
@@ -102,7 +137,8 @@ function describeScreen() {
       .slice(0, 40),
     sheetChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'sheet').slice(-8),
     phoneChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'phone').slice(-8),
-    taps: (window.__taps ?? []).slice(-10),
+    taps: (window.__taps ?? []).slice(-24),
+    longFrames: window.__longFrames?.slice(-8),
   };
 }
 
