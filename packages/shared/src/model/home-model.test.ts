@@ -979,9 +979,9 @@ describe('piece types and names', () => {
 
   it('lists the roof window, outbuilding openings and gate of the real home', () => {
     const uses = modelUses(HomeModel.parse(realHome()));
-    expect(uses).toHaveLength(48);
+    expect(uses).toHaveLength(49);
     expect(uses.slice(-5).map((u) => [u.id, u.placement, u.typeId, u.levelId])).toEqual([
-      ['passage-arch', 'outbuilding', 'door.exterior', null],
+      ['passage-north-door', 'outbuilding', 'door.exterior', null],
       ['shed-ground-floor-garden-door', 'outbuilding', 'door.exterior', null],
       ['shed-souterrain-garden-door', 'outbuilding', 'door.exterior', null],
       ['roof-window-south', 'roof', 'window.roof', 'first-floor'],

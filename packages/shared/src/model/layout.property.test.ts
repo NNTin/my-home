@@ -99,9 +99,9 @@ const areaByLevel = (model: HomeModel) => {
 };
 
 const WALL_MOVES: [string, number][] = [
-  ['ground-floor-wall-stairwell-reception', 1.011],
-  ['ground-floor-wall-stairwell-reception', 1.03],
-  ['ground-floor-wall-stairwell-reception', -1.03],
+  ['ground-floor-wall-office-lobby-east', 1.011],
+  ['ground-floor-wall-office-lobby-east', 1.03],
+  ['ground-floor-wall-office-lobby-east', -1.03],
   ['ground-floor-wall-office-library', 1.031],
   ['ground-floor-wall-office-library', 1.098],
 ];
@@ -364,16 +364,16 @@ describe('the counterexamples the properties found', () => {
     const issues = issuesOf(house, [
       {
         kind: 'moveWall',
-        wallId: WallId.parse('ground-floor-wall-stairwell-reception-south'),
-        by: -3.95,
+        wallId: WallId.parse('ground-floor-wall-stairwell-south'),
+        by: 4.25,
       },
     ]);
     expect(issues).toContainEqual(
       expect.objectContaining({
         operation: 0,
-        id: 'ground-floor-wall-stairwell-reception-south',
+        id: 'ground-floor-wall-stairwell-south',
         message:
-          'Wall "ground-floor-wall-stairwell-reception-south" would run into wall "ground-floor-wall-reception-lounge-south"',
+          'Wall "ground-floor-wall-stairwell-south" would run into wall "ground-floor-wall-reception-lounge-south"',
       }),
     );
   });

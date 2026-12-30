@@ -51,7 +51,11 @@ describe('Agent Headquarters on the ground floor', () => {
     const designed = [
       ...rooms,
       ...walls.filter((w) => w.kind === 'interior' && w.apartmentId === apartment?.id),
-      ...home.openings.filter((o) => o.id.startsWith('door-ground-floor-')),
+      ...home.openings.filter(
+        (o) =>
+          o.id.startsWith('door-ground-floor-') &&
+          walls.find((w) => w.id === o.wallId)?.apartmentId === apartment?.id,
+      ),
     ];
     for (const item of designed) {
       const sources = new Set(values(item).map((v) => (v as { source: string }).source));
@@ -134,7 +138,7 @@ describe('Agent Headquarters on the ground floor', () => {
     expect(issues.map((i) => [i.path.join('.'), i.message])).toContainEqual([
       `rooms.${attic}.finishes`,
       'Room "first-floor-landing" is on level "first-floor", which is not modelled inside: ' +
-        'only rooms of the lowest level ("souterrain") and of a digital apartment take finishes',
+        'only rooms of the lowest level ("souterrain"), of a digital apartment and the house\'s shared rooms take finishes',
     ]);
   });
 });

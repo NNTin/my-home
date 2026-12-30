@@ -24,32 +24,33 @@ North (`-z`) is up; the west entrance is on the left.
  +----------+-------------------------------+---------+
  | stairwell|                               |         |
  | (shared) |            Office             D Library |
- | up  down |                               |         |
- |entrance  +-----------D-------------------+---------+
- |      D      Reception / hallway          D         |
- +------+   +-----D--------D--------D-------+ Meeting |
- |Reception |         |          |          |  room   |
- | counter  | Lounge  | Workshop | Kitchen  |         |
- |          |         |          |          |         |
- +----------+         |   +------+----------+---------+
- |                    |   |
- +--------------------+---+
+ | up  down +------+                        |         |
+ |entrance  D lobby+------D-----------------+---------+
+ +----------+       Reception / hallway     D         |
+ |Reception     +------D-------D--------D---+ Meeting |
+ | counter  +---+       |          |        |  room   |
+ |          | Lounge    | Workshop | Kitchen|         |
+ |          |           |          |        |         |
+ +----------+           |   +------+--------+---------+
+ |                      |   |
+ +----------------------+---+
 ```
 
 `D` is a door. The shared stairwell holds the west entrance, the stair down to the souterrain and the stair up
-to the attic; the Reception's door opens off it.
+to the attic; the Reception's door opens off its east wall into a lobby, and the Reception's hallway joins its
+counter part through a corner off the lounge.
 
 ## Rooms
 
 | Room            | Id                          | Area  | Purpose                                                         | Floor                |
 | --------------- | --------------------------- | ----- | --------------------------------------------------------------- | -------------------- |
-| HQ reception    | `ground-floor-reception`    | 19 m² | arrival through its door from the shared stairwell; circulation | light tiles          |
+| HQ reception    | `ground-floor-reception`    | 21 m² | arrival through its door from the shared stairwell; circulation | light tiles          |
 | HQ office       | `ground-floor-office`       | 31 m² | the agents' shared workspace, under the north windows           | light oak            |
 | HQ library      | `ground-floor-library`      | 8 m²  | reading and reference, off the office                           | dark oak, sage walls |
 | HQ meeting room | `ground-floor-meeting-room` | 17 m² | meetings, with the French door to the terrace                   | oak                  |
 | HQ kitchen      | `ground-floor-kitchen`      | 11 m² | a tea kitchen under the recess window                           | light tiles          |
 | HQ workshop     | `ground-floor-workshop`     | 8 m²  | building and repairing, at the recess door                      | concrete screed      |
-| HQ lounge       | `ground-floor-lounge`       | 17 m² | rest, under the south window                                    | warm oak             |
+| HQ lounge       | `ground-floor-lounge`       | 16 m² | rest, under the south window                                    | warm oak             |
 
 Walls are warm whites and greys, ceilings plain white. The inner walls are light partitions, 0.12 m thick; the
 doors are 0.9 m wide.
@@ -58,7 +59,7 @@ doors are 0.9 m wide.
 
 The house's stairwell (`ground-floor-stairwell`, x 0.36 to 2.75 over the stair hall below) is shared: its rooms,
 walls and stair carry no `apartmentId` and are `estimated-from-photo`, from the photos taken in it looking up
-(`ce4abd6c`, `79965136`, `e9d57bd1`, `4fe4a2ae`), the house shell and DIN 18065 (`docs/home-model.md` § Stairs). No
+(`ce4abd6c`, `79965136`, `e9d57bd1`, `4fe4a2ae`, `69d5bde1`), the house shell and DIN 18065 (`docs/home-model.md` § Stairs). No
 photo is taken on the ground floor or in the attic beyond it.
 
 - The souterrain's stair arrives in the stairwell on its east side, under the flight that climbs on.
@@ -68,8 +69,13 @@ photo is taken on the ground floor or in the attic beyond it.
   0.183 and its going 0.26; it leaves 2.00 m or more over every nosing and landing under the attic floor and the
   roof (`packages/shared/src/model/shared-stairwell.test.ts`). Its first flight stands over the stair hall's
   opening, so it is drawn as a slab, open below: the soffit seen over the stair hall's lower flight.
-- The Reception's door (`door-ground-floor-reception-stairwell`) opens off the hall south of the flights, where the
-  west entrance is too; the hall itself is not measured yet.
+- The hall (x 0.36 to 2.75, z −10.59 to −5.95) is stacked over the stair hall below and under the attic's
+  stairwell: its south wall stands over the stair hall's, 2.5 m beyond the arriving flight's top nosing (the photos
+  `79965136` and `69d5bde1` give 2.0 ± 0.3 m). Its floor is the stair's wood-look tiles, its walls fine white
+  plaster.
+- The west entrance (`ground-floor-entrance`, z −7.4 to −6.4) and the Reception's door
+  (`door-ground-floor-reception-stairwell`, in the east wall near its south-east corner, `69d5bde1`) face each
+  other across the hall.
 
 ## Furniture
 
