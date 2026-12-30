@@ -713,8 +713,8 @@ The `my-home-photo-modelling` skill has these steps in full.
    by leaving the field out or as the default finish with `source: mock` and a note that names the request (D50).
 
 Two rules hold throughout. **Photos are referenced by id and never uploaded or committed.** And **no texture
-made from a photo is ever committed:** a texture cut from the owner's photo would put the photo into git. An
-approved generated texture may be loaded from the image store at runtime
+made from a photo is ever committed:** a texture cut from the owner's photo would put the photo into git. A
+generated texture may be loaded from the image store at runtime
 ([ai-images.md](ai-images.md) § 6).
 
 ### 5.7 Finishes on catalogue pieces

@@ -749,7 +749,7 @@
       },
       "required": ["finish", "source"],
       "additionalProperties": false,
-      "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
+      "description": "A finish of the library chosen for a surface. \"textureImageId\" names a generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
     },
     "FinishId": {
       "type": "string",

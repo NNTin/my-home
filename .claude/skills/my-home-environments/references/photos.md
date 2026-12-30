@@ -27,9 +27,8 @@ To measure from photos (calibrating the camera, scale references, overlay screen
 - `photos-copy.sh <from-env> <to-env> [--since TIME] [--no-generated] [--dry-run]`: copies photos, and the
   images generated from them, between the environments' separate stores, for example `staging production`. Only
   when the owner asks; run `--dry-run` first. It skips what the destination already has (also in its trash) and
-  never changes the source. A generated image is copied after its sources, keeps its id, and arrives as pending:
-  the owner approves it again there. One whose source is not on the destination is listed as skipped; a rejected
-  one is not copied; the usage-limit block and the recorded calls never are.
+  never changes the source. A generated image is copied after its sources, and keeps its id. One whose source is
+  not on the destination is listed as skipped; the usage-limit block and the recorded calls never are.
 
 **Never delete or purge photos or photo requests.** There is no script for it on purpose: deleting is the
 owner's action in the app. The only exception is test data you uploaded yourself in the same task. Photos

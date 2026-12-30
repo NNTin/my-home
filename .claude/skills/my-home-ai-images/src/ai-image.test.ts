@@ -72,7 +72,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
     expect(sent).toContain('Primary request: Remove the mess from this room photo');
     expect(sent).not.toContain('{{');
     expect(s.attempts).toEqual([{ skill: 'cleanup', outcome: 'ok', generatedImageId: FIRST }]);
-    expect(err).toContain('uploaded as pending');
+    expect(err).toContain('uploaded: look at it with');
     expect(
       s.calls().filter((line) => line === 'staging GET /api/image-generation/limit'),
     ).toHaveLength(2);
@@ -103,8 +103,6 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       'list',
       '--kind',
       'cleanup',
-      '--status',
-      'pending',
       '--source',
       `photo:${PHOTO}`,
       '--subject',
@@ -115,7 +113,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       SECOND,
     ]);
     expect(s.calls()).toContain(
-      `staging GET /api/homes/home/generated-images?limit=500&offset=0&kind=cleanup&status=pending&source=photo%3A${PHOTO}&subject=use%3Asouterrain-bed`,
+      `staging GET /api/homes/home/generated-images?limit=500&offset=0&kind=cleanup&source=photo%3A${PHOTO}&subject=use%3Asouterrain-bed`,
     );
 
     const dir = path.join(work, 'got');
@@ -124,7 +122,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       `bytes-of-/api/generated-images/${FIRST}/image`,
     );
     expect((JSON.parse(read(path.join(dir, `${FIRST}.json`))) as { id: string }).id).toBe(FIRST);
-    expect(got.out).toContain(`${dir}/${FIRST}.webp\tcleanup\tpending\tfrom photo:${PHOTO}`);
+    expect(got.out).toContain(`${dir}/${FIRST}.webp\tcleanup\tfrom photo:${PHOTO}`);
     await s.run('staging', 'download', '--thumbnail', '--dir', dir, FIRST);
     expect(read(path.join(dir, `${FIRST}.webp`))).toContain('/thumbnail');
     expect(
@@ -510,7 +508,6 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       expect(err).toContain(message);
     }
     const states: [Scene['image'], string][] = [
-      [{ status: 'rejected' }, 'rejected by the owner'],
       [{ deletedAt: '2026-01-01T00:00:00.000Z' }, 'in the trash'],
       [{ photo: 'deleted' }, '--no-render'],
     ];

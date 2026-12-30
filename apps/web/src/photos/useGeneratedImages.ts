@@ -1,4 +1,4 @@
-import type { GeneratedImage, GeneratedImageStatus, ImageGenerationLimit } from '@my-home/shared';
+import type { GeneratedImage, ImageGenerationLimit } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   generatedImagesApi,
@@ -19,7 +19,6 @@ interface State {
 
 export interface GeneratedImages extends State {
   reload(): Promise<void>;
-  setStatus(image: GeneratedImage, status: GeneratedImageStatus): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
   purge(id: string): Promise<void>;
@@ -30,7 +29,6 @@ export const NO_GENERATED_IMAGES: GeneratedImages = {
   images: [],
   limit: undefined,
   reload: async () => undefined,
-  setStatus: async () => undefined,
   remove: async () => undefined,
   restore: async () => undefined,
   purge: async () => undefined,
@@ -78,8 +76,6 @@ export function useGeneratedImages(
     return {
       ...state,
       reload,
-      setStatus: (image, status) =>
-        settle(attempt(() => api.setStatus(image.id, image.version, status))),
       remove: (id) => settle(attempt(() => api.remove(id))),
       restore: (id) => settle(attempt(() => api.restore(id))),
       purge: (id) => settle(attempt(() => api.purge(id))),

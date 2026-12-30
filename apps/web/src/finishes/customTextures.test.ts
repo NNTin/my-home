@@ -143,7 +143,7 @@ describe('a texture from the image store', () => {
     expect(custom).toEqual([]);
   });
 
-  it('that the store does not serve is no failure: missing, pending or rejected there', async () => {
+  it('that the store does not serve is no failure: missing or in the trash there', async () => {
     const { textures, unavailable, events } = make();
     textures.requestCustom(OAK);
     await unavailable(OAK);

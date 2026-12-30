@@ -15,7 +15,6 @@ const modelRender = (overrides: Parameters<typeof testGeneratedImage>[0] = {}) =
     id: 'ai-00000000-0000-4000-8000-000000000009',
     kind: 'model-render',
     generator: 'my-home',
-    status: 'approved',
     sources: [{ kind: 'photo', id: photo.id, role: 'reference', status: 'current' }],
     params: { photoId: photo.id, pose: photo.pose, commit: 'abc1234def' },
     ...overrides,
@@ -73,7 +72,8 @@ describe('a photo and its model render', () => {
   });
 
   it('shows the photo alone when it has no render', async () => {
-    const shown = await detail([cleanup, modelRender({ status: 'rejected' })]);
+    const trashed = '2026-03-06T10:00:00.000Z';
+    const shown = await detail([cleanup, modelRender({ deletedAt: trashed, purgeAt: trashed })]);
     expect(shown.queryByRole('group', { name: PAIR })).not.toBeInTheDocument();
     expect(shown.getByRole('img', { name: /Photo taken in/ })).toHaveAttribute(
       'src',

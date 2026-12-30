@@ -267,7 +267,7 @@ export default definePiece({
     `FABRIC` (`fabric.weave`: cloth, a woven sling, a curtain).
   - **A texture from the image store:** a type whose main surface is a pattern no finish gives (a rug, an
     upholstery) sets `texture: '<the surface it covers>'` in its definition, and its module wraps the material
-    of those parts in `textured(FABRIC, values)` of `catalog/parts.ts`. A placement may then name an approved
+    of those parts in `textured(FABRIC, values)` of `catalog/parts.ts`. A placement may then name a
     generated texture (`docs/catalog.md` § A texture from the image store); without one the part draws its
     finish. The part's colour does not tint that texture.
   - **Wood:** the veneer's grain runs along the part's own z on a face that looks up, and up a face that looks

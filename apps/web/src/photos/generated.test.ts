@@ -24,7 +24,6 @@ const render = testGeneratedImage({
 const geometry = testGeneratedImage({
   id: 'ai-00000000-0000-4000-8000-000000000003',
   kind: 'geometry',
-  status: 'approved',
   sources: [
     { kind: 'photo', id: 'kitchen', role: 'base', status: 'current' },
     { kind: 'generated', id: render.id, role: 'geometry', status: 'current' },
@@ -101,10 +100,10 @@ describe('generated images in the library', () => {
     expect(generatedFrom(images, 'garden')).toEqual([]);
   });
 
-  it('labels an image by who made it, its kind and its status', () => {
-    expect(generatedLabel(cleanup)).toBe('AI generated · Cleanup · pending');
-    expect(generatedLabel(geometry)).toBe('AI generated · Geometry · approved');
-    expect(generatedLabel(render)).toBe('Rendered from the model · Model render · pending');
+  it('labels an image by who made it and its kind', () => {
+    expect(generatedLabel(cleanup)).toBe('AI generated · Cleanup');
+    expect(generatedLabel(geometry)).toBe('AI generated · Geometry');
+    expect(generatedLabel(render)).toBe('Rendered from the model · Model render');
   });
 
   describe('the model render of a photo', () => {
@@ -113,7 +112,6 @@ describe('generated images in the library', () => {
         id: `ai-00000000-0000-4000-8000-00000000001${id}`,
         kind: 'model-render',
         generator: 'my-home',
-        status: 'approved',
         sources: [],
         params: { photoId: 'hallway', pose: hallway.pose, commit: 'abc1234def' },
         ...overrides,
@@ -131,10 +129,9 @@ describe('generated images in the library', () => {
       expect(modelRenderOf([cleanup, render], hallway)).toBeUndefined();
     });
 
-    it('leaves out a render in the trash and a rejected one', () => {
+    it('leaves out a render in the trash', () => {
       const trashed = shot('1', { deletedAt: '2026-03-07T10:00:00.000Z' });
-      const rejected = shot('2', { status: 'rejected' });
-      expect(modelRenderOf([trashed, rejected], hallway)).toBeUndefined();
+      expect(modelRenderOf([trashed], hallway)).toBeUndefined();
     });
 
     it('says when the photo has moved since the render', () => {

@@ -107,7 +107,6 @@ export const testGeneratedImage = (
     version: 1,
     homeId: HomeId.parse('mock-home'),
     kind: 'cleanup',
-    status: 'pending',
     generator: 'codex',
     prompt: 'Remove the mess from this room photo.',
     template: 'cleanup@1',

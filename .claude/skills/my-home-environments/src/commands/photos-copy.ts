@@ -16,7 +16,7 @@ import { type Connect, connector, siteOf } from './context';
 const USAGE = `photos-copy.sh <from-env> <to-env> [--home ID] [--to-home ID] [--since TIME] [--no-generated] [--dry-run]
 
 Copies photos, and the images generated from them, from one environment's photo store to the other's, e.g.
-what the owner took and approved on staging to production: photos-copy.sh staging production --dry-run.
+what the owner took on staging to production: photos-copy.sh staging production --dry-run.
 Never automatic; run it when the owner asks.
 
 - A photo keeps its id, pose, time, captured room, note, tags and request id. The destination re-encodes the
@@ -26,8 +26,7 @@ Never automatic; run it when the owner asks.
 - A generated image (docs/photos.md, Generated images) keeps its id, kind, sources, prompt, template, model,
   parameters, note, tags and subjects. It is copied after the photos, a source before the image made from it
   (a model render before its geometry image), and only when every source is on the destination, also in its
-  trash, or copied in the same run; the others are listed as skipped with the missing source. A rejected image
-  is not copied. A copy arrives as pending: approving is the owner's on every environment. The usage-limit
+  trash, or copied in the same run; the others are listed as skipped with the missing source. The usage-limit
   block and the recorded calls are never copied. --no-generated copies photos only.
 - --since TIME copies photos taken, and images generated, at or after that time (ISO 8601). --home defaults to
   the source's first home; --to-home defaults to the same id.

@@ -41,8 +41,8 @@ export const madeBy = (image: Pick<GeneratedImage, 'generator'>) =>
 export const shortMark = (image: Pick<GeneratedImage, 'generator'>) =>
   isModelRender(image) ? 'Model' : 'AI';
 
-export const generatedLabel = (image: Pick<GeneratedImage, 'generator' | 'kind' | 'status'>) =>
-  `${madeBy(image)} · ${kindLabel(image.kind)} · ${image.status}`;
+export const generatedLabel = (image: Pick<GeneratedImage, 'generator' | 'kind'>) =>
+  `${madeBy(image)} · ${kindLabel(image.kind)}`;
 
 export const generatedFrom = (
   images: GeneratedImage[],
@@ -99,11 +99,7 @@ export function modelRenderOf(
 ): ModelRenderOfPhoto | undefined {
   const image = images
     .filter(
-      (i) =>
-        i.kind === 'model-render' &&
-        i.deletedAt === null &&
-        i.status !== 'rejected' &&
-        i.params.photoId === photo.id,
+      (i) => i.kind === 'model-render' && i.deletedAt === null && i.params.photoId === photo.id,
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (!image) return undefined;

@@ -510,7 +510,7 @@ patio's).
 ## Work room set
 
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
-`f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
+`f2e66653`) with the perspective sheets as aids. Kind `furniture`, category "Work room".
 
 | Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                                                                                   |
 | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -640,7 +640,7 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 ## A texture from the image store
 
 A type with `texture` in its definition (the text says which surface it covers) lets a placement, or a window's
-override, show an approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
+override, show a generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
 | Type                    | The texture covers          |
 | ----------------------- | --------------------------- |
@@ -658,7 +658,7 @@ override, show an approved generated texture instead of its finish there ([home-
   cloth, so the weave runs straight down and does not stretch over the folds; the lining and the rod keep their
   colours. Opening or closing a curtain, by the slider, the key or a slide, keeps it. The app has no field for them; editing the piece's other parameters keeps
   them.
-- Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
+- Without the texture (not in this environment, in the trash, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.
 
 ## A picture's artwork
@@ -671,7 +671,7 @@ artworks committed with the app (`ARTWORKS` in `packages/shared/src/finishes/art
   shows the middle of the image, which covers the circle's square. The image is stretched to that area, so it is
   made in its shape: `width` and `height` of the artwork are the piece's less twice its frame.
 - **Committed, not loaded from the image store:** the picture is part of the 3D environment. Each artwork was a
-  generated `artwork` image the owner approved, named by its `ai-` id in `ARTWORKS` and in
+  generated `artwork` image the owner chose, named by its `ai-` id in `ARTWORKS` and in
   [`ARTWORKS.md`](../apps/web/src/finishes/artworks/ARTWORKS.md): two WebP files, 512 and 1024 px on the longer
   side, without metadata, loaded as a phone and a desktop load a finish's colour map.
 - **The colours stay the fallback:** while the file loads, and in the MCP App's view, which inlines no artwork.
