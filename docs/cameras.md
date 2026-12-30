@@ -105,7 +105,7 @@ exported into the seed: no route of their own. The piece page's playground turns
   ([mobile.md](mobile.md#stage-tools-and-tools)), on the fast quality tier ([graphics.md](graphics.md)), and
   while a camera is looked through.
 - **Controls:** a click on it opens **Look through**. Its ✕ ("Close camera picture") hides it, and **Picture** in
-  the PTZ panel shows or hides it; the device remembers the choice as the stored value `my-home.camera-inset`
+  the PTZ panel shows or hides it; the device remembers the choice as the stored value `my-home.camera-inset` (`cameras/insetChoice.ts`)
   (version 1, a boolean, shown when unset or unreadable).
 - **Drawing:** the same scene is drawn from `lensView` into a target of the picture's size with its own depth
   buffer, since the frame's shaded and still targets have none, and copied into a scissored corner of the frame's

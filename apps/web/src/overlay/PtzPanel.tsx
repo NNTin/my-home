@@ -3,7 +3,8 @@ import type { KeyboardEvent } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSlider } from '../hud/SkSlider';
-import { insetChoice, useInsetShown } from '../cameras/inset';
+import { useInsetShown } from '../cameras/inset';
+import { insetChoice } from '../cameras/insetChoice';
 import { lookStore, useLooking } from '../cameras/look';
 import { ptzStore, usePtz, type PlacedCamera } from '../cameras/ptz-store';
 

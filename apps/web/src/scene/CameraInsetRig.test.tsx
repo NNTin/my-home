@@ -1,7 +1,8 @@
 import { EMEET_PIXY_CAMERA } from '@my-home/shared';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CAMERA_INSET_KEY, drawnInset, insetChoice } from '../cameras/inset';
+import { drawnInset } from '../cameras/inset';
+import { CAMERA_INSET_KEY, insetChoice } from '../cameras/insetChoice';
 import { ptzStore, type PlacedCamera } from '../cameras/ptz-store';
 import { cameraInset } from './cameraInset';
 import { CameraFrustums } from './CameraFrustum';

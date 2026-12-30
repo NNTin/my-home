@@ -1,4 +1,5 @@
-import { insetChoice, useDrawnInset } from '../cameras/inset';
+import { useDrawnInset } from '../cameras/inset';
+import { insetChoice } from '../cameras/insetChoice';
 import { lookStore } from '../cameras/look';
 import { SkClose } from '../hud/SkClose';
 

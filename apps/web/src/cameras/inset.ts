@@ -1,8 +1,4 @@
-import { CAMERA_INSET_VERSION, StoredCameraInset } from '@my-home/shared';
 import { useSyncExternalStore } from 'react';
-import { readStored, storedValue, writeStored } from '../storage/stored';
-
-export const CAMERA_INSET_KEY = 'my-home.camera-inset';
 
 export type InsetLayout = 'desktop' | 'landscape';
 
@@ -73,24 +69,9 @@ function createStore<T>(first: () => T) {
   };
 }
 
-const storedShown = () =>
-  storedValue(readStored(CAMERA_INSET_KEY, StoredCameraInset))?.value ?? true;
+export const insetShown = createStore(() => true);
 
-const shownStore = createStore(storedShown);
-
-export const insetChoice = {
-  shown: shownStore.now,
-  subscribe: shownStore.subscribe,
-  set(on: boolean) {
-    writeStored(CAMERA_INSET_KEY, StoredCameraInset, { v: CAMERA_INSET_VERSION, value: on });
-    shownStore.set(on);
-  },
-  reread() {
-    shownStore.set(storedShown());
-  },
-};
-
-export const useInsetShown = () => useSyncExternalStore(insetChoice.subscribe, insetChoice.shown);
+export const useInsetShown = () => useSyncExternalStore(insetShown.subscribe, insetShown.now);
 
 export interface DrawnInset {
   id: string;

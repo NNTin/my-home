@@ -1,7 +1,8 @@
 import { EMEET_PIXY_CAMERA } from '@my-home/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CAMERA_INSET_KEY, drawnInset, insetChoice } from '../cameras/inset';
+import { drawnInset } from '../cameras/inset';
+import { CAMERA_INSET_KEY, insetChoice } from '../cameras/insetChoice';
 import { lookStore } from '../cameras/look';
 import { ptzStore, type PlacedCamera } from '../cameras/ptz-store';
 import { LookThrough } from './LookThrough';

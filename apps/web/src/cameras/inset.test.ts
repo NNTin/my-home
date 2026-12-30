@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { CAMERA_INSET_KEY, insetChoice, insetLayout, insetRect } from './inset';
+import { insetLayout, insetRect } from './inset';
+import { CAMERA_INSET_KEY, insetChoice } from './insetChoice';
 
 const ASPECT = 16 / 9;
 
