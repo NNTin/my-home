@@ -372,6 +372,14 @@ describe("pieces standing in a cube tower's cell", () => {
     const onTop = { ...tray, elevation: towerHeight };
     expect(check.restingHeights([tower], onTop)).toEqual([towerHeight]);
   });
+
+  it('restingHeights: a piece in the cell above does not lift one in the cell below', () => {
+    const lower = inCell(rightTopBelowShelf, TRAY);
+    const upper = inCell(cell(3), TRAY);
+    const heights = check.restingHeights([tower, upper], lower);
+    expect(Math.max(...heights)).toBeCloseTo(rightTopBelowShelf.floor);
+    expect(check.restingHeights([tower, lower], upper)).toContain(cell(3).floor);
+  });
 });
 
 describe('reachesInto', () => {

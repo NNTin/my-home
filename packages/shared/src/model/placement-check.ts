@@ -220,13 +220,14 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
         .filter((s) => !s.open);
       const around = solid.map((s) => cellAround(s, r, SUPPORT_TOLERANCE));
       const under = [...solid.filter((_, i) => !around[i]), ...supports.steps(piece.levelId)];
+      const roof = Math.min(...around.map((cell) => cell?.top ?? Infinity));
       return [
         ...under
           .filter((s) => overlapsAny('parts' in s ? s.parts : [s.polygon], r.parts))
           .map((s) => s.top),
         ...around.flatMap((cell) => (cell ? [cell.bottom] : [])),
         ...supports.boardTopsAt(piece.levelId, r.center),
-      ];
+      ].filter((top) => top < roof);
     },
     issues(pieces, options = {}) {
       const { overrides = NO_OVERRIDES } = options;
