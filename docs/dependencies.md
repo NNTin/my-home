@@ -75,7 +75,7 @@ strict` it opens no branch earlier). pnpm itself refuses a package younger than 
 
 ## Images from Docker Hub
 
-Every image from Docker Hub that CI pulls (the Dockerfiles' bases, the Postgres of the workflows' services, of
+Every image from Docker Hub that CI pulls (the Dockerfiles' frontend in `# syntax=` and their bases, the Postgres of the workflows' services, of
 Compose and of the preview, the kind node, BuildKit) comes from `mirror.gcr.io`, Google's mirror of Docker Hub, as
 `mirror.gcr.io/library/postgres:17-alpine@sha256:…`. Docker Hub limits anonymous pulls per address, and the
 addresses of GitHub's runners are shared: a pull refused with 429 left the preview's cluster without its

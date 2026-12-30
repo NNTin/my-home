@@ -45,6 +45,19 @@ describe('the images CI and the preview pull come from no rate-limited registry'
     );
   });
 
+  it("reads a Dockerfile's syntax directive, the frontend BuildKit pulls", () => {
+    const text = `# syntax=docker/dockerfile:1\nFROM mirror.gcr.io/library/node:24-slim@${DIGEST}`;
+    assert.equal(refsOf('apps/api/Dockerfile', text)[0], 'docker/dockerfile:1');
+    assert.match(
+      check('apps/api/Dockerfile', text)[0],
+      /Dockerfile:1: docker\/dockerfile:1 comes from Docker Hub/,
+    );
+    assert.deepEqual(
+      check('apps/api/Dockerfile', `# syntax=mirror.gcr.io/docker/dockerfile:1@${DIGEST}`),
+      [],
+    );
+  });
+
   it("reads a Dockerfile's FROM, never a stage's name", () => {
     const text = [
       `FROM node:24-slim@${DIGEST} AS base`,

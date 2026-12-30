@@ -25,6 +25,8 @@ export function imageRefs(file, text) {
   const dockerfile = path.basename(file) === 'Dockerfile';
   for (const [at, line] of text.split('\n').entries()) {
     const found = new Set();
+    const syntax = dockerfile && /^#\s*syntax\s*=\s*(\S+)/i.exec(line);
+    if (syntax) found.add(syntax[1]);
     const from = dockerfile && /^FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
     if (from) {
       if (!stages.has(from[1].toLowerCase())) found.add(from[1]);
