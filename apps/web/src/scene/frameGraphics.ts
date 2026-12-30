@@ -53,7 +53,7 @@ function showInterior(boxes: readonly InteriorBox[], scales: readonly number[]):
   boxes.forEach(({ min, max }, slot) => {
     u.interiorMin.value[slot]?.set(...min);
     u.interiorMax.value[slot]?.set(...max);
-    u.interiorScale.value[slot] = scales[slot] ?? 1;
+    u.interiorScale.value[Math.floor(slot / 4)]?.setComponent(slot % 4, scales[slot] ?? 1);
   });
   u.interiorRooms.value = scales.length ? boxes.length : 0;
 }

@@ -189,7 +189,10 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
         expect(source).toContain('#define BAKED_LAMPS');
         expect(compiles(source, `baked-${name}-${material}`), `${name}, ${material}`).toBe('');
       }
-      const broken = fragment(true, lights, STANDARD).replace('bakedAt( i,', 'bakedAtTypo( i,');
+      const broken = fragment(true, lights, STANDARD).replace(
+        'bakedAt( interiorRoom,',
+        'bakedAtTypo( interiorRoom,',
+      );
       expect(broken).toContain('bakedAtTypo');
       expect(compiles(broken, `broken-baked-${name}`)).toMatch(
         /no matching overloaded function|undeclared identifier/,

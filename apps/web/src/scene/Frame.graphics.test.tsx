@@ -498,7 +498,7 @@ describe('the frame loop with the surface variation', () => {
     probes.at = [];
     await frames(baked, 3);
     expect(interiorUniforms.interiorRooms.value).toBe(living.rooms.length);
-    expect(interiorUniforms.interiorScale.value[0]).toBeGreaterThan(0);
+    expect(interiorUniforms.interiorScale.value[0]?.x).toBeGreaterThan(0);
     expect(probes.at).toEqual([]);
     expect(probeUniforms.probeWeight.value.toArray()).toEqual([0, 0]);
   });

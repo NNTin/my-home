@@ -90,15 +90,8 @@ export const BAKED = `
 {
 vec3 bakeNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
 vec3 bakeLight = vec3( 0.0 );
-bool bakeInside = false;
-for ( int i = 0; i < ${INTERIOR_SLOTS}; i ++ ) {
-if ( i >= interiorRooms ) break;
-if ( ${inBox('interiorMin[ i ]', 'interiorMax[ i ]')} ) {
-bakeLight = bakedAt( i, vReflectionWorld, bakeNormal );
-bakeInside = true;
-break;
-}
-}
+bool bakeInside = interiorRoom >= 0;
+if ( bakeInside ) bakeLight = bakedAt( interiorRoom, vReflectionWorld, bakeNormal );
 #if NUM_POINT_LIGHTS > 0 && defined( LAMP_ROOMS )
 if ( bakeInside ) {
 vec3 bakeWorld = cameraPosition + geometryPosition * mat3( viewMatrix );
