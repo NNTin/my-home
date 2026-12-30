@@ -283,8 +283,8 @@ export function curtainParts(L: WindowLayout, s: number, ctx: PieceContext): Par
   const ends = {
     from,
     to,
-    sharedFrom: toMiddle(ctx.pier?.before),
-    sharedTo: toMiddle(ctx.pier?.after),
+    sharedFrom: toMiddle(ctx.pier?.before) && ctx.pier?.rodBefore === true,
+    sharedTo: toMiddle(ctx.pier?.after) && ctx.pier?.rodAfter === true,
   };
   const parts = rodParts(L, s, ends, rod);
   const top = Math.max(rod.y, Math.min(rod.y + ROD / 2 + HEADING, rod.ceiling - UNDER_LID));

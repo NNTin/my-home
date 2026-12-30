@@ -16,7 +16,7 @@ export interface PieceContext {
   outside?: 1 | -1;
   headroom?: number;
   ceilingStep?: { reach: number; headroom: number };
-  pier?: { before?: number; after?: number };
+  pier?: { before?: number; after?: number; rodBefore?: true; rodAfter?: true };
 }
 
 export type PartRole =

@@ -23,8 +23,8 @@ const hole = (pier: NonNullable<PieceContext['pier']>): PieceContext => ({
   ceilingStep: { reach: 0.3, headroom: 0.12 },
   pier,
 });
-const WEST = hole({ after: PIER / 2 });
-const EAST = hole({ before: PIER / 2 });
+const WEST = hole({ after: PIER / 2, rodAfter: true });
+const EAST = hole({ before: PIER / 2, rodBefore: true });
 const EAST_AT = WIDTH + PIER;
 
 const values = (over: ParamValues) => ({
@@ -100,7 +100,7 @@ describe('the living room curtains', () => {
     expect(places.filter((x) => Math.abs(x - pier) < 0.05)).toEqual([expect.closeTo(pier, 9)]);
   });
 
-  it('caps and holds a rod end that stops short of a far neighbour, and holds a shared end alone', () => {
+  it('caps and holds a rod end short of a far neighbour or beside one without a curtain', () => {
     const at = (pier: NonNullable<PieceContext['pier']>) =>
       windowParts(ID, values({ curtain: 'left', curtainRodReach: 0.25 }), hole(pier)).filter(
         (p) => p.role === 'curtain',
@@ -111,10 +111,16 @@ describe('the living room curtains', () => {
       expect.closeTo(-WIDTH / 2 - 0.25 + 0.05, 9),
       expect.closeTo(WIDTH / 2 + 0.25 - 0.05, 9),
     ]);
-    const near = at({ before: 0.1 });
+    const near = at({ before: 0.1, rodBefore: true });
     expect(near.filter((p) => p.shape === 'cylinder')).toHaveLength(2);
     expect(near.filter((p) => p.shape === 'box').map((p) => p.center[0])[0]).toBeCloseTo(
       -WIDTH / 2 - 0.1,
+      9,
+    );
+    const bare = at({ before: 0.1 });
+    expect(bare.filter((p) => p.shape === 'cylinder')).toHaveLength(3);
+    expect(bare.filter((p) => p.shape === 'box').map((p) => p.center[0])[0]).toBeCloseTo(
+      -WIDTH / 2 - 0.1 + 0.05,
       9,
     );
   });

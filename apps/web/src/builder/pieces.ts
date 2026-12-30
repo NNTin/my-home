@@ -46,18 +46,29 @@ export function ceilingStepOf(
   return { reach: Math.round(far * 1000) / 1000, height: heightAt(far) ?? low };
 }
 
+type Pier = NonNullable<PieceContext['pier']>;
+
 export function pierOf(
   opening: Opening,
   others: readonly Opening[],
-): { before?: number; after?: number } | undefined {
+  curtained: (other: Opening) => boolean = () => false,
+): Pier | undefined {
   const [from, to] = [opening.offset.value, opening.offset.value + opening.width.value];
-  const half = (gaps: number[]) =>
-    gaps.some((gap) => gap >= 0) ? Math.min(...gaps.filter((gap) => gap >= 0)) / 2 : undefined;
   const rest = others.filter((o) => o !== opening);
-  const before = half(rest.map((o) => from - o.offset.value - o.width.value));
-  const after = half(rest.map((o) => o.offset.value - to));
-  if (before === undefined && after === undefined) return undefined;
-  return { ...(before !== undefined && { before }), ...(after !== undefined && { after }) };
+  const nearest = (gapOf: (o: Opening) => number) =>
+    rest
+      .map((o) => ({ o, gap: gapOf(o) }))
+      .filter(({ gap }) => gap >= 0)
+      .sort((a, b) => a.gap - b.gap)[0];
+  const before = nearest((o) => from - o.offset.value - o.width.value);
+  const after = nearest((o) => o.offset.value - to);
+  if (!before && !after) return undefined;
+  return {
+    ...(before && { before: before.gap / 2 }),
+    ...(after && { after: after.gap / 2 }),
+    ...(before && curtained(before.o) && { rodBefore: true }),
+    ...(after && curtained(after.o) && { rodAfter: true }),
+  };
 }
 
 export const ceilingInside =
@@ -68,17 +79,22 @@ export const ceilingInside =
     return ceilingHeightAt(model, levelId, sx + dx * at + dz * r, sz + dz * at - dx * r);
   };
 
+const hangsCurtain = (overrides: PieceOverrides | undefined) => (other: Opening) =>
+  String(pieceUse(other.typeId, other.id, overrides).values.curtain ?? 'none') !== 'none';
+
 export const openingContext = (
   opening: Opening,
   wallDepth: number,
   outside: 1 | -1,
-  heightAt: (reach: number) => number | undefined,
+  clearInside: (at: number, out: number) => (reach: number) => number | undefined,
   others: readonly Opening[] = [],
+  overrides?: PieceOverrides,
 ): PieceContext => {
+  const heightAt = clearInside(opening.offset.value + opening.width.value / 2, outside);
   const top = opening.sill.value + opening.height.value;
   const clearHeight = heightAt(BOX.nearest);
   const step = ceilingStepOf(heightAt);
-  const pier = pierOf(opening, others);
+  const pier = pierOf(opening, others, hangsCurtain(overrides));
   return {
     width: opening.width.value,
     height: opening.height.value,

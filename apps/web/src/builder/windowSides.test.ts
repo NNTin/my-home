@@ -86,7 +86,10 @@ describe('the curtains of the living room in the real home', () => {
       expect(context.ceilingStep?.headroom).toBeCloseTo(0.12, 9);
     }
     const piers = windows.map((w) => w.context.pier ?? {});
-    expect(piers.map((pier) => Object.keys(pier))).toEqual([['after'], ['before']]);
+    expect(piers.map((pier) => Object.keys(pier))).toEqual([
+      ['after', 'rodAfter'],
+      ['before', 'rodBefore'],
+    ]);
     for (const pier of piers) expect(pier.after ?? pier.before).toBeCloseTo(0.1, 9);
   });
 
@@ -120,5 +123,16 @@ describe('the curtains of the living room in the real home', () => {
       expect(y(panel).top).toBeGreaterThan(2.03);
       expect(inPlan(panel).z + panel.size[2] / 2).toBeLessThan(-0.78);
     }
+  });
+
+  it('cap the west rod at the pier when the east window hangs no curtain', () => {
+    const alone = buildHome(
+      model,
+      new Map([['window-souterrain-living-room-south', { curtain: 'right', ...closed }]]),
+    );
+    const west = found(alone.openings.find((o) => o.id === ids[0]));
+    expect(west.context.pier).toEqual({ after: expect.closeTo(0.1, 9) });
+    const rods = west.parts.filter((p) => p.role === 'curtain' && p.shape === 'cylinder');
+    expect(rods).toHaveLength(3);
   });
 });

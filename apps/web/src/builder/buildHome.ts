@@ -559,7 +559,7 @@ export function buildHome(
       const { piece, values } = pieceUse(o.typeId, o.id, overrides);
       const mid = o.offset.value + width / 2;
       const out = outsideOf(mid);
-      const context = openingContext(o, thickness, out, clearInside(mid, out), wallOpenings);
+      const context = openingContext(o, thickness, out, clearInside, wallOpenings, overrides);
       doorReveals.push(
         ...floorDoorReveals(detail, cuts[i]!, SURFACE_OFFSET, o, {
           inside,
