@@ -23,6 +23,8 @@ const BASKET_LEVEL = 0.52;
 const SHORT_POST = 0.06;
 const ROUND = 0.012;
 const CUSHION = 0.03;
+const SHORT_POST_SHIFT = 0.04;
+const CLEAR = 0.03;
 
 interface Tower {
   w: number;
@@ -66,7 +68,10 @@ function towerOf(values: ParamValues): Tower {
   const cubeDepth = Math.min(CUBE, d * 0.75);
   const floor = CAVE_LEVEL * h;
   const bedBottom = h - Math.min(BED, h / 5);
-  const cubeTop = Math.min(floor + DECK + CUBE_HEIGHT, bedBottom - SHORT_POST);
+  const cubeTop =
+    values.cave === 'none'
+      ? floor + DECK
+      : Math.min(floor + DECK + CUBE_HEIGHT, bedBottom - SHORT_POST);
   const diameter = Math.min(BASKET, w * 0.48, d);
   const basketX = w / 2 - diameter / 2;
   const postX = basketX - diameter / 2 - POST / 2;
@@ -79,14 +84,12 @@ function towerOf(values: ParamValues): Tower {
     floor,
     top: cubeTop,
   };
-  const bedWidth = Math.min(BED_WIDTH, w - diameter / 2);
   const between = (a: number, b: number) => (a + b) / 2;
-  const bedX = clamp(
-    between((cube.x0 + cube.x1) / 2, postX),
-    -w / 2 + bedWidth / 2,
-    w / 2 - bedWidth / 2,
-  );
-  const bedDepth = Math.min(BED_DEPTH, d);
+  const shortX = (cube.x0 + cube.x1) / 2 + SHORT_POST_SHIFT;
+  const cubeZ = (cube.z0 + cube.z1) / 2;
+  const bedWidth = Math.min(Math.max(BED_WIDTH, postX - shortX + POST + 0.1), w);
+  const bedX = clamp(between(shortX, postX), -w / 2 + bedWidth / 2, w / 2 - bedWidth / 2);
+  const bedDepth = Math.min(Math.max(BED_DEPTH, Math.abs(postZ - cubeZ) + POST + 0.1), d);
   return {
     w,
     d,
@@ -96,18 +99,14 @@ function towerOf(values: ParamValues): Tower {
     basket: { x: basketX, z: postZ, diameter, rim: BASKET_LEVEL * h },
     platform: {
       x0: cube.x1 - 0.1,
-      x1: Math.min(w / 2, postX + POST / 2 + 0.2),
+      x1: values.basket === 'none' ? w / 2 : Math.min(w / 2, postX + POST / 2 + 0.2),
       z0: -d / 2 + 0.08,
       z1: d / 2,
       top: PLATFORM_LEVEL * h,
     },
     bed: {
       x: bedX,
-      z: clamp(
-        between((cube.z0 + cube.z1) / 2, postZ),
-        -d / 2 + bedDepth / 2,
-        d / 2 - bedDepth / 2,
-      ),
+      z: clamp(between(cubeZ, postZ), -d / 2 + bedDepth / 2, d / 2 - bedDepth / 2),
       width: bedWidth,
       depth: bedDepth,
       bottom: bedBottom,
@@ -136,7 +135,7 @@ function base(t: Tower, values: ParamValues): Part[] {
       'board',
     ),
     slab(
-      platform.x0 + 0.04,
+      Math.max(platform.x0 + 0.04, cube.x1 + 0.02),
       platform.x1 - 0.06,
       platform.z0 + 0.06,
       platform.z1 - 0.04,
@@ -228,7 +227,11 @@ function bed(t: Tower, values: ParamValues): Part[] {
   const bolster = Math.min(BOLSTER, rim);
   const shortPost = {
     ...cylinder(
-      [(cube.x0 + cube.x1) / 2 + 0.04, (cube.top + b.bottom) / 2, (cube.z0 + cube.z1) / 2],
+      [
+        (cube.x0 + cube.x1) / 2 + SHORT_POST_SHIFT,
+        (cube.top + b.bottom) / 2,
+        (cube.z0 + cube.z1) / 2,
+      ],
       POST,
       b.bottom - cube.top,
       plush,
@@ -261,7 +264,7 @@ function basket(t: Tower, values: ParamValues): Part[] {
   const { basket: b, post: p } = t;
   const plush = colorParam(values, 'fabricColor');
   const r = b.diameter / 2;
-  const depth = Math.min(BASKET_DEPTH, b.rim - t.platform.top - 0.05);
+  const depth = Math.min(BASKET_DEPTH, b.rim - t.platform.top - CUSHION - CLEAR);
   if (depth < 0.05) return [];
   const bowl: Vec2[] = [
     [0, -depth],
@@ -295,7 +298,7 @@ function toy(t: Tower, values: ParamValues): Part[] {
   const { bed: b } = t;
   const x = b.x + b.width / 2 - 0.05;
   const z = b.z + b.depth / 2 - 0.02;
-  const cord = Math.min(0.18, b.bottom - t.basket.rim - 0.06);
+  const cord = Math.min(0.18, b.bottom - t.basket.rim - 0.06 - CLEAR);
   if (cord < 0.05) return [];
   const plush = colorParam(values, 'plushColor');
   return [
