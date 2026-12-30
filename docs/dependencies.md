@@ -70,7 +70,9 @@ strict` it opens no branch earlier). pnpm itself refuses a package younger than 
 - `engines`, the overrides of `pnpm-workspace.yaml` and the images this repository publishes
   (`ghcr.io/nntin/*`) are left alone: an override is removed when its parent catches up, never bumped.
 - The CI tools are the validators below, versions in `pr.yml` that a custom manager reads, the preview's kind
-  node and the BuildKit image of `docker/setup-buildx-action`. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
+  node and the BuildKit image of `docker/setup-buildx-action`. The kind node stays on the Kubernetes minor the server runs
+  (RKE2 1.36, the charts' `kubeVersion` `<1.37`): `allowedVersions` holds it below 1.37.0 until the server, the
+  charts and `tools/check-chart.mjs` move together. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
   build-tools, cosign) is updated by hand, since a bot would change the version and not the checksum.
 
 ## Images from Docker Hub
