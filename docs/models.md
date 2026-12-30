@@ -123,7 +123,16 @@ height where it has one, else its height), for a cat of
 ## The lazy layer
 
 `apps/web/src/models/` is the chunk `model-layer`: three's `GLTFLoader`, the meshopt decoder,
-`SkeletonUtils.clone` and the layer. A home without actors never asks for it.
+`SkeletonUtils.clone` and the layers for actors and for placed models. A home without actors and without a
+placed type that names a model never asks for it.
+
+- **A placed model** (`models/piece-models.tsx`, from the scene's slot `scene/PieceModelSlots.tsx`): one parse
+  per model, and a clone per placement that shares its geometry and its materials. The file's flat colours become
+  one Lambert material for each of its materials (`piece-load.ts`). The clones join the scene in one commit and
+  go through the frame's compile step; after the first frame drawn with them the slot publishes the placements
+  whose model is drawn (`scene/modelledPieces.ts`), and the furniture layer hides their boxes. The slot says
+  `loading` from its first render. `data-app-models` combines it with the actors' slot (`scene/modelsState.ts`):
+  `loading` while either loads, then `failed` if either failed, else `ready`.
 
 - **One parse per model** (`models/load.ts`), shared by every instance. An instance (`models/instance.ts`) is a
   clone that shares the geometry and the material and has a skeleton and a mixer of its own.
@@ -243,7 +252,9 @@ not built.
 ## A rigid model with nodes
 
 A device whose parts turn, the EMEET PIXY webcam today (`emeet-pixy.glb`, row `electric.emeet-pixy`), is
-a **rigid model**: named nodes with pivots instead of a skin. The viewer turns a node; nothing bends.
+a **rigid model**: named nodes with pivots instead of a skin. The viewer turns a node; nothing bends. The
+catalogue type of the same id draws it at each placement
+([catalog.md](catalog.md#a-type-drawn-from-a-model)).
 
 - **The source is a script** (`tools/models/sources/<name>.mjs`) that builds the parts from primitives
   (`tools/models/lib/primitives.mjs`: a lathe, an extruded outline, a rounded box) in metres, facing `-z` with

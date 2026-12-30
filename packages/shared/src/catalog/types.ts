@@ -1,3 +1,4 @@
+import type { PieceModelId } from './piece-models';
 import type { CellsOf } from './cells';
 import type { OpeningType } from './opening-type';
 import { brandTypeId, type CatalogKind, type TypeId } from './ids';
@@ -81,6 +82,7 @@ export interface CatalogType {
   preview?: { width: number; height: number; sill: number; wallDepth: number };
   params: Readonly<Record<string, ParamSpec>>;
   texture?: string;
+  model?: PieceModelId;
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'corner' | 'chamfer' | 'none';
   plan?: (values: ParamValues) => PlanPiece[];

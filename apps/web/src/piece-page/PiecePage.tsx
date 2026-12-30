@@ -18,7 +18,7 @@ import { loadPiece } from './load-piece';
 import { useLayoutMode } from '../hud/useLayoutMode';
 import { href, keptQuery, navigate, useDocumentTitle, useRestoredScroll } from '../routing';
 import { NotFound } from '../overlay/NotFound';
-import { Inspector } from './Inspector';
+import { Inspector, type InspectorProps } from './Inspector';
 import { Notes } from './Notes';
 import { PhotoList } from './Photos';
 import { EditBadge, EditToggle } from '../editMode/EditToggle';
@@ -145,6 +145,31 @@ function TypePhotosNotes({
 }
 
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
+
+type InspectedScene = Required<Pick<InspectorProps, 'parts' | 'context' | 'lines' | 'lights'>> & {
+  mounted?: { from: InspectorProps['from'] } | undefined;
+};
+
+function PieceInspector({
+  scene,
+  ...props
+}: Pick<InspectorProps, 'model' | 'ground' | 'showDimensions' | 'resetRef'> & {
+  scene: InspectedScene;
+}) {
+  return (
+    <ViewportBoundary>
+      <Inspector
+        parts={scene.parts}
+        context={scene.context}
+        lines={scene.lines}
+        lights={scene.lights}
+        from={scene.mounted?.from}
+        touch={isTouch()}
+        {...props}
+      />
+    </ViewportBoundary>
+  );
+}
 
 export default function PiecePage({ kind, typeId }: { kind: CatalogKind; typeId: TypeId }) {
   const found = catalogListing.get(typeId);
@@ -288,19 +313,13 @@ function Piece({ type, layout }: { type: ListedType; layout: ReturnType<typeof u
                     floor={stub === 'wall' ? floorOf(scene.ctx) : undefined}
                   />
                 ) : (
-                  <ViewportBoundary>
-                    <Inspector
-                      parts={scene.parts}
-                      context={scene.context}
-                      lines={scene.lines}
-                      lights={scene.lights}
-                      showDimensions={showDimensions}
-                      ground={ground}
-                      from={scene.mounted?.from}
-                      touch={isTouch()}
-                      resetRef={resetRef}
-                    />
-                  </ViewportBoundary>
+                  <PieceInspector
+                    scene={scene}
+                    model={type.model}
+                    ground={ground}
+                    showDimensions={showDimensions}
+                    resetRef={resetRef}
+                  />
                 )}
               </div>
               {view === '3d' && (

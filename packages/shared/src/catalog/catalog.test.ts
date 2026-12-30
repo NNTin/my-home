@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finishes } from '../finishes/library';
 import { catalogListing } from './listing';
+import { length } from './definitions/specs';
 import {
   basicOverridesSchema,
   catalog,
@@ -62,6 +63,7 @@ describe('catalog', () => {
       'furniture.pc-tower',
       'furniture.printer-3d',
       'furniture.monitor-riser',
+      'electric.emeet-pixy',
       'furniture.laptop',
       'furniture.conference-table',
       'furniture.workbench',
@@ -273,6 +275,7 @@ describe('catalog', () => {
       'furniture.pc-tower': ['color', 'width', 'height', 'depth', 'glassSide'],
       'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'furniture.monitor-riser': ['color', 'width', 'height', 'depth'],
+      'electric.emeet-pixy': [],
       'furniture.laptop': ['color', 'screenColor', 'width', 'depth', 'height'],
       'furniture.conference-table': ['color', 'legColor', 'width', 'depth'],
       'furniture.workbench': [
@@ -480,6 +483,7 @@ describe('catalog', () => {
       'furniture.pc-tower': ['floor', 0.75],
       'furniture.printer-3d': ['floor', 0.63],
       'furniture.monitor-riser': ['floor', 0.75],
+      'electric.emeet-pixy': ['floor', 0.75],
       'furniture.laptop': ['floor', 0.75],
       'furniture.screen-wall': ['wall', 0.9],
       'furniture.automation-board': ['wall', 0.9],
@@ -713,6 +717,26 @@ describe('catalog', () => {
     expect(() =>
       createCatalog([{ ...rug, params: { ...rug.params, textureMetres: rug.params.width! } }]),
     ).toThrow(/parameter "textureMetres" is the name of the custom texture's override/);
+  });
+
+  it('takes a model type at its model’s size and refuses an unknown model or a free size', () => {
+    const pixy = type('electric.emeet-pixy');
+    expect(pixy.model).toBe('electric.emeet-pixy');
+    expect(createCatalog([pixy]).get(pixy.id)?.model).toBe('electric.emeet-pixy');
+    expect(() => createCatalog([Object.assign({}, pixy, { model: 'electric.nothing' })])).toThrow(
+      /"model" electric.nothing is not a model of the assets/,
+    );
+    expect(() => createCatalog([Object.assign({}, pixy, { model: 'cat.chili' })])).toThrow(
+      /is not a model of the assets/,
+    );
+    const free = {
+      ...pixy,
+      params: { ...pixy.params, height: length(0.092, 0.05, 0.2) },
+    };
+    expect(() => createCatalog([free])).toThrow(/"height" is the model's 0.092 m, fixed/);
+    expect(() =>
+      createCatalog([{ ...type('window.casement'), model: 'electric.emeet-pixy' }]),
+    ).toThrow(/only a placed piece names a model/);
   });
 });
 

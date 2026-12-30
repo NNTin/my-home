@@ -29,6 +29,7 @@ import {
   type Viewpoint,
 } from './PhotoMarkers';
 import { ActorOverlay, ActorsInScene } from './ActorSlots';
+import { PieceModelsInScene } from './PieceModelSlots';
 import { AgentsInScene, type AgentStaff } from './AgentSlots';
 import { LiveInScene, LiveOverlay, liveOf } from './LiveSlots';
 import type { AgentNavInputs } from '../agents/live-agents';
@@ -200,6 +201,7 @@ export function Scene({
           frame={governor}
         />
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
+        <PieceModelsInScene items={furniture} />
         <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
         <group userData={{ overlay: true }}>

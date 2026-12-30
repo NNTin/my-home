@@ -1,4 +1,10 @@
-import { MODEL_IDS, type ActorState, ModelId } from '@my-home/shared';
+import {
+  MODEL_IDS,
+  PIECE_MODEL_IDS,
+  type ActorState,
+  ModelId,
+  type PieceModelId,
+} from '@my-home/shared';
 import manifest from './assets/manifest.json';
 
 export interface ModelRow {
@@ -13,7 +19,11 @@ export interface ModelRow {
   >;
   states: Readonly<Partial<Record<ActorState, { pose: string; clip?: string }>>>;
   collision: { radius: number; height: number };
+  nodes?: Readonly<Record<string, { parent?: string; pivot: number[] }>>;
+  materials?: readonly string[];
 }
+
+export type AnyModelId = ModelId | PieceModelId;
 
 export function resolveModel(id: ModelId) {
   const row = manifest[id];
@@ -24,9 +34,10 @@ export function resolveModel(id: ModelId) {
   return { ...rig, ...row, base };
 }
 
-const rows: Readonly<Record<string, ModelRow>> = Object.fromEntries(
-  MODEL_IDS.map((id) => [id, resolveModel(id)]),
-);
+const rows: Readonly<Record<string, ModelRow>> = Object.fromEntries([
+  ...MODEL_IDS.map((id): [string, ModelRow] => [id, resolveModel(id)]),
+  ...PIECE_MODEL_IDS.map((id): [string, ModelRow] => [id, manifest[id]]),
+]);
 
 const files = import.meta.glob<string>('./assets/*.{glb,webp}', {
   eager: true,
@@ -37,9 +48,9 @@ const files = import.meta.glob<string>('./assets/*.{glb,webp}', {
 export const modelRows = (): readonly [ModelId, ModelRow][] =>
   MODEL_IDS.flatMap((id) => (rows[id] ? [[id, rows[id]] as [ModelId, ModelRow]] : []));
 
-export const modelRow = (id: ModelId): ModelRow | undefined => rows[id];
+export const modelRow = (id: AnyModelId): ModelRow | undefined => rows[id];
 
-export const modelUrl = (id: ModelId): string | undefined => {
+export const modelUrl = (id: AnyModelId): string | undefined => {
   const row = rows[id];
   return row ? files[`./assets/${row.file}`] : undefined;
 };

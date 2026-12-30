@@ -93,8 +93,9 @@ beside `texture`:
 - Its piece module stays pure and draws its **bounds as a box** in the type's colour. That box is what is drawn
   while the model loads and when it failed, what the thumbnail of the catalogue shows before the model arrived,
   and what the MCP App's viewer and the path-traced render show (they do not load models, §5).
-- Its footprint, its plan piece and its height come from the asset's `size`, scaled by one parameter, `scale`.
-- No decorative model exists yet, so this is not built until the first one arrives (§11).
+- Its footprint, its plan piece and its height are the asset's size: the type's `width`, `height` and `depth`
+  are fixed to it ([catalog.md](../catalog.md#a-type-drawn-from-a-model)).
+- A type names a piece model (`PIECE_MODEL_IDS`), never an actor's: a cat is not placed.
 
 ### An actor (pets and people)
 
@@ -360,13 +361,13 @@ with and without the cats were drawn in turn, 20 pairs, and the difference of ea
 
 ## 11. Phases
 
-| What                                                                                                       | State                                |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **Chili in the viewer:** the pipeline and her recipe, the optimised file, the manifest, the `models` chunk | built ([models.md](../models.md))    |
-| **Cats that walk:** navigation, paths, wandering, orders, `run` and the jumps                              | built                                |
-| Pepper                                                                                                     | built: a recipe and an entry of hers |
-| the first decorative model as a catalogue type                                                             | a plan, for when there is one        |
-| human figures                                                                                              | a plan                               |
+| What                                                                                                       | State                                                         |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Chili in the viewer:** the pipeline and her recipe, the optimised file, the manifest, the `models` chunk | built ([models.md](../models.md))                             |
+| **Cats that walk:** navigation, paths, wandering, orders, `run` and the jumps                              | built                                                         |
+| Pepper                                                                                                     | built: a recipe and an entry of hers                          |
+| the first model as a catalogue type: `electric.emeet-pixy`, a rigid model                                  | built ([catalog.md](../catalog.md#a-type-drawn-from-a-model)) |
+| human figures                                                                                              | a plan                                                        |
 
 ### Cats that walk
 

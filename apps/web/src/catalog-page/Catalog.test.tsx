@@ -122,6 +122,7 @@ describe('catalogSections', () => {
           '3D printer',
           'Cube tower with inserts',
           'Desk',
+          'EMEET PIXY webcam',
           'Hutch with LED strip',
           'Low cabinet with LED strip',
           'Monitor riser',

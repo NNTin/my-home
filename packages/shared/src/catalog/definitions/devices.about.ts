@@ -28,6 +28,11 @@ export const devicesAbout: Readonly<Record<string, TypeAbout>> = {
     },
     allowance: 'The spools hang on a holder on the side.',
   },
+  'electric.emeet-pixy': {
+    labels: {
+      color: 'Colour of its box while the model loads',
+    },
+  },
   'furniture.monitor-riser': {
     labels: {
       color: 'Board colour',

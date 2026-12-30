@@ -5,6 +5,7 @@ export * from './format';
 export * from './ids';
 export * from './opening-type';
 export * from './params';
+export * from './piece-models';
 export * from './spots';
 export * from './status';
 export { statusOf } from './status-of';

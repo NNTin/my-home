@@ -5,7 +5,10 @@ import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'reac
 import { useOrbitControls } from '../controls/orbit';
 import { Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three';
 import type { Vec3 } from '../geom/types';
+import type { PieceModelId } from '@my-home/shared';
 import { PartsMesh } from '../scene/PartsMesh';
+import { useModelledPieces } from '../scene/modelledPieces';
+import { PieceModelsHeld } from '../scene/PieceModelSlots';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part, PieceEmitter } from '../catalog/types';
 import { inspectorRest } from './rest';
@@ -203,6 +206,32 @@ export interface InspectorProps {
   from?: 'above' | 'below' | undefined;
   touch: boolean;
   resetRef: RefObject<(() => void) | undefined>;
+  model?: PieceModelId | undefined;
+}
+
+const PREVIEW_PIECE = 'preview';
+const AT_ORIGIN: Vec3 = [0, 0, 0];
+
+export function PreviewPiece({
+  parts,
+  model,
+}: {
+  parts: Part[];
+  model?: PieceModelId | undefined;
+}) {
+  const modelled = useModelledPieces(useThree((s) => s.scene));
+  const items = useMemo(
+    () => (model ? [{ id: PREVIEW_PIECE, model, position: AT_ORIGIN, rotationY: 0 }] : []),
+    [model],
+  );
+  return (
+    <>
+      <group visible={!modelled.has(PREVIEW_PIECE)}>
+        <PartsMesh parts={parts} />
+      </group>
+      <PieceModelsHeld items={items} />
+    </>
+  );
 }
 
 export function PublishRest() {
@@ -227,6 +256,7 @@ export function Inspector({
   from = 'above',
   touch,
   resetRef,
+  model,
 }: InspectorProps) {
   const view = from === 'below' ? VIEW_FROM_BELOW : VIEW_FROM;
   const bounds = useMemo(() => boundsOf(parts, lines), [parts, lines]);
@@ -247,7 +277,7 @@ export function Inspector({
         <directionalLight position={[-3, 2, -4]} intensity={0.5} />
         {from === 'below' && <directionalLight position={[3, -5, 4]} intensity={1.8} />}
         <PartsMesh parts={context} />
-        <PartsMesh parts={parts} />
+        <PreviewPiece parts={parts} model={model} />
         {lights.map((light, i) => (
           <pointLight
             key={i}
