@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 androidbrowserhelper = "2.8.0"
-androidx-activity = "1.13.0"
+androidx-activity = "1.13.1"
 androidx-browser = "1.10.0"
 androidx-webkit = "1.18.0"
 camerax = "1.7.0"
