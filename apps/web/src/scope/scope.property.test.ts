@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import { manualClock } from '../test/manualClock';
@@ -22,8 +22,8 @@ const commandArb: fc.Arbitrary<Command> = fc.oneof(
 );
 
 describe('a tree of scopes on any sequence of timers, children and ends', () => {
-  it('never runs a timer of a scope that has ended, and ending a scope ends everything below it', () => {
-    fc.assert(
+  it('never runs a timer of a scope that has ended, and ending a scope ends everything below it', async () => {
+    await fc.assert(
       fc.property(fc.array(commandArb, { maxLength: 60 }), (commands) => {
         const { clock, advance } = manualClock();
         const scopes: { scope: Scope; parent: number | undefined }[] = [
@@ -53,8 +53,8 @@ describe('a tree of scopes on any sequence of timers, children and ends', () => 
 });
 
 describe('latest wins', () => {
-  it('has at most one live run, whatever starts and ends', () => {
-    fc.assert(
+  it('has at most one live run, whatever starts and ends', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean(), { maxLength: 40 }), (starts) => {
         const made: Scope[] = [];
         const runs = latestWins(() => {

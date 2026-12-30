@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { typeId } from '../src/catalog/catalog';
 import { OpeningId, RoomId, WallId, type HomeModel, type Room } from '../src/model/home-model';
 import { SAME_M, SLACK_M } from '../src/model/layout-geometry';

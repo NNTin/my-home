@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { WHITE_BALANCE_KELVIN } from '@my-home/shared';
@@ -162,8 +162,8 @@ describe('the grading of the output pass', () => {
     expect(CONTRAST_AMOUNT.high).toBeLessThanOrEqual(0.3);
   });
 
-  it('balances white as a camera does: a higher kelvin draws it warmer, the same brightness', () => {
-    fc.assert(
+  it('balances white as a camera does: a higher kelvin draws it warmer, the same brightness', async () => {
+    await fc.assert(
       fc.property(kelvin, kelvin, (a, b) => {
         const [low, high] = a < b ? [whiteOf(a), whiteOf(b)] : [whiteOf(b), whiteOf(a)];
         expect(luma([low.x, low.y, low.z])).toBeCloseTo(1, 9);

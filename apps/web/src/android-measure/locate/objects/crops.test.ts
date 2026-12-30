@@ -1,5 +1,5 @@
 import { AppearanceRequest } from '@my-home/shared/masks';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { cropOf, LEAST_CROP_PX, touches } from './crops';
 import type { Box } from './types';
@@ -34,8 +34,8 @@ describe('the crop of an animal', () => {
     expect(cropOf([0.2, 0.9, 0.3, 0.1], PHONE, 'middle')).toBeNull();
   });
 
-  it('always fits the request and lies inside the picture, whatever the box', () => {
-    fc.assert(
+  it('always fits the request and lies inside the picture, whatever the box', async () => {
+    await fc.assert(
       fc.property(anyBox, fc.constantFrom('middle' as const, 'whole' as const), (box, view) => {
         const crop = cropOf(box, PHONE, view);
         if (!crop) return;

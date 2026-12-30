@@ -1,5 +1,5 @@
 import { typeId } from '@my-home/shared';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import { ApiRequestError, placementsApi } from '../api';

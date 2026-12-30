@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
 import {
@@ -90,8 +90,8 @@ describe('the status moves', () => {
     expect(generatedImageMove(at('rejected'), 'approved')).toContain('back to pending');
   });
 
-  it('moves nothing in the trash, and staying put is never a move', () => {
-    fc.assert(
+  it('moves nothing in the trash, and staying put is never a move', async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...statuses), fc.constantFrom(...statuses), (from, to) => {
         const trashed = generatedImageMove(at(from, '2026-03-05T10:00:00.000Z'), to);
         const live = generatedImageMove(at(from), to);

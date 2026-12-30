@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../test-fixtures/property';
 import { EMEET_PIXY_CAMERA as PIXY } from '../catalog/camera';
@@ -27,8 +27,8 @@ const wrapped = (degrees: number) => {
 };
 
 describe('PTZ properties', () => {
-  it('narrows the field of view as the zoom rises', () => {
-    fc.assert(
+  it('narrows the field of view as the zoom rises', async () => {
+    await fc.assert(
       fc.property(zoomArb, zoomArb, (a, b) => {
         fc.pre(Math.abs(a - b) > 1e-6);
         const [low, high] = a < b ? [a, b] : [b, a];
@@ -40,8 +40,8 @@ describe('PTZ properties', () => {
     );
   });
 
-  it('gives back its pan and tilt from the lens’s forward, in the placement’s frame', () => {
-    fc.assert(
+  it('gives back its pan and tilt from the lens’s forward, in the placement’s frame', async () => {
+    await fc.assert(
       fc.property(placementArb, stateArb, (placement, state) => {
         const { forward, right, up } = lensPose(placement, state, PIXY);
         const [x, y, z] = forward;

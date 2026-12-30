@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import {
@@ -154,8 +154,8 @@ function harness() {
 const RANK: Record<Quality, number> = { beautiful: 2, auto: 1, fast: 0 };
 
 describe('the frame governor on any sequence of input, frames and settings', () => {
-  it('settles after the input stops and the frames it asked for are drawn, and then asks for no frame', () => {
-    fc.assert(
+  it('settles after the input stops and the frames it asked for are drawn, and then asks for no frame', async () => {
+    await fc.assert(
       fc.property(fc.array(eventArb, { maxLength: 80, size: 'max' }), (events) => {
         const { governor, seen, apply, quiet, advance } = harness();
         for (const event of events) apply(event);
@@ -170,7 +170,7 @@ describe('the frame governor on any sequence of input, frames and settings', () 
     );
   }, 60_000);
 
-  it('steps down only after enough frames, and only ever down while the setting stays', () => {
+  it('steps down only after enough frames, and only ever down while the setting stays', async () => {
     const stepped: number[] = [];
     const slow = fc.array(
       fc.oneof(
@@ -187,7 +187,7 @@ describe('the frame governor on any sequence of input, frames and settings', () 
       ),
       { minLength: 40, maxLength: 120 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(slow, (events) => {
         stepped.push(0);
         const { seen, apply } = harness();
@@ -209,8 +209,8 @@ describe('the frame governor on any sequence of input, frames and settings', () 
     expect(stepped.some((n) => n > 0)).toBe(true);
   }, 60_000);
 
-  it('on `auto`, draws every frame that starts while the view moves in the fast tier', () => {
-    fc.assert(
+  it('on `auto`, draws every frame that starts while the view moves in the fast tier', async () => {
+    await fc.assert(
       fc.property(fc.array(eventArb, { maxLength: 80, size: 'max' }), (events) => {
         const { seen, apply, quiet } = harness();
         apply({ kind: 'ready', ready: true });

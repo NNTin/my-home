@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import { blackBody, LAMP_ADAPTATION, luminance, planckianChromaticity, seenLamp } from './kelvin';
@@ -19,8 +19,8 @@ describe('the colour of a black body', () => {
     expect(Math.min(...channels(blackBody(6500)))).toBeGreaterThanOrEqual(0xf5);
   });
 
-  it('gets bluer and brighter as it gets hotter, up to 6500 K', () => {
-    fc.assert(
+  it('gets bluer and brighter as it gets hotter, up to 6500 K', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1700, max: 6400 }),
         fc.integer({ min: 1, max: 100 }),
@@ -57,8 +57,8 @@ describe('a lamp as an eye adapted to the room sees it', () => {
     expect(seenLamp(6500)).toBe(blackBody(6500));
   });
 
-  it('lies between the black body and daylight, and keeps the order of the lamps', () => {
-    fc.assert(
+  it('lies between the black body and daylight, and keeps the order of the lamps', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1700, max: 6400 }),
         fc.integer({ min: 1, max: 100 }),

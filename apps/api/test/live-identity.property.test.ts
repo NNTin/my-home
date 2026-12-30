@@ -1,6 +1,6 @@
 import { HomeId } from '@my-home/shared';
 import { LIVE_LIFECYCLE, type LiveEntity } from '@my-home/shared/live';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../packages/shared/test-fixtures/property';
 import { liveFeed } from '../src/live/feed';
@@ -46,8 +46,8 @@ const step = fc.oneof(
 );
 
 describe('known cats on the feed', () => {
-  it('have one marker each, never lose their place, and are the same for every viewer', () => {
-    fc.assert(
+  it('have one marker each, never lose their place, and are the same for every viewer', async () => {
+    await fc.assert(
       fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
         const clock = manualClock();
         const feed = liveFeed(clock);
