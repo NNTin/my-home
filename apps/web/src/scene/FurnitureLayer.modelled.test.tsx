@@ -63,6 +63,25 @@ describe("a model type's box", () => {
     await renderer.unmount();
   });
 
+  it.each([{ selected: true }, { colliding: true }])(
+    'wraps its model again while %o, for the glow and tint of that state',
+    async (state) => {
+      const items = [view('camera', 0, BOX, { model: 'electric.emeet-pixy', ...state })];
+      const renderer = await ReactThreeTestRenderer.create(
+        <FurnitureLayer items={items} handlers={handlers()} editable={false} />,
+      );
+      await ReactThreeTestRenderer.act(async () =>
+        modelledPieces.set(renderer.scene.instance, new Set(['camera'])),
+      );
+      const visible = renderer.scene
+        .findAll((n) => n.type === 'Mesh')
+        .map((n) => n.instance as Mesh)
+        .filter(drawn);
+      expect(visible.map(triangles)).toEqual([12]);
+      await renderer.unmount();
+    },
+  );
+
   it('stays when another piece of the same id has no model', async () => {
     const renderer = await ReactThreeTestRenderer.create(
       <FurnitureLayer items={[view('camera', 0, BOX)]} handlers={handlers()} />,

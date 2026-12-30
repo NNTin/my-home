@@ -111,7 +111,7 @@ export function furnitureDraws(
       item,
       ...pieceDraw(item.parts, item.loose !== undefined),
       merged: !item.selected && !item.colliding && !drawnModel,
-      modelled: drawnModel,
+      modelled: drawnModel && !item.selected && !item.colliding,
     };
   });
   const placed = draws.flatMap((d) => {

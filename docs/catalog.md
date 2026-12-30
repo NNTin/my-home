@@ -652,7 +652,8 @@ of `@my-home/shared`: `PIECE_MODEL_IDS`). The first is `electric.emeet-pixy`.
 - **The model layer draws the model** at each placement, in Orbit and in Walk, and on the piece page
   (`/catalog/furniture/electric.emeet-pixy`) at the preview's place. Once a frame was drawn with it, the box is
   hidden but stays where it was: a click on the piece still selects it, the furniture editor drags and turns it,
-  and the model follows. A hidden box is kept out of the merged furniture meshes.
+  and the model follows. A hidden box is kept out of the merged furniture meshes. While the piece is selected or
+  collides, its box is drawn again around the model, with the glow or the red tint of that state.
 - **Facing:** a model faces `-z` and a placed piece's front is `+z`, so the layer turns the model half a turn in
   its placement: the PIXY's lenses look where the piece's front does.
 
