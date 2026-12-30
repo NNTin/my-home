@@ -157,8 +157,9 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
   (a photo request for one, if none is); only the crop is sent. `--size` is the picture's visible width x height
   in metres inside the frame, measured on the real photo with `measure.py` (scaled by the frame's width): the
   result must have that shape within 3 %, or it is deleted (exit 4). Glare and reflections are asked away, but a
-  large glare spot hides what is under it, and Codex paints a guess there. Lettering stays as printed; a person
-  the artwork shows is left out and the scenery continued in its place. `--object` names the picture by where it
+  large glare spot hides what is under it, and Codex paints a guess there. Lettering stays as printed, and so does
+  an illustrated or painted figure the artwork shows (the owner's decision); no person is added, and a framed
+  photograph of people is never asked for. `--object` names the picture by where it
   hangs and what it is ("the framed print above the cat tree"), never by what it shows. One image per picture.
 - **Geometry** works on a photo as it is, mess included: it outlines furniture and fixtures and leaves loose
   items alone. It is strongest on room edges, the ceiling's steps and the outlines of large furniture. By default the script first shoots the model from the photo's pose
@@ -218,6 +219,7 @@ Codex image generation runs on the owner's ChatGPT plan and its usage limit is h
   else is sent: no address, no place name, no description of where the home is, in `--object`, `--material` or
   `--keep` either.
 - **No people, no location:** never ask for an image that shows, adds or identifies a person, or that shows the
-  exterior beyond the garden and patio. Never describe a generated image's personal items in an issue or PR.
+  exterior beyond the garden and patio. The one exception is `artwork`: it keeps an illustrated or painted
+  figure that a printed artwork shows, as printed; never a photograph of a person. Never describe a generated image's personal items in an issue or PR.
 - **A change to a prompt template** raises its version (`cleanup@1` → `cleanup@2`) in the template's heading: the
   version is stored with every image.

@@ -619,7 +619,9 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
     expect(sent).toContain('one portrait image of exactly this artwork');
     expect(sent).toContain('a width to height ratio of 0.52 to 0.71');
     expect(sent).toContain('reference photo of the framed print above the cat tree,');
-    expect(sent).toContain('leave the person out and continue the scenery');
+    expect(sent).toContain(
+      'keep any illustrated figure the artwork itself shows as it is printed, and add no person',
+    );
     expect(sent).not.toContain('{{');
     const meta = s.stored.get(FIRST)?.meta as {
       kind: string;
@@ -637,7 +639,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       meta.subjects[0]?.id,
     ]).toEqual([
       'artwork',
-      'artwork@1',
+      'artwork@2',
       { width: 0.52, height: 0.71 },
       '700x950+800+600',
       'reference',
