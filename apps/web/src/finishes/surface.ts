@@ -138,6 +138,19 @@ uniform float surfaceNoiseTint;
 varying vec2 vSurfaceNoiseUv;
 varying vec3 vReflectionWorld;
 #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
+vec3 probeIrradianceAt( in vec3 normal, in vec3 sh[ 9 ] ) {
+float x = normal.x, y = normal.y, z = normal.z;
+vec3 result = sh[ 0 ] * 0.886227;
+result += sh[ 1 ] * 2.0 * 0.511664 * y;
+result += sh[ 2 ] * 2.0 * 0.511664 * z;
+result += sh[ 3 ] * 2.0 * 0.511664 * x;
+result += sh[ 4 ] * 2.0 * 0.429043 * x * y;
+result += sh[ 5 ] * 2.0 * 0.429043 * y * z;
+result += sh[ 6 ] * ( 0.743125 * z * z - 0.247708 );
+result += sh[ 7 ] * 2.0 * 0.429043 * x * z;
+result += sh[ 8 ] * 0.429043 * ( x * x - y * y );
+return result;
+}
 uniform samplerCube reflectionMap;
 uniform float reflectionWeight;
 uniform float reflectionIntensity;
@@ -170,9 +183,25 @@ return -1;
 const probeSlot = (slot: 0 | 1, weight: 'x' | 'y') => `
 probeWeight.${weight} > 0.0 && ${inBox(`probeMin[ ${slot} ]`, `probeMax[ ${slot} ]`)} ) {
 for ( int i = 0; i < 9; i ++ ) probeSh[ i ] = texelFetch( probeSh${slot}, ivec2( i, 0 ), 0 ).rgb;
-vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );
+vec3 probeLight = max( probeIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );
 iblIrradiance = mix( iblIrradiance, mix( vec3( dot( probeLight, ${LUMINANCE} ) ), probeLight, ${glsl(PROBE_SATURATION)} ) * probeIntensity, probeWeight.${weight} );
 }`;
+
+const BEFORE_MAPS = `
+#if defined( RE_IndirectDiffuse )
+vec3 irradianceBeforeMaps = irradiance;
+#endif`;
+
+const IBL_SPLIT = `
+#if defined( RE_IndirectDiffuse )
+vec3 iblIrradiance = irradiance - irradianceBeforeMaps;
+vec3 iblIrradianceOfMaps = iblIrradiance;
+#endif`;
+
+const IBL_JOIN = `
+#if defined( RE_IndirectDiffuse )
+irradiance += iblIrradiance - iblIrradianceOfMaps;
+#endif`;
 
 const ROOM = `
 #if defined( RE_IndirectDiffuse )
@@ -295,6 +324,11 @@ const after = (source: string, chunk: string, code: string) => {
   return source.replace(include, () => `${include}\n${code}`);
 };
 
+const before = (source: string, chunk: string, code: string) => {
+  const include = `#include <${chunk}>`;
+  return source.replace(include, () => `${code}\n${include}`);
+};
+
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms, interiorUniforms);
   Object.assign(shader.uniforms, bakeUniforms, roomCubeUniforms);
@@ -305,9 +339,13 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
     VERTEX,
   );
   shader.fragmentShader = after(
-    after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
+    before(
+      after(after(shader.fragmentShader, 'common', pars), 'roughnessmap_fragment', FRAGMENT),
+      'lights_fragment_maps',
+      BEFORE_MAPS,
+    ),
     'lights_fragment_maps',
-    `${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${REFLECTION}\n${BAKED_REFLECTION}`,
+    `${IBL_SPLIT}\n${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${IBL_JOIN}\n${REFLECTION}\n${BAKED_REFLECTION}`,
   );
 }
 

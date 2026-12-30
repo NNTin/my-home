@@ -205,13 +205,14 @@ export class Still {
     this.host.style.background = '';
     const trace = this.trace;
     trace.onCheckpoint = (checkpoint) => this.checkpoint(trace, run, checkpoint);
-    trace.start(built, view.camera);
+    const building = trace.start(built, view.camera);
     this.built?.dispose();
     this.built = built;
     this.traced = run;
     this.startedAt = this.now();
     this.endedAt = undefined;
     this.failed = undefined;
+    await building;
   }
 
   private checkpoint(trace: Trace, shown: Scope, checkpoint: TraceCheckpoint) {

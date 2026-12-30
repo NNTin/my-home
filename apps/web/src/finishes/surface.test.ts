@@ -343,7 +343,7 @@ describe('the patch of the standard shader', () => {
     );
     expect(lines.filter((line) => line.startsWith('vec3 probeLight'))).toEqual(
       ['x', 'y'].map(
-        () => 'vec3 probeLight = max( shGetIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );',
+        () => 'vec3 probeLight = max( probeIrradianceAt( probeNormal, probeSh ), vec3( 0.0 ) );',
       ),
     );
     expect(shader.fragmentShader).not.toMatch(/iblIrradiance\s*\+=[^;]*probe/);
@@ -434,12 +434,12 @@ describe('the patch of the standard shader', () => {
     expect(lit.indexOf(reflection[2] ?? '')).toBeGreaterThan(
       lit.indexOf('radiance += iblRadiance;'),
     );
+    const joined = 'irradiance += iblIrradiance - iblIrradianceOfMaps;';
     expect(lit.indexOf(reflection[4] ?? '')).toBeGreaterThan(
-      lit.indexOf('iblIrradiance += getIBLIrradiance( geometryNormal );'),
+      lit.indexOf('irradiance += getIBLIrradiance( geometryNormal );'),
     );
-    expect(lit.indexOf(reflection[4] ?? '')).toBeLessThan(
-      lit.indexOf('RE_IndirectSpecular( radiance, iblIrradiance,'),
-    );
+    expect(lit.indexOf(joined)).toBeGreaterThan(lit.indexOf(reflection[4] ?? ''));
+    expect(lit.indexOf(joined)).toBeLessThan(lit.indexOf('RE_IndirectDiffuse( irradiance,'));
     for (const code of reflection) expect(lit, code).toContain(code);
     const cube = compiled(cubeType);
     for (const code of reflection) expect(cube, code).not.toContain(code);

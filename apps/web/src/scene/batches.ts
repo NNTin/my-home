@@ -37,7 +37,7 @@ import { at, placeVertices, rawBox, rawCylinder, rawGeometry, type RawShape } fr
 const toShape = (outline: Vec2[], holes: Vec2[][] = [], flipZ = false) => {
   const v = ([x, z]: Vec2) => new Vector2(x, flipZ ? -z : z);
   const shape = new Shape(outline.map(v));
-  shape.holes = holes.map((hole) => new Path(hole.map(v)));
+  shape.holes.push(...holes.map((hole) => new Path(hole.map(v))));
   return shape;
 };
 

@@ -51,7 +51,7 @@ function tube(): BufferGeometry {
       [-half, half],
     ].map(([x, y]) => new Vector2(x, y));
   const shape = new Shape(square(1));
-  shape.holes = [new Path(square(0.5).reverse())];
+  shape.holes.push(new Path(square(0.5).reverse()));
   return new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
 }
 
