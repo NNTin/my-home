@@ -162,6 +162,19 @@ describe('a camera', () => {
     expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
   });
 
+  it('leaves the view when Tools or a link focuses another piece', async () => {
+    await openAt('?hints=off', { placements: [camera(), testPlacement()] });
+    act(() => sceneNow().handlers.onSelect(CAMERA));
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Look through' }));
+    expect(sceneNow().viewpoint?.near).toBe(0.02);
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+    const cameras = within(screen.getByRole('group', { name: 'Cameras' }));
+    fireEvent.click(cameras.getByRole('button', { name: /Work room · left camera/ }));
+    expect(lookStore.looking()).toBeUndefined();
+    expect(sceneNow().viewpoint).toBeUndefined();
+    expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
+  });
+
   it('is in the Cameras list of Tools, which selects it without finding it in 3D', async () => {
     await openAt('?hints=off', { placements: [camera(), testPlacement()] });
     fireEvent.click(screen.getByRole('button', { name: 'Tools' }));

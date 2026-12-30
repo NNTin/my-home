@@ -1,24 +1,28 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { lookStore } from '../cameras/look';
-import { EMEET_PIXY_CAMERA } from '@my-home/shared';
+import { lensView, lookStore } from '../cameras/look';
+import { EMEET_PIXY_CAMERA, REST_PTZ } from '@my-home/shared';
 import type { FurnitureView } from '../scene/FurnitureLayer';
-import { eyeOf, shownSelection, useLook, useLookId } from './lookThrough';
+import { eyeOf, shownSelection, useLook, useLookId, viewpointOf } from './lookThrough';
 
 afterEach(() => act(() => lookStore.leave()));
 
 describe('the look of the viewer', () => {
-  it('follows the store, is left when the walk starts and when the viewer closes', () => {
+  it('follows the store, is left when the walk starts, refused while walking, left when the viewer closes', () => {
     const photo = { viewing: false, view: vi.fn() };
-    const { result, rerender, unmount } = renderHook(({ walking }) => useLookId(walking, photo), {
-      initialProps: { walking: false },
-    });
+    const { result, rerender, unmount } = renderHook(
+      ({ walking }) => useLookId(walking, photo, undefined),
+      { initialProps: { walking: false } },
+    );
     expect(result.current).toBeUndefined();
     act(() => lookStore.through('souterrain-emeet-pixy-1'));
     expect(result.current).toBe('souterrain-emeet-pixy-1');
     rerender({ walking: true });
     expect([result.current, lookStore.looking()]).toEqual([undefined, undefined]);
+    act(() => lookStore.through('souterrain-emeet-pixy-1'));
+    expect(lookStore.looking()).toBeUndefined();
     rerender({ walking: false });
+    expect(result.current).toBeUndefined();
     act(() => lookStore.through('souterrain-emeet-pixy-2'));
     unmount();
     expect(lookStore.looking()).toBeUndefined();
@@ -26,9 +30,10 @@ describe('the look of the viewer', () => {
 
   it('is one eye at a time: a photo view leaves the look, and a look ends the photo view', () => {
     const view = vi.fn();
-    const { rerender } = renderHook(({ viewing }) => useLookId(false, { viewing, view }), {
-      initialProps: { viewing: false },
-    });
+    const { rerender } = renderHook(
+      ({ viewing }) => useLookId(false, { viewing, view }, undefined),
+      { initialProps: { viewing: false } },
+    );
     act(() => lookStore.through('souterrain-emeet-pixy-1'));
     expect(view).toHaveBeenCalledWith(false);
     rerender({ viewing: true });
@@ -37,6 +42,20 @@ describe('the look of the viewer', () => {
     act(() => lookStore.through('souterrain-emeet-pixy-1'));
     expect(view).toHaveBeenCalledWith(false);
     rerender({ viewing: false });
+    expect(lookStore.looking()).toBe('souterrain-emeet-pixy-1');
+  });
+
+  it('is left when a named view is chosen, and keeps a named view shown before it waiting', () => {
+    const photo = { viewing: false, view: vi.fn() };
+    const cutaway = { view: { kind: 'cutaway' } };
+    const named: { now?: object } = {};
+    const { rerender } = renderHook(() => useLookId(false, photo, named.now));
+    act(() => lookStore.through('souterrain-emeet-pixy-1'));
+    named.now = cutaway;
+    rerender();
+    expect(lookStore.looking()).toBeUndefined();
+    act(() => lookStore.through('souterrain-emeet-pixy-1'));
+    rerender();
     expect(lookStore.looking()).toBe('souterrain-emeet-pixy-1');
   });
 
@@ -67,6 +86,13 @@ describe('the look of the viewer', () => {
     expect(shownSelection(undefined, 'a')).toBe('a');
     expect(shownSelection('cam', 'a')).toBeUndefined();
     expect(eyeOf(undefined, 'cam')).toBe('cam');
+    expect(eyeOf('photo', undefined)).toBe('photo');
     expect(eyeOf(undefined, undefined)).toBeUndefined();
+    const camera = { capability: EMEET_PIXY_CAMERA, home: REST_PTZ };
+    const view = lensView({ position: [0, 0, 0], rotationY: 0 }, REST_PTZ, EMEET_PIXY_CAMERA);
+    const look = { selected: { id: 'cam', camera }, view };
+    expect(eyeOf('photo', 'cam')).toBe('cam');
+    expect(viewpointOf(look, 'photo')).toBe(look.view);
+    expect(viewpointOf(undefined, 'photo')).toBe('photo');
   });
 });

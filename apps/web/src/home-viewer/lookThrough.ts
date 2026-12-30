@@ -9,12 +9,22 @@ export interface PhotoView {
   view(on: boolean): void;
 }
 
-export function useLookId(walking: boolean, photo: PhotoView): string | undefined {
+export function useLookId(
+  walking: boolean,
+  photo: PhotoView,
+  namedView: unknown,
+): string | undefined {
   const looking = useLooking();
   const stopPhoto = useEffectEvent(() => photo.view(false));
   useEffect(() => {
-    if (walking || photo.viewing) lookStore.leave();
-  }, [walking, photo.viewing]);
+    if (walking && looking !== undefined) lookStore.leave();
+  }, [walking, looking]);
+  useEffect(() => {
+    if (photo.viewing) lookStore.leave();
+  }, [photo.viewing]);
+  useEffect(() => {
+    if (namedView !== undefined) lookStore.leave();
+  }, [namedView]);
   useEffect(() => {
     if (looking !== undefined) stopPhoto();
   }, [looking]);
@@ -50,4 +60,4 @@ export const shownSelection = (lookId: string | undefined, selectedId: string | 
 export const viewpointOf = <T>(look: Look | undefined, otherwise: T): LensView | T =>
   look ? look.view : otherwise;
 
-export const eyeOf = <T>(photo: T | undefined, lookId: string | undefined) => photo ?? lookId;
+export const eyeOf = <T>(photo: T | undefined, lookId: string | undefined) => lookId ?? photo;

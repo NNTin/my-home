@@ -81,12 +81,14 @@ function focusItem(deps: FocusDeps, item: EditorItem, link?: FocusLink): boolean
   const camera = placedCamera(typeOf(ctx, item));
   if (link?.ptz && camera) ptzStore.set(item.id, link.ptz, camera);
   if (link?.look && camera) lookStore.through(item.id);
+  else lookStore.leave();
   return true;
 }
 
 function focusLinked(deps: FocusDeps, link: FocusLink) {
   const piece = deps.pieces.get(link.id);
   if (piece) {
+    lookStore.leave();
     deps.setVisibility((v) => focusVisibility(deps.scene, v, piece));
     deps.selectPiece(piece.id);
     deps.openSurface();
