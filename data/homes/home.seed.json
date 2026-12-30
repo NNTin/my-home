@@ -2304,6 +2304,32 @@
       "params": {}
     },
     {
+      "id": "souterrain-emeet-pixy-1",
+      "typeId": "electric.emeet-pixy",
+      "name": "Work room · camera 1",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.18,
+        "z": -7.98
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 1.151,
+      "params": {}
+    },
+    {
+      "id": "souterrain-emeet-pixy-2",
+      "typeId": "electric.emeet-pixy",
+      "name": "Work room · camera 2",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.18,
+        "z": -8.055
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 1.151,
+      "params": {}
+    },
+    {
       "id": "souterrain-fitting-1",
       "typeId": "bath.fitting",
       "name": "Bath room · valve cover over the toilet, left",
@@ -3481,6 +3507,22 @@
       "params": {}
     },
     {
+      "id": "souterrain-storage-tray-1",
+      "typeId": "furniture.storage-tray",
+      "name": "Work room · tray under the cameras",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.06,
+        "z": -7.969
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 1.096,
+      "params": {
+        "height": 0.055,
+        "width": 0.29
+      }
+    },
+    {
       "id": "souterrain-table-1",
       "typeId": "garden.table",
       "name": "Patio · garden table",
@@ -4021,5 +4063,42 @@
       }
     }
   ],
-  "notes": []
+  "notes": [
+    {
+      "id": "38d82f94-d66f-5b6c-ab18-9a3a17b6932d",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-emeet-pixy-1"
+      },
+      "body": "Source: estimated-from-photo, photos 20e36a22, deee27c9, 4aa0a71e (#1173). Camera 1, the left one seen from the door. It stands on the tray's top, its monitor clip folded and hooked over the tray's front rim (4aa0a71e), so elevation is the cube's floor plus the tray's height (±1 cm). z −7.98 ±2.5 cm, from the clip's place along the rim in 20e36a22 (seen from the right) and deee27c9 (seen from the left), between the two; x 3.18 ±2 cm, its front at the tray's front. The base faces the door (+x); the head's turn in the photos is runtime PTZ state (#1174). Refined by photo request e2a8f137 (door open, a folding rule across the rim).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T12:00:00.000Z",
+      "updatedAt": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "id": "b5d5aedd-2ce0-5767-9999-ddfb76b2d941",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-emeet-pixy-2"
+      },
+      "body": "Source: estimated-from-photo, photos 20e36a22, deee27c9, 4aa0a71e (#1173). Camera 2, the right one seen from the door, 7.5 cm from camera 1. It stands on the tray's top, its monitor clip hooked over the tray's front rim (4aa0a71e), so elevation is the cube's floor plus the tray's height (±1 cm). z −8.055 ±2.5 cm, from 20e36a22 and deee27c9 as for camera 1; x 3.18 ±2 cm. The base faces the door (+x); the head's turn is runtime PTZ state (#1174). Refined by photo request e2a8f137 (door open, a folding rule across the rim).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T12:00:00.000Z",
+      "updatedAt": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "id": "b528e79f-7f9e-554b-a42c-82101dc4901d",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-storage-tray-1"
+      },
+      "body": "Source: estimated-from-photo, photos 20e36a22, deee27c9, 4aa0a71e (#1173). The white open tray on the floor of the right top glass cube of souterrain-cube-tower-doors-1, under its glass shelf: elevation 1.096 m is the cube's floor (from the tower's frame), exact. Height 5.5 cm ±1 cm (20e36a22: 5.8 against the cube's clear height; deee27c9: 4.5 to 8 behind the glass's reflections). Width 29 cm ±1.5, centred in the cube (z ±1.5 cm), its front about 2 cm behind the glass door (x ±2 cm); depth the type's 30 cm, not measured. Refined by photo request e2a8f137 (door open, a folding rule across the rim).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T12:00:00.000Z",
+      "updatedAt": "2026-12-30T12:00:00.000Z"
+    }
+  ]
 }

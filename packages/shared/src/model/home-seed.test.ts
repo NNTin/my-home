@@ -1,4 +1,8 @@
-import { typeId } from '../catalog/catalog';
+import { catalog, typeId } from '../catalog/catalog';
+import { cubeCells, cubeInserts } from '../catalog/cells';
+import { effectiveParams } from '../catalog/effective';
+import { furnitureSize } from './fit';
+import { pointInPolygon, rectangle, transform } from './plan-maths';
 import { brandTypeId } from '../catalog/ids';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -63,6 +67,57 @@ describe('the seeds in data/homes', () => {
       });
     });
   }
+});
+
+describe("the work room's two cameras in the seed", () => {
+  const seed = HomeSeed.parse(JSON.parse(read('home.seed.json')));
+  const placed = (id: string) => {
+    const found = seed.placements.find((p) => p.id === id);
+    if (!found) throw new Error(`the seed places ${id}`);
+    return found;
+  };
+  const valuesOf = (p: SeedPlacement) => {
+    const type = catalog.get(p.typeId);
+    if (!type) throw new Error(`${p.typeId} is in the catalogue`);
+    return effectiveParams(type, p.params).values;
+  };
+  const tower = placed('souterrain-cube-tower-doors-1');
+  const tray = placed('souterrain-storage-tray-1');
+  const cameras = ['souterrain-emeet-pixy-1', 'souterrain-emeet-pixy-2'].map(placed);
+  const towerValues = valuesOf(tower);
+  const cell = cubeCells(towerValues, cubeInserts(towerValues))[2];
+  if (!cell) throw new Error('the tower has a right top cube below its shelf');
+  const world = (p: SeedPlacement, local = rectangle(...widthDepth(p))) =>
+    transform(local, [p.position.x, p.position.z], p.rotationY);
+  function widthDepth(p: SeedPlacement): [number, number] {
+    const { width, depth } = furnitureSize(valuesOf(p));
+    return [width, depth];
+  }
+  const cellOutline = world(
+    tower,
+    rectangle(cell.width, cell.depth).map(([x, z]): [number, number] => [
+      x + cell.center[0],
+      z + cell.center[1],
+    ]),
+  );
+  const inCell = (p: SeedPlacement) =>
+    world(p).every((corner) => pointInPolygon(corner, cellOutline, 0.005));
+  const top = (p: SeedPlacement) => (p.elevation ?? 0) + furnitureSize(valuesOf(p)).height;
+
+  it('are both EMEET PIXY cameras, turned to the glass door like the tower', () => {
+    expect(cameras.map((c) => c.typeId)).toEqual(['electric.emeet-pixy', 'electric.emeet-pixy']);
+    expect(cameras.map((c) => c.rotationY)).toEqual([tower.rotationY, tower.rotationY]);
+  });
+
+  it("stand in the tower's right top cube, on the tray on its floor, under its glass shelf", () => {
+    expect(tray.elevation).toBeCloseTo(cell.floor, 2);
+    expect(inCell(tray)).toBe(true);
+    for (const camera of cameras) {
+      expect(inCell(camera)).toBe(true);
+      expect(camera.elevation).toBeCloseTo(top(tray), 3);
+      expect(top(camera)).toBeLessThanOrEqual(cell.floor + cell.height);
+    }
+  });
 });
 
 describe('HomeSeed', () => {
