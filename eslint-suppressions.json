@@ -1788,10 +1788,10 @@
   },
   "packages/shared/src/model/home-model.ts": {
     "escapes/no-non-null": {
-      "count": 6
+      "count": 4
     },
     "size/max-lines": {
-      "count": 438
+      "count": 428
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {

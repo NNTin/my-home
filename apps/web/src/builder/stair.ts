@@ -9,6 +9,7 @@ import {
 import type { ProfileSolid } from './types';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import { EPS, rotationFor } from '../geom/plan';
+import { unionOutline } from './stair-well';
 
 export const STAIR_DETAIL = {
   tread: { thickness: 0.03, nosing: 0.02 },
@@ -199,10 +200,8 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     });
   }
 
-  const open = footprints.filter((s) => s.top > height - D.headroom).flatMap((s) => s.corners);
-  const xs = open.map(([x]) => x);
-  const zs = open.map(([, z]) => z);
-  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const open = footprints.filter((s) => s.top > height - D.headroom + EPS).map((s) => s.corners);
+  const well = unionOutline(open, flights[0]?.dir ?? [1, 0]);
   return {
     id: stair.id,
     name: stair.name,
@@ -216,11 +215,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     slabs,
     railing,
     finishes: stairFinishes(stair),
-    well: [
-      [x0, z0],
-      [x1, z0],
-      [x1, z1],
-      [x0, z1],
-    ],
+    well,
   };
 }

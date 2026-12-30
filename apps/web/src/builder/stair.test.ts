@@ -1,4 +1,4 @@
-import { HomeModel, type Stair, STAIR_MAX_RISER } from '@my-home/shared';
+import { HomeModel, type Stair, STAIR_COUNTED_RISER, STAIR_MAX_RISER } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome, solidPoint } from './buildHome';
@@ -15,8 +15,10 @@ const D = STAIR_DETAIL;
 
 const dim = (value: number) => ({ value, source: 'mock' as const });
 const point = (x: number, z: number) => ({ x: dim(x), z: dim(z) });
+const uncounted: Stair = { ...source };
+delete uncounted.riserCount;
 const along = (path: [number, number][], rest: Partial<Stair> = {}): Stair => ({
-  ...source,
+  ...uncounted,
   path: path.map(([x, z]) => point(x, z)),
   ...rest,
 });
@@ -29,12 +31,13 @@ const area = (outline: Vec2[]) =>
   }, 0);
 
 describe('the stair of the real home', () => {
-  it('climbs to the ground floor in fourteen even risers: eight, a landing, six', () => {
+  it('climbs to the ground floor in the thirteen even risers counted: eight, a landing, five', () => {
     expect(stair).toMatchObject({ levelId: 'souterrain', toLevelId: 'ground-floor' });
-    expect(stair.rise).toBeCloseTo(2.6 / 14);
-    expect(stair.rise).toBeLessThanOrEqual(STAIR_MAX_RISER);
+    expect(source.riserCount?.value).toBe(13);
+    expect(stair.rise).toBeCloseTo(2.6 / 13);
+    expect(stair.rise).toBeLessThanOrEqual(STAIR_COUNTED_RISER.max + 1e-9);
     expect(stair.steps.map((s) => s.part).join(' ')).toBe(
-      [...Array(7).fill('tread'), 'landing', ...Array(5).fill('tread')].join(' '),
+      [...Array(7).fill('tread'), 'landing', ...Array(4).fill('tread')].join(' '),
     );
     stair.steps.forEach((s, i) => expect(top(s)).toBeCloseTo(FLOOR + stair.rise * (i + 1)));
     expect(top(stair.steps.at(-1)!) + stair.rise).toBeCloseTo(0);
@@ -111,12 +114,16 @@ describe('the stair of the real home', () => {
   });
 
   it('opens the floor above where one would hit one’s head, not over the first two steps', () => {
-    const [x0, z0] = stair.well[0]!;
-    const [x1, z1] = stair.well[2]!;
-    expect([x0, x1]).toEqual([expect.closeTo(0.485), expect.closeTo(2.59)]);
-    expect(z0).toBeCloseTo(-10.465);
-    expect(z1).toBeCloseTo(-8.165);
-    expect(z1).toBeCloseTo(-7.645 - 2 * 0.26);
+    expect(stair.well).toEqual(
+      [
+        [0.485, -10.465],
+        [2.59, -10.465],
+        [2.59, -8.425],
+        [1.485, -8.425],
+        [1.485, -7.645 - 2 * 0.26],
+        [0.485, -7.645 - 2 * 0.26],
+      ].map(([x, z]) => [expect.closeTo(x!), expect.closeTo(z!)]),
+    );
     const ceiling = home.roomCeilings.find((c) => c.roomId === 'souterrain-stair-hall')!;
     expect(ceiling.holes).toEqual([stair.well]);
     expect(home.slabs.find((s) => s.id === 'ground-floor:floor')!.holes).toEqual([stair.well]);
@@ -149,7 +156,7 @@ describe('the railing', () => {
     expect(upper.outline[0]![0]).toBeCloseTo((2.09 - 0.985) / 2 + R.post / 2);
     expect(top(turn!)).toBeCloseTo(handrailTop + R.postAbove);
     expect(top(turn!)).toBeGreaterThan(FLOOR + rails[1]!.outline[2]![1] + R.postAbove);
-    expect(last!.center[2]).toBeCloseTo(-8.165 - R.post / 2);
+    expect(last!.center[2]).toBeCloseTo(-8.425 - R.post / 2);
     expect(top(last!)).toBeCloseTo(
       R.height + R.handrail + R.postAbove - stair.rise * (R.post / 2 / 0.26),
     );
@@ -210,7 +217,7 @@ describe('the stair in the draw list', () => {
   const of = (part: string) => items.filter((i) => i.id.includes(`:${part}`));
 
   it('is closed solids of the souterrain: boxes, profiles and round bars', () => {
-    expect(items).toHaveLength(13 + 2 + 1 + 3 + 4 + stair.railing.balusters.length);
+    expect(items).toHaveLength(12 + 2 + 1 + 3 + 4 + stair.railing.balusters.length);
     for (const item of items) {
       expect(item.closed).toBe(true);
       expect(item.group).toEqual({
@@ -276,6 +283,23 @@ describe('any stair', () => {
       [expect.closeTo(3), 0.5],
       [expect.closeTo(0), 0.5],
     ]);
+  });
+
+  it('climbs in the risers it counts, shared out over the flights by their run', () => {
+    const path: [number, number][] = [
+      [0, 0],
+      [0, -2.32],
+      [1.105, -2.32],
+      [1.105, -0.78],
+    ];
+    const counted = buildStair(along(path, { riserCount: dim(13) }), 0, 2.6);
+    expect(counted.rise).toBeCloseTo(0.2);
+    expect(counted.steps.map((s) => s.part).join(' ')).toBe(
+      [...Array(7).fill('tread'), 'landing', ...Array(4).fill('tread')].join(' '),
+    );
+    const chosen = buildStair(along(path), 0, 2.6);
+    expect(chosen.rise).toBeCloseTo(2.6 / 14);
+    expect(chosen.steps).toHaveLength(13);
   });
 
   it('never exceeds the maximum riser, however the treads divide over the flights', () => {

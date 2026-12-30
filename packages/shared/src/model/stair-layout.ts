@@ -1,10 +1,20 @@
-import type { Stair } from './home-model';
 import type { Vec2 } from './plan-maths';
 
 export const STAIR_MAX_RISER = 0.19;
+export const STAIR_COUNTED_RISER = { min: 0.14, max: 0.2 } as const;
 export const STAIR_MIN_GOING = 0.15;
 
 const EPS = 1e-6;
+
+interface Measured {
+  value: number;
+}
+
+export interface StairShape {
+  path: readonly { x: Measured; z: Measured }[];
+  width: Measured;
+  riserCount?: Measured | undefined;
+}
 
 export interface StairFlight {
   origin: Vec2;
@@ -41,7 +51,7 @@ export const alongFlight = (f: StairFlight, along: number, aside = 0): Vec2 => [
   f.origin[1] + f.dir[1] * along + f.dir[0] * aside,
 ];
 
-export function stairLayout(stair: Pick<Stair, 'path' | 'width'>, height: number): StairLayout {
+export function stairLayout(stair: StairShape, height: number): StairLayout {
   const width = stair.width.value;
   const points = stair.path.map((p): Vec2 => [p.x.value, p.z.value]);
   const last = points.length - 2;
@@ -66,7 +76,8 @@ export function stairLayout(stair: Pick<Stair, 'path' | 'width'>, height: number
   const walked = flights.filter((f) => !f.link);
   const landings = flights.length - 1 - (flights.length - walked.length);
   const totalRun = walked.reduce((sum, f) => sum + f.run, 0);
-  const wanted = Math.ceil(height / STAIR_MAX_RISER - EPS) - 1 - landings;
+  const risers = stair.riserCount?.value ?? Math.ceil(height / STAIR_MAX_RISER - EPS);
+  const wanted = risers - 1 - landings;
   const shares = walked.map((f) => (wanted * f.run) / Math.max(totalRun, EPS));
   walked.forEach((f, i) => (f.treads = Math.max(1, Math.floor(shares[i]! + EPS))));
   const byRemainder = shares

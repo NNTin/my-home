@@ -996,6 +996,9 @@
         "width": {
           "$ref": "#/$defs/PositiveDimension"
         },
+        "riserCount": {
+          "$ref": "#/$defs/Count"
+        },
         "finish": {
           "$ref": "#/$defs/FinishUse"
         },
@@ -1008,6 +1011,26 @@
       },
       "required": ["id", "name", "levelId", "toLevelId", "path", "width"],
       "additionalProperties": false
+    },
+    "Count": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source": {
+          "$ref": "#/$defs/DimensionSource"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": ["value", "source"],
+      "additionalProperties": false,
+      "description": "A whole number of things (risers, for example) with provenance."
     },
     "Fence": {
       "type": "object",

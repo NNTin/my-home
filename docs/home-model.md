@@ -184,7 +184,8 @@ describes no real flat, inside the real exterior. Its `description` says so. A r
   "toLevelId": "ground-floor",
   "apartmentId": "apt-souterrain",
   "path": [{ "x": ..., "z": ... }, ...],
-  "width": { "value": 1, "source": "mock" }
+  "width": { "value": 1, "source": "mock" },
+  "riserCount": { "value": 13, "source": "estimated-from-photo", "note": "8 + 5 counted" }
 }
 ```
 
@@ -192,8 +193,10 @@ describes no real flat, inside the real exterior. Its `description` says so. A r
 landing (`width` on each side) at every turning point, so turns are right angles. The order of the
 points therefore gives the direction of travel: seen from above with north (`-z`) up, a path that
 keeps turning right climbs clockwise. The builder spreads steps of at most 0.19 m over the
-rise between the two levels, shows the stair with `levelId` (and `apartmentId`), and cuts a
-stairwell opening in the floor of `toLevelId` over every step that is less than 2.2 m below it.
+rise between the two levels, or `riserCount` equal risers when the stair gives a count (from photos; the
+model check wants them 0.14 to 0.20 high and as many as the flights and landings take), shows the stair with `levelId` (and `apartmentId`), and cuts a
+stairwell opening in the floor of `toLevelId` over every step that is less than 2.2 m below it: the outline of
+those steps with the gap between the flights, an L where the flights end at different places.
 
 - **A half landing.** Two turning points with no room for a tread between their landings (less than 0.15 m)
   share one level landing: the stair turns back beside itself. The distance between the two flights' lines
@@ -690,7 +693,7 @@ There are exactly **two ways into the apartment** (`apartments[].entrances`):
 | `entrance-souterrain-patio`      | Patio entrance      | from the lane through `gate-souterrain-patio-lane` (north end of the patio), west down the straight flight of the sunken entry (seven stone steps) and across its landing, then `door-souterrain-corridor-patio` into the corridor |
 
 The stair in the stair hall climbs clockwise (from the owner's photos): eight risers north along
-the west wall, a landing across the north end under the window, and six back south along the east wall,
+the west wall, a landing across the north end under the window, and five back south along the east wall,
 with the railing between the two flights and a storage space under the upper one. The ground floor and the attic
 are designed digital floors ([`agent-hq.md`](agent-hq.md)). The corridor, the kitchen, the Bath room, the Work room, the Living room and the Bed room have a
 suspended ceiling at 2.15, with a box down to 2.00 at the east end of the corridor's north wall; the level's

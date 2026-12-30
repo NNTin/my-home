@@ -637,7 +637,7 @@ describe('optional structures', () => {
 
   it('rejects stairs that lead nowhere, go down, turn askew or have no room for a landing', () => {
     const home = realHome();
-    const stair = home.stairs![0]!;
+    const stair = { ...home.stairs![0]!, riserCount: undefined };
     const down = {
       ...structuredClone(stair),
       id: 'down',
