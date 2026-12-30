@@ -1,5 +1,5 @@
 {
-  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. visual-diff: both passes of each part in run 52624934415. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: the phone's noon parts from run 48554025554 and dusk taken alike; the desktop's guessed from 20 s a stop at its walk of −0.35 to +0.3 m (#1087), until a run's time lines refresh them; its /interior parts take the weights of the same walks without the preset.",
+  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. visual-diff: both passes of each part in run 52624934415. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: each part's time line in run 52637895329.",
   "perf": {
     "phone": 258,
     "desktop": 328.6
@@ -139,21 +139,21 @@
     "interior-beautiful": 460.7
   },
   "light": {
-    "phone/inside/noon": 120.9,
-    "phone/outside/noon": 85.5,
-    "desktop/inside/noon": 300,
-    "desktop/outside/noon": 120,
-    "phone/inside/dusk": 120.9,
-    "phone/outside/dusk": 85.5,
-    "desktop/inside/dusk": 300,
-    "desktop/outside/dusk": 120,
-    "phone/inside/noon/interior": 120.9,
-    "phone/outside/noon/interior": 85.5,
-    "desktop/inside/noon/interior": 300,
-    "desktop/outside/noon/interior": 120,
-    "phone/inside/dusk/interior": 120.9,
-    "phone/outside/dusk/interior": 85.5,
-    "desktop/inside/dusk/interior": 300,
-    "desktop/outside/dusk/interior": 120
+    "phone/inside/noon": 155.1,
+    "phone/outside/noon": 75.6,
+    "desktop/inside/noon": 430.1,
+    "desktop/outside/noon": 138.6,
+    "phone/inside/dusk": 124.5,
+    "phone/outside/dusk": 62.1,
+    "desktop/inside/dusk": 325.6,
+    "desktop/outside/dusk": 111.9,
+    "phone/inside/noon/interior": 248.8,
+    "phone/outside/noon/interior": 143.7,
+    "desktop/inside/noon/interior": 355.5,
+    "desktop/outside/noon/interior": 193.3,
+    "phone/inside/dusk/interior": 253.7,
+    "phone/outside/dusk/interior": 172.4,
+    "desktop/inside/dusk/interior": 394.7,
+    "desktop/outside/dusk/interior": 226.6
   }
 }
