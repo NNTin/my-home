@@ -91,7 +91,7 @@ export function CurtainPanels({
     if (moving) invalidate();
   }, [moving, goal, invalidate]);
   const parts = useMemo(() => curtainPanels(use, shown), [use, shown]);
-  const drag = useCurtainDrag(curtain, use, selected, parts);
+  const drag = useCurtainDrag(curtain, use, selected, parts, shown);
   useEffect(() => {
     frame?.castersChanged();
     invalidate();

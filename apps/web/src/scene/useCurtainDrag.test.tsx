@@ -106,6 +106,16 @@ describe('a press on a curtain', () => {
     await renderer.unmount();
   });
 
+  it('while the curtain still springs, grabs it where it is shown, not where it is going', async () => {
+    const { renderer, handlers, object } = await panels(true);
+    await ReactThreeTestRenderer.act(async () => void curtainStore.set(curtain, 1));
+    const down = press(object, { x: 0.2 });
+    await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(down.event));
+    expect(curtainStore.target(curtain)).toEqual({ closed: 0, motion: 'follow' });
+    await ReactThreeTestRenderer.act(async () => handlers.onPointerUp?.(down.event));
+    await renderer.unmount();
+  });
+
   it('behind a wall is left to the orbit: the panel must be the first thing drawn there', async () => {
     const { renderer, handlers, object } = await panels(true);
     const wall = press(object, { front: new Mesh() });

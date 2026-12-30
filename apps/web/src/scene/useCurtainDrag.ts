@@ -97,6 +97,7 @@ export function useCurtainDrag(
   use: CurtainUse,
   selected: boolean,
   parts: readonly Part[],
+  shown: number,
 ) {
   const get = useThree((s) => s.get);
   const group = useRef<Group>(null);
@@ -165,14 +166,14 @@ export function useCurtainDrag(
       if (!startsSlide(selected, e.nativeEvent)) return;
       if (!(e.nativeEvent.target instanceof HTMLCanvasElement) || !inFront(e)) return;
       const x = e.eventObject.worldToLocal(e.point.clone()).x;
-      const travel = travels[travelNear(x, travels, curtainStore.of(curtain))];
+      const travel = travels[travelNear(x, travels, shown)];
       if (!travel) return;
       e.stopPropagation();
       target.setPointerCapture(e.pointerId);
       lock(true);
-      const grabbed = curtainStore.of(curtain) - along(e, travel);
+      const grabbed = shown - along(e, travel);
       slide.current = { pointerId: e.pointerId, travel, target, grabbed };
-      curtainStore.set(curtain, curtainStore.of(curtain), 'follow');
+      curtainStore.set(curtain, shown, 'follow');
     },
     onPointerMove: (e: SlideEvent) => {
       const now = slide.current;
