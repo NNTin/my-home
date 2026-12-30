@@ -160,10 +160,10 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | Method and path                                   | Purpose                                                                                       | Who          |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------ |
 | `POST /homes/:homeId/generated-images`            | upload: multipart `meta` (kind, sources, prompt, template, model, params, subjects) + `image` | agent, owner |
-| `GET /homes/:homeId/generated-images`             | list; filters `kind`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
+| `GET /homes/:homeId/generated-images`             | list; filters `kind`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`            | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
-| `GET /generated-images/:id/texture`               | the WebP bytes of a texture that is not in the trash, else 404                      | all          |
+| `GET /generated-images/:id/texture`               | the WebP bytes of a texture that is not in the trash, else 404                                | all          |
 | `PATCH /generated-images/:id`                     | note, tags, subjects                                                                          | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |

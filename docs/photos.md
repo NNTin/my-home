@@ -484,19 +484,19 @@ the 3D model drawn from the photo's pose.
 
 Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src/model/generated-images.ts).
 
-| Method and path                                            | Purpose                                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part   |
-| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `source=photo:<id>`, `subject`, `since`           |
-| `GET /generated-images/:id`                                | metadata with resolved sources                                                                  |
-| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                  |
-| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` not in the trash, else 404 |
-| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects                                |
-| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                  |
-| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                       |
-| `PUT /image-generation/limit`                              | record a limit's reset time                                                                     |
-| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                  |
-| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                    |
+| Method and path                                            | Purpose                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part |
+| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `source=photo:<id>`, `subject`, `since`                   |
+| `GET /generated-images/:id`                                | metadata with resolved sources                                                                |
+| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                |
+| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` not in the trash, else 404                    |
+| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects                                                           |
+| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                |
+| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                     |
+| `PUT /image-generation/limit`                              | record a limit's reset time                                                                   |
+| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                |
+| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                  |
 
 ## Agent workflow
 
