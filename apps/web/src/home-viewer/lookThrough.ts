@@ -1,14 +1,23 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useMemo } from 'react';
 import { lensView, lookStore, useLooking, type LensView } from '../cameras/look';
 import { usePtz } from '../cameras/ptz-store';
 import type { Look } from '../overlay/LookThrough';
 import type { FurnitureView } from '../scene/FurnitureLayer';
 
-export function useLookId(walking: boolean): string | undefined {
+export interface PhotoView {
+  viewing: boolean;
+  view(on: boolean): void;
+}
+
+export function useLookId(walking: boolean, photo: PhotoView): string | undefined {
   const looking = useLooking();
+  const stopPhoto = useEffectEvent(() => photo.view(false));
   useEffect(() => {
-    if (walking) lookStore.leave();
-  }, [walking]);
+    if (walking || photo.viewing) lookStore.leave();
+  }, [walking, photo.viewing]);
+  useEffect(() => {
+    if (looking !== undefined) stopPhoto();
+  }, [looking]);
   useEffect(() => () => lookStore.leave(), []);
   return walking ? undefined : looking;
 }

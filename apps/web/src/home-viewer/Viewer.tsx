@@ -300,7 +300,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     setStarted({ model, figure: start });
   }
   const walking = walkView !== undefined;
-  const lookId = useLookId(walking);
+  const lookId = useLookId(walking, photoFocus);
   const walk = useWalk(world, start, walking);
   const [declination, setDeclination] = useState(() => magneticDeclinationOf(model.building));
   const saveDeclination = async (degrees: number, source: DeclinationSource) =>

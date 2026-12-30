@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { lookStore } from '../cameras/look';
 import { EMEET_PIXY_CAMERA } from '@my-home/shared';
 import type { FurnitureView } from '../scene/FurnitureLayer';
@@ -9,7 +9,8 @@ afterEach(() => act(() => lookStore.leave()));
 
 describe('the look of the viewer', () => {
   it('follows the store, is left when the walk starts and when the viewer closes', () => {
-    const { result, rerender, unmount } = renderHook(({ walking }) => useLookId(walking), {
+    const photo = { viewing: false, view: vi.fn() };
+    const { result, rerender, unmount } = renderHook(({ walking }) => useLookId(walking, photo), {
       initialProps: { walking: false },
     });
     expect(result.current).toBeUndefined();
@@ -21,6 +22,22 @@ describe('the look of the viewer', () => {
     act(() => lookStore.through('souterrain-emeet-pixy-2'));
     unmount();
     expect(lookStore.looking()).toBeUndefined();
+  });
+
+  it('is one eye at a time: a photo view leaves the look, and a look ends the photo view', () => {
+    const view = vi.fn();
+    const { rerender } = renderHook(({ viewing }) => useLookId(false, { viewing, view }), {
+      initialProps: { viewing: false },
+    });
+    act(() => lookStore.through('souterrain-emeet-pixy-1'));
+    expect(view).toHaveBeenCalledWith(false);
+    rerender({ viewing: true });
+    expect(lookStore.looking()).toBeUndefined();
+    view.mockClear();
+    act(() => lookStore.through('souterrain-emeet-pixy-1'));
+    expect(view).toHaveBeenCalledWith(false);
+    rerender({ viewing: false });
+    expect(lookStore.looking()).toBe('souterrain-emeet-pixy-1');
   });
 
   it('is left when the camera is no longer among the furniture, deleted or undone', () => {
