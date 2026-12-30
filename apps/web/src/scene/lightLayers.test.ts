@@ -26,6 +26,6 @@ describe('the baked layers a page keeps', () => {
   });
 
   it('keeps the gains of the calibration against S_GI and S_LAMPS', () => {
-    expect(BAKED_GAIN).toEqual({ ambient: 0.24, lamps: 3.86, sky: 39.4 });
+    expect(BAKED_GAIN).toEqual({ ambient: 0.34, lamps: 3.24, sky: 28 });
   });
 });

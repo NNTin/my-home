@@ -14,13 +14,18 @@ export const bakedLampScale = (rig: Pick<LightRig, 'lamps'>): number =>
 
 export const SUN_BOUNCE = 0.5;
 export const FULL_SUN = 1.6;
+export const DAYLIGHT_BOUNCE: Vec3 = [1, 0.86, 0.72];
+
+const luma = ([r, g, b]: Vec3) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 export function bakedSky(rig: LightRig): Vec3 {
   const [, up] = rig.sun.direction;
   const sun = up > 0 ? Math.min(1, rig.sun.intensity / FULL_SUN) : 0;
   const scale = rig.environment * (1 + SUN_BOUNCE * sun);
   const { r, g, b } = new Color(rigBackdrop(rig, true).top);
-  return [r * scale, g * scale, b * scale];
+  const share = (luma([r, g, b]) * scale) / luma(DAYLIGHT_BOUNCE);
+  const [wr, wg, wb] = DAYLIGHT_BOUNCE;
+  return [wr * share, wg * share, wb * share];
 }
 
 export function useBakedLamps(invalidate: () => void): RefObject<BakedLamps | undefined> {
@@ -62,7 +67,7 @@ export function showBake(shown: ShownBake | undefined, scale: number, sky: Vec3)
 
 const ALL_LAYERS: LightLayers = { ambient: true, lamps: true, sky: true };
 
-export const BAKED_GAIN: Record<LightLayer, number> = { ambient: 0.24, lamps: 3.86, sky: 39.4 };
+export const BAKED_GAIN: Record<LightLayer, number> = { ambient: 0.34, lamps: 3.24, sky: 28 };
 
 export const layerGain = (layers: LightLayers, layer: LightLayer): number =>
   layers[layer] ? BAKED_GAIN[layer] : 0;
