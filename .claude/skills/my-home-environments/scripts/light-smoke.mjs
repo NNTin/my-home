@@ -29,7 +29,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { framesSince, lastFrame } from './light-frames.mjs';
-import { armStride, stopLine } from './light-stride.mjs';
+import { armStride, QUIET_FRAMES, stopLine } from './light-stride.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -205,7 +205,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
         short && Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
       mark = await lastFrame(page);
       strode = true;
-      await page.evaluate(armStride, [STRIDE_KEY, last.x, last.z, far, QUIET_MS]);
+      await page.evaluate(armStride, [STRIDE_KEY, last.x, last.z, far, QUIET_MS, QUIET_FRAMES]);
       await holding(
         page,
         'the pad',

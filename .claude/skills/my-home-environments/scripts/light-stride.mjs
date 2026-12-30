@@ -1,9 +1,12 @@
-export function armStride([key, x, z, far, quietMs]) {
+export const QUIET_FRAMES = 3;
+
+export function armStride([key, x, z, far, quietMs, quietFrames]) {
   const state = {
     done: false,
     pressed: false,
     at: undefined,
     since: 0,
+    still: 0,
     gap: 0,
     last: 0,
     ended: '',
@@ -14,6 +17,7 @@ export function armStride([key, x, z, far, quietMs]) {
   const pressed = () => {
     state.pressed = true;
     state.since = performance.now();
+    state.still = 0;
   };
   pad?.addEventListener('pointerdown', pressed, { once: true });
   let frame = 0;
@@ -30,10 +34,13 @@ export function armStride([key, x, z, far, quietMs]) {
       const at = [Number(hud.dataset.x), Number(hud.dataset.z)];
       if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
         state.at = at;
-        if (state.pressed) state.since = now;
-      }
+        if (state.pressed) {
+          state.since = now;
+          state.still = 0;
+        }
+      } else if (state.pressed) state.still += 1;
       const walked = Math.hypot(at[0] - x, at[1] - z) >= far;
-      const quiet = state.pressed && now - state.since >= quietMs;
+      const quiet = state.pressed && now - state.since >= quietMs && state.still >= quietFrames;
       if (walked || quiet) {
         state.done = true;
         state.ended = walked ? 'walked' : 'quiet';
