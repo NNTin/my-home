@@ -274,6 +274,10 @@ export const withFaceApartment = <T extends { apartmentId?: string }>(
   rooms: readonly { id: string; apartmentId?: string | undefined }[],
   roomId: string | undefined,
 ): T => {
-  const apartmentId = wall.apartmentId ?? rooms.find((r) => r.id === roomId)?.apartmentId;
-  return apartmentId === undefined ? wall : { ...wall, apartmentId };
+  const room = rooms.find((r) => r.id === roomId);
+  if (!room) return wall;
+  const face: T = { ...wall };
+  if (room.apartmentId === undefined) delete face.apartmentId;
+  else face.apartmentId = room.apartmentId;
+  return face;
 };
