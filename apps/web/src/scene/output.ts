@@ -20,7 +20,7 @@ import {
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import type { Tier } from '../quality/governor';
-import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
+import { paced, warmedState, warmUp, type PacedSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 import { FxaaPass } from './fxaa';
@@ -366,7 +366,7 @@ export class FrameOutput {
     return { frame, tier: 'beautiful', shadedMoving: false, done };
   }
 
-  async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
+  async compile(scene: Scene, camera: Camera, steps?: PacedSteps): Promise<void> {
     const { renderer } = this;
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
@@ -377,8 +377,8 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
-    const finish = () => renderer.getContext().finish();
-    if (steps) await warmUp(renderer, scene, camera, paced(steps, finish), this.warmed);
+    const idle = () => gpuIdle(renderer.getContext(), WARM_UP_WAIT_MS);
+    if (steps) await warmUp(renderer, scene, camera, paced(steps, idle), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.addBloom(this.draw(scene, camera, 'beautiful').frame, true);

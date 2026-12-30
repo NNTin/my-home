@@ -144,7 +144,10 @@ viewer and the Android AR scene draw with the device's defaults.
 | `handDelegate`         | the MediaPipe delegate the Android measuring page's hand tracking starts with (Hands, Locate); its own switch still changes it for a run                                                                                                                                                                                                                                                                                                                                                                               | the next AR session                                           |
 
 A change that links programs holds the next frame until they are linked (the warm-up of `scene/Frame.tsx`), so
-moving the view after it links none. A light setting links none unless it needs more lights or shadows than the
+moving the view after it links none. Without `KHR_parallel_shader_compile`, each step of the warm-up (a link, a
+shadow, a texture) waits for the GPU to finish the step before it by polling a fence (`gpuIdle`), never with
+`gl.finish()`: a finish blocks the page's main thread, its timers, live writes and input, until the GPU has drawn
+everything queued, which on a slow GPU (CI's SwiftShader) takes seconds. A light setting links none unless it needs more lights or shadows than the
 view was made with.
 
 ## Where they are set
