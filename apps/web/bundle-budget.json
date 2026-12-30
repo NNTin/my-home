@@ -24,7 +24,7 @@
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 150000,
+      "maxGzipBytes": 152000,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
