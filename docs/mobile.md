@@ -274,7 +274,9 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   pass's grading off (Neutral at the rig's exposure, no white balance, contrast or dither: its row is what the
   grading costs), the surface noise off (where Surface variation is on: its row is what the noise costs), the room
   reflections off (the maps reflected: its row is what the room's cube costs), the room light probe off (the
-  studio's diffuse light under a ceiling: its row is what the room's irradiance costs). In the
+  studio's diffuse light under a ceiling: its row is what the room's irradiance costs), and the lamp light baked as
+  the Interior preset draws it (`lampLight` `baked`, `shadowLamps` 0: its row against now is what the baked light
+  costs, and it is run in the beautiful tier too). In the
   beautiful tier it is run with the sun's contact-hardening edge drawn with the fixed soft filter instead
   (`contactHardening` off for the run; without contact hardening the row matches now), and without bloom
   (the row is what the bloom costs; without `bloom` it matches now). A light what-if asks the

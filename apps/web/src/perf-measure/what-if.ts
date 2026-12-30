@@ -8,6 +8,7 @@ const LIGHTS: Partial<Record<PerfWhatIf, LightsAsked>> = {
   'environment-off': { environmentLight: false },
   'probe-off': { indirectLight: 'studio' },
   'shadow-pcss-off': { contactHardening: false },
+  'lamps-baked': { lampLight: 'baked', shadowLamps: 0 },
 };
 
 export const lightsAsked = (whatIf: PerfWhatIf | undefined): LightsAsked | undefined =>

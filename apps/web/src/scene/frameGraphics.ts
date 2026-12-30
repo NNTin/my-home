@@ -134,6 +134,7 @@ export interface FrameLights {
   showSettings(shadowType: ShadowMapType): boolean;
   environment(frame: FrameEnvironment, environments: Environments): void;
   baking(): boolean;
+  lampLight: Graphics['lampLight'];
 }
 
 const LIGHT_SETTINGS = [
@@ -158,6 +159,7 @@ export function useFrameLights(
 ): FrameLights {
   const [lights] = useState(() => new SceneLights(lightOptions(settings)));
   const asked = useRef<LightsAsked | undefined>(undefined);
+  const [askedLamp, setAskedLamp] = useState<Graphics['lampLight'] | undefined>(undefined);
   useEffect(() => () => lights.dispose(), [lights]);
   const [sunShadow] = useState(() => new SunShadowFrames());
   const shadowsDrawn = useRef(0);
@@ -182,6 +184,7 @@ export function useFrameLights(
   const askLights = useCallback(
     (next: LightsAsked | undefined) => {
       asked.current = next;
+      setAskedLamp(next?.lampLight);
       invalidate();
     },
     [invalidate],
@@ -192,6 +195,7 @@ export function useFrameLights(
     sunShadow,
     askLights,
     baking,
+    lampLight: askedLamp ?? settings.lampLight,
     showSettings(shadowType) {
       lights.matchShadowType(shadowType);
       return lights.setOptions(lightOptions(shown()));
@@ -234,7 +238,7 @@ export function useFrameLights(
 }
 
 export function useGraphicsCompiles(
-  lights: SceneLights,
+  { lights, lampLight }: Pick<FrameLights, 'lights' | 'lampLight'>,
   output: FrameOutput,
   settings: Graphics,
   changes: Changes,
@@ -242,7 +246,7 @@ export function useGraphicsCompiles(
   const invalidate = useThree((s) => s.invalidate);
   const { antialiasing, renderScale, toneMapping, exposure, whiteBalance, contrast } = settings;
   const { dither, surfaceNoise } = settings;
-  useBakedPrograms(settings.lampLight === 'baked', changes);
+  useBakedPrograms(lampLight === 'baked', changes);
   useLayoutEffect(() => {
     changes.materialsChanged();
     changes.castersChanged();
