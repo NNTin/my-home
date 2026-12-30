@@ -6,7 +6,7 @@ A 3D viewer for a home: a React + three.js web app backed by a Fastify API and P
 
 | Area             | Choice                                                                |
 | ---------------- | --------------------------------------------------------------------- |
-| Language         | TypeScript (`strict`), Node 24 LTS (`.nvmrc`)                         |
+| Language         | TypeScript (`strict`), Node 26 LTS (`.nvmrc`)                         |
 | Package manager  | pnpm workspaces                                                       |
 | Frontend         | Vite, React, `@react-three/fiber`, `@react-three/drei`                |
 | Backend          | Fastify with `fastify-type-provider-zod`                              |
@@ -19,7 +19,7 @@ A 3D viewer for a home: a React + three.js web app backed by a Fastify API and P
 
 ## Setup
 
-Requirements: Node 24 (`nvm use`) and pnpm via Corepack (`corepack enable`). Docker is not needed.
+Requirements: Node 26 (`nvm use`) and pnpm via Corepack (`corepack enable`). Docker is not needed.
 
 ```sh
 pnpm install

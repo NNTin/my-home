@@ -4,10 +4,10 @@ Four images are built from the Dockerfiles in this repository (build context: th
 
 | Image                          | Dockerfile               | Contents                                                                                                         |
 | ------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:24-slim`, port 3000                                                              |
+| `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:26-slim`, port 3000                                                              |
 | `ghcr.io/nntin/my-home-web`    | `apps/web/Dockerfile`    | Static web build on unprivileged nginx, port 8080, proxies `/api` to the api                                     |
-| `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:24-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
-| `ghcr.io/nntin/my-home-masks`  | `apps/masks/Dockerfile`  | The masks service with its two models on `node:24-slim`, port 3200 ([masks.md](masks.md))                        |
+| `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:26-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
+| `ghcr.io/nntin/my-home-masks`  | `apps/masks/Dockerfile`  | The masks service with its two models on `node:26-slim`, port 3200 ([masks.md](masks.md))                        |
 
 ## Triggers and tags
 
