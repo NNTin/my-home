@@ -24,4 +24,9 @@ export const gardenDescriptions: Readonly<Record<string, string>> = {
     'A square pillar of clinker bricks with a concrete cap, at the end of a fence or beside a gate.',
   'garden.kerb':
     'A low concrete edging along a bed, a lawn or a drive, its top edges bevelled; you step over it.',
+  'garden.composter':
+    'A closed plastic thermo-composter: ribbed walls that narrow a little to the lid, and a hatch at the bottom front.',
+  'garden.deck-box': 'A plastic garden storage box with a hinged lid and panelled sides.',
+  'garden.raised-bed':
+    'A wooden planter box of boards on four square legs, with a shelf between the legs and plants in it.',
 };

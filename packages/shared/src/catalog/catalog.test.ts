@@ -128,6 +128,9 @@ describe('catalog', () => {
       'garden.dustbin',
       'garden.pillar',
       'garden.kerb',
+      'garden.composter',
+      'garden.deck-box',
+      'garden.raised-bed',
     ]);
     expect(catalog.get('furniture.bed')?.category).toBe('Bed room');
     expect(catalog.get('window.fixed')).toBeUndefined();
@@ -481,6 +484,9 @@ describe('catalog', () => {
       'garden.dustbin': ['color', 'diameter', 'height'],
       'garden.pillar': ['color', 'capColor', 'diameter', 'height'],
       'garden.kerb': ['color', 'width', 'depth', 'height'],
+      'garden.composter': ['color', 'hatchColor', 'width', 'depth', 'height'],
+      'garden.deck-box': ['color', 'width', 'depth', 'height'],
+      'garden.raised-bed': ['color', 'plantColor', 'width', 'depth', 'height', 'plantHeight'],
     });
     expect(type('furniture.bed').params.width).toEqual({
       type: 'length',
