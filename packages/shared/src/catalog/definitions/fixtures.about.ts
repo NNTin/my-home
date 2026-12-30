@@ -23,4 +23,21 @@ export const fixturesAbout: Readonly<Record<string, TypeAbout>> = {
     },
     allowance: 'The valve is at one end, and its pipe goes down towards the floor.',
   },
+  'fixture.door-canopy': {
+    labels: {
+      depth: 'Projection from the wall',
+      height: 'Rise to the wall rail',
+    },
+  },
+  'fixture.outdoor-lamp': {
+    labels: {
+      depth: 'Depth from the wall',
+    },
+  },
+  'fixture.outdoor-tap': {
+    labels: {
+      width: 'Rosette diameter',
+      depth: 'Reach from the wall',
+    },
+  },
 };

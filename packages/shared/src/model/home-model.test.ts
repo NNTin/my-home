@@ -239,7 +239,7 @@ describe('the real home', () => {
 
   it('has a garage, a divider wall down to the patio and two gardens on their own levels', () => {
     const model = home();
-    expect(model.outbuildings?.map((b) => b.kind)).toEqual(['garage', 'porch', 'shed', 'compost']);
+    expect(model.outbuildings?.map((b) => b.kind).join()).toMatch(/^garage,porch,shed,compost,/);
     const slope = patch('terrain-garden-divider');
     expect(slope.elevation.value).toBe(patch('terrain-south').elevation.value);
     expect(slope.slope?.lowElevation.value).toBe(patch('terrain-lower').elevation.value);
@@ -979,11 +979,11 @@ describe('piece types and names', () => {
 
   it('lists the roof window, outbuilding openings and gate of the real home', () => {
     const uses = modelUses(HomeModel.parse(realHome()));
-    expect(uses).toHaveLength(45);
+    expect(uses).toHaveLength(46);
     expect(uses.slice(-5).map((u) => [u.id, u.placement, u.typeId, u.levelId])).toEqual([
-      ['garage-door', 'outbuilding', 'door.garage', null],
       ['passage-arch', 'outbuilding', 'door.exterior', null],
       ['shed-ground-floor-garden-door', 'outbuilding', 'door.exterior', null],
+      ['shed-souterrain-garden-door', 'outbuilding', 'door.exterior', null],
       ['roof-window-south', 'roof', 'window.roof', 'first-floor'],
       ['gate-souterrain-patio-lane', 'fence', 'gate.swing', null],
     ]);

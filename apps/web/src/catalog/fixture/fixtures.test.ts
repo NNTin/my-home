@@ -51,3 +51,72 @@ describe('the downlight', () => {
     expect(parts.filter((part) => part.material?.lamp)).toEqual([lens]);
   });
 });
+
+function found<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`${what} is drawn`);
+  return value;
+}
+
+function piece(id: string, params: Record<string, unknown> = {}) {
+  const type = catalog.get(id);
+  const drawn = pieces.get(id);
+  if (!type || !drawn) throw new Error(`${id} is in the catalogue`);
+  const { values } = effectiveParams(type, params);
+  const size = furnitureSize(values);
+  const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
+  return { type, size, parts: drawn.parts(values, ctx), emitters: drawn.emits?.(values, ctx) };
+}
+
+describe('the outdoor wall fixtures', () => {
+  it.each(['fixture.door-canopy', 'fixture.outdoor-lamp', 'fixture.outdoor-tap'])(
+    '%s hangs on a wall and takes no floor space',
+    (id) => {
+      const { type } = piece(id);
+      expect(type.mounting).toBe('wall');
+      expect(type.snapping).toEqual({ wall: 'back' });
+      expect(type.footprint).toBe('none');
+    },
+  );
+
+  it('the canopy falls from its rail on the wall to its front, and its panel lets light through', () => {
+    const { size, parts } = piece('fixture.door-canopy', { height: 0.3, depth: 1 });
+    const rails = parts.filter((part) => part.shape === 'box' && part.role === 'frame');
+    const [back, ahead] = [...rails].sort((a, b) => a.center[2] - b.center[2]);
+    const wall = found(back, 'the wall rail');
+    const front = found(ahead, 'the front rail');
+    expect(wall.center[1]).toBeGreaterThan(front.center[1] + 0.2);
+    expect(front.center[2]).toBeCloseTo(size.depth / 2 - 0.015, 9);
+    const panes = parts.filter((part) => part.role === 'glass');
+    expect(panes.length).toBeGreaterThan(3);
+    for (const pane of panes) expect(pane.material).toMatchObject({ transparent: true });
+    const heights = panes.map((pane) => pane.center[1]);
+    expect(heights).toEqual([...heights].sort((a, b) => b - a));
+  });
+
+  it('the lamp shows its slots and gives no light', () => {
+    const { parts, emitters } = piece('fixture.outdoor-lamp', { slots: 6 });
+    expect(parts.filter((part) => part.role === 'detail')).toHaveLength(6);
+    expect(emitters ?? []).toEqual([]);
+  });
+
+  it('the tap has its hose outlet below the valve, ending at the bottom of the piece', () => {
+    const { size, parts } = piece('fixture.outdoor-tap');
+    const outlet = found(
+      parts.find((part) => part.shape === 'cylinder' && part.rotationX === undefined),
+      'the outlet',
+    );
+    expect(outlet.center[1] - outlet.size[1] / 2).toBeCloseTo(0, 9);
+    expect(outlet.center[1] + outlet.size[1] / 2).toBeLessThan(size.height);
+  });
+
+  it('the knob shows its dot in front of its face, never in the same plane', () => {
+    const { size, parts } = piece('fixture.outdoor-tap');
+    const [face, dot] = parts
+      .filter((part) => part.role === 'detail')
+      .sort((a, b) => b.size[0] - a.size[0]);
+    const front = (part: { center: number[]; size: number[] }) =>
+      (part.center[2] ?? 0) + (part.size[1] ?? 0) / 2;
+    expect(front(found(dot, 'the dot'))).toBeGreaterThan(front(found(face, 'the knob')) + 0.001);
+    expect(front(found(dot, 'the dot'))).toBeCloseTo(size.depth / 2, 9);
+  });
+});

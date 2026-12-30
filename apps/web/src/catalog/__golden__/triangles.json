@@ -80,6 +80,9 @@
   "electric.wall-fitting": 24,
   "fixture.downlight": 480,
   "fixture.radiator": 912,
+  "fixture.door-canopy": 200,
+  "fixture.outdoor-lamp": 72,
+  "fixture.outdoor-tap": 480,
   "garden.pergola": 464,
   "garden.table": 156,
   "garden.chair": 392,
@@ -93,9 +96,9 @@
   "garden.stepping-stone": 240,
   "garden.log": 672,
   "garden.bird-house": 312,
-  "garden.bin": 408,
-  "garden.bin-enclosure": 1176,
-  "garden.dustbin": 1152,
+  "garden.bin": 240,
+  "garden.bin-enclosure": 204,
+  "garden.dustbin": 216,
   "garden.pillar": 24,
   "garden.kerb": 20
 }

@@ -10022,6 +10022,185 @@
         "value": 0.05,
         "source": "mock"
       }
+    },
+    {
+      "id": "compost-souterrain-garden",
+      "name": "Souterrain compost box",
+      "kind": "compost",
+      "footprint": [
+        {
+          "x": {
+            "value": 14.8,
+            "source": "estimated-from-photo",
+            "note": "Wooden compost box of rough horizontal planks in a frame of concrete kerbs, against the north fence near the east fence. Long side east-west 2.8 ±0.3 and 1.15 ±0.15 deep, from the near and far rims in 345f4716 and the long face in d35352ff; the position ±1 m until a calibrated pose or photo request d3bf5005 gives it"
+          },
+          "z": {
+            "value": -16.9,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 17.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -16.9,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 17.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.75,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 14.8,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.75,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "floorElevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "On the lawn, at the souterrain garden's level"
+      },
+      "height": {
+        "value": 0.85,
+        "source": "estimated-from-photo",
+        "note": "±0.1 from 345f4716 and d35352ff: four to five rough boards and the rim board on top"
+      },
+      "wallThickness": {
+        "value": 0.05,
+        "source": "estimated-from-photo",
+        "note": "±0.02 from the board edges in 345f4716"
+      },
+      "roofThickness": {
+        "value": 0.03,
+        "source": "mock",
+        "note": "The box is open at the top; the model draws every outbuilding with a flat top, so this is the thinnest close shape"
+      },
+      "finish": {
+        "finish": "paint.plain",
+        "tint": "#805c48",
+        "source": "estimated-from-photo",
+        "photos": ["345f4716-734e-4df3-a0d3-10c7b48cf1fa", "d35352ff-fa35-452d-a64e-86c6d09a1229"],
+        "note": "Weathered brown planks: lit boards in 345f4716 and d35352ff agree; a photo's lightness is weak"
+      }
+    },
+    {
+      "id": "shed-souterrain-garden",
+      "name": "Souterrain garden shed",
+      "kind": "shed",
+      "footprint": [
+        {
+          "x": {
+            "value": -6.9,
+            "source": "estimated-from-photo",
+            "note": "Front facing east, 2.6 ±0.25 wide (north-south) from the front's width to ridge in 18c36948, south side 1.6 ±0.4 north of the adjoining building's wall; the front also in 26bc18ad, cd9e7326 and e367a8a1"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.6,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -8.8,
+            "source": "mock",
+            "note": "Depth 1.9 assumed (1.5 to 2.0): the side shows obliquely in 26bc18ad and cd9e7326 but cannot be measured without a calibrated pose; photo request 931e00f3 asks for it. The back stands by the west boundary"
+          },
+          "z": {
+            "value": -12.6,
+            "source": "mock"
+          }
+        },
+        {
+          "x": {
+            "value": -8.8,
+            "source": "mock"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "mock"
+          }
+        }
+      ],
+      "floorElevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "On the gravel in the north-west corner, at the garden's level"
+      },
+      "height": {
+        "value": 1.95,
+        "source": "estimated-from-photo",
+        "note": "±0.15: the ridge, 1.41 times narrower than the front in 18c36948; the eaves are at about 1.78, and the model draws a flat roof at the ridge"
+      },
+      "wallThickness": {
+        "value": 0.03,
+        "source": "mock",
+        "note": "Sheet metal walls"
+      },
+      "roofThickness": {
+        "value": 0.05,
+        "source": "mock",
+        "note": "Sheet metal roof"
+      },
+      "openings": [
+        {
+          "id": "shed-souterrain-garden-door",
+          "name": "Souterrain garden shed · sliding doors",
+          "typeId": "door.exterior",
+          "type": "door",
+          "edge": 0,
+          "offset": {
+            "value": 0.675,
+            "source": "estimated-from-photo",
+            "note": "Centred in the front, under the ridge, in 18c36948"
+          },
+          "width": {
+            "value": 1.25,
+            "source": "estimated-from-photo",
+            "note": "±0.15, the double sliding doors' opening in 18c36948"
+          },
+          "height": {
+            "value": 1.71,
+            "source": "estimated-from-photo",
+            "note": "±0.1 in 18c36948"
+          },
+          "sill": {
+            "value": 0,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "finish": {
+        "finish": "paint.plain",
+        "tint": "#354352",
+        "source": "estimated-from-photo",
+        "photos": ["18c36948-18af-4709-bf2a-0c6af90eeceb", "26bc18ad-660c-49e3-9b02-1598ed9f0bcb"],
+        "note": "Anthracite sheet metal: lit panels in 18c36948 and 26bc18ad agree; the white trim is not drawn"
+      }
     }
   ],
   "stairs": [

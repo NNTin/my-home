@@ -7,6 +7,7 @@ const WHEEL = 0.2;
 const GRIP = 0.03;
 const LID = 0.04;
 const TAPER = 0.05;
+const AXLE = 0.025;
 
 export default definePiece({
   id: 'garden.bin',
@@ -26,16 +27,14 @@ export default definePiece({
     return [
       extrude([0, 0, 0], side, w - 0.02, color, 'body', -Math.PI / 2, LACQUER),
       box([0, top + LID / 2, 0.01], [w, LID, d - 0.02], shade(color, 0.08), 'detail', LACQUER),
-      rod(
+      box(
         [0, top - GRIP / 2, back - GRIP / 2],
-        GRIP,
-        w - 0.06,
+        [w - 0.06, GRIP, GRIP],
         shade(color, -0.2),
         'handle',
-        'x',
         LACQUER,
       ),
-      rod([0, WHEEL / 2, axle], 0.025, w - 0.04, shade(wheel, 0.2), 'detail', 'x', LACQUER),
+      box([0, WHEEL / 2, axle], [w - 0.04, AXLE, AXLE], shade(wheel, 0.2), 'detail', LACQUER),
       ...[-1, 1].map((side) =>
         rod([(side * (w - 0.08)) / 2, WHEEL / 2, axle], WHEEL, 0.06, wheel, 'detail', 'x', LACQUER),
       ),
