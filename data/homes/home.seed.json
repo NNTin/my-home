@@ -866,7 +866,7 @@
       "name": "HQ office · chair 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.92
       },
       "rotationY": 6.2832,
@@ -942,7 +942,7 @@
       "levelId": "ground-floor",
       "position": {
         "x": 2.4,
-        "z": -4.6
+        "z": -4
       },
       "rotationY": -1.5708,
       "params": {}
@@ -1045,7 +1045,7 @@
       "name": "HQ office · desk 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.22
       },
       "rotationY": 3.1416,
@@ -1170,11 +1170,25 @@
       "name": "HQ office · laptop 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.27
       },
       "rotationY": 3.1416,
       "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-outdoor-lamp-1",
+      "typeId": "fixture.outdoor-lamp",
+      "name": "Entrance passage · wall lamp",
+      "levelId": "ground-floor",
+      "position": {
+        "x": -0.05,
+        "z": -4.5
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.8,
       "params": {}
     },
     {
@@ -4410,6 +4424,18 @@
     }
   ],
   "notes": [
+    {
+      "id": "31fdbdf3-2ac9-487a-ab6a-5f0be53ac3ea",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-outdoor-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 524019e8, c923a05f (#1247). The square dark outdoor wall lamp on the west facade beside the arch, about 0.5 south of the arch's front face (z −4.5 ±0.3); its middle level with the arch's top, so its bottom about 1.8 above the ground-floor datum, 2.0 above the passage (±0.25).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:30:00.000Z",
+      "updatedAt": "2026-12-30T21:30:00.000Z"
+    },
     {
       "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
       "subject": {
