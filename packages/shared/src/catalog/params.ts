@@ -31,6 +31,14 @@ export type ParamSpec =
       step: number;
     }
   | {
+      type: 'factor';
+      tier: ParamTier;
+      default: number;
+      min: number;
+      max: number;
+      step: number;
+    }
+  | {
       type: 'choice';
       tier: ParamTier;
       default: string;
@@ -52,3 +60,5 @@ export const FRACTION_STEP = 0.05;
 export const LENGTH_STEP = 0.001;
 
 export const ANGLE_STEP = 1;
+
+export const FACTOR_STEP = 0.05;

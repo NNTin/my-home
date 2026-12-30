@@ -17,6 +17,7 @@ function buildSchema(spec: ParamSpec): z.ZodType<string | number> {
       return HexColor;
     case 'length':
     case 'angle':
+    case 'factor':
       return z.number().min(spec.min).max(spec.max);
     case 'count':
       return z.number().int().min(spec.min).max(spec.max);

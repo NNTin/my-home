@@ -92,6 +92,7 @@ What the page writes is in [its uses](#uses-on-the-piece-page), below the try-ou
     with its limits ("80.0–220.0 cm"); a value beyond them says so and is not applied;
   - a basic count: − / value / + within its limits;
   - a basic fraction: a slider from 0 to 100 % in 5 % steps, with the value in %;
+  - a basic factor: a slider within its limits in 5 % steps, with the value in % (a zoom of 1.5 is 150 %);
   - a basic choice: a drop-down list of its options;
   - **Reset to defaults**; openings show `openingFitIssues` against the preview hole.
   - The design parameters are listed read-only under "Fixed by the design".
@@ -505,7 +506,7 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 | `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                                                        |
 | `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                                                            |
 | `furniture.storage-tray`     | floor    | 30 × 30 × 6 cm, an open white box with 8 mm walls and bottom                                             | colour and sizes                                                                                                  |
-| `electric.emeet-pixy`        | floor    | 5.6 × 5.5 × 9.2 cm, the EMEET PIXY webcam drawn from its model, standing at 75 cm                        | none: its size is the model's ([§ A type drawn from a model](#a-type-drawn-from-a-model))                         |
+| `electric.emeet-pixy`        | floor    | 5.6 × 5.5 × 9.2 cm, the EMEET PIXY webcam drawn from its model, standing at 75 cm                        | `homePan`, `homeTilt`, `homeZoom`: its home position ([cameras.md](cameras.md)); its size is the model's          |
 
 - The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
   the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
@@ -656,6 +657,9 @@ of `@my-home/shared`: `PIECE_MODEL_IDS`). The first is `electric.emeet-pixy`.
   collides, its box is drawn again around the model, with the glow or the red tint of that state.
 - **Facing:** a model faces `-z` and a placed piece's front is `+z`, so the layer turns the model half a turn in
   its placement: the PIXY's lenses look where the piece's front does.
+- **A camera:** a type with `camera` (the PIXY) is a PTZ camera: its limits, its field of view, the pivots of its
+  model's `pan`, `tilt` and `lens` nodes, and a home position as its parameters `homePan`, `homeTilt` and
+  `homeZoom`. The model layer turns its head to the camera's runtime state ([cameras.md](cameras.md)).
 
 ## Patio and garden types (outdoor)
 

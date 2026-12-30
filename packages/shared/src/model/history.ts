@@ -165,7 +165,8 @@ const DEG = 180 / Math.PI;
 const formatValue = (type: ListedType | undefined, key: string, value: string | number) => {
   const spec = type?.params[key];
   if (spec?.type === 'length' && typeof value === 'number') return formatCm(value);
-  if (spec?.type === 'fraction' && typeof value === 'number') return formatPercent(value);
+  if ((spec?.type === 'fraction' || spec?.type === 'factor') && typeof value === 'number')
+    return formatPercent(value);
   if (spec?.type === 'angle' && typeof value === 'number') return formatDegrees(value);
   if (spec?.type === 'choice')
     return spec.options.find((o) => o.value === value)?.label ?? String(value);

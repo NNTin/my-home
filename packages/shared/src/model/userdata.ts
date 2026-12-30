@@ -121,7 +121,7 @@ export const WhoAmIResponse = z.object({
 export type WhoAmIResponse = z.infer<typeof WhoAmIResponse>;
 
 const ParamSpecSummary = z.looseObject({
-  type: z.enum(['color', 'length', 'count', 'number', 'fraction', 'angle', 'choice']),
+  type: z.enum(['color', 'length', 'count', 'number', 'fraction', 'angle', 'factor', 'choice']),
   tier: z.enum(['basic', 'design']),
   label: z.string(),
   default: z.union([z.string(), z.number()]),

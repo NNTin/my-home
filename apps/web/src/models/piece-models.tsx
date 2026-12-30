@@ -1,4 +1,4 @@
-import type { PieceModelId } from '@my-home/shared';
+import { MODEL_TURN, type PieceModelId, type PtzState } from '@my-home/shared';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Object3D } from 'three';
@@ -7,6 +7,7 @@ import { modelsWarmed } from '../actors/report';
 import { afterLoading, loadingScreenUp } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import { loadPieceModel, type LoadedPiece } from './piece-load';
+import { usePtz, type PlacedCamera } from './ptz-store';
 import type { ModelsOutcome } from './useDrawn';
 
 export interface PlacedModel {
@@ -14,13 +15,16 @@ export interface PlacedModel {
   model: PieceModelId;
   position: Vec3;
   rotationY: number;
+  camera?: PlacedCamera | undefined;
 }
 
 export interface PieceFrame {
   materialsChanged(): void;
 }
 
-export const ASSET_TURN = Math.PI;
+export const ASSET_TURN = MODEL_TURN;
+
+const RAD = Math.PI / 180;
 
 const IDLE_FALLBACK_MS = 200;
 type Loaded = ReadonlyMap<PieceModelId, LoadedPiece>;
@@ -69,6 +73,29 @@ export function placedRoots(keys: string, models: Loaded): ReadonlyMap<string, O
   return roots;
 }
 
+export function turnHead(root: Object3D, state: Pick<PtzState, 'pan' | 'tilt'>): void {
+  const pan = root.getObjectByName('pan');
+  const tilt = root.getObjectByName('tilt');
+  if (pan) pan.rotation.y = -state.pan * RAD;
+  if (tilt) tilt.rotation.x = state.tilt * RAD;
+}
+
+function PlacedPiece({ item, root }: { item: PlacedModel; root: Object3D }) {
+  const invalidate = useThree((s) => s.invalidate);
+  const state = usePtz(item.id, item.camera);
+  const [pan, tilt] = [state?.pan, state?.tilt];
+  useLayoutEffect(() => {
+    if (pan === undefined || tilt === undefined) return;
+    turnHead(root, { pan, tilt });
+    invalidate();
+  }, [root, pan, tilt, invalidate]);
+  return (
+    <group position={item.position} rotation={[0, item.rotationY, 0]}>
+      <primitive object={root} />
+    </group>
+  );
+}
+
 export function PieceModels({
   items,
   frame,
@@ -113,12 +140,7 @@ export function PieceModels({
     <group>
       {items.map((item) => {
         const root = roots.get(keyOf(item));
-        if (!root) return null;
-        return (
-          <group key={item.id} position={item.position} rotation={[0, item.rotationY, 0]}>
-            <primitive object={root} />
-          </group>
-        );
+        return root ? <PlacedPiece key={item.id} item={item} root={root} /> : null;
       })}
     </group>
   );

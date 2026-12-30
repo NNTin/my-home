@@ -1,4 +1,5 @@
-import { useFrame } from '@react-three/fiber';
+import { EMEET_PIXY_CAMERA, lensPose, type PtzState } from '@my-home/shared';
+import { useFrame, useStore } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import {
   BoxGeometry,
@@ -13,7 +14,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { idleAtOnce } from '../test/models';
 import { modelRow } from './assets';
 import { flatMaterials, loadPieceModel, type LoadedPiece } from './piece-load';
-import { ASSET_TURN, PieceModels, placedRoots, type PlacedModel } from './piece-models';
+import { useState } from 'react';
+import { ASSET_TURN, PieceModels, placedRoots, turnHead, type PlacedModel } from './piece-models';
+import { ptzStore, type PlacedCamera } from './ptz-store';
 
 vi.mock('./piece-load', async (original) => ({
   ...(await original<typeof import('./piece-load')>()),
@@ -39,6 +42,34 @@ function asset(): LoadedPiece {
     materials: [body.material, lens.material],
   };
 }
+
+function cameraAsset(): LoadedPiece {
+  const [pan, tilt, lens] = [
+    EMEET_PIXY_CAMERA.pivots.pan,
+    EMEET_PIXY_CAMERA.pivots.tilt,
+    EMEET_PIXY_CAMERA.pivots.lens,
+  ];
+  const scene = new Group();
+  const base = new Group();
+  base.name = 'base';
+  const panNode = new Group();
+  panNode.name = 'pan';
+  panNode.position.set(...pan);
+  const tiltNode = new Group();
+  tiltNode.name = 'tilt';
+  tiltNode.position.set(tilt[0] - pan[0], tilt[1] - pan[1], tilt[2] - pan[2]);
+  const lensNode = new Object3D();
+  lensNode.name = 'lens';
+  lensNode.position.set(lens[0] - tilt[0], lens[1] - tilt[1], lens[2] - tilt[2]);
+  const head = new Mesh(new BoxGeometry(0.05, 0.03, 0.03), new MeshLambertMaterial());
+  scene.add(base.add(panNode.add(tiltNode.add(lensNode, head))));
+  return { row: present(modelRow('electric.emeet-pixy')), scene, materials: [head.material] };
+}
+
+const CAMERA: PlacedCamera = {
+  capability: EMEET_PIXY_CAMERA,
+  home: { pan: 20, tilt: -10, zoom: 1 },
+};
 
 const pixy = (id: string, position: PlacedModel['position'], rotationY = 0): PlacedModel => ({
   id,
@@ -86,7 +117,75 @@ beforeEach(() => {
   vi.mocked(loadPieceModel).mockResolvedValue(asset());
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  ptzStore.clear();
+});
+
+function SpyOnInvalidate({ spy }: { spy: () => void }) {
+  const store = useStore();
+  useState(() => store.setState({ invalidate: spy }));
+  return null;
+}
+
+const near = (a: readonly number[], b: readonly number[]) =>
+  a.forEach((value, i) => expect(value).toBeCloseTo(present(b[i]), 6));
+
+describe("a camera's head", () => {
+  it('turns its pan and tilt nodes so that the lens is where the shared lens pose says', () => {
+    const root = cameraAsset().scene;
+    root.rotation.y = ASSET_TURN;
+    const placement = new Group().add(root);
+    placement.position.set(1, 0.75, -2);
+    placement.rotation.y = 0.4;
+    const state: PtzState = { pan: 70, tilt: 35, zoom: 1 };
+    turnHead(root, state);
+    expect(present(root.getObjectByName('pan')).rotation.y).toBeCloseTo((-70 * Math.PI) / 180);
+    expect(present(root.getObjectByName('tilt')).rotation.x).toBeCloseTo((35 * Math.PI) / 180);
+    placement.updateMatrixWorld(true);
+    const lens = present(root.getObjectByName('lens'));
+    const pose = lensPose({ position: [1, 0.75, -2], rotationY: 0.4 }, state, EMEET_PIXY_CAMERA);
+    near(lens.getWorldPosition(new Vector3()).toArray(), pose.position);
+    near(new Vector3(0, 0, -1).transformDirection(lens.matrixWorld).toArray(), pose.forward);
+  });
+
+  it('shows the home position, follows the runtime state, and draws one frame for each change', async () => {
+    vi.mocked(loadPieceModel).mockResolvedValue(cameraAsset());
+    const invalidate = vi.fn();
+    const renderer = await ReactThreeTestRenderer.create(
+      <>
+        <SpyOnInvalidate spy={invalidate} />
+        <Drawing />
+        <PieceModels
+          items={[{ ...pixy('souterrain-emeet-pixy-1', [0, 0, 0]), camera: CAMERA }]}
+          onSettled={onSettled}
+          onDrawn={onDrawn}
+        />
+      </>,
+    );
+    await settle();
+    await frames(renderer, 2);
+    const root = present(placements(renderer)[0]);
+    const pan = present(root.getObjectByName('pan'));
+    const tilt = present(root.getObjectByName('tilt'));
+    expect(pan.rotation.y).toBeCloseTo((-20 * Math.PI) / 180);
+    expect(tilt.rotation.x).toBeCloseTo((-10 * Math.PI) / 180);
+    invalidate.mockClear();
+    await ReactThreeTestRenderer.act(
+      async () =>
+        void ptzStore.set('souterrain-emeet-pixy-1', { pan: -90, tilt: 45, zoom: 1.5 }, CAMERA),
+    );
+    expect(pan.rotation.y).toBeCloseTo(Math.PI / 2);
+    expect(tilt.rotation.x).toBeCloseTo(Math.PI / 4);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    await ReactThreeTestRenderer.act(
+      async () =>
+        void ptzStore.set('souterrain-emeet-pixy-1', { pan: -90, tilt: 45, zoom: 1.5 }, CAMERA),
+    );
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    await renderer.unmount();
+  });
+});
 
 describe('a placed model', () => {
   it('turns the asset so that its face, towards -z, is the front of the placement, +z', () => {

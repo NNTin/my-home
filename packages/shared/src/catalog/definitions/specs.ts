@@ -1,4 +1,11 @@
-import { ANGLE_STEP, FRACTION_STEP, LENGTH_STEP, type ParamSpec, type ParamTier } from '../params';
+import {
+  ANGLE_STEP,
+  FACTOR_STEP,
+  FRACTION_STEP,
+  LENGTH_STEP,
+  type ParamSpec,
+  type ParamTier,
+} from '../params';
 
 export const color = (value: string, tier: ParamTier = 'basic'): ParamSpec => ({
   type: 'color',
@@ -59,6 +66,15 @@ export const angle = (value: number, min = -180, max = 180): ParamSpec => ({
   min,
   max,
   step: ANGLE_STEP,
+});
+
+export const factor = (value: number, min: number, max: number): ParamSpec => ({
+  type: 'factor',
+  tier: 'basic',
+  default: value,
+  min,
+  max,
+  step: FACTOR_STEP,
 });
 
 export const choice = (options: readonly string[], value = options[0]!): ParamSpec => ({

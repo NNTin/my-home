@@ -1396,6 +1396,7 @@
                   "count",
                   "fraction",
                   "angle",
+                  "factor",
                   "choice"
                 ]
               },

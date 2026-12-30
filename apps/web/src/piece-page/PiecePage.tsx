@@ -1,5 +1,6 @@
 import {
   effectiveParams,
+  homePtz,
   isOutdoorKind,
   isPlacedKind,
   openingFitIssues,
@@ -148,14 +149,22 @@ const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
 type InspectedScene = Required<Pick<InspectorProps, 'parts' | 'context' | 'lines' | 'lights'>> & {
   mounted?: { from: InspectorProps['from'] } | undefined;
+  values: ParamValues;
 };
 
 function PieceInspector({
   scene,
+  type,
   ...props
-}: Pick<InspectorProps, 'model' | 'ground' | 'showDimensions' | 'resetRef'> & {
+}: Pick<InspectorProps, 'ground' | 'showDimensions' | 'resetRef'> & {
   scene: InspectedScene;
+  type: ListedType;
 }) {
+  const capability = type.camera;
+  const camera = useMemo(
+    () => capability && { capability, home: homePtz(capability, scene.values) },
+    [capability, scene.values],
+  );
   return (
     <ViewportBoundary>
       <Inspector
@@ -165,6 +174,8 @@ function PieceInspector({
         lights={scene.lights}
         from={scene.mounted?.from}
         touch={isTouch()}
+        model={type.model}
+        camera={camera}
         {...props}
       />
     </ViewportBoundary>
@@ -315,7 +326,7 @@ function Piece({ type, layout }: { type: ListedType; layout: ReturnType<typeof u
                 ) : (
                   <PieceInspector
                     scene={scene}
-                    model={type.model}
+                    type={type}
                     ground={ground}
                     showDimensions={showDimensions}
                     resetRef={resetRef}

@@ -1,4 +1,10 @@
-import { HomeModel, MODEL_IDS, PIECE_MODEL_IDS, PIECE_MODEL_SIZES } from '@my-home/shared';
+import {
+  EMEET_PIXY_CAMERA,
+  HomeModel,
+  MODEL_IDS,
+  PIECE_MODEL_IDS,
+  PIECE_MODEL_SIZES,
+} from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import manifest from './assets/manifest.json';
@@ -51,5 +57,13 @@ describe('the model assets', () => {
       'tilt',
       'lens',
     ]);
+  });
+
+  it("put a camera's pan, tilt and lens where its catalogue type turns and looks from", () => {
+    const nodes = modelRow('electric.emeet-pixy')?.nodes;
+    const { pivots, lensNode } = EMEET_PIXY_CAMERA;
+    expect(nodes?.pan).toEqual({ parent: 'base', pivot: [...pivots.pan] });
+    expect(nodes?.tilt).toEqual({ parent: 'pan', pivot: [...pivots.tilt] });
+    expect(nodes?.[lensNode]).toEqual({ parent: 'tilt', pivot: [...pivots.lens] });
   });
 });

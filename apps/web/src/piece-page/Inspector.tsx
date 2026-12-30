@@ -8,6 +8,7 @@ import type { Vec3 } from '../geom/types';
 import type { PieceModelId } from '@my-home/shared';
 import { PartsMesh } from '../scene/PartsMesh';
 import { useModelledPieces } from '../scene/modelledPieces';
+import type { PlacedCamera } from '../models/ptz-store';
 import { PieceModelsHeld } from '../scene/PieceModelSlots';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part, PieceEmitter } from '../catalog/types';
@@ -207,6 +208,7 @@ export interface InspectorProps {
   touch: boolean;
   resetRef: RefObject<(() => void) | undefined>;
   model?: PieceModelId | undefined;
+  camera?: PlacedCamera | undefined;
 }
 
 const PREVIEW_PIECE = 'preview';
@@ -215,14 +217,16 @@ const AT_ORIGIN: Vec3 = [0, 0, 0];
 export function PreviewPiece({
   parts,
   model,
+  camera,
 }: {
   parts: Part[];
   model?: PieceModelId | undefined;
+  camera?: PlacedCamera | undefined;
 }) {
   const modelled = useModelledPieces(useThree((s) => s.scene));
   const items = useMemo(
-    () => (model ? [{ id: PREVIEW_PIECE, model, position: AT_ORIGIN, rotationY: 0 }] : []),
-    [model],
+    () => (model ? [{ id: PREVIEW_PIECE, model, position: AT_ORIGIN, rotationY: 0, camera }] : []),
+    [model, camera],
   );
   return (
     <>
@@ -257,6 +261,7 @@ export function Inspector({
   touch,
   resetRef,
   model,
+  camera,
 }: InspectorProps) {
   const view = from === 'below' ? VIEW_FROM_BELOW : VIEW_FROM;
   const bounds = useMemo(() => boundsOf(parts, lines), [parts, lines]);
@@ -277,7 +282,7 @@ export function Inspector({
         <directionalLight position={[-3, 2, -4]} intensity={0.5} />
         {from === 'below' && <directionalLight position={[3, -5, 4]} intensity={1.8} />}
         <PartsMesh parts={context} />
-        <PreviewPiece parts={parts} model={model} />
+        <PreviewPiece parts={parts} model={model} camera={camera} />
         {lights.map((light, i) => (
           <pointLight
             key={i}

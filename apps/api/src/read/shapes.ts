@@ -205,7 +205,7 @@ export type CatalogTypeAnswer = z.infer<typeof CatalogTypeAnswer>;
 export const CatalogParameter = z.strictObject({
   key: z.string(),
   label: z.string(),
-  type: z.enum(['color', 'length', 'count', 'fraction', 'angle', 'choice']),
+  type: z.enum(['color', 'length', 'count', 'fraction', 'angle', 'factor', 'choice']),
   default: z.union([z.string(), z.number()]),
   min: z.number().nullable(),
   max: z.number().nullable(),

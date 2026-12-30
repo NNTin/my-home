@@ -118,6 +118,7 @@ export function overrideSummary(type: ListedType, overrides: ParamValues): Overr
             text: `${value} ${spec.each ? (value === 1 ? spec.each.one : spec.each.other) : label}`,
           };
         case 'fraction':
+        case 'factor':
           return { key, text: `${label} ${formatPercent(Number(value))}` };
         case 'angle':
           return { key, text: `${label} ${formatDegrees(Number(value))}` };

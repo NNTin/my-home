@@ -13,3 +13,5 @@ export interface PieceModelSize {
 export const PIECE_MODEL_SIZES: Readonly<Record<PieceModelId, PieceModelSize>> = {
   'electric.emeet-pixy': { width: 0.056, height: 0.092, depth: 0.055 },
 };
+
+export const MODEL_TURN = Math.PI;

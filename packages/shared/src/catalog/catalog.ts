@@ -5,6 +5,7 @@ import { partFinishProblem } from '../finishes/library';
 import { brandTypeId, isTypeId, type TypeId } from './ids';
 import { HexColor } from '../finishes/color';
 import { PIECE_MODEL_SIZES, PieceModelId } from './piece-models';
+import { cameraProblem } from './camera';
 import type { ParamSpec } from './params';
 import {
   ALLOWANCE_LENGTHS,
@@ -19,6 +20,19 @@ export interface Catalog {
   get(id: string): CatalogType | undefined;
 }
 
+type RangedSpec = Extract<ParamSpec, { min: number }>;
+
+function rangedProblem(spec: RangedSpec): string | undefined {
+  if (spec.type === 'count' && ![spec.min, spec.max, spec.default].every(Number.isInteger)) {
+    return 'a count needs integer limits and default';
+  }
+  if (spec.min > spec.max) return `min ${spec.min} is above max ${spec.max}`;
+  if (spec.default < spec.min || spec.default > spec.max) {
+    return `default ${spec.default} is outside ${spec.min} to ${spec.max}`;
+  }
+  return undefined;
+}
+
 function specProblem(spec: ParamSpec): string | undefined {
   switch (spec.type) {
     case 'color':
@@ -29,16 +43,9 @@ function specProblem(spec: ParamSpec): string | undefined {
       return Number.isFinite(spec.default) ? undefined : 'default must be a finite number';
     case 'length':
     case 'angle':
-    case 'count': {
-      if (spec.type === 'count' && ![spec.min, spec.max, spec.default].every(Number.isInteger)) {
-        return 'a count needs integer limits and default';
-      }
-      if (spec.min > spec.max) return `min ${spec.min} is above max ${spec.max}`;
-      if (spec.default < spec.min || spec.default > spec.max) {
-        return `default ${spec.default} is outside ${spec.min} to ${spec.max}`;
-      }
-      return undefined;
-    }
+    case 'factor':
+    case 'count':
+      return rangedProblem(spec);
     case 'fraction':
       if (!(spec.step > 0 && spec.step <= 1)) return `step ${spec.step} must be in (0, 1]`;
       return spec.default >= 0 && spec.default <= 1 ? undefined : 'default must be from 0 to 1';
@@ -98,6 +105,7 @@ function modelProblem(type: TypeDefinition<string>): string | undefined {
 
 const extentProblem = (type: TypeDefinition<string>): string | undefined =>
   modelProblem(type) ??
+  cameraProblem(type) ??
   footprintProblem(type) ??
   (type.allowance && allowanceProblem(type.allowance, type.placement === 'wall'));
 
