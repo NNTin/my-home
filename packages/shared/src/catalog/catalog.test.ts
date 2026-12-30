@@ -121,6 +121,8 @@ describe('catalog', () => {
       'garden.log',
       'garden.bird-house',
       'garden.bin',
+      'garden.bin-enclosure',
+      'garden.dustbin',
       'garden.pillar',
       'garden.kerb',
     ]);
@@ -469,6 +471,8 @@ describe('catalog', () => {
       'garden.log': ['color', 'width', 'diameter'],
       'garden.bird-house': ['color', 'roofColor', 'height'],
       'garden.bin': ['color', 'width', 'depth', 'height'],
+      'garden.bin-enclosure': ['color', 'bays', 'width', 'depth', 'height'],
+      'garden.dustbin': ['color', 'diameter', 'height'],
       'garden.pillar': ['color', 'capColor', 'diameter', 'height'],
       'garden.kerb': ['color', 'width', 'depth', 'height'],
     });

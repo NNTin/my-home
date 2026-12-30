@@ -341,4 +341,21 @@ describe('the rebuilt garden pieces', () => {
     for (const p of round) expect(boundsOf([p]).max[2]).toBeGreaterThan(0.16);
     expect(boundsOf(parts).max[1]).toBeCloseTo(1.5);
   });
+
+  it('a bin enclosure has a post at each end of every bay, front and back, and a lid on top', () => {
+    for (const bays of [1, 3, 4]) {
+      const parts = draw('garden.bin-enclosure', { bays });
+      expect(parts.filter((p) => p.role === 'post')).toHaveLength(2 * (bays + 1));
+      expect(boundsOf(parts).max[1]).toBeCloseTo(1.15);
+    }
+  });
+
+  it('a dustbin is widest across its two handles', () => {
+    const parts = draw('garden.dustbin');
+    const handles = parts.filter((p) => p.role === 'handle' && p.center[1] < 0.6);
+    expect(handles).toHaveLength(2);
+    const bounds = boundsOf(parts);
+    expect(bounds.max[0] - bounds.min[0]).toBeCloseTo(0.36);
+    expect(bounds.max[1]).toBeCloseTo(0.62);
+  });
 });

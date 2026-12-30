@@ -285,6 +285,42 @@ export const bin = defineType({
   footprint: 'rectangle',
 });
 
+export const binEnclosure = defineType({
+  id: 'garden.bin-enclosure',
+  kind: 'outdoor',
+  family: 'garden',
+  name: 'Bin enclosure',
+  category: 'Garden',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('#2b2522'),
+    bays: count(3, 1, 4),
+    width: length(2.2, 0.7, 3.4),
+    depth: length(0.8, 0.6, 1.1),
+    height: length(1.15, 0.9, 1.5),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+});
+
+export const dustbin = defineType({
+  id: 'garden.dustbin',
+  kind: 'outdoor',
+  family: 'garden',
+  name: 'Dustbin',
+  category: 'Garden',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('#a3a7a6'),
+    diameter: length(0.36, 0.25, 0.6),
+    height: length(0.62, 0.4, 0.9),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'ellipse',
+});
+
 export const pillar = defineType({
   id: 'garden.pillar',
   kind: 'outdoor',
@@ -337,6 +373,8 @@ export const garden = [
   log,
   birdHouse,
   bin,
+  binEnclosure,
+  dustbin,
   pillar,
   kerb,
 ];
