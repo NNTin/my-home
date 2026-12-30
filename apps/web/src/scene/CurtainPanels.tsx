@@ -4,7 +4,7 @@ import type { ParamValues } from '@my-home/shared';
 import { curtainPanels } from '../catalog/openings/window';
 import type { PartState, PieceContext } from '../catalog/types';
 import { useCurtainTarget, type CurtainOf } from '../curtains/curtainState';
-import { useCalmCamera } from '../graphics/calm';
+import { sakuga } from '../hud/sakuga';
 import { publisher } from '../published/states';
 import type { FrameGovernor } from '../quality/governor';
 import { useFrameControl } from './frameControl';
@@ -14,6 +14,11 @@ export const CURTAIN_SPRING = 12;
 const LONGEST_STEP = 0.05;
 const NEAR = 5e-3;
 const SLOW = 5e-2;
+
+const calmMotion = () =>
+  sakuga()?.calm === true ||
+  (typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export interface Spring {
   at: number;
@@ -57,13 +62,12 @@ export function CurtainPanels({
   state?: PartState | undefined;
 }) {
   const target = useCurtainTarget(curtain) ?? { closed: curtain.closed, motion: 'spring' };
-  const calm = useCalmCamera();
   const frame = useFrameControl();
   const governor = frame?.governor;
   const invalidate = useThree((s) => s.invalidate);
   const [spring, setSpring] = useState<Spring>({ at: target.closed, speed: 0 });
   const goal = target.closed;
-  const jump = calm || target.motion === 'follow';
+  const jump = target.motion === 'follow' || calmMotion();
   if (jump && spring.at !== goal) setSpring({ at: goal, speed: 0 });
   useFrame((_, delta) => {
     if (spring.at !== goal) setSpring(springTo(spring, goal, Math.min(delta, LONGEST_STEP)));

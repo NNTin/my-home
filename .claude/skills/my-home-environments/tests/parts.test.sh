@@ -105,7 +105,7 @@ check('a shard prints what it runs, of how many', () => {
   } finally {
     console.log = log;
   }
-  assert.match(lines[0], /^shard {2}mobile 1\/4: \d+ of 9 parts: \S/);
+  assert.match(lines[0], /^shard {2}mobile 1\/4: \d+ of 11 parts: \S/);
 });
 
 check('the command line splits as the module does', () => {
@@ -125,7 +125,7 @@ check("the weights name mobile's parts and both screens of the catalogue", () =>
   const devices = ['phone', 'desktop'];
   assert.deepEqual(
     Object.keys(table.mobile).sort(),
-    ['layout', ...devices.flatMap((d) => [`frames-${d}`, `textures-${d}`, `views-${d}`, `signed-out-${d}`])].sort(),
+    ['layout', ...devices.flatMap((d) => [`frames-${d}`, `textures-${d}`, `views-${d}`, `signed-out-${d}`, `curtains-${d}`])].sort(),
   );
   for (const screen of ['desktop', 'phone']) assert.ok(`${screen}/catalogue` in table.catalog);
 });
