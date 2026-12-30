@@ -5,7 +5,7 @@ import { batches, type Batch } from '../../scene/batches';
 import { materialBatchKey } from '../../scene/furnitureBatches';
 import { pieces } from '../registry';
 
-const PRINT = 'ai-33333333-3333-4333-8333-333333333333';
+const PRINT = 'living-room-print';
 
 function there<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`${what} is missing`);
@@ -49,12 +49,12 @@ describe('a picture with an image from the store', () => {
   });
 
   it('puts the image once on the picture inside the frame, upright and not mirrored', () => {
-    const parts = draw({ textureImageId: PRINT, secondShare: 0.4 });
+    const parts = draw({ artwork: PRINT, secondShare: 0.4 });
     expect(parts.map((part) => [part.role, part.material?.texture])).toEqual([
       ['frame', undefined],
-      ['panel', { imageId: PRINT }],
+      ['panel', { artwork: PRINT }],
     ]);
-    const points = front(textured({ textureImageId: PRINT }));
+    const points = front(textured({ artwork: PRINT }));
     expect(points.length).toBeGreaterThan(0);
     for (const k of [0, 1]) {
       expect(
@@ -69,16 +69,16 @@ describe('a picture with an image from the store', () => {
 
   it('covers the square of a round picture, framed or not', () => {
     for (const frame of ['thin', 'none']) {
-      const points = front(textured({ textureImageId: PRINT, shape: 'round', frame }));
+      const points = front(textured({ artwork: PRINT, shape: 'round', frame }));
       expect(span(points.map((p) => p.u))[0]).toBeGreaterThanOrEqual(-1e-6);
       expect(span(points.map((p) => p.u))[1]).toBeLessThanOrEqual(1 + 1e-6);
       expect(span(points.map((p) => p.v))[1]).toBeCloseTo(1, 2);
     }
   });
 
-  it('is batched by its image alone: a whole texture has no metres', () => {
-    const batch = textured({ textureImageId: PRINT });
-    expect(batch.texture).toEqual({ imageId: PRINT });
-    expect(materialBatchKey(batch).split('|').at(-1)).toBe(PRINT);
+  it('is batched by its image alone: an artwork has no metres', () => {
+    const batch = textured({ artwork: PRINT });
+    expect(batch.texture).toEqual({ artwork: PRINT });
+    expect(materialBatchKey(batch).split('|').at(-1)).toBe(`artwork:${PRINT}`);
   });
 });

@@ -642,30 +642,39 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 A type with `texture` in its definition (the text says which surface it covers) lets a placement, or a window's
 override, show an approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
-| Type                    | The texture covers           | Fit     |
-| ----------------------- | ---------------------------- | ------- |
-| `window.casement`       | the front of the curtains    | `tile`  |
-| `window.tilt-turn`      | the front of the curtains    | `tile`  |
-| `furniture.sofa`        | the upholstery               | `tile`  |
-| `furniture.rug`         | the field inside the border  | `tile`  |
-| `furniture.corner-sofa` | the upholstery               | `tile`  |
-| `decor.wall-art`        | the picture inside the frame | `whole` |
+| Type                    | The texture covers          |
+| ----------------------- | --------------------------- |
+| `window.casement`       | the front of the curtains   |
+| `window.tilt-turn`      | the front of the curtains   |
+| `furniture.sofa`        | the upholstery              |
+| `furniture.rug`         | the field inside the border |
+| `furniture.corner-sofa` | the upholstery              |
 
-- **The fit** (`textureFit`, default `tile`) says how the image is drawn. `tile` repeats it every
-  `textureMetres`. `whole` draws it once over the surface, edge to edge and clamped, stretched to the surface's
-  shape, so the image is made in the piece's own shape (an `artwork` with the piece's size). A round picture
-  shows the middle of an image that covers the circle's square.
-- A `tile` type's placement takes `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
-  covers), together or not at all. A `whole` type's takes `textureImageId` alone and refuses `textureMetres`.
-  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, or for a window with
-  `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type without
-  `texture` refuses them.
+- The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
+  covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, or for a
+  window `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type
+  without `texture` refuses them.
 - **A window's curtains** take the texture on the front of each panel, with the fold model's UVs in metres of flat
   cloth, so the weave runs straight down and does not stretch over the folds; the lining and the rod keep their
   colours. Opening or closing a curtain, by the slider, the key or a slide, keeps it. The app has no field for them; editing the piece's other parameters keeps
   them.
 - Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.
+
+## A picture's artwork
+
+A picture (`decor.wall-art`) may show the real picture's image: its `artwork` parameter names one of the
+artworks committed with the app (`ARTWORKS` in `packages/shared/src/finishes/artworks.ts`, the files in
+`apps/web/src/finishes/artworks/`). `none`, the default, draws its colours.
+
+- **Drawn once** over the area inside the frame, edge to edge, upright, clamped and never tiled; a round picture
+  shows the middle of the image, which covers the circle's square. The image is stretched to that area, so it is
+  made in its shape: `width` and `height` of the artwork are the piece's less twice its frame.
+- **Committed, not loaded from the image store:** the picture is part of the 3D environment. Each artwork was a
+  generated `artwork` image the owner approved, named by its `ai-` id in `ARTWORKS` and in
+  [`ARTWORKS.md`](../apps/web/src/finishes/artworks/ARTWORKS.md): two WebP files, 512 and 1024 px on the longer
+  side, without metadata, loaded as a phone and a desktop load a finish's colour map.
+- **The colours stay the fallback:** while the file loads, and in the MCP App's view, which inlines no artwork.
 
 ## A type drawn from a model
 

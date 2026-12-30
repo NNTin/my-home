@@ -1,5 +1,6 @@
 import {
   type CustomTexture,
+  type StoreTexture,
   finishes,
   GeneratedImageId,
   measuredRoughness,
@@ -14,9 +15,9 @@ import { FinishMaterials, PLACEHOLDERS } from './materials';
 import { surfaceUniforms } from './surface';
 import { FinishTextures, textureFailed, type TextureEvent } from './textures';
 
-const OAK: CustomTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
+const OAK: StoreTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
 const WEAVE = { imageId: 'ai-22222222-2222-4222-8222-222222222222', metres: 0.25 } as const;
-const PRINT: CustomTexture = { imageId: 'ai-33333333-3333-4333-8333-333333333333' };
+const PRINT: CustomTexture = { artwork: 'living-room-print' };
 
 type Answer = { resolve(t: Texture | undefined): void; reject(e: Error): void };
 
@@ -46,17 +47,17 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
     materials: new FinishMaterials(textures),
     asked,
     events,
-    arrive: async (custom: CustomTexture) => {
+    arrive: async (custom: StoreTexture) => {
       const texture = new Texture();
       customs.get(custom.imageId)!.resolve(texture);
       await settle();
       return texture;
     },
-    unavailable: async (custom: CustomTexture) => {
+    unavailable: async (custom: StoreTexture) => {
       customs.get(custom.imageId)!.resolve(undefined);
       await settle();
     },
-    fail: async (custom: CustomTexture) => {
+    fail: async (custom: StoreTexture) => {
       customs.get(custom.imageId)!.reject(new Error('offline'));
       await settle();
     },
@@ -98,15 +99,48 @@ describe('a texture from the image store', () => {
     expect(textures.counts()).toEqual({ loaded: 1, failed: 0, pending: 0 });
   });
 
-  it('drawn whole is clamped and shown once, upright, as a colour', async () => {
-    const { textures, arrive } = make();
-    textures.requestCustom(PRINT);
-    const texture = await arrive(PRINT);
-    expect(textures.custom(PRINT)).toBe(texture);
-    expect([texture.wrapS, texture.wrapT]).toEqual([ClampToEdgeWrapping, ClampToEdgeWrapping]);
-    expect([texture.repeat.x, texture.repeat.y]).toEqual([1, -1]);
-    expect([texture.offset.x, texture.offset.y]).toEqual([0, 1]);
-    expect(texture.colorSpace).toBe(SRGBColorSpace);
+  it('a committed artwork comes from its file at the size of the device, never from the store, drawn once and upright', async () => {
+    const loaded: string[] = [];
+    const custom: string[] = [];
+    const artwork = (device: 'phone' | 'desktop', files: string[]) =>
+      new FinishTextures(
+        device,
+        async (url) => {
+          loaded.push(url);
+          return new Texture();
+        },
+        (path) => `/assets/${path}`,
+        1000,
+        async (imageId) => {
+          custom.push(imageId);
+          return undefined;
+        },
+        () => true,
+        [],
+        (file) => (files.includes(file) ? `/assets/artworks/${file}` : undefined),
+      );
+    const desktop = artwork('desktop', ['living-room-print-1024.webp']);
+    desktop.requestCustom(PRINT);
+    await vi.waitFor(() => expect(desktop.custom(PRINT)).toBeDefined());
+    const texture = desktop.custom(PRINT);
+    expect(texture).toBeInstanceOf(Texture);
+    expect([texture?.wrapS, texture?.wrapT]).toEqual([ClampToEdgeWrapping, ClampToEdgeWrapping]);
+    expect([texture?.repeat.x, texture?.repeat.y]).toEqual([1, -1]);
+    expect([texture?.offset.x, texture?.offset.y]).toEqual([0, 1]);
+    expect(texture?.colorSpace).toBe(SRGBColorSpace);
+    expect(loaded).toEqual(['/assets/artworks/living-room-print-1024.webp']);
+    expect(custom).toEqual([]);
+    const phone = artwork('phone', ['living-room-print-512.webp']);
+    phone.requestCustom(PRINT);
+    await vi.waitFor(() => expect(phone.counts().pending).toBe(0));
+    expect(loaded.at(-1)).toBe('/assets/artworks/living-room-print-512.webp');
+
+    const without = artwork('desktop', []);
+    without.requestCustom(PRINT);
+    await vi.waitFor(() => expect(without.counts().pending).toBe(0));
+    expect(without.custom(PRINT)).toBeUndefined();
+    expect(without.counts()).toEqual({ loaded: 0, failed: 0, pending: 0 });
+    expect(custom).toEqual([]);
   });
 
   it('that the store does not serve is no failure: missing, pending or rejected there', async () => {

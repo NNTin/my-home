@@ -7,6 +7,7 @@ export const IMAGE = /\.(jpe?g|png|webp|gif|avif|tiff?|bmp|heic|heif|dng)$/i;
 export const CAMERA_ONLY = /\.(heic|heif|dng|tiff?)$/i;
 export const FOLDERS = [
   'apps/web/public/icons/',
+  'apps/web/src/finishes/artworks/',
   'apps/web/src/finishes/textures/',
   'docs/design/',
   'packages/sakuga-vfx/',

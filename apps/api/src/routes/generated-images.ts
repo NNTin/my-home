@@ -175,7 +175,7 @@ export const generatedImageRoutes =
         const texture = await store.texture(request.params.id);
         if (!texture) {
           throw gone(
-            `"${request.params.id}" is not an approved texture or artwork here: the viewer keeps the surface's finish or the piece's colours`,
+            `"${request.params.id}" is not an approved texture here: the viewer keeps the surface's finish`,
           );
         }
         const etag = `"${texture.sha256}-texture"`;

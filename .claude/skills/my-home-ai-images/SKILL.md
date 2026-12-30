@@ -100,7 +100,8 @@ names (§ Limits).
     parameter or a placement. What no photo shows is asked for (`photo-requests.sh`), not taken from the image.
 - **Colour drifts.** A texture came back more saturated than the floor. Tints are measured on the real photo
   (photo-modelling § Finishes from photos).
-- **A texture is never committed** and no library finish is made from it: it stays in the image store. It is
+- **A texture is never committed** and no library finish is made from it: it stays in the image store (a
+  picture's approved artwork is the exception, § Using a texture). It is
   a reference for choosing a library finish, and once the owner **approved** it, a surface or a piece may show
   it: see [Using a texture](#using-a-texture).
 - **Pending until the owner approves.** An uploaded image is `pending`; the owner approves or rejects it in the
@@ -126,14 +127,18 @@ The viewer loads an approved texture from the image store at runtime and draws i
   `uses.sh staging --allow-write set <use-id> --param textureImageId=ai-… --param textureMetres=<metres>` (it
   writes `PUT /api/homes/:homeId/opening-overrides/:useId`), then export the seed. The front of the panels shows
   it.
-- **On a picture** (`decor.wall-art`): `textureImageId` alone, of an approved `artwork`; the piece draws it once
-  over its picture area, so it takes no `textureMetres`. Make the image with the piece's own `--size`: an image of
-  another shape is stretched.
+- **On a picture** (`decor.wall-art`): no texture of the store. The owner decided that a picture's artwork is part
+  of the 3D environment: once the owner approved the `artwork` image, it is committed with the app
+  ([catalog.md](../../../docs/catalog.md#a-pictures-artwork)), the one image made from a photo that is. Download
+  it, write `<name>-1024.webp` and `<name>-512.webp` (the longer side; `convert x.webp -strip -resize 1024x1024
+-quality 90`, then check with `webpinfo` that only the image chunk is left) into `apps/web/src/finishes/artworks/`,
+  add it to `ARTWORKS` (its `ai-` id and size) and to `ARTWORKS.md`, and set the placement's `artwork` in the seed.
+  Make the image with the piece's own `--size`: an image of another shape is stretched.
 - **`textureMetres`** is the real width one tile covers. Measure it on the **real photo**
   ([measuring.md](../my-home-photo-modelling/references/measuring.md)): the width of the cropped patch, or of the
   rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image.
   A size read off the generated texture is allowed too, with the caveat above: it may show things that are not there.
-- **Only an approved texture**, `list --kind texture --status approved` (`--kind artwork` for a picture). Pending, rejected or in the trash, the
+- **Only an approved texture**, `list --kind texture --status approved`. Pending, rejected or in the trash, the
   viewer shows the finish; so does production until the image was copied there and approved.
 - **Check on staging** that the surface shows the texture: after the merge, or with the branch dispatched
   there (`docs/deployment.md` § Deploy something to staging). The goldens and CI
@@ -216,7 +221,8 @@ Codex image generation runs on the owner's ChatGPT plan and its usage limit is h
 
 - **Images never go into git, an issue, a pull request or a report**: no file, thumbnail, base64 or link, real or
   generated. Download them into a temp directory and delete it (`rm -rf`) when done. The script removes its own
-  files and Codex's copy itself.
+  files and Codex's copy itself. The one exception is a picture's artwork the owner approved, committed as an
+  asset of the app (§ Using a texture); it is still never attached to an issue or a pull request.
 - **Staging only**: generation, the store, the block and the calls. Production gets images through the copy
   tool (`photos-copy.sh` of [my-home-environments](../my-home-environments/SKILL.md)), when the owner asks; a
   copy keeps its `ai-` id and is pending there until the owner approves it. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing

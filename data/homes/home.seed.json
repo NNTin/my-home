@@ -3894,13 +3894,14 @@
       "name": "Living room · framed print",
       "levelId": "souterrain",
       "position": {
-        "x": 4.69,
+        "x": 4.96,
         "z": -0.49
       },
       "rotationY": 3.141592653589793,
       "mounting": "wall",
       "elevation": 1.24,
       "params": {
+        "artwork": "living-room-print",
         "color": "#9ea8a6",
         "secondColor": "#6f7d7a",
         "secondShare": 0.5
@@ -4514,6 +4515,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T12:00:00.000Z",
       "updatedAt": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "id": "ea625f55-cc7c-4c73-ab5f-3e51411a961b",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-1"
+      },
+      "body": "Source: estimated-from-photo, photos c2c91ced, aea903ad (#1193). The framed print above the cat tree. Centre x 4.96 ±0.06, measured in c2c91ced from the living room's south-east corner (camera fitted on the wall's edges); aea903ad agrees only roughly, its window edges being behind the curtains. Bottom edge 1.25 ±0.05 in c2c91ced, so 1.24 stays. The frame reads 0.729 width to height against the piece's 0.732, so the default 0.52 × 0.71 stays. Artwork living-room-print: the generated artwork ai-16d011dc (artwork@2, from c2c91ced, in the picture area's 0.48 × 0.67 shape), approved by the owner (#1216) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
     },
     {
       "id": "694b4b68-dc94-464e-8e2c-626d97b33d79",

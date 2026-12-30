@@ -1,3 +1,4 @@
+export * from './artworks';
 export * from './color';
 export { finishCuts } from './definitions/cuts';
 export { measuredRoughness } from './definitions/roughness';
