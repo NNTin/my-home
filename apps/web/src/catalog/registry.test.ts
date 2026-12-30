@@ -147,6 +147,7 @@ describe('furniture types', () => {
       'Pets',
       'Plants',
       'Reception',
+      'Safety',
       'Walls',
       'Work room',
       'Workshop',
@@ -194,6 +195,7 @@ describe('furniture types', () => {
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
       'furniture.bookshelf',
+      'fixture.ceiling-panel',
       'fixture.downlight',
       'furniture.armchair',
       'furniture.corner-sofa',
@@ -215,6 +217,7 @@ describe('furniture types', () => {
       'furniture.house-plant',
       'furniture.coat-rack',
       'furniture.reception-counter',
+      'fixture.smoke-detector',
       'decor.wall-art',
       'electric.wall-fitting',
       'furniture.printer-3d',
@@ -241,6 +244,8 @@ describe('furniture types', () => {
       'kitchen.wall-shelf',
       'appliance.microwave',
       'fixture.downlight',
+      'fixture.ceiling-panel',
+      'fixture.smoke-detector',
       'fixture.radiator',
     ]) {
       expect(offered.has(id), id).toBe(true);

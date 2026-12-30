@@ -28,7 +28,7 @@ const byId = (id: string) => {
 describe('agent navigation across the ground floor and the attic', () => {
   it('is person sized, climbs a stair step and never jumps', () => {
     expect(AGENT).toMatchObject({ radius: 0.25, height: 1.8, jumpUp: 0, jumpDown: 0 });
-    const stair = home.stairs?.find((s) => s.id === 'stair-ground-floor-reception-first-floor');
+    const stair = home.stairs?.find((s) => s.id === 'stair-ground-floor-stairwell-first-floor');
     expect(stair).toBeDefined();
     expect(agents.nav.nodes.some((n) => n.kind === 'stair')).toBe(true);
   });

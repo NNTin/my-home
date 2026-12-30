@@ -8,6 +8,7 @@ export const wallsAbout: Readonly<Record<string, TypeAbout>> = {
     },
     options: {
       frame: { thin: 'A thin frame', none: 'None (a canvas)' },
+      artwork: { none: 'None: its colours', 'living-room-print': "The living room's framed print" },
     },
   },
   'electric.wall-fitting': {

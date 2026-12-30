@@ -14,29 +14,30 @@ export const TextureMetres = z.number().min(TEXTURE_METRES.min).max(TEXTURE_METR
 export const TEXTURE_IMAGE_ID_KEY = 'textureImageId';
 export const TEXTURE_METRES_KEY = 'textureMetres';
 
-export type TextureFit = 'tile' | 'whole';
-
-export interface CustomTexture {
+export interface StoreTexture {
   imageId: string;
-  metres?: number;
+  metres: number;
 }
 
+export interface ArtworkTexture {
+  artwork: string;
+}
+
+export type CustomTexture = StoreTexture | ArtworkTexture;
+
+export const isArtworkTexture = (texture: CustomTexture): texture is ArtworkTexture =>
+  'artwork' in texture;
+
 export const customTextureKey = (texture: CustomTexture) =>
-  texture.metres === undefined ? texture.imageId : `${texture.imageId}@${texture.metres}`;
+  isArtworkTexture(texture) ? `artwork:${texture.artwork}` : `${texture.imageId}@${texture.metres}`;
 
 export const TEXTURE_PAIR_MESSAGE = `"${TEXTURE_IMAGE_ID_KEY}" and "${TEXTURE_METRES_KEY}" go together: the image and the metres one tile covers`;
 
-export const TEXTURE_WHOLE_MESSAGE = `"${TEXTURE_METRES_KEY}" is for a texture that tiles: this type draws its image once over the whole surface, so it takes "${TEXTURE_IMAGE_ID_KEY}" alone`;
-
-export function customTextureOf(
-  values: {
-    [TEXTURE_IMAGE_ID_KEY]?: unknown;
-    [TEXTURE_METRES_KEY]?: unknown;
-  },
-  fit: TextureFit = 'tile',
-): CustomTexture | undefined {
+export function customTextureOf(values: {
+  [TEXTURE_IMAGE_ID_KEY]?: unknown;
+  [TEXTURE_METRES_KEY]?: unknown;
+}): StoreTexture | undefined {
   const imageId = GeneratedImageId.safeParse(values[TEXTURE_IMAGE_ID_KEY]);
-  if (fit === 'whole') return imageId.success ? { imageId: imageId.data } : undefined;
   const metres = TextureMetres.safeParse(values[TEXTURE_METRES_KEY]);
   return imageId.success && metres.success
     ? { imageId: imageId.data, metres: metres.data }

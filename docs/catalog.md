@@ -319,6 +319,8 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 | `furniture.shoe-cabinet`   | floor                        | 60 × 90 × 35 cm, white, open shelf at 15 cm                                       | doors (1–3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `furniture.storage-shelf`  | floor                        | 99 × 94 × 44 cm, pine frame                                                       | columns (1–4), rows (1–5) of bins                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `fixture.downlight`        | ceiling                      | 8.5 cm round, white trim, 7 cm housing                                            | light colour (2700 K, 3500 K, 5000 K)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `fixture.ceiling-panel`    | ceiling                      | 30 cm square, white, 5 cm thick, a diffuser that glows                            | shape (square, round); light colour (2700 K, 4000 K, 5000 K); a wider beam than a downlight's                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `fixture.smoke-detector`   | ceiling                      | 10 cm round, white, 5 cm thick, a vent ring and a test button                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `fixture.radiator`         | wall, bottom at 10 cm        | 75 × 60 cm, 14 cm from the wall (4 cm brackets: two panels)                       | valve side                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `fixture.door-canopy`      | wall, bottom at 200 cm       | 140 cm wide, 80 cm from the wall, 25 cm rise; milky panel on a grey frame         | frame and panel colour; width, projection, rise                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `fixture.outdoor-lamp`     | wall, bottom at 210 cm       | 12 × 25 × 10 cm, dark grey, horizontal slots; gives no light                      | slots (3–8)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -326,12 +328,12 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 
 The kitchen types and the kitchen's appliances are kind `furniture` (category "Kitchen"; the washing machine is
 in "Bath room", below); the fixtures are kind `fixtures`
-(categories "Lighting" and "Heating"), placed like furniture, each with its own stable placement id
+(categories "Lighting", "Heating", "Facade" and "Safety"), placed like furniture, each with its own stable placement id
 ([userdata.md](userdata.md#ids-and-names-of-new-furniture-and-fixtures)).
 
 **Every room of the souterrain has a light fixture** (`lighting/lamps.test.ts` reads the home and the seed):
 nothing else lights a room but daylight. Where photos show recessed lights, the room has downlights (the living
-room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`). A room whose own light no photo shows has one downlight
+room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`); the stair hall has a ceiling panel (`e57eea24`). A room whose own light no photo shows has one downlight
 at the middle of its ceiling, as a stand-in of unknown type. A placement whose type, count or position is not
 established says "(placeholder)" or "(placeholder position)" in its name, to be refined from a photo.
 
@@ -440,8 +442,8 @@ defaults, each placement sets its own.
 
 - A **rug or mat** is footprint `none`: it collides with nothing and the walking figure walks over it, like a
   stepping stone. A doormat and a living-room rug are the same type in another size.
-- The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
-  cabinet is shallower than a bedroom wardrobe.
+- The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default) and its height starts at 120 cm: the
+  stair hall's cabinet is shallower and lower than a bedroom wardrobe, and hangs on the wall.
 
 ## Bed room set
 
@@ -640,30 +642,39 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 A type with `texture` in its definition (the text says which surface it covers) lets a placement, or a window's
 override, show an approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
-| Type                    | The texture covers           | Fit     |
-| ----------------------- | ---------------------------- | ------- |
-| `window.casement`       | the front of the curtains    | `tile`  |
-| `window.tilt-turn`      | the front of the curtains    | `tile`  |
-| `furniture.sofa`        | the upholstery               | `tile`  |
-| `furniture.rug`         | the field inside the border  | `tile`  |
-| `furniture.corner-sofa` | the upholstery               | `tile`  |
-| `decor.wall-art`        | the picture inside the frame | `whole` |
+| Type                    | The texture covers          |
+| ----------------------- | --------------------------- |
+| `window.casement`       | the front of the curtains   |
+| `window.tilt-turn`      | the front of the curtains   |
+| `furniture.sofa`        | the upholstery              |
+| `furniture.rug`         | the field inside the border |
+| `furniture.corner-sofa` | the upholstery              |
 
-- **The fit** (`textureFit`, default `tile`) says how the image is drawn. `tile` repeats it every
-  `textureMetres`. `whole` draws it once over the surface, edge to edge and clamped, stretched to the surface's
-  shape, so the image is made in the piece's own shape (an `artwork` with the piece's size). A round picture
-  shows the middle of an image that covers the circle's square.
-- A `tile` type's placement takes `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
-  covers), together or not at all. A `whole` type's takes `textureImageId` alone and refuses `textureMetres`.
-  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, or for a window with
-  `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type without
-  `texture` refuses them.
+- The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
+  covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, or for a
+  window `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type
+  without `texture` refuses them.
 - **A window's curtains** take the texture on the front of each panel, with the fold model's UVs in metres of flat
   cloth, so the weave runs straight down and does not stretch over the folds; the lining and the rod keep their
   colours. Opening or closing a curtain, by the slider, the key or a slide, keeps it. The app has no field for them; editing the piece's other parameters keeps
   them.
 - Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.
+
+## A picture's artwork
+
+A picture (`decor.wall-art`) may show the real picture's image: its `artwork` parameter names one of the
+artworks committed with the app (`ARTWORKS` in `packages/shared/src/finishes/artworks.ts`, the files in
+`apps/web/src/finishes/artworks/`). `none`, the default, draws its colours.
+
+- **Drawn once** over the area inside the frame, edge to edge, upright, clamped and never tiled; a round picture
+  shows the middle of the image, which covers the circle's square. The image is stretched to that area, so it is
+  made in its shape: `width` and `height` of the artwork are the piece's less twice its frame.
+- **Committed, not loaded from the image store:** the picture is part of the 3D environment. Each artwork was a
+  generated `artwork` image the owner approved, named by its `ai-` id in `ARTWORKS` and in
+  [`ARTWORKS.md`](../apps/web/src/finishes/artworks/ARTWORKS.md): two WebP files, 512 and 1024 px on the longer
+  side, without metadata, loaded as a phone and a desktop load a finish's colour map.
+- **The colours stay the fallback:** while the file loads, and in the MCP App's view, which inlines no artwork.
 
 ## A type drawn from a model
 

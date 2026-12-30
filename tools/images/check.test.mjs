@@ -58,10 +58,11 @@ describe('camera metadata', () => {
 });
 
 describe('an image in the repository', () => {
-  it('passes in the folders for icons, textures, design renders and the HUD art', () => {
+  it('passes in the folders for icons, artworks, textures, design renders and the HUD art', () => {
     for (const file of [
       'apps/web/public/icons/icon-512.png',
       'apps/web/src/models/assets/pepper-coat.webp',
+      'apps/web/src/finishes/artworks/a-1024.webp',
       'apps/web/src/finishes/textures/a/color-1024.webp',
       'docs/design/hud/a.jpg',
       'packages/sakuga-vfx/toggle/frames.webp',

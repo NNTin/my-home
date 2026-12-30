@@ -110,11 +110,7 @@ const extentProblem = (type: TypeDefinition<string>): string | undefined =>
   (type.allowance && allowanceProblem(type.allowance, type.placement === 'wall'));
 
 function textureProblem(type: TypeDefinition<string>): string | undefined {
-  if (type.texture === undefined) {
-    return type.textureFit === undefined
-      ? undefined
-      : '"textureFit" says how the custom texture of "texture" is drawn';
-  }
+  if (type.texture === undefined) return undefined;
   if (type.texture.trim() === '') return '"texture" says which surface a custom texture covers';
   const taken = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY].find((key) => key in type.params);
   return taken && `parameter "${taken}" is the name of the custom texture's override`;

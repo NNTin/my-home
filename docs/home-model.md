@@ -195,14 +195,15 @@ points therefore gives the direction of travel: seen from above with north (`-z`
 keeps turning right climbs clockwise. The builder spreads steps of at most 0.19 m over the
 rise between the two levels, or `riserCount` equal risers when the stair gives a count (from photos; the
 model check wants them 0.14 to 0.20 high and as many as the flights and landings take), shows the stair with `levelId` (and `apartmentId`), and cuts a
-stairwell opening in the floor of `toLevelId` over every step that is less than 2.2 m below it: the outline of
-those steps with the gap between the flights, an L where the flights end at different places.
+stairwell opening in the floor of `toLevelId` over every step that would have less than 2.00 m (DIN 18065) up to
+the underside of that floor's slab: the outline of those steps with the gap between the flights, an L where the
+flights end at different places. A stair with no `apartmentId` is the house's shared one.
 
 - **A half landing.** Two turning points with no room for a tread between their landings (less than 0.15 m)
   share one level landing: the stair turns back beside itself. The distance between the two flights' lines
   is then their width plus the gap the railing stands in.
 - **What the builder makes of it** (`apps/web/src/builder/stair.ts`, sizes in `STAIR_DETAIL`): treads 3 cm
-  thick that stand out 2 cm over the riser below; the first flight as a solid standing on the floor, every
+  thick that stand out 2 cm over the riser below; the first flight as a solid standing on the floor (or as a slab when it stands over another stair's opening), every
   later flight and every landing as a slab 0.2 m thick, open below; and on the inside of the turn a railing:
   a post beside the second riser, one at each turn and one at the top, a handrail 0.9 m above the nosings, a
   board under it along each flight, and round bars at most 12.5 cm apart. A straight stair has no railing, nor has one that turns both ways: its inside changes sides.
@@ -530,7 +531,8 @@ repeat (`tile.oak-look`). A cut's `phoneColorQuality` lowers the WebP quality of
 phone fetches and the MCP App inlines, where its detail costs more than it shows. Only the fetch tool, the
 manifest and the tests read the cuts. `pnpm test` checks the files against the
 manifest and the texture budgets. **No texture made from a photo is ever committed:** a texture cut from one of
-the owner's photos would put the photo into git.
+the owner's photos would put the photo into git. The one exception is a picture's artwork, a generated image the
+owner approved and decided to ship with the app ([catalog.md](catalog.md#a-pictures-artwork)).
 
 ### A texture from the image store
 
@@ -542,10 +544,11 @@ holds only its id, and the viewer loads it at runtime.
   measured on the real photo) on a finish use, wherever a finish use is allowed. `finish` and `tint` stay: they
   are what is drawn without the texture.
 - **On a piece:** the same two names in the parameters of a placement in the seed, or of a window's override
-  (its curtains), for a type that takes a texture ([catalog.md](catalog.md#a-texture-from-the-image-store)). A type whose texture fits `whole` (a
-  picture) takes `textureImageId` alone: its image is drawn once over the surface, not tiled.
+  (its curtains), for a type that takes a texture ([catalog.md](catalog.md#a-texture-from-the-image-store)). A
+  picture's image is no texture of the store: it is committed with the app
+  ([catalog.md](catalog.md#a-pictures-artwork)).
 - **Only an approved texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves
-  the image only while it is of kind `texture` or `artwork` (a picture's image, drawn once), approved by the owner and not in the trash. Cite only an approved
+  the image only while it is of kind `texture`, approved by the owner and not in the trash. Cite only an approved
   one; name the real photos in `photos` as for every finish.
 - **The fallback is the finish.** While the texture loads, where the environment does not have the image
   (production before a copy, a local database, the goldens and CI), where it is pending, rejected or in the
@@ -612,7 +615,8 @@ roof) is derived from geodata and fixed; refinements change only the inside (rul
   terrain model, orthophoto). Datenquelle: Bayerische Vermessungsverwaltung, CC BY 4.0.
 - **estimated-from-photo**: windows and doors (position, size, sill), floor levels, the light well,
   the fences, the drainage strips, the garden shed and the compost, from street-level and aerial
-  photos. The north facade was only seen at
+  photos; the house's shared stairwell above the souterrain (its rooms, walls and stair on the ground floor and in
+  the attic, in no apartment), from the photos taken in it looking up, the shell and DIN 18065. The north facade was only seen at
   a grazing angle.
 - **measured**: the souterrain room layout and its wall thicknesses. The owner measured every
   room's inside size except the boiler room's. One uniform outer wall thickness (0.48) and one

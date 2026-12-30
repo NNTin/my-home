@@ -38,7 +38,7 @@ import {
   type RoofTrimDescriptor,
   type SkirtingDescriptor,
 } from './shellDetail';
-import { simplify, wallFaceShapes, wallUv, type WallEnd } from './wallFaces';
+import { simplify, wallFaceShapes, wallUv, withFaceApartment, type WallEnd } from './wallFaces';
 import { closedEnds, joinedWalls } from './wallJoins';
 import { wallRuns } from './wallRuns';
 import type { Box, Vec2, Vec3 } from '../geom/types';
@@ -47,7 +47,7 @@ import { EPS, rotationFor, toOutline, toVec2 } from '../geom/plan';
 import { buildPillars, pointInWalls } from './pillars';
 import type { WallCuts, WallFace, WallSegment } from './wallTypes';
 import { ceilingInside, openingContext, pieceUse, swingOf, type PieceOverrides } from './pieces';
-import { buildStair, type StairDescriptor } from './stair';
+import { buildStairs, type StairDescriptor } from './stair';
 
 export { FENCE_BAY } from '../catalog/fence';
 export { rotationFor } from '../geom/plan';
@@ -60,7 +60,7 @@ export type {
 export { SHELL_DETAIL } from './shellDetail';
 export type { WallFacePart } from './wallFaces';
 export type { WallCuts, WallFace, WallSegment } from './wallTypes';
-export { buildStair, type StairDescriptor } from './stair';
+export { buildStair, buildStairs, type StairDescriptor } from './stair';
 
 export interface RoofPlaneDescriptor extends ProfileSolid {
   id: string;
@@ -522,7 +522,7 @@ export function buildHome(
     })) {
       wallFaces.push({
         ...face,
-        ...common,
+        ...withFaceApartment(common, model.rooms, face.roomId),
         id: `${wall.id}/${face.id}`,
         center: start,
         rotationY,
@@ -587,9 +587,7 @@ export function buildHome(
     }
   }
 
-  const stairs = (model.stairs ?? []).map((s) =>
-    buildStair(s, elevationOf(s.levelId), elevationOf(s.toLevelId)),
-  );
+  const stairs = buildStairs(model.stairs ?? [], model.levels);
   const wellsOf = (levelId: string) =>
     stairs.filter((s) => s.toLevelId === levelId).map((s) => s.well);
 

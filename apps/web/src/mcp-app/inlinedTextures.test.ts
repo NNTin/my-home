@@ -1,8 +1,8 @@
-import { deviceTextureFiles, finishes } from '@my-home/shared';
+import { ARTWORK_IDS, deviceTextureFiles, finishes } from '@my-home/shared';
 import type { Texture } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FinishTextures } from '../finishes/textures';
-import { bytesOf, inlinedFile, offersTexture, textureUrl } from './inlinedTextures';
+import { artworkUrl, bytesOf, inlinedFile, offersTexture, textureUrl } from './inlinedTextures';
 
 const FLOORS = ['tile.oak-look', 'tile.light-60', 'concrete.screed'];
 
@@ -45,6 +45,12 @@ describe("the viewer's inlined textures", () => {
       for (const file of deviceTextureFiles(finish, 'phone')) {
         expect(offersTexture(file.path), file.path).toBe(false);
       }
+    }
+  });
+
+  it("holds no picture's artwork: it is made from the owner's photo, and a picture keeps its colours", () => {
+    for (const id of ARTWORK_IDS) {
+      for (const size of [512, 1024]) expect(artworkUrl(`${id}-${size}.webp`)).toBeUndefined();
     }
   });
 
