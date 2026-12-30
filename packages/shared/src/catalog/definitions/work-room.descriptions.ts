@@ -7,6 +7,8 @@ export const workRoomDescriptions: Readonly<Record<string, string>> = {
     'Freestanding cube shelf, two columns by four rows, with inserts from the top down: glass doors with a glass shelf, then two drawers per cube, then a door per cube.',
   'furniture.cube-tower-open':
     'Freestanding cube shelf, two columns by four rows, every cube open.',
+  'furniture.storage-tray':
+    'Open white tray with low walls, standing on a shelf or in a cube; what stands in it stands on its bottom.',
   'furniture.printer-cabinet':
     'Low white cabinet on short brass feet: two doors with arched panels and round knobs, and open compartments with a shelf beside them; an RGB LED strip along its back or under it.',
 };

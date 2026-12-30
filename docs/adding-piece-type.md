@@ -103,6 +103,12 @@ export const lamp = defineType({
   and `height` in the local frame. The geometry check, the walking figure and the api's plan drawing take each
   part (`footprintsOf`); snapping and the room's edge take their hull (`footprintOf`). Every part of the drawn
   piece stays inside the size, as before.
+- **Cells** (`cells: (values) => PieceCell[]`): the inside of a piece that other pieces stand in, a cube of a
+  shelf or the inside of a tray, each a box in the local frame: its `center` in plan, `width`, `depth`, its
+  `floor` above the piece's bottom and its clear `height`. A piece on a cell's floor is carried, and one wholly in
+  a cell does not overlap the piece around it ([furniture.md](furniture.md#the-geometry-check)). The layout is
+  shared code (`packages/shared/src/catalog/cells.ts`) that the piece module draws from too, so the boards and the
+  cells cannot part (`cubeLayout` for the cube towers).
 - **A loose piece** (`loose: { piece, x, z, turn }`): one plan piece moves on its own in the editor, like a
   table of a set. `x` and `z` name the two `length` parameters that hold its centre and `turn` the `angle`
   parameter (`angle(0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's

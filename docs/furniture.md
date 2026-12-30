@@ -314,10 +314,10 @@ rule and what it hits (`describeGeometryIssue`).
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `room`          | an indoor piece's footprint, turned as it is, is not wholly inside the rooms of its level (a wall piece on the outer face of the facade is in none); a raised piece at a window board's height may stand on that board, in the window's niche |
 | `wall`          | its footprint overlaps a wall by more than 5 mm (`COLLISION_TOLERANCE`); a doorway is no wall, a parapet is                                                                                                                                   |
-| `overlap`       | two pieces overlap in plan and in height, unless the catalogue lets the two types share space                                                                                                                                                 |
+| `overlap`       | two pieces overlap in plan and in height, unless the catalogue lets the two types share space or one stands wholly in a cell of the other                                                                                                     |
 | `wall-mount`    | a wall piece's back is not against a wall's face (`wallBehind`: within 3 cm, turned to it); the message gives the nearest wall within 1 m (`WALL_MOUNT_REACH`)                                                                                |
 | `ceiling-mount` | a ceiling piece is outside every room, so under no ceiling                                                                                                                                                                                    |
-| `support`       | a piece on the floor at a height has nothing under it: no piece, no window board and no stair step or landing whose top is at its bottom, within 3 cm                                                                                         |
+| `support`       | a piece on the floor at a height has nothing under it: no piece, no cell's floor, no window board and no stair step or landing whose top is at its bottom, within 3 cm                                                                        |
 | `ceiling`       | a piece reaches above the ceiling over it (`heightFitIssues`)                                                                                                                                                                                 |
 | `ground`        | an outdoor piece is not wholly on the home's outdoor areas (a road is ground too: a kerb stands on its edge)                                                                                                                                  |
 | `building`      | an outdoor piece reaches into the footprint of the building or of an outbuilding                                                                                                                                                              |
@@ -329,6 +329,24 @@ A window board is part of its window, not a piece: `windowBoards`
 piece draws it, from the frame to 3 cm past the wall's room face, its top 2 cm over the sill. A pot on it stands in
 the window's niche, outside the room's outline, and passes `room` and `support` at that height; the editor offers
 the height (`restingHeights`) to a piece whose centre is on the board, not to one that only reaches its edge.
+
+A **cell** is the inside of a piece that other pieces stand in, declared on its catalogue type (`cells`,
+[adding-piece-type.md](adding-piece-type.md)): each cube of a cube tower (`furniture.cube-tower-doors`,
+`furniture.cube-tower-open`) and the inside of the storage tray (`furniture.storage-tray`). A cube behind a glass
+door is two cells, below and above its glass shelf, both behind the door's pane; a cube with a drawer or a door
+insert is none, the insert fills it. A cell is a box: the cube less its boards, from its floor to the board or
+shelf over it. The tray's cell is its inside, from its bottom up, open above: what stands in it may rise past its
+rim, and the cube around the tray still bounds it.
+
+- `support`: a piece whose bottom is at a cell's floor stands on it, like on a worktop.
+- `overlap`: a piece that fits wholly in a cell, inside its walls, on or over its floor and under its top (within
+  5 mm), does not overlap the piece the cell belongs to. One that reaches out of it, sideways, through the front
+  or through the shelf over it, still does. A piece in a tray in a cube overlaps neither.
+- `restingHeights`: a piece that fits in a cell in plan and whose bottom is within the cell's height rests on the
+  cell's floor, not on the top of the piece around it nor on anything at or over the cell's top; so a piece moved
+  within a tower stays in its row. One wider than a tray rests on its rim.
+
+It is a rule of the catalogue: there is no list of placement ids.
 
 A piece cannot sink under its floor: the schema refuses a negative `elevation`. A piece without a footprint (a
 rug, a pergola, a kerb) overlaps nothing, as in the editor.

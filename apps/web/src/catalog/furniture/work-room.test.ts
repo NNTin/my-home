@@ -1,9 +1,8 @@
-import { catalog, effectiveParams, furnitureSize } from '@my-home/shared';
+import { catalog, effectiveParams, furnitureSize, insertOfRow } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { partItems, IDENTITY } from '../../builder/drawList';
 import { pieces } from '../registry';
 import type { Part } from '../types';
-import { insertOfRow } from './work-room';
 
 function build(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;

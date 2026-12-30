@@ -1,3 +1,4 @@
+import type { CellsOf } from './cells';
 import type { OpeningType } from './opening-type';
 import { brandTypeId, type CatalogKind, type TypeId } from './ids';
 import type { ListedParamSpec, ParamSpec, ParamValues } from './params';
@@ -88,6 +89,7 @@ export interface CatalogType {
   sharesSpaceWith?: readonly SharedSpace[];
   light?: LightSpec;
   spots?: SpotsOf;
+  cells?: CellsOf;
 }
 
 export interface DescribedType extends CatalogType {

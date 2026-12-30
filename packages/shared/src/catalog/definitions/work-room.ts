@@ -1,3 +1,4 @@
+import { cubeCells, cubeInserts, NO_INSERTS, trayCells } from '../cells';
 import { inFront } from '../spots';
 import { defineType, type TypeDefinition } from '../types';
 import { choice, color, count, length } from './specs';
@@ -41,6 +42,7 @@ export const cubeTowerDoors = tower({
     glassColor: color('#dcebea', 'design'),
   },
   allowance: { front: 0.02 },
+  cells: (values) => cubeCells(values, cubeInserts(values)),
 });
 
 export const cubeTowerOpen = tower({
@@ -48,6 +50,7 @@ export const cubeTowerOpen = tower({
   name: 'Open cube tower',
   category: 'Work room',
   params: cubeFrame,
+  cells: (values) => cubeCells(values, NO_INSERTS),
 });
 
 export const desk = defineType({
@@ -129,4 +132,23 @@ export const printerCabinet = defineType({
   light: { rgb: 'lightColor' },
 });
 
-export const workRoom = [hutch, cubeTowerDoors, cubeTowerOpen, printerCabinet];
+export const storageTray = defineType({
+  id: 'furniture.storage-tray',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Storage tray',
+  category: 'Work room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color(WHITE),
+    width: length(0.3, 0.1, 0.6),
+    depth: length(0.3, 0.1, 0.6),
+    height: length(0.06, 0.02, 0.2),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+  cells: trayCells,
+});
+
+export const workRoom = [hutch, cubeTowerDoors, cubeTowerOpen, printerCabinet, storageTray];

@@ -7,7 +7,7 @@ import { findCollisions, wallsHit, type PlacedFootprint } from './collision';
 import { fixedSupports } from './fixed-supports';
 import { doorZones, zonesBlocked, type DoorZone } from './door-zones';
 import { footprintsOf, furnitureSize } from './fit';
-import { floorPlan, type FloorPlan, type PlanWall } from './floor-plan';
+import { floorPlan, type FloorPlan } from './floor-plan';
 import { ceilingHeightAt, type HomeModel } from './home-model';
 import { heightFitIssues, wallBehind, WALL_CONTACT_TOLERANCE } from './mounting';
 import { INSIDE_TOLERANCE, isInside, planRoomAt } from './placement-area';
@@ -16,15 +16,15 @@ import {
   centroid,
   convexHull,
   convexOverlap,
-  distanceToSegment,
   pointInPolygon,
   rotate,
   scale,
-  segmentRectangle,
   sub,
   transform,
   type Vec2,
 } from './plan-maths';
+import { distanceToOutline, nearestWall } from './nearest-wall';
+import { cellAround, cellFloors, oneInTheOther, placedCells, type PlacedCell } from './piece-cells';
 import type { PlacementMounting } from './userdata';
 
 export const WALL_MOUNT_REACH = 1;
@@ -88,6 +88,7 @@ interface Resolved {
   open: boolean;
   outdoor: boolean;
   placed: PlacedFootprint;
+  cells: PlacedCell[];
   own?: GeometryIssue[];
   walls?: string[];
   zoned?: { zones: DoorZone[]; issues: GeometryIssue[] };
@@ -110,14 +111,6 @@ const samplesOf = (polygon: Vec2[]): Vec2[] =>
     const q = polygon[(i + 1) % polygon.length]!;
     return [p, scale(add(p, q), 0.5)];
   });
-
-function distanceToOutline(point: Vec2, outline: Vec2[]): number {
-  let distance = Infinity;
-  outline.forEach((a, i) => {
-    distance = Math.min(distance, distanceToSegment(point, a, outline[(i + 1) % outline.length]!));
-  });
-  return distance;
-}
 
 const deepInside = (point: Vec2, outline: Vec2[], margin: number) =>
   pointInPolygon(point, outline) && distanceToOutline(point, outline) > margin;
@@ -148,16 +141,6 @@ const made = (
   message: string,
   severity: GeometryIssue['severity'] = 'error',
 ): GeometryIssue => ({ pieceId: r.piece.id, typeId: r.type.id, rule, severity, hits, message });
-
-function nearestWall(walls: PlanWall[], point: Vec2): { id: string; distance: number } | undefined {
-  let best: { id: string; distance: number } | undefined;
-  for (const wall of walls) {
-    const solid = segmentRectangle(wall.start, wall.end, wall.thickness);
-    const distance = pointInPolygon(point, solid) ? 0 : distanceToOutline(point, solid);
-    if (!best || distance < best.distance) best = { id: wall.id, distance };
-  }
-  return best;
-}
 
 export function createGeometryCheck(model: HomeModel): GeometryCheck {
   const plans = new Map<string, FloorPlan | undefined>();
@@ -219,6 +202,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
       bottom,
       top,
       placed: { id: piece.id, polygon, parts, bottom, top },
+      cells: placedCells(type, shape.values, piece, center, bottom),
       depth: size.depth,
       open: type.footprint === 'none',
       outdoor: isOutdoorKind(type),
@@ -230,19 +214,20 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
     restingHeights(pieces, piece) {
       const r = resolve(piece);
       if (!r) return [];
-      const under = [
-        ...pieces
-          .filter((p) => p.id !== piece.id && p.levelId === piece.levelId)
-          .flatMap((p) => resolve(p) ?? [])
-          .filter((s) => !s.open),
-        ...supports.steps(piece.levelId),
-      ];
+      const solid = pieces
+        .filter((p) => p.id !== piece.id && p.levelId === piece.levelId)
+        .flatMap((p) => resolve(p) ?? [])
+        .filter((s) => !s.open);
+      const around = solid.map((s) => cellAround(s, r, SUPPORT_TOLERANCE));
+      const under = [...solid.filter((_, i) => !around[i]), ...supports.steps(piece.levelId)];
+      const roof = Math.min(...around.map((cell) => cell?.top ?? Infinity));
       return [
         ...under
           .filter((s) => overlapsAny('parts' in s ? s.parts : [s.polygon], r.parts))
           .map((s) => s.top),
+        ...around.flatMap((cell) => (cell ? [cell.bottom] : [])),
         ...supports.boardTopsAt(piece.levelId, r.center),
-      ];
+      ].filter((top) => top < roof);
     },
     issues(pieces, options = {}) {
       const { overrides = NO_OVERRIDES } = options;
@@ -377,13 +362,14 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
               Math.abs(s.top - r.bottom) <= SUPPORT_TOLERANCE &&
               overlapsAny(s.parts ?? [s.polygon], r.parts);
             const stands =
-              solid.some((s) => s !== r && carries(s)) || supports.carriers(levelId).some(carries);
+              solid.some((s) => s !== r && [s, ...cellFloors(s)].some(carries)) ||
+              supports.carriers(levelId).some(carries);
             if (!stands) {
               report(
                 r,
                 'support',
                 [],
-                `The ${name} floats ${formatCm(r.elevation)} above the floor: a raised piece stands on a worktop, another piece, a window board or a stair whose top is at its bottom (within ${formatCm(SUPPORT_TOLERANCE)})`,
+                `The ${name} floats ${formatCm(r.elevation)} above the floor: a raised piece stands on a worktop, another piece, a cell's floor, a window board or a stair whose top is at its bottom (within ${formatCm(SUPPORT_TOLERANCE)})`,
               );
             }
           }
@@ -396,7 +382,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           }
           const others = (hit?.itemIds ?? [])
             .map((id) => byId.get(id)!)
-            .filter((o) => !sharesSpace(r.type, o.type));
+            .filter((o) => !sharesSpace(r.type, o.type) && !oneInTheOther(r, o));
           if (others.length > 0) {
             report(
               r,
