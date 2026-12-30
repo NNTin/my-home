@@ -1,14 +1,13 @@
 import { HomeModel, HomeSeed, type ParamValues } from '@my-home/shared';
-import { useThree } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { useLayoutEffect } from 'react';
-import { EventDispatcher, Mesh, Object3D, Vector2, Vector3 } from 'three';
+import { Mesh, Object3D, Vector2, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import { curtainOf, curtainStore } from '../curtains/curtainState';
 import { CurtainPanels } from './CurtainPanels';
+import { orbitHeld } from './orbitHold';
 import { startsSlide, type SlideEvent } from './useCurtainDrag';
 
 const model = HomeModel.parse(structuredClone(homeJson));
@@ -24,27 +23,31 @@ const found = <T,>(value: T | undefined): T => {
 const south = found(scene.openings.find((o) => o.id === 'window-souterrain-living-room-south'));
 const curtain = found(curtainOf(south));
 
-const controls = Object.assign(new EventDispatcher(), { enabled: true });
-
-function Controls() {
-  const set = useThree((s) => s.set);
-  useLayoutEffect(() => set({ controls }), [set]);
-  return null;
-}
-
 type Handlers = Partial<Record<string, (e: SlideEvent) => void>>;
 
+const hung = (selected: boolean, use: typeof south = south) => (
+  <CurtainPanels curtain={curtain} use={use} selected={selected} />
+);
+
 async function panels(selected: boolean) {
-  const renderer = await ReactThreeTestRenderer.create(
-    <>
-      <Controls />
-      <CurtainPanels curtain={curtain} use={south} selected={selected} />
-    </>,
-  );
+  const renderer = await ReactThreeTestRenderer.create(hung(selected));
   const group = renderer.scene.children[0];
   const handlers: Handlers = group?.props ?? {};
   return { renderer, handlers, object: group?.instance };
 }
+
+async function sliding() {
+  const shown = await panels(true);
+  const down = press(shown.object, { x: 0.2 });
+  await ReactThreeTestRenderer.act(async () => shown.handlers.onPointerDown?.(down.event));
+  expect(orbitHeld()).toBe(true);
+  return { ...shown, down };
+}
+
+const onWindow = (type: string, pointerId: number) =>
+  ReactThreeTestRenderer.act(
+    async () => void window.dispatchEvent(new PointerEvent(type, { pointerId })),
+  );
 
 function firstMesh(object: Object3D): Object3D | undefined {
   let found: Object3D | undefined;
@@ -80,7 +83,6 @@ function press(
 
 afterEach(() => {
   curtainStore.clear();
-  controls.enabled = true;
 });
 
 describe('a press on a curtain', () => {
@@ -97,10 +99,10 @@ describe('a press on a curtain', () => {
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(down.event));
     expect(down.stopPropagation).toHaveBeenCalled();
     expect(down.target.setPointerCapture).toHaveBeenCalledWith(1);
-    expect(controls.enabled).toBe(false);
+    expect(orbitHeld()).toBe(true);
     expect(curtainStore.target(curtain).motion).toBe('follow');
     await ReactThreeTestRenderer.act(async () => handlers.onPointerUp?.(down.event));
-    expect(controls.enabled).toBe(true);
+    expect(orbitHeld()).toBe(false);
     expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
     expect(curtainStore.target(curtain).motion).toBe('spring');
     await renderer.unmount();
@@ -121,14 +123,14 @@ describe('a press on a curtain', () => {
     const wall = press(object, { front: new Mesh() });
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(wall.event));
     expect(wall.stopPropagation).not.toHaveBeenCalled();
-    expect(controls.enabled).toBe(true);
+    expect(orbitHeld()).toBe(false);
     await renderer.unmount();
   });
 
   it('on an unselected window’s panel is left to the orbit', async () => {
     const { renderer, handlers } = await panels(false);
     expect(handlers.onPointerDown).toBeUndefined();
-    expect(controls.enabled).toBe(true);
+    expect(orbitHeld()).toBe(false);
     expect(curtainStore.target(curtain)).toEqual({ closed: 0, motion: 'spring' });
     await renderer.unmount();
   });
@@ -138,15 +140,60 @@ describe('a press on a curtain', () => {
     const second = press(object, { pointerId: 2, isPrimary: false });
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(second.event));
     expect(second.stopPropagation).not.toHaveBeenCalled();
-    expect(controls.enabled).toBe(true);
+    expect(orbitHeld()).toBe(false);
 
     const first = press(object, { x: 0.2 });
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(first.event));
-    expect(controls.enabled).toBe(false);
-    await ReactThreeTestRenderer.act(async () =>
-      window.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2 })),
-    );
-    expect(controls.enabled).toBe(true);
+    expect(orbitHeld()).toBe(true);
+    await onWindow('pointerdown', 2);
+    expect(orbitHeld()).toBe(false);
+    await renderer.unmount();
+  });
+});
+
+describe('a slide lets the orbit go', () => {
+  it('when the pointer is cancelled on the panel', async () => {
+    const { renderer, handlers, down } = await sliding();
+    await ReactThreeTestRenderer.act(async () => handlers.onPointerCancel?.(down.event));
+    expect(orbitHeld()).toBe(false);
+    expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
+    await renderer.unmount();
+  });
+
+  it('when its pointer lifts or is cancelled anywhere, and not for another pointer', async () => {
+    const { renderer } = await sliding();
+    await onWindow('pointerup', 2);
+    expect(orbitHeld()).toBe(true);
+    await onWindow('pointerup', 1);
+    expect(orbitHeld()).toBe(false);
+    expect(curtainStore.target(curtain).motion).toBe('spring');
+    await renderer.unmount();
+
+    const again = await sliding();
+    await onWindow('pointercancel', 1);
+    expect(orbitHeld()).toBe(false);
+    await again.renderer.unmount();
+  });
+
+  it('when the window is deselected: Escape, a walk, measuring or a look through a camera', async () => {
+    const { renderer, down } = await sliding();
+    await renderer.update(hung(false));
+    expect(orbitHeld()).toBe(false);
+    expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(curtainStore.target(curtain).motion).toBe('spring');
+    await renderer.unmount();
+  });
+
+  it('when the window is deleted and its panels go', async () => {
+    const { renderer } = await sliding();
+    await renderer.unmount();
+    expect(orbitHeld()).toBe(false);
+  });
+
+  it('when an undo changes the window under it', async () => {
+    const { renderer } = await sliding();
+    await renderer.update(hung(true, { ...south, values: { ...south.values } }));
+    expect(orbitHeld()).toBe(false);
     await renderer.unmount();
   });
 });

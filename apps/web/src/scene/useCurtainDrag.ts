@@ -7,6 +7,7 @@ import type { Vec2, Vec3 } from '../geom/types';
 import { inScope } from '../scope/scope';
 import { alongRod, slidTo, travelNear, travelsOf, type Travel } from './curtainDrag';
 import { curtainPanels, type CurtainUse } from './curtainParts';
+import { holdOrbit } from './orbitHold';
 
 export const SLIDE_CURSOR = 'ew-resize';
 
@@ -41,6 +42,7 @@ interface Slide {
   travel: Travel;
   target: PointerCapture;
   grabbed: number;
+  use: CurtainUse;
 }
 
 const drawn = (object: Object3D) => {
@@ -103,10 +105,7 @@ export function useCurtainDrag(
   const group = useRef<Group>(null);
   const travels = useMemo(() => travelsOf(curtainPanels(use, 0), curtainPanels(use, 1)), [use]);
   const slide = useRef<Slide | undefined>(undefined);
-  const lock = (locked: boolean) => {
-    const controls = get().controls as { enabled: boolean } | null;
-    if (controls) controls.enabled = !locked;
-  };
+  const lock = (locked: boolean) => holdOrbit(curtain.id, locked);
   const cursor = (shown: string) => {
     get().gl.domElement.style.cursor = shown;
   };
@@ -139,18 +138,28 @@ export function useCurtainDrag(
   const another = useEffectEvent((e: PointerEvent) => {
     if (slide.current && e.pointerId !== slide.current.pointerId) stop();
   });
+  const mine = useEffectEvent((e: PointerEvent) => {
+    if (e.pointerId === slide.current?.pointerId) stop();
+  });
   const drop = useEffectEvent(() => {
-    if (slide.current) lock(false);
     slide.current = undefined;
+    lock(false);
+  });
+  const left = useEffectEvent(() => {
+    const now = slide.current;
+    if (now && (!selected || now.use !== use)) stop();
   });
   useEffect(
     () =>
       inScope((scope) => {
         scope.listen(window, 'pointerdown', (e: PointerEvent) => another(e));
+        scope.listen(window, 'pointerup', (e: PointerEvent) => mine(e));
+        scope.listen(window, 'pointercancel', (e: PointerEvent) => mine(e));
         scope.onEnd(() => drop());
       }),
     [],
   );
+  useEffect(() => left(), [selected, use]);
   useEffect(() => {
     const style = get().gl.domElement.style;
     if (!selected && style.cursor === SLIDE_CURSOR) style.cursor = '';
@@ -172,7 +181,7 @@ export function useCurtainDrag(
       target.setPointerCapture(e.pointerId);
       lock(true);
       const grabbed = shown - along(e, travel);
-      slide.current = { pointerId: e.pointerId, travel, target, grabbed };
+      slide.current = { pointerId: e.pointerId, travel, target, grabbed, use };
       curtainStore.set(curtain, shown, 'follow');
     },
     onPointerMove: (e: SlideEvent) => {

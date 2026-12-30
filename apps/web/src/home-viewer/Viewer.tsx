@@ -1206,7 +1206,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 ? undefined
                 : {
                     onSelectPiece: selectPiece,
-                    ...pieceMarks(selection),
+                    ...pieceMarks(selection, lookId !== undefined),
                     ...(!editing && { onSelectRoom: selectRoomAt }),
                   }
             }

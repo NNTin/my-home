@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HIGHLIGHT_MS,
   NOTHING_SELECTED,
+  pieceMarks,
   selectedId,
   selectionReducer,
   useSelection,
@@ -67,5 +68,16 @@ describe('the selection hook', () => {
     });
     expect(result.current.highlight).toBeUndefined();
     expect(result.current.pieceId).toBe('door-1');
+  });
+});
+
+describe('the marks on the scene’s pieces', () => {
+  it('show the selected piece, and none while looking through a camera', () => {
+    const selection = { pieceId: 'window-a', highlight: 'window-b' };
+    expect(pieceMarks(selection, false)).toEqual({
+      selectedId: 'window-a',
+      highlightId: 'window-b',
+    });
+    expect(pieceMarks(selection, true)).toEqual({ selectedId: undefined, highlightId: 'window-b' });
   });
 });

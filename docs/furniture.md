@@ -151,7 +151,10 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
   onto the rod's line on screen, from where it was grabbed, between open and closed; the folds follow, and the
   release keeps the value. The first click or tap only selects the window, so a stray touch while looking around
   moves nothing; a panel behind a wall, or another window's, leaves the press to the orbit. The cursor over a
-  selected window's panel is `ew-resize`. While it slides the orbit is held, and a second finger ends the slide.
+  selected window's panel is `ew-resize`. While it slides the orbit is held (`scene/orbitHold.ts`, beside what
+  turns the orbit off for a walk or a look through a camera). The slide ends, and lets the orbit go, when its
+  pointer lifts or is cancelled anywhere, a second finger touches, the window is deselected (Escape, a walk,
+  measuring, a look through a camera), or the window changes or goes (an undo, a delete).
   The canvas's `data-curtain` gives the selected panel's open and closed leading edge and a point to press on it,
   in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`).
 - The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion

@@ -75,10 +75,10 @@ export function useSelection() {
   };
 }
 
-export const pieceMarks = (selection: {
-  pieceId?: string | undefined;
-  highlight?: string | undefined;
-}) => ({
+export const pieceMarks = (
+  selection: { pieceId?: string | undefined; highlight?: string | undefined },
+  looking: boolean,
+) => ({
   highlightId: selection.highlight,
-  selectedId: selection.pieceId,
+  selectedId: looking ? undefined : selection.pieceId,
 });
