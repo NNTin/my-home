@@ -46,6 +46,7 @@
     "requests made by petting": 0,
     "programs linked by an actor that walks": 0,
     "requests made by an actor that walks": 0,
+    "requests made by opening the tools menu": 4,
     "programs linked by turning a camera": 0,
     "requests made by turning a camera": 0
   }

@@ -47,6 +47,39 @@ export function frustumFaces({ apex, corners }: CameraFrustumShape): Float32Arra
 
 const noHit = () => undefined;
 
+const EdgeMaterial = () => <lineBasicMaterial color={SELECTED_COLOR} />;
+
+const SideMaterial = () => (
+  <meshBasicMaterial
+    color={MARKER_COLOR}
+    transparent
+    opacity={FACE_OPACITY}
+    depthWrite={false}
+    side={DoubleSide}
+  />
+);
+
+const NOTHING = new Float32Array(0);
+
+function FrustumMaterialsAhead() {
+  return (
+    <group name="frustum-materials-ahead">
+      <lineSegments raycast={noHit}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[NOTHING, 3]} />
+        </bufferGeometry>
+        <EdgeMaterial />
+      </lineSegments>
+      <mesh raycast={noHit}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[NOTHING, 3]} />
+        </bufferGeometry>
+        <SideMaterial />
+      </mesh>
+    </group>
+  );
+}
+
 function Frustum({ piece, camera }: { piece: FurnitureView; camera: PlacedCamera }) {
   const state = usePtz(piece.id, camera) ?? camera.home;
   const invalidate = useThree((s) => s.invalidate);
@@ -63,19 +96,13 @@ function Frustum({ piece, camera }: { piece: FurnitureView; camera: PlacedCamera
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[geometry.lines, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial color={SELECTED_COLOR} />
+        <EdgeMaterial />
       </lineSegments>
       <mesh raycast={noHit}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[geometry.faces, 3]} />
         </bufferGeometry>
-        <meshBasicMaterial
-          color={MARKER_COLOR}
-          transparent
-          opacity={FACE_OPACITY}
-          depthWrite={false}
-          side={DoubleSide}
-        />
+        <SideMaterial />
       </mesh>
     </group>
   );
@@ -90,6 +117,7 @@ export function CameraFrustums({ items }: { items: readonly FurnitureView[] }) {
   return (
     <>
       <group userData={NEVER_CAPTURED} ref={hiddenInInset}>
+        {items.some((piece) => piece.camera) && <FrustumMaterialsAhead />}
         {items.map((piece) =>
           piece.selected && piece.camera ? (
             <Frustum key={piece.id} piece={piece} camera={piece.camera} />

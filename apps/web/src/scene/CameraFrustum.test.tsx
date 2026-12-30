@@ -1,6 +1,6 @@
 import { EMEET_PIXY_CAMERA, fovAt, lensPose, REST_PTZ, type PtzState } from '@my-home/shared';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import type { BufferGeometry, Mesh, Object3D } from 'three';
+import type { BufferGeometry, Material, Mesh, Object3D } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ptzStore, type PlacedCamera } from '../cameras/ptz-store';
 import type { Vec3 } from '../geom/types';
@@ -31,6 +31,16 @@ const piece = (over: Partial<FurnitureView> = {}): FurnitureView => ({
   colliding: false,
   ...over,
 });
+
+const bed: FurnitureView = {
+  id: 'souterrain-bed-1',
+  position: [0, 0, 0],
+  rotationY: 0,
+  size: { width: 1, depth: 2, height: 0.5 },
+  parts: [],
+  selected: true,
+  colliding: false,
+};
 
 const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const length = (v: Vec3) => Math.hypot(...v);
@@ -99,18 +109,32 @@ describe('the frustums in the scene', () => {
     expect(frustumOf(root)).toBeUndefined();
     await renderer.update(<CameraFrustums items={[piece()]} />);
     expect(frustumOf(root)).toBeDefined();
-    const bed: FurnitureView = {
-      id: 'souterrain-bed-1',
-      position: [0, 0, 0],
-      rotationY: 0,
-      size: { width: 1, depth: 2, height: 0.5 },
-      parts: [],
-      selected: true,
-      colliding: false,
-    };
     await renderer.update(<CameraFrustums items={[bed]} />);
     expect(root.getObjectByName('frustum-souterrain-bed-1')).toBeUndefined();
     expect(frustumOf(root)).toBeUndefined();
+    await renderer.unmount();
+  });
+
+  it("keeps the frustum's materials in the scene while the home has a camera, drawing nothing", async () => {
+    const programOf = (object: Object3D | undefined) => {
+      const { material } = object as Mesh;
+      const { type, transparent, side, depthWrite } = material as Material;
+      return { type, transparent, side, depthWrite };
+    };
+    const ahead = (root: Object3D) => root.getObjectByName('frustum-materials-ahead');
+    const renderer = await ReactThreeTestRenderer.create(
+      <CameraFrustums items={[piece({ selected: false })]} />,
+    );
+    const root = renderer.scene.instance;
+    const stand = ahead(root);
+    expect(stand?.children).toHaveLength(2);
+    for (const child of stand?.children ?? [])
+      expect((child as Mesh).geometry.getAttribute('position').count).toBe(0);
+    await renderer.update(<CameraFrustums items={[piece()]} />);
+    const drawn = frustumOf(root)?.children ?? [];
+    expect(drawn.map(programOf)).toEqual(ahead(root)?.children.map(programOf));
+    await renderer.update(<CameraFrustums items={[bed]} />);
+    expect(ahead(root)).toBeUndefined();
     await renderer.unmount();
   });
 
