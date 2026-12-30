@@ -21,15 +21,14 @@ import type { UvFrame } from '../builder/types';
 import type { Vec2, Vec3 } from '../geom/types';
 import {
   batchKey,
-  CYLINDER_SEGMENTS,
   linearRgb,
   materialKey,
-  ROUNDED_SEGMENTS,
   type DrawGroup,
   type DrawItem,
   type DrawMaterial,
 } from '../builder/drawList';
 import type { DrawShape } from '../builder/partShape';
+import { roundingSegments, segmentsAround } from '../builder/segments';
 import { SECTION_PLANES } from '../finishes/planes';
 import { glowOfMaterial, type Glow } from '../finishes/glow';
 import { at, placeVertices, rawBox, rawCylinder, rawGeometry, type RawShape } from './rawShapes';
@@ -114,7 +113,7 @@ function sheetGeometry(columns: number, points: Vec3[], uvs: Vec2[]): BufferGeom
 function roundedBoxGeometry([w, h, d]: Vec3, radius: number): BufferGeometry {
   const r = Math.min(radius, w / 2, h / 2, d / 2);
   if (!(r > 0)) return new BoxGeometry(w, h, d);
-  const steps = ROUNDED_SEGMENTS * 2 + 1;
+  const steps = roundingSegments(r) * 2 + 1;
   const g = new BoxGeometry(1, 1, 1, steps, steps, steps);
   const position = g.getAttribute('position');
   const normal = g.getAttribute('normal');
@@ -145,14 +144,14 @@ export function shapeGeometry(shape: DrawShape): BufferGeometry {
         shape.diameter / 2,
         shape.diameter / 2,
         shape.height,
-        CYLINDER_SEGMENTS,
+        segmentsAround(shape.diameter),
       );
     case 'roundedBox':
       return roundedBoxGeometry(shape.size, shape.radius);
     case 'lathe':
       return new LatheGeometry(
         shape.profile.map(([r, y]) => new Vector2(r, y)),
-        CYLINDER_SEGMENTS,
+        segmentsAround(2 * Math.max(...shape.profile.map(([r]) => r))),
       );
     case 'profile': {
       const outline = new Shape(shape.outline.map(([x, y]) => new Vector2(x, y)));
