@@ -210,6 +210,11 @@
       "description": "The preview's kind node follows the server's Kubernetes minor (RKE2 1.36) and the charts' kubeVersion (<1.37); raise both with the server.",
       "matchPackageNames": ["docker.io/kindest/node"],
       "allowedVersions": "<1.37.0"
+    },
+    {
+      "description": "PGlite is the api's database in tests and local development, so it follows production's Postgres major (18): pglite 0.6 bundles PostgreSQL 19. Raise it when lair moves production.",
+      "matchPackageNames": ["@electric-sql/pglite"],
+      "allowedVersions": "<0.6.0"
     }
   ]
 }
