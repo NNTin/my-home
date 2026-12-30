@@ -941,10 +941,10 @@
       "name": "HQ reception · coat rack",
       "levelId": "ground-floor",
       "position": {
-        "x": 0.6,
-        "z": -5.2
+        "x": 2.4,
+        "z": -4.6
       },
-      "rotationY": 1.5708,
+      "rotationY": -1.5708,
       "params": {}
     },
     {
@@ -1196,10 +1196,10 @@
       "name": "HQ reception · counter",
       "levelId": "ground-floor",
       "position": {
-        "x": 2.35,
-        "z": -3.9
+        "x": 1.6,
+        "z": -2.75
       },
-      "rotationY": -1.5708,
+      "rotationY": 3.1416,
       "params": {
         "depth": 0.6,
         "width": 1.2

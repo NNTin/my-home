@@ -2,7 +2,7 @@ import { finishes, HomeModel, withoutFinishes } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome } from '../builder/buildHome';
-import { batchKey, shellItems, type DrawItem } from '../builder/drawList';
+import { batchKey, groupKey, shellItems, type DrawItem } from '../builder/drawList';
 import { batches, finishHasTexture, shapeGeometry } from './batches';
 
 const TILE = finishes.get('tile.light-60')!;
@@ -212,14 +212,14 @@ describe('the faces of a wall', () => {
     }
   });
 
-  it('faces of one finish on one level share a batch, whatever room they border', () => {
+  it('faces of one finish in one level group share a batch, whatever room they border', () => {
     const ids = new Set(scene.wallFaces.filter((f) => f.part !== 'top').map((f) => f.id));
     const faces = items.filter((i) => ids.has(i.id) && i.finish === 'paint.plain');
     const keys = new Set(faces.map(batchKey));
-    const levelOf = new Map(scene.wallFaces.map((f) => [f.id, f.levelId]));
-    const levels = new Set(faces.map((f) => levelOf.get(f.id)));
+    const groups = new Set(faces.map((f) => groupKey(f.group)));
+    const levels = new Set(faces.map((f) => f.group.kind === 'level' && f.group.levelId));
     expect(faces.length).toBeGreaterThan(50);
     expect(levels.size).toBe(3);
-    expect(keys.size).toBeLessThanOrEqual(levels.size);
+    expect(keys.size).toBeLessThanOrEqual(groups.size);
   });
 });

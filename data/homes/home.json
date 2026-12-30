@@ -11903,12 +11903,12 @@
       "levelId": "ground-floor",
       "at": {
         "x": {
-          "value": 1.3,
+          "value": 0.7,
           "source": "designed",
-          "note": "In the reception's west part, south of the stairwell's door, west of the counter"
+          "note": "In the reception's west part along its west wall, south of the stairwell's door; the queue runs south beside the counter"
         },
         "z": {
-          "value": -5.0,
+          "value": -4.9,
           "source": "designed"
         }
       },
