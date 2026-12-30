@@ -142,6 +142,7 @@ export function useCurtainDrag(
     if (e.pointerId === slide.current?.pointerId) stop();
   });
   const drop = useEffectEvent(() => {
+    if (slide.current) curtainStore.set(curtain, curtainStore.of(curtain), 'spring');
     slide.current = undefined;
     lock(false);
   });

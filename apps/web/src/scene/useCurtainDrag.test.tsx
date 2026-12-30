@@ -44,6 +44,11 @@ async function sliding() {
   return { ...shown, down };
 }
 
+const released = () => {
+  expect(orbitHeld()).toBe(false);
+  expect(curtainStore.target(curtain).motion).toBe('spring');
+};
+
 const onWindow = (type: string, pointerId: number) =>
   ReactThreeTestRenderer.act(
     async () => void window.dispatchEvent(new PointerEvent(type, { pointerId })),
@@ -146,54 +151,57 @@ describe('a press on a curtain', () => {
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(first.event));
     expect(orbitHeld()).toBe(true);
     await onWindow('pointerdown', 2);
-    expect(orbitHeld()).toBe(false);
+    released();
     await renderer.unmount();
   });
 });
 
-describe('a slide lets the orbit go', () => {
+describe('a slide lets the orbit go and the curtain spring', () => {
   it('when the pointer is cancelled on the panel', async () => {
     const { renderer, handlers, down } = await sliding();
     await ReactThreeTestRenderer.act(async () => handlers.onPointerCancel?.(down.event));
-    expect(orbitHeld()).toBe(false);
+    released();
     expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
     await renderer.unmount();
   });
 
-  it('when its pointer lifts or is cancelled anywhere, and not for another pointer', async () => {
+  it('when its pointer lifts anywhere, and not for another pointer', async () => {
     const { renderer } = await sliding();
     await onWindow('pointerup', 2);
     expect(orbitHeld()).toBe(true);
     await onWindow('pointerup', 1);
-    expect(orbitHeld()).toBe(false);
-    expect(curtainStore.target(curtain).motion).toBe('spring');
+    released();
     await renderer.unmount();
+  });
 
-    const again = await sliding();
+  it('when its pointer is cancelled anywhere', async () => {
+    const { renderer } = await sliding();
     await onWindow('pointercancel', 1);
-    expect(orbitHeld()).toBe(false);
-    await again.renderer.unmount();
-  });
-
-  it('when the window is deselected: Escape, a walk, measuring or a look through a camera', async () => {
-    const { renderer, down } = await sliding();
-    await renderer.update(hung(false));
-    expect(orbitHeld()).toBe(false);
-    expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
-    expect(curtainStore.target(curtain).motion).toBe('spring');
+    released();
     await renderer.unmount();
   });
+
+  it.each(['Escape', 'a walk', 'measuring', 'a look through a camera'])(
+    'when the window is deselected by %s',
+    async () => {
+      const { renderer, down } = await sliding();
+      await renderer.update(hung(false));
+      released();
+      expect(down.target.releasePointerCapture).toHaveBeenCalledWith(1);
+      await renderer.unmount();
+    },
+  );
 
   it('when the window is deleted and its panels go', async () => {
     const { renderer } = await sliding();
     await renderer.unmount();
-    expect(orbitHeld()).toBe(false);
+    released();
   });
 
   it('when an undo changes the window under it', async () => {
     const { renderer } = await sliding();
     await renderer.update(hung(true, { ...south, values: { ...south.values } }));
-    expect(orbitHeld()).toBe(false);
+    released();
     await renderer.unmount();
   });
 });
