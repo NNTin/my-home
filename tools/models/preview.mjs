@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gltfIO } from './build.mjs';
-import { compose, multiply, nlerp, transformDirection, transformPoint } from './lib/mat.mjs';
+import {
+  axisAngle,
+  compose,
+  multiply,
+  nlerp,
+  transformDirection,
+  transformPoint,
+} from './lib/mat.mjs';
 
 const VIEWS = {
   side: [
@@ -22,8 +29,7 @@ const VIEWS = {
   ],
   quarter: quarter([0.6, 0.35, -0.7]),
 };
-const SPAN_METRES = 0.62;
-const CENTRE = [0, 0.19, 0];
+const CAT_FRAME = { span: 0.62, centre: [0, 0.19, 0] };
 const LIGHT = normalize([0.4, 0.8, -0.45]);
 const BACKGROUND = 245;
 
@@ -117,11 +123,57 @@ export function posedVertices(document, poseName, clipName, seconds) {
   return { positions, normals, uvs, indices: primitive.getIndices().getArray() };
 }
 
-function draw(image, width, tile, column, row, mesh, texture, [right, up, forward]) {
+export function turnedWorlds(turns = {}) {
+  const worlds = new Map();
+  const world = (node) => {
+    if (worlds.has(node)) return worlds.get(node);
+    const turn = turns[node.getName()];
+    const rotation = turn ? axisAngle(turn[0], (turn[1] * Math.PI) / 180) : node.getRotation();
+    const local = compose(node.getTranslation(), rotation, node.getScale());
+    const parent = node.getParentNode();
+    const matrix = parent ? multiply(world(parent), local) : local;
+    worlds.set(node, matrix);
+    return matrix;
+  };
+  return world;
+}
+
+export function rigidVertices(document, turns = {}) {
+  const root = document.getRoot();
+  const materials = root.listMaterials();
+  const world = turnedWorlds(turns);
+  const out = { positions: [], normals: [], uvs: [], indices: [] };
+  for (const node of root.listNodes()) {
+    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+      const matrix = world(node);
+      const start = out.positions.length;
+      const uv = [(materials.indexOf(primitive.getMaterial()) + 0.5) / materials.length, 0.5];
+      const [P, N] = [primitive.getAttribute('POSITION'), primitive.getAttribute('NORMAL')];
+      for (let v = 0; v < P.getCount(); v++) {
+        out.positions.push(transformPoint(matrix, P.getElement(v, [])));
+        out.normals.push(normalize(transformDirection(matrix, N.getElement(v, []))));
+        out.uvs.push(uv);
+      }
+      for (const index of primitive.getIndices().getArray()) out.indices.push(start + index);
+    }
+  }
+  const palette = Buffer.alloc(materials.length * 3);
+  materials.forEach((material, i) => {
+    const colour = material.getBaseColorFactor().slice(0, 3);
+    const glow = material.getEmissiveFactor();
+    palette.set(
+      colour.map((value, k) => Math.min(255, Math.round(255 * (value + glow[k])))),
+      i * 3,
+    );
+  });
+  return { ...out, palette: { data: palette, width: materials.length, height: 1 } };
+}
+
+function draw(image, width, tile, column, row, mesh, texture, [right, up, forward], frame) {
   const depth = new Float32Array(tile * tile).fill(-Infinity);
-  const scale = tile / SPAN_METRES;
+  const scale = tile / frame.span;
   const projected = mesh.positions.map((p) => {
-    const q = p.map((value, axis) => value - CENTRE[axis]);
+    const q = p.map((value, axis) => value - frame.centre[axis]);
     return [tile / 2 + dot(q, right) * scale, tile / 2 - dot(q, up) * scale, dot(q, forward)];
   });
   const { indices, uvs, normals } = mesh;
@@ -159,30 +211,25 @@ function draw(image, width, tile, column, row, mesh, texture, [right, up, forwar
   }
 }
 
-export async function renderSheet(document, rows, tile) {
+async function atlas(document) {
   const source = document.getRoot().listTextures()[0];
+  if (!source) return undefined;
   const decoded = sharp(Buffer.from(source.getImage())).removeAlpha();
-  const { width: textureWidth, height: textureHeight } = await decoded.metadata();
-  const texture = {
-    data: await decoded.raw().toBuffer(),
-    width: textureWidth,
-    height: textureHeight,
-  };
+  const { width, height } = await decoded.metadata();
+  return { data: await decoded.raw().toBuffer(), width, height };
+}
+
+export async function renderSheet(document, rows, tile, frame = CAT_FRAME) {
+  const texture = await atlas(document);
   const columns = Math.max(...rows.map((row) => row.length));
   const width = columns * tile;
   const image = Buffer.alloc(width * rows.length * tile * 3, BACKGROUND);
   rows.forEach((row, r) =>
-    row.forEach(({ pose, clip, seconds = 0, view }, c) => {
-      draw(
-        image,
-        width,
-        tile,
-        c,
-        r,
-        posedVertices(document, pose, clip, seconds),
-        texture,
-        VIEWS[view],
-      );
+    row.forEach(({ pose, clip, seconds = 0, turns, view }, c) => {
+      const mesh = turns
+        ? rigidVertices(document, turns)
+        : posedVertices(document, pose, clip, seconds);
+      draw(image, width, tile, c, r, mesh, mesh.palette ?? texture, VIEWS[view], frame);
     }),
   );
   return sharp(image, { raw: { width, height: rows.length * tile, channels: 3 } });
@@ -196,7 +243,17 @@ async function main([file, out, clip]) {
   const document = await (await gltfIO()).readBinary(readFileSync(file));
   const root = document.getRoot();
   let rows;
-  if (clip) {
+  let frame;
+  const rigid = root.listNodes().some((node) => node.getName() === 'pan');
+  if (rigid) {
+    const { positions } = rigidVertices(document);
+    const height = Math.max(...positions.map((p) => p[1]));
+    frame = { span: height * 1.6, centre: [0, height / 2, 0] };
+    const views = ['side', 'front', 'top', 'quarter'];
+    rows = [{}, { pan: ['y', 90] }, { tilt: ['x', 45] }, { pan: ['y', -60], tilt: ['x', -30] }].map(
+      (turns) => views.map((view) => ({ turns, view })),
+    );
+  } else if (clip) {
     const animation = root.listAnimations().find((candidate) => candidate.getName() === clip);
     const times = animation.listSamplers()[0].getInput().getArray();
     const seconds = times[times.length - 1];
@@ -223,7 +280,7 @@ async function main([file, out, clip]) {
         })),
       );
   }
-  await (await renderSheet(document, rows, 320)).png().toFile(out);
+  await (await renderSheet(document, rows, 320, frame)).png().toFile(out);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

@@ -129,5 +129,68 @@
       "tool": "Front, profile and overhead illustrations of Pepper generated with ImageGen and projected onto Chili’s standing mesh",
       "licence": "the owner's own model, used with permission"
     }
+  },
+  "electric.emeet-pixy": {
+    "file": "emeet-pixy.glb",
+    "kind": "object",
+    "name": "EMEET PIXY webcam",
+    "poses": {
+      "rest": {
+        "triangles": 3944,
+        "size": [0.056, 0.092, 0.055]
+      }
+    },
+    "clips": {},
+    "states": {},
+    "collision": {
+      "radius": 0.028,
+      "height": 0.092
+    },
+    "nodes": {
+      "base": {
+        "pivot": [0, 0, 0]
+      },
+      "pan": {
+        "parent": "base",
+        "pivot": [0, 0.0408, 0]
+      },
+      "tilt": {
+        "parent": "pan",
+        "pivot": [0, 0.0779, -0.0103]
+      },
+      "lens": {
+        "parent": "tilt",
+        "pivot": [0, 0.0772, -0.0269]
+      }
+    },
+    "materials": ["body", "disc", "face", "ring", "glass", "led"],
+    "joints": 0,
+    "provenance": {
+      "tool": "primitives by tools/models/sources/emeet-pixy.mjs, shaped after the manufacturer's product views (a reference only: none is committed or textured from)",
+      "licence": "our own model",
+      "sizes": {
+        "baseDiameter": {
+          "metres": 0.053,
+          "source": "the launch spec table (Mighty Gadget, 53 × 53 × 73 mm ±1); work-room photo 20e36a22 gives 53 to 56 mm against the cube tower's 0.3425 m cell"
+        },
+        "headLength": {
+          "metres": 0.056,
+          "source": "reviews (Digital Camera World, 56 × 43 × 22 mm ±1); photo 20e36a22 gives 58 to 62 mm"
+        },
+        "height": {
+          "metres": 0.0918,
+          "source": "79 mm from the base's bottom to the head's top, by the product views' proportions at the base's scale, and 13 mm of folded clip; photo 20e36a22 gives 95 to 100 mm. The launch spec's 73 mm is not the height without the clip, which the views and the photo put at 79 to 87 mm"
+        },
+        "lens": {
+          "source": "which of the two lenses captures is not known: the lens node is midway between them, 7.5 mm from each"
+        },
+        "uncertainty": "±5 mm; photo request 4a3c7cf8 asks for a folding rule beside a camera",
+        "photos": ["4aa0a71e", "deee27c9", "20e36a22"]
+      },
+      "sourceSha256": "162eb835027ccfc54e53b474c723f65fb466a852480619bcfb65ed397ffda80a"
+    },
+    "bytes": 34596,
+    "sha256": "e835b221ca67af4c7badcfabe436570d7155aa6c7665d50a7dca9db8839e6e35",
+    "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"]
   }
 }

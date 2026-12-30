@@ -7,7 +7,8 @@ import { playingFor } from './clips';
 
 describe('the model assets', () => {
   it('are the models the shared schema names, each with its file', () => {
-    expect(Object.keys(manifest).sort()).toEqual([...MODEL_IDS].sort());
+    const actors = Object.entries(manifest).filter(([, row]) => row.kind !== 'object');
+    expect(actors.map(([id]) => id).sort()).toEqual([...MODEL_IDS].sort());
     expect(modelRows().map(([id]) => id)).toEqual([...MODEL_IDS]);
     expect(modelUrl('cat.chili')).toMatch(/chili\.glb$/);
     expect(modelUrl('cat.pepper')).toMatch(/pepper-coat\.webp$/);

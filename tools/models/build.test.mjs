@@ -3,11 +3,13 @@ import { test } from 'node:test';
 import { Document } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { buildModel, gltfIO } from './build.mjs';
+import { buildRigidModel } from './lib/rigid.mjs';
 import { atlasLayout, atlasTexture, bakeAtlas, sha256 } from './lib/bake.mjs';
 import { limitIssues, LIMITS, limitsFor } from './lib/limits.mjs';
 import { LEGS, quadrupedJoints, skinWeights } from './lib/rig.mjs';
+import { extrude, lathe, moved, roundedBox, roundedRect } from './lib/primitives.mjs';
 import { partAt, splitParts } from './lib/split.mjs';
-import { posedVertices } from './preview.mjs';
+import { posedVertices, rigidVertices, turnedWorlds } from './preview.mjs';
 
 const RIG = {
   type: 'quadruped',
@@ -330,4 +332,150 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
   let warm = 0;
   for (let i = 0; i < baked.length; i += 3) if (baked[i] > 150 && baked[i + 2] < 100) warm++;
   assert.ok(warm > 64 * 64 * 0.2, `the atlas carries the source colour: ${warm} pixels`);
+});
+
+async function namedBoxes(parts) {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const scene = document.createScene();
+  const material = document.createMaterial('paint').setBaseColorFactor([0.2, 0.4, 0.6, 1]);
+  for (const [name, min, max] of parts) {
+    const part = box(min, max);
+    const accessor = (type, array) =>
+      document.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+    const primitive = document
+      .createPrimitive()
+      .setAttribute('POSITION', accessor('VEC3', new Float32Array(part.positions)))
+      .setAttribute('NORMAL', accessor('VEC3', new Float32Array(part.normals)))
+      .setIndices(accessor('SCALAR', new Uint32Array(part.indices)))
+      .setMaterial(material);
+    scene.addChild(
+      document.createNode(name).setMesh(document.createMesh().addPrimitive(primitive)),
+    );
+  }
+  return (await gltfIO()).writeBinary(document);
+}
+
+const rigid = {
+  id: 'electric.test',
+  file: 'test.glb',
+  kind: 'object',
+  name: 'Test',
+  collision: { radius: 0.1, height: 0.5 },
+  provenance: { tool: 'a test', licence: 'ours' },
+  nodes: [
+    { name: 'base', pivot: [1, 0, 2], parts: ['foot'] },
+    { name: 'arm', parent: 'base', pivot: [1, 0.2, 2], parts: ['upper'] },
+    { name: 'tip', parent: 'arm', pivot: [1, 0.4, 1.9], parts: [] },
+  ],
+};
+
+test('a rigid recipe keeps its named nodes with their pivots, on the floor over the root', async () => {
+  const source = await namedBoxes([
+    ['foot', [0.9, 0.1, 1.9], [1.1, 0.2, 2.1]],
+    ['upper', [0.95, 0.2, 1.9], [1.05, 0.5, 2.1]],
+  ]);
+  const { glb, row } = await buildRigidModel({ recipe: rigid, source });
+  assert.deepEqual(limitIssues(row), []);
+  assert.equal(row.texture, undefined);
+  assert.deepEqual(row.poses.rest, { triangles: 24, size: [0.2, 0.4, 0.2] });
+  assert.deepEqual(row.nodes, {
+    base: { pivot: [0, -0.1, 0] },
+    arm: { parent: 'base', pivot: [0, 0.1, 0] },
+    tip: { parent: 'arm', pivot: [0, 0.3, -0.1] },
+  });
+  assert.deepEqual(row.materials, ['paint']);
+  assert.ok(!row.extensions.includes('EXT_texture_webp'));
+
+  const document = await (await gltfIO()).readBinary(glb);
+  const root = document.getRoot();
+  assert.equal(root.listTextures().length, 0);
+  const nodes = Object.fromEntries(root.listNodes().map((node) => [node.getName(), node]));
+  assert.deepEqual(Object.keys(nodes).sort(), ['arm', 'arm-mesh', 'base', 'base-mesh', 'tip']);
+  assert.equal(nodes.tip.getParentNode(), nodes.arm);
+  assert.equal(nodes['arm-mesh'].getParentNode(), nodes.arm);
+  const rest = rigidVertices(document);
+  assert.ok(Math.abs(Math.min(...rest.positions.map((p) => p[1]))) < 1e-4, 'on the floor');
+  const world = turnedWorlds({ arm: ['y', 180] });
+  const tip = world(nodes.tip).slice(12, 15);
+  [0, 0.3, 0.1].forEach((value, axis) => assert.ok(Math.abs(tip[axis] - value) < 1e-6));
+  assert.deepEqual(world(nodes['base-mesh']), turnedWorlds()(nodes['base-mesh']));
+});
+
+test('a rigid recipe names every part of its source once', async () => {
+  const source = await namedBoxes([
+    ['foot', [0, 0, 0], [0.1, 0.1, 0.1]],
+    ['upper', [0, 0.1, 0], [0.1, 0.2, 0.1]],
+    ['spare', [0, 0.3, 0], [0.1, 0.4, 0.1]],
+  ]);
+  await assert.rejects(
+    buildRigidModel({ recipe: rigid, source }),
+    /no node .* takes the part spare/,
+  );
+  const missing = { ...rigid, nodes: [{ ...rigid.nodes[0], parts: ['foot', 'gone'] }] };
+  await assert.rejects(buildRigidModel({ recipe: missing, source }), /names the part gone/);
+  const orphan = { ...rigid, nodes: [rigid.nodes[0], { ...rigid.nodes[1], parent: 'nowhere' }] };
+  await assert.rejects(
+    buildRigidModel({
+      recipe: {
+        ...orphan,
+        nodes: [orphan.nodes[0], { ...orphan.nodes[1], parts: ['upper', 'spare'] }],
+      },
+      source,
+    }),
+    /parent nowhere/,
+  );
+});
+
+test('every primitive winds its triangles towards its normals', () => {
+  const meshes = {
+    lathe: lathe(
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0.5, 1.5],
+        [0, 1.5],
+      ],
+      12,
+    ),
+    ring: lathe(
+      [
+        [0.5, 1],
+        [0.5, 0],
+        [1, 0],
+        [1, 1],
+        [0.5, 1],
+      ],
+      12,
+    ),
+    extrude: extrude(roundedRect(2, 1, 0.3), 0, 0.5),
+    roundedBox: roundedBox([2, 1, 1], 0.4, 4),
+    movedX: moved(roundedBox([2, 1, 1], 0.2, 2), [1, 2, 3], 'x'),
+    movedMinusZ: moved(extrude(roundedRect(1, 1, 0.2), 0, 1), [0, 0, 0], '-z'),
+  };
+  for (const [name, { positions: P, normals: N, indices: I }] of Object.entries(meshes)) {
+    let volume = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map((i) => [
+        P[i * 3],
+        P[i * 3 + 1],
+        P[i * 3 + 2],
+      ]);
+      const u = b.map((value, k) => value - a[k]);
+      const w = c.map((value, k) => value - a[k]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const along = [I[t], I[t + 1], I[t + 2]].reduce(
+        (sum, i) => sum + n[0] * N[i * 3] + n[1] * N[i * 3 + 1] + n[2] * N[i * 3 + 2],
+        0,
+      );
+      assert.ok(Math.hypot(...n) < 1e-12 || along > 0, `${name}: triangle ${t / 3} faces inwards`);
+      volume +=
+        (a[0] * (b[1] * c[2] - b[2] * c[1]) -
+          a[1] * (b[0] * c[2] - b[2] * c[0]) +
+          a[2] * (b[0] * c[1] - b[1] * c[0])) /
+        6;
+    }
+    assert.ok(volume > 0, `${name} encloses a positive volume`);
+  }
 });

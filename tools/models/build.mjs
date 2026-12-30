@@ -20,6 +20,7 @@ import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mj
 import { bounds, closeEyes, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
 import { addWhiskers } from './lib/whiskers.mjs';
 import { quadrupedClips } from './lib/motion.mjs';
+import { buildRigidModel } from './lib/rigid.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,7 +36,7 @@ export async function gltfIO() {
   });
 }
 
-function floats(accessor) {
+export function floats(accessor) {
   const size = accessor.getElementSize();
   const count = accessor.getCount();
   const out = new Float32Array(count * size);
@@ -212,7 +213,7 @@ function stillSkin(positions) {
   return { indices: new Uint8Array(count * 4), weights };
 }
 
-const rounded = (values) => values.map((value) => Math.round(value * 1000) / 1000);
+export const rounded = (values) => values.map((value) => Math.round(value * 1000) / 1000);
 
 export async function buildModel({ recipe, source, paint }) {
   const io = await gltfIO();
@@ -380,6 +381,10 @@ async function main([id, sourcePath]) {
   if (recipe.base) {
     const row = await coatRow(recipe, manifest[recipe.base], source);
     writeFileSync(path.join(ASSETS, row.file), source);
+    manifest[recipe.id] = row;
+  } else if (recipe.nodes) {
+    const { glb, row } = await buildRigidModel({ recipe, source });
+    writeFileSync(path.join(ASSETS, recipe.file), glb);
     manifest[recipe.id] = row;
   } else {
     const paint = recipe.atlas.paint

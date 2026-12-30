@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import { ASSETS, coatRow, gltfIO, readManifest, RECIPES } from './build.mjs';
 import { sha256 } from './lib/bake.mjs';
 import { ALL_ASSETS_BYTES, limitIssues, limitsFor } from './lib/limits.mjs';
-import { posedVertices } from './preview.mjs';
+import { posedVertices, rigidVertices, turnedWorlds } from './preview.mjs';
+import { transformPoint } from './lib/mat.mjs';
 
 const manifest = readManifest();
 const rows = Object.entries(manifest);
@@ -65,6 +66,10 @@ for (const [id, row] of rows)
         .sort(),
       row.extensions,
     );
+    if (row.nodes) {
+      rigidModel(document, row);
+      return;
+    }
     assert.equal(root.listTextures().length, 1);
     if (recipe.atlas.paint)
       assert.equal(sha256(root.listTextures()[0].getImage()), recipe.atlas.paint.sha256);
@@ -98,6 +103,137 @@ for (const [id, row] of rows)
     }
     assert.ok(row.collision.radius > 0 && row.collision.height > 0);
   });
+
+function rigidModel(document, row) {
+  const root = document.getRoot();
+  assert.equal(row.texture, undefined);
+  assert.equal(root.listTextures().length, 0);
+  assert.equal(root.listSkins().length, 0);
+  assert.equal(root.listAnimations().length, 0);
+  assert.deepEqual(
+    root
+      .listMaterials()
+      .map((material) => material.getName())
+      .sort(),
+    [...row.materials].sort(),
+  );
+  const world = turnedWorlds();
+  for (const [name, { parent, pivot }] of Object.entries(row.nodes)) {
+    const node = root.listNodes().find((candidate) => candidate.getName() === name);
+    assert.ok(node, `${name} is there`);
+    assert.equal(node.getParentNode()?.getName(), parent, `${name} hangs from ${parent}`);
+    assert.deepEqual(node.getRotation(), [0, 0, 0, 1], `${name} is not turned at rest`);
+    const at = world(node).slice(12, 15);
+    at.forEach((value, axis) => assert.ok(Math.abs(value - pivot[axis]) < 1e-5, `${name} pivot`));
+  }
+  const { positions, indices } = rigidVertices(document);
+  assert.equal(indices.length / 3, row.poses.rest.triangles);
+  const min = [0, 1, 2].map((axis) => Math.min(...positions.map((p) => p[axis])));
+  const max = [0, 1, 2].map((axis) => Math.max(...positions.map((p) => p[axis])));
+  max.forEach((value, axis) =>
+    assert.ok(
+      Math.abs(value - min[axis] - row.poses.rest.size[axis]) < 1e-3,
+      `size on axis ${axis}`,
+    ),
+  );
+  assert.ok(Math.abs(min[1]) < 2e-4, 'it stands on the floor');
+  assert.ok(Math.abs(min[0] + max[0]) < 0.02 && Math.abs(min[2] + max[2]) < 0.02, 'over its pivot');
+}
+
+const pixyRow = manifest['electric.emeet-pixy'];
+
+async function pixy() {
+  const document = await (await gltfIO()).read(path.join(ASSETS, pixyRow.file));
+  const nodes = Object.fromEntries(
+    document
+      .getRoot()
+      .listNodes()
+      .map((node) => [node.getName(), node]),
+  );
+  const at = (name, turns) => turnedWorlds(turns)(nodes[name]).slice(12, 15);
+  const meshBounds = (name, material) => {
+    const primitive = nodes[`${name}-mesh`]
+      .getMesh()
+      .listPrimitives()
+      .find((candidate) => candidate.getMaterial().getName() === material);
+    const matrix = turnedWorlds()(nodes[`${name}-mesh`]);
+    const points = [];
+    const P = primitive.getAttribute('POSITION');
+    for (let v = 0; v < P.getCount(); v++) points.push(transformPoint(matrix, P.getElement(v, [])));
+    const min = [0, 1, 2].map((axis) => Math.min(...points.map((p) => p[axis])));
+    const max = [0, 1, 2].map((axis) => Math.max(...points.map((p) => p[axis])));
+    return { min, max, centre: min.map((value, axis) => (value + max[axis]) / 2) };
+  };
+  return { document, nodes, at, meshBounds };
+}
+
+test('the PIXY pans about the vertical through its base and tilts about its head’s long axis', async () => {
+  const { at, meshBounds } = await pixy();
+  const base = meshBounds('base', 'body');
+  const pan = at('pan');
+  assert.ok(Math.abs(base.centre[0] - pan[0]) < 5e-4 && Math.abs(base.centre[2] - pan[2]) < 5e-4);
+  assert.ok(Math.abs(pan[0]) < 1e-6 && Math.abs(pan[2]) < 1e-6, 'the pan axis is the y axis');
+  const head = meshBounds('tilt', 'body');
+  const disc = meshBounds('pan', 'disc');
+  const tilt = at('tilt');
+  for (const axis of [1, 2]) {
+    assert.ok(
+      Math.abs(head.centre[axis] - tilt[axis]) < 5e-4,
+      `the head is centred on the axis (${axis})`,
+    );
+    assert.ok(
+      Math.abs(disc.centre[axis] - tilt[axis]) < 5e-4,
+      `the disc is centred on the axis (${axis})`,
+    );
+  }
+  assert.ok(head.max[0] - head.min[0] > head.max[1] - head.min[1], 'the head lies along x');
+});
+
+test('the PIXY’s lens faces -z at rest and follows the pan and the tilt', async () => {
+  const { at, nodes } = await pixy();
+  const rest = at('lens');
+  const facing = turnedWorlds()(nodes.lens)
+    .slice(8, 11)
+    .map((value) => -value);
+  assert.deepEqual(
+    facing.map((value) => Math.round(value * 1e6) / 1e6 + 0),
+    [0, 0, -1],
+  );
+  const front = Math.min(...rigidVertices((await pixy()).document).positions.map((p) => p[2]));
+  assert.ok(rest[2] - front < 0.001, 'the lens is on the front of the face');
+
+  const panned = at('lens', { pan: ['y', 90] });
+  const radius = (p) => Math.hypot(p[0], p[2]);
+  assert.ok(Math.abs(radius(panned) - radius(rest)) < 1e-6 && Math.abs(panned[1] - rest[1]) < 1e-6);
+  const difference = Math.atan2(panned[0], panned[2]) - Math.atan2(rest[0], rest[2]);
+  const turned = Math.atan2(Math.sin(difference), Math.cos(difference));
+  assert.ok(Math.abs(Math.abs(turned) - Math.PI / 2) < 1e-6, 'panning 90° turns the lens by 90°');
+  assert.deepEqual(at('base-mesh', { pan: ['y', 90] }), at('base-mesh'), 'the base stays');
+
+  const tilt = at('tilt');
+  const fromAxis = (p) => Math.hypot(p[1] - tilt[1], p[2] - tilt[2]);
+  const tilted = at('lens', { tilt: ['x', 40] });
+  assert.ok(Math.abs(fromAxis(tilted) - fromAxis(rest)) < 1e-6, 'the lens keeps its distance');
+  assert.ok(tilted[1] > rest[1] + 0.005, 'tilting up lifts the lens');
+  assert.deepEqual(at('pan-mesh', { tilt: ['x', 40] }), at('pan-mesh'), 'the arm stays');
+});
+
+test('the PIXY’s source script still makes the source of the committed model', async () => {
+  const { pixySource } = await import('./sources/emeet-pixy.mjs');
+  const bytes = await (await gltfIO()).writeBinary(pixySource());
+  assert.equal(sha256(bytes), pixyRow.provenance.sourceSha256, 'rebuild it: docs/models.md');
+});
+
+test('the PIXY has its measured size', async () => {
+  const { meshBounds } = await pixy();
+  const recipe = JSON.parse(readFileSync(path.join(RECIPES, 'emeet-pixy.json'), 'utf8'));
+  const { baseDiameter, headLength, height } = recipe.provenance.sizes;
+  const base = meshBounds('base', 'body');
+  const [width, tall] = pixyRow.poses.rest.size;
+  assert.ok(Math.abs(base.max[0] - base.min[0] - baseDiameter.metres) < 0.001);
+  assert.ok(Math.abs(width - headLength.metres) < 0.001);
+  assert.ok(Math.abs(tall - height.metres) < 0.001);
+});
 
 function edgeGrowth({ positions, indices }, frame, below = Infinity) {
   const length = (points, a, b) => Math.hypot(...points[a].map((x, k) => x - points[b][k]));
