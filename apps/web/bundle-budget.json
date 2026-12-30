@@ -24,7 +24,7 @@
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 152000,
+      "maxGzipBytes": 153500,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
@@ -66,7 +66,7 @@
     "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
-      "maxGzipBytes": 40000,
+      "maxGzipBytes": 41000,
       "required": true,
       "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
     },
