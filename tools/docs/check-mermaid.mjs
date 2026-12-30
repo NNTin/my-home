@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JSDOM } from 'jsdom';
 
 const OPEN = /^ {0,3}(`{3,}|~{3,})\s*mermaid\s*$/;
 
@@ -25,30 +24,22 @@ export const blocks = (text) => {
 let parser;
 const mermaid = async () => {
   if (!parser) {
-    const { window } = new JSDOM('<!doctype html><html><body></body></html>');
-    globalThis.window ??= window;
-    globalThis.document ??= window.document;
     parser = (await import('mermaid')).default;
     parser.initialize({ startOnLoad: false });
   }
   return parser;
 };
 
-const LIMIT = 160;
+const EXCERPT = /^\s*\d* \|/;
 
 export const explain = (error) => {
-  const lines = String(error?.message ?? error)
+  const short = String(error?.shortMessage ?? error?.message ?? error).split('\n')[0];
+  if (error?.code !== 'SYNTAX' || !Number.isInteger(error.line))
+    return { offset: 0, detail: [short] };
+  const excerpt = String(error.message)
     .split('\n')
-    .filter((line) => line.trim());
-  const at = Number(lines[0]?.match(/^Parse error on line (\d+):/)?.[1]);
-  const detail = lines
-    .slice(Number.isFinite(at) ? 1 : 0)
-    .map((line) =>
-      line.length > LIMIT && / got '[^']*'$/.test(line)
-        ? `unexpected ${line.match(/'([^']*)'$/)[1]}`
-        : line,
-    );
-  return { offset: Number.isFinite(at) ? at : 0, detail };
+    .filter((line) => EXCERPT.test(line));
+  return { offset: error.line, detail: [short, ...excerpt] };
 };
 
 export const problemsIn = async (file, text) => {
