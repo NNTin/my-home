@@ -137,7 +137,8 @@ While a camera is selected, its **view frustum** shows what it sees in the scene
 edges from the lens in the HUD's accent and translucent sides in its ink, 1.5 m long, from the lens pose and
 `fovAt` of the zoom, as wide and high as the camera's frame. It follows pan, tilt and zoom live and is rebuilt
 only when the state or the placement changes, with the photo markers' line and basic materials, and it takes no
-clicks. It stops at its length, not at the first wall. Deselecting hides it, and so does any view from a lens: a
+clicks. While the home has a camera, the same two materials stay in the scene on empty geometry, so the view's
+warm-up links their programs and selecting or turning a camera links none. It stops at its length, not at the first wall. Deselecting hides it, and so does any view from a lens: a
 camera looked through or a photo's **View from here**.
 
 ## The numbers and their sources
