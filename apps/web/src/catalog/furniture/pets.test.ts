@@ -41,11 +41,10 @@ describe('the cat tree as a tower', () => {
     expect(parts.filter((p) => p.role === 'board').length).toBeGreaterThanOrEqual(4);
     const lathes = parts.filter((p) => p.shape === 'lathe');
     expect(lathes.some((p) => Math.abs(p.size[0] - 0.38) < 1e-9)).toBe(true);
-    const cube = parts.find(
-      (p) => p.role === 'body' && p.shape === 'roundedBox' && Math.abs(p.size[0] - 0.35) < 1e-9,
-    );
+    const cube = parts.find((p) => p.role === 'body' && p.shape === 'roundedBox');
     assert(cube);
     expect(left(cube)).toBeCloseTo(-0.41);
+    expect(cube.size[0]).toBeCloseTo(0.345);
     expect(parts.some((p) => p.shape === 'extrude')).toBe(true);
     expect(Math.max(...parts.map(top))).toBeCloseTo(1.0);
     expect(Math.min(...parts.map((p) => p.center[1] - p.size[1] / 2))).toBeCloseTo(0);
@@ -67,6 +66,17 @@ describe('the cat tree as a tower', () => {
       expect.closeTo(0.385),
       expect.closeTo(0.855),
     ]);
+  });
+
+  it('keeps the tall post clear of the cube, at the default size and at the seeded one', () => {
+    for (const size of [{}, { width: 0.82, depth: 0.5, height: 1.0 }, { width: 0.5, depth: 0.4 }]) {
+      const parts = draw('furniture.cat-tree', { layout: 'tower', cave: 'cube', ...size });
+      const cube = parts.find((p) => p.role === 'body' && p.shape === 'roundedBox');
+      assert(cube);
+      const posts = parts.filter((p) => p.role === 'post' && p.shape === 'cylinder');
+      const tall = posts.reduce((a, b) => (b.size[1] > a.size[1] ? b : a));
+      expect(left(tall)).toBeGreaterThanOrEqual(right(cube) - 1e-9);
+    }
   });
 
   it('mirrors itself with the basket on the left, and leaves the basket out', () => {

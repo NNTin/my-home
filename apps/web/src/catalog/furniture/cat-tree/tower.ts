@@ -64,7 +64,6 @@ const post = (x: number, z: number, from: number, to: number, color: string): Pa
 
 function towerOf(values: ParamValues): Tower {
   const { width: w, depth: d, height: h } = sizeOf(values);
-  const cubeWidth = Math.min(CUBE, w * 0.45);
   const cubeDepth = Math.min(CUBE, d * 0.75);
   const floor = CAVE_LEVEL * h;
   const bedBottom = h - Math.min(BED, h / 5);
@@ -76,6 +75,7 @@ function towerOf(values: ParamValues): Tower {
   const basketX = w / 2 - diameter / 2;
   const postX = basketX - diameter / 2 - POST / 2;
   const postZ = clamp(0.03, -d / 2 + POST, d / 2 - diameter / 2);
+  const cubeWidth = Math.min(CUBE, w * 0.45, postX - POST / 2 + w / 2);
   const cube = {
     x0: -w / 2,
     x1: -w / 2 + cubeWidth,
