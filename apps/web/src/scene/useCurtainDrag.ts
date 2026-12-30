@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
-import { Vector3, type Group, type Object3D, type Vector2 } from 'three';
+import { Vector3, type Camera, type Group, type Object3D, type Ray, type Vector2 } from 'three';
 import type { Part } from '../catalog/types';
 import { curtainStore, type CurtainOf } from '../curtains/curtainState';
 import type { Vec2, Vec3 } from '../geom/types';
 import { inScope } from '../scope/scope';
 import { alongRod, slidTo, travelNear, travelsOf, type Travel } from './curtainDrag';
 import { curtainPanels, type CurtainUse } from './curtainParts';
+import { frontmost } from './frontmost';
 import { holdOrbit } from './orbitHold';
 
 export const SLIDE_CURSOR = 'ew-resize';
@@ -29,7 +30,8 @@ export interface SlideEvent {
   eventObject: Object3D;
   point: Vector3;
   pointer: Vector2;
-  intersections: readonly { object: Object3D }[];
+  ray: Ray;
+  camera: Camera;
   nativeEvent: CurtainPointer & { target: EventTarget | null };
   stopPropagation(): void;
 }
@@ -43,19 +45,6 @@ interface Slide {
   target: PointerCapture;
   grabbed: number;
   use: CurtainUse;
-}
-
-const drawn = (object: Object3D) => {
-  for (let o: Object3D | null = object; o; o = o.parent) if (!o.visible) return false;
-  return true;
-};
-
-export function inFront(e: Pick<SlideEvent, 'intersections' | 'eventObject'>): boolean {
-  const piece = e.eventObject.parent ?? e.eventObject;
-  const first = e.intersections.find((hit) => 'isMesh' in hit.object && drawn(hit.object));
-  for (let o: Object3D | null = first?.object ?? null; o; o = o.parent)
-    if (o === piece) return true;
-  return false;
 }
 
 export function pressPoint(travel: Travel, front: Part): Vec3 {
@@ -174,7 +163,11 @@ export function useCurtainDrag(
     onPointerDown: (e: SlideEvent) => {
       const { target } = e;
       if (!startsSlide(selected, e.nativeEvent)) return;
-      if (!(e.nativeEvent.target instanceof HTMLCanvasElement) || !inFront(e)) return;
+      if (
+        !(e.nativeEvent.target instanceof HTMLCanvasElement) ||
+        !frontmost(get().scene, e, e.eventObject.parent ?? e.eventObject)
+      )
+        return;
       const x = e.eventObject.worldToLocal(e.point.clone()).x;
       const travel = travels[travelNear(x, travels, shown)];
       if (!travel) return;

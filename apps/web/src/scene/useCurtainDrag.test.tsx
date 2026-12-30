@@ -1,6 +1,6 @@
 import { HomeModel, HomeSeed, type ParamValues } from '@my-home/shared';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { Mesh, Object3D, Vector2, Vector3 } from 'three';
+import { Box3, BoxGeometry, Mesh, Object3D, PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
@@ -26,12 +26,14 @@ const curtain = found(curtainOf(south));
 type Handlers = Partial<Record<string, (e: SlideEvent) => void>>;
 
 const hung = (selected: boolean, use: typeof south = south) => (
-  <CurtainPanels curtain={curtain} use={use} selected={selected} />
+  <group>
+    <CurtainPanels curtain={curtain} use={use} selected={selected} />
+  </group>
 );
 
 async function panels(selected: boolean) {
   const renderer = await ReactThreeTestRenderer.create(hung(selected));
-  const group = renderer.scene.children[0];
+  const group = renderer.scene.children[0]?.children[0];
   const handlers: Handlers = group?.props ?? {};
   return { renderer, handlers, object: group?.instance };
 }
@@ -62,10 +64,21 @@ function firstMesh(object: Object3D): Object3D | undefined {
   return found;
 }
 
-function press(
-  object: Object3D = new Object3D(),
-  { pointerId = 1, isPrimary = true, x = 0, front = firstMesh(object) } = {},
-) {
+function towards(object: Object3D, from = 3) {
+  const front = firstMesh(object);
+  const centre = front ? new Box3().setFromObject(front).getCenter(new Vector3()) : new Vector3();
+  return new Ray(centre.clone().setZ(centre.z + from), new Vector3(0, 0, -1));
+}
+
+function wallBefore(object: Object3D) {
+  const ray = towards(object, 1.5);
+  const wall = new Mesh(new BoxGeometry(6, 6, 0.1));
+  wall.position.copy(ray.origin);
+  wall.updateMatrixWorld();
+  return wall;
+}
+
+function press(object: Object3D = new Object3D(), { pointerId = 1, isPrimary = true, x = 0 } = {}) {
   const canvas = document.createElement('canvas');
   const target = {
     setPointerCapture: vi.fn(),
@@ -80,7 +93,8 @@ function press(
     eventObject: object,
     point: new Vector3(0, 2, 0),
     pointer: new Vector2(x, 0),
-    intersections: front ? [{ object: front }] : [],
+    ray: towards(object),
+    camera: new PerspectiveCamera(),
     nativeEvent: { button: 0, isPrimary, target: canvas, pointerId },
   };
   return { event, stopPropagation, target };
@@ -125,7 +139,8 @@ describe('a press on a curtain', () => {
 
   it('behind a wall is left to the orbit: the panel must be the first thing drawn there', async () => {
     const { renderer, handlers, object } = await panels(true);
-    const wall = press(object, { front: new Mesh() });
+    renderer.scene.instance.add(wallBefore(object ?? new Object3D()));
+    const wall = press(object);
     await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(wall.event));
     expect(wall.stopPropagation).not.toHaveBeenCalled();
     expect(orbitHeld()).toBe(false);
