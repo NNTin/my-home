@@ -151,7 +151,12 @@ export interface FloorDoor {
   wallKind: string;
   frameColor: unknown;
   closedParts: () => readonly Part[];
-  rooms: readonly { levelId: string; outline: Vec2[]; finishes: { floor: ResolvedFinish } }[];
+  rooms: readonly {
+    levelId: string;
+    apartmentId?: string | undefined;
+    outline: Vec2[];
+    finishes: { floor: ResolvedFinish };
+  }[];
   levelFinishes: (levelId: string) => { floor: ResolvedFinish };
 }
 
@@ -164,12 +169,19 @@ export function floorDoorReveals(
 ): DoorRevealDescriptor[] {
   if ((opening.type !== 'door' && opening.type !== 'french-door') || opening.sill.value > EPS)
     return [];
-  if (!d.inside || d.wallKind !== 'interior') return [doorReveal(wall, door, lift, undefined)];
-  const floorOn = (side: 1 | -1) => {
+  const sideRoom = (side: 1 | -1) => {
     const [x, , z] = wall.at((door.from + door.to) / 2, 0, side * (wall.thickness / 2 + 0.1));
-    const index = d.rooms.findIndex(
+    return d.rooms.findIndex(
       (r) => r.levelId === wall.levelId && pointInPolygon([x, z], r.outline),
     );
+  };
+  const owner =
+    wall.apartmentId ??
+    ([-1, 1] as const).map((s) => d.rooms[sideRoom(s)]?.apartmentId).find(Boolean);
+  const at = owner === undefined ? wall : { ...wall, apartmentId: owner };
+  if (!d.inside || d.wallKind !== 'interior') return [doorReveal(at, door, lift, undefined)];
+  const floorOn = (side: 1 | -1) => {
+    const index = sideRoom(side);
     const floor = (d.rooms[index]?.finishes ?? d.levelFinishes(wall.levelId)).floor;
     return index < 0 ? { finish: floor } : { roomIndex: index, finish: floor };
   };
@@ -178,7 +190,7 @@ export function floorDoorReveals(
     closedLeafAcross: closedLeafAt(d.closedParts()),
     floors: [floorOn(-1), floorOn(1)],
   };
-  return [doorReveal(wall, door, lift, lining)];
+  return [doorReveal(at, door, lift, lining)];
 }
 
 export function doorReveal(
