@@ -202,7 +202,7 @@ describe('the stair between the souterrain and the ground floor', () => {
     [0.985, -7.645],
     [0.985, -9.965],
     [2.09, -9.965],
-    [2.09, -8.165],
+    [2.09, -8.425],
   ];
   const rise = scene.stairs[0]!.rise;
   const LANDING = SOUTERRAIN + 8 * rise;

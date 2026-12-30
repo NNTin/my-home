@@ -238,7 +238,7 @@
   },
   "apps/web/src/builder/stair.test.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/web/src/connect-page/Connect.test.tsx": {

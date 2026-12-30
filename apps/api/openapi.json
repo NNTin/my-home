@@ -67,6 +67,26 @@
         "additionalProperties": false,
         "description": "A strictly positive value in metres with provenance."
       },
+      "CountInput": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "source": {
+            "$ref": "#/components/schemas/DimensionSourceInput"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": ["value", "source"],
+        "additionalProperties": false,
+        "description": "A whole number of things (risers, for example) with provenance."
+      },
       "NonNegativeDimensionInput": {
         "type": "object",
         "properties": {
@@ -659,6 +679,9 @@
           },
           "width": {
             "$ref": "#/components/schemas/PositiveDimensionInput"
+          },
+          "riserCount": {
+            "$ref": "#/components/schemas/CountInput"
           },
           "finish": {
             "$ref": "#/components/schemas/FinishUseInput"
@@ -2061,6 +2084,26 @@
         "additionalProperties": false,
         "description": "A strictly positive value in metres with provenance."
       },
+      "Count": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "source": {
+            "$ref": "#/components/schemas/DimensionSource"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": ["value", "source"],
+        "additionalProperties": false,
+        "description": "A whole number of things (risers, for example) with provenance."
+      },
       "NonNegativeDimension": {
         "type": "object",
         "properties": {
@@ -2653,6 +2696,9 @@
           },
           "width": {
             "$ref": "#/components/schemas/PositiveDimension"
+          },
+          "riserCount": {
+            "$ref": "#/components/schemas/Count"
           },
           "finish": {
             "$ref": "#/components/schemas/FinishUse"

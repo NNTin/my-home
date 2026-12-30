@@ -134,7 +134,7 @@ export function buildWalkWorld(
         levelId: top - from < (to - from) / 2 ? stair.levelId : stair.toLevelId,
         outline: boxPolygon(step),
         holes: [],
-        margin: 0,
+        margin: 1e-6,
         heightAt: () => top,
       });
     }

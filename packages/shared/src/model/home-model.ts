@@ -10,6 +10,7 @@ import { HomeActor, HomeAgent, HomeSpot } from './actors';
 import { checkActors } from './actor-checks';
 import {
   Bearing,
+  Count,
   Dimension,
   DimensionSource,
   HomeId,
@@ -28,6 +29,7 @@ import { FinishUse, Name } from './finish-use';
 import { checkWallFaces, RoomFinishUses } from './wall-faces';
 import { formatPath } from './issues';
 import { checkPillars, Pillar } from './pillars';
+import { checkStairFlights, checkStairRisers } from './stair-checks';
 
 export const HOME_SCHEMA_VERSION = 1;
 
@@ -262,6 +264,7 @@ export const Stair = z
     apartmentId: Id.optional(),
     path: z.array(Point).min(2),
     width: PositiveDimension,
+    riserCount: Count.optional(),
     finish: FinishUse.optional(),
     risers: FinishUse.optional(),
     railing: FinishUse.optional(),
@@ -624,21 +627,8 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     if (s.apartmentId !== undefined && !apartments.has(s.apartmentId)) {
       issue([...path, 'apartmentId'], missing('apartment', s.apartmentId));
     }
-    const last = s.path.length - 2;
-    for (let j = 0; j <= last; j++) {
-      const [a, b, c] = [s.path[j]!, s.path[j + 1]!, s.path[j + 2]];
-      const landings = (j > 0 ? 1 : 0) + (j < last ? 1 : 0);
-      if (wallLength({ start: a, end: b }) < (landings * s.width.value) / 2 + LENGTH_TOLERANCE_M) {
-        issue([...path, 'path', j + 1], `Stair "${s.id}" has a flight too short for its landings`);
-      }
-      if (!c) continue;
-      const dot =
-        (b.x.value - a.x.value) * (c.x.value - b.x.value) +
-        (b.z.value - a.z.value) * (c.z.value - b.z.value);
-      if (Math.abs(dot) > LENGTH_TOLERANCE_M) {
-        issue([...path, 'path', j + 1], `Stair "${s.id}" must turn at right angles`);
-      }
-    }
+    if (from !== undefined && to !== undefined) checkStairRisers(s, to - from, path, issue);
+    checkStairFlights(s, path, issue);
   });
 
   model.ceilings?.forEach((c, i) => {

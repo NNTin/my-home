@@ -22,6 +22,13 @@ export const PositiveDimension = dimension(
   'PositiveDimension',
   'A strictly positive value in metres with provenance.',
 );
+export const Count = dimension(
+  z.number().int().positive(),
+  'Count',
+  'A whole number of things (risers, for example) with provenance.',
+);
+export type Count = z.infer<typeof Count>;
+
 export const NonNegativeDimension = dimension(
   z.number().nonnegative(),
   'NonNegativeDimension',

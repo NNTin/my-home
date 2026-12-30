@@ -10072,9 +10072,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -8.165,
+            "value": -8.425,
             "source": "estimated-from-photo",
-            "note": "Top riser. The photos show four treads (0b683b6f, bc0cfc94) and a taller last riser; the model has five treads of the same going, so that fourteen equal risers reach the ground floor 2.6 above (photo request 2ec17fe2)"
+            "note": "Top riser: five risers and four treads from the landing to the ground floor (e9d57bd1, 79965136; 0b683b6f, bc0cfc94 agree), so 0.5 + 4 × 0.26 south of the landing's centre (±0.05). The last riser looks about 1.2× the others in e9d57bd1; the model's risers are equal (photo request 31ea61c0)"
           }
         }
       ],
@@ -10082,6 +10082,11 @@
         "value": 1.0,
         "source": "estimated-from-photo",
         "note": "Lower flight between the west wall and the railing: 5.4 to 5.5 riser heights in 458ffbe5 (±0.05)"
+      },
+      "riserCount": {
+        "value": 13,
+        "source": "estimated-from-photo",
+        "note": "Counted: eight risers to the landing (f8268144, 458ffbe5, 95302bfd, 4fe4a2ae) and five on to the ground floor (e9d57bd1). Over the 2.6 between the levels that is 0.20 each: DIN 18065 allows it with at most two flats, this house has three (≤ 0.19). Either the levels are a little closer (13 × 0.19 = 2.47) or the stair is older than the rule; photo request c7be5d1a measures the riser"
       },
       "finish": {
         "finish": "tile.oak-look",
