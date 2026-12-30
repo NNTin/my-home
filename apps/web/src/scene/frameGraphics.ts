@@ -32,7 +32,7 @@ import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
 import {
   bakedLampScale,
   bakedSky,
-  layerShare,
+  layerGain,
   showBake,
   useBakedLamps,
   useBakedPrograms,
@@ -210,13 +210,13 @@ export function useFrameLights(
       const scales = baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : [];
       showInterior(
         boxes,
-        scales.map((scale) => scale * layerShare(layers, 'ambient')),
+        scales.map((scale) => scale * layerGain(layers, 'ambient')),
       );
-      const sky = layerShare(layers, 'sky');
+      const sky = layerGain(layers, 'sky');
       const [r, g, b] = bakedSky(rig);
       showBake(
         baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined,
-        bakedLampScale(rig) * layerShare(layers, 'lamps'),
+        bakedLampScale(rig) * layerGain(layers, 'lamps'),
         [r * sky, g * sky, b * sky],
       );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
