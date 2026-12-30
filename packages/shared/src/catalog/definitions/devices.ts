@@ -1,6 +1,7 @@
 import { inFront } from '../spots';
 import { defineType } from '../types';
-import { choice, color, length } from './specs';
+import { PIECE_MODEL_SIZES } from '../piece-models';
+import { choice, color, fixedLength, length } from './specs';
 
 export const screen = defineType({
   id: 'furniture.screen',
@@ -89,4 +90,26 @@ export const monitorRiser = defineType({
   footprint: 'rectangle',
 });
 
-export const devices = [screen, pcTower, printer3d, monitorRiser];
+const PIXY = PIECE_MODEL_SIZES['electric.emeet-pixy'];
+
+export const emeetPixy = defineType({
+  id: 'electric.emeet-pixy',
+  kind: 'furniture',
+  family: 'electric',
+  name: 'EMEET PIXY webcam',
+  category: 'Work room',
+  placement: 'floor',
+  mounting: 'floor',
+  elevation: 0.75,
+  params: {
+    color: color('#2e3033', 'design'),
+    width: fixedLength(PIXY.width),
+    height: fixedLength(PIXY.height),
+    depth: fixedLength(PIXY.depth),
+  },
+  model: 'electric.emeet-pixy',
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+});
+
+export const devices = [screen, pcTower, printer3d, monitorRiser, emeetPixy];

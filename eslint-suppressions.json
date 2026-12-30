@@ -1222,7 +1222,7 @@
       "count": 1
     },
     "size/max-component-lines": {
-      "count": 47
+      "count": 41
     }
   },
   "apps/web/src/piece-page/Place.test.tsx": {

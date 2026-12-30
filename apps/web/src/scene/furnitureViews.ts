@@ -59,6 +59,7 @@ export function furnitureViews(
         ...(item.roomId !== undefined && { roomId: item.roomId }),
         ...(mounting !== 'floor' && { mounting }),
         ...(loose && { loose }),
+        ...(type?.type.model && { model: type.type.model }),
         selected: item.id === selectedId,
         colliding: colliding?.has(item.id) ?? false,
       },

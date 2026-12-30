@@ -505,6 +505,7 @@ Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad2
 | `furniture.printer-3d`       | floor    | 42 × 42 × 65 cm, a dark box with a glass door under a tinted hood, standing at 63 cm                     | spools (right, left, none)                                                                                        |
 | `furniture.monitor-riser`    | floor    | 70 × 24 × 9 cm, a dark board on two thin black frames, standing at 75 cm                                 | board colour and sizes                                                                                            |
 | `furniture.storage-tray`     | floor    | 30 × 30 × 6 cm, an open white box with 8 mm walls and bottom                                             | colour and sizes                                                                                                  |
+| `electric.emeet-pixy`        | floor    | 5.6 × 5.5 × 9.2 cm, the EMEET PIXY webcam drawn from its model, standing at 75 cm                        | none: its size is the model's ([§ A type drawn from a model](#a-type-drawn-from-a-model))                         |
 
 - The **display cabinet**'s `glazed-open` layout is the Work room's tall cabinet (`925491bb`, `7e112a2d`): on
   the left two thirds a pair of glass doors over one wide drawer over two doors, on the right third an open
@@ -635,6 +636,26 @@ approved generated texture instead of its finish there ([home-model.md](home-mod
   them.
 - Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.
+
+## A type drawn from a model
+
+A type with `model` in its definition names a GLB model of the assets ([models.md](models.md), the piece models
+of `@my-home/shared`: `PIECE_MODEL_IDS`). The first is `electric.emeet-pixy`.
+
+- **Its size is the model's:** `width`, `height` and `depth` are fixed lengths, equal to the model's size
+  (`PIECE_MODEL_SIZES`), so the footprint, the placement check, the walk blockers and the furniture editor's
+  outline are the model's bounds. The catalogue refuses an unknown model, a model on a piece that is not placed,
+  and a free size; a test holds the manifest's size to the shared one.
+- **Its piece module draws the bounds as a box** in the type's `color`. That box is what the viewer draws while
+  the model loads and when it failed, what the catalogue's thumbnail shows, and what the MCP App's viewer and the
+  path-traced render show: they load no models.
+- **The model layer draws the model** at each placement, in Orbit and in Walk, and on the piece page
+  (`/catalog/furniture/electric.emeet-pixy`) at the preview's place. Once a frame was drawn with it, the box is
+  hidden but stays where it was: a click on the piece still selects it, the furniture editor drags and turns it,
+  and the model follows. A hidden box is kept out of the merged furniture meshes. While the piece is selected or
+  collides, its box is drawn again around the model, with the glow or the red tint of that state.
+- **Facing:** a model faces `-z` and a placed piece's front is `+z`, so the layer turns the model half a turn in
+  its placement: the PIXY's lenses look where the piece's front does.
 
 ## Patio and garden types (outdoor)
 

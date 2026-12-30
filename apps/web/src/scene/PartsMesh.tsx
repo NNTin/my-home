@@ -60,10 +60,12 @@ export function BatchMeshes({
   meshes,
   state,
   merged = false,
+  hidden = false,
 }: {
   meshes: readonly Batch[];
   state?: PartState;
   merged?: boolean;
+  hidden?: boolean;
 }) {
   const glow = glowOf(state);
   const frame = useFrameControl();
@@ -91,7 +93,7 @@ export function BatchMeshes({
           key={m.key}
           geometry={m.geometry}
           material={material(m, glow)}
-          visible={!merged || !mergeable(m)}
+          visible={!hidden && (!merged || !mergeable(m))}
           {...(merged && mergeable(m) && { userData: MERGED_PIECE })}
           castShadow={m.castShadow}
           receiveShadow={m.receiveShadow}

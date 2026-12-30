@@ -27,6 +27,7 @@ import { useWalkProbe } from './walking/useWalkProbe';
 import './models.css';
 
 export type { ModelsOutcome } from './useDrawn';
+export { PieceModels, type PlacedModel } from './piece-models';
 
 chunkLoaded('model-layer');
 

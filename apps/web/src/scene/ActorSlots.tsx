@@ -13,31 +13,25 @@ import {
 import { createPortal } from 'react-dom';
 import { actorStore } from '../actors/store';
 import { actorOf, type Actor } from '../actors/actor';
-import { publisher } from '../published/states';
 import { usePerfShown } from '../quality/perfSwitch';
 import { setActorOutlet, useActorOutlet } from './actorOutlet';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './frameControl';
+import { modelLayer, type ModelLayer } from './modelLayer';
+import { modelsSource } from './modelsState';
 
-type Layer = typeof import('../models/model-layer');
-type Models = ComponentProps<Layer['ActorModels']>;
+type Models = ComponentProps<ModelLayer['ActorModels']>;
 
 function ModelsMissing({ onSettled }: Pick<Models, 'onSettled'>) {
   useEffect(() => onSettled('failed'), [onSettled]);
   return null;
 }
 
-async function layer(): Promise<Layer | undefined> {
-  try {
-    return await import('../models/model-layer');
-  } catch {
-    return undefined;
-  }
-}
-
-const ActorModels = lazy(async () => ({ default: (await layer())?.ActorModels ?? ModelsMissing }));
+const ActorModels = lazy(async () => ({
+  default: (await modelLayer())?.ActorModels ?? ModelsMissing,
+}));
 const ActorRoster = lazy(async () => ({
-  default: (await layer())?.ActorRoster ?? ((_props: { probe?: boolean }) => null),
+  default: (await modelLayer())?.ActorRoster ?? ((_props: { probe?: boolean }) => null),
 }));
 
 const NO_ACTORS: readonly Actor[] = [];
@@ -75,7 +69,7 @@ export function ActorsHeld({
     () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
     [actors],
   );
-  const [models] = useState(() => publisher('models'));
+  const [models] = useState(() => modelsSource());
   useLayoutEffect(() => {
     if (!wanted) return;
     models.set('loading');

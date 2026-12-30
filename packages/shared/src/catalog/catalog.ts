@@ -4,6 +4,7 @@ import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-tex
 import { partFinishProblem } from '../finishes/library';
 import { brandTypeId, isTypeId, type TypeId } from './ids';
 import { HexColor } from '../finishes/color';
+import { PIECE_MODEL_SIZES, PieceModelId } from './piece-models';
 import type { ParamSpec } from './params';
 import {
   ALLOWANCE_LENGTHS,
@@ -80,7 +81,23 @@ function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | 
   return undefined;
 }
 
+const SIZE_KEYS = ['width', 'height', 'depth'] as const;
+
+function modelProblem(type: TypeDefinition<string>): string | undefined {
+  if (type.model === undefined) return undefined;
+  const known = PieceModelId.safeParse(type.model);
+  if (!known.success) return `"model" ${String(type.model)} is not a model of the assets`;
+  if (!isPlacedKind(type)) return 'only a placed piece names a model';
+  const size = PIECE_MODEL_SIZES[known.data];
+  const free = SIZE_KEYS.find((key) => {
+    const spec = type.params[key];
+    return spec?.type !== 'length' || spec.min !== size[key] || spec.max !== size[key];
+  });
+  return free && `"${free}" is the model's ${size[free]} m, fixed`;
+}
+
 const extentProblem = (type: TypeDefinition<string>): string | undefined =>
+  modelProblem(type) ??
   footprintProblem(type) ??
   (type.allowance && allowanceProblem(type.allowance, type.placement === 'wall'));
 

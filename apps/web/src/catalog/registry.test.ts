@@ -217,6 +217,7 @@ describe('furniture types', () => {
       'furniture.printer-3d',
       'furniture.cube-tower-doors',
       'furniture.desk',
+      'electric.emeet-pixy',
       'furniture.hutch',
       'furniture.printer-cabinet',
       'furniture.monitor-riser',

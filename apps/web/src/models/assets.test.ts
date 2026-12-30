@@ -1,4 +1,4 @@
-import { HomeModel, MODEL_IDS } from '@my-home/shared';
+import { HomeModel, MODEL_IDS, PIECE_MODEL_IDS, PIECE_MODEL_SIZES } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import manifest from './assets/manifest.json';
@@ -7,8 +7,7 @@ import { playingFor } from './clips';
 
 describe('the model assets', () => {
   it('are the models the shared schema names, each with its file', () => {
-    const actors = Object.entries(manifest).filter(([, row]) => row.kind !== 'object');
-    expect(actors.map(([id]) => id).sort()).toEqual([...MODEL_IDS].sort());
+    expect(Object.keys(manifest).sort()).toEqual([...MODEL_IDS, ...PIECE_MODEL_IDS].sort());
     expect(modelRows().map(([id]) => id)).toEqual([...MODEL_IDS]);
     expect(modelUrl('cat.chili')).toMatch(/chili\.glb$/);
     expect(modelUrl('cat.pepper')).toMatch(/pepper-coat\.webp$/);
@@ -36,5 +35,21 @@ describe('the model assets', () => {
       expect(row, actor.id).toBeDefined();
       expect(row?.states[actor.rest.state], actor.id).toBeDefined();
     }
+  });
+
+  it('give each piece model the size its catalogue type is fixed to, with the nodes it turns', () => {
+    for (const id of PIECE_MODEL_IDS) {
+      const row = modelRow(id);
+      expect(row?.kind, id).toBe('object');
+      expect(modelUrl(id)).toMatch(/\.glb$/);
+      const { width, height, depth } = PIECE_MODEL_SIZES[id];
+      expect(row?.poses.rest?.size).toEqual([width, height, depth]);
+    }
+    expect(Object.keys(modelRow('electric.emeet-pixy')?.nodes ?? {})).toEqual([
+      'base',
+      'pan',
+      'tilt',
+      'lens',
+    ]);
   });
 });
