@@ -222,7 +222,7 @@ describe('the stair between the souterrain and the ground floor', () => {
     expect(heights[3]).toBeCloseTo(-rise);
     const up = go(at, [[2.09, -7.6]]);
     expect(up).toMatchObject({ y: 0, levelId: 'ground-floor' });
-    expect(roomOf(up)).toBe('ground-floor-reception');
+    expect(roomOf(up)).toBe('ground-floor-stairwell');
 
     const down = go(up, [...path].reverse().concat([[0.985, -7.2]]));
     expect(down).toMatchObject({ y: SOUTERRAIN, levelId: 'souterrain' });
@@ -241,7 +241,7 @@ describe('the stair between the souterrain and the ground floor', () => {
     expect(high.levelId).toBe('ground-floor');
   });
 
-  it('is kept on a flight by the railing, and out of the stairwell from above', () => {
+  it('is kept on a flight by the railing, and over the stairwell from above on the stair up', () => {
     const onFlight = go(stand(0.985, -7.2), [[0.985, -8.6]]);
     expect(onFlight.y).toBeGreaterThan(SOUTERRAIN + 0.5);
     const sideways = go(onFlight, [[2.2, -8.6]]);
@@ -256,8 +256,8 @@ describe('the stair between the souterrain and the ground floor', () => {
     expect(upstairs.y).toBe(0);
     expect(upstairs.x).toBeGreaterThan(2.59);
     const over = go(stand(1, -6.5, 0), [[1, -9.5]]);
-    expect(over.y).toBe(0);
-    expect(over.z).toBeGreaterThan(-8.165);
+    expect(over.y).toBeCloseTo((7 * 2.75) / 15);
+    expect(over.levelId).toBe('ground-floor');
   });
 
   it('steps off the first step past the post, and goes under the upper flight as far as it can stand', () => {
@@ -275,7 +275,7 @@ describe('the stair between the souterrain and the ground floor', () => {
   it('has nothing to stand on in the stairwell at ground-floor height', () => {
     expect(supportAt(world, [1.9, -9.5], 0)).toBeUndefined();
     expect(supportAt(world, [1, -9], 0)).toBeUndefined();
-    expect(supportAt(world, [1, -8], 0)?.y).toBe(0);
+    expect(supportAt(world, [1, -7.5], 0)?.y).toBe(0);
     expect(supportAt(world, [5, -9.5], 0)?.y).toBe(0);
   });
 });

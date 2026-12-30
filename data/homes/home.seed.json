@@ -74,14 +74,14 @@
       "name": "Infra server room · cable tray",
       "levelId": "first-floor",
       "position": {
-        "x": 5,
+        "x": 5.05,
         "z": -5.41
       },
       "rotationY": 3.1416,
       "mounting": "wall",
       "elevation": 2.2,
       "params": {
-        "width": 4.4
+        "width": 4.3
       }
     },
     {
@@ -941,8 +941,8 @@
       "name": "HQ reception · coat rack",
       "levelId": "ground-floor",
       "position": {
-        "x": 0.65,
-        "z": -7.55
+        "x": 0.6,
+        "z": -5.2
       },
       "rotationY": 1.5708,
       "params": {}
@@ -1196,8 +1196,8 @@
       "name": "HQ reception · counter",
       "levelId": "ground-floor",
       "position": {
-        "x": 1.8,
-        "z": -6.45
+        "x": 2.35,
+        "z": -3.9
       },
       "rotationY": -1.5708,
       "params": {

@@ -99,9 +99,9 @@ const areaByLevel = (model: HomeModel) => {
 };
 
 const WALL_MOVES: [string, number][] = [
-  ['first-floor-wall-landing-stairwell-east', 1.011],
-  ['first-floor-wall-landing-stairwell-east', 1.03],
-  ['first-floor-wall-landing-stairwell-east', -1.03],
+  ['ground-floor-wall-stairwell-reception', 1.011],
+  ['ground-floor-wall-stairwell-reception', 1.03],
+  ['ground-floor-wall-stairwell-reception', -1.03],
   ['ground-floor-wall-office-library', 1.031],
   ['ground-floor-wall-office-library', 1.098],
 ];
@@ -364,16 +364,16 @@ describe('the counterexamples the properties found', () => {
     const issues = issuesOf(house, [
       {
         kind: 'moveWall',
-        wallId: WallId.parse('first-floor-wall-landing-stairwell-east'),
-        by: -1.09,
+        wallId: WallId.parse('ground-floor-wall-stairwell-reception-south'),
+        by: -3.95,
       },
     ]);
     expect(issues).toContainEqual(
       expect.objectContaining({
         operation: 0,
-        id: 'first-floor-wall-landing-stairwell-east',
+        id: 'ground-floor-wall-stairwell-reception-south',
         message:
-          'Wall "first-floor-wall-landing-stairwell-east" would run into wall "first-floor-wall-landing-network"',
+          'Wall "ground-floor-wall-stairwell-reception-south" would run into wall "ground-floor-wall-reception-lounge-south"',
       }),
     );
   });

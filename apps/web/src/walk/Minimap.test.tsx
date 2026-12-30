@@ -258,7 +258,7 @@ describe('Minimap', () => {
     expect([...seen]).toEqual(['souterrain', 'ground-floor']);
     expect(svg().dataset.level).toBe('ground-floor');
     expect(svg().querySelector('.map-room.here')?.getAttribute('data-room')).toBe(
-      'ground-floor-reception',
+      'ground-floor-stairwell',
     );
     expect(figureMark().dataset).toMatchObject({ x: at.x.toFixed(2), z: at.z.toFixed(2) });
   });

@@ -694,7 +694,7 @@ describe('optional structures', () => {
   it('rejects entrances into a room of another apartment or through nothing', () => {
     const home = realHome();
     const [at, apartment] = byId(home.apartments, 'apt-souterrain');
-    apartment.entrances![0]!.roomId = 'ground-floor-reception';
+    apartment.entrances![0]!.roomId = 'ground-floor-stairwell';
     apartment.entrances![1]!.viaId = 'souterrain-corridor';
     apartment.entrances!.push({
       id: 'souterrain',
@@ -979,7 +979,7 @@ describe('piece types and names', () => {
 
   it('lists the roof window, outbuilding openings and gate of the real home', () => {
     const uses = modelUses(HomeModel.parse(realHome()));
-    expect(uses).toHaveLength(46);
+    expect(uses).toHaveLength(48);
     expect(uses.slice(-5).map((u) => [u.id, u.placement, u.typeId, u.levelId])).toEqual([
       ['passage-arch', 'outbuilding', 'door.exterior', null],
       ['shed-ground-floor-garden-door', 'outbuilding', 'door.exterior', null],
