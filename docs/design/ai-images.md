@@ -322,7 +322,8 @@ flowchart TD
   (`params.size`), measured on the real photo.
 - **Output:** the artwork alone, rectified to a flat rectangle seen straight on, filling the image edge to edge,
   without the frame, the wall, the glass or its glare, the colours and lettering as printed, nothing invented.
-  A person the artwork shows is left out and the scenery continued in its place; no person is ever added.
+  An illustrated or painted figure the artwork shows is kept as printed (the owner's decision); no person is ever
+  added, and a framed photograph of people is never made into an artwork.
 - **Check:** the result's width to height must match `params.size` within 3 % (`rejected-by-check`, no upload).
 - **Use:** the picture's image on a picture's piece, drawn once over its area, never tiled, § 6.
 
@@ -376,7 +377,7 @@ flowchart LR
 ## 7. Privacy and fidelity
 
 - **Shared template rules:** keep the camera, framing and size (except perspectives, textures and artworks); never add
-  people, text, logos or objects; never describe, identify or guess the location; remove or blur people, faces,
+  people (an artwork keeps the illustrated figures it prints), text, logos or objects; never describe, identify or guess the location; remove or blur people, faces,
   reflections, documents, screens, framed photos, name plates and anything legible; blur any view out of a window
   that shows other buildings or the street.
 - **Refusals:** the script refuses a request whose prompt asks about the location, the exterior beyond the garden
