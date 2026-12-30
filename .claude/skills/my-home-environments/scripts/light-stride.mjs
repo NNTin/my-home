@@ -1,4 +1,42 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import { TIMEOUT } from './timeouts.mjs';
+import { figure } from './waits.mjs';
+
 export const QUIET_FRAMES = 3;
+export const STILL_FRAMES = 6;
+
+export function stillWithin([frames]) {
+  return new Promise((resolve) => {
+    let seen = 0;
+    const look = () => {
+      if (document.documentElement.getAttribute('data-app-figure') === 'still')
+        return resolve({ still: true, frames: seen });
+      if (seen >= frames) return resolve({ still: false, frames: seen });
+      seen += 1;
+      window.requestAnimationFrame(look);
+    };
+    look();
+  });
+}
+
+export async function figureStillFor(page, frames = STILL_FRAMES) {
+  const guard = new AbortController();
+  const outcome = await Promise.race([
+    page.evaluate(stillWithin, [frames]),
+    wait(TIMEOUT.SETTLE, undefined, { signal: guard.signal }).then(
+      () => undefined,
+      () => undefined,
+    ),
+  ]);
+  guard.abort();
+  if (outcome?.still) return;
+  const why = outcome
+    ? `${outcome.frames} frames`
+    : `${TIMEOUT.SETTLE} ms without ${frames} frames drawn`;
+  throw new Error(
+    `the walk figure did not stand still within ${frames} frames (${why}); it was ${JSON.stringify(await figure(page))}`,
+  );
+}
 
 export function armStride([key, x, z, far, quietMs, quietFrames]) {
   const state = {

@@ -26,10 +26,10 @@ import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
+import { figure, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { framesSince, lastFrame } from './light-frames.mjs';
-import { armStride, QUIET_FRAMES, stopLine } from './light-stride.mjs';
+import { armStride, figureStillFor, QUIET_FRAMES, stopLine } from './light-stride.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -169,7 +169,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
     let strode = false;
     let ended;
     const sample = async () => {
-      await figureStill(page);
+      await figureStillFor(page);
       await settled(page, { tier: 'fast' });
       const at = await figure(page);
       const light = await page.evaluate(() => {

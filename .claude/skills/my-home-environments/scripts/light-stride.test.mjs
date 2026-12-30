@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { armStride, QUIET_FRAMES, stopLine } from './light-stride.mjs';
+import { armStride, QUIET_FRAMES, STILL_FRAMES, stillWithin, stopLine } from './light-stride.mjs';
 
 const stop = {
   luminance: 0.291,
@@ -39,8 +39,10 @@ function page() {
   };
   let clock = 0;
   const saved = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  const attributes = {};
   globalThis.document = {
     querySelector: (selector) => (selector === '.joystick' ? pad : hud),
+    documentElement: { getAttribute: (name) => attributes[name] ?? null },
   };
   globalThis.window = {
     requestAnimationFrame: (run) => frames.push(run),
@@ -53,6 +55,7 @@ function page() {
   });
   return {
     hud,
+    attributes,
     press: () => pad.press(),
     frame(ms) {
       clock += ms;
@@ -104,6 +107,61 @@ describe('a stride of the light check', () => {
       assert.equal(globalThis.stride.done, false);
       p.frame(16);
       assert.equal(globalThis.stride.ended, 'quiet');
+    } finally {
+      p.restore();
+    }
+  });
+});
+
+describe('the light check’s wait for the figure to stand still', () => {
+  const outcome = (promise) => {
+    let value;
+    promise.then((result) => {
+      value = result;
+    });
+    return () => value;
+  };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  it('counts frames, not time: with frames of 10 s it waits for the frame the figure stands still in', async () => {
+    const p = page();
+    try {
+      p.attributes['data-app-figure'] = 'moving';
+      const read = outcome(stillWithin([STILL_FRAMES]));
+      p.frame(10_000);
+      p.frame(10_000);
+      await settle();
+      assert.equal(read(), undefined);
+      p.attributes['data-app-figure'] = 'still';
+      p.frame(10_000);
+      await settle();
+      assert.deepEqual(read(), { still: true, frames: 3 });
+    } finally {
+      p.restore();
+    }
+  });
+
+  it('gives up after its frames when the figure keeps moving, however short they are', async () => {
+    const p = page();
+    try {
+      p.attributes['data-app-figure'] = 'moving';
+      const read = outcome(stillWithin([STILL_FRAMES]));
+      for (let frame = 0; frame < STILL_FRAMES - 1; frame += 1) p.frame(16);
+      await settle();
+      assert.equal(read(), undefined);
+      p.frame(16);
+      await settle();
+      assert.deepEqual(read(), { still: false, frames: STILL_FRAMES });
+    } finally {
+      p.restore();
+    }
+  });
+
+  it('is done at once when the figure already stands still', async () => {
+    const p = page();
+    try {
+      p.attributes['data-app-figure'] = 'still';
+      assert.deepEqual(await stillWithin([STILL_FRAMES]), { still: true, frames: 0 });
     } finally {
       p.restore();
     }
