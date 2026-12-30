@@ -60,8 +60,8 @@ strict` it opens no branch earlier). pnpm itself refuses a package younger than 
 - **Groups**: the runtime dependencies (non-major); the dev dependencies (non-major); the dev dependencies below
   1.0, whose minor can break; three.js (`three`, `@types/three`, `three-*`, `n8ao`); `@react-three`; vite and
   vitest; drizzle and the database drivers; fastify; the MCP SDK; playwright and playwright-core, which must
-  match; pnpm; the Node.js major (the images' `node`, `.nvmrc` and `@types/node` together); PostgreSQL in Compose
-  and the workflows' services; the GitHub Actions, with Helm's `version` of `azure/setup-helm`; the container
+  match; pnpm; the Node.js major (the images' `node`, `.nvmrc` and `@types/node` together); PostgreSQL in Compose,
+  the workflows' services and the preview; the GitHub Actions, with Helm's `version` of `azure/setup-helm`; the container
   images; Android (Gradle); Helm charts; the CI tools.
   The monorepos Renovate knows (React, Stryker, typescript-eslint and others) stay together inside each.
 - Each update bumps the range in `package.json` and the lockfile, which Renovate writes with the pnpm of
@@ -69,8 +69,22 @@ strict` it opens no branch earlier). pnpm itself refuses a package younger than 
 - Actions stay pinned by their commit SHA with the version in a comment; images get their digest.
 - `engines`, the overrides of `pnpm-workspace.yaml` and the images this repository publishes
   (`ghcr.io/nntin/*`) are left alone: an override is removed when its parent catches up, never bumped.
-- The CI tools are the validators below, versions in `pr.yml` that a custom manager reads. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
+- The CI tools are the validators below, versions in `pr.yml` that a custom manager reads, the preview's kind
+  node and the BuildKit image of `docker/setup-buildx-action`. A tool downloaded with a SHA-256 beside its version (cloudflared, ktlint,
   build-tools, cosign) is updated by hand, since a bot would change the version and not the checksum.
+
+## Images from Docker Hub
+
+Every image from Docker Hub that CI pulls (the Dockerfiles' frontend in `# syntax=` and their bases, the Postgres of the workflows' services, of
+Compose and of the preview, the kind node, BuildKit) comes from `mirror.gcr.io`, Google's mirror of Docker Hub, as
+`mirror.gcr.io/library/postgres:17-alpine@sha256:…`. Docker Hub limits anonymous pulls per address, and the
+addresses of GitHub's runners are shared: a pull refused with 429 left the preview's cluster without its
+Postgres. The mirror serves the same digests without that limit and needs no credentials. `registryAliases` maps
+`mirror.gcr.io` to `docker.io`, so Renovate looks the tags and digests up on Docker Hub and writes them back
+behind the mirror's name; its package rules name the images as `docker.io/library/…`.
+`tools/ci/check-image-sources.mjs` (part of `pnpm lint`) fails when an image of a workflow, the preview,
+Compose, a chart's values or a Dockerfile comes from Docker Hub or from a registry other than `ghcr.io` and
+`mirror.gcr.io`, or when an image this repository does not publish has no digest.
 
 ## What merges itself
 

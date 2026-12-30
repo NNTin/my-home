@@ -1,5 +1,5 @@
-# syntax=docker/dockerfile:1
-FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS statements
+# syntax=mirror.gcr.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+FROM mirror.gcr.io/library/node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS statements
 ARG ENVIRONMENT
 WORKDIR /app
 COPY tools/android tools/android
@@ -8,7 +8,7 @@ RUN mkdir -p /out/.well-known \
     && node tools/android/cli.mjs statements "${ENVIRONMENT:?the environment whose statements this image serves}" \
        > /out/.well-known/assetlinks.json
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS runtime
+FROM mirror.gcr.io/nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS runtime
 COPY apps/android/distribution/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=statements /out /srv
 COPY apps/android/distribution/release-set/ /srv/
