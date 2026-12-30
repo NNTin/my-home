@@ -527,6 +527,8 @@ during those checks, including the runner hosting kind.
    `charts/my-home` with the images the run published, stamped as `deploy` stamps it for staging (environment
    `staging`, its public origin the run's host, the release `0.1.0-preview.<run>.<attempt>`). The chart's own
    hook migrates the database and syncs `home.json` and its seed. There is no Flux: Helm installs the chart.
+   The kind node and the Postgres come from `mirror.gcr.io` by digest, never from Docker Hub, whose limit on
+   anonymous pulls the shared runners' addresses reach ([dependencies.md](dependencies.md#images-from-docker-hub)).
 3. `tools/ci/edge-stand-in.mjs` runs in the runner in front of the web service and keeps the contract of the
    real edge: `POST /agent-auth/token` exchanges the **nntin-bot** GitHub token for a site token (it asks GitHub
    whose token it is), a request with the site token reaches the app as that account with the bot's groups (`EDGE_AGENT_GROUPS`), the public paths

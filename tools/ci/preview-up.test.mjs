@@ -59,7 +59,7 @@ describe('preview-up', () => {
     assert.equal(result.code, 0, result.out);
     assert.match(
       result.ran[0] ?? '',
-      /^kind create cluster --name preview --image kindest\/node:v1\.36\.4@sha256:/,
+      /^kind create cluster --name preview --image mirror\.gcr\.io\/kindest\/node:v1\.36\.4@sha256:/,
     );
     const copied = result.ran.indexOf('copy charts/my-home');
     assert.ok(
