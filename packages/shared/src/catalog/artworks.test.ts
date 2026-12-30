@@ -35,7 +35,11 @@ describe("a picture's committed artwork", () => {
   });
 
   it('lists each artwork with the approved image it was made from and its shape', () => {
-    expect(ARTWORK_IDS).toEqual(['living-room-print']);
+    expect(ARTWORK_IDS).toEqual([
+      'living-room-print',
+      'living-room-pair-south',
+      'living-room-pair-north',
+    ]);
     for (const id of ARTWORK_IDS) {
       const artwork = ARTWORKS[id];
       expect(artwork.imageId).toMatch(GENERATED_IMAGE_ID);
