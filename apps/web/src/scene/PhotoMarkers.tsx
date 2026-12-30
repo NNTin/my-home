@@ -11,7 +11,7 @@ import { CAMERA, TRIPOD, VIEW_HALF_ANGLE, VIEW_LENGTH } from '../live-feed/figur
 import { EYE_HEIGHT } from '../walk/world';
 import { MARKER } from '../lighting/unseen';
 
-const NEVER_CAPTURED = { [MARKER]: true };
+export const NEVER_CAPTURED = { [MARKER]: true };
 
 export interface PhotoMarkerView {
   id: string;
@@ -21,8 +21,13 @@ export interface PhotoMarkerView {
   measured?: boolean;
 }
 
-const MARKER_COLOR = '#1d1a4a';
-const SELECTED_COLOR = '#ff5fa8';
+export const MARKER_COLOR = '#1d1a4a';
+export const SELECTED_COLOR = '#ff5fa8';
+
+export function frustumLines(apex: Vec3, corners: readonly Vec3[]): Float32Array {
+  const [a, b, c, d] = corners as [Vec3, Vec3, Vec3, Vec3];
+  return new Float32Array([apex, a, apex, b, apex, c, apex, d, a, b, b, c, c, d, d, a].flat());
+}
 const CONE_OPACITY = 0.35;
 
 const MARKER_FULL_SIZE_DISTANCE = 7;
@@ -51,11 +56,7 @@ function PhotoMarker({
   touch: boolean;
   onSelect(id: string): void;
 }) {
-  const lines = useMemo(() => {
-    const [a, b, c, d] = marker.corners as [Vec3, Vec3, Vec3, Vec3];
-    const p = marker.position;
-    return new Float32Array([p, a, p, b, p, c, p, d, a, b, b, c, c, d, d, a].flat());
-  }, [marker]);
+  const lines = useMemo(() => frustumLines(marker.position, marker.corners), [marker]);
   const color = marker.selected ? SELECTED_COLOR : MARKER_COLOR;
   const head = useRef<Group>(null);
   const tap = useRef<Mesh>(null);

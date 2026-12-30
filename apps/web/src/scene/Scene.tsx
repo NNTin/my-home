@@ -23,13 +23,13 @@ import type { PieceHandlers } from './ShellMeshes';
 import {
   PhotoMarkers,
   RequestGhosts,
-  ViewpointRig,
   type PhotoMarkerView,
   type RequestGhostView,
   type Viewpoint,
 } from './PhotoMarkers';
 import { ActorOverlay, ActorsInScene } from './ActorSlots';
 import { PieceModelsInScene } from './PieceModelSlots';
+import { LensOrFrustums } from './CameraFrustum';
 import { AgentsInScene, type AgentStaff } from './AgentSlots';
 import { LiveInScene, LiveOverlay, liveOf } from './LiveSlots';
 import type { AgentNavInputs } from '../agents/live-agents';
@@ -203,7 +203,7 @@ export function Scene({
         <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         <PieceModelsInScene items={furniture} />
         <AgentsInScene staff={moving?.agents} levels={scene.levels} visibility={visibility} />
-        {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
+        <LensOrFrustums viewpoint={viewpoint} rose={rose} items={furniture} />
         <group userData={{ overlay: true }}>
           <PhotoMarkers
             markers={photoMarkers}
