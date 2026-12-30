@@ -28,6 +28,7 @@ import {
   noiseSurface,
   shadeSurface,
   surfaceSwitches,
+  untintSurface,
 } from './surface';
 import { FinishTextures, type TextureEvent } from './textures';
 
@@ -117,9 +118,7 @@ export class FinishMaterials {
     fitSurfaceRoughness(material);
     if (material.normalMap) material.normalMap = PLACEHOLDERS.normal;
     if (material.roughnessMap) material.roughnessMap = PLACEHOLDERS.roughness;
-    if (material.transparent) return;
-    material.vertexColors = false;
-    material.needsUpdate = true;
+    if (!material.transparent) untintSurface(material);
   }
 
   material(

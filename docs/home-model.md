@@ -557,6 +557,9 @@ holds only its id, and the viewer loads it at runtime.
   flat) and it takes the roughness and metalness of the `finish`, its roughness times the mean its set's
   roughness map measures where the set has one, so choose the finish of the same material.
   Planks and rows run along the texture's width, as in a library finish; `rotation` turns it on a room's floor.
+- **Its arrival compiles no shader:** the material is made with a colour map (a white placeholder) and keeps its
+  vertex colours; when the texture arrives it goes into the map, and a uniform of the surface shader stops the
+  tint (`finishes/surface.ts`). A see-through surface keeps its tint: its vertex colours hold its opacity.
 - **Size:** a phone draws it at 512 px, a desktop at 1024 px, scaled in the browser.
 - **Other environments** get the image through the copy tool, and show it once it is copied
   ([photos.md](photos.md#stores-per-environment-and-the-copy-tool)).
