@@ -386,7 +386,7 @@ describe('phone layout', () => {
     expect(levelsOf()).toEqual(new Set(['souterrain']));
   });
 
-  it('opens the PTZ panel of a selected camera in the sheet, upright and across', async () => {
+  it('opens the PTZ panel of a selected camera in the sheet, upright and across, and looks through it', async () => {
     const camera = testPlacement({
       id: 'souterrain-emeet-pixy-1',
       typeId: typeId('electric.emeet-pixy'),
@@ -402,6 +402,14 @@ describe('phone layout', () => {
     expect(sheet()).toHaveClass('sheet-side');
     fireEvent.click(ptz().getByRole('button', { name: 'Pan left' }));
     expect(ptz().getByText('5° left')).toBeInTheDocument();
+    fireEvent.click(ptz().getByRole('button', { name: 'Look through' }));
+    expect(sheet()).toHaveClass('sheet-collapsed');
+    const look = within(screen.getByRole('region', { name: "The camera's view" }));
+    fireEvent.click(look.getByRole('button', { name: 'Tilt down' }));
+    expect(lastScene?.viewpoint?.pose.pitch).toBeCloseTo(0, 9);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
+    expect(lastScene?.viewpoint).toBeUndefined();
     ptzStore.clear();
   });
 

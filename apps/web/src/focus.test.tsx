@@ -1,4 +1,5 @@
-import { type HomeActor, LevelId, RoomId, typeId } from '@my-home/shared';
+import { fovAt, type HomeActor, LevelId, REST_PTZ, RoomId, typeId } from '@my-home/shared';
+import { lensView, lookStore } from './cameras/look';
 import { ptzStore } from './cameras/ptz-store';
 import { actorOf } from './actors/actor';
 import { actorStore } from './actors/store';
@@ -93,6 +94,37 @@ describe('a camera', () => {
     expect(screen.queryByRole('button', { name: 'Set as home' })).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('group', { name: 'Pan, tilt and zoom' })).toBeNull();
+  });
+
+  it('&look=through shows its view from the lens, without its selection, and Escape leaves it', async () => {
+    await openAt(`?camera=${CAMERA}&look=through&ptz=0,0,1`, { placements: [camera()] });
+    await vi.waitFor(() => expect(sceneNow().viewpoint?.near).toBe(0.02));
+    const placed = sceneNow().furniture.find((f) => f.id === CAMERA);
+    if (!placed?.camera) throw new Error('the camera has no capability in the scene');
+    expect(sceneNow().viewpoint).toEqual(lensView(placed, REST_PTZ, placed.camera.capability));
+    expect(placed.selected).toBe(false);
+    expect(sceneNow().photoMarkers).toEqual([]);
+    expect(screen.getByRole('region', { name: "The camera's view" })).toBeInTheDocument();
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Zoom in' }));
+    expect(sceneNow().viewpoint?.fovH).toBeCloseTo(
+      (fovAt(1.1, placed.camera.capability).horizontal * Math.PI) / 180,
+      9,
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: "The camera's view" })).toBeNull();
+    expect(sceneNow().viewpoint).toBeUndefined();
+    expect(sceneNow().furniture.find((f) => f.selected)?.id).toBe(CAMERA);
+    expect(ptzOf().getByRole('button', { name: 'Look through' })).toBeInTheDocument();
+  });
+
+  it('opens and leaves the view from its panel', async () => {
+    await openAt('?hints=off', { placements: [camera()] });
+    act(() => sceneNow().handlers.onSelect(CAMERA));
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Look through' }));
+    expect(sceneNow().viewpoint?.near).toBe(0.02);
+    fireEvent.click(ptzOf().getByRole('button', { name: 'Leave this view' }));
+    expect(sceneNow().viewpoint).toBeUndefined();
+    expect(lookStore.looking()).toBeUndefined();
   });
 
   it('is in the Cameras list of Tools, which selects it without finding it in 3D', async () => {

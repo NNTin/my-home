@@ -68,9 +68,29 @@ exported into the seed: no route of their own. The piece page's playground turns
   in edit mode **Set as home** saves the current state as the placement's `homePan`, `homeTilt` and `homeZoom`
   (whole degrees, the zoom in its 5 % steps), an edit with its undo like any other.
 - **Keys,** while the panel has the focus: ← → pan, ↑ ↓ tilt (a focused slider takes its own arrows), `+` and
-  `−` zoom, `Home` returns home. Escape closes the panel as it closes any surface.
+  `−` zoom, `Home` returns home. Escape closes the panel as it closes any surface; while the camera is looked
+  through, it first leaves the view.
 - **HUD:** the panel is made of the HUD's slider, icon button and button, so every control works with the effects
   off and with reduced motion, and each is a target of at least 44 px.
+
+## Looking through a camera
+
+- **Look through,** in the PTZ panel, shows what the camera sees, rendered from the 3D model: the viewer's camera
+  goes to the lens (`lensView` in `cameras/look.ts`, from the lens pose and `fovAt` of the zoom), through the same
+  rig as a photo's **View from here** ([photos.md](photos.md)). The frame is 16:9, letterboxed in the stage, and
+  the field of view is fitted to it (`matchingVerticalFov`), so what the frame shows is what the camera would see
+  at any window size: 65.6° across at 1× and 46.5° at 1.5×.
+- **Inside the cabinet:** the near plane is 2 cm, so a camera standing in a glass-door cell sees the cell's glass,
+  its frame and its shelf, and the room through the glass; the glass panes are closed boxes, drawn from inside too.
+  The camera's own selection is not drawn while it looks, and the photo markers are hidden.
+- **Turning it:** the PTZ panel stays in use over the view. A drag in the frame pans and tilts by the field of
+  view it covers, and the view follows the hand; a pinch or the wheel zooms; all within the camera's limits. On a
+  phone the sheet folds down and a compact bar of step buttons and **Home** lies over the view.
+- **Leaving:** ✕, Escape, or **Leave this view** in the panel; starting a walk leaves it too. The viewer's camera
+  goes back where it was.
+- **Cost:** one view of the same scene, no second render target; it draws on demand, so a still view costs
+  nothing.
+- **Links:** `?camera=<useId>&look=through` opens the view, with `&ptz=` for its direction.
 
 ## Which camera is which
 

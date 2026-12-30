@@ -336,7 +336,8 @@ two tabs of the sheet, and the trash is behind **Trash** at the end of either.
   shape, also at phone width. Each opens at full size. The caption names the render's commit, and says "from the
   pose before it was changed" when the photo's pose was corrected since. A photo without a render (none was
   made, it failed, or it was rejected) shows the photo alone.
-- **View from here** puts the 3D camera at the photo's pose with a matching field of view. **Lay the photo over
+- **View from here** puts the 3D camera at the photo's pose with a matching field of view; leaving it puts the
+  camera back where it was. **Lay the photo over
   the 3D view** draws the photo semi-transparently on top (opacity slider) to compare model and reality: where
   walls, doors and windows do not line up, the model or the pose is off. The photo is scaled to fit the view and
   the camera's field of view is chosen to match (`matchingVerticalFov`), so it lines up at any window size.

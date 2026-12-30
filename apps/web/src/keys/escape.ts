@@ -8,6 +8,7 @@ export type EscapeLayer =
   | 'level'
   | 'phone-menu'
   | 'add'
+  | 'look'
   | 'surface'
   | 'sheet'
   | 'measure'
@@ -25,6 +26,7 @@ export interface EscapeState {
   readonly surfaceOpen: boolean;
   readonly sheetExpanded: boolean;
   readonly measuring: boolean;
+  readonly looking: boolean;
   readonly selected: boolean;
 }
 
@@ -34,6 +36,7 @@ export function escapeLayer(s: EscapeState): EscapeLayer | undefined {
   if (s.sheetOpen('level')) return 'level';
   if (s.mobile && (s.sheetOpen('tools') || s.sheetOpen('map'))) return 'phone-menu';
   if (s.addOpen) return 'add';
+  if (s.looking) return 'look';
   if (!s.mobile && s.surfaceOpen) return 'surface';
   if (s.mobile && s.sheetExpanded) return 'sheet';
   if (s.rendering) return undefined;

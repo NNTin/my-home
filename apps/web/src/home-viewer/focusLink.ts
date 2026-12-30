@@ -12,6 +12,7 @@ import type { Visibility } from '../builder/visibility';
 import type { EditorItem } from '../editor/item';
 import { typeOf, type EditorContext } from '../editor/operations';
 import { placedCamera } from '../editor/placedCamera';
+import { lookStore } from '../cameras/look';
 import { ptzStore } from '../cameras/ptz-store';
 import { nameOf } from '../overlay/inspectorItems';
 import {
@@ -25,6 +26,7 @@ import {
 export interface FocusLink {
   id: string;
   ptz?: PtzState;
+  look?: true;
 }
 
 export function parsePtz(text: string | null): PtzState | undefined {
@@ -41,7 +43,8 @@ export function linkedFocus(search: string): FocusLink | undefined {
   const id = camera ?? query.get('focus');
   if (!id) return undefined;
   const ptz = camera === null ? undefined : parsePtz(query.get('ptz'));
-  return { id, ...(ptz && { ptz }) };
+  const look = camera !== null && query.get('look') === 'through';
+  return { id, ...(ptz && { ptz }), ...(look && { look }) };
 }
 
 type Frame = FrameRequest & { key: number };
@@ -61,7 +64,7 @@ export interface FocusDeps {
   showNotice(text: string): void;
 }
 
-function focusItem(deps: FocusDeps, item: EditorItem, ptz?: PtzState): boolean {
+function focusItem(deps: FocusDeps, item: EditorItem, link?: FocusLink): boolean {
   const { scene, ctx } = deps;
   const level = scene.levels.find((l) => l.id === item.levelId);
   if (!level) return false;
@@ -75,8 +78,9 @@ function focusItem(deps: FocusDeps, item: EditorItem, ptz?: PtzState): boolean {
   deps.dispatch({ type: 'select', id: item.id });
   deps.openSurface();
   deps.setFrame(framed(scene, itemTarget(ctx, item, level.elevation)));
-  const camera = ptz && placedCamera(typeOf(ctx, item));
-  if (ptz && camera) ptzStore.set(item.id, ptz, camera);
+  const camera = placedCamera(typeOf(ctx, item));
+  if (link?.ptz && camera) ptzStore.set(item.id, link.ptz, camera);
+  if (link?.look && camera) lookStore.through(item.id);
   return true;
 }
 
@@ -90,7 +94,7 @@ function focusLinked(deps: FocusDeps, link: FocusLink) {
     return;
   }
   const item = deps.items.find((i) => i.id === link.id);
-  if (!item || !focusItem(deps, item, link.ptz)) deps.showNotice('Not found in this home');
+  if (!item || !focusItem(deps, item, link)) deps.showNotice('Not found in this home');
 }
 
 export function useFocusLink(deps: FocusDeps, walking: boolean) {
