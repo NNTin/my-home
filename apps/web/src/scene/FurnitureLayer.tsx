@@ -1,5 +1,5 @@
 import type { PieceModelId } from '@my-home/shared';
-import type { PlacedCamera } from '../models/ptz-store';
+import type { PlacedCamera } from '../cameras/ptz-store';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useRuns } from '../scope/useRuns';

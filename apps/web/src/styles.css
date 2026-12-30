@@ -230,6 +230,23 @@ body {
   padding-left: 1rem;
 }
 
+.ptz-panel {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+.ptz-axis {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ptz-axis .ptz-slider {
+  flex: 1;
+  min-width: 0;
+}
+
 .compass {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top, 0px));

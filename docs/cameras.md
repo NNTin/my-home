@@ -40,7 +40,7 @@ fov(z) = 2·atan(tan(fov/2)/z), 46.6° × 27.2° at 1.5×.
 
 ## Where the state lives
 
-At **runtime only**, per viewer: `ptzStore` (`apps/web/src/models/ptz-store.ts`) keeps a state per camera, keyed
+At **runtime only**, per viewer: `ptzStore` (`apps/web/src/cameras/ptz-store.ts`) keeps a state per camera, keyed
 by its use id, clamps what it is given, and starts each camera at its home position. Nothing saves it, and a
 reload starts again at the home position: until the real camera reports its state, a saved one would be a
 fiction every viewer shared.
@@ -51,6 +51,26 @@ What is saved is the **home position**, as the type's basic parameters `homePan`
 angle) and `homeZoom` (a factor), 0°, 0° and 1 by default, each spanning the camera's range. They are saved with
 the placement like any other parameter, validated by the `@my-home/shared` schemas on the web and in the api, and
 exported into the seed: no route of their own. The piece page's playground turns its preview's head to them.
+
+## Selecting a camera and its panel
+
+- **Select:** a click or tap on a camera selects it, as on any piece; **Cameras** in Tools lists the home's
+  cameras by name and selects one without finding it in 3D, from the keyboard too; `?camera=<useId>` selects it
+  and opens its panel like `?focus=`, and `?camera=<useId>&ptz=<pan>,<tilt>,<zoom>` also sets its state, for links
+  and checks (three numbers, the zoom positive, clamped to the camera's limits). An unknown id shows "Not found in
+  this home" (`home-viewer/focusLink.ts`).
+- **Where:** selecting a camera opens the furniture panel's inspector, its **Selected** area, on the desktop, and
+  the Furniture sheet on a phone ([mobile.md](mobile.md#sheet)), upright and sideways.
+- **The PTZ panel** (`overlay/PtzPanel.tsx`) works in view mode: it changes only the runtime state. Each axis has a
+  slider and two step buttons: **Pan** −150° to 150° with ◀ ▶ in 5° steps, **Tilt** −80° to 90° with ▼ ▲ in 5°
+  steps, **Zoom** 1× to 1.5× with − and + in steps of 0.1. Each reads as a number and a unit ("Pan 35° right",
+  "Tilt 10° down", "Zoom 1.2×"). A step button at its limit is disabled. **Home** returns to the home position;
+  in edit mode **Set as home** saves the current state as the placement's `homePan`, `homeTilt` and `homeZoom`
+  (whole degrees, the zoom in its 5 % steps), an edit with its undo like any other.
+- **Keys,** while the panel has the focus: ← → pan, ↑ ↓ tilt (a focused slider takes its own arrows), `+` and
+  `−` zoom, `Home` returns home. Escape closes the panel as it closes any surface.
+- **HUD:** the panel is made of the HUD's slider, icon button and button, so every control works with the effects
+  off and with reduced motion, and each is a target of at least 44 px.
 
 ## Which camera is which
 

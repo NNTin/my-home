@@ -130,6 +130,9 @@ Invalid or stale overrides are ignored by `effectiveParams`.
   at it (from outside for exterior pieces, from above into the cutaway for interior doors and furniture), and it is
   selected. An interior use is looked at from a side where no wall of its level stands in front of it
   (`placements/clearSide.ts`): the nearest such side to the usual one at 60°, else from 75°. An unknown id shows "Not found in this home". `?walk=` wins when both are given.
+- A selected **camera** shows its PTZ panel in the **Selected** area, in view mode too: its pan, tilt and zoom
+  change no stored data. `?camera=<useId>` selects it as `?focus=` does, and `&ptz=<pan>,<tilt>,<zoom>` also sets
+  its state; **Tools** lists the cameras ([cameras.md](cameras.md#selecting-a-camera-and-its-panel)).
 
 ```sh
 S=.claude/skills/my-home-environments/scripts

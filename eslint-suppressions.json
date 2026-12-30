@@ -974,16 +974,16 @@
   },
   "apps/web/src/home-viewer/Viewer.tsx": {
     "size/complexity": {
-      "count": 179
+      "count": 171
     },
     "size/max-component-lines": {
-      "count": 1152
+      "count": 1138
     },
     "size/max-lines": {
-      "count": 1064
+      "count": 1047
     },
     "size/max-state": {
-      "count": 14
+      "count": 13
     }
   },
   "apps/web/src/hud-measure/hud-measure.tsx": {
@@ -1124,7 +1124,7 @@
       "count": 13
     },
     "size/max-component-lines": {
-      "count": 48
+      "count": 19
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {

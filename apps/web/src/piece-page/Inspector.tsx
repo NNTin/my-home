@@ -8,7 +8,7 @@ import type { Vec3 } from '../geom/types';
 import type { PieceModelId } from '@my-home/shared';
 import { PartsMesh } from '../scene/PartsMesh';
 import { useModelledPieces } from '../scene/modelledPieces';
-import type { PlacedCamera } from '../models/ptz-store';
+import type { PlacedCamera } from '../cameras/ptz-store';
 import { PieceModelsHeld } from '../scene/PieceModelSlots';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part, PieceEmitter } from '../catalog/types';

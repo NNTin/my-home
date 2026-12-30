@@ -16,7 +16,7 @@ export const packages = [
         'light-layers',
       ],
       ['save'],
-      ['hud', 'live-feed', 'actors'],
+      ['hud', 'live-feed', 'actors', 'cameras'],
       ['catalog', 'vision', 'live', 'models', 'problem'],
       ['builder', 'catalog-pieces'],
       ['editor'],

@@ -1,7 +1,7 @@
 import { EMEET_PIXY_CAMERA } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { furniture } from '../catalog/furniture';
-import { placedCamera } from './furnitureViews';
+import { placedCamera } from './placedCamera';
 
 describe("a placed camera's view", () => {
   it('carries its capability and the home position of its placement, the same for the same use', () => {

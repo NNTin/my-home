@@ -5,7 +5,9 @@ import './home-viewer/home-viewer';
 import { shortLevelName } from './overlay/LevelControl';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi, homeSummary } from './test/fakeApi';
-import { testPhoto, testRequest } from './test/fixtures';
+import { testPhoto, testPlacement, testRequest } from './test/fixtures';
+import { typeId } from '@my-home/shared';
+import { ptzStore } from './cameras/ptz-store';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
 import { loadWalkHud } from './walk/LazyWalk';
 
@@ -382,6 +384,25 @@ describe('phone layout', () => {
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(region('Panels')).not.toBeInTheDocument();
     expect(levelsOf()).toEqual(new Set(['souterrain']));
+  });
+
+  it('opens the PTZ panel of a selected camera in the sheet, upright and across', async () => {
+    const camera = testPlacement({
+      id: 'souterrain-emeet-pixy-1',
+      typeId: typeId('electric.emeet-pixy'),
+      name: 'Work room · left camera',
+    });
+    const { turn } = await open('portrait', { placements: [camera] });
+    await vi.waitFor(() => expect(lastScene?.furniture.some((f) => f.id === camera.id)).toBe(true));
+    act(() => lastScene?.handlers.onSelect(camera.id));
+    const ptz = () => within(within(sheet()).getByRole('group', { name: 'Pan, tilt and zoom' }));
+    fireEvent.click(ptz().getByRole('button', { name: 'Tilt up' }));
+    expect(ptz().getByText('5° up')).toBeInTheDocument();
+    turn('landscape');
+    expect(sheet()).toHaveClass('sheet-side');
+    fireEvent.click(ptz().getByRole('button', { name: 'Pan left' }));
+    expect(ptz().getByText('5° left')).toBeInTheDocument();
+    ptzStore.clear();
   });
 
   it('opens with a panel from the address: ?panel=furniture&sheet=full', async () => {

@@ -12,6 +12,7 @@ import { SyncNotes } from './SyncNotes';
 import { RoomChip, type RoomInfo } from './RoomChip';
 import { ProblemNote } from '../problem/ProblemNote';
 import type { Problem } from '../problem/problem';
+import { PtzPanel, type SelectedCamera } from './PtzPanel';
 
 export type { RoomInfo };
 
@@ -34,6 +35,7 @@ export interface SelectedInfo {
   elevation: number;
   hangsAt: number;
   params: { typeId: string; overrides: ParamValues };
+  camera?: SelectedCamera | undefined;
 }
 
 export interface PieceInfo {
@@ -160,6 +162,43 @@ function Mounting({ selected, props }: { selected: SelectedInfo; props: Props })
 }
 const rotationSteps = [90, 45, 15, 0];
 
+function CameraControls({ selected, props }: { selected: SelectedInfo; props: Props }) {
+  const { camera, params } = selected;
+  if (!camera) return null;
+  const save = props.onParams;
+  return (
+    <PtzPanel
+      selected={camera}
+      editing={props.editing}
+      onSetHome={save && ((home) => save({ ...params.overrides, ...home }, false, 'Set as home'))}
+    />
+  );
+}
+
+function EditButtons({ props }: { props: Props }) {
+  return (
+    <>
+      <SkButton size="compact" variant="secondary" onClick={() => props.onRotate(1)} title="R">
+        Rotate ⟲
+      </SkButton>
+      <SkButton
+        size="compact"
+        variant="secondary"
+        onClick={() => props.onRotate(-1)}
+        title="Shift+R"
+      >
+        Rotate ⟳
+      </SkButton>
+      <SkButton size="compact" variant="secondary" onClick={props.onDuplicate} title="Shift+D">
+        Duplicate
+      </SkButton>
+      <SkButton size="compact" variant="secondary" onClick={props.onDelete} title="Delete">
+        Delete
+      </SkButton>
+    </>
+  );
+}
+
 export function FurniturePanel(props: Props) {
   const { sync, settings, selected, piece } = props;
   const set = (patch: Partial<EditorSettings>) => props.onSettings({ ...settings, ...patch });
@@ -193,38 +232,9 @@ export function FurniturePanel(props: Props) {
           />
         </Suspense>
       )}
+      <CameraControls selected={selected} props={props} />
       <div className="buttons">
-        {props.editing && (
-          <>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={() => props.onRotate(1)}
-              title="R"
-            >
-              Rotate ⟲
-            </SkButton>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={() => props.onRotate(-1)}
-              title="Shift+R"
-            >
-              Rotate ⟳
-            </SkButton>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={props.onDuplicate}
-              title="Shift+D"
-            >
-              Duplicate
-            </SkButton>
-            <SkButton size="compact" variant="secondary" onClick={props.onDelete} title="Delete">
-              Delete
-            </SkButton>
-          </>
-        )}
+        {props.editing && <EditButtons props={props} />}
         {(!compact || !props.editing) && <PieceLink href={selected.href} name={selected.name} />}
       </div>
     </div>

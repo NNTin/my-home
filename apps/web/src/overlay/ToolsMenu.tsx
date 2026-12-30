@@ -48,6 +48,29 @@ export interface ToolsMenuProps {
   onClearGenerationLimit?: (() => void) | undefined;
   className?: string | undefined;
   clock?: { text: string; simulated: boolean; open(): void } | undefined;
+  cameras?: readonly { id: string; name: string }[] | undefined;
+  onCamera?: ((id: string) => void) | undefined;
+}
+
+function CameraList({ cameras, onCamera }: Pick<ToolsMenuProps, 'cameras' | 'onCamera'>) {
+  if (!cameras?.length || !onCamera) return null;
+  return (
+    <fieldset className="tools-cameras">
+      <legend>Cameras</legend>
+      <div className="buttons">
+        {cameras.map((camera) => (
+          <SkButton
+            key={camera.id}
+            size="compact"
+            variant="secondary"
+            onClick={() => onCamera(camera.id)}
+          >
+            <HudIcon name="camera" /> {camera.name}
+          </SkButton>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 export function ToolsMenu({
@@ -70,6 +93,8 @@ export function ToolsMenu({
   onClearGenerationLimit,
   className,
   clock,
+  cameras,
+  onCamera,
   onClose,
 }: ToolsMenuProps) {
   useBindings();
@@ -143,6 +168,7 @@ export function ToolsMenu({
           </SkButton>
         )}
       </fieldset>
+      <CameraList cameras={cameras} onCamera={onCamera} />
       {clock && (
         <fieldset className="tools-settings">
           <legend>Settings</legend>

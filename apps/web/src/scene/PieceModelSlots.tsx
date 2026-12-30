@@ -11,7 +11,7 @@ import {
   type ComponentProps,
 } from 'react';
 import type { Vec3 } from '../geom/types';
-import type { PlacedCamera } from '../models/ptz-store';
+import type { PlacedCamera } from '../cameras/ptz-store';
 import { useFrameControl } from './frameControl';
 import { modelLayer, type ModelLayer } from './modelLayer';
 import { modelledPieces } from './modelledPieces';
