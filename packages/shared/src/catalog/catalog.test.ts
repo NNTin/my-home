@@ -199,6 +199,11 @@ describe('catalog', () => {
         'openAmount',
         'handleColor',
         'swingSide',
+        'leafBoard',
+        'leafBoardWidth',
+        'leafBoardHeight',
+        'leafBoardTop',
+        'leafBoardSide',
       ],
       'door.exterior': [
         'frameColor',
