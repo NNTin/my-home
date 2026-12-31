@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { BASE_DIR, BASE_RECORD } from './benchmark-compare.mjs';
 import {
   exitCode,
   jobRecord,
@@ -39,12 +40,11 @@ try {
 }
 
 const { SITE_TOKEN: token = '' } = process.env;
-const base = siteBase();
-const host = new URL(base).host;
+const site = siteBase();
 const limit = runLimitSeconds(LIMITS, options, slowFactor());
 const out = path.resolve(options.out);
 
-async function signedIn(browser) {
+async function signedIn(browser, host) {
   const context = await browser.newContext(DEVICES[options.device]);
   await context.route('**/*', (route) => {
     const request = route.request();
@@ -56,8 +56,8 @@ async function signedIn(browser) {
   return context;
 }
 
-async function measureOnce(browser, run, homeId) {
-  const context = await signedIn(browser);
+async function measureOnce(browser, run, { base, host, homeId, label }) {
+  const context = await signedIn(browser, host);
   const page = await viewerPage(context, VIEWER_TIME);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -89,31 +89,43 @@ async function measureOnce(browser, run, homeId) {
     return { failure: `the page did not load or finish: ${error.message.split('\n')[0]}`, errors };
   } finally {
     const seconds = (performance.now() - started) / 1000;
-    console.log(`run   ${run} of ${options.runs}: ${seconds.toFixed(1)} s`);
+    console.log(`run   ${run} of ${options.runs}${label}: ${seconds.toFixed(1)} s`);
     await context.close().catch(() => {});
   }
 }
 
-async function main() {
-  await mkdir(out, { recursive: true });
+async function sideOf(base, dir, label) {
   const [home] = (await apiOf(base)('GET', '/api/homes')).items ?? [];
-  if (!home) throw new Error('the environment has no home');
+  if (!home) throw new Error(`the site ${base} has no home`);
+  await mkdir(dir, { recursive: true });
+  return { base, host: new URL(base).host, homeId: home.id, dir, label, runs: [] };
+}
+
+async function measured(browser, run, side) {
+  const started = performance.now();
+  const result = await measureOnce(browser, run, side);
+  const seconds = (performance.now() - started) / 1000;
+  if (result.table !== undefined)
+    await writeFile(path.join(side.dir, `run-${run}.md`), `${result.table}\n`);
+  if (result.data !== undefined)
+    await writeFile(path.join(side.dir, `run-${run}.json`), `${result.data}\n`);
+  const record = runRecord(run, options.scenes, { ...result, seconds });
+  for (const problem of record.problems) console.log(`FAIL  run ${run}${side.label}: ${problem}`);
+  side.runs.push(record);
+}
+
+async function main() {
+  const head = await sideOf(site, out, '');
+  const base = options.baseSite
+    ? await sideOf(options.baseSite, path.join(out, BASE_DIR), ' (base)')
+    : undefined;
   const browser = await launch();
-  const runs = [];
   const reference = {};
   try {
     reference.before = await referenceFrames(browser);
     for (let run = 1; run <= options.runs; run++) {
-      const started = performance.now();
-      const result = await measureOnce(browser, run, home.id);
-      const seconds = (performance.now() - started) / 1000;
-      if (result.table !== undefined)
-        await writeFile(path.join(out, `run-${run}.md`), `${result.table}\n`);
-      if (result.data !== undefined)
-        await writeFile(path.join(out, `run-${run}.json`), `${result.data}\n`);
-      const record = runRecord(run, options.scenes, { ...result, seconds });
-      for (const problem of record.problems) console.log(`FAIL  run ${run}: ${problem}`);
-      runs.push(record);
+      if (base) await measured(browser, run, base);
+      await measured(browser, run, head);
     }
     reference.after = await referenceFrames(browser);
   } finally {
@@ -123,12 +135,20 @@ async function main() {
     path.join(out, 'reference.json'),
     `${JSON.stringify({ ...reference, ...referenceOf(reference) }, null, 2)}\n`,
   );
-  const job = jobRecord({ options, runs, reference });
+  const job = jobRecord({ options, runs: head.runs, reference });
   await writeFile(path.join(out, 'job.json'), `${JSON.stringify(job, null, 2)}\n`);
-  console.log(
-    `${job.ok ? 'ok   ' : 'FAIL '} ${options.job}: ${runs.filter((r) => r.complete).length} of ${options.runs} runs complete, in ${out}`,
-  );
-  return exitCode(job);
+  const baseJob = base && jobRecord({ options, runs: base.runs, reference });
+  if (baseJob)
+    await writeFile(path.join(out, BASE_RECORD), `${JSON.stringify(baseJob, null, 2)}\n`);
+  for (const [record, label] of [
+    [job, ''],
+    [baseJob, ' (base)'],
+  ])
+    if (record)
+      console.log(
+        `${record.ok ? 'ok   ' : 'FAIL '} ${options.job}${label}: ${record.runs.length} of ${options.runs} runs complete, in ${out}`,
+      );
+  return exitCode(baseJob && !baseJob.ok ? baseJob : job);
 }
 
 try {

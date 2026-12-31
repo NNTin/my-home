@@ -3,8 +3,29 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { baseline, jobMinutes, main, matrixOf, plan, SETUP_MINUTES } from './benchmark-plan.mjs';
+import {
+  baseline,
+  COMPARE_SETUP_MINUTES,
+  jobMinutes,
+  main,
+  matrixOf,
+  plan,
+  SETUP_MINUTES,
+} from './benchmark-plan.mjs';
+import { runLimitSeconds } from '../../.claude/skills/my-home-environments/scripts/benchmark-job.mjs';
 import { MOST_MINUTES } from './check-timeouts.mjs';
+
+const LIMITS = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../.claude/skills/my-home-environments/scripts/benchmark-limits.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+const limitSeconds = (/** @type {{ scenes: string }} */ job) =>
+  runLimitSeconds(LIMITS, { scenes: job.scenes.split(','), runSeconds: 12, soakSeconds: 0 });
 
 const DEFAULTS = { RUNS: '3', RUN_SECONDS: '12', SOAK_SECONDS: '0', WHAT_IFS: 'false' };
 const names = (env) => plan({ ...DEFAULTS, ...env }).jobs.map((job) => job.job);
@@ -127,6 +148,73 @@ describe('the jobs of a benchmark run', () => {
       () => plan({ ...DEFAULTS, RUNS: '5' }),
       /desktop-beautiful could take 32 min, .*more than the 30 a job may run/,
     );
+  });
+
+  it('plan interleaved runs of both commits with compare-to, the walk in a job of its own', () => {
+    const compared = plan({ ...DEFAULTS, COMPARE_TO: 'develop', HEAD: 'feat/x' });
+    assert.equal(compared.compareTo, 'develop');
+    assert.deepEqual(compared.sides, [
+      { side: 'head', ref: 'feat/x' },
+      { side: 'base', ref: 'develop' },
+    ]);
+    assert.deepEqual(
+      compared.jobs.map(({ job, scenes, runs, compare, timeout }) => [
+        job,
+        scenes,
+        runs,
+        compare,
+        timeout,
+      ]),
+      [
+        ['desktop-fast', 'fast-first,fast-house', 3, true, 23],
+        ['desktop-fast-walk', 'fast-walk', 3, true, 25],
+        ['desktop-beautiful', 'beautiful-first,beautiful-house', 3, true, 23],
+        ['desktop-beautiful-walk', 'beautiful-walk', 3, true, 25],
+        ['phone-fast', 'fast-first,fast-house', 3, true, 23],
+        ['phone-fast-walk', 'fast-walk', 3, true, 25],
+        ['phone-beautiful', 'beautiful-first,beautiful-house', 3, true, 23],
+        ['phone-beautiful-walk', 'beautiful-walk', 3, true, 25],
+      ],
+    );
+    const walk = compared.jobs[1];
+    assert.ok(walk);
+    assert.equal(
+      walk.timeout,
+      Math.ceil(SETUP_MINUTES + COMPARE_SETUP_MINUTES + (2 * 3 * limitSeconds(walk)) / 60),
+    );
+    const withWhatIfs = plan({ ...DEFAULTS, COMPARE_TO: 'abc1234', WHAT_IFS: 'true' }).jobs;
+    assert.deepEqual(
+      withWhatIfs.filter((job) => !job.compare).map(({ job, timeout }) => [job, timeout]),
+      [
+        ['desktop-what-ifs', 17],
+        ['phone-what-ifs', 17],
+      ],
+    );
+    assert.equal(plan({ ...DEFAULTS, COMPARE_TO: 'develop', RUNS: '4' }).jobs[1]?.timeout, 30);
+    assert.throws(
+      () => plan({ ...DEFAULTS, COMPARE_TO: 'develop', RUNS: '5' }),
+      /desktop-fast-walk could take 36 min, .*2 for the second cluster and each run's limit of benchmark-limits\.json, twice/,
+    );
+  });
+
+  it('measure the head alone, on the run’s own commit, without compare-to', () => {
+    const { sides, jobs } = plan(DEFAULTS);
+    assert.deepEqual(sides, [{ side: 'head', ref: '' }]);
+    assert.ok(jobs.every((job) => !('compare' in job)));
+  });
+
+  it('refuse a compare-to or a head that is not a ref', () => {
+    for (const wrong of ['-x', 'a..b', 'a b', '$(id)', 'x'.repeat(101)]) {
+      assert.throws(
+        () => plan({ ...DEFAULTS, COMPARE_TO: wrong }),
+        /compare-to is a branch, a tag or a commit/,
+      );
+      assert.throws(
+        () => plan({ ...DEFAULTS, HEAD: wrong }),
+        /head is a branch, a tag or a commit/,
+      );
+    }
+    assert.equal(plan({ ...DEFAULTS, COMPARE_TO: ' 2bfa6b33 ' }).compareTo, '2bfa6b33');
   });
 
   it('refuse an input out of its range, before anything is built', () => {

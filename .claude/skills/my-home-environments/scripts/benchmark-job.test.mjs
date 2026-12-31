@@ -99,6 +99,25 @@ describe('the arguments of a benchmark job', () => {
   });
 });
 
+describe('the base site of a benchmark job', () => {
+  it('takes the origin of the commit to compare with, and refuses anything else', () => {
+    assert.equal(
+      parseBenchmarkArgs(args(['--base-site', 'http://localhost:8082'])).baseSite,
+      'http://localhost:8082',
+    );
+    assert.equal(
+      parseBenchmarkArgs(args(['--base-site=http://localhost:8082/'])).baseSite,
+      'http://localhost:8082',
+    );
+    assert.equal(Object.hasOwn(parseBenchmarkArgs(args()), 'baseSite'), false);
+    for (const wrong of ['localhost:8082', 'ftp://localhost', 'http://localhost:8082/x'])
+      assert.throws(
+        () => parseBenchmarkArgs(args(['--base-site', wrong])),
+        /--base-site is an origin/,
+      );
+  });
+});
+
 describe('the time limit of a run', () => {
   it('allows each load the scenes need, each run on top of its seconds, and the soak', () => {
     assert.equal(loadsOf(['fast-first', 'fast-house', 'fast-walk']), 2);

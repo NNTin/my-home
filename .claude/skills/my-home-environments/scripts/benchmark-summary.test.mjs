@@ -192,6 +192,45 @@ describe('the CLI', () => {
     const text = readFileSync(join(out, 'summary.md'), 'utf8');
     assert.match(text, /no baseline/);
     assert.match(text, /\[this run\]\(https:\/\/github\.com\/o\/r\/actions\/runs\/9\)/);
+    assert.equal(benchmark.comparison, undefined);
+    assert.doesNotMatch(text, /Before → after/);
+  });
+
+  it('adds the comparison on the same runner of a job with a base.json', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'benchmark-summary-'));
+    mkdirSync(join(dir, 'jobs', 'desktop-fast'), { recursive: true });
+    writeFileSync(join(dir, 'jobs', 'desktop-fast', 'job.json'), JSON.stringify(desktopJob()));
+    writeFileSync(
+      join(dir, 'jobs', 'desktop-fast', 'base.json'),
+      JSON.stringify(job('desktop-fast', 'desktop', FAST, fastRuns([20, 20, 20]))),
+    );
+    const out = join(dir, 'out');
+    await main([
+      '--jobs',
+      join(dir, 'jobs'),
+      '--out',
+      out,
+      '--commit',
+      'feedbeef00',
+      '--branch',
+      'x',
+    ]);
+    const benchmark = JSON.parse(readFileSync(join(out, 'benchmark.json'), 'utf8'));
+    assert.equal(benchmark.scenes.length, 3);
+    assert.deepEqual(
+      benchmark.comparison.map((cell) => [cell.scene, cell.pairs, cell.ratio.median.value]),
+      [
+        ['fast-first', 3, 0.5],
+        ['fast-house', 3, 0.5],
+        ['fast-walk', 3, 0.5],
+      ],
+    );
+    const text = readFileSync(join(out, 'summary.md'), 'utf8');
+    assert.match(text, /\n### Before → after on the same runner\n/);
+    assert.match(
+      text,
+      /\| desktop \| fast-first \| 20\.0 ms \| 10\.0 ms \| 0\.500 \(0\.500–0\.500\) \|/,
+    );
   });
 });
 
