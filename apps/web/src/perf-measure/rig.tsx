@@ -5,9 +5,11 @@ import { Vector3, type Light, type PointLight, type Scene } from 'three';
 import { shadowDrawn } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
 import { useFrameControl, type LightsAsked } from '../scene/frameControl';
+import { countShadows, viewProber, type Probed, type ShadowCounter } from './counters';
 import { gpuName, gpuTimer, type GpuTimer } from './gpu';
 import { timeUploads } from './observers';
 import { useFrameRequest } from '../graphics/frameRequests';
+import { probeProgram } from '../scene/perfGroups';
 
 export const bridge = {
   ready: false,
@@ -25,6 +27,8 @@ export const bridge = {
   timer: undefined as GpuTimer | undefined,
   gpu: undefined as string | undefined,
   uploads: undefined as ReturnType<typeof timeUploads> | undefined,
+  shadows: undefined as ShadowCounter | undefined,
+  probe: (): Probed | undefined => undefined,
   setWhole: (_whole: boolean) => {},
   setRatio: (_ratio: number | undefined) => {},
   setLights: (_asked: LightsAsked | undefined) => {},
@@ -75,6 +79,7 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
   const invalidate = useFrameRequest('perf-measure');
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
+  const get = useThree((state) => state.get);
   const frame = useFrameControl();
   const held = useRef<Held>({ lights: [], rendered: false });
 
@@ -83,6 +88,8 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     const timer = gpuTimer('createQuery' in context ? context : undefined);
     const uploads = timeUploads(context);
     const unhook = hook(scene, held.current);
+    const shadows = countShadows<Light>(gl);
+    const prober = viewProber(gl);
     const ratio = gl.getPixelRatio();
     bridge.relist = true;
     bridge.invalidate = () => invalidate();
@@ -90,23 +97,29 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     bridge.timer = timer;
     bridge.gpu = gpuName(context);
     bridge.uploads = uploads;
+    bridge.shadows = shadows;
+    bridge.probe = () => prober.probe(scene, get().camera);
     bridge.setWhole = setWhole;
     bridge.setRatio = (to) => {
       if (gl.getPixelRatio() !== (to ?? ratio)) gl.setPixelRatio(to ?? ratio);
     };
     bridge.setLights = (asked) => frame?.askLights(asked);
     bridge.pixelRatio = () => gl.getPixelRatio();
-    bridge.programs = () => gl.info.programs?.length ?? 0;
+    bridge.programs = () => (gl.info.programs ?? []).filter((p) => !probeProgram(p)).length;
     bridge.ready = true;
     return () => {
       bridge.ready = false;
       bridge.setLights = () => {};
       frame?.askLights(undefined);
+      bridge.shadows = undefined;
+      bridge.probe = () => undefined;
       unhook();
+      shadows.detach();
+      prober.dispose();
       uploads.stop();
       timer.dispose();
     };
-  }, [invalidate, gl, scene, governor, setWhole, frame]);
+  }, [invalidate, gl, scene, get, governor, setWhole, frame]);
 
   useFrame(({ camera, controls }, delta) => {
     if (bridge.recording) bridge.timer?.begin();

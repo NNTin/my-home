@@ -10,6 +10,9 @@ import { loadPieceModel, type LoadedPiece } from './piece-load';
 import { usePtz, type PlacedCamera } from '../cameras/ptz-store';
 import type { ModelsOutcome } from './useDrawn';
 import { useFrameRequest } from '../graphics/frameRequests';
+import type { PerfGroup } from '@my-home/shared/perf-measure';
+
+const MODELS = { perfGroup: 'models' satisfies PerfGroup } as const;
 
 export interface PlacedModel {
   id: string;
@@ -138,7 +141,7 @@ export function PieceModels({
   });
 
   return (
-    <group>
+    <group userData={MODELS}>
       {items.map((item) => {
         const root = roots.get(keyOf(item));
         return root ? <PlacedPiece key={item.id} item={item} root={root} /> : null;

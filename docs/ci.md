@@ -308,6 +308,20 @@ for that once the file is on `develop`. It gathers numbers and never fails on on
   and loading per device. It keeps everything as the artifact `benchmark` for 90 days: each job's directory,
   `benchmark.json` (the next run's baseline) and `summary.md`.
 
+The table "Shadows and geometry" splits a frame's counts, which include its shadow passes:
+
+- **Shadow draw calls, triangles and redraws**: what `renderer.shadowMap.render` drew during the run's timed frames,
+  summed, and the most of one frame. A redraw is one map: the sun's, or a lamp's six faces together.
+- **Draw calls and triangles of the view**: the run's last frame without its shadow passes; they stop disagreeing
+  between runs when one sampled frame redrew a shadow.
+- **Overdraw**: fragments of the opaque objects that pass the depth test ÷ pixels of the drawing buffer, and the
+  **triangles by group** of the view (shell, furniture, doors and windows, outdoors, loaded models, tufts, other,
+  from the `perfGroup` of a mesh or its nearest ancestor, `apps/web/src/scene/perfGroups.ts`). Both come from one
+  counting draw after the run's timed frames, never inside them; its programs count nowhere else.
+- **Programs linked late**: the programs linked from the start of the run to its end, with their names.
+
+A value a run lacks is "n/a"; a baseline without the new counts gives them no change.
+
 A job fails only when its page did not complete, logged a page error, or did not load, or when its cluster did not
 come up. A slow frame is a number in the summary and fails nothing. Runs of the workflow wait for each other in the
 group `benchmark` and never cancel the one that runs; they share nothing with the preview of `develop`.

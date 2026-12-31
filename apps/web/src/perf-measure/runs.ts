@@ -96,23 +96,41 @@ type Recorded = Omit<
   'tier' | 'path' | 'whatIf' | 'afterSoak' | 'switchMs' | 'switchLinks'
 >;
 
-async function recorded(tier: PerfTier, ms: number): Promise<Recorded | undefined> {
+const lateLinks = () => governor().perf().lateLinks.length;
+
+function probed() {
+  try {
+    const found = bridge.probe();
+    return found && { groups: found.groups, overdraw: rounded(found.overdraw) };
+  } catch {
+    return undefined;
+  }
+}
+
+async function recorded(tier: PerfTier, ms: number, links: number): Promise<Recorded | undefined> {
   if (governor().tier() !== tier) return undefined;
   bridge.timer?.take();
   bridge.frames = [];
+  bridge.shadows?.start();
   bridge.recording = true;
   await sleep(ms);
   await until(() => bridge.frames.length >= LEAST_FRAMES, Math.max(0, RECORD_MOST_MS - ms), 50);
   bridge.recording = false;
+  const shadows = bridge.shadows?.stop();
   const frames = bridge.frames;
   const perf = governor().perf();
   const drawn = governor().tier() === tier;
+  const total = { drawCalls: perf.drawCalls, triangles: perf.triangles };
+  const view = bridge.shadows?.view(total);
   const counts = {
-    drawCalls: perf.drawCalls,
-    triangles: perf.triangles,
+    ...total,
     pointLights: bridge.pointLights,
     shadowLights: bridge.shadowLights,
     pixelRatio: bridge.pixelRatio(),
+    ...(view && { view }),
+    ...(shadows && { shadows }),
+    ...probed(),
+    lateLinks: perf.lateLinks.slice(links),
   };
   await until(() => (bridge.timer?.pending() ?? 0) === 0, QUERIES_MS, 50);
   if (!drawn) return undefined;
@@ -132,11 +150,12 @@ export async function run(
   bridge.setWhole(path === 'house');
   bridge.relist = true;
   const links = linked();
+  const late = lateLinks();
   const switchMs = whatIf ? await changed(whatIf) : undefined;
   motion(path, true);
   await warmed();
   const switchLinks = linked() - links;
-  const measured = await recorded(tier, ms);
+  const measured = await recorded(tier, ms, late);
   motion(path, false);
   if (whatIf) await changed(undefined);
   else change(undefined);
@@ -157,9 +176,10 @@ export async function soak(
 ): Promise<PerfRun | undefined> {
   bridge.setWhole(false);
   bridge.relist = true;
+  const late = lateLinks();
   motion('first', true);
   await sleep(soakMs);
-  const measured = await recorded(tier, ms);
+  const measured = await recorded(tier, ms, late);
   motion('first', false);
   return measured && { tier, path: 'first', afterSoak: true, ...measured };
 }

@@ -10,6 +10,7 @@ import { transform } from '../builder/drawList';
 import type { Batch } from './batches';
 import { furnitureMerger, mergeable, type FurnitureMerger } from './furnitureBatches';
 import { BatchMeshes, MergedMeshes, partBatches, SELECTION_COLOR } from './PartsMesh';
+import { PERF_GROUP } from './perfGroups';
 import type { Part, PieceEmitter } from '../catalog/types';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './Frame';
@@ -321,7 +322,7 @@ export function FurnitureLayer({
   useEffect(() => merger.sweep(), [merger, merged]);
   useEffect(() => () => merger.dispose(), [merger]);
   return (
-    <group>
+    <group userData={PERF_GROUP.furniture}>
       <MergedMeshes meshes={merged} />
       {draws.map((draw) => (
         <FurnitureItem

@@ -26,6 +26,7 @@ import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
 import { useFrameAsks } from './frameReadout';
+import { probeProgram } from './perfGroups';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -39,10 +40,11 @@ const COMPILE_TIMEOUT_MS = 5000;
 
 const BEAUTIFUL_TIMEOUT_MS = 60_000;
 
-const programIds = (gl: WebGLRenderer) => (gl.info.programs ?? []).map((p) => p.id);
+const linked = (gl: WebGLRenderer) => (gl.info.programs ?? []).filter((p) => !probeProgram(p));
+const programIds = (gl: WebGLRenderer) => linked(gl).map((p) => p.id);
 
 function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
-  const added = (gl.info.programs ?? []).filter(({ id }) => !seen.has(id));
+  const added = linked(gl).filter(({ id }) => !seen.has(id));
   for (const { id } of added) seen.add(id);
   return added.map((program) => program.name || program.cacheKey.split(',')[0] || 'unnamed');
 }
@@ -388,7 +390,7 @@ export function FrameLoop({
     governor.frameDrawn({
       drawCalls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
-      programs: gl.info.programs?.length ?? 0,
+      programs: linked(gl).length,
       compiles: p.programs.size,
       compiled: late.length > 0,
       lateLinks: p.lateLinks,

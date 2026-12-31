@@ -22,6 +22,23 @@ export const run = (tier, path, ms, extra = {}) => ({
   ...extra,
 });
 
+export const counted = (extra = {}) => ({
+  view: { drawCalls: 150, triangles: 90_000 },
+  shadows: { drawCalls: 60, triangles: 40_000, maps: 2, mostDrawCalls: 30, mostTriangles: 20_000 },
+  groups: {
+    shell: 50_000,
+    furniture: 20_000,
+    openings: 8000,
+    outdoors: 6000,
+    models: 4000,
+    tufts: 0,
+    other: 2000,
+  },
+  overdraw: 1.75,
+  lateLinks: [],
+  ...extra,
+});
+
 export const boot = (tier, walk, programs = 40) => ({
   tier,
   walk,

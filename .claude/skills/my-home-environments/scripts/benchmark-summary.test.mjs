@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { aggregate } from './benchmark-aggregate.mjs';
-import { BUDGETS, boot, FAST, fastRuns, job, kept, run } from './benchmark-fixtures.mjs';
+import { BUDGETS, boot, counted, FAST, fastRuns, job, kept, run } from './benchmark-fixtures.mjs';
 import { loadBudgets, main, parseCli, summary } from './benchmark-summary.mjs';
 
 describe('the summary', () => {
@@ -122,6 +122,55 @@ describe('the summary', () => {
     );
     assert.doesNotMatch(text, /### What|### Soak|grading-off/);
     assert.match(text, /the artifact `benchmark` of this run\.\n$/);
+  });
+
+  it('has the shadows and geometry table: the new columns, n/a for a missing value, runs that disagree', () => {
+    const runs = fastRuns([10, 10, 10]);
+    runs.forEach((r, i) =>
+      Object.assign(
+        r.kept.runs[0],
+        counted({ overdraw: 1.5 + i * 0.25, lateLinks: i ? [] : ['MeshPhysicalMaterial'] }),
+      ),
+    );
+    const text = summary(aggregate([job('d', 'desktop', FAST, runs)]), { budgets: BUDGETS });
+    const rows = tableOf(text, 'Shadows and geometry');
+    assert.equal(
+      rows[0],
+      '| desktop | fast-first | 150 | 90,000 | 60 | 40,000 | 2 | 30 | 20,000 | 1.50× to 2.00×, the runs disagree | 0 to 1, the runs disagree: MeshPhysicalMaterial |',
+    );
+    assert.equal(
+      rows[1],
+      '| desktop | fast-house | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |',
+    );
+    assert.equal(rows.length, 3);
+    assert.deepEqual(tableOf(text, 'Triangles by group').slice(0, 2), [
+      '| desktop | fast-first | 50,000 | 20,000 | 8,000 | 6,000 | 4,000 | 0 | 2,000 |',
+      '| desktop | fast-house | n/a | n/a | n/a | n/a | n/a | n/a | n/a |',
+    ]);
+    assert.match(
+      text,
+      /\| Device \| Scene \| shell \| furniture \| openings \| outdoors \| models \| tufts \| other \|/,
+    );
+  });
+
+  it('marks a change of the new counts against a baseline that has them, none against one without', () => {
+    const measured = (calls) =>
+      fastRuns([10, 10, 10]).map((r) => {
+        Object.assign(r.kept.runs[0], counted());
+        r.kept.runs[0].view.drawCalls = calls;
+        return r;
+      });
+    const now = aggregate([job('d', 'desktop', FAST, measured(140))]);
+    const against = (runs) =>
+      tableOf(
+        summary(now, { baseline: aggregate([job('d', 'desktop', FAST, runs)]), budgets: BUDGETS }),
+        'Shadows and geometry',
+      )[0];
+    assert.match(
+      against(measured(150)),
+      /^\| desktop \| fast-first \| 140 \(−10\) \| 90,000 \(±0\) \|/,
+    );
+    assert.match(against(fastRuns([10, 10, 10])), /^\| desktop \| fast-first \| 140 \| 90,000 \|/);
   });
 
   it('names the runs that miss a scene and the jobs with errors', () => {
