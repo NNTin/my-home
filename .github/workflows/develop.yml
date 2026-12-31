@@ -127,26 +127,21 @@ jobs:
           done
       - name: Publish api image
         id: api
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: ./.github/actions/push-image
         with:
-          context: .
           file: apps/api/Dockerfile
-          push: true
           tags: ${{ steps.tags.outputs.api }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,scope=api,mode=max
+          cache-scope: api
       - name: The info-tip images the web image serves
         uses: ./.github/actions/info-tips
       - name: Publish web image
         id: web
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: ./.github/actions/push-image
         with:
-          context: .
           file: apps/web/Dockerfile
-          push: true
           tags: ${{ steps.tags.outputs.web }}
           build-args: |
             VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
@@ -154,34 +149,27 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,scope=web,mode=max
+          cache-scope: web
       - name: Publish render image
         id: render
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: ./.github/actions/push-image
         with:
-          context: .
           file: apps/render/Dockerfile
-          push: true
           tags: ${{ steps.tags.outputs.render }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
-          cache-from: type=gha,scope=render
-          cache-to: type=gha,scope=render,mode=max
+          cache-scope: render
       - name: Publish masks image
         id: masks
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        uses: ./.github/actions/push-image
         with:
-          context: .
           file: apps/masks/Dockerfile
-          push: true
           tags: ${{ steps.tags.outputs.masks }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
-          cache-from: type=gha,scope=masks
-          cache-to: type=gha,scope=masks,mode=max
+          cache-scope: masks
 
   environment-checks:
     needs: publish

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
+my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 26.
 
 ## Layout
 
