@@ -1,15 +1,13 @@
 import { FABRIC } from '../../cabinet';
-import { colorParam, slab, textured } from '../../parts';
+import { colorParam, numberParam, slab, textured } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
-
-const BORDER = 0.04;
 
 export default definePiece({
   id: 'furniture.rug',
   parts: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
-    const border = Math.min(BORDER, Math.min(w, d) / 5);
+    const border = Math.min(numberParam(values, 'borderWidth'), Math.min(w, d) / 5);
     return [
       slab(
         [0, (h * 0.8) / 2, 0],

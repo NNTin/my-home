@@ -443,11 +443,11 @@ From the photo drift audit: objects in the owner's photos that no type drew (`86
 `0b683b6f`, `458ffbe5` for the stair hall; `bcc9f58e` for the living room). Kind `furniture`; sizes are
 defaults, each placement sets its own.
 
-| Type                     | Mounting | Defaults                                                      | Basic besides colours and sizes |
-| ------------------------ | -------- | ------------------------------------------------------------- | ------------------------------- |
-| `furniture.shoe-rack`    | floor    | 90 × 40 × 30 cm, white end frames, bars 1.4 cm a tier         | tiers (1–4)                     |
-| `furniture.rug`          | floor    | 80 × 50 cm, 1.2 cm thick, a 4 cm border; takes no floor space |                                 |
-| `furniture.dining-table` | floor    | 160 × 90 cm, 75 high, wood top on four square metal legs      | legs (corner legs, two frames)  |
+| Type                     | Mounting | Defaults                                                                                                        | Basic besides colours and sizes |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `furniture.shoe-rack`    | floor    | 90 × 40 × 30 cm, white end frames, bars 1.4 cm a tier                                                           | tiers (1–4)                     |
+| `furniture.rug`          | floor    | 80 × 50 cm, 1.2 cm thick, a 4 cm border (2 to 20 cm, at most a fifth of the shorter side); takes no floor space |                                 |
+| `furniture.dining-table` | floor    | 160 × 90 cm, 75 high, wood top on four square metal legs                                                        | legs (corner legs, two frames)  |
 
 - A **rug or mat** is footprint `none`: it collides with nothing and the walking figure walks over it, like a
   stepping stone. A doormat and a living-room rug are the same type in another size.
