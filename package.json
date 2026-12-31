@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @my-home/api --filter @my-home/web dev",
@@ -40,7 +40,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
