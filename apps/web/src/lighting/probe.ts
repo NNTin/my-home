@@ -8,7 +8,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import type { Vec3 } from '../geom/types';
-import { outsideBy, type LampRoom } from './lamps';
+import { outsideBy, type RoomSpace } from './lamps';
 import { roomBounds, type ReflectionView } from './reflections';
 import { shTarget } from './shProjection';
 
@@ -47,7 +47,7 @@ export type ProbeView = Omit<ReflectionView, 'mode'> & {
 };
 
 export interface ProbeRoom {
-  room: LampRoom;
+  room: RoomSpace;
   weight: number;
 }
 
@@ -56,7 +56,7 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
-export function probeRooms(rooms: readonly LampRoom[], [x, y, z]: Vec3): ProbeRoom[] {
+export function probeRooms(rooms: readonly RoomSpace[], [x, y, z]: Vec3): ProbeRoom[] {
   return rooms
     .filter((room) => y >= room.floor && y <= room.ceiling)
     .map((room) => ({ room, away: outsideBy(room.outline, x, z) }))
@@ -96,7 +96,8 @@ export class RoomProbe {
     }
     this.uniforms.probeWeight.value.set(0, 0);
     if (view.mode === 'studio' || !view.lit || !view.eye || !view.interior) return false;
-    const near = probeRooms(view.interior.rooms, view.at);
+    const { rooms, covered = [] } = view.interior;
+    const near = probeRooms([...rooms, ...covered], view.at);
     let owed = false;
     if (!view.moving)
       for (const { room } of near) owed = this.captureStale(scene, room, view) || owed;
@@ -104,7 +105,7 @@ export class RoomProbe {
     return owed;
   }
 
-  private captureStale(scene: Scene, room: LampRoom, view: ProbeView): boolean {
+  private captureStale(scene: Scene, room: RoomSpace, view: ProbeView): boolean {
     const key = `${room.id}:${this.version}:${view.inputs?.key ?? ''}`;
     const last = this.captured.get(room.id);
     if (last?.key === key) return false;
