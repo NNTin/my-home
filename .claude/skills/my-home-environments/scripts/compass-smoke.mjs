@@ -5,6 +5,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import { settled, until, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
 import { answeredShot } from './camera-uploads.mjs';
+import { readView, sensorsOn, viewIs } from './compass-view.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -26,34 +27,6 @@ const deg = (radians) => (radians * 180) / Math.PI;
 const apart = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 const errors = [];
 const HELD_KEY = 'compass-smoke.held';
-
-const readView = () => {
-  const hud = document.querySelector('[data-testid=walk-hud]');
-  if (!hud) return undefined;
-  const { yaw, pitch, x, z, mode } = hud.dataset;
-  const degrees = (radians) => (radians * 180) / Math.PI;
-  return {
-    heading: ((-degrees(Number(yaw)) % 360) + 360) % 360,
-    pitch: degrees(Number(pitch)),
-    x: Number(x),
-    z: Number(z),
-    mode,
-    still: document.documentElement.getAttribute('data-app-figure') === 'still',
-  };
-};
-
-const viewIs = (target, view) => {
-  if (!view) return false;
-  const off = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
-  return (
-    (target.heading === undefined || off(view.heading, target.heading[0]) < target.heading[1]) &&
-    (target.pitch === undefined || Math.abs(view.pitch - target.pitch[0]) < target.pitch[1]) &&
-    (target.mode === undefined || view.mode === target.mode) &&
-    (target.from === undefined ||
-      Math.hypot(view.x - target.from[0], view.z - target.from[1]) > target.from[2]) &&
-    (!target.still || view.still)
-  );
-};
 
 async function open(browser, initScript) {
   const context = await browser.newContext({
@@ -147,7 +120,10 @@ async function open(browser, initScript) {
           return made;
         };
         window.clearInterval(window.__stream);
-        window.__stream = window.setInterval(() => window.dispatchEvent(event()), 50);
+        window.__stream = window.setInterval(() => {
+          window.__sent = (window.__sent ?? 0) + 1;
+          window.dispatchEvent(event());
+        }, 50);
       },
       [type, init],
     );
@@ -233,8 +209,7 @@ async function android(browser, home) {
     Math.abs(looked.pitch - start.pitch - 10) < 1 && apart(turned.heading, start.heading + 10) < 3,
   );
 
-  await s.mode(/Sensors/).click();
-  await s.stream('deviceorientationabsolute', s.pose(0, 60));
+  await sensorsOn(s, 'deviceorientationabsolute', s.pose(0, 60));
   const down = await s.settle({ pitch: [-30, 3], heading: [plan(0), 3] }, 'to look down 30°');
   await s.unstream();
   check(
@@ -466,12 +441,6 @@ async function ios(browser, home) {
   await s.page.evaluate(() => {
     window.__answer = 'granted';
   });
-  await s.mode(/Sensors/).click();
-  const granted = await s.settle({ mode: 'sensors' }, 'in Sensor mode');
-  check(
-    'a granted permission switches Sensor mode on',
-    (await s.page.evaluate(() => window.__asked)) === 2 && granted.mode === 'sensors',
-  );
   const safari = (heading, beta = 90) => ({
     alpha: 42,
     beta,
@@ -480,7 +449,12 @@ async function ios(browser, home) {
     webkitCompassHeading: heading,
     webkitCompassAccuracy: 15,
   });
-  await s.stream('deviceorientation', safari(120, 70));
+  await sensorsOn(s, 'deviceorientation', safari(120, 70));
+  const granted = await s.settle({ mode: 'sensors' }, 'in Sensor mode');
+  check(
+    'a granted permission switches Sensor mode on',
+    (await s.page.evaluate(() => window.__asked)) === 2 && granted.mode === 'sensors',
+  );
   const view = await s.settle(
     { heading: [plan(120), 3], pitch: [-20, 3] },
     'to face 120°, 20° down',
