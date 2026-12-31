@@ -4258,6 +4258,27 @@
       }
     },
     {
+      "id": "souterrain-wall-art-5",
+      "typeId": "decor.wall-art",
+      "name": "Bed room · straw hat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.51,
+        "z": -1.69
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.37,
+      "params": {
+        "color": "#b98c58",
+        "frame": "none",
+        "height": 0.4,
+        "secondShare": 0,
+        "shape": "round",
+        "width": 0.4
+      }
+    },
+    {
       "id": "souterrain-wall-cabinet-2",
       "typeId": "kitchen.wall-cabinet",
       "name": "Kitchen · wall cabinet left",
@@ -5145,6 +5166,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T22:00:00.000Z",
       "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "125777dd-f904-472d-b280-88e9739e8238",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-5"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, ee036151, c8e8a1ec, 307bf122, 8d2b716f (#1300). A round conical straw hat hung flat on the south wall, east of the canvas (souterrain-wall-art-2). Diameter 0.40 ±0.02 m, centre 0.75 ±0.02 m east of the canvas's centre (x 11.51) and 0.065 ±0.02 m above it (bottom edge 1.37, centre 1.57; the canvas's own ±0.07 adds to these): 6f475fad, camera fitted on the canvas's edges (heading 176.8 from its horizontal edges, pitch 8.4 down from its converging sides, f 1665, the phone's focal length), the hat's outline cast onto the wall plane and scaled by the canvas's 0.88 width; the fit gives the canvas's height as 0.591 against its 0.59. The hat is a shallow cone about 0.08 deep (assumed; 8d2b716f shows it nearly flat); the picture type has no cone and a fixed 0.02 depth, so a flat round disc stands in for it. Colour #b98c58 ±0.1 lightness, straw: a lit patch #8c6236 in 6f475fad (#94653a in ee036151) divided by the white wall beside it (#c0b19d), read for a white #f0f0ee.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T01:30:00.000Z",
+      "updatedAt": "2026-12-31T01:30:00.000Z"
     },
     {
       "id": "6d7582ee-ef61-402b-9826-24d6c1ecfd16",
