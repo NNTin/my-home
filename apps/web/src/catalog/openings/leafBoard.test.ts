@@ -48,6 +48,24 @@ describe('a board on the leaf of an interior door', () => {
     expect(board.size[1]).toBeCloseTo(0.6);
   });
 
+  it.each([
+    ['swing', -1],
+    ['other', 1],
+  ])(
+    'seen from the %s face, holds its short shelf right of and above the long one',
+    (leafBoardSide, z) => {
+      const parts = partsOf({ ...pegboard, leafBoardSide, openAmount: 0 });
+      const leaf = leafOf(parts);
+      const [long, short] = parts
+        .filter((p) => p.size[1] === 0.012)
+        .sort((a, b) => b.size[0] - a.size[0]);
+      const right = (p: Part | undefined) => z * (found(p, 'shelf').center[0] - leaf.center[0]);
+      expect(right(short)).toBeGreaterThan(right(long));
+      expect(right(short)).toBeGreaterThan(0);
+      expect(found(short, 'shelf').center[1]).toBeGreaterThan(found(long, 'shelf').center[1]);
+    },
+  );
+
   it('stays within a leaf narrower than the board', () => {
     const parts = partsOf({ ...pegboard, openAmount: 0 });
     const leaf = leafOf(parts);
