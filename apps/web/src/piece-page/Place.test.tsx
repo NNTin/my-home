@@ -118,6 +118,19 @@ describe('Place', () => {
     expect(roomAt(mockHome, 'souterrain', body.position)?.id).toBe('souterrain-living-room');
   });
 
+  it('starts on the room that fits the values tried out after the page opened', async () => {
+    openPiece('/catalog/furniture/furniture.bed?home=mock-home');
+    const playground = within(await screen.findByRole('region', { name: 'Try it out' }));
+    fireEvent.change(playground.getByRole('textbox', { name: 'Width' }), {
+      target: { value: '220' },
+    });
+    fireEvent.change(playground.getByRole('textbox', { name: 'Length' }), {
+      target: { value: '220' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Place…' }));
+    expect(selected('Room')).toBe('Living room');
+  });
+
   it('shows why a placement was refused', async () => {
     const api = openPiece('/catalog/furniture/furniture.bed');
     fireEvent.click(await screen.findByRole('button', { name: 'Place…' }));

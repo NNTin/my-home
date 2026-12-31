@@ -87,9 +87,8 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
   const [homeId, setHomeId] = useState(start?.home.id ?? '');
   const data = usable.find((h) => h.home.id === homeId);
   const model = data?.model;
-  const [spot] = useState(() => firstFit(start, type, params));
-  const [levelId, setLevelId] = useState(spot.levelId);
-  const [roomId, setRoomId] = useState(spot.roomId);
+  const [levelId, setLevelId] = useState('');
+  const [roomId, setRoomId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem>();
 
@@ -147,7 +146,15 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
             Put a {type.name.toLowerCase()} with the values tried out above into a room, then move
             and turn it in the viewer.
           </p>
-          <SkButton size="compact" onClick={() => setOpen(true)}>
+          <SkButton
+            size="compact"
+            onClick={() => {
+              const fit = firstFit(data, type, params);
+              setLevelId(fit.levelId);
+              setRoomId(fit.roomId);
+              setOpen(true);
+            }}
+          >
             Place…
           </SkButton>
         </>
