@@ -6,7 +6,9 @@ import { propertyConfig } from '../../../../packages/shared/test-fixtures/proper
 import {
   CONTRAST_AMOUNT,
   gradingDefines,
+  GRADING_PARS,
   MID_GREY_GAIN,
+  NEUTRAL_TOE,
   sameDefines,
   toneMappingExposure,
   UNGRADED,
@@ -26,9 +28,12 @@ const each = (c: Rgb, f: (v: number) => number): Rgb => [f(c[0]), f(c[1]), f(c[2
 const clamped = (c: Rgb) => each(c, (v) => Math.min(1, Math.max(0, v)));
 const luma = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
-function neutralMapped(c: Rgb): Rgb {
+const THREE_TOE = 0.04;
+const toeOffset = (x: number, toe: number) => (x < 2 * toe ? x - (x * x) / (4 * toe) : toe);
+
+function neutralMapped(c: Rgb, toe = NEUTRAL_TOE): Rgb {
   const x = Math.min(...c);
-  const offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  const offset = toeOffset(x, toe);
   const shifted = each(c, (v) => v - offset);
   const peak = Math.max(...shifted);
   if (peak < 0.76) return shifted;
@@ -178,5 +183,75 @@ describe('the grading of the output pass', () => {
     expect(warm.y).toBeGreaterThan(warm.z);
     expect(cool.z).toBeGreaterThan(cool.y);
     expect(cool.y).toBeGreaterThan(cool.x);
+  });
+});
+
+const grey = (x: number): Rgb => [x, x, x];
+const toSrgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const shown = (x: number, toe: number) => {
+  const encoded = toSrgb(Math.min(1, Math.max(0, neutralMapped(grey(x), toe)[0])));
+  const curved =
+    encoded + (encoded * encoded * (3 - 2 * encoded) - encoded) * CONTRAST_AMOUNT.medium;
+  return toLinear(Math.round(Math.min(1, curved) * 255) / 255);
+};
+
+interface DuskFrame {
+  stops: number;
+  spread: number;
+  doorway: number;
+}
+
+function checkedLight({ stops, spread, doorway }: DuskFrame, gain: number, toe: number): number {
+  let [light, weight] = [0, 0];
+  for (let z = -4; z <= 4; z += 0.1) {
+    const w = Math.exp((-z * z) / 2);
+    light += w * shown(2 ** (stops + spread * z) * gain, toe);
+    weight += w;
+  }
+  return (1 - doorway) * (light / weight) + doorway * shown(4, toe);
+}
+
+const stopsApart = (a: number, b: number) => Math.abs(Math.log2(a / b));
+
+describe('the toe of the Neutral tone mapper', () => {
+  it("is three's Neutral with a softer toe: black stays black, the curve is smooth, mid grey 0.03 brighter", () => {
+    expect(toeOffset(0.05, THREE_TOE)).toBeCloseTo(0.05 - 6.25 * 0.05 * 0.05, 12);
+    expect(NEUTRAL_TOE).toBeLessThan(THREE_TOE);
+    expect(neutralMapped(grey(0))[0]).toBe(0);
+    const joint = 2 * NEUTRAL_TOE;
+    expect(neutralMapped(grey(joint - 1e-9))[0]).toBeCloseTo(
+      neutralMapped(grey(joint + 1e-9))[0],
+      8,
+    );
+    expect(luma(neutralMapped(grey(0.18)))).toBeCloseTo(0.18 - NEUTRAL_TOE, 12);
+    expect(luma(neutralMapped(grey(0.18), THREE_TOE))).toBeCloseTo(0.14, 12);
+    expect(GRADING_PARS).toContain(`const float toe = ${NEUTRAL_TOE};`);
+    expect(GRADING_PARS).toContain('return neutralToneMapped(color);');
+  });
+
+  const patioDoorAtDusk = {
+    before: { stops: -5.1, spread: 0.9, doorway: 0.005 } satisfies DuskFrame,
+    after: { stops: -5.7, spread: 0.5, doorway: 0.006 } satisfies DuskFrame,
+  };
+
+  it('draws the dusk doorway step less steeply when the eye lifts a dark room', () => {
+    const step = (gain: number, toe: number) =>
+      stopsApart(
+        checkedLight(patioDoorAtDusk.before, gain, toe),
+        checkedLight(patioDoorAtDusk.after, gain, toe),
+      );
+    const [lifted, unlifted] = [step(2, THREE_TOE), step(1, THREE_TOE)];
+    expect(lifted).toBeGreaterThan(unlifted * 1.2);
+    expect(step(2, NEUTRAL_TOE)).toBeLessThan(lifted * 0.8);
+    expect(step(2, NEUTRAL_TOE) / step(1, NEUTRAL_TOE)).toBeLessThan(lifted / unlifted);
+  });
+
+  it('keeps a bright room where it was: 18 % grey and up move by the toe alone', () => {
+    for (const x of [0.18, 0.3, 0.5])
+      expect(luma(neutralMapped(grey(x), THREE_TOE)) - luma(neutralMapped(grey(x)))).toBeCloseTo(
+        NEUTRAL_TOE - THREE_TOE,
+        12,
+      );
   });
 });
