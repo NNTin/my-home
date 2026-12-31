@@ -972,6 +972,12 @@
     "note": "the journey through the door"
   },
   {
+    "file": "light-pose.mjs",
+    "name": "the calibration pose at minute ${minute} is drawn with and without eye adaptation",
+    "home": ["browser"],
+    "note": "the calibration pose, with and without eye adaptation"
+  },
+  {
     "file": "light-smoke.mjs",
     "name": "the home has an inner door and a door to the outside to walk through",
     "home": ["browser"],

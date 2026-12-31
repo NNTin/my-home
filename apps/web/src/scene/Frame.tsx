@@ -15,6 +15,7 @@ import {
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
+import { adaptationAsked } from './adaptation';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { shadowDrawn } from '../lighting/sceneLights';
 import type { SunInterior } from '../lighting/sunShadow';
@@ -48,7 +49,14 @@ function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
 function useFrameOutput(gl: WebGLRenderer, governor: FrameGovernor) {
-  const output = useMemo(() => new FrameOutput(gl), [gl]);
+  const output = useMemo(
+    () =>
+      new FrameOutput(gl, {
+        adapts: adaptationAsked(window.location.search),
+        now: () => governor.clock.now(),
+      }),
+    [gl, governor.clock],
+  );
   const sampler = useFrameSampler();
   useEffect(() => () => output.dispose(), [output]);
   useEffect(() => {
@@ -216,7 +224,7 @@ export function FrameLoop({
       framePending: () => get().internal.frames > 0 || baking(),
       requestFrame: () => invalidate(),
       beforeRefine: () => endDamping(get().controls as Damped | null),
-      beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesStill(),
+      beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesSettle(),
       onStill: () => pending.current.lampShadows && invalidate(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {

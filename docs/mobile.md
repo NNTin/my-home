@@ -207,8 +207,9 @@ The sun's **shadow map is static**: it is drawn again only when what casts shado
 shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to
 the part of the home its frustum holds, and from a room at eye level to the house's inside and what its windows,
 doors and roof windows show (`lighting/sunShadow.ts`), so the texels are smaller where the view looks; a view
-that jumps fits it at once. While the view moves and leaves that part, the map covers the whole home until the
-view settles again: a move draws it at most twice, and never once a frame.
+that jumps fits it at once. While the view moves and leaves that part, the map is fitted to the view grown by 2 m a
+side, up to 4 times a move, and then covers the whole home until the view settles again: a move draws it at most
+six times, and never once a frame.
 
 The scene is lit by a **light rig** (`apps/web/src/lighting/`, `docs/design/realistic-render.md` §6): a studio
 sun, a neutral studio environment drawn once in the browser, and the **lamps**. Fixtures that emit light (the
