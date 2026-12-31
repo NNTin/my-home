@@ -100,6 +100,11 @@ function junctions(before: HomeModel, after: HomeModel, touched: Touched, report
   }
 }
 
+const endInside = (wall: Wall, other: Wall) =>
+  [wall.start, wall.end].some(
+    (point) => onWall(vec(point), other) && outsideWall(vec(point), other) < -SAME_M,
+  );
+
 function sideBySide(model: HomeModel) {
   const pairs = new Map<string, [Wall, Wall]>();
   model.walls.forEach((a, i) => {
@@ -110,7 +115,8 @@ function sideBySide(model: HomeModel) {
       const along = [b.start, b.end].map((point) => placeOnWall(vec(point), a).along);
       const overlap =
         Math.min(Math.max(...along), axesOf(a).length) - Math.max(Math.min(...along), 0);
-      if (overlap > SLACK_M) pairs.set(`${a.id}|${b.id}`, [a, b]);
+      if (overlap > SLACK_M || endInside(a, b) || endInside(b, a))
+        pairs.set(`${a.id}|${b.id}`, [a, b]);
     }
   });
   return pairs;
