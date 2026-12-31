@@ -468,7 +468,8 @@ result, pass, fail or not counted, from every job and the lane each job on stagi
 
 The run is as long as its longest shard (about 6 minutes after the deploy). Every job of every workflow has
 `timeout-minutes` of at most 30 and is aborted after that; `pnpm lint` fails on a job without one
-(`tools/ci/check-timeouts.mjs`). A job near the limit is made faster or split, never given more time. When a shard
+(`tools/ci/check-timeouts.mjs`). The one exception is `${{ matrix.timeout }}` from a matrix whose plan keeps it
+within 30, as the rendering benchmark's (`docs/ci.md` § The rendering benchmark). A job near the limit is made faster or split, never given more time. When a shard
 grows:
 
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.

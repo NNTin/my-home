@@ -292,9 +292,9 @@ for that once the file is on `develop`. It gathers numbers and never fails on on
 | `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                             |
 | `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                    |
 
-- `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`). Before anything is built, it refuses
-  an input out of its range, and a job that could outlast its timeout of 25 min: 6 min of set-up plus each run's
-  limit in `benchmark-limits.json`. With the default `run-seconds`, that allows 4 runs.
+- `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`), each with its own `timeout-minutes`: 6 min
+  of set-up plus each of its runs at its limit in `benchmark-limits.json`, 18 min with the defaults. Before anything
+  is built, it refuses an input out of its range, and a job whose timeout would pass the 30 min any job may run.
 - `publish` builds the four images of the branch's commit and pushes them tagged `pr-bench-<sha7>`. Only this job
   may write packages, and the weekly `cleanup-packages` removes the images like those of a pull request.
 - `benchmark` is one job per device and tier, `desktop-fast`, `desktop-beautiful`, `phone-fast` and

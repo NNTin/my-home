@@ -187,7 +187,7 @@ describe('the benchmark workflow', () => {
     assert.deepEqual(timeoutFindings(FILE, workflow), []);
     assert.deepEqual(
       Object.fromEntries(jobs(workflow).map(({ name, timeout }) => [name, timeout])),
-      { plan: '5', publish: '30', benchmark: '25', summary: '10' },
+      { plan: '5', publish: '30', benchmark: '${{ matrix.timeout }}', summary: '10' },
     );
     assert.deepEqual(imageFindings(imageRefs(FILE, workflow)), []);
   });

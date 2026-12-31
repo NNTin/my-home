@@ -137,7 +137,7 @@ jobs:
     name: benchmark (${{ matrix.job }})
     needs: [plan, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.timeout }}
     permissions:
       contents: read
       packages: read

@@ -3,15 +3,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import {
-  baseline,
-  JOB_MINUTES,
-  jobMinutes,
-  main,
-  matrixOf,
-  plan,
-  SETUP_MINUTES,
-} from './benchmark-plan.mjs';
+import { baseline, jobMinutes, main, matrixOf, plan, SETUP_MINUTES } from './benchmark-plan.mjs';
+import { MOST_MINUTES } from './check-timeouts.mjs';
 
 const DEFAULTS = { RUNS: '3', RUN_SECONDS: '4', SOAK_SECONDS: '0', WHAT_IFS: 'false' };
 const names = (env) => plan({ ...DEFAULTS, ...env }).jobs.map((job) => job.job);
@@ -29,19 +22,28 @@ describe('the jobs of a benchmark run', () => {
         device: 'desktop',
         scenes: 'fast-first,fast-house,fast-walk',
         runs: 3,
+        timeout: 18,
       },
       {
         job: 'desktop-beautiful',
         device: 'desktop',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
+        timeout: 18,
       },
-      { job: 'phone-fast', device: 'phone', scenes: 'fast-first,fast-house,fast-walk', runs: 3 },
+      {
+        job: 'phone-fast',
+        device: 'phone',
+        scenes: 'fast-first,fast-house,fast-walk',
+        runs: 3,
+        timeout: 18,
+      },
       {
         job: 'phone-beautiful',
         device: 'phone',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
+        timeout: 18,
       },
     ]);
   });
@@ -79,21 +81,41 @@ describe('the jobs of a benchmark run', () => {
     );
   });
 
-  it('refuse a job that could outlast its timeout, and let every job of the defaults fit', () => {
-    const lengths = { runSeconds: 4, soakSeconds: 0 };
-    for (const job of plan({ ...DEFAULTS, WHAT_IFS: 'true', SOAK_SECONDS: '600' }).jobs)
-      assert.ok(jobMinutes(job, { ...lengths, soakSeconds: 600 }) <= JOB_MINUTES, job.job);
-    const soak = plan({ ...DEFAULTS, SOAK_SECONDS: '600' }).jobs.at(-1);
-    assert.ok(soak && jobMinutes(soak, { runSeconds: 4, soakSeconds: 600 }) > SETUP_MINUTES + 10);
+  it('give each job its timeout: the set-up, and each of its runs at its limit', () => {
+    const timeouts = (env) =>
+      Object.fromEntries(plan({ ...DEFAULTS, ...env }).jobs.map((job) => [job.job, job.timeout]));
+    assert.deepEqual(timeouts({ WHAT_IFS: 'true', SOAK_SECONDS: '600' }), {
+      'desktop-fast': 18,
+      'desktop-beautiful': 18,
+      'phone-fast': 18,
+      'phone-beautiful': 18,
+      'desktop-what-ifs': 15,
+      'phone-what-ifs': 15,
+      'phone-soak': 19,
+    });
+    assert.equal(timeouts({ RUNS: '5' })['phone-beautiful'], 26);
+    assert.equal(
+      timeouts({ RUNS: '1', RUN_SECONDS: '30', WHAT_IFS: 'true' })['phone-what-ifs'],
+      22,
+    );
+    for (const job of plan({ ...DEFAULTS, RUNS: '2', RUN_SECONDS: '30', WHAT_IFS: 'true' }).jobs)
+      assert.equal(job.timeout, jobMinutes(job, { runSeconds: 30, soakSeconds: 0 }), job.job);
+    assert.ok(
+      jobMinutes({ scenes: 'soak', runs: 1 }, { runSeconds: 4, soakSeconds: 600 }) >
+        SETUP_MINUTES + 10,
+    );
+    const { include } = JSON.parse(matrixOf(plan({ ...DEFAULTS, SOAK_SECONDS: '600' }).jobs));
+    assert.ok(include.every(({ timeout }) => timeout >= 1 && timeout <= MOST_MINUTES));
+  });
+
+  it('refuse a job whose timeout would pass the most a job may run, and name it', () => {
     assert.throws(
       () => plan({ ...DEFAULTS, RUNS: '5', RUN_SECONDS: '30' }),
-      /desktop-fast could take \d+ min, .*more than a job's 25: ask for fewer runs or shorter ones/,
+      new RegExp(
+        `desktop-fast could take 33 min, .*phone-beautiful could take 33 min, more than the ${MOST_MINUTES} a job may run: ask for fewer runs or shorter ones`,
+      ),
     );
-    assert.throws(() => plan({ ...DEFAULTS, RUNS: '5' }), /phone-beautiful could take 26 min/);
-    assert.equal(
-      plan({ ...DEFAULTS, RUNS: '1', WHAT_IFS: 'true', RUN_SECONDS: '30' }).jobs.length,
-      6,
-    );
+    assert.equal(plan({ ...DEFAULTS, RUNS: '4', RUN_SECONDS: '30' }).jobs[0].timeout, 27);
   });
 
   it('refuse an input out of its range, before anything is built', () => {
