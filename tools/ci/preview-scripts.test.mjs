@@ -99,11 +99,28 @@ describe('the preview workflow', () => {
     const perf = environmentJob('perf');
     assert.match(perf, /^ {6}max-parallel: \$\{\{ inputs\.target == 'preview' && 2 \|\| 1 \}\}$/m);
     assert.match(perf, /^ {8}shard: \[1\/2, 2\/2\]$/m);
-    assert.match(environmentJob('staging-checks'), /^ {4}needs: \[preview-ready, perf\]$/m);
     const nightly = readFileSync(new URL('nightly-staging.yml', workflows), 'utf8');
     const night = nightly.split('\n  perf:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
     assert.match(night, /^ {6}max-parallel: 1$/m);
     assert.match(night, /^ {8}shard: \[1\/2, 2\/2\]$/m);
+  });
+
+  it("queues the checks for their runners while perf runs, and starts them only after perf's shards", () => {
+    const checks = environmentJob('staging-checks');
+    assert.match(checks, /^ {4}needs: \[preview-ready, perf-gate\]$/m);
+    assert.doesNotMatch(checks, /needs\.perf-gate\.result/, 'a gate that gave up skips no check');
+    const steps = checks.split('\n      - ');
+    const wait = steps.findIndex((step) => step.includes('node tools/ci/perf-wait.mjs'));
+    const run = steps.findIndex((step) => step.includes('uses: ./.github/actions/staging-check'));
+    assert.ok(wait > 0 && wait < run, 'the wait comes before the check');
+    assert.match(steps[wait] ?? '', /^ {8}if: steps\.token\.outputs\.present == 'true'$/m);
+    const gate = environmentJob('perf-gate');
+    assert.match(gate, /^ {4}needs: preview-ready$/m);
+    assert.match(gate, /inputs\.target == 'staging'/);
+    assert.match(gate, /node tools\/ci\/perf-wait\.mjs$/m);
+    assert.match(gate, /^ {10}PERF_WAIT_SECONDS: 1680$/m);
+    assert.match(gate, /^ {4}timeout-minutes: 30$/m);
+    assert.doesNotMatch(gate, /^ {4}name: staging-checks/m, 'the hold counts only the checks');
   });
 
   it('profiles a drag on staging after a merge, in the job that has a browser already, and nothing else of perf', () => {
