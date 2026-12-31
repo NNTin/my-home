@@ -275,7 +275,7 @@ function FurnitureItem({
     </mesh>
   );
   return (
-    <group position={item.position} rotation={[0, item.rotationY, 0]}>
+    <group name={item.id} position={item.position} rotation={[0, item.rotationY, 0]}>
       <group {...pointer('move')}>
         <BatchMeshes meshes={fixed} state={state} merged={merged} hidden={modelled} />
       </group>

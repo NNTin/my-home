@@ -158,10 +158,18 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
   pointer lifts or is cancelled anywhere, a second finger touches, the window is deselected (Escape, a walk,
   measuring, a look through a camera), or the window changes or goes (an undo, a delete).
   The canvas's `data-curtain` gives the selected panel's open and closed leading edge and a point to press on it,
-  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`). Its
+  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/curtainPressReadout.ts`). Its
   `data-curtain-press` says what the last press did: `slid the panel`, `covered by …` (what is drawn in front of
   the panel and how far), `never reached the panel` (it missed, or a nearer piece took it), `not a primary press`,
   `not on the canvas`, `no travel near the press`, or `cancelled by the browser`; the curtain check names it beside the slider's label.
+  `never reached the panel` goes on with what the ray under the pointer met:
+  - the first thing drawn and not cut away by the section: a piece's id and type, furniture's placement id, or a
+    shell batch's key, with its finish, distance and point; and how many hits the section cut away;
+  - where the ray meets the panel, or that it misses it; the panel's world bounds and how far it is closed;
+  - the press in CSS pixels, the camera's pose, and for how many frames the camera and the panel held still;
+  - the aim the check pressed at (`data-curtain-aimed`, which the check writes): how many frames ago the page
+    showed it, the camera's pose then, and whether the panel's points moved since;
+  - the published states `boot`, `view`, `models`, `nav`, `curtains` and `tier`.
 - The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion
   (`docs/graphics.md`) they jump. They are meshes of their own beside the window's: a change builds only those
   panels again, from the fold function, never the house. The frame governor is `moving` (source `curtains`)

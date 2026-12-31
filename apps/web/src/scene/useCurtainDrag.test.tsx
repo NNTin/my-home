@@ -131,7 +131,8 @@ describe('the canvas tells what the last press on the selected window did', () =
     await ReactThreeTestRenderer.act(
       async () => void canvas?.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 })),
     );
-    expect(pressed()).toBe('never reached the panel: it missed, or a nearer piece took it');
+    expect(pressed()).toMatch(/^never reached the panel: it missed, or a nearer piece took it; /);
+    expect(pressed()).toContain('0.00 closed');
     await renderer.unmount();
   });
 

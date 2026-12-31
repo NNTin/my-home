@@ -55,6 +55,7 @@ function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
       : undefined;
   return (
     <group
+      name={piece.use ? `${piece.id} ${piece.use.typeId}` : piece.id}
       position={piece.position}
       rotation={[piece.rotationX, piece.rotationY, 0, 'YXZ']}
       visible={shown}
@@ -136,6 +137,7 @@ export function ShellMeshes({
         {shell.map((b) => (
           <mesh
             key={b.key}
+            name={b.key}
             geometry={b.geometry}
             material={materials.material(b.finish, b.material, undefined, b.texture)}
             visible={shown(b.group)}
