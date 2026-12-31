@@ -6,8 +6,8 @@ import { shortUserAgent } from '../quality/perfReport';
 import type { Scope } from '../scope/scope';
 import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
 import { mergedLong, noLongFrames, watchLongFrames } from './observers';
-import { asked, PHASES, phaseUrl, planned, type Asked, type Phase } from './plan';
-import { perfReport, type PerfContext } from './report';
+import { asked, loads, PHASES, phaseUrl, planned, type Asked, type Phase } from './plan';
+import { perfData, perfReport, type PerfContext } from './report';
 import { bridge } from './rig';
 import { boot, governor, run, sleep, soak, until } from './runs';
 
@@ -19,8 +19,8 @@ const NOT_READY = 'The beautiful view did not load: its runs are left out.';
 
 const long = watchLongFrames();
 
-const kept = (step: number): PerfKept | undefined =>
-  step === 0
+const kept = (first: boolean): PerfKept | undefined =>
+  first
     ? { runs: [], boots: [], longFrames: noLongFrames(false) }
     : storedValue(readStored(KEPT, KeptPerf, 'session'))?.value;
 
@@ -36,7 +36,7 @@ async function measure(phase: Phase, ask: Asked, into: PerfKept, say: (text: str
   const settledMs = settled ? performance.now() : undefined;
   await sleep(REST_MS);
   into.boots.push(boot(phase, settledMs));
-  const steps = ready ? planned(phase) : [];
+  const steps = ready ? planned(phase, ask.scenes) : [];
   if (!ready) say(NOT_READY);
   for (const [index, step] of steps.entries()) {
     say(`Run ${index + 1} of ${steps.length}…`);
@@ -62,32 +62,44 @@ const context = async (ask: Asked): Promise<PerfContext> => ({
   soakSeconds: ask.soakSeconds,
 });
 
+export type Measured = { table: string; data: string } | { refused: string };
+
 export async function measured(
   scope: Scope,
   say: (text: string) => void,
   open: (url: string) => void = (url) => window.location.replace(url),
-): Promise<string | undefined> {
+): Promise<Measured | undefined> {
   const ask = asked(window.location.search);
+  if (ask.refused !== undefined) {
+    say(ask.refused);
+    return { refused: ask.refused };
+  }
+  const order = loads(ask.scenes);
+  const at = ask.step === undefined ? -1 : order.indexOf(ask.step);
   const phase = ask.step === undefined ? undefined : PHASES[ask.step];
-  const into = ask.step === undefined ? undefined : kept(ask.step);
-  if (ask.step === undefined || !phase || !into) {
+  const into = at < 0 ? undefined : kept(at === 0);
+  if (at < 0 || !phase || !into) {
     removeStored(KEPT, 'session');
-    open(phaseUrl(window.location.href, 0));
+    open(phaseUrl(window.location.href, order[0] ?? 0));
     return undefined;
   }
   await until(() => bridge.ready && !document.getElementById('boot'));
   if (scope.ended) return undefined;
-  const told = (text: string) => say(`Part ${(ask.step ?? 0) + 1} of ${PHASES.length}. ${text}`);
+  const told = (text: string) => say(`Part ${at + 1} of ${order.length}. ${text}`);
   told('Waiting for the view to settle…');
   await measure(phase, ask, into, told);
   if (scope.ended) return undefined;
-  const next = ask.step + 1;
-  if (next < PHASES.length && keeps(into)) {
+  const next = order[at + 1];
+  if (next !== undefined && keeps(into)) {
     told('The page opens again…');
     open(phaseUrl(window.location.href, next));
     return undefined;
   }
   removeStored(KEPT, 'session');
   long.stop();
-  return perfReport(await context(ask), into);
+  const about = await context(ask);
+  return {
+    table: perfReport(about, into, ask.scenes),
+    data: JSON.stringify(perfData(about, into, ask.scenes)),
+  };
 }

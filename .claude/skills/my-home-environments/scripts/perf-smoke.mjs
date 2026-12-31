@@ -278,7 +278,7 @@ async function measureChecks(browser, homeId) {
   const query = new URLSearchParams({ perf: 'measure', run: '2', soak: '2', home: homeId });
   try {
     await page.goto(new URL(`/?${query}`, base).href, { timeout: TIMEOUT.PAGE });
-    const done = page.locator('[data-measure=done] textarea');
+    const done = page.locator('[data-measure=done] textarea[name=table]');
     await done.waitFor({ timeout: LIMITS.measure * 1000 * slowFactor() });
     const table = await done.inputValue();
     for (const line of table.split('\n')) console.log(`      ${line}`);

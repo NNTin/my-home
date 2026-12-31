@@ -8,7 +8,9 @@ import {
   lightChecks,
   linkedByLights,
   measureGaps,
+  MEASURE_SCENES,
   MEASURE_TABLES,
+  measureTables,
   ratioOfWhatIf,
   sectionOf,
 } from './perf-measure-table.mjs';
@@ -20,6 +22,8 @@ const read = (name) =>
   );
 const full = read('perf-measure-table');
 const bare = read('perf-measure-table-bare');
+const partial = read('perf-measure-table-partial');
+const PARTIAL = ['fast-house', 'beautiful-walk', 'soak'];
 const without = (text, line) => {
   const lines = text.split('\n');
   const at = lines.findIndex((candidate) => candidate.startsWith(line));
@@ -155,5 +159,34 @@ describe('whether the table of the measure page is complete', () => {
     assert.deepEqual(measureGaps(both), [
       '#### Long animation frames: a table beside "not available"',
     ]);
+  });
+});
+
+describe('whether the table of a run of some scenes is complete', () => {
+  it('finds no gap in the table of the scenes asked for', () => {
+    assert.deepEqual(measureGaps(partial, PARTIAL), []);
+  });
+
+  it('judges the full table as before without a list', () => {
+    assert.deepEqual(
+      measureTables(undefined).map(({ heading }) => heading),
+      MEASURE_TABLES.map(({ heading }) => heading),
+    );
+    assert.ok(measureGaps(partial).length > 0);
+  });
+
+  it('asks for the scenes the table names, and no table of a scene not asked for', () => {
+    assert.ok(measureGaps(partial, ['fast-house', 'soak']).some((gap) => gap.includes('"Scenes')));
+    assert.ok(
+      measureGaps(full, PARTIAL).some((gap) => gap.includes('there for a scene not asked for')),
+    );
+    assert.ok(measureGaps(partial, MEASURE_SCENES).some((gap) => gap.includes('is missing')));
+  });
+
+  it('asks for the rows of the paths and the loads of the scenes alone', () => {
+    const [, paths, , , , loading] = measureTables(['beautiful-house', 'what-ifs']);
+    assert.deepEqual(paths.rows, [['Beautiful', 'The whole house, turning']]);
+    assert.deepEqual(loading.rows, [['Fast'], ['Beautiful']]);
+    assert.throws(() => measureTables(['slow-first']), /no scene slow-first/);
   });
 });
