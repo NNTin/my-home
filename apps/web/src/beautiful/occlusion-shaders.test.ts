@@ -47,7 +47,7 @@ describe('the contact term in n8ao’s AO pass', () => {
     expect(uniforms.samples).toBeDefined();
   });
 
-  it('draws its contact lines as dark as when the compositer raised the whole AO to the power 3', () => {
+  it('draws its contact lines at the third power of their open share, as dark as the photos show', () => {
     const { made } = pass();
     const { fragmentShader, uniforms } = made.effectShaderQuad.material;
     expect(count(fragmentShader, 'pow(open, contactStrength)')).toBe(1);
@@ -57,9 +57,8 @@ describe('the contact term in n8ao’s AO pass', () => {
     );
     const strength = uniforms.contactStrength?.value as number;
     const line = (open: number) => (open ** strength) ** OCCLUSION_INTENSITY;
-    const before = (open: number) => (open ** 1.5) ** 3;
-    for (const open of [0.25, 0.5, 0.75, 0.9]) expect(line(open)).toBeCloseTo(before(open), 12);
-    expect(line(0.5)).toBeLessThan(0.05);
+    for (const open of [0.25, 0.5, 0.75, 0.9]) expect(line(open)).toBeCloseTo(open ** 3, 12);
+    expect(line(0.5)).toBeCloseTo(0.125, 12);
   });
 
   it('stays when n8ao builds its shaders again, for more samples and for half resolution', () => {

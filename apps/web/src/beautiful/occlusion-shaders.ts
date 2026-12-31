@@ -12,7 +12,7 @@ import {
 import type { N8AOPass } from 'n8ao';
 
 export const CONTACT_RADIUS = 0.12;
-export const CONTACT_STRENGTH = 4.5;
+export const CONTACT_STRENGTH = 3;
 export const CONTACT_FADE_PIXELS: readonly [number, number] = [3, 8];
 export const STUDIO_AMBIENT = { up: 1.2422, side: 0.7443, down: 0.4288 } as const;
 export const LUMINANCE: readonly [number, number, number] = [0.2126, 0.7152, 0.0722];
