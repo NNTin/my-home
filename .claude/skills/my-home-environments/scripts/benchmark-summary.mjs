@@ -8,6 +8,7 @@ import {
   aggregate,
   compare,
   COUNTS,
+  GROUPS,
   percent,
   readBaseline,
   readJobs,
@@ -73,6 +74,61 @@ function countCell(spread, budget, change) {
 }
 
 const sceneName = ({ device, scene }) => `${device} ${scene}`;
+
+const MISSING = 'n/a';
+
+function newCell(spread, change, show = count) {
+  if (spread === undefined) return MISSING;
+  const value =
+    spread.min === spread.max
+      ? show(spread.value)
+      : `${show(spread.min)} to ${show(spread.max)}, the runs disagree`;
+  if (change === undefined) return value;
+  return `${value} (${change === 0 ? '±0' : signed(change, show === count ? 0 : 2)})`;
+}
+
+const SHADOWS_AND_GEOMETRY = [
+  ['viewDrawCalls', 'Draw calls of the view'],
+  ['viewTriangles', 'Triangles of the view'],
+  ['shadowDrawCalls', 'Shadow draw calls'],
+  ['shadowTriangles', 'Shadow triangles'],
+  ['shadowMaps', 'Shadow redraws'],
+  ['shadowMostDrawCalls', 'Shadow draw calls, most in a frame'],
+  ['shadowMostTriangles', 'Shadow triangles, most in a frame'],
+  ['overdraw', 'Overdraw'],
+  ['lateLinks', 'Programs linked late'],
+];
+
+const overdraw = (value) => `${value.toFixed(2)}×`;
+
+function lateCell(geometry, change) {
+  const cell = newCell(geometry?.lateLinks, change);
+  const names = geometry?.lateLinkNames ?? [];
+  return names.length ? `${cell}: ${names.join(', ')}` : cell;
+}
+
+function geometryRows(scenes, change) {
+  return scenes.map((s) => {
+    const g = s.geometry;
+    const changed = (key) => change(s)?.geometry?.[key];
+    return [
+      s.device,
+      s.scene,
+      ...SHADOWS_AND_GEOMETRY.map(([key]) =>
+        key === 'lateLinks'
+          ? lateCell(g, changed(key))
+          : newCell(g?.[key], changed(key), key === 'overdraw' ? overdraw : count),
+      ),
+    ];
+  });
+}
+
+const groupRows = (scenes) =>
+  scenes.map((s) => [
+    s.device,
+    s.scene,
+    ...GROUPS.map((group) => newCell(s.geometry?.groups?.[group])),
+  ]);
 
 function header(benchmark, baselineRun, hasBaseline) {
   const commit = benchmark.commit ? `\`${benchmark.commit.slice(0, 7)}\`` : 'an unknown commit';
@@ -170,6 +226,22 @@ export function summary(benchmark, { baseline, baselineRun, budgets, artifact } 
       ['Device', 'Scene', 'Draw calls', 'Triangles', 'Programs', 'Lights with a shadow'],
       countRows,
     ),
+    '',
+  );
+
+  lines.push(
+    '### Shadows and geometry',
+    '',
+    ...table(
+      ['Device', 'Scene', ...SHADOWS_AND_GEOMETRY.map(([, name]) => name)],
+      geometryRows(benchmark.scenes, change),
+    ),
+    '',
+    "Shadows: summed over the run, a point light's six faces one redraw. The view: the last frame without its shadow passes. Overdraw: shaded fragments of the opaque pass ÷ pixels, and the triangles by group: one counting draw after the run.",
+    '',
+    '### Triangles by group',
+    '',
+    ...table(['Device', 'Scene', ...GROUPS], groupRows(benchmark.scenes)),
     '',
   );
 

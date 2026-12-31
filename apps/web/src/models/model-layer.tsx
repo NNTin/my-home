@@ -26,6 +26,9 @@ import { useWalking } from './walking/useWalking';
 import { useWalkProbe } from './walking/useWalkProbe';
 import './models.css';
 import { useFrameRequest } from '../graphics/frameRequests';
+import type { PerfGroup } from '@my-home/shared/perf-measure';
+
+const ACTORS = { overlay: true, perfGroup: 'models' satisfies PerfGroup } as const;
 
 export type { ModelsOutcome } from './useDrawn';
 export { PieceModels, type PlacedModel } from './piece-models';
@@ -204,7 +207,7 @@ export function ActorModels({
   });
 
   return (
-    <group userData={{ overlay: true }}>
+    <group userData={ACTORS}>
       {drawn.map(({ actor, instance, model }) => {
         const { radius, height } = model.row.collision;
         return (

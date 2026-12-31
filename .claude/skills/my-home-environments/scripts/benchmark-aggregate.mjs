@@ -7,6 +7,29 @@ export const TIERS = ['fast', 'beautiful'];
 export const PATHS = ['first', 'house', 'walk'];
 export const SCENES = TIERS.flatMap((tier) => PATHS.map((path) => `${tier}-${path}`));
 export const COUNTS = ['drawCalls', 'triangles', 'programs', 'shadowLights'];
+export const GROUPS = ['shell', 'furniture', 'openings', 'outdoors', 'models', 'tufts', 'other'];
+export const GEOMETRY = {
+  viewDrawCalls: (run) => run.view?.drawCalls,
+  viewTriangles: (run) => run.view?.triangles,
+  shadowDrawCalls: (run) => run.shadows?.drawCalls,
+  shadowTriangles: (run) => run.shadows?.triangles,
+  shadowMaps: (run) => run.shadows?.maps,
+  shadowMostDrawCalls: (run) => run.shadows?.mostDrawCalls,
+  shadowMostTriangles: (run) => run.shadows?.mostTriangles,
+  overdraw: (run) => run.overdraw,
+  lateLinks: (run) => run.lateLinks?.length,
+};
+
+function geometryOf(runs) {
+  const values = Object.fromEntries(
+    Object.entries(GEOMETRY).map(([key, read]) => [key, across(runs.map(read))]),
+  );
+  const groups = Object.fromEntries(
+    GROUPS.map((group) => [group, across(runs.map((run) => run.groups?.[group]))]),
+  );
+  const names = [...new Set(runs.flatMap((run) => run.lateLinks ?? []))].sort();
+  return { ...values, groups, lateLinkNames: names };
+}
 
 export function percentile(values, p) {
   if (values.length === 0) return undefined;
@@ -87,6 +110,7 @@ function sceneOf(job, kept, tier, path, reference) {
     gpuMedian: pick('gpuMedian'),
     relative: { median: divided(median?.value), p95: divided(p95?.value) },
     counts,
+    geometry: geometryOf(measured),
   };
 }
 
@@ -208,6 +232,13 @@ export function compare(benchmark, baseline) {
         return [key, a === undefined || b === undefined ? undefined : b - a];
       }),
     );
+    const geometry = Object.fromEntries(
+      Object.keys(GEOMETRY).map((key) => {
+        const a = was.geometry?.[key]?.value;
+        const b = now.geometry?.[key]?.value;
+        return [key, a === undefined || b === undefined ? undefined : b - a];
+      }),
+    );
     return {
       device: now.device,
       scene: now.scene,
@@ -215,6 +246,7 @@ export function compare(benchmark, baseline) {
       median: percent(was.relative?.median, now.relative.median),
       p95: percent(was.relative?.p95, now.relative.p95),
       counts,
+      geometry,
     };
   });
   const missing = baseline.scenes

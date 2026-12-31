@@ -158,6 +158,22 @@ describe('the frame time page, part by part', () => {
     expect(said.at(-1)).toBe('Part 1 of 4. The page opens again…');
   });
 
+  it('names each run in its status, so a check that waits for the page can say where it is', async () => {
+    view();
+    const { said } = await finished(0);
+    const runs = said.filter((text) => text.includes(' Run '));
+    const total = PERF_FAST_WHAT_IFS.length + 3;
+    expect(runs).toHaveLength(total);
+    expect(runs[0]).toBe(`Part 1 of 4. Run 1 of ${total}: Fast, the first view, turning…`);
+    expect(runs[1]).toBe(`Part 1 of 4. Run 2 of ${total}: Fast, the whole house, turning…`);
+    expect(runs[2]).toBe(
+      `Part 1 of 4. Run 3 of ${total}: Fast, the first view, turning, what if: Shadows off…`,
+    );
+    expect(runs.at(-1)).toBe(
+      `Part 1 of 4. Run ${total} of ${total}: Fast, the first view, turning, after 0 s of turning without a pause…`,
+    );
+  });
+
   it('leaves the view as it was after the last what-if', async () => {
     const seen = view();
     await finished(0);

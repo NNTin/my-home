@@ -16,7 +16,7 @@ import {
   type PerfWhatIf,
 } from '@my-home/shared/perf-measure';
 
-import { loads, PHASES, wanted, type Phase, type Scenes } from './plan';
+import { loads, PHASES, wanted, type Phase, type Planned, type Scenes } from './plan';
 
 export const NOT_AVAILABLE = 'not available';
 const SAME = '—';
@@ -98,6 +98,11 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'probe-off': 'Room light probe off',
   'lamps-baked': 'Lamp light baked (Interior)',
 };
+
+export const runName = (tier: PerfTier, step: Planned, soakSeconds: number): string =>
+  step.kind === 'soak'
+    ? `${TIER[tier]}, ${PATH.first.toLowerCase()}, after ${soakSeconds} s of turning without a pause`
+    : `${TIER[tier]}, ${PATH[step.path].toLowerCase()}${step.whatIf ? `, what if: ${WHAT_IF[step.whatIf]}` : ''}`;
 
 const row = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]) => [

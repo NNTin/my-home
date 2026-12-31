@@ -1,5 +1,6 @@
 import { createScope } from '../scope/scope';
 import { beforeSceneRender } from './scene-hook';
+import type { PerfGroup } from '@my-home/shared/perf-measure';
 import {
   Box3,
   BufferAttribute,
@@ -256,6 +257,7 @@ export function createTufts(scene: Scene): Tufts {
   });
   const mesh = new InstancedMesh(geometry, material, MAX_TUFTS);
   mesh.name = 'tufts';
+  mesh.userData = { perfGroup: 'tufts' satisfies PerfGroup };
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.castShadow = false;

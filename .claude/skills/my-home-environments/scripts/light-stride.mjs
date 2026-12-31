@@ -4,6 +4,7 @@ import { figure } from './waits.mjs';
 
 export const QUIET_FRAMES = 3;
 export const STILL_FRAMES = 6;
+export const WALK_FRAME_MS = 250;
 
 export function stillWithin([frames]) {
   return new Promise((resolve) => {
@@ -38,12 +39,12 @@ export async function figureStillFor(page, frames = STILL_FRAMES) {
   );
 }
 
-export function armStride([key, x, z, far, quietMs, quietFrames]) {
+export function armStride([key, x, z, far, quietMs, quietFrames, walkFrameMs]) {
   const state = {
     done: false,
     pressed: false,
     at: undefined,
-    since: 0,
+    walking: 0,
     still: 0,
     gap: 0,
     last: 0,
@@ -70,7 +71,7 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
   const pressed = (e) => {
     state.pressAt = offset(e);
     state.pressed = true;
-    state.since = performance.now();
+    state.walking = 0;
     state.still = 0;
     state.frames = 0;
   };
@@ -78,7 +79,7 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
     if (!state.pressed) return;
     state.moves += 1;
     state.pushAt = offset(e);
-    state.since = performance.now();
+    state.walking = 0;
     state.still = 0;
     state.pushed = state.frames;
   };
@@ -93,7 +94,8 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
   const step = () => {
     const hud = document.querySelector('[data-testid=walk-hud]');
     const now = performance.now();
-    if (state.last) state.gap = Math.max(state.gap, now - state.last);
+    const gap = state.last ? now - state.last : 0;
+    state.gap = Math.max(state.gap, gap);
     state.last = now;
     if (state.pressed) state.frames += 1;
     if (hud) {
@@ -106,12 +108,15 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
       if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
         state.at = at;
         if (state.pressed) {
-          state.since = now;
+          state.walking = 0;
           state.still = 0;
         }
-      } else if (state.pressed) state.still += 1;
+      } else if (state.pressed) {
+        state.still += 1;
+        state.walking += Math.min(gap, walkFrameMs);
+      }
       const walked = Math.hypot(at[0] - x, at[1] - z) >= far;
-      const quiet = state.pressed && now - state.since >= quietMs && state.still >= quietFrames;
+      const quiet = state.pressed && state.walking >= quietMs && state.still >= quietFrames;
       if (walked || quiet) {
         state.done = true;
         state.ended = walked ? 'walked' : 'quiet';
@@ -127,10 +132,28 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
   frame = window.requestAnimationFrame(step);
 }
 
+export const strideEnded = (page, key) =>
+  page.evaluate((name) => {
+    const state = globalThis[name];
+    return (
+      state && {
+        how: state.ended,
+        gap: state.gap / 1000,
+        pushed: state.pushed,
+        moves: state.moves,
+        pressAt: state.pressAt,
+        pushAt: state.pushAt,
+        turned: state.turned,
+        still: state.still,
+        walking: state.walking / 1000,
+      }
+    );
+  }, key);
+
 const px = (at) => (at ? `(${at[0]}, ${at[1]}) px` : 'unknown');
 
 export const padLine = (ended) =>
-  `, pressed at ${px(ended.pressAt)} from the pad's centre, ${ended.moves} pushes, the last to ${px(ended.pushAt)}, turned ${ended.turned.toFixed(3)} rad`;
+  `, pressed at ${px(ended.pressAt)} from the pad's centre, ${ended.moves} pushes, the last to ${px(ended.pushAt)}, turned ${ended.turned.toFixed(3)} rad${ended.walking === undefined ? '' : `, unmoved for ${ended.still} frames and ${ended.walking.toFixed(2)} s of walking`}`;
 
 const eyeLine = (eye) =>
   eye

@@ -39,6 +39,26 @@ export const PERF_SCENES = [
   'soak',
 ] as const;
 
+export const PERF_GROUPS = [
+  'shell',
+  'furniture',
+  'openings',
+  'outdoors',
+  'models',
+  'tufts',
+  'other',
+] as const;
+
+const Drawn = z.object({ drawCalls: z.number(), triangles: z.number() });
+
+const Shadows = z.object({
+  drawCalls: z.number(),
+  triangles: z.number(),
+  maps: z.number(),
+  mostDrawCalls: z.number(),
+  mostTriangles: z.number(),
+});
+
 const Run = z.object({
   tier: z.enum(PERF_TIERS),
   path: z.enum(PERF_PATHS),
@@ -53,6 +73,11 @@ const Run = z.object({
   pointLights: z.number(),
   shadowLights: z.number(),
   pixelRatio: z.number(),
+  view: Drawn.exactOptional(),
+  shadows: Shadows.exactOptional(),
+  groups: z.record(z.enum(PERF_GROUPS), z.number()).exactOptional(),
+  overdraw: z.number().exactOptional(),
+  lateLinks: z.array(z.string()).exactOptional(),
 });
 
 const Upload = z.object({ size: z.string(), ms: z.number() });
@@ -109,6 +134,9 @@ export const MeasuredPerf = z.object({
   kept: Kept,
 });
 
+export type PerfShadows = z.infer<typeof Shadows>;
+export type PerfDrawn = z.infer<typeof Drawn>;
+export type PerfGroup = (typeof PERF_GROUPS)[number];
 export type PerfRun = z.infer<typeof Run>;
 export type PerfBoot = z.infer<typeof Boot>;
 export type PerfLongFrame = z.infer<typeof LongFrame>;

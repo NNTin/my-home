@@ -173,8 +173,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   the environment and the exposure of `?perf=1` must be the same at every stop, with no light at the eye. A limit
   is blocking or reported by `BLOCKING` in `brightness.mjs`: a reported one that is out of range prints `over`
   (listed in the job's summary) and the check still passes. It prints every stop; a stride that ended quiet (the
-  figure stood still for 1.5 s and 3 frames with the pad held) also says where the pad was pressed and last
-  pushed from its centre, how many pushes it got and how far the figure turned. Its eight parts (a device, a door
+  figure stood still for 1.5 s of walking and 3 frames with the pad held, a frame counting as at most the 0.25 s
+  the app walks in one) also says where the pad was pressed and last pushed from its centre, how many pushes it
+  got, how far the figure turned, and for how many frames and how much walking it did not move. Its eight parts (a device, a door
   and a time each) walk again with `?preset=interior` (`/interior` parts), where every limit is reported; with
   the two poses, the eighteen run in six shards in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / By hand) at 390x844 with
@@ -245,7 +246,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   preview and one after the other on staging and in the night. Last, after its reference scene, the phone's shard opens the measuring page
   `/?perf=measure` once with runs of 2 s (the part `measure`) and checks only that its table is complete: every
   heading, row and cell, a value the browser cannot give as "not available". Each part (a device, the reference, the measure page) has its own
-  time limit in `scripts/perf-limits.json`; one that runs over stops the check and names the part and its step.
+  time limit in `scripts/perf-limits.json`; one that runs over stops the check and names the part and its step. The check logs the runner (CPUs, model, memory) first, and each status of the measure page with the seconds since it opened, so its stop names the run.
   `PERF_ONLY=drag` runs the drag profile below alone, on both devices: CI does that on staging after a merge.
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
