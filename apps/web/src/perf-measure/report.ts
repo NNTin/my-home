@@ -15,8 +15,11 @@ import {
   type PerfWhatIf,
 } from '@my-home/shared/perf-measure';
 
+import { chunkLoaded } from '../published/states';
 import { PATH, TIER, WHAT_IF } from './names';
 import { loads, PHASES, wanted, type Phase, type Scenes } from './plan';
+
+chunkLoaded('perf-report');
 
 export const NOT_AVAILABLE = 'not available';
 const SAME = '—';

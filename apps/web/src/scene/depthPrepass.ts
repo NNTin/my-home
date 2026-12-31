@@ -6,6 +6,9 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('depthPrepass');
 
 export const DEPTH_PREPASS = 'depth-prepass';
 
