@@ -30,7 +30,7 @@ describe('the images CI pushes to GHCR', () => {
     assert.deepEqual(direct, []);
   });
 
-  it('are the publish steps of develop, main and the Android distribution', () => {
+  it('are the publish steps of develop, main, the benchmark and the Android distribution', () => {
     const through = Object.fromEntries(
       workflows.map(([file, text]) => [
         file,
@@ -39,6 +39,7 @@ describe('the images CI pushes to GHCR', () => {
     );
     assert.equal(through['develop.yml'], 4);
     assert.equal(through['main.yml'], 4);
+    assert.equal(through['benchmark.yml'], 4);
     assert.equal(through['android.yml'], 1);
   });
 

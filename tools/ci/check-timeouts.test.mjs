@@ -80,6 +80,17 @@ describe('the findings', () => {
       /not a plain number/,
     );
     assert.equal(findings('ci.yml', workflow(job('half', '    timeout-minutes: 7.5'))).length, 1);
+    assert.match(
+      findings('ci.yml', workflow(job('other', '    timeout-minutes: ${{ matrix.minutes }}')))[0],
+      /not a plain number/,
+    );
+  });
+
+  it("takes a planned matrix's timeout, which its plan keeps within the limit", () => {
+    assert.deepEqual(
+      findings('ci.yml', workflow(job('measure', '    timeout-minutes: ${{ matrix.timeout }}'))),
+      [],
+    );
   });
 });
 
