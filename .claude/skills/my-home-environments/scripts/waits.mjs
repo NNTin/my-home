@@ -1,4 +1,5 @@
 import { TIMEOUT } from './timeouts.mjs';
+import { frameReadout, settleReadout } from './settle-readout.mjs';
 
 export const WALK_HUD = '[data-testid=walk-hud]';
 
@@ -64,10 +65,26 @@ export function stateIs(page, name, values, options = {}) {
   );
 }
 
+async function explained(page, before, wait) {
+  try {
+    await wait();
+  } catch (error) {
+    if (!error.message.startsWith('waited ')) throw error;
+    error.message = `${error.message}; ${settleReadout(before, await frameReadout(page))}`;
+    throw error;
+  }
+}
+
 export async function settled(page, { tier, timeout = TIMEOUT.SETTLE } = {}) {
   await reacted(page);
-  await stateIs(page, 'view', 'settled', { what: 'the 3D view to settle', timeout });
-  if (tier) await stateIs(page, 'tier', tier, { what: `the ${tier} tier on screen`, timeout });
+  const before = await frameReadout(page);
+  await explained(page, before, () =>
+    stateIs(page, 'view', 'settled', { what: 'the 3D view to settle', timeout }),
+  );
+  if (tier)
+    await explained(page, before, () =>
+      stateIs(page, 'tier', tier, { what: `the ${tier} tier on screen`, timeout }),
+    );
 }
 
 export const saved = (page, { timeout = TIMEOUT.ANSWER } = {}) =>

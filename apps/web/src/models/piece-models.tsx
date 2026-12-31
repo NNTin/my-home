@@ -9,6 +9,7 @@ import { inScope } from '../scope/scope';
 import { loadPieceModel, type LoadedPiece } from './piece-load';
 import { usePtz, type PlacedCamera } from '../cameras/ptz-store';
 import type { ModelsOutcome } from './useDrawn';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export interface PlacedModel {
   id: string;
@@ -81,7 +82,7 @@ export function turnHead(root: Object3D, state: Pick<PtzState, 'pan' | 'tilt'>):
 }
 
 function PlacedPiece({ item, root }: { item: PlacedModel; root: Object3D }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('piece-models');
   const state = usePtz(item.id, item.camera);
   const [pan, tilt] = [state?.pan, state?.tilt];
   useLayoutEffect(() => {
@@ -107,7 +108,7 @@ export function PieceModels({
   onSettled(outcome: ModelsOutcome): void;
   onDrawn(ids: ReadonlySet<string>): void;
 }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('piece-models');
   const gl = useThree((s) => s.gl);
   const wanted = useMemo(
     () => [...new Set(items.map(({ model }) => model))].sort().join(' '),

@@ -7,7 +7,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import type { Camera, Scene, ShadowMapType, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
@@ -41,6 +41,7 @@ import {
   useBakedPrograms,
   useLightLayers,
 } from './bakedFrame';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 type CreateOcclusion = (
   scene: Scene,
@@ -249,7 +250,7 @@ export function useGraphicsCompiles(
   settings: Graphics,
   changes: Changes,
 ): void {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('graphics');
   const { antialiasing, renderScale, toneMapping, exposure, whiteBalance, contrast } = settings;
   const { dither, surfaceNoise } = settings;
   useBakedPrograms(lampLight === 'baked', changes);

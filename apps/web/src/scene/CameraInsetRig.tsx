@@ -6,12 +6,13 @@ import { usePtz, type PlacedCamera } from '../cameras/ptz-store';
 import { cameraInset } from './cameraInset';
 import type { FurnitureView } from './FurnitureLayer';
 import { useFrameControl } from './frameControl';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 function InsetOf({ piece, camera }: { piece: FurnitureView; camera: PlacedCamera }) {
   const state = usePtz(piece.id, camera) ?? camera.home;
   const shown = useInsetShown();
   const { width, height } = useThree((s) => s.size);
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('camera-inset');
   const governor = useFrameControl()?.governor;
   useEffect(() => {
     const stage = { width, height };

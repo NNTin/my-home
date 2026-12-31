@@ -25,6 +25,7 @@ import { useOrders } from './walking/useOrders';
 import { useWalking } from './walking/useWalking';
 import { useWalkProbe } from './walking/useWalkProbe';
 import './models.css';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export type { ModelsOutcome } from './useDrawn';
 export { PieceModels, type PlacedModel } from './piece-models';
@@ -41,7 +42,7 @@ const SHADOW_LIFT = 0.006;
 const PICK_SPREAD = 1.4;
 
 function useActorClock() {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('model-layer');
   const paused = useRef(0);
   useEffect(
     () =>
@@ -115,7 +116,7 @@ export function ActorModels({
   onSettled(outcome: ModelsOutcome): void;
   labels?: boolean;
 }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('model-layer');
   const view: LevelView = useMemo(
     () => ({
       levels,

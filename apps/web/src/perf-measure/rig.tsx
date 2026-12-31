@@ -7,6 +7,7 @@ import type { FrameGovernor } from '../quality/governor';
 import { useFrameControl, type LightsAsked } from '../scene/frameControl';
 import { gpuName, gpuTimer, type GpuTimer } from './gpu';
 import { timeUploads } from './observers';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const bridge = {
   ready: false,
@@ -71,7 +72,7 @@ export interface MeasureRigProps {
 }
 
 export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
-  const invalidate = useThree((state) => state.invalidate);
+  const invalidate = useFrameRequest('perf-measure');
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const frame = useFrameControl();

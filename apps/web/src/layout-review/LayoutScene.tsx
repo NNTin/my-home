@@ -14,6 +14,7 @@ import { FurnitureLayer } from '../scene/FurnitureLayer';
 import { ShellMeshes } from '../scene/ShellMeshes';
 import { furnitureViews } from '../scene/furnitureViews';
 import type { LayoutCameraLink } from './layoutCamera';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 const ignore = () => {};
 const handlers = {
@@ -28,7 +29,7 @@ const handlers = {
 function CameraPeer({ link }: { link: LayoutCameraLink }) {
   const controls = useOrbitControls();
   const camera = useThree((s) => s.camera);
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('layout-review');
   useEffect(() => {
     if (!controls) return;
     let receiving = false;

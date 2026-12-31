@@ -1,6 +1,6 @@
 import { createScope, inScope } from '../scope/scope';
 import { deployedCommit } from '../api';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import { Vector3 } from 'three';
 import type { FrameGovernor } from '../quality/governor';
@@ -19,6 +19,7 @@ import { readStored, removeStored, storedValue, writeStored } from '../storage/s
 import './hud-measure.css';
 import { chunkLoaded } from '../published/states';
 import { HomeBack } from '../overlay/HomeBack';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 chunkLoaded('hud-measure');
 
@@ -42,7 +43,7 @@ const bridge = {
 const up = new Vector3(0, 1, 0);
 
 export function MeasureRig({ governor }: { governor: FrameGovernor }) {
-  const invalidate = useThree((state) => state.invalidate);
+  const invalidate = useFrameRequest('hud-measure');
   useEffect(() => {
     bridge.ready = true;
     bridge.invalidate = () => invalidate();

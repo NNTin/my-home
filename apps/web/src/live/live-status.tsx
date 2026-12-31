@@ -6,7 +6,6 @@ import {
   type LiveStatusState,
   type ServiceStatus,
 } from '@my-home/shared/live';
-import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BoxGeometry,
@@ -23,6 +22,7 @@ import {
 import { actorLevel, type LevelView } from '../actors/levels';
 import { chunkLoaded } from '../published/states';
 import { useLiveStatus } from './status-store';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 chunkLoaded('live-status');
 
@@ -108,7 +108,7 @@ function StatusInstances({
   material: Material;
   place: Place;
 }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('live-status');
   const mesh = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {

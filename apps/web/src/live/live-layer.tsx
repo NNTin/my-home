@@ -1,5 +1,5 @@
 import type { LiveEntity } from '@my-home/shared/live';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import {
   createElement,
   Fragment,
@@ -32,6 +32,7 @@ import { markerBody, markerMaterials, placePhone, tint, type MarkerMaterials } f
 import './live.css';
 
 import { markerStyle, rosterText, useMarked } from './map-live';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export { LiveDoorList, LiveDoors } from './live-doors';
 export { LiveAgentsSlot } from './agents-slot';
@@ -157,7 +158,7 @@ export function LiveMarkers({
     }),
     [levels, visibility],
   );
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('live-layer');
   const materials = useMemo(() => markerMaterials(), []);
   useEffect(
     () => () => {

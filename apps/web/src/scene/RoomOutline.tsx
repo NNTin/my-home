@@ -1,7 +1,7 @@
-import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import type { Vec2 } from '../geom/types';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export function RoomOutline({ outline, y }: { outline: Vec2[]; y: number }) {
   const { fill, line } = useMemo(() => {
@@ -17,7 +17,7 @@ export function RoomOutline({ outline, y }: { outline: Vec2[]; y: number }) {
     },
     [fill, line],
   );
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('room-outline');
   useEffect(() => invalidate(), [invalidate, fill, y]);
   return (
     <group position={[0, y + 0.03, 0]}>
