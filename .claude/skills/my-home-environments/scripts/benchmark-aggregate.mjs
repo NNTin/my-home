@@ -110,17 +110,18 @@ function whatIfsOf(job, kept) {
   for (const data of kept)
     for (const run of data.runs) {
       if (run.whatIf === undefined) continue;
-      const key = `${run.tier} ${run.whatIf}`;
+      const key = `${run.tier} ${run.path} ${run.whatIf}`;
       found.set(key, [...(found.get(key) ?? []), { run, data }]);
     }
   return [...found.values()].map((pairs) => {
-    const { tier, whatIf } = pairs[0].run;
+    const { tier, path, whatIf } = pairs[0].run;
     const nows = pairs.map(({ data }) =>
-      data.runs.find((run) => plain(run) && run.tier === tier && run.path === 'first'),
+      data.runs.find((run) => plain(run) && run.tier === tier && run.path === path),
     );
     return {
       device: job.device,
       tier,
+      path,
       whatIf,
       median: across(pairs.map(({ run }) => runStats(run).median)),
       now: across(nows.filter(Boolean).map((run) => runStats(run).median)),

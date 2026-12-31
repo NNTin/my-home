@@ -5,12 +5,13 @@ export const MEASURED_PERF_VERSION = 1;
 
 export const PERF_TIERS = ['fast', 'beautiful'] as const;
 export const PERF_PATHS = ['first', 'house', 'walk'] as const;
+export const PERF_SCALE_WHAT_IFS = ['scale-0.75', 'scale-0.5', 'moving-scale-0.75'] as const;
 export const PERF_FAST_WHAT_IFS = [
   'shadows-off',
   'lamps-2',
   'lamps-0',
   'ratio-1',
-  'scale-0.75',
+  ...PERF_SCALE_WHAT_IFS,
   'fxaa-off',
   'environment-off',
   'grading-off',
@@ -20,7 +21,11 @@ export const PERF_FAST_WHAT_IFS = [
   'lamps-baked',
 ] as const;
 const BEAUTIFUL_ONLY = ['shadow-pcss-off', 'bloom-off'] as const;
-export const PERF_BEAUTIFUL_WHAT_IFS = [...BEAUTIFUL_ONLY, 'lamps-baked'] as const;
+export const PERF_BEAUTIFUL_WHAT_IFS = [
+  ...BEAUTIFUL_ONLY,
+  'lamps-baked',
+  ...PERF_SCALE_WHAT_IFS,
+] as const;
 export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...BEAUTIFUL_ONLY] as const;
 export const PERF_SCENES = [
   'fast-first',
@@ -30,6 +35,7 @@ export const PERF_SCENES = [
   'beautiful-house',
   'beautiful-walk',
   'what-ifs',
+  'walk-what-ifs',
   'soak',
 ] as const;
 

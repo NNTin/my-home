@@ -1,6 +1,7 @@
 import {
   PERF_BEAUTIFUL_WHAT_IFS,
   PERF_FAST_WHAT_IFS,
+  PERF_SCALE_WHAT_IFS,
   PERF_SCENES,
   type PerfPath,
   type PerfScene,
@@ -101,7 +102,16 @@ export const wanted = (scenes: Scenes, scene: PerfScene) =>
 
 export function planned({ tier, walk }: Phase, scenes?: Scenes): Planned[] {
   const wants = (scene: PerfScene) => wanted(scenes, scene);
-  if (walk) return wants(`${tier}-walk`) ? [{ kind: 'run', path: 'walk' }] : [];
+  if (walk) {
+    const scaled = wants('walk-what-ifs');
+    if (!wants(`${tier}-walk`) && !scaled) return [];
+    return [
+      { kind: 'run', path: 'walk' },
+      ...(scaled
+        ? PERF_SCALE_WHAT_IFS.map((whatIf): Planned => ({ kind: 'run', path: 'walk', whatIf }))
+        : []),
+    ];
+  }
   const whatIfs = wants('what-ifs');
   const soaks = tier === 'fast' && wants('soak');
   const steps: Planned[] = [];

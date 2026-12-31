@@ -90,6 +90,8 @@ describe('the summary', () => {
               run('fast', 'first', 9, { whatIf: 'fxaa-off' }),
               run('fast', 'first', 11, { whatIf: 'grading-off' }),
               run('fast', 'first', 8, { whatIf: 'lamps-0' }),
+              run('fast', 'walk', 40),
+              run('fast', 'walk', 20, { whatIf: 'scale-0.5' }),
             ],
             [boot('fast', false)],
           ),
@@ -114,7 +116,7 @@ describe('the summary', () => {
     assert.deepEqual(tableOf(text, 'Loading'), ['| desktop | fast | 900.0 ms | 2400.0 ms |']);
     assert.match(
       text,
-      /\n\*\*What-ifs\*\* \(median against now, the first view; the 3 largest gains\): desktop fast: shadows-off −40 %, lamps-0 −20 %, fxaa-off −10 %\.\n/,
+      /\n\*\*What-ifs\*\* \(median against now, the first view or the walk; the 3 largest gains\): desktop fast: shadows-off −40 %, lamps-0 −20 %, fxaa-off −10 %; desktop fast walk: scale-0.5 −50 %\.\n/,
     );
     assert.match(
       text,

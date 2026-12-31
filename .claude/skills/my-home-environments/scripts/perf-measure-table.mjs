@@ -8,6 +8,12 @@ export const LIGHT_WHAT_IFS = [
   'Environment light off',
 ];
 
+const SCALE_ROWS = [
+  ['Render scale 0.75'],
+  ['Render scale 0.5'],
+  ['Render scale 0.75 while moving'],
+];
+
 export const MEASURE_TABLES = [
   {
     heading: '### Frame time on this device (`/?perf=measure`)',
@@ -43,6 +49,8 @@ export const MEASURE_TABLES = [
       ['No lamps'],
       ['Pixel ratio 1'],
       ['Render scale 0.75'],
+      ['Render scale 0.5'],
+      ['Render scale 0.75 while moving'],
       ['Antialiasing (FXAA) off'],
       ['Environment light off'],
       ['Output grading off'],
@@ -55,8 +63,19 @@ export const MEASURE_TABLES = [
   {
     heading: '#### What if (beautiful tier, the first view turning)',
     width: 7,
-    rows: [['Now'], ['Contact hardening off'], ['Bloom off'], ['Lamp light baked (Interior)']],
+    rows: [
+      ['Now'],
+      ['Contact hardening off'],
+      ['Bloom off'],
+      ['Lamp light baked (Interior)'],
+      ...SCALE_ROWS,
+    ],
   },
+  ...['fast', 'beautiful'].map((tier) => ({
+    heading: `#### What if (${tier} tier, a walk)`,
+    width: 7,
+    rows: [['Now'], ...SCALE_ROWS],
+  })),
   {
     heading: '#### After continuous motion (fast tier, the first view turning)',
     width: 4,
@@ -79,8 +98,16 @@ export const MEASURE_SCENES = [
   'beautiful-house',
   'beautiful-walk',
   'what-ifs',
+  'walk-what-ifs',
   'soak',
 ];
+
+export const SMOKE_SCENES = MEASURE_SCENES.filter((scene) => scene !== 'walk-what-ifs');
+
+export const SMOKE_MEASURE = {
+  query: { perf: 'measure', scenes: SMOKE_SCENES.join(','), run: '2', soak: '2' },
+  gaps: (markdown) => measureGaps(markdown, SMOKE_SCENES),
+};
 
 const TIERS = { Fast: 'fast', Beautiful: 'beautiful' };
 const PATHS = {
@@ -90,9 +117,9 @@ const PATHS = {
 };
 export const MEASURE_LOADS = {
   Fast: ['fast-first', 'fast-house', 'what-ifs', 'soak'],
-  'Fast, walking': ['fast-walk'],
+  'Fast, walking': ['fast-walk', 'walk-what-ifs'],
   Beautiful: ['beautiful-first', 'beautiful-house', 'what-ifs'],
-  'Beautiful, walking': ['beautiful-walk'],
+  'Beautiful, walking': ['beautiful-walk', 'walk-what-ifs'],
 };
 
 export function measureTables(scenes) {
@@ -100,7 +127,8 @@ export function measureTables(scenes) {
   const unknown = scenes.filter((scene) => !MEASURE_SCENES.includes(scene));
   if (unknown.length) throw new Error(`no scene ${unknown.join(', ')}`);
   const wants = (scene) => scenes.includes(scene);
-  const [about, paths, fastWhatIfs, beautifulWhatIfs, soak, loading] = MEASURE_TABLES;
+  const [about, paths, fastWhatIfs, beautifulWhatIfs, fastWalk, beautifulWalk, soak, loading] =
+    MEASURE_TABLES;
   const pathRows = paths.rows.filter(([tier, path]) => wants(`${TIERS[tier]}-${PATHS[path]}`));
   return [
     {
@@ -111,6 +139,8 @@ export function measureTables(scenes) {
     { ...paths, rows: pathRows, asked: pathRows.length > 0 },
     { ...fastWhatIfs, asked: wants('what-ifs') },
     { ...beautifulWhatIfs, asked: wants('what-ifs') },
+    { ...fastWalk, asked: wants('walk-what-ifs') },
+    { ...beautifulWalk, asked: wants('walk-what-ifs') },
     { ...soak, asked: wants('soak') },
     {
       ...loading,

@@ -13,3 +13,17 @@ const LIGHTS: Partial<Record<PerfWhatIf, LightsAsked>> = {
 
 export const lightsAsked = (whatIf: PerfWhatIf | undefined): LightsAsked | undefined =>
   whatIf === undefined ? undefined : LIGHTS[whatIf];
+
+export interface ScalesAsked {
+  scale: number;
+  movingScale: number;
+}
+
+const SCALES: Partial<Record<PerfWhatIf, ScalesAsked>> = {
+  'scale-0.75': { scale: 0.75, movingScale: 1 },
+  'scale-0.5': { scale: 0.5, movingScale: 1 },
+  'moving-scale-0.75': { scale: 1, movingScale: 0.75 },
+};
+
+export const scalesAsked = (whatIf: PerfWhatIf | undefined): ScalesAsked =>
+  (whatIf === undefined ? undefined : SCALES[whatIf]) ?? { scale: 1, movingScale: 1 };

@@ -86,6 +86,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
 
 afterEach(() => {
   outputSwitches.scale = 1;
+  outputSwitches.movingScale = 1;
 });
 
 describe('the supersampled still', () => {
@@ -243,5 +244,38 @@ describe('the render scale', () => {
     expect([output.target('fast').width, output.target('fast').height]).toEqual([32, 16]);
     outputSwitches.scale = 0.75;
     expect([output.target('fast').width, output.target('fast').height]).toEqual([24, 12]);
+  });
+
+  it('draws a moving frame at the moving scale and the settled frame whole, reallocating once a change', () => {
+    const { output, governor, frame } = rig('best');
+    outputSwitches.movingScale = 0.75;
+    const pixels = () => output.target('fast').width * output.target('fast').height;
+    frame('fast');
+    const whole = pixels();
+    const target = output.target('fast');
+    let reallocated = 0;
+    target.addEventListener('dispose', () => void (reallocated += 1));
+    governor.moving = true;
+    frame('fast');
+    frame('fast');
+    frame('fast');
+    expect(pixels() / whole).toBeCloseTo(0.5625, 4);
+    expect(reallocated).toBe(1);
+    expect(output.owesSettle()).toBe(true);
+    governor.moving = false;
+    frame('fast');
+    frame('fast');
+    expect(pixels()).toBe(whole);
+    expect(reallocated).toBe(2);
+    expect(output.owesSettle()).toBe(false);
+    expect(output.target('fast')).toBe(target);
+  });
+
+  it('owes no settle while moving frames are drawn whole', () => {
+    const { output, governor, frame } = rig('best');
+    governor.moving = true;
+    frame('fast');
+    expect(output.owesSettle()).toBe(false);
+    expect(output.target('fast').width).toBe(64);
   });
 });

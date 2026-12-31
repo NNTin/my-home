@@ -89,7 +89,7 @@ function header(benchmark, baselineRun, hasBaseline) {
 function whatIfLine(whatIfs) {
   const groups = new Map();
   for (const whatIf of whatIfs) {
-    const key = `${whatIf.device} ${whatIf.tier}`;
+    const key = `${whatIf.device} ${whatIf.tier}${whatIf.path === 'walk' ? ' walk' : ''}`;
     groups.set(key, [...(groups.get(key) ?? []), whatIf]);
   }
   const parts = [...groups].map(([key, list]) => {
@@ -101,7 +101,7 @@ function whatIfLine(whatIfs) {
       .map((w) => `${w.id} ${pct(w.change)}`);
     return `${key}: ${changes.length ? changes.join(', ') : NA}`;
   });
-  return `**What-ifs** (median against now, the first view; the ${WHAT_IFS_SHOWN} largest gains): ${parts.join('; ')}.`;
+  return `**What-ifs** (median against now, the first view or the walk; the ${WHAT_IFS_SHOWN} largest gains): ${parts.join('; ')}.`;
 }
 
 function soakLine(soaks) {

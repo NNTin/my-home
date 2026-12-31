@@ -24,6 +24,7 @@ import { easeAngle, type FollowTarget } from './orientation';
 import { chordOf, type ActionId } from '../keys/actions';
 import { boundAction, heldAction } from '../keys/bindings';
 import type { WalkWorld } from './world';
+import { useWalkPlace } from './walkStart';
 
 export interface Walk {
   figureRef: RefObject<Figure>;
@@ -188,9 +189,7 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     figureRef.current = look({ ...figureRef.current, yaw }, 0, 0);
   }, []);
 
-  const place = useCallback((figure: Figure) => {
-    figureRef.current = figure;
-  }, []);
+  const place = useWalkPlace(figureRef, start);
 
   const track = useCallback(
     (figure: Figure) => {

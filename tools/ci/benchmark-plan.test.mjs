@@ -71,18 +71,29 @@ describe('the jobs of a benchmark run', () => {
 
   it('add the what-ifs of each device, and the soak on the phone when it has seconds', () => {
     const four = ['desktop-fast', 'desktop-beautiful', 'phone-fast', 'phone-beautiful'];
-    assert.deepEqual(names({ WHAT_IFS: 'true' }), [...four, 'desktop-what-ifs', 'phone-what-ifs']);
+    const whatIfs = [
+      'desktop-what-ifs',
+      'desktop-walk-what-ifs',
+      'phone-what-ifs',
+      'phone-walk-what-ifs',
+    ];
+    assert.deepEqual(names({ WHAT_IFS: 'true' }), [...four, ...whatIfs]);
     assert.deepEqual(names({ SOAK_SECONDS: '30' }), [...four, 'phone-soak']);
     assert.deepEqual(names({ WHAT_IFS: 'true', SOAK_SECONDS: '30' }), [
       ...four,
-      'desktop-what-ifs',
-      'phone-what-ifs',
+      ...whatIfs,
       'phone-soak',
     ]);
     const extra = plan({ ...DEFAULTS, WHAT_IFS: 'true', SOAK_SECONDS: '30' }).jobs.slice(4);
     assert.deepEqual(
       extra.map(({ device, scenes, runs }) => `${device} ${scenes} ${runs}`),
-      ['desktop what-ifs 1', 'phone what-ifs 1', 'phone soak 1'],
+      [
+        'desktop what-ifs 1',
+        'desktop walk-what-ifs 1',
+        'phone what-ifs 1',
+        'phone walk-what-ifs 1',
+        'phone soak 1',
+      ],
     );
   });
 
@@ -96,7 +107,9 @@ describe('the jobs of a benchmark run', () => {
         'phone-fast 4',
         'phone-beautiful 4',
         'desktop-what-ifs 1',
+        'desktop-walk-what-ifs 1',
         'phone-what-ifs 1',
+        'phone-walk-what-ifs 1',
         'phone-soak 1',
       ],
     );
@@ -110,8 +123,10 @@ describe('the jobs of a benchmark run', () => {
       'desktop-beautiful': 22,
       'phone-fast': 22,
       'phone-beautiful': 22,
-      'desktop-what-ifs': 17,
-      'phone-what-ifs': 17,
+      'desktop-what-ifs': 19,
+      'desktop-walk-what-ifs': 19,
+      'phone-what-ifs': 19,
+      'phone-walk-what-ifs': 19,
       'phone-soak': 19,
     });
     assert.equal(timeouts({ RUNS: '4' })['phone-beautiful'], 27);
@@ -124,7 +139,7 @@ describe('the jobs of a benchmark run', () => {
       );
     assert.equal(
       timeouts({ RUNS: '1', RUN_SECONDS: '30', WHAT_IFS: 'true' })['phone-what-ifs'],
-      22,
+      26,
     );
     for (const job of plan({ ...DEFAULTS, RUNS: '2', RUN_SECONDS: '30', WHAT_IFS: 'true' }).jobs)
       assert.equal(job.timeout, jobMinutes(job, { runSeconds: 30, soakSeconds: 0 }), job.job);
@@ -186,8 +201,10 @@ describe('the jobs of a benchmark run', () => {
     assert.deepEqual(
       withWhatIfs.filter((job) => !job.compare).map(({ job, timeout }) => [job, timeout]),
       [
-        ['desktop-what-ifs', 17],
-        ['phone-what-ifs', 17],
+        ['desktop-what-ifs', 19],
+        ['desktop-walk-what-ifs', 19],
+        ['phone-what-ifs', 19],
+        ['phone-walk-what-ifs', 19],
       ],
     );
     assert.equal(plan({ ...DEFAULTS, COMPARE_TO: 'develop', RUNS: '4' }).jobs[1]?.timeout, 30);

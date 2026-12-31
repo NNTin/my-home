@@ -304,9 +304,10 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   the beautiful tier's chunk and its compile; a run that was not drawn in its tier from start to end is left
   out, so a row never holds the other tier's frames.
 - `scenes=` runs only the scenes listed, by id: `fast-first`, `fast-house`, `fast-walk`, `beautiful-first`,
-  `beautiful-house`, `beautiful-walk`, `what-ifs` (the what-ifs of both tiers on the first view) and `soak` (the
-  motion and the run after it). The what-ifs and the soak run the plain first view of their tier too, as what
-  they are compared with. Only the loads the listed scenes need are opened; the table leaves out the tables and
+  `beautiful-house`, `beautiful-walk`, `what-ifs` (the what-ifs of both tiers on the first view), `walk-what-ifs` (the render
+  scale what-ifs of both tiers on the walk) and `soak` (the motion and the run after it). The what-ifs and the soak
+  run the plain first view or walk of their tier too, as what they are compared with; each walk starts where the
+  load's walk starts. Only the loads the listed scenes need are opened; the table leaves out the tables and
   rows of the scenes not listed and names those it ran in its first table (**Scenes**). An id the page does not
   know is refused with a message (`data-measure=refused`), never ignored. Without `scenes=` it runs everything.
 - When done, the page also gives what it kept and the context as **JSON** in a second text field, as

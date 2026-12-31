@@ -289,7 +289,7 @@ for that once the file is on `develop`. It gathers numbers and never fails on on
 | `runs`         | 3       | How many times each job of a device and a tier loads the measuring page (1 to 5); the what-ifs and the soak load it once                  |
 | `run-seconds`  | 12      | The length of each run, the page's `run=` (1 to 30)                                                                                       |
 | `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                                          |
-| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                                              |
+| `what-ifs`     | false   | Adds `desktop-what-ifs`, `desktop-walk-what-ifs`, `phone-what-ifs` and `phone-walk-what-ifs`                                              |
 | `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop` that measured its own commit alone                  |
 | `compare-to`   | empty   | A commit to measure on the same runner as the head, like a pull request's base ([Before and after](#before-and-after-on-the-same-runner)) |
 | `head`         | empty   | The commit to measure; empty: the one the run is on. The scripts and the workflow are always the run's own                                |
