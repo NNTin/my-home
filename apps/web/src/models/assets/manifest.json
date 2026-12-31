@@ -6,7 +6,11 @@
     "poses": {
       "stand": {
         "triangles": 18672,
-        "size": [0.129, 0.33, 0.468]
+        "size": [0.129, 0.33, 0.468],
+        "far": {
+          "triangles": 2800,
+          "error": 0.00294
+        }
       }
     },
     "clips": {
@@ -114,8 +118,8 @@
       "licence": "the owner's own model, used with permission",
       "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
     },
-    "bytes": 949492,
-    "sha256": "fecdc76ce68af8eb5664ed376c899382a7bc43afe8268c076a71465136f749dc",
+    "bytes": 957436,
+    "sha256": "947dab7a1816c1593aebf5921e7cfdffb6c70a3c94a0c35b4f276a419241e900",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
   },
   "cat.pepper": {

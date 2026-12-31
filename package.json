@@ -29,6 +29,7 @@
     "finishes:fetch": "pnpm --filter @my-home/shared exec tsx ../../tools/finishes/fetch.mjs fetch",
     "models:build": "node --max-old-space-size=6000 tools/models/build.mjs",
     "models:preview": "node tools/models/preview.mjs",
+    "models:far": "node tools/models/far.mjs",
     "finishes:manifest": "pnpm --filter @my-home/shared exec tsx ../../tools/finishes/fetch.mjs manifest",
     "finishes:roughness": "pnpm --filter @my-home/shared exec tsx ../../tools/finishes/fetch.mjs roughness",
     "prepare": "husky || true"

@@ -12,14 +12,27 @@ export const limitsFor = (id) => (id === 'cat.chili' ? CHILI : LIMITS);
 
 export const ALL_ASSETS_BYTES = 3_000_000;
 
+export const FAR_SHARE = 0.2;
+
 export const PET_REST_CLIPS = ['sit', 'lie', 'lounge', 'groom', 'fold'];
+
+function poseIssues(row, limits) {
+  const issues = [];
+  for (const [pose, { triangles, far }] of Object.entries(row.poses)) {
+    if (triangles > limits.trianglesInPose)
+      issues.push(`pose ${pose} has ${triangles} triangles, over ${limits.trianglesInPose}`);
+    if (far && far.triangles > triangles * FAR_SHARE)
+      issues.push(
+        `the far mesh of ${pose} has ${far.triangles} triangles, over ${FAR_SHARE} of its pose`,
+      );
+  }
+  return issues;
+}
 
 export function limitIssues(row, limits = LIMITS) {
   const issues = [];
   if (row.bytes > limits.bytes) issues.push(`${row.bytes} bytes, over ${limits.bytes}`);
-  for (const [pose, { triangles }] of Object.entries(row.poses))
-    if (triangles > limits.trianglesInPose)
-      issues.push(`pose ${pose} has ${triangles} triangles, over ${limits.trianglesInPose}`);
+  issues.push(...poseIssues(row, limits));
   if (row.texture && Math.max(row.texture.width, row.texture.height) > limits.texturePixels)
     issues.push(
       `a texture of ${row.texture.width} × ${row.texture.height}, over ${limits.texturePixels}`,

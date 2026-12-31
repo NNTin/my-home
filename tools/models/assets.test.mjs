@@ -4,7 +4,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ASSETS, coatRow, gltfIO, readManifest, RECIPES } from './build.mjs';
 import { sha256 } from './lib/bake.mjs';
-import { ALL_ASSETS_BYTES, limitIssues, limitsFor } from './lib/limits.mjs';
+import { FAR_PREFIX } from './lib/far.mjs';
+import { farModel } from './far.mjs';
+import { ALL_ASSETS_BYTES, FAR_SHARE, limitIssues, limitsFor } from './lib/limits.mjs';
 import { posedVertices, rigidVertices, turnedWorlds } from './preview.mjs';
 import { transformPoint } from './lib/mat.mjs';
 
@@ -103,6 +105,55 @@ for (const [id, row] of rows)
     }
     assert.ok(row.collision.radius > 0 && row.collision.height > 0);
   });
+
+test('a far mesh draws the vertices of its pose with fewer triangles, made by far.mjs', async () => {
+  const farRows = rows.filter(([, row]) => Object.values(row.poses ?? {}).some((p) => p.far));
+  assert.deepEqual(
+    farRows.map(([id]) => id),
+    ['cat.chili'],
+  );
+  for (const [id, row] of farRows) {
+    const bytes = readFileSync(path.join(ASSETS, row.file));
+    const document = await (await gltfIO()).readBinary(new Uint8Array(bytes));
+    const nodes = document.getRoot().listNodes();
+    for (const [pose, { triangles, size, far }] of Object.entries(row.poses)) {
+      if (!far) continue;
+      const near = nodes.find((node) => node.getName() === `pose_${pose}`);
+      const light = nodes.find((node) => node.getName() === `${FAR_PREFIX}${pose}`);
+      assert.ok(near && light, `${id} has its pose ${pose} and its far mesh`);
+      const [full] = near.getMesh().listPrimitives();
+      const [primitive, ...more] = light.getMesh().listPrimitives();
+      assert.equal(more.length, 0);
+      assert.equal(light.getSkin(), null, 'the far mesh borrows the skin of its pose');
+      assert.equal(
+        primitive.getAttribute('POSITION'),
+        full.getAttribute('POSITION'),
+        'the same vertices: the same pivots, joints and clips',
+      );
+      const indices = primitive.getIndices().getArray();
+      assert.equal(indices.length / 3, far.triangles);
+      assert.ok(far.triangles <= triangles * FAR_SHARE, `${far.triangles} of ${triangles}`);
+      assert.ok(far.triangles >= triangles * 0.05, 'still a cat');
+      assert.ok(far.error > 0 && far.error < 0.01, `${far.error} m`);
+      assert.deepEqual(light.getExtras(), { farError: far.error });
+      const count = full.getAttribute('POSITION').getCount();
+      assert.ok(indices.every((index) => index < count));
+      const { positions } = posedVertices(document, pose, undefined, 0);
+      const used = [...new Set(indices)].map((index) => positions[index]);
+      const extent = [0, 1, 2].map(
+        (axis) => Math.max(...used.map((p) => p[axis])) - Math.min(...used.map((p) => p[axis])),
+      );
+      extent.forEach((value, axis) =>
+        assert.ok(Math.abs(value - size[axis]) < 0.01, `as large as the pose on axis ${axis}`),
+      );
+    }
+    const recipe = JSON.parse(
+      readFileSync(path.join(RECIPES, row.file.replace(/\.glb$/, '.json')), 'utf8'),
+    );
+    const again = await farModel(recipe, bytes, row);
+    assert.deepEqual(again.row, row, 'far.mjs makes the committed row again');
+  }
+});
 
 function rigidModel(document, row) {
   const root = document.getRoot();

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { Document } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { buildModel, gltfIO } from './build.mjs';
+import { addFarNode, FAR_PREFIX } from './lib/far.mjs';
 import { buildRigidModel } from './lib/rigid.mjs';
 import { atlasLayout, atlasTexture, bakeAtlas, sha256 } from './lib/bake.mjs';
 import { limitIssues, LIMITS, limitsFor } from './lib/limits.mjs';
@@ -257,7 +258,10 @@ test('the larger coat and mesh budgets apply only to Chili', () => {
 test('the limits name what is over them', () => {
   const row = {
     bytes: LIMITS.bytes + 1,
-    poses: { stand: { triangles: LIMITS.trianglesInPose + 1 } },
+    poses: {
+      stand: { triangles: LIMITS.trianglesInPose + 1 },
+      sit: { triangles: 100, far: { triangles: 21 } },
+    },
     texture: { width: 2048, height: 1024 },
     joints: 25,
     extensions: ['KHR_draco_mesh_compression'],
@@ -281,6 +285,7 @@ test('the limits name what is over them', () => {
     'clip for idle',
     'the clip groom',
     'the clip fold',
+    'the far mesh of sit has 21 triangles',
   ])
     assert.ok(
       issues.some((issue) => issue.includes(part)),
@@ -332,6 +337,69 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
   let warm = 0;
   for (let i = 0; i < baked.length; i += 3) if (baked[i] > 150 && baked[i + 2] < 100) warm++;
   assert.ok(warm > 64 * 64 * 0.2, `the atlas carries the source colour: ${warm} pixels`);
+});
+
+test('the build adds a far mesh to a pose that asks for one, and refuses one over its share', async () => {
+  const [stand, sit] = recipe.poses;
+  const farRecipe = { ...recipe, poses: [{ ...stand, far: { share: 0.5, error: 1 } }, sit] };
+  await assert.rejects(
+    buildModel({ recipe: farRecipe, source: await sheet() }),
+    /the far mesh of stand has \d+ triangles, over 0.2 of its pose/,
+  );
+});
+
+test('a far mesh draws its pose’s own vertices with a share of the triangles, and replaces an older one', () => {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const ball = { positions: [0, 0, 0], indices: [] };
+  const [rings, around] = [16, 32];
+  for (let ring = 1; ring < rings; ring++)
+    for (let s = 0; s < around; s++) {
+      const [polar, azimuth] = [(ring / rings) * Math.PI, (s / around) * Math.PI * 2];
+      const r = 0.1 * Math.sin(polar);
+      ball.positions.push(
+        r * Math.sin(azimuth),
+        0.1 - 0.1 * Math.cos(polar),
+        r * Math.cos(azimuth),
+      );
+    }
+  ball.positions.push(0, 0.2, 0);
+  const at = (ring, s) => 1 + (ring - 1) * around + (s % around);
+  const top = ball.positions.length / 3 - 1;
+  for (let s = 0; s < around; s++) {
+    ball.indices.push(0, at(1, s + 1), at(1, s));
+    ball.indices.push(top, at(rings - 1, s), at(rings - 1, s + 1));
+    for (let ring = 1; ring < rings - 1; ring++)
+      ball.indices.push(
+        ...[at(ring, s), at(ring, s + 1), at(ring + 1, s)],
+        ...[at(ring + 1, s), at(ring, s + 1), at(ring + 1, s + 1)],
+      );
+  }
+  const accessor = (type, array) =>
+    document.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  const near = document
+    .createPrimitive()
+    .setAttribute('POSITION', accessor('VEC3', new Float32Array(ball.positions)))
+    .setIndices(accessor('SCALAR', new Uint32Array(ball.indices)));
+  const pose = document.createNode('pose_stand').setMesh(document.createMesh().addPrimitive(near));
+  document.createScene().addChild(pose);
+  const metres = [];
+  for (let i = 0; i < ball.positions.length; i += 3) metres.push(ball.positions.slice(i, i + 3));
+  const triangles = ball.indices.length / 3;
+  addFarNode(document, pose, metres, { share: 0.5, error: 1 });
+  const far = addFarNode(document, pose, metres, { share: 0.15, error: 1 });
+  const lights = document
+    .getRoot()
+    .listNodes()
+    .filter((node) => node.getName() === `${FAR_PREFIX}stand`);
+  assert.equal(lights.length, 1);
+  const [primitive] = lights[0].getMesh().listPrimitives();
+  assert.equal(primitive.getAttribute('POSITION'), near.getAttribute('POSITION'));
+  assert.equal(primitive.getIndices().getCount() / 3, far.triangles);
+  assert.ok(far.triangles <= triangles * 0.15 && far.triangles > 20, `${far.triangles}`);
+  assert.ok(far.error > 0 && far.error < 0.02, `${far.error} m`);
+  assert.deepEqual(lights[0].getExtras(), { farError: far.error });
+  assert.equal(document.getRoot().listAccessors().length, 2 + 1, 'the older indices are gone');
 });
 
 async function namedBoxes(parts) {

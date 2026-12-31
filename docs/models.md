@@ -201,6 +201,7 @@ same pose over 0.14 s.
 | `apps/web/src/models/assets/<name>.glb`    | the optimised model with one WebP atlas, or flat colours for a rigid model     |
 | `apps/web/src/models/assets/manifest.json` | a row per model: bytes, checksums, poses, clips, states, collision, provenance |
 | `tools/models/recipes/<name>.json`         | how the model is made from its source                                          |
+| `tools/models/far.mjs`                     | adds a pose's far mesh to the committed GLB and its row                        |
 
 The default limits are 400 kB, 5,000 triangles per pose and a 1024² atlas. The shared cat GLB may use up to 1 MB,
 20,000 triangles and a 2048² atlas. The denser mesh rounds the ears and muzzle, and the extra texture
@@ -245,6 +246,7 @@ browser. A rigid model is drawn at rest, panned, tilted and both.
    kinematics solve places the elbow or knee. The GLB stores the resulting translations and rotations
    as standard glTF tracks, so the viewer only needs the mixer.
 6. Quantize, meshopt, check the limits (`tools/models/lib/limits.mjs`).
+7. A pose with `far` in its recipe gets a far mesh after the vertices are reordered ([A far mesh](#a-far-mesh)).
 
 A source that already has a skeleton and clips needs the rig step replaced by a renaming of its clips; that is
 not built.
@@ -277,10 +279,32 @@ disc, about the vertical through the base's centre), `tilt` (the head about its 
 and `lens`, midway between the two lenses because which one captures is not known. At rest the lens looks
 along `-z`. Within the default limits it has 3,944 triangles and 35 kB.
 
+## A far mesh
+
+Seen from the first view, a cat is about 12 pixels long, and her 18,672 triangles were a quarter of the frame.
+A pose with `"far": { "share": 0.15, "error": 0.02 }` in its recipe also has a lighter mesh, the node
+`far_<pose>`:
+
+- **The same vertices:** its one primitive uses the pose's own `POSITION` accessor with a simplified index
+  (meshoptimizer, at most `share` of the triangles), so pivots, joints, skin, clips and the blink are the pose's.
+  Chili's has 2,800 triangles and costs 8 kB of the GLB. Pepper draws Chili's.
+- **Its error in metres** is the node's `farError` and the row's `poses.<pose>.far`: how far the simplified
+  surface strays from the full one, measured on the bind pose (2.9 mm for Chili). The limits allow at most a
+  fifth of the pose's triangles (`FAR_SHARE`).
+- **Made last:** the build adds it after `reorder` and `meshopt`, which would otherwise give it vertices of its
+  own. `pnpm models:far <name>` (through the heavy queue) adds or replaces it in the committed GLB, without the
+  source, and writes the row.
+- **In the viewer** `models/load.ts` takes its index onto the pose's geometry and drops the node; the pose draws
+  it while its error is under half a pixel on screen
+  ([realistic-render.md](design/realistic-render.md#104-far-meshes)). The pet page and a cat close in a walk draw the
+  full mesh.
+
 ## Tests
 
 - `tools/models/build.test.mjs`: each step by itself, the whole pipeline on a made-up sheet of two boxes, a
   rigid recipe on two named boxes, and the primitives' windings.
+- `tools/models/build.test.mjs` and `assets.test.mjs`: a far mesh uses its pose's vertices with at most its share of
+  the triangles, keeps the pose's size, replaces an older one, and `far.mjs` makes the committed row again.
 - `tools/models/assets.test.mjs`: every committed model against its row and the limits: bytes, checksum,
   extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot. A rigid
   model's nodes are where its row says, and the PIXY pans and tilts about its axes, its lens faces `-z` and
