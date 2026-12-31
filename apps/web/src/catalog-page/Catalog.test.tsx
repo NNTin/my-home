@@ -55,7 +55,7 @@ describe('catalogSections', () => {
           'Wooden trolley',
         ],
       ],
-      ['Bed room', ['Bed', 'Chest of drawers', 'Wardrobe']],
+      ['Bed room', ['Bed', 'Chest of drawers', 'Desk lamp', 'Wardrobe']],
       ['Corridor', ['Shoe cabinet', 'Shoe rack']],
       ['Dining', ['Chair', 'Dining table', 'Round table']],
       ['Facade', ['Satellite dish']],
@@ -272,6 +272,7 @@ describe('CatalogPage', () => {
     ).toEqual([
       'furniture.bed',
       'furniture.chest-of-drawers',
+      'furniture.desk-lamp',
       'furniture.wardrobe',
       'furniture.radiator-bed',
     ]);

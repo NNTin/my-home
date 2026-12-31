@@ -36,4 +36,11 @@ export const bedRoomAbout: Readonly<Record<string, TypeAbout>> = {
       head: { dome: 'Dome uplighter' },
     },
   },
+  'furniture.desk-lamp': {
+    labels: {
+      diameter: 'Foot diameter',
+      reach: 'Reach of the arm',
+    },
+    allowance: 'The arm bends forward past the foot, by its reach.',
+  },
 };

@@ -43,6 +43,7 @@ describe('catalog', () => {
       'furniture.chest-of-drawers',
       'furniture.armchair',
       'furniture.floor-lamp',
+      'furniture.desk-lamp',
       'furniture.house-plant',
       'furniture.desk',
       'furniture.shoe-cabinet',
@@ -228,6 +229,7 @@ describe('catalog', () => {
       'furniture.chest-of-drawers': ['color', 'width', 'height', 'depth', 'drawers', 'fronts'],
       'furniture.armchair': ['color', 'style', 'width', 'depth', 'height'],
       'furniture.floor-lamp': ['color', 'head', 'diameter', 'height'],
+      'furniture.desk-lamp': ['color', 'diameter', 'height', 'reach'],
       'furniture.house-plant':
         'shape leafColor potColor standColor diameter potHeight height spread stand'.split(' '),
       'furniture.desk': 'color width depth height base baseColor screenWidth use pedestal'.split(
@@ -535,6 +537,7 @@ describe('catalog', () => {
     );
     expect(mounted).toEqual({
       'furniture.screen': ['floor', 0.75],
+      'furniture.desk-lamp': ['floor', 0.95],
       'furniture.pc-tower': ['floor', 0.75],
       'furniture.printer-3d': ['floor', 0.63],
       'furniture.monitor-riser': ['floor', 0.75],

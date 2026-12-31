@@ -94,7 +94,9 @@ describe('furniture editor', () => {
     for (const group of ['Bed room', 'Dining', 'Living room', 'Work room'])
       expect((await picker()).getByRole('group', { name: group })).toBeInTheDocument();
     expect(
-      (await picker()).getAllByRole('button', { name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk/ }),
+      (await picker()).getAllByRole('button', {
+        name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk(?! lamp)/,
+      }),
     ).toHaveLength(6);
   });
 

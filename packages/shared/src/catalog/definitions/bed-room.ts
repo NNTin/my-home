@@ -119,3 +119,23 @@ export const floorLamp = defineType({
   snapping: { wall: 'none' },
   footprint: 'ellipse',
 });
+
+export const deskLamp = defineType({
+  id: 'furniture.desk-lamp',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Desk lamp',
+  category: 'Bed room',
+  placement: 'floor',
+  mounting: 'floor',
+  elevation: 0.95,
+  params: {
+    color: color('#eeeeea'),
+    diameter: length(0.12, 0.08, 0.2),
+    height: length(0.5, 0.25, 0.8),
+    reach: length(0.19, 0.05, 0.4),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'ellipse',
+  allowance: { front: 0.4 },
+});

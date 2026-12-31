@@ -167,6 +167,7 @@ describe('furniture types', () => {
       'bath.trolley',
       'furniture.bed',
       'furniture.chest-of-drawers',
+      'furniture.desk-lamp',
       'furniture.wardrobe',
       'furniture.shoe-cabinet',
       'furniture.shoe-rack',

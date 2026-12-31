@@ -463,6 +463,7 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 | `furniture.chest-of-drawers` | floor    | 78 × 41 × 95 cm, white, three drawers with frosted glass in a frame, a pull on each | drawers (1–6), fronts (frosted glass in a frame, solid)                         |
 | `furniture.armchair`         | floor    | 82 × 96 × 101 cm wing chair, seat at 44 cm, dark grey, on short legs                | style (wing chair, footstool)                                                   |
 | `furniture.floor-lamp`       | floor    | 28 cm round foot, 175 cm high, black, a dome uplighter                              | head (dome uplighter, ring)                                                     |
+| `furniture.desk-lamp`        | floor    | 12 cm round foot, 50 cm high, white, a gooseneck arm reaching 19 cm, at 95 cm       | reach (the arm, foot to head)                                                   |
 
 - The **wardrobe**'s doors share its width; a **mirror door** (`mirrorDoor`: the first, second, … from the left
   seen from the front, 0 for none) has a width of its own (`mirrorWidth`) and the others share the rest: a wall of
@@ -471,6 +472,9 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 - The **footstool** is the armchair's type in its `stool` style with its own size (60 × 40 × 44 cm): a placement
   of its own, moved on its own.
 - The **floor lamp** is drawn switched off and casts no light, as in the photos it was made from.
+- The **desk lamp** (photos `6f475fad`, `ee036151`, `c8e8a1ec`, `307bf122`) stands on a chest or a desk by its
+  `elevation` (95 cm, the chest of drawers' top): its gooseneck rises from the foot and bends forward by its `reach`
+  to a small head, past the foot by the type's allowance. It is drawn switched off, like the floor lamp.
 - A **bookcase with glazed doors** is `furniture.display-cabinet` in its `glazed-doors` layout with frames in the
   cabinet colour (80 × 30 × 202 cm in the Bed room).
 
