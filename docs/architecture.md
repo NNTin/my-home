@@ -123,6 +123,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `agents/agent-layer`                        | `scene/AgentSlots.tsx`, `live/live-layer.tsx`                        |
 | `models/model-layer`                        | `scene/ActorSlots.tsx`                                               |
 | `light-layers/light-layers`                 | `scene/bakedFrame.ts`                                                |
+| `scene/compile-later`                       | `scene/compileAhead.ts`                                              |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.

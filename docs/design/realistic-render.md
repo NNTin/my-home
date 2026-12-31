@@ -447,7 +447,8 @@ moving between rooms, compiles nothing.
 - **Things that do change programs are view changes,** and happen rarely: switching a section on or off
   (a clipping plane), a finish appearing for the first time, the first highlight of a piece, a light setting
   beyond the lights the canvas was made with (D122). All but the light setting are **compiled right after the
-  first frame**, in idle tasks, never in a frame that is shown (`compileLater`, `scene/shaderWarmUp.ts`), one
+  first frame**, in idle tasks, never in a frame that is shown (`compileLater`, `scene/shaderWarmUp.ts`, in the
+  lazy chunk `compile-later`, which the first idle task loads), one
   step per task: the scene with the section's state flipped (a placeholder plane while no section is on, none
   while one is), with the section's stencil counters and caps and the shadow casters' depth programs drawn
   into two 1 × 1 scratch lights; every finish of the library, plain and with the selection's and the

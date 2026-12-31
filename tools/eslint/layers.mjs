@@ -80,6 +80,7 @@ export const packages = [
       'agents/agent-layer',
       'models/model-layer',
       'light-layers/light-layers',
+      'scene/compile-later',
     ],
   },
   {

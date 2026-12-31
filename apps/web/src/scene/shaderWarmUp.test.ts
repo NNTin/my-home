@@ -24,11 +24,10 @@ import { IDLE_AFTER_FIRST_FRAME } from './shaders';
 import {
   compileLater,
   flippedSection,
-  idleSteps,
-  LaterCompiles,
   type LaterRenderer,
   type LaterSources,
 } from './shaderWarmUp';
+import { idleSteps, LaterCompiles } from './compileAhead';
 
 interface Compiled {
   object: Object3D;

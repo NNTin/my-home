@@ -65,6 +65,7 @@ export const LAZY_CHUNKS = [
   'catalog-types',
   'walk-hud',
   'light-layers',
+  'compile-later',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

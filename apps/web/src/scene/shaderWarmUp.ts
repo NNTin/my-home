@@ -15,7 +15,6 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import { SECTION_PLANES } from '../finishes/planes';
-import { latestWins, type Scope } from '../scope/scope';
 import { IDLE_AFTER_FIRST_FRAME, type LaterStep } from './shaders';
 import { PARALLEL_COMPILE, type WarmSteps } from './warm-up';
 
@@ -210,43 +209,4 @@ export async function compileLater(
     steps.done();
   }
   return ran;
-}
-
-const IDLE_FALLBACK_MS = 200;
-
-export function idleSteps(scope: Scope): WarmSteps {
-  return {
-    next: () =>
-      new Promise<void>((resolve) => {
-        if (scope.ended) return resolve();
-        const forget = scope.onEnd(resolve);
-        scope.idle(() => {
-          forget();
-          resolve();
-        }, IDLE_FALLBACK_MS);
-      }),
-    done: () => undefined,
-    ended: () => scope.ended,
-  };
-}
-
-export class LaterCompiles {
-  private readonly runs = latestWins();
-  private running: Promise<void> = Promise.resolve();
-
-  start(run: (scope: Scope) => Promise<void>): void {
-    this.running = run(this.runs.start());
-  }
-
-  async settled(): Promise<void> {
-    let awaited: Promise<void>;
-    do {
-      awaited = this.running;
-      await awaited;
-    } while (awaited !== this.running);
-  }
-
-  end(): void {
-    this.runs.end();
-  }
 }
