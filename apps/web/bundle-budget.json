@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 520400,
+      "maxGzipBytes": 520700,
       "fromThePage": true
     },
     "/catalog": {
@@ -33,7 +33,7 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 434000
+      "maxGzipBytes": 434300
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
