@@ -108,16 +108,18 @@ describe('the preview workflow', () => {
   it("queues the checks for their runners while perf runs, and starts them only after perf's shards", () => {
     const checks = environmentJob('staging-checks');
     assert.match(checks, /^ {4}needs: \[preview-ready, perf-gate\]$/m);
-    assert.match(checks, /needs\.perf-gate\.result != 'failure'/);
+    assert.doesNotMatch(checks, /needs\.perf-gate\.result/, 'a gate that gave up skips no check');
     const steps = checks.split('\n      - ');
     const wait = steps.findIndex((step) => step.includes('node tools/ci/perf-wait.mjs'));
     const run = steps.findIndex((step) => step.includes('uses: ./.github/actions/staging-check'));
     assert.ok(wait > 0 && wait < run, 'the wait comes before the check');
-    assert.match(steps[wait] ?? '', /inputs\.target == 'preview'/);
+    assert.match(steps[wait] ?? '', /^ {8}if: steps\.token\.outputs\.present == 'true'$/m);
     const gate = environmentJob('perf-gate');
     assert.match(gate, /^ {4}needs: preview-ready$/m);
     assert.match(gate, /inputs\.target == 'staging'/);
     assert.match(gate, /node tools\/ci\/perf-wait\.mjs$/m);
+    assert.match(gate, /^ {10}PERF_WAIT_SECONDS: 1680$/m);
+    assert.match(gate, /^ {4}timeout-minutes: 30$/m);
     assert.doesNotMatch(gate, /^ {4}name: staging-checks/m, 'the hold counts only the checks');
   });
 

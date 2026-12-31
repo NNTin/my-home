@@ -8,8 +8,8 @@ const job = (name, status) => ({ name: `environment-checks / ${name}`, status })
 /** @param {ReturnType<typeof job>[]} list */
 const listed = (...list) => JSON.stringify({ jobs: list });
 
-/** @param {(string | null)[]} answers */
-async function wait(answers) {
+/** @param {(string | null)[]} answers @param {Record<string, string>} [env] */
+async function wait(answers, env = {}) {
   /** @type {string[]} */
   const asked = [];
   /** @type {string[]} */
@@ -18,7 +18,7 @@ async function wait(answers) {
   let polls = 0;
   const code = await main(
     [],
-    { GITHUB_REPOSITORY: 'o/r', RUN_ID: '7', RUN_ATTEMPT: '2' },
+    { GITHUB_REPOSITORY: 'o/r', RUN_ID: '7', RUN_ATTEMPT: '2', ...env },
     {
       gh: (path) => {
         asked.push(path);
@@ -85,6 +85,18 @@ describe('perf-wait', () => {
     assert.match(waited.out, /the jobs of this attempt could not be listed/);
     assert.equal(openPerf(null), null);
     assert.deepEqual(openPerf({ jobs: [] }), []);
+  });
+
+  it('gives up at its own limit with a warning and lets the checks start, which then wait on their runners', async () => {
+    const waited = await wait([listed(job('staging-checks (perf 2/2)', 'queued'))], {
+      PERF_WAIT_SECONDS: '30',
+    });
+    assert.equal(waited.code, 0);
+    assert.equal(waited.polls, 4);
+    assert.match(
+      waited.out,
+      /^::warning::perf's shards had not finished after 30 s \(waiting for staging-checks \(perf 2\/2\)\): the checks start/m,
+    );
   });
 
   it('answers --help', async () => {

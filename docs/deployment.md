@@ -295,7 +295,8 @@ with the home it runs in; a test fails on one that has none.
 - **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
   phone), start once the preview answers, and the other checks wait for both and then run whatever their result,
   so it never measures the load they make. On a preview the checks start with them and wait on their own runners
-  (`tools/ci/perf-wait.mjs`); on staging the job `perf-gate` waits before the checks start. On a preview the two run at once, each in its own
+  (`tools/ci/perf-wait.mjs`); on staging the job `perf-gate` waits before the checks start, for at most 28
+  minutes, and a check that starts after it gave up waits for the rest on its own runner. On a preview the two run at once, each in its own
   browser on its own runner: what gates a run of `develop` is counted, and a count does not depend on load. Only
   the desktop's first viewer, which shares a marker, reads the real live feed; the phone's and both drag
   profiles get the empty feed of the other checks, so one shard's marker never draws into the other. On

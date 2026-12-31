@@ -246,8 +246,9 @@ concurrently against the active preview.
   checks therefore queue together with `perf`'s shards, once the preview answers, and wait on their runners
   until `perf` has finished (`tools/ci/perf-wait.mjs`): `perf` still measures alone, and a wait for a runner
   passes during its 10 to 12 minutes. On staging, where `perf`'s shards run one after the other, the job
-  `perf-gate` waits for them before the checks start. The hold never lets a check run longer, and the checks
-  keep their limits. A hold that runs out of time
+  `perf-gate` waits for them before the checks start, until a little before its own 30 minutes: should a busy
+  day stretch `perf` past them, the gate warns and lets the checks start, and each waits on its runner for the
+  rest. The hold never lets a check run longer, and the checks keep their limits. A hold that runs out of time
   says that it timed out and names the checks still open. Those checks then fail against a preview that
   is gone, so read the hold's message before theirs.
 
