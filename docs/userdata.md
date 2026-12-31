@@ -413,8 +413,8 @@ The result is refused when it would:
 - make rooms overlap, fold a room over itself, give it a side shorter than 0.3 m, or pull a room side off its
   wall;
 - shorten a wall below 0.1 m, turn it round, detach it from a wall it met, push it into a parallel wall beside
-  it (touching is fine), or join it end to end with a wall in line with it (it would move with that wall from
-  then on);
+  it or bring one of its ends inside a parallel wall's body (touching is fine), or join it end to end with a wall
+  in line with it (it would move with that wall from then on);
 - split a room along one of its sides, even in part;
 - put a door or window past its wall's end or top, over another opening or across a wall that meets its wall;
   widths are 0.3–4 m, heights 0.3–3 m, sills 0–2.5 m;
