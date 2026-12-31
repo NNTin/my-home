@@ -303,6 +303,9 @@ interior doors, the swing side is left or right in plan when facing from the wal
 The open amount sets the displayed angle from fully closed to 90°. The apartment seed uses open poses
 to keep the walking routes clear. Openings without a leaf override use the frame-only style.
 
+An exterior door's frame stands in the middle of the wall or at its inside face (`frameAt`); at the inside
+face the wall's depth less the frame's is left open outside it, as a niche.
+
 An interior door's solid leaf may carry a board (`leafBoard`: none or a pegboard): a white board of staggered
 slots with four hooks and two small shelves, hung by a dark board over the leaf's top. It is centred on the leaf,
 at most as wide as the leaf less 1 cm each side, `leafBoardTop` below the leaf's top, on the face the leaf opens

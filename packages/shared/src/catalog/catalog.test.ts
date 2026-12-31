@@ -214,6 +214,7 @@ describe('catalog', () => {
         'hingeSide',
         'openAmount',
         'handleColor',
+        'frameAt',
       ],
       'door.french': ['frameColor', 'leaves'],
       'door.garage': ['frameColor', 'panelColor'],
