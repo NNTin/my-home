@@ -1,0 +1,65 @@
+name: Push an image
+description: >-
+  Builds an image and pushes it to GHCR with docker/build-push-action, and pushes it once more when the
+  registry refuses the first push. GHCR can answer "blob unknown to registry" for a blob the same push uploaded
+  a moment before (develop run 52908621483): the second push, from the build cache, finds the blob there. The
+  first failure stays visible as a warning and in the step summary (docs/container-images.md § A push the
+  registry refuses).
+inputs:
+  file:
+    description: The Dockerfile
+    required: true
+  tags:
+    description: The tags, one per line
+    required: true
+  build-args:
+    description: Build arguments, one per line
+    default: ''
+  labels:
+    description: Labels, one per line
+    default: ''
+  cache-scope:
+    description: The GitHub Actions cache scope; none when empty
+    default: ''
+outputs:
+  digest:
+    description: The digest of the pushed image
+    value: ${{ steps.first.outputs.digest || steps.again.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - name: Push
+      id: first
+      continue-on-error: true
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        file: ${{ inputs.file }}
+        push: true
+        tags: ${{ inputs.tags }}
+        build-args: ${{ inputs.build-args }}
+        labels: ${{ inputs.labels }}
+        cache-from: ${{ inputs.cache-scope && format('type=gha,scope={0}', inputs.cache-scope) || '' }}
+        cache-to: ${{ inputs.cache-scope && format('type=gha,scope={0},mode=max', inputs.cache-scope) || '' }}
+    - name: Say that the first push failed, and wait for the registry
+      if: steps.first.outcome == 'failure'
+      shell: bash
+      env:
+        FILE: ${{ inputs.file }}
+      run: |
+        echo "::warning title=Push refused::the first push of $FILE failed; see the step Push above. Pushing once more in 30 s."
+        echo "- The first push of \`$FILE\` failed and was pushed once more." >> "$GITHUB_STEP_SUMMARY"
+        sleep 30
+    - name: Push once more
+      id: again
+      if: steps.first.outcome == 'failure'
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        file: ${{ inputs.file }}
+        push: true
+        tags: ${{ inputs.tags }}
+        build-args: ${{ inputs.build-args }}
+        labels: ${{ inputs.labels }}
+        cache-from: ${{ inputs.cache-scope && format('type=gha,scope={0}', inputs.cache-scope) || '' }}
+        cache-to: ${{ inputs.cache-scope && format('type=gha,scope={0},mode=max', inputs.cache-scope) || '' }}

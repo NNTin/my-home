@@ -4,10 +4,10 @@ Four images are built from the Dockerfiles in this repository (build context: th
 
 | Image                          | Dockerfile               | Contents                                                                                                         |
 | ------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:24-slim`, port 3000                                                              |
+| `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:26-slim`, port 3000                                                              |
 | `ghcr.io/nntin/my-home-web`    | `apps/web/Dockerfile`    | Static web build on unprivileged nginx, port 8080, proxies `/api` to the api                                     |
-| `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:24-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
-| `ghcr.io/nntin/my-home-masks`  | `apps/masks/Dockerfile`  | The masks service with its two models on `node:24-slim`, port 3200 ([masks.md](masks.md))                        |
+| `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:26-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
+| `ghcr.io/nntin/my-home-masks`  | `apps/masks/Dockerfile`  | The masks service with its two models on `node:26-slim`, port 3200 ([masks.md](masks.md))                        |
 
 ## Triggers and tags
 
@@ -32,6 +32,16 @@ builds them only when no run of `develop` built that commit. Every published bui
   `:vX.Y.Z`, never `:latest`.
 - Deployments never use a tag: the chart that CI publishes pins the images by digest.
 - The packages are private. The cluster pulls them with a read-only credential.
+
+## A push the registry refuses
+
+Every image CI pushes to GHCR goes through the action
+[`.github/actions/push-image`](../.github/actions/push-image/action.yml): `docker/build-push-action` with the
+build cache, and one more push 30 seconds later when the first one fails. GHCR can refuse a manifest for a blob
+the same push uploaded a moment before ("blob unknown to registry"); the second push, from the build cache, finds
+the blob there. A second failure fails the job. The first one stays visible: a warning "Push refused" on the run
+and a line in its summary. No workflow pushes with `docker/build-push-action` itself
+(`tools/ci/image-pushes.test.mjs`).
 
 ## Runtime configuration
 
