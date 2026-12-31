@@ -1,14 +1,14 @@
 {
   "browser": "chromium 161.0.8219.4",
   "views": {
-    "default": "f27e541479a609bd8ac6c590e6c83b80a51954f68daa203feb4298086dba3cc0",
-    "souterrain": "f27e541479a609bd8ac6c590e6c83b80a51954f68daa203feb4298086dba3cc0",
+    "default": "108181667165727cafdaa58ca78e4aac07bc32f750652676dfedfea79044ef91",
+    "souterrain": "108181667165727cafdaa58ca78e4aac07bc32f750652676dfedfea79044ef91",
     "ground-floor": "9aa8b849db1584d3f5eb5f5e7a76961e1ac2c4851520ad2fa0c6e5871655def5",
     "first-floor": "f1d0267b95ae1d93beda6a2699c163bbc103d96b4612fdd9fad1f9d4218bb90b",
     "orbit-180": "fac86e86bddf0cb10b0ad3309b8922aaca051db9f54967fb62f6e95fa4ebbe75",
     "steep": "a7f71253738cbc1b77d99f4a7c65c1efa765ac1ab6156c3708a601ccba981773",
-    "phone": "bbdba5e8f7dccc19c4ca5d1c591cd01c6d89e3e791cc88497ee074cd3c243aeb",
-    "default-beautiful": "e05b4263ce93e846017d2288be2747b329ab0fb308ed2fc4732c36d08814c864",
+    "phone": "3eb58e07f22833678fa3ba21f45182c64c1237e8625ba6449d867217f7889551",
+    "default-beautiful": "392e600c9da73ac26315afe7b1b54c92925fea3fb98cd97d333e86f3ecbcf36a",
     "walk-fast": "d957da8181b0c37d49296d2c7d2dc3fe1004b225523e193a60dd07683143c3fc",
     "phone-auto": "9a2ade70984c0cf854a241fbcb37f9df5685a78b9df2c05e1d9e9dad3a0887ff",
     "cutaway-fast": "fa151c1774c6fde4b9285de78ef018414d4923d029bb4ed262d750c36c26c80a",
