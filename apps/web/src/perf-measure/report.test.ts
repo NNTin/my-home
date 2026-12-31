@@ -1,6 +1,8 @@
 import {
   KeptPerf,
+  MeasuredPerf,
   PERF_PATHS,
+  PERF_SCENES,
   PERF_BEAUTIFUL_WHAT_IFS,
   PERF_FAST_WHAT_IFS,
   PERF_TIERS,
@@ -18,6 +20,7 @@ import {
   ms,
   NOT_AVAILABLE,
   percentile,
+  perfData,
   perfReport,
   spread,
   type PerfContext,
@@ -466,5 +469,102 @@ describe('the table of the measure page', () => {
     expect(
       KeptPerf.safeParse({ v: 1, value: { ...value, runs: [{ tier: 'slow' }] } }).success,
     ).toBe(false);
+  });
+});
+
+describe('the table of a run of some scenes', () => {
+  const scenes = ['fast-house', 'beautiful-walk', 'soak'] as const;
+  const runs = [
+    run(),
+    run({ path: 'house' }),
+    run({ tier: 'beautiful', path: 'walk' }),
+    run({ afterSoak: true, frameMs: [22, 22, 30] }),
+  ];
+  const headings = (report: string) => report.split('\n').filter((line) => line.startsWith('#'));
+
+  it('leaves out the tables and rows of the scenes not asked for, and names those it ran', () => {
+    const report = perfReport(context, kept(runs), scenes);
+    expect(headings(report)).toEqual([
+      '### Frame time on this device (`/?perf=measure`)',
+      '#### Frame time by tier and path',
+      '#### After continuous motion (fast tier, the first view turning)',
+      '#### Loading',
+      '#### Long animation frames',
+    ]);
+    expect(report).toContain('| Scenes | fast-house, beautiful-walk, soak |');
+    expect(
+      rowsOf(report, '#### Frame time by tier and path').map(([t, p]) => `${t}: ${p}`),
+    ).toEqual(['Fast: The whole house, turning', 'Beautiful: A walk, forward and turning']);
+    expect(rowsOf(report, '#### Loading').map((cells) => cells[0])).toEqual([
+      'Fast',
+      'Beautiful, walking',
+    ]);
+    expect(
+      rowsOf(report, '#### After continuous motion (fast tier, the first view turning)')[0],
+    ).toEqual(['Before', '17.0 ms', '40.0 ms', '40.0 ms']);
+  });
+
+  it('has the what-if tables of both tiers and no path table for the what-ifs alone', () => {
+    const report = perfReport(context, kept([run()]), ['what-ifs']);
+    expect(headings(report)).toEqual([
+      '### Frame time on this device (`/?perf=measure`)',
+      '#### What if (fast tier, the first view turning)',
+      '#### What if (beautiful tier, the first view turning)',
+      '#### Loading',
+      '#### Long animation frames',
+    ]);
+    expect(rowsOf(report, '#### Loading').map((cells) => cells[0])).toEqual(['Fast', 'Beautiful']);
+  });
+
+  it('prints the full table for no list as before, and only adds the scenes for a list of all', () => {
+    const all = perfReport(context, kept(runs));
+    expect(all).not.toContain('| Scenes |');
+    expect(perfReport(context, kept(runs), PERF_SCENES)).toBe(
+      all.replace(/(\| Runs \| [^\n]*\|)/, `$1\n| Scenes | ${PERF_SCENES.join(', ')} |`),
+    );
+  });
+
+  it('prints the sample the staging check is tested with for some scenes', () => {
+    const boot = (tier: PerfBoot['tier'], walk: boolean): PerfBoot => ({
+      tier,
+      walk,
+      compileRuns: 1,
+      programs: 31,
+      textures: 24,
+      uploads: { count: 0, ms: 0, slowest: [] },
+    });
+    const partial = perfReport(
+      context,
+      kept(runs, { boots: [boot('fast', false), boot('beautiful', true)] }),
+      scenes,
+    );
+    const fixture = readFileSync(
+      join(process.cwd(), '../../packages/shared/test-fixtures/perf-measure-table-partial.txt'),
+      'utf8',
+    );
+    expect(`${partial}\n`).toBe(fixture);
+  });
+});
+
+describe('the data of the measure page', () => {
+  it('gives what it kept and the context as the schema takes them, with the scenes asked for', () => {
+    const value = kept([run(), run({ whatIf: 'ratio-1', switchMs: 12, switchLinks: 0 })]);
+    const data = perfData(context, value, ['what-ifs']);
+    expect(MeasuredPerf.parse(JSON.parse(JSON.stringify(data)))).toEqual(data);
+    expect(data).toEqual({
+      v: 1,
+      scenes: ['what-ifs'],
+      context: { ...context, time: '2026-12-26T12:00:00.000Z' },
+      kept: value,
+    });
+  });
+
+  it('leaves out the scenes of a full run and the values the device could not give', () => {
+    const data = perfData({ ...context, commit: undefined, gpu: undefined }, kept([]));
+    expect(data).not.toHaveProperty('scenes');
+    expect(data.context).not.toHaveProperty('commit');
+    expect(data.context).not.toHaveProperty('gpu');
+    expect(MeasuredPerf.safeParse(data).success).toBe(true);
+    expect(MeasuredPerf.safeParse({ ...data, scenes: ['slow-first'] }).success).toBe(false);
   });
 });
