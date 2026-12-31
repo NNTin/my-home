@@ -303,6 +303,12 @@ interior doors, the swing side is left or right in plan when facing from the wal
 The open amount sets the displayed angle from fully closed to 90°. The apartment seed uses open poses
 to keep the walking routes clear. Openings without a leaf override use the frame-only style.
 
+An interior door's solid leaf may carry a board (`leafBoard`: none or a pegboard): a white board of staggered
+slots with four hooks and two small shelves, hung by a dark board over the leaf's top. It is centred on the leaf,
+at most as wide as the leaf less 1 cm each side, `leafBoardTop` below the leaf's top, on the face the leaf opens
+to or the other one (`leafBoardSide`). It turns with the leaf, so an open leaf's board stands past the side of the
+hole (the type's `sides` allowance). Defaults 74 × 60 cm, 6 cm below the top.
+
 ## Kitchen, corridor and fixture types
 
 From the corridor survey: the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
