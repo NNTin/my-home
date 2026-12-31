@@ -293,7 +293,8 @@ for that once the file is on `develop`. It gathers numbers and never fails on on
 | `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                    |
 
 - `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`), each with its own `timeout-minutes`: 6 min
-  of set-up plus each of its runs at its limit in `benchmark-limits.json`, 20 min with the defaults. Before anything
+  of set-up plus each of its runs at its limit in `benchmark-limits.json`, 22 min with the defaults (5 runs of 12 s
+  pass the 30 min: a desktop's beautiful walk alone records up to 60 s). Before anything
   is built, it refuses an input out of its range, and a job whose timeout would pass the 30 min any job may run.
 - `publish` builds the four images of the branch's commit and pushes them tagged `pr-bench-<sha7>`. Only this job
   may write packages, and the weekly `cleanup-packages` removes the images like those of a pull request.

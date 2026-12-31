@@ -1,5 +1,6 @@
 {
-  "_about": "Seconds a run of the benchmark (benchmark.mjs: one load of /?perf=measure for the scenes of its job) may take before it is stopped and named: load for each load of the viewer the scenes need, and run for each run of the page on top of its run-seconds; the soak-seconds of the soak are added as they are. An estimate before the first runs: a load of the viewer on a software renderer settles in 30 to 60 s, and a run warms for up to 15 s before its seconds and waits 1.5 s for its GPU queries after them. MY_HOME_SLOW multiplies them like every timeout. Size them from the time lines of the first benchmark runs, as perf-limits.json's, and state the measurements here.",
+  "_about": "Seconds a run of the benchmark (benchmark.mjs: one load of /?perf=measure for the scenes of its job) may take before it is stopped and named: load for each load of the viewer the scenes need, and run for each run of the page on top of the seconds it records; the soak-seconds of the soak are added as they are. A run records its run-seconds; a walk records on until it has drawn 4 frames, for at most record seconds (RECORD_MOST_MS of apps/web/src/perf-measure/runs.ts), as a desktop's walk on a software renderer draws a frame in 4 to 14 s. A run warms for up to 15 s before it records and waits 1.5 s for its GPU queries after. MY_HOME_SLOW multiplies them like every timeout. Measured in the default dispatch 52996216690 (develop 9ae1369, 3 runs of 12 s): a load settles in 16 to 40 s, a walking load in 40 to 88 s; desktop-beautiful took 224.9 to 259.9 s a run against its limit of 309 s, desktop-fast 105.9 to 111.3 s, phone-fast 114.7 to 119.4 s, phone-beautiful 113.0 to 121.0 s.",
   "load": 90,
-  "run": 15
+  "run": 15,
+  "record": 60
 }

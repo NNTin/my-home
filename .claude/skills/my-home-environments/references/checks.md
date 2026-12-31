@@ -233,7 +233,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   `benchmark-summary.mjs` reads it, its `runs` the complete ones, `failed` the others with what went wrong, and
   `errors` every problem and page error. It fails only for a table incomplete for its scenes
   (`perf-measure-table.mjs`), a page error or a page that did not load or finish, never for a number. A run has a
-  limit from `scripts/benchmark-limits.json` (per load, per run, and the soak); one that runs over is named with its
+  limit from `scripts/benchmark-limits.json` (per load, per run, a walk's longest record, and the soak); one that runs over is named with its
   scenes and the page's status.
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
