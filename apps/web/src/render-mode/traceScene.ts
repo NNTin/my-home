@@ -191,9 +191,9 @@ export function whenTexturesArrived(
     if (texture) textures.requestCustom(texture);
   }
   return new Promise((resolve) => {
-    if (textures.pending === 0) return resolve();
+    if (textures.unsettled === 0) return resolve();
     const stop = textures.subscribe(() => {
-      if (textures.pending > 0) return;
+      if (textures.unsettled > 0) return;
       stop();
       resolve();
     });

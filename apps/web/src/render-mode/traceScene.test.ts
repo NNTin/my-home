@@ -54,6 +54,12 @@ const materials = () =>
       'desktop',
       () => Promise.resolve(new Texture()),
       (path) => path,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => false,
     ),
   );
 const inputs = (): GateInputs => ({
@@ -318,5 +324,58 @@ describe('a traced copy of a material with a texture from the image store', () =
   it('keeps the vertex colours of a see-through one: they hold its opacity', async () => {
     const { after } = await arrived(true);
     expect(after.vertexColors).toBe(true);
+  });
+});
+
+describe('a trace that starts before the store has said which textures it serves', () => {
+  const OAK = { imageId: 'ai-22222222-2222-4222-8222-222222222222', metres: 0.6 } as const;
+  const settle = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+  const traced = (serves: boolean) => {
+    let answer: (served: boolean) => void = () => undefined;
+    const textures = new FinishTextures(
+      'desktop',
+      () => Promise.resolve(new Texture()),
+      (path) => `/assets/${path}`,
+      1000,
+      () => Promise.resolve(new Texture()),
+      undefined,
+      undefined,
+      undefined,
+      () => new Promise<boolean>((resolve) => (answer = resolve)),
+    );
+    const trace = {
+      textures,
+      done: false,
+      answer: () => answer(serves),
+      waiting: Promise.resolve(),
+    };
+    trace.waiting = (async () => {
+      await whenTexturesArrived(new FinishMaterials(textures), [
+        { finish: 'paint.plain', texture: OAK },
+      ]);
+      trace.done = true;
+    })();
+    return trace;
+  };
+
+  it('waits for the answer and then for the texture', async () => {
+    const trace = traced(true);
+    await settle();
+    expect(trace.done).toBe(false);
+    expect(trace.textures.pending).toBe(0);
+    trace.answer();
+    await trace.waiting;
+    expect(trace.textures.custom(OAK)).toBeDefined();
+  });
+
+  it('goes on with the plain finish once the store does not serve it', async () => {
+    const trace = traced(false);
+    await settle();
+    expect(trace.done).toBe(false);
+    trace.answer();
+    await trace.waiting;
+    expect(trace.textures.custom(OAK)).toBeUndefined();
   });
 });

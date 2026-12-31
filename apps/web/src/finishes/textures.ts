@@ -83,6 +83,7 @@ export class FinishTextures {
   private readonly customs = new Map<string, Texture | undefined>();
   private readonly unserved = new Map<string, CustomTexture>();
   private offServed: (() => void) | undefined;
+  private onList = 0;
   private readonly listeners = new Set<(event: TextureEvent) => void>();
   private readonly arrivals: Arrival[] = [];
   private pacer: TexturePacer | undefined;
@@ -123,10 +124,13 @@ export class FinishTextures {
   }
 
   private async whenServed(served: Promise<boolean>, key: string, custom: CustomTexture) {
+    this.onList += 1;
     const known = await served;
+    this.onList -= 1;
     if (this.disposed) return;
-    if (known) this.startCustom(key, custom);
-    else this.notServed(key, custom);
+    if (known) return this.startCustom(key, custom);
+    this.notServed(key, custom);
+    for (const listener of [...this.listeners]) listener({ custom: key, unavailable: true });
   }
 
   private notServed(key: string, custom: CustomTexture) {
@@ -313,6 +317,10 @@ export class FinishTextures {
 
   get pending(): number {
     return this.inFlight;
+  }
+
+  get unsettled(): number {
+    return this.inFlight + this.onList;
   }
 
   dispose() {
