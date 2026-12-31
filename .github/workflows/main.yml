@@ -32,7 +32,6 @@ jobs:
       web-digest: ${{ steps.web.outputs.digest || steps.reuse.outputs.web }}
       render-digest: ${{ steps.render.outputs.digest || steps.reuse.outputs.render }}
       masks-digest: ${{ steps.masks.outputs.digest || steps.reuse.outputs.masks }}
-      mcp-app-smoke: ${{ steps.ref.outputs.mcp-app-smoke }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch main, which a release tag is checked against
@@ -56,9 +55,6 @@ jobs:
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "tags=${tags[*]}" >> "$GITHUB_OUTPUT"
-          if [[ -x .claude/skills/my-home-environments/scripts/mcp-app-smoke.sh ]]; then
-            echo "mcp-app-smoke=true" >> "$GITHUB_OUTPUT"
-          fi
           echo "Publishing $revision to $channel as: ${tags[*]}"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -304,7 +300,6 @@ jobs:
       web-digest: ${{ needs.publish.outputs.web-digest }}
       render-digest: ${{ needs.publish.outputs.render-digest }}
       masks-digest: ${{ needs.publish.outputs.masks-digest }}
-      mcp-app-smoke: ${{ needs.publish.outputs.mcp-app-smoke }}
       publish-result: ${{ needs.publish.result }}
       deploy-result: ${{ needs.deploy.result }}
       staging-release: ${{ needs.deploy.outputs.release }}
