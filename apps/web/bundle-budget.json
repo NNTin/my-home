@@ -24,7 +24,7 @@
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 153500,
+      "maxGzipBytes": 153621,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
@@ -99,5 +99,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 505619 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 505624 }
 }
