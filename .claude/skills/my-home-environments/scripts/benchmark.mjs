@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BASE_DIR, BASE_RECORD } from './benchmark-compare.mjs';
 import {
+  exchangeToken,
   exitCode,
   jobRecord,
   measurePath,
@@ -44,20 +45,22 @@ const site = siteBase();
 const limit = runLimitSeconds(LIMITS, options, slowFactor());
 const out = path.resolve(options.out);
 
-async function signedIn(browser, host) {
+async function signedIn(browser, host, siteToken) {
   const context = await browser.newContext(DEVICES[options.device]);
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+    return route.continue({
+      headers: { ...request.headers(), authorization: `Bearer ${siteToken}` },
+    });
   });
   return context;
 }
 
-async function measureOnce(browser, run, { base, host, homeId, label }) {
-  const context = await signedIn(browser, host);
+async function measureOnce(browser, run, { base, host, token: siteToken, homeId, label }) {
+  const context = await signedIn(browser, host, siteToken);
   const page = await viewerPage(context, VIEWER_TIME);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -94,11 +97,20 @@ async function measureOnce(browser, run, { base, host, homeId, label }) {
   }
 }
 
-async function sideOf(base, dir, label) {
-  const [home] = (await apiOf(base)('GET', '/api/homes')).items ?? [];
+async function sideOf(base, siteToken, dir, label) {
+  const authorization = `Bearer ${siteToken}`;
+  const [home] = (await apiOf(base)('GET', '/api/homes', undefined, { authorization })).items ?? [];
   if (!home) throw new Error(`the site ${base} has no home`);
   await mkdir(dir, { recursive: true });
-  return { base, host: new URL(base).host, homeId: home.id, dir, label, runs: [] };
+  return {
+    base,
+    host: new URL(base).host,
+    token: siteToken,
+    homeId: home.id,
+    dir,
+    label,
+    runs: [],
+  };
 }
 
 async function measured(browser, run, side) {
@@ -115,9 +127,14 @@ async function measured(browser, run, side) {
 }
 
 async function main() {
-  const head = await sideOf(site, out, '');
+  const head = await sideOf(site, token, out, '');
   const base = options.baseSite
-    ? await sideOf(options.baseSite, path.join(out, BASE_DIR), ' (base)')
+    ? await sideOf(
+        options.baseSite,
+        await exchangeToken(options.baseSite, process.env.GH_TOKEN),
+        path.join(out, BASE_DIR),
+        ' (base)',
+      )
     : undefined;
   const browser = await launch();
   const reference = {};

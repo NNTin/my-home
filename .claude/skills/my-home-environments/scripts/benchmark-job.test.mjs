@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { aggregate } from './benchmark-aggregate.mjs';
 import {
+  exchangeToken,
   exitCode,
   jobName,
   jobRecord,
@@ -115,6 +116,32 @@ describe('the base site of a benchmark job', () => {
         () => parseBenchmarkArgs(args(['--base-site', wrong])),
         /--base-site is an origin/,
       );
+  });
+});
+
+describe('the site token of the base site', () => {
+  const answering = (status, body) => {
+    const asked = [];
+    const fetchImpl = async (url, init) => {
+      asked.push([url, init.method, init.headers.authorization]);
+      return new Response(JSON.stringify(body), { status });
+    };
+    return { asked, fetchImpl };
+  };
+
+  it('exchanges the GitHub token for one at the base site itself', async () => {
+    const { asked, fetchImpl } = answering(200, { access_token: 'site-1', expires_in: 3600 });
+    assert.equal(await exchangeToken('http://localhost:8082', 'gh-1', fetchImpl), 'site-1');
+    assert.deepEqual(asked, [['http://localhost:8082/agent-auth/token', 'POST', 'Bearer gh-1']]);
+  });
+
+  it('refuses without a GitHub token, and names a site that gives none', async () => {
+    await assert.rejects(exchangeToken('http://localhost:8082', ''), /needs GH_TOKEN/);
+    const { fetchImpl } = answering(401, { error: 'invalid_token' });
+    await assert.rejects(
+      exchangeToken('http://localhost:8082', 'gh-1', fetchImpl),
+      /http:\/\/localhost:8082 gave no site token: HTTP 401/,
+    );
   });
 });
 

@@ -71,6 +71,20 @@ export function parseBenchmarkArgs(args) {
   };
 }
 
+export async function exchangeToken(base, githubToken, fetchImpl = fetch) {
+  if (!githubToken) throw new Error(`--base-site needs GH_TOKEN, to sign in at ${base}`);
+  const response = await fetchImpl(`${base}/agent-auth/token`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${githubToken}` },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(30_000),
+  });
+  const answer = await response.json().catch(() => undefined);
+  if (response.status !== 200 || typeof answer?.access_token !== 'string')
+    throw new Error(`${base} gave no site token: HTTP ${response.status}`);
+  return answer.access_token;
+}
+
 export function jobName(device, scenes) {
   const tier = ['fast', 'beautiful'].find((name) =>
     ['first', 'house', 'walk'].every((path) => scenes.includes(`${name}-${path}`)),
