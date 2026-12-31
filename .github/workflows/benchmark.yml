@@ -1,0 +1,272 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Times each scene is measured in a job (1 to 5)
+        type: number
+        default: 3
+      run-seconds:
+        description: Seconds of each run of the measuring page, its run= (1 to 30)
+        type: number
+        default: 4
+      soak-seconds:
+        description: Seconds of continuous turning before the last run, its soak= (0 to 600); above 0 adds phone-soak
+        type: number
+        default: 0
+      what-ifs:
+        description: Add desktop-what-ifs and phone-what-ifs
+        type: boolean
+        default: false
+      baseline-run:
+        description: The run to compare with; empty for the last successful run of this workflow on develop
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: The jobs of this run from its inputs
+        id: plan
+        env:
+          RUNS: ${{ inputs.runs }}
+          RUN_SECONDS: ${{ inputs.run-seconds }}
+          SOAK_SECONDS: ${{ inputs.soak-seconds }}
+          WHAT_IFS: ${{ inputs.what-ifs }}
+        run: node tools/ci/benchmark-plan.mjs matrix
+
+  publish:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      revision: ${{ steps.ref.outputs.revision }}
+      api-digest: ${{ steps.api.outputs.digest }}
+      web-digest: ${{ steps.web.outputs.digest }}
+      render-digest: ${{ steps.render.outputs.digest }}
+      masks-digest: ${{ steps.masks.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Resolve revision and tags
+        id: ref
+        run: |
+          set -euo pipefail
+          revision=$(git rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "tag=pr-bench-${revision:0:7}" >> "$GITHUB_OUTPUT"
+          echo "Publishing $revision for the benchmark as: pr-bench-${revision:0:7}"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish api image
+        id: api
+        uses: ./.github/actions/push-image
+        with:
+          file: apps/api/Dockerfile
+          tags: ghcr.io/nntin/my-home-api:${{ steps.ref.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-scope: api
+      - name: The info-tip images the web image serves
+        uses: ./.github/actions/info-tips
+      - name: Publish web image
+        id: web
+        uses: ./.github/actions/push-image
+        with:
+          file: apps/web/Dockerfile
+          tags: ghcr.io/nntin/my-home-web:${{ steps.ref.outputs.tag }}
+          build-args: |
+            VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
+            INFO_TIPS=required
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-scope: web
+      - name: Publish render image
+        id: render
+        uses: ./.github/actions/push-image
+        with:
+          file: apps/render/Dockerfile
+          tags: ghcr.io/nntin/my-home-render:${{ steps.ref.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-scope: render
+      - name: Publish masks image
+        id: masks
+        uses: ./.github/actions/push-image
+        with:
+          file: apps/masks/Dockerfile
+          tags: ghcr.io/nntin/my-home-masks:${{ steps.ref.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-scope: masks
+
+  benchmark:
+    name: benchmark (${{ matrix.job }})
+    needs: [plan, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      REVISION: ${{ needs.publish.outputs.revision }}
+      PREVIEW_HOST: localhost
+      PREVIEW_RELEASE: 0.1.0-bench.${{ github.run_number }}.${{ github.run_attempt }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      OUT: bench/${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Bring the cluster up with this run's images
+        env:
+          API_DIGEST: ${{ needs.publish.outputs.api-digest }}
+          WEB_DIGEST: ${{ needs.publish.outputs.web-digest }}
+          RENDER_DIGEST: ${{ needs.publish.outputs.render-digest }}
+          MASKS_DIGEST: ${{ needs.publish.outputs.masks-digest }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tools/ci/preview-up.sh
+      - name: Put the edge stand-in in front, at http://localhost:8081
+        env:
+          EDGE_UPSTREAM: http://127.0.0.1:30080
+        run: |
+          set -euo pipefail
+          nohup node tools/ci/edge-stand-in.mjs > edge.log 2>&1 &
+          local=http://127.0.0.1:8081
+          deadline=$((SECONDS + 60))
+          until live=$(curl -fsS --max-time 5 "$local/api/health/live"); do
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::the stand-in did not answer within 60 s"; cat edge.log; exit 1; }
+            sleep 1
+          done
+          [ "$(jq -r .commit <<<"$live")" = "$REVISION" ] || { echo "::error::the cluster runs $(jq -r .commit <<<"$live"), not $REVISION"; exit 1; }
+          echo "the cluster runs $REVISION as $PREVIEW_RELEASE behind the stand-in"
+      - name: The Playwright version of the lockfile
+        id: playwright
+        run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium for the workspace's Playwright
+        run: |
+          set -euo pipefail
+          if ! "$SCRIPTS/screenshot.sh" --check; then
+            (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
+            "$SCRIPTS/screenshot.sh" --check
+          fi
+      - name: Measure ${{ matrix.job }}
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          PREVIEW_BASE: http://localhost:8081
+          JOB: ${{ matrix.job }}
+          DEVICE: ${{ matrix.device }}
+          SCENES: ${{ matrix.scenes }}
+          RUNS: ${{ inputs.runs }}
+          RUN_SECONDS: ${{ inputs.run-seconds }}
+          SOAK_SECONDS: ${{ inputs.soak-seconds }}
+        run: >-
+          "$SCRIPTS/benchmark.sh" preview --job "$JOB" --device "$DEVICE" --scenes "$SCENES"
+          --runs "$RUNS" --run-seconds "$RUN_SECONDS" --soak-seconds "$SOAK_SECONDS" --out "$OUT"
+      - name: Take the cluster down
+        if: always()
+        run: |
+          [ ! -f edge.log ] || { echo "::group::edge.log"; tail -n 80 edge.log; echo "::endgroup::"; }
+          kind delete cluster --name preview || true
+      - name: Keep the job's measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-${{ matrix.job }}
+          path: ${{ env.OUT }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  summary:
+    needs: [plan, publish, benchmark]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: The jobs' measurements
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: benchmark-*
+          path: benchmark/jobs
+      - name: The baseline
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE_RUN: ${{ inputs.baseline-run }}
+          BASELINE_DIR: baseline
+        run: node tools/ci/benchmark-plan.mjs baseline
+      - name: The summary
+        env:
+          COMMIT: ${{ needs.publish.outputs.revision || github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          BASELINE_FILE: ${{ steps.baseline.outputs.file }}
+          BASELINE_ID: ${{ steps.baseline.outputs.run }}
+        run: |
+          set -euo pipefail
+          mkdir -p benchmark/jobs
+          node .claude/skills/my-home-environments/scripts/benchmark-summary.mjs --jobs benchmark/jobs --out benchmark \
+            --commit "$COMMIT" --branch "$BRANCH" ${BASELINE_FILE:+--baseline "$BASELINE_FILE" --baseline-run "$BASELINE_ID"}
+          cat benchmark/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep everything the run gathered
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark
+          path: benchmark
+          retention-days: 90
+          if-no-files-found: warn
