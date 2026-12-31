@@ -37,8 +37,11 @@ async function dragHalfway(page, context, device) {
   const canvas = page.locator(SCENE).first();
   const shown = await until(
     page,
-    'the selected curtain on the canvas',
-    (scene) => document.querySelector(scene)?.dataset.curtain,
+    'the selected curtain on the canvas, resting open',
+    (scene) => {
+      const aim = document.querySelector(scene)?.dataset;
+      return Boolean(aim?.curtain) && aim?.curtainAt === '0';
+    },
     SCENE,
     { timeout: TIMEOUT.REACTS },
   ).then(

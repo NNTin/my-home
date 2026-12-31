@@ -119,6 +119,28 @@ afterEach(() => {
   curtainStore.clear();
 });
 
+describe('the canvas names where to press the selected panel', () => {
+  const aim = () => ({ curtain: canvas?.dataset.curtain, at: canvas?.dataset.curtainAt });
+
+  it('only while it rests, with the state it rests in, so a check never aims at a panel about to slide', async () => {
+    const { renderer } = await panels(true);
+    await renderer.advanceFrames(1, 0.016);
+    const open = aim();
+    expect(open.curtain).toMatch(/^\S+ \S+ \S+$/);
+    expect(open.at).toBe('0');
+    await ReactThreeTestRenderer.act(async () => void curtainStore.set(curtain, 1));
+    await renderer.advanceFrames(1, 0.016);
+    expect(aim()).toEqual({ curtain: undefined, at: undefined });
+    for (let frame = 0; frame < 120 && aim().at === undefined; frame++)
+      await ReactThreeTestRenderer.act(async () => renderer.advanceFrames(1, 0.05));
+    const closed = aim();
+    expect(closed.at).toBe('1');
+    expect(closed.curtain).not.toBe(open.curtain);
+    await renderer.unmount();
+    expect(aim()).toEqual({ curtain: undefined, at: undefined });
+  });
+});
+
 describe('the canvas tells what the last press on the selected window did', () => {
   it('slid the panel', async () => {
     const { renderer } = await sliding();
