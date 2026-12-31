@@ -317,7 +317,7 @@ jobs:
           node tools/android/cli.mjs stamp-chart charts/my-home-android-distribution/values.yaml "$ENVIRONMENT" "$IMAGE_DIGEST"
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           helm package charts/my-home-android-distribution --version "$version" --app-version "$VERSION_NAME" --destination release
-          helm push "release/my-home-android-distribution-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+          node tools/ci/chart-push.mjs "release/my-home-android-distribution-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
           digest=$(grep -o 'sha256:[0-9a-f]\{64\}' release/push.txt | head -n1)
           [ -n "$digest" ]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"

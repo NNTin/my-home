@@ -71,7 +71,7 @@ runs:
         printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
         printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
         helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
-        helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+        node tools/ci/chart-push.mjs "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
         release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
         echo "release=$release" >> "$GITHUB_OUTPUT"
         echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
