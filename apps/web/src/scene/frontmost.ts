@@ -5,16 +5,23 @@ export function drawn(object: Object3D): boolean {
   return true;
 }
 
-export function frontmost(
-  scene: Object3D,
-  { ray, camera }: { ray: Ray; camera: Camera },
-  group: Object3D,
-): boolean {
+export function frontHit(scene: Object3D, { ray, camera }: { ray: Ray; camera: Camera }) {
   const raycaster = new Raycaster(ray.origin, ray.direction);
   raycaster.camera = camera;
-  const hit = raycaster
+  return raycaster
     .intersectObject(scene, true)
     .find((h) => 'isMesh' in h.object && drawn(h.object));
-  for (let o: Object3D | null = hit?.object ?? null; o; o = o.parent) if (o === group) return true;
+}
+
+export function within(object: Object3D | undefined, group: Object3D): boolean {
+  for (let o: Object3D | null = object ?? null; o; o = o.parent) if (o === group) return true;
   return false;
+}
+
+export function frontmost(
+  scene: Object3D,
+  event: { ray: Ray; camera: Camera },
+  group: Object3D,
+): boolean {
+  return within(frontHit(scene, event)?.object, group);
 }

@@ -1,5 +1,7 @@
 import { HomeModel, HomeSeed, type ParamValues } from '@my-home/shared';
+import { useThree } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
+import { useEffect } from 'react';
 import { Box3, BoxGeometry, Mesh, Object3D, PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
@@ -25,9 +27,22 @@ const curtain = found(curtainOf(south));
 
 type Handlers = Partial<Record<string, (e: SlideEvent) => void>>;
 
+let canvas: HTMLCanvasElement | undefined;
+
+function Canvas() {
+  const element = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    canvas = element;
+  }, [element]);
+  return null;
+}
+
+const pressed = () => canvas?.dataset.curtainPress;
+
 const hung = (selected: boolean, use: typeof south = south) => (
   <group>
     <CurtainPanels curtain={curtain} use={use} selected={selected} />
+    <Canvas />
   </group>
 );
 
@@ -102,6 +117,54 @@ function press(object: Object3D = new Object3D(), { pointerId = 1, isPrimary = t
 
 afterEach(() => {
   curtainStore.clear();
+});
+
+describe('the canvas tells what the last press on the selected window did', () => {
+  it('slid the panel', async () => {
+    const { renderer } = await sliding();
+    expect(pressed()).toBe('slid the panel');
+    await renderer.unmount();
+  });
+
+  it('never reached the panel, when the press reached the canvas and not the panel', async () => {
+    const { renderer } = await panels(true);
+    await ReactThreeTestRenderer.act(
+      async () => void canvas?.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 })),
+    );
+    expect(pressed()).toBe('never reached the panel: it missed, or a nearer piece took it');
+    await renderer.unmount();
+  });
+
+  it('what covers the panel, and how far in front of it', async () => {
+    const { renderer, handlers, object } = await panels(true);
+    renderer.scene.instance.add(wallBefore(object ?? new Object3D()));
+    const wall = press(object);
+    await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(wall.event));
+    expect(pressed()).toMatch(/^covered by Mesh -?\d+\.\d\d m in front of the panel$/);
+    await renderer.unmount();
+  });
+
+  it('a second finger, which slides nothing', async () => {
+    const { renderer, handlers, object } = await panels(true);
+    const second = press(object, { pointerId: 2, isPrimary: false });
+    await ReactThreeTestRenderer.act(async () => handlers.onPointerDown?.(second.event));
+    expect(pressed()).toBe('not a primary press');
+    await renderer.unmount();
+  });
+
+  it('a slide the browser cancelled', async () => {
+    const { renderer } = await sliding();
+    await onWindow('pointercancel', 1);
+    expect(pressed()).toBe('cancelled by the browser');
+    await renderer.unmount();
+  });
+
+  it('nothing once the window is no longer selected', async () => {
+    const { renderer } = await sliding();
+    await renderer.update(hung(false));
+    expect(pressed()).toBeUndefined();
+    await renderer.unmount();
+  });
 });
 
 describe('a press on a curtain', () => {
