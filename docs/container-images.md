@@ -33,6 +33,16 @@ builds them only when no run of `develop` built that commit. Every published bui
 - Deployments never use a tag: the chart that CI publishes pins the images by digest.
 - The packages are private. The cluster pulls them with a read-only credential.
 
+## A push the registry refuses
+
+Every image CI pushes to GHCR goes through the action
+[`.github/actions/push-image`](../.github/actions/push-image/action.yml): `docker/build-push-action` with the
+build cache, and one more push 30 seconds later when the first one fails. GHCR can refuse a manifest for a blob
+the same push uploaded a moment before ("blob unknown to registry"); the second push, from the build cache, finds
+the blob there. A second failure fails the job. The first one stays visible: a warning "Push refused" on the run
+and a line in its summary. No workflow pushes with `docker/build-push-action` itself
+(`tools/ci/image-pushes.test.mjs`).
+
 ## Runtime configuration
 
 api (environment variables, validated at start-up):
