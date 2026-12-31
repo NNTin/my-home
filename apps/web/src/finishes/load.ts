@@ -3,6 +3,8 @@ import { generatedImagesApi } from '../api';
 import { fetchBehindSignOn } from '../api/session';
 import { TextureHttpError } from './textureErrors';
 
+export { onStoreTextures, storeServes, type StoreServes } from './storeTextures';
+
 export type LoadTexture = (url: string) => Promise<Texture>;
 
 export const loadFromNetwork: LoadTexture = async (url) => {

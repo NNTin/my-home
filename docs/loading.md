@@ -136,7 +136,9 @@ textures. None of them waits for another that it does not need:
 
 Under the loading screen the viewer asks the api for three things: the bootstrap, the photos and the photo
 requests (the perf check counts them, `perf-budgets.json`). The trash, the generated images and the
-image-generation limit are asked for when the loading screen has gone (`loadingGone`).
+image-generation limit are asked for when the loading screen has gone (`loadingGone`). So is a texture from the
+image store: the viewer asks for one only once that list has arrived and names it, a texture not in the trash
+(`apps/web/src/finishes/storeTextures.ts`), so an environment without the image asks for nothing.
 
 What the first view does not need waits for the loading screen to go (`afterLoading` in
 `apps/web/src/loading/loading.ts`) and then for an idle moment: the pets' model and coat

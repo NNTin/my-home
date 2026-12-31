@@ -549,7 +549,9 @@ holds only its id, and the viewer loads it at runtime.
   picture's image is no texture of the store: it is committed with the app
   ([catalog.md](catalog.md#a-pictures-artwork)).
 - **A stored texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves the
-  image while it is of kind `texture` and not in the trash; it is usable as soon as it is stored. Name the real
+  image while it is of kind `texture` and not in the trash; it is usable as soon as it is stored. It asks only
+  for a texture the home's list of generated images names, kind `texture` and not in the trash, once that list
+  has arrived after the loading screen ([loading.md](loading.md)). Name the real
   photos in `photos` as for every finish.
 - **The fallback is the finish.** While the texture loads, where the environment does not have the image
   (production before a copy, a local database, the goldens and CI), where it is in the trash, and offline, the surface shows its `finish` and `tint`. An image the store does not serve is not a

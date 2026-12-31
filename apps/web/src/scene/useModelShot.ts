@@ -6,7 +6,7 @@ import type { RenderModel } from '../photos/modelRender';
 import { createScope } from '../scope/scope';
 
 export type ShotDraw = PoseDraw & {
-  frame: { finishes: { textures: Pick<FinishTextures, 'pending' | 'subscribe'> } };
+  frame: { finishes: { textures: Pick<FinishTextures, 'unsettled' | 'subscribe'> } };
 };
 
 export interface ShotAccess {
@@ -21,12 +21,12 @@ export const NOT_DRAWN = 'the 3D view is not drawn';
 
 async function texturesLoaded({ frame }: ShotDraw) {
   const { textures } = frame.finishes;
-  if (textures.pending === 0) return;
+  if (textures.unsettled === 0) return;
   const wait = createScope();
   await new Promise<void>((resolve) => {
     wait.onEnd(resolve);
     wait.after(TEXTURE_WAIT_MS, () => wait.end());
-    wait.onEnd(textures.subscribe(() => textures.pending === 0 && wait.end()));
+    wait.onEnd(textures.subscribe(() => textures.unsettled === 0 && wait.end()));
   });
 }
 

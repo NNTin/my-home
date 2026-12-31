@@ -20,8 +20,11 @@ import {
 import {
   loadCustomFromNetwork,
   loadFromNetwork,
+  onStoreTextures,
+  storeServes,
   type LoadCustomTexture,
   type LoadTexture,
+  type StoreServes,
 } from './load';
 import { transientTextureError } from './textureErrors';
 import { artworkUrl, offersTexture, textureUrl } from './urls';
@@ -78,6 +81,9 @@ export class FinishTextures {
   private readonly loaded = new Map<string, Partial<Record<TextureMap, Texture>>>();
   private readonly files = new Map<string, Promise<Texture>>();
   private readonly customs = new Map<string, Texture | undefined>();
+  private readonly unserved = new Map<string, CustomTexture>();
+  private offServed: (() => void) | undefined;
+  private onList = 0;
   private readonly listeners = new Set<(event: TextureEvent) => void>();
   private readonly arrivals: Arrival[] = [];
   private pacer: TexturePacer | undefined;
@@ -95,6 +101,8 @@ export class FinishTextures {
     private readonly offers: (path: string) => boolean = offersTexture,
     private readonly retryMs: readonly number[] = TEXTURE_RETRY_MS,
     private readonly artworkUrlOf: (file: string) => string | undefined = artworkUrl,
+    private readonly served: StoreServes = storeServes,
+    private readonly onServed: (listener: () => void) => () => void = onStoreTextures,
   ) {}
 
   private loadOf(custom: CustomTexture): Promise<Texture | undefined> {
@@ -108,6 +116,34 @@ export class FinishTextures {
     const key = customTextureKey(custom);
     if (this.customs.has(key)) return;
     this.customs.set(key, undefined);
+    if (isArtworkTexture(custom)) return this.startCustom(key, custom);
+    const served = this.served(custom.imageId);
+    if (typeof served !== 'boolean') return void this.whenServed(served, key, custom);
+    if (served) this.startCustom(key, custom);
+    else this.notServed(key, custom);
+  }
+
+  private async whenServed(served: Promise<boolean>, key: string, custom: CustomTexture) {
+    this.onList += 1;
+    const known = await served;
+    this.onList -= 1;
+    if (this.disposed) return;
+    if (known) return this.startCustom(key, custom);
+    this.notServed(key, custom);
+    for (const listener of [...this.listeners]) listener({ custom: key, unavailable: true });
+  }
+
+  private notServed(key: string, custom: CustomTexture) {
+    this.customs.delete(key);
+    this.unserved.set(key, custom);
+    this.offServed ??= this.onServed(() => {
+      const again = [...this.unserved.values()];
+      this.unserved.clear();
+      for (const next of again) this.requestCustom(next);
+    });
+  }
+
+  private startCustom(key: string, custom: CustomTexture) {
     this.inFlight += 1;
     void this.arriveCustom(key, custom);
   }
@@ -283,8 +319,14 @@ export class FinishTextures {
     return this.inFlight;
   }
 
+  get unsettled(): number {
+    return this.inFlight + this.onList;
+  }
+
   dispose() {
     this.disposed = true;
+    this.offServed?.();
+    this.unserved.clear();
     this.listeners.clear();
     for (const { texture } of this.arrivals.splice(0)) texture?.dispose();
     for (const maps of this.loaded.values()) {

@@ -8,6 +8,11 @@ import {
 } from '../api';
 import { attempt, type Outcome } from '../save';
 import { loadingGone } from '../loading/loading';
+import {
+  forgetStoreTextures,
+  serveStoreTextures,
+  storeTexturesFailed,
+} from '../finishes/storeTextures';
 import { useRuns } from '../scope/useRuns';
 import { failed, type Problem } from '../problem/problem';
 
@@ -49,19 +54,27 @@ export function useGeneratedImages(
     try {
       await loadingGone();
       if (turn.ended) return;
-      const [images, limit] = await Promise.all([api.list(homeId), generation.get()]);
-      if (!turn.ended) setState({ images, limit });
+      const [listed, limited] = await Promise.allSettled([api.list(homeId), generation.get()]);
+      if (turn.ended) return;
+      if (listed.status === 'rejected') {
+        storeTexturesFailed();
+        throw listed.reason;
+      }
+      serveStoreTextures(listed.value);
+      if (limited.status === 'rejected') throw limited.reason;
+      setState({ images: listed.value, limit: limited.value });
     } catch (err) {
-      if (!turn.ended)
-        setState((s) => ({
-          ...s,
-          error: failed('The generated images could not be loaded.', err),
-        }));
+      if (turn.ended) return;
+      setState((s) => ({
+        ...s,
+        error: failed('The generated images could not be loaded.', err),
+      }));
     }
   }, [api, generation, homeId, reloads]);
   useEffect(() => {
     void reload();
   }, [reload]);
+  useEffect(() => forgetStoreTextures, [homeId]);
 
   return useMemo(() => {
     const settle = async (saving: Promise<Outcome<unknown>>) => {

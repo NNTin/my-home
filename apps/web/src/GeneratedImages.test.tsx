@@ -9,6 +9,7 @@ import { fakeApi } from './test/fakeApi';
 import { testGeneratedImage, testPhoto } from './test/fixtures';
 
 import { useLoadingScreenGone } from './test/shownScene';
+import { forgetStoreTextures, storeServes } from './finishes/storeTextures';
 
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
@@ -82,6 +83,7 @@ const details = (panel: ReturnType<typeof within>) =>
 describe('generated images in the photo library', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    forgetStoreTextures();
     vi.restoreAllMocks();
     localStorage.clear();
     lastScene = undefined;
@@ -101,6 +103,12 @@ describe('generated images in the photo library', () => {
       `/api/generated-images/${GEOMETRY}/thumbnail`,
     );
     expect(panel.getByRole('tab', { name: 'Photos (2)' })).toBeInTheDocument();
+  });
+
+  it('tells the viewer which store textures it may ask for, once the list has loaded', async () => {
+    await openGallery({ generated: [texture, cleanup] });
+    await waitFor(() => expect(storeServes(TEXTURE)).toBe(true));
+    expect(storeServes(CLEANUP)).toBe(false);
   });
 
   it('never makes a generated image a camera marker', async () => {
