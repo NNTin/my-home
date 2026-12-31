@@ -3,6 +3,7 @@ import { LACQUER, METAL, wood } from '../cabinet';
 import { box, colorParam, cylinder, numberParam } from '../parts';
 import type { Part, PieceContext } from '../types';
 import { frameOf, frameParts, frameSize } from './frame';
+import { leafBoardParts } from './leafBoard';
 
 const JAMB_GAP = 0.004;
 const FLOOR_GAP = 0.009;
@@ -98,7 +99,10 @@ export function hingedDoorParts(values: ParamValues, ctx: PieceContext, swing: 1
     ? pullBar(handleX, handleY, -insideFace, height, handleColor)
     : lever(handleX, handleY, -insideFace, hinge, handleColor);
 
-  for (const part of [...leaf, ...insideHandle, ...outsideHandle]) {
+  const board = glazed
+    ? []
+    : leafBoardParts(values, { width, height, depth, swingFace: insideFace });
+  for (const part of [...leaf, ...board, ...insideHandle, ...outsideHandle]) {
     const [x, z] = rotate(
       [part.center[0] - pivotX, part.center[2] - (swing * depth) / 2],
       rotationY,
