@@ -1,4 +1,3 @@
-import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { IDENTITY, PART_FINISH, partItems, type DrawGroup } from '../builder/drawList';
 import { finishMaterials } from '../finishes/materials';
@@ -7,6 +6,7 @@ import type { Glow } from '../finishes/glow';
 import { MERGED_MESH, MERGED_PIECE, mergeable } from './furnitureBatches';
 import { useFrameControl } from './frameControl';
 import type { Part, PartState } from '../catalog/types';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const COLLISION_COLOR = '#ff2d2d';
 export const SELECTION_COLOR = '#3d8bff';
@@ -69,7 +69,7 @@ export function BatchMeshes({
 }) {
   const glow = glowOf(state);
   const frame = useFrameControl();
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('parts-mesh');
   const materials = frame?.finishes ?? finishMaterials('phone');
   const material = useBatchMaterial();
   useEffect(() => {

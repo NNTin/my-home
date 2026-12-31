@@ -13,6 +13,7 @@ import { PieceModelsHeld } from '../scene/PieceModelSlots';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part, PieceEmitter } from '../catalog/types';
 import { inspectorRest } from './rest';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const MAX_LABELS = 8;
 const VIEW_FROM = new Vector3(0.9, 0.6, 1.8).normalize();
@@ -147,7 +148,7 @@ function DimensionLabelTracker({
   lines: readonly DimensionLine[];
   layerRef: RefObject<HTMLDivElement | null>;
 }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('inspector');
   const points = useMemo(() => lines.slice(0, MAX_LABELS).map(midpoint), [lines]);
   const scratch = useMemo(() => new Vector3(), []);
   useEffect(() => invalidate(), [points, invalidate]);

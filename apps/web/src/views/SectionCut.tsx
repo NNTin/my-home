@@ -35,6 +35,7 @@ import {
 } from './caps';
 import { sectionPlane, type NamedView } from './named';
 import { SECTION_PLANES } from '../finishes/planes';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 const ORDER: Record<CapKind, { count: number; quad: number }> = {
   soil: { count: 1, quad: 2 },
@@ -99,7 +100,7 @@ export function SectionCut({
 }) {
   const frame = useFrameControl();
   const gl = useThree((s) => s.gl);
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('section-cut');
   const cut = useMemo(() => new Cut(), []);
   const { normal, constant } = sectionPlane(scene, view);
   const [nx, ny, nz] = normal;

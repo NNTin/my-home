@@ -1,7 +1,7 @@
 import type { HomeModel } from '@my-home/shared';
 import { activitySpots } from '@my-home/shared/activity-spots';
 import { AGENT_SLOTS, type LiveEntity } from '@my-home/shared/live';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LevelView } from '../actors/levels';
 import { agentBlockers, AGENT, type AgentNav } from './nav';
@@ -24,6 +24,7 @@ import { WALK_FPS } from './figure';
 import { createFigureDrawer } from './figure-drawer';
 import { exitOf, figureLayout, type FigureLayout } from './figure-layout';
 import { fading, followAgents, settle, shownKey, type Track } from './live-tracks';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -98,7 +99,7 @@ function useFollowed(
   { entities, departed = NO_ENTITIES, snapshot, inputs, scene }: LiveAgentsProps,
   lay: (tracks: Iterable<Track>) => void,
 ) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('live-agents');
   const { postures, exit } = useMemo(() => {
     const spots = activitySpots(inputs.model, inputs.items);
     return {
@@ -135,7 +136,7 @@ export function LiveAgents(props: LiveAgentsProps) {
   const { visibility, frame, named = false, scene, walker } = props;
   const materials = useFigureMaterials();
   const geometries = useFigureGeometries();
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('live-agents');
   const [drawer] = useState(createFigureDrawer);
   const [layout, setLayout] = useState<FigureLayout>(() => figureLayout([]));
   const lay = useCallback(
