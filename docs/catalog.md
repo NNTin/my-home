@@ -303,6 +303,12 @@ interior doors, the swing side is left or right in plan when facing from the wal
 The open amount sets the displayed angle from fully closed to 90°. The apartment seed uses open poses
 to keep the walking routes clear. Openings without a leaf override use the frame-only style.
 
+An interior door's solid leaf may carry a board (`leafBoard`: none or a pegboard): a white board of staggered
+slots with four hooks and two small shelves, hung by a dark board over the leaf's top. It is centred on the leaf,
+at most as wide as the leaf less 1 cm each side, `leafBoardTop` below the leaf's top, on the face the leaf opens
+to or the other one (`leafBoardSide`). It turns with the leaf, so an open leaf's board stands past the side of the
+hole (the type's `sides` allowance). Defaults 74 × 60 cm, 6 cm below the top.
+
 ## Kitchen, corridor and fixture types
 
 From the corridor survey: the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
@@ -457,6 +463,7 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 | `furniture.chest-of-drawers` | floor    | 78 × 41 × 95 cm, white, three drawers with frosted glass in a frame, a pull on each | drawers (1–6), fronts (frosted glass in a frame, solid)                         |
 | `furniture.armchair`         | floor    | 82 × 96 × 101 cm wing chair, seat at 44 cm, dark grey, on short legs                | style (wing chair, footstool)                                                   |
 | `furniture.floor-lamp`       | floor    | 28 cm round foot, 175 cm high, black, a dome uplighter                              | head (dome uplighter, ring)                                                     |
+| `furniture.desk-lamp`        | floor    | 12 cm round foot, 50 cm high, white, a gooseneck arm reaching 19 cm, at 95 cm       | reach (the arm, foot to head)                                                   |
 
 - The **wardrobe**'s doors share its width; a **mirror door** (`mirrorDoor`: the first, second, … from the left
   seen from the front, 0 for none) has a width of its own (`mirrorWidth`) and the others share the rest: a wall of
@@ -465,6 +472,9 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 - The **footstool** is the armchair's type in its `stool` style with its own size (60 × 40 × 44 cm): a placement
   of its own, moved on its own.
 - The **floor lamp** is drawn switched off and casts no light, as in the photos it was made from.
+- The **desk lamp** (photos `6f475fad`, `ee036151`, `c8e8a1ec`, `307bf122`) stands on a chest or a desk by its
+  `elevation` (95 cm, the chest of drawers' top): its gooseneck rises from the foot and bends forward by its `reach`
+  to a small head, past the foot by the type's allowance. It is drawn switched off, like the floor lamp.
 - A **bookcase with glazed doors** is `furniture.display-cabinet` in its `glazed-doors` layout with frames in the
   cabinet colour (80 × 30 × 202 cm in the Bed room).
 
@@ -480,6 +490,7 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
 | `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower, glazed-left, glazed-right (its mirror, the handle at the top), glazed-open or glazed-doors (two doors, glass over a panel in each, with a knob) layout, the glazed doors' frames (dark or the cabinet colour), shelf lights (on or none) and their colour |
 | `furniture.screen`            | floor         | 61 cm wide (27 inch), 16:9, 50 cm high with its stand, standing at 75 cm                           | support: a central stand, two feet or a wall bracket                                                                                                                                                                                                                                  |
 | `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                                                                                                                                                                                                                                  |
+| `electric.speaker`            | floor         | 21 × 30 × 35 cm, black, a subwoofer box with a driver and a port, standing at 75 cm                | style: subwoofer, or satellite (a slim column on a foot plate)                                                                                                                                                                                                                        |
 
 - The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
   bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
@@ -488,6 +499,8 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   turns on its own ([furniture.md](furniture.md#a-loose-piece)), its place stored in the use's parameters
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
+- A **speaker**'s satellite may stand inside a television's footprint: in front of its panel, by its edge
+  (`sharesSpaceWith`).
 
 ## House plants
 
@@ -623,7 +636,7 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 | `furniture.litter-box`     | floor                 | 55 × 42 × 40 cm, a dark tray 15 cm high under a pale rim                                                                                                                                                                                                                                                                                                                                                                                                                           | style (open, covered)                                                                                                                   |
 | `furniture.cat-bowls`      | floor                 | two white bowls of 13 cm across, 5.5 cm high, in a row 29 cm wide                                                                                                                                                                                                                                                                                                                                                                                                                  | bowls (1–3)                                                                                                                             |
 | `furniture.cat-fountain`   | floor                 | 20 × 20 × 15 cm, a steel-grey tank under a brushed lid, the pump on the lid                                                                                                                                                                                                                                                                                                                                                                                                        |                                                                                                                                         |
-| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall                                                                                                                                                                                                                                                                                                                                                                                       |                                                                                                                                         |
+| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall                                                                                                                                                                                                                                                                                                                                                                                       | style (cradle, tube)                                                                                                                    |
 | `furniture.scratching-mat` | wall, bottom at 20 cm | 25 × 55 cm sisal with a bound edge, 1.2 cm thick                                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                                                                                                         |
 
 - The **cat tree**'s post stands at the back left corner seen from the front, under the centre of the top bed: a
@@ -634,7 +647,9 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
   **covered** one has a rounded hood with a round entrance at the front and a filter on top.
 - The **food bowls** share the width; one bowl stands in the middle and draws no width line.
 - The **radiator bed** hangs on the wall over a radiator, which it may overlap: its cradle is at the front of its
-  depth, and two hooks run along its top back to the wall.
+  depth, and two hooks run along its top back to the wall. A **tube** is a cylinder of slats open along its top
+  third between two dark round ends, at the front of the depth; its diameter is the height, or the depth less
+  18 cm for the radiator behind it if that is smaller, and its hooks rise from its back up to the height.
 - The **scratching mat** takes no floor space, like a rug: a piece may stand in front of it.
 
 ## A texture from the image store

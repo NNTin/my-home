@@ -477,9 +477,15 @@ grows:
 3. More shards: renumber all of a check's rows in the matrix of `environment-checks.yml` to the new `n`. Catalog from 3 to 4
    shards is `1/4`, `2/4`, `3/4` and `4/4`: every split changes with `n`. Each job pays about a minute of start-up;
    the account runs 20 jobs at once.
-4. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
+4. Keep the matrix slowest first. Every check is an `include` row with its `seconds`: the mean of its job's time
+   over recent runs of `develop`, refreshed with the weights. The account's 20 runners are shared with every pull
+   request's CI and with the owner's other repositories. On a busy day the rows wait for a runner and start in
+   their order, over 10 minutes or more. Started first, the long rows finish inside the preview's hold. Started
+   last, they keep it open past its end. `tools/ci/preview-scripts.test.mjs` holds the order, each check once
+   and each shard complete.
+5. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
-5. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
+6. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
    (`staging-checks.sh` keeps them in `<out>/<check>.names`). The names of all shards together must equal those of
    one unsharded run of the same commit (for example with a temporary matrix row per check and a names artifact).
    `tests/parts.test.sh` checks the split itself.

@@ -2010,6 +2010,24 @@
       }
     },
     {
+      "id": "souterrain-desk-lamp-1",
+      "typeId": "furniture.desk-lamp",
+      "name": "Bed room · desk lamp on the chest",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.1,
+        "z": -1.8
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 0.95,
+      "params": {
+        "color": "#eeeeea",
+        "diameter": 0.12,
+        "height": 0.48,
+        "reach": 0.23
+      }
+    },
+    {
       "id": "souterrain-dining-table-1",
       "typeId": "furniture.dining-table",
       "name": "Living room · dining table",
@@ -2130,6 +2148,26 @@
         "layout": "glazed-right",
         "light": "off",
         "width": 0.65
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-7",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · dark glass cabinet by the sofa",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.68,
+        "z": -3.29
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "color": "#372c1d",
+        "depth": 0.38,
+        "frames": "dark",
+        "height": 0.92,
+        "layout": "glazed-doors",
+        "light": "off",
+        "width": 0.45
       }
     },
     {
@@ -3477,6 +3515,25 @@
       "params": {}
     },
     {
+      "id": "souterrain-radiator-bed-2",
+      "typeId": "furniture.radiator-bed",
+      "name": "Living room · tube bed on the radiator",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.45,
+        "z": -0.725
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 0.32,
+      "params": {
+        "depth": 0.49,
+        "height": 0.39,
+        "style": "tube",
+        "width": 0.57
+      }
+    },
+    {
       "id": "souterrain-raised-bed-1",
       "typeId": "garden.raised-bed",
       "name": "Patio · raised bed",
@@ -4003,6 +4060,60 @@
       "mounting": "ceiling",
       "params": {
         "diameter": 0.14
+      }
+    },
+    {
+      "id": "souterrain-speaker-1",
+      "typeId": "electric.speaker",
+      "name": "Living room · subwoofer",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.75,
+        "z": -4.375
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.3,
+        "height": 0.35,
+        "style": "subwoofer",
+        "width": 0.21
+      }
+    },
+    {
+      "id": "souterrain-speaker-2",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, north",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -4.23
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.4,
+        "style": "satellite",
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-speaker-3",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, south",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -2.99
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.41,
+        "style": "satellite",
+        "width": 0.08
       }
     },
     {
@@ -4633,6 +4744,11 @@
         "frameColor": "#c6b9a5",
         "hingeSide": "right",
         "leaf": "solid",
+        "leafBoard": "pegboard",
+        "leafBoardHeight": 0.6,
+        "leafBoardSide": "swing",
+        "leafBoardTop": 0.06,
+        "leafBoardWidth": 0.74,
         "leafColor": "#d4c8b4",
         "swingSide": "left"
       }
@@ -4705,6 +4821,18 @@
     }
   ],
   "notes": [
+    {
+      "id": "e0874ff5-d00e-47c6-b210-fdf14501e435",
+      "subject": {
+        "kind": "use",
+        "id": "door-souterrain-work-room-corridor"
+      },
+      "body": "Source: estimated-from-photo, photos 46d299e6, 8b2a0c2d (#1299). A white pegboard of staggered slots on the leaf's work room face, the side the leaf opens to, hung by a dark board over the leaf's top. Size 0.74 ±0.04 by 0.60 ±0.03, 0.06 ±0.02 below the leaf's top, centred on the leaf (about 0.06 in from either edge, ±0.02). Scale from 46d299e6: the leaf's 1.985 on its hinge edge and the horizon of the pose's pitch on its lock edge; both edges give the board's height (0.60 and 0.61) and its gap below the top (0.06). The width is the leaf's less the two edge gaps; a leaf of about 0.86 behind a clear opening of 0.82 is assumed, so a common 0.76 by 0.56 board fits within the ±. Thickness and stand-off of 12 mm each are assumed. The model's leaf is narrower (0.69), so the board is drawn 1 cm in from its edges. The things on the hooks are clutter and are left out: four hooks and two small shelves give the board its look.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
     {
       "id": "ef2dc816-3563-4939-b71b-7bb3bdc7c986",
       "subject": {
@@ -4824,6 +4952,30 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T21:00:00.000Z",
       "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "814cfa9f-8765-44b0-95d8-84151e263d5c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-desk-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, ee036151, c8e8a1ec, 307bf122 (#1301). A white gooseneck desk lamp at the east end of the chest of drawers (souterrain-chest-of-drawers-1), standing on its top (elevation 0.95, the chest's default height); its arm bends east, towards the straw hat, so the lamp's front faces east. 6f475fad: camera fitted on the canvas's edges (heading 176.8, pitch 8.4 down, f 1665; its position from the canvas's 0.88 width: x 10.65, z -3.56, 1.49 high; the chest's top front corners project within about 20 px), the arm's foot cast onto the chest's top and the head's tip onto the foot's depth. Foot x 11.10 ±0.05 (0.18 m from the chest's east end), z -1.80 ±0.08 (ee036151 shows it near the back of the top, beside a box); the foot itself is hidden by bottles in every photo, its 0.12 diameter is assumed. Height 0.48 ±0.04 above the chest's top (the head's tip), reach 0.23 ±0.05 (foot to the tip, sideways). Colour white #eeeeea, the chest's white as the reference. The arm's curve and the head are simplified: a bent tube and a thicker end.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T03:00:00.000Z",
+      "updatedAt": "2026-12-31T03:00:00.000Z"
+    },
+    {
+      "id": "768f26a2-daca-4821-aaee-cfc7356b9faf",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-display-cabinet-7"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, 31ca7d51 (#1296). A low dark-brown cabinet with tinted glass in front and on its north side, against the west wall, between the narrow white display cabinet's glazed part and the corner sofa's west arm; its front stands flush with the white cabinet's front in 148614d2. Height 0.92 ±0.05: along the shared front edge, from the floor to the white cabinet's top (2.09 in the seed), camera fitted at 1.57 m and 6° down from the vanishing points of the walls and the cabinet tops. Width 0.45 and depth 0.38 ±0.05: the top's four corners rectified with the same camera; the camera's 1.57 m came out again from the white cabinet's top edge. Colour #372c1d, the lit front post; its north side's back edge reads #2b251d. The real front is one full-height door of dark tinted glass; the type has none, so glazed-doors draws two doors with a dark lower panel in the body colour, and its glass is clear. Its bottom is hidden by the sofa in 148614d2; 31ca7d51 shows only its top edge.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T00:28:51.453Z",
+      "updatedAt": "2026-12-31T00:28:51.453Z"
     },
     {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
@@ -4994,6 +5146,18 @@
       "updatedAt": "2026-12-30T23:00:00.000Z"
     },
     {
+      "id": "60fafdf8-4a0c-4b36-b934-1be776b4ee25",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-radiator-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos aea903ad, cacdb660 (#1298). A tube bed of light bamboo slats between two dark round ends, hung on two dark hooks over the top of souterrain-radiator-2. Scale from the radiator's 1.65 m across aea903ad, about 617 px a metre. Tube length (width) 0.57 ±0.05, diameter 0.31 ±0.04; bottom 0.32 ±0.05 above the floor, its bottom 0.38 m below the radiator's top. Centre x 2.45 ±0.15, 1.26 m from the radiator's east end. Depth 0.49: the tube's 0.31 in front of the radiator's 0.14 and its wall gap, so the hooks reach back to the wall; height 0.39 takes the hooks up to just over the radiator's top at 0.70. Colours by eye, not measured: the slats within the type's #d8b98c, the ends and hooks the tube's dark #3a2e2a.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T12:00:00.000Z",
+      "updatedAt": "2026-12-31T12:00:00.000Z"
+    },
+    {
       "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
       "subject": {
         "kind": "use",
@@ -5052,6 +5216,42 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T19:00:00.000Z",
       "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "1acd429d-7ff2-578f-b3f2-9de479106bab",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-1"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The black subwoofer box at the lowboard's north end, from 5 cm inside its end to the north satellite; z -4.375 ±0.05, its back near the wall at x 5.9. 0.21 × 0.35 ±0.02 (e653ea97 reads 0.20 × 0.34). Depth 0.30 is assumed: no photo shows its side; photo request eda963b0 asks for it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "4be8fcd1-cc5d-5f9d-9518-8bb8db3dc960",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-2"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The north satellite, a slim column on a square foot plate, in front of the television panel's north edge, beside the subwoofer; z -4.23 ±0.03, x 5.65 ±0.05. 0.08 × 0.40 ±0.02 (e653ea97 reads 0.07 × 0.39). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "5580e766-c49a-56bc-985c-1a95e1f665b8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-3"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The south satellite, in front of the television panel's south edge; z -2.99 ±0.03, x 5.65 ±0.05. 0.08 × 0.41 ±0.02 (e653ea97 reads 0.07 × 0.41). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
     },
     {
       "id": "6cbec4ef-8f25-53bb-a9ae-9a0cd898bfdd",

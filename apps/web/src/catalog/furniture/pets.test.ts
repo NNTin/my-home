@@ -182,4 +182,35 @@ describe('the radiator bed', () => {
     const cradle = parts.filter((p) => p.role === 'board');
     expect(Math.min(...cradle.map((p) => p.center[2] - p.size[2] / 2))).toBeCloseTo(-0.08);
   });
+
+  it('as a tube, has two dark ends, slats around all but the top third, and hooks over the radiator', () => {
+    const tube = { style: 'tube', width: 0.57, depth: 0.49, height: 0.39 };
+    const parts = draw('furniture.radiator-bed', tube);
+    const ends = parts.filter((p) => p.shape === 'cylinder');
+    expect(ends.map((p) => p.color)).toEqual(['#3a2e2a', '#3a2e2a']);
+    expect(ends.map((p) => p.center[0])).toEqual([expect.closeTo(-0.2775), expect.closeTo(0.2775)]);
+    for (const end of ends) {
+      expect(end.size[0]).toBeCloseTo(0.31);
+      expect(end.center[1]).toBeCloseTo(0.155);
+      expect(end.center[2] + 0.155).toBeCloseTo(0.245);
+    }
+    const slats = parts.filter((p) => p.shape === 'box' && p.role === 'board');
+    expect(slats.length).toBeGreaterThanOrEqual(10);
+    const angles = slats.map((p) => -(p.rotationX ?? 0));
+    expect(Math.max(...angles.map(Math.abs))).toBeLessThanOrEqual((2 * Math.PI) / 3);
+    expect(Math.min(...slats.map((p) => p.center[1]))).toBeCloseTo(0.006);
+    expect(Math.max(...slats.map((p) => p.center[1]))).toBeLessThan(
+      0.155 + 0.155 * Math.cos(Math.PI / 3),
+    );
+    const hooks = parts.filter((p) => p.role === 'post');
+    expect(hooks).toHaveLength(6);
+    expect(Math.max(...hooks.map(top))).toBeCloseTo(0.39);
+    expect(Math.min(...hooks.map((p) => p.center[2] - p.size[2] / 2))).toBeCloseTo(-0.245);
+  });
+
+  it('keeps the cradle as the default style', () => {
+    expect(draw('furniture.radiator-bed', { style: 'cradle' })).toEqual(
+      draw('furniture.radiator-bed'),
+    );
+  });
 });

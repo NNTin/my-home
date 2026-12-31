@@ -9,4 +9,6 @@ export const devicesDescriptions: Readonly<Record<string, string>> = {
     'Pan-tilt webcam with two lenses: a round base on a folded monitor clip, an arm that turns on it, and a head that tilts. Drawn from its 3D model, at its real size.',
   'furniture.monitor-riser':
     'Low shelf for a desk: a board on two thin metal frames, with room under it. A monitor stands on it.',
+  'electric.speaker':
+    'Loudspeaker: a subwoofer, a box with a round driver on its front and a port below it, or a satellite, a slim column on a small square foot plate.',
 };
