@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DOWN_FRAGMENT, PREFILTER_FRAGMENT, UP_FRAGMENT } from '../beautiful/bloom';
 import { type Glslang, glslang, resolvedIncludes } from '../test/glslang';
+import { ADAPTATION_FRAGMENT } from './adaptation';
 import { FULL_SCREEN_VERTEX } from './fullScreen';
 import type { GradingDefines } from './grading';
 import { OUTPUT_FRAGMENT } from './outputFragment';
@@ -41,8 +42,14 @@ describe('the bloom and output shaders as three compiles raw shaders, checked by
       const file = `output-${Object.values(defines).join('')}.frag`;
       const source = raw('my-home output', OUTPUT_FRAGMENT, defines);
       expect(source).toContain('bloomStrength * texture2D(tBloom, vUv)');
+      expect(source).toContain('color *= adaptedGain();');
       expect(validator.compiles(source, file), JSON.stringify(defines)).toBe('');
     }
+  });
+
+  it('compiles the eye adaptation pass', () => {
+    const source = raw('my-home eye adaptation', ADAPTATION_FRAGMENT);
+    expect(validator.compiles(source, 'adaptation.frag')).toBe('');
   });
 
   it('reports a broken pass, so a pass means the shader is valid', () => {
