@@ -97,6 +97,27 @@ describe('Place', () => {
     expect(await screen.findByTestId('scene')).toBeInTheDocument();
   });
 
+  it('starts on the first room the piece fits in with the playground values, and places it there', async () => {
+    const api = openPiece(
+      `/catalog/furniture/furniture.bed?home=mock-home&p=${encodeOverrides({ width: 2.2, length: 2.2 })}`,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Place…' }));
+    expect(selected('Level')).toBe('Souterrain');
+    expect(selected('Room')).toBe('Living room');
+    fireEvent.change(place().getByRole('combobox', { name: 'Home' }), {
+      target: { value: 'mock-home' },
+    });
+    expect(selected('Room')).toBe('Living room');
+    fireEvent.click(place().getByRole('button', { name: 'Place and open in the viewer' }));
+    await waitFor(() => expect(api.calls('POST', /\/placements$/)).toHaveLength(1));
+    const body = lastBody(api, 'POST', /\/placements$/) as {
+      position: { x: number; z: number };
+      params: object;
+    };
+    expect(body.params).toEqual({ width: 2.2, length: 2.2 });
+    expect(roomAt(mockHome, 'souterrain', body.position)?.id).toBe('souterrain-living-room');
+  });
+
   it('shows why a placement was refused', async () => {
     const api = openPiece('/catalog/furniture/furniture.bed');
     fireEvent.click(await screen.findByRole('button', { name: 'Place…' }));
