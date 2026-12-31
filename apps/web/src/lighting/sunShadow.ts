@@ -25,6 +25,7 @@ export const MARGIN = 0.25;
 const DEPTH_MARGIN = 0.5;
 const NEAREST = 0.1;
 export const MIN_SIDE = 4;
+export const MOVING_GROWTH = 2;
 const SAME = 1e-6;
 
 export interface ShadowRect {
@@ -166,7 +167,7 @@ export class SunFit {
     };
   }
 
-  viewRect(view: SunView): ShadowRect | undefined {
+  viewRect(view: SunView, grow = 0): ShadowRect | undefined {
     const whole = this.wholeRect();
     if (!whole) return undefined;
     const planes = viewPlanes(view.camera);
@@ -214,8 +215,9 @@ export class SunFit {
     const span = (a: number, b: number, low: number, high: number): [number, number] => {
       const from = Math.max(a, low + MARGIN);
       const to = Math.min(b, high - MARGIN);
-      const grow = Math.max(0, MIN_SIDE - (to - from)) / 2;
-      return [Math.max(low, from - grow - MARGIN), Math.min(high, to + grow + MARGIN)];
+      const short = Math.max(0, MIN_SIDE - (to - from)) / 2;
+      const out = short + grow + MARGIN;
+      return [Math.max(low, from - out), Math.min(high, to + out)];
     };
     const [l, r] = span(left, right, whole.left, whole.right);
     const [b, t] = span(bottom, top, whole.bottom, whole.top);
@@ -223,10 +225,10 @@ export class SunFit {
     return { left: l, right: r, bottom: b, top: t };
   }
 
-  fit(sun: DirectionalLight, view: SunView | undefined): boolean {
+  fit(sun: DirectionalLight, view: SunView | undefined, grow = 0): boolean {
     const whole = this.wholeRect();
     if (!whole) return false;
-    const seen = view && this.viewRect(view);
+    const seen = view && this.viewRect(view, grow);
     const rect = view ? (seen ?? this.rect ?? whole) : whole;
     this.kind = view ? 'view' : 'whole';
     if (view) {

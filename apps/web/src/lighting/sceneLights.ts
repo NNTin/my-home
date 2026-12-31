@@ -265,8 +265,8 @@ export class SceneLights {
     this.fit.gather(root, this.sun);
   }
 
-  fitSunShadow(view: SunView | undefined, redraw = false) {
-    const moved = this.fit.fit(this.sun, view);
+  fitSunShadow(view: SunView | undefined, redraw = false, grow = 0) {
+    const moved = this.fit.fit(this.sun, view, grow);
     if ((moved || redraw) && shadowDrawn(this.sun)) this.sun.shadow.needsUpdate = true;
     this.applyBias();
   }
@@ -293,13 +293,12 @@ export class SceneLights {
     this.sun.shadow.bias = (-BIAS_TEXELS * texel) / (camera.far - camera.near);
   }
 
-  setShadowFilter(wide: boolean) {
-    this.sun.shadow.radius =
-      !wide || !this.options.softShadows
-        ? SUN_SHADOW_RADIUS
-        : this.options.contactHardening
-          ? CONTACT_RADIUS
-          : SUN_SHADOW_RADIUS_BEAUTIFUL;
+  setShadowFilter(contact: boolean) {
+    this.sun.shadow.radius = !this.options.softShadows
+      ? SUN_SHADOW_RADIUS
+      : contact && this.options.contactHardening
+        ? CONTACT_RADIUS
+        : SUN_SHADOW_RADIUS_BEAUTIFUL;
   }
 
   shadowsPending(): boolean {
