@@ -10,7 +10,7 @@ import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
 import { surfaceSwitches } from '../finishes/surface';
 import { PROBE_MEASURE } from '../lighting/probe';
 import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections';
-import { outputSwitches } from '../scene/output';
+import { outputSwitches } from '../scene/outputSwitches';
 import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
 import { intervals } from './report';

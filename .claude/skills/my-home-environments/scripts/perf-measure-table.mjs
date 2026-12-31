@@ -8,11 +8,7 @@ export const LIGHT_WHAT_IFS = [
   'Environment light off',
 ];
 
-const SCALE_ROWS = [
-  ['Render scale 0.75'],
-  ['Render scale 0.5'],
-  ['Render scale 0.75 while moving'],
-];
+const SCALE_ROWS = [['Render scale 0.5'], ['Moving frames at full size']];
 
 export const MEASURE_TABLES = [
   {
@@ -48,9 +44,8 @@ export const MEASURE_TABLES = [
       ['Two lamps instead of the pool'],
       ['No lamps'],
       ['Pixel ratio 1'],
-      ['Render scale 0.75'],
       ['Render scale 0.5'],
-      ['Render scale 0.75 while moving'],
+      ['Moving frames at full size'],
       ['Antialiasing (FXAA) off'],
       ['Environment light off'],
       ['Output grading off'],

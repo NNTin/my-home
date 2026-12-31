@@ -72,8 +72,8 @@ describe('the steps of the measure page', () => {
 
   it('adds up how long the runs take', () => {
     const all = { step: 0, scenes: undefined, refused: undefined };
-    expect(seconds({ ...all, runSeconds: 4, soakSeconds: 120 })).toBe(32 * 4 + 120 + 4);
-    expect(seconds({ ...all, runSeconds: 1, soakSeconds: 0 })).toBe(33);
+    expect(seconds({ ...all, runSeconds: 4, soakSeconds: 120 })).toBe(28 * 4 + 120 + 4);
+    expect(seconds({ ...all, runSeconds: 1, soakSeconds: 0 })).toBe(29);
     expect(
       seconds({ ...all, scenes: ['fast-walk', 'soak'], runSeconds: 4, soakSeconds: 120 }),
     ).toBe(4 + 4 + 120 + 4);

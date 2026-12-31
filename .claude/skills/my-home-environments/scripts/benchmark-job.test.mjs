@@ -191,10 +191,10 @@ describe('the time limit of a run', () => {
     const walks = { scenes: ['walk-what-ifs'], runSeconds: 12, soakSeconds: 0 };
     assert.equal(
       runLimitSeconds(LIMITS, walks),
-      2 * LIMITS.load + 2 * (1 + 3) * (LIMITS.run + LIMITS.record),
+      2 * LIMITS.load + 2 * (1 + 2) * (LIMITS.run + LIMITS.record),
     );
     const whatIfs = { scenes: ['what-ifs'], runSeconds: 12, soakSeconds: 0 };
-    assert.equal(runLimitSeconds(LIMITS, whatIfs), 2 * LIMITS.load + 22 * (LIMITS.run + 12));
+    assert.equal(runLimitSeconds(LIMITS, whatIfs), 2 * LIMITS.load + 20 * (LIMITS.run + 12));
   });
 
   it('covers the slowest measured job with a sixth of it to spare', () => {

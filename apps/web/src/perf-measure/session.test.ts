@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { surfaceSwitches } from '../finishes/surface';
 import { FrameGovernor } from '../quality/governor';
 import type { LightsAsked } from '../scene/frameControl';
-import { outputSwitches } from '../scene/output';
+import { outputSwitches } from '../scene/outputSwitches';
 import { createScope } from '../scope/scope';
 import { readStored, storedValue, writeStored } from '../storage/stored';
 import { phaseUrl } from './plan';

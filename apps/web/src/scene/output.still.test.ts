@@ -14,7 +14,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { stillReport } from '../quality/stillReport';
 import { ADAPTATION_NAME } from './adaptation';
-import { FrameOutput, outputSwitches, type Antialiasing } from './output';
+import { FrameOutput, type Antialiasing } from './output';
+import { MOVING_SCALE, outputSwitches } from './outputSwitches';
 import { STILL_JITTER, STILL_SAMPLES, STILL_SAMPLES_PER_FRAME } from './still';
 
 const STILL_FRAMES = STILL_SAMPLES / STILL_SAMPLES_PER_FRAME;
@@ -86,7 +87,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
 
 afterEach(() => {
   outputSwitches.scale = 1;
-  outputSwitches.movingScale = 1;
+  outputSwitches.movingScale = MOVING_SCALE;
 });
 
 describe('the supersampled still', () => {
@@ -246,9 +247,8 @@ describe('the render scale', () => {
     expect([output.target('fast').width, output.target('fast').height]).toEqual([24, 12]);
   });
 
-  it('draws a moving frame at the moving scale and the settled frame whole, reallocating once a change', () => {
+  it('draws a moving frame at 0.75 by default and the settled frame whole, reallocating once a change', () => {
     const { output, governor, frame } = rig('best');
-    outputSwitches.movingScale = 0.75;
     const pixels = () => output.target('fast').width * output.target('fast').height;
     frame('fast');
     const whole = pixels();
@@ -271,8 +271,21 @@ describe('the render scale', () => {
     expect(output.target('fast')).toBe(target);
   });
 
+  it('settles a beautiful view at its full size after moving frames drawn small', () => {
+    const { output, governor, frame } = rig('best');
+    governor.moving = true;
+    frame('fast');
+    expect(output.target('fast').width).toBe(48);
+    expect(output.owesSettle()).toBe(true);
+    governor.moving = false;
+    frame('beautiful');
+    expect([output.target('beautiful').width, output.target('beautiful').height]).toEqual([64, 32]);
+    expect(output.owesSettle()).toBe(false);
+  });
+
   it('owes no settle while moving frames are drawn whole', () => {
     const { output, governor, frame } = rig('best');
+    outputSwitches.movingScale = 1;
     governor.moving = true;
     frame('fast');
     expect(output.owesSettle()).toBe(false);

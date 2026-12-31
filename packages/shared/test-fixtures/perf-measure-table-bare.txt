@@ -32,9 +32,8 @@
 | Two lamps instead of the pool | not available | not available | not available | not available | not available | not available |
 | No lamps | not available | not available | not available | not available | not available | not available |
 | Pixel ratio 1 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 | not available | not available | not available | not available | not available | not available |
 | Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 while moving | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available |
 | Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available |
 | Environment light off | not available | not available | not available | not available | not available | not available |
 | Output grading off | not available | not available | not available | not available | not available | not available |
@@ -51,27 +50,24 @@
 | Contact hardening off | not available | not available | not available | not available | not available | not available |
 | Bloom off | not available | not available | not available | not available | not available | not available |
 | Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 | not available | not available | not available | not available | not available | not available |
 | Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 while moving | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available |
 
 #### What if (fast tier, a walk)
 
 | Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
 | --- | --- | --- | --- | --- | --- | --- |
 | Now | not available | — | not available | — | — | — |
-| Render scale 0.75 | not available | not available | not available | not available | not available | not available |
 | Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 while moving | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, a walk)
 
 | Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
 | --- | --- | --- | --- | --- | --- | --- |
 | Now | not available | — | not available | — | — | — |
-| Render scale 0.75 | not available | not available | not available | not available | not available | not available |
 | Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.75 while moving | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 

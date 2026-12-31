@@ -184,9 +184,8 @@ describe('the table of the measure page', () => {
       'Two lamps instead of the pool',
       'No lamps',
       'Pixel ratio 1',
-      'Render scale 0.75',
       'Render scale 0.5',
-      'Render scale 0.75 while moving',
+      'Moving frames at full size',
       'Antialiasing (FXAA) off',
       'Environment light off',
       'Output grading off',
@@ -245,9 +244,8 @@ describe('the table of the measure page', () => {
       ],
       ['Bloom off', ...Array<string>(6).fill('not available')],
       ['Lamp light baked (Interior)', ...Array<string>(6).fill('not available')],
-      ['Render scale 0.75', ...Array<string>(6).fill('not available')],
       ['Render scale 0.5', ...Array<string>(6).fill('not available')],
-      ['Render scale 0.75 while moving', ...Array<string>(6).fill('not available')],
+      ['Moving frames at full size', ...Array<string>(6).fill('not available')],
     ]);
     expect(
       rowsOf(report, '#### What if (fast tier, the first view turning)').map((cells) => cells[0]),
@@ -561,11 +559,10 @@ describe('the table of a run of some scenes', () => {
     const rows = rowsOf(report, '#### What if (fast tier, a walk)');
     expect(rows.map((cells) => cells.slice(0, 2))).toEqual([
       ['Now', '40.0 ms'],
-      ['Render scale 0.75', NOT_AVAILABLE],
       ['Render scale 0.5', '20.0 ms'],
-      ['Render scale 0.75 while moving', NOT_AVAILABLE],
+      ['Moving frames at full size', NOT_AVAILABLE],
     ]);
-    expect(rows[2]?.[2]).toMatch(/50%\)$/);
+    expect(rows[1]?.[2]).toMatch(/50%\)$/);
     expect(rowsOf(report, '#### Loading').map((cells) => cells[0])).toEqual([
       'Fast, walking',
       'Beautiful, walking',

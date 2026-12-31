@@ -5,7 +5,7 @@ export const MEASURED_PERF_VERSION = 1;
 
 export const PERF_TIERS = ['fast', 'beautiful'] as const;
 export const PERF_PATHS = ['first', 'house', 'walk'] as const;
-export const PERF_SCALE_WHAT_IFS = ['scale-0.75', 'scale-0.5', 'moving-scale-0.75'] as const;
+export const PERF_SCALE_WHAT_IFS = ['scale-0.5', 'moving-scale-1'] as const;
 export const PERF_FAST_WHAT_IFS = [
   'shadows-off',
   'lamps-2',

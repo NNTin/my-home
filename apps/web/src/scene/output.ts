@@ -24,6 +24,7 @@ import { paced, warmedState, warmUp, type PacedSteps } from './warm-up';
 import { frameFence, type FrameFence } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 import { FxaaPass } from './fxaa';
+import { outputSwitches } from './outputSwitches';
 import { STILL_SAMPLES, STILL_SAMPLES_PER_FRAME, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
@@ -68,8 +69,6 @@ interface Drawn {
 
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
   tier === 'beautiful' && (antialiasing === 'best' || antialiasing === 'supersampled') ? 4 : 0;
-
-export const outputSwitches = { fxaa: true, grading: true, scale: 1, movingScale: 1, bloom: true };
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;

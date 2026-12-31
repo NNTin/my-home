@@ -1,5 +1,6 @@
 import type { PerfWhatIf } from '@my-home/shared/perf-measure';
 import type { LightsAsked } from '../scene/frameControl';
+import { MOVING_SCALE } from '../scene/outputSwitches';
 
 const LIGHTS: Partial<Record<PerfWhatIf, LightsAsked>> = {
   'shadows-off': { shadows: false },
@@ -20,10 +21,9 @@ export interface ScalesAsked {
 }
 
 const SCALES: Partial<Record<PerfWhatIf, ScalesAsked>> = {
-  'scale-0.75': { scale: 0.75, movingScale: 1 },
   'scale-0.5': { scale: 0.5, movingScale: 1 },
-  'moving-scale-0.75': { scale: 1, movingScale: 0.75 },
+  'moving-scale-1': { scale: 1, movingScale: 1 },
 };
 
 export const scalesAsked = (whatIf: PerfWhatIf | undefined): ScalesAsked =>
-  (whatIf === undefined ? undefined : SCALES[whatIf]) ?? { scale: 1, movingScale: 1 };
+  (whatIf === undefined ? undefined : SCALES[whatIf]) ?? { scale: 1, movingScale: MOVING_SCALE };
