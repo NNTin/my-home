@@ -1006,7 +1006,10 @@ package requires three below 0.188 and would block upgrades of three; the addons
   same two rooms by the same weights. Where neither is shown (the orbit views, the `studio` light, a bake not yet
   done) the gain is 1. Once the probe's slots, weights and captures (or the baked eye's position, rooms and bake)
   and the rig's exposure have held for 1.5 s it takes its target exactly, and until then the view does not settle,
-  so a settled frame depends on the position alone (§6.7). `?adapt=off` keeps the gain at 1, for the light check's before and
+  so a settled frame depends on the position alone (§6.7). Only a change while the view moves, or on the frame it
+  stops, eases: one at rest (a capture, a switched lamp, a new bake) is taken in that frame, so the pass asks for
+  frames at most 1.5 s after the view stops, and the inputs are compared to 0.001 of a weight, 1 mm of the eye and 4
+  digits of the exposure and the light, so a jitter below that restarts nothing. `?adapt=off` keeps the gain at 1, for the light check's before and
   after.
 - **Fast frames are anti-aliased by FXAA,** one fixed step after the output pass, on the tone-mapped image: their
   target has no MSAA, and moving frames must not show stair-stepped edges (D21). A desktop's fast frames once had

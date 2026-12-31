@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { probeUniforms, type ProbeUniforms } from '../finishes/surface';
-import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, type BakedEye } from './bakedEye';
+import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, keyNumber, type BakedEye } from './bakedEye';
 import { fullScreenTriangle } from './fullScreen';
 import { SH_COEFFICIENTS } from '../lighting/shProjection';
 
@@ -122,13 +122,15 @@ export class AdaptationClock {
   private changedAt = 0;
   private lastAt: number | undefined;
   private snapped = false;
+  private moved = false;
 
-  step(now: number, key: string, snap = false): number {
+  step(now: number, key: string, snap = false, moving = false): number {
     if (key !== this.key) {
       this.key = key;
       this.changedAt = now;
-      this.snapped = false;
+      this.snapped = !moving && !this.moved && this.lastAt !== undefined;
     }
+    this.moved = moving;
     const last = this.lastAt;
     this.lastAt = now;
     if (last === undefined || snap || this.snapped || now - this.changedAt >= ADAPT_SETTLE_MS) {
@@ -147,8 +149,9 @@ export function adaptationKey(probe: ProbeUniforms, key: number, eye: BakedEye =
   const { probeSh0, probeSh1, probeWeight, probeRevision } = probe;
   const { x, y } = probeWeight.value;
   const id = (texture: Texture | null) => (texture ? texture.id : -1);
-  const probed = `${x},${y},${id(probeSh0.value)},${id(probeSh1.value)},${probeRevision.value}`;
-  return `${probed},${x + y > 0 ? '' : bakedEyeKey(eye)},${key}`;
+  const weights = `${x.toFixed(3)},${y.toFixed(3)}`;
+  const probed = `${weights},${id(probeSh0.value)},${id(probeSh1.value)},${probeRevision.value}`;
+  return `${probed},${x + y > 0 ? '' : bakedEyeKey(eye)},${keyNumber(key)}`;
 }
 
 export class EyeAdaptation {
@@ -210,13 +213,20 @@ export class EyeAdaptation {
     return this.on && this.clock.pending;
   }
 
-  update(renderer: WebGLRenderer, exposure: number, now: number, snap: boolean): void {
+  update(
+    renderer: WebGLRenderer,
+    exposure: number,
+    now: number,
+    snap: boolean,
+    moving = false,
+  ): void {
     const key = ADAPT_KEY / Math.max(exposure, 1e-4);
     this.uniforms.adaptKey.value = key;
     this.uniforms.adaptRate.value = this.clock.step(
       now,
       adaptationKey(this.probe, key, this.eye),
       snap,
+      moving,
     );
     const before = this.targets[this.written];
     this.written = this.written === 0 ? 1 : 0;

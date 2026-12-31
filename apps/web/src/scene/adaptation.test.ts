@@ -1,4 +1,6 @@
+import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { probeUniforms } from '../finishes/surface';
 import {
   ADAPT_HOLD,
   ADAPT_KEY,
@@ -9,6 +11,7 @@ import {
   ADAPTATION_FRAGMENT,
   AdaptationClock,
   adaptationAsked,
+  adaptationKey,
   adaptZero,
   adaptedStops,
   encodeStops,
@@ -106,10 +109,10 @@ describe('the adaptation over time', () => {
     expect(clock.pending).toBe(false);
   });
 
-  it('follows a change gently, by the time constant', () => {
+  it('follows a change while walking gently, by the time constant', () => {
     const clock = new AdaptationClock();
     clock.step(0, 'a');
-    clock.step(1000, 'b');
+    clock.step(1000, 'b', false, true);
     expect(clock.step(1000 + ADAPT_TIME_MS, 'b')).toBeCloseTo(1 - Math.exp(-1), 6);
     expect(clock.pending).toBe(true);
   });
@@ -117,7 +120,7 @@ describe('the adaptation over time', () => {
   it('settles exactly on the target once its inputs have held for the settling time', () => {
     const clock = new AdaptationClock();
     clock.step(0, 'a');
-    clock.step(100, 'b');
+    clock.step(100, 'b', false, true);
     clock.step(900, 'b');
     expect(clock.pending).toBe(true);
     expect(clock.step(100 + ADAPT_SETTLE_MS, 'b')).toBe(1);
@@ -128,8 +131,8 @@ describe('the adaptation over time', () => {
   it('starts over when the inputs change again while walking', () => {
     const clock = new AdaptationClock();
     clock.step(0, 'a');
-    clock.step(1000, 'b');
-    clock.step(2000, 'c');
+    clock.step(1000, 'b', false, true);
+    clock.step(2000, 'c', false, true);
     expect(clock.step(1000 + ADAPT_SETTLE_MS, 'c')).toBeLessThan(1);
     expect(clock.step(2000 + ADAPT_SETTLE_MS, 'c')).toBe(1);
   });
@@ -146,10 +149,69 @@ describe('the adaptation over time', () => {
     const two = new AdaptationClock();
     one.step(0, 'a');
     two.step(0, 'a');
-    one.step(50, 'b');
-    two.step(50, 'b');
+    one.step(50, 'b', false, true);
+    two.step(50, 'b', false, true);
     two.step(80, 'b');
     expect(one.step(130, 'b')).toBeCloseTo(1 - Math.exp(-80 / ADAPT_TIME_MS), 9);
     expect(two.step(130, 'b')).toBeCloseTo(1 - Math.exp(-50 / ADAPT_TIME_MS), 9);
+  });
+
+  it('eases on the frame the walk stops, the last one that moved the eye', () => {
+    const clock = new AdaptationClock();
+    clock.step(0, 'a');
+    clock.step(16, 'a', false, true);
+    expect(clock.step(32, 'b')).toBeLessThan(1);
+    expect(clock.pending).toBe(true);
+  });
+
+  it('takes a change at rest at once, so a capture or a switch asks for no frames', () => {
+    const clock = new AdaptationClock();
+    clock.step(0, 'a');
+    clock.step(16, 'a');
+    expect(clock.step(32, 'b')).toBe(1);
+    expect(clock.pending).toBe(false);
+  });
+
+  it('asks for frames at most for the settling time after the view stops, however its inputs change at rest', () => {
+    const clock = new AdaptationClock();
+    const frame = 16;
+    let now = 0;
+    for (let i = 0; i < 60; i++, now += frame) clock.step(now, `walk ${i}`, false, true);
+    const stopped = now;
+    let asked = 0;
+    for (let i = 0; i < 1000; i++, now += frame) {
+      clock.step(now, i % 7 === 0 ? `capture ${i}` : `capture ${i - (i % 7)}`);
+      if (clock.pending) asked += 1;
+    }
+    expect(asked).toBeLessThanOrEqual(Math.ceil(ADAPT_SETTLE_MS / frame) + 1);
+    expect(clock.pending).toBe(false);
+    expect(now - stopped).toBeGreaterThan(ADAPT_SETTLE_MS);
+  });
+});
+
+describe('the inputs that restart the adaptation', () => {
+  const probe = (x: number, y: number) => ({
+    ...probeUniforms,
+    probeWeight: { value: new Vector2(x, y) },
+  });
+
+  it('ignore a jitter far below what the eye could see', () => {
+    expect(adaptationKey(probe(0.5, 0.25), 1.2)).toBe(
+      adaptationKey(probe(0.5 + 1e-7, 0.25 - 1e-7), 1.2 + 1e-9),
+    );
+  });
+
+  it('see a change of the weights or the exposure that moves the target', () => {
+    expect(adaptationKey(probe(0.5, 0.25), 1.2)).not.toBe(adaptationKey(probe(0.52, 0.25), 1.2));
+    expect(adaptationKey(probe(0.5, 0.25), 1.2)).not.toBe(adaptationKey(probe(0.5, 0.25), 1.3));
+  });
+
+  it('asks for no frame for a jitter of a still eye', () => {
+    const clock = new AdaptationClock();
+    clock.step(0, adaptationKey(probe(0.5, 0.25), 1.2));
+    for (let i = 1; i < 100; i++) {
+      clock.step(i * 16, adaptationKey(probe(0.5 + i * 1e-8, 0.25), 1.2 + i * 1e-10), false, true);
+      expect(clock.pending).toBe(false);
+    }
   });
 });
