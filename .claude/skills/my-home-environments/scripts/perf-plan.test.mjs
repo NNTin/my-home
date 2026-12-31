@@ -3,7 +3,17 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import vm from 'node:vm';
 import { parseShard, shardOf, weights } from './parts.mjs';
-import { overLimit, partLimits, perfPlan, sharesLive, viewerPage } from './perf-plan.mjs';
+import {
+  MEASURE_STATUS,
+  measureProgress,
+  overLimit,
+  partLimits,
+  perfPlan,
+  runnerLine,
+  sharesLive,
+  viewerPage,
+  watchMeasure,
+} from './perf-plan.mjs';
 
 const LIMITS = JSON.parse(readFileSync(new URL('perf-limits.json', import.meta.url), 'utf8'));
 const MEASURED = {
@@ -88,6 +98,84 @@ describe('the parts of the perf check and their time limits', () => {
       'the desktop part of the perf check ran over its 560 s while petting an actor (perf-limits.json)',
     );
     assert.equal(failed[1], overLimit('desktop', 560, 'petting an actor'));
+  });
+
+  it('logs each new status of the measure page with its time, and names it if the limit is reached', () => {
+    let at = 1000;
+    const lines = [];
+    const doing = [];
+    const told = measureProgress({
+      log: (line) => lines.push(line),
+      doing: (what) => doing.push(what),
+      now: () => at,
+    });
+    told('Part 1 of 4. Waiting for the view to settle…');
+    at = 13_400;
+    told('Part 1 of 4. Waiting for the view to settle…');
+    told(null);
+    told('  ');
+    told('Part 1 of 4. Run 1 of 15: Fast, the first view, turning…');
+    assert.deepEqual(lines, [
+      'measure  0.0 s  Part 1 of 4. Waiting for the view to settle…',
+      'measure  12.4 s  Part 1 of 4. Run 1 of 15: Fast, the first view, turning…',
+    ]);
+    assert.equal(
+      doing.at(-1),
+      'running the measure page, at: Part 1 of 4. Run 1 of 15: Fast, the first view, turning',
+    );
+    const clock = timers();
+    const failed = [];
+    const limits = partLimits({ measure: 400 }, { fail: (m) => failed.push(m), ...clock });
+    limits.next('measure');
+    measureProgress({ log: () => {}, doing: limits.doing })('Part 3 of 4. Run 5 of 5: Beautiful…');
+    clock.set[0].run();
+    assert.equal(
+      failed[0],
+      'the measure part of the perf check ran over its 400 s while running the measure page, at: Part 3 of 4. Run 5 of 5: Beautiful (perf-limits.json)',
+    );
+  });
+
+  it('reads the measure page status each second, skips a tick while a read is open, and stops', async () => {
+    let tick;
+    let cleared = false;
+    const answers = [Promise.resolve('Run 1 of 2…'), Promise.reject(new Error('navigating'))];
+    let release;
+    answers.push(new Promise((resolve) => (release = resolve)));
+    const asked = [];
+    const page = {
+      evaluate: (read, selector) => {
+        asked.push(selector);
+        return answers.shift();
+      },
+    };
+    const told = [];
+    const stop = watchMeasure(page, (status) => told.push(status), {
+      setTimer: (run, ms) => {
+        assert.equal(ms, 1000);
+        tick = run;
+        return 7;
+      },
+      clearTimer: (id) => (cleared = id === 7),
+    });
+    await tick();
+    await tick();
+    const open = tick();
+    await tick();
+    release('Run 2 of 2…');
+    await open;
+    assert.deepEqual(asked, [MEASURE_STATUS, MEASURE_STATUS, MEASURE_STATUS]);
+    assert.deepEqual(told, ['Run 1 of 2…', null, 'Run 2 of 2…']);
+    stop();
+    assert.equal(cleared, true);
+  });
+
+  it('names the runner: its CPUs, their model and its memory', () => {
+    const cpu = { model: ' AMD EPYC 7763 64-Core Processor ' };
+    assert.equal(
+      runnerLine([cpu, cpu, cpu, cpu], 16 * 2 ** 30),
+      'runner  4 CPUs, AMD EPYC 7763 64-Core Processor, 16.0 GB of memory',
+    );
+    assert.equal(runnerLine([], 2 ** 29), 'runner  0 CPUs, 0.5 GB of memory');
   });
 
   it('leaves no limit running after the last part, or when stopped', () => {

@@ -7,7 +7,7 @@ import type { Scope } from '../scope/scope';
 import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
 import { mergedLong, noLongFrames, watchLongFrames } from './observers';
 import { asked, loads, PHASES, phaseUrl, planned, type Asked, type Phase } from './plan';
-import { perfData, perfReport, type PerfContext } from './report';
+import { perfData, perfReport, runName, type PerfContext } from './report';
 import { bridge } from './rig';
 import { boot, governor, run, sleep, soak, until } from './runs';
 
@@ -39,7 +39,7 @@ async function measure(phase: Phase, ask: Asked, into: PerfKept, say: (text: str
   const steps = ready ? planned(phase, ask.scenes) : [];
   if (!ready) say(NOT_READY);
   for (const [index, step] of steps.entries()) {
-    say(`Run ${index + 1} of ${steps.length}…`);
+    say(`Run ${index + 1} of ${steps.length}: ${runName(phase.tier, step, ask.soakSeconds)}…`);
     const made =
       step.kind === 'soak'
         ? await soak(phase.tier, ask.soakSeconds * 1000, ask.runSeconds * 1000)
