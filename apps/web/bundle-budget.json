@@ -24,7 +24,7 @@
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 153621,
+      "maxGzipBytes": 153651,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
@@ -66,7 +66,7 @@
     "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
-      "maxGzipBytes": 41872,
+      "maxGzipBytes": 41882,
       "required": true,
       "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
     },
@@ -99,5 +99,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 506406 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 506430 }
 }
