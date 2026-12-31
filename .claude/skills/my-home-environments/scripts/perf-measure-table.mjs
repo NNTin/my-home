@@ -88,7 +88,7 @@ const PATHS = {
   'The whole house, turning': 'house',
   'A walk, forward and turning': 'walk',
 };
-const LOADS = {
+export const MEASURE_LOADS = {
   Fast: ['fast-first', 'fast-house', 'what-ifs', 'soak'],
   'Fast, walking': ['fast-walk'],
   Beautiful: ['beautiful-first', 'beautiful-house', 'what-ifs'],
@@ -112,7 +112,11 @@ export function measureTables(scenes) {
     { ...fastWhatIfs, asked: wants('what-ifs') },
     { ...beautifulWhatIfs, asked: wants('what-ifs') },
     { ...soak, asked: wants('soak') },
-    { ...loading, rows: loading.rows.filter(([name]) => LOADS[name].some(wants)), asked: true },
+    {
+      ...loading,
+      rows: loading.rows.filter(([name]) => MEASURE_LOADS[name].some(wants)),
+      asked: true,
+    },
   ];
 }
 

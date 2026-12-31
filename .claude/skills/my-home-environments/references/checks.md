@@ -26,6 +26,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
 - `$S/perf-smoke.sh staging [--shard I/N]`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
+- `PREVIEW_BASE=http://localhost:8081 $S/benchmark.sh preview --device phone --scenes fast-first,fast-house,fast-walk --out bench/`: one benchmark job
 - `$S/nightly-timed.sh --log perf-1.log --log perf-2.log --history nights/`: a night's timed values against `nightly-budgets.json`
 - `$S/night.sh lane 'checks (live)' --check live --dir staging-checks --out lane.json`: a check's result for the night: pass, fail or not counted
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
@@ -221,6 +222,17 @@ With `S=.claude/skills/my-home-environments/scripts`:
   listed in `scripts/night-burn-in.json` reports instead of failing, as `burn-in (n/5)`, until it has had 5
   counted nights on `develop` in a row without failing (`docs/ci.md` § Burn-in). Read a night
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
+- `benchmark.sh <env> --device desktop|phone --scenes <id,...> --out DIR [--job NAME] [--runs N] [--run-seconds S]
+[--soak-seconds S]`: one job of the rendering benchmark: one device, the scenes of one tier or the what-ifs or the
+  soak. One browser, set up as the perf check's, draws the reference scene, opens `/?perf=measure&scenes=...`
+  `--runs` times (default 3), each in a fresh context of the device of `scripts/perf-plan.mjs` at the viewer's fixed
+  date, and draws the reference scene again. It writes the page's JSON and table of each run (`run-<n>.json`,
+  `run-<n>.md`), both reference draws with their medians (`reference.json`) and `job.json` to `DIR`: the job as
+  `benchmark-summary.mjs` reads it, its `runs` the complete ones, `failed` the others with what went wrong, and
+  `errors` every problem and page error. It fails only for a table incomplete for its scenes
+  (`perf-measure-table.mjs`), a page error or a page that did not load or finish, never for a number. A run has a
+  limit from `scripts/benchmark-limits.json` (per load, per run, and the soak); one that runs over is named with its
+  scenes and the page's status.
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
   first home in the fast tier at a fixed date, on Chrome's own frames and timers (`viewerPage` of `scripts/perf-plan.mjs`), alone in one browser: CI runs its two shards (`1/2` the desktop,

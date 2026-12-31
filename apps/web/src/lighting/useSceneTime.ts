@@ -38,7 +38,7 @@ export function useSceneTimeAt(fixedMinute: number | undefined, lapse?: LapseRat
         );
         scope.after(MINUTE_MS - (now % MINUTE_MS), tick);
       };
-      scope.after(MINUTE_MS - (Date.now() % MINUTE_MS), tick);
+      tick();
     });
   }, [override]);
 

@@ -18,7 +18,8 @@ import {
   type ColorSpace,
   type Texture,
 } from 'three';
-import { materialKey, type DrawMaterial } from '../builder/drawList';
+import type { DrawMaterial } from '../builder/drawList';
+import { materialKey } from '../builder/materialKey';
 import { glowOfMaterial, type Glow } from './glow';
 import { SECTION_PLANES } from './planes';
 import {
@@ -30,6 +31,7 @@ import {
   surfaceSwitches,
   untintSurface,
 } from './surface';
+import { letDaylightThrough } from './backlightSurface';
 import { FinishTextures, type TextureEvent } from './textures';
 
 function pixel(rgba: [number, number, number, number], colorSpace: ColorSpace): Texture {
@@ -153,6 +155,7 @@ export class FinishMaterials {
       }),
     });
     material.name = finishId;
+    letDaylightThrough(material, m?.backlit);
     this.shade(material, finish, maps.color !== undefined);
     this.light(material, finish);
     this.byKey.set(key, material);

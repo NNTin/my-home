@@ -543,6 +543,16 @@ describe('the table of a run of some scenes', () => {
       'utf8',
     );
     expect(`${partial}\n`).toBe(fixture);
+    const data = perfData(
+      context,
+      kept(runs, { boots: [boot('fast', false), boot('beautiful', true)] }),
+      scenes,
+    );
+    const json = join(
+      process.cwd(),
+      '../../packages/shared/test-fixtures/perf-measure-data-partial.json',
+    );
+    expect(JSON.parse(readFileSync(json, 'utf8'))).toEqual(JSON.parse(JSON.stringify(data)));
   });
 });
 

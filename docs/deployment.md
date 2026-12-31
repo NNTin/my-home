@@ -625,7 +625,8 @@ theirs.
   `check`, `test-postgres`, `docker` and `chart`; the ruleset of `main` restricts updates and lets only the App
   bypass it.
 - **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their
-  environment while the run's `preview` job is alive; the host is in that job's summary.
+  environment while the run's `preview` job is alive; the host is in that job's summary. On the runner of a cluster
+  itself, `PREVIEW_BASE=http://localhost:8081` points `preview` at the edge stand-in instead of a public host.
 
 ## Deploy something to staging
 

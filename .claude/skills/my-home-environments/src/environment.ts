@@ -38,10 +38,25 @@ export function parseEnvironment(
     throw new UsageError(`unknown environment '${arg ?? ''}' (use ${choices(supported)})`);
   }
   if (env === 'preview') {
+    const local = vars.PREVIEW_BASE;
+    if (local) {
+      let url: URL | undefined;
+      try {
+        url = new URL(local);
+      } catch {
+        url = undefined;
+      }
+      if (!url || !/^https?:$/.test(url.protocol) || url.pathname !== '/') {
+        throw new UsageError(
+          `PREVIEW_BASE is the origin of the cluster's edge, like http://localhost:8081, not '${local}'`,
+        );
+      }
+      return { env, host: url.host, base: url.origin };
+    }
     const host = vars.PREVIEW_HOST;
     if (!host) {
       throw new CheckError(
-        "the preview is a pull request's own cluster in CI: set PREVIEW_HOST to its host (docs/deployment.md)",
+        "the preview is a pull request's own cluster in CI: set PREVIEW_HOST to its host, or PREVIEW_BASE to its edge on this machine (docs/deployment.md)",
       );
     }
     return { env, host, base: `https://${host}` };

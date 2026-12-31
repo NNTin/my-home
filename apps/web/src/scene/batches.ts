@@ -22,11 +22,11 @@ import type { Vec2, Vec3 } from '../geom/types';
 import {
   batchKey,
   linearRgb,
-  materialKey,
   type DrawGroup,
   type DrawItem,
   type DrawMaterial,
 } from '../builder/drawList';
+import { materialKey } from '../builder/materialKey';
 import type { DrawShape } from '../builder/partShape';
 import { roundingSegments, segmentsAround } from '../builder/segments';
 import { SECTION_PLANES } from '../finishes/planes';
@@ -101,10 +101,16 @@ export function sheetIndex(columns: number, rows: number): number[] {
   return index;
 }
 
-function sheetGeometry(columns: number, points: Vec3[], uvs: Vec2[]): BufferGeometry {
+function sheetGeometry(
+  columns: number,
+  points: Vec3[],
+  uvs: Vec2[],
+  backlight?: number[],
+): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(points.flat()), 3));
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs.flat()), 2));
+  if (backlight) g.setAttribute('backlight', new BufferAttribute(new Float32Array(backlight), 1));
   g.setIndex(columns > 1 ? sheetIndex(columns, points.length / columns) : []);
   g.computeVertexNormals();
   return g;
@@ -191,7 +197,7 @@ export function shapeGeometry(shape: DrawShape): BufferGeometry {
     case 'polygon':
       return polygonGeometry(shape.outline, shape.holes);
     case 'sheet':
-      return sheetGeometry(shape.columns, shape.points, shape.uvs);
+      return sheetGeometry(shape.columns, shape.points, shape.uvs, shape.backlight);
   }
 }
 
@@ -302,6 +308,9 @@ function merge(
   const normal = new Float32Array(vertices * 3);
   const color = new Float32Array(vertices * colorSize);
   const uv = textured ? new Float32Array(vertices * 2) : undefined;
+  const backlight = items.some((item) => item.material?.backlit)
+    ? new Float32Array(vertices)
+    : undefined;
   const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   let v = 0;
   let i = 0;
@@ -309,6 +318,7 @@ function merge(
     const count = raw.vertices;
     raw.write(position, normal, v);
     placeWithUvs(item, raw, { position, normal, uv }, v);
+    if (backlight && raw.backlight) backlight.set(raw.backlight, v);
     const [r, green, b] = linearRgb(item.tint);
     for (let k = 0; k < count; k++) {
       const to = (v + k) * colorSize;
@@ -326,6 +336,7 @@ function merge(
   geometry.setAttribute('normal', new BufferAttribute(normal, 3));
   geometry.setAttribute('color', new BufferAttribute(color, colorSize));
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+  if (backlight) geometry.setAttribute('backlight', new BufferAttribute(backlight, 1));
   geometry.setIndex(new BufferAttribute(index, 1));
   return { geometry, triangles: indices / 3 };
 }

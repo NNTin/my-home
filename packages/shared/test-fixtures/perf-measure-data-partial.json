@@ -1,0 +1,100 @@
+{
+  "v": 1,
+  "scenes": ["fast-house", "beautiful-walk", "soak"],
+  "context": {
+    "commit": "54d226d2aaaa",
+    "time": "2026-12-26T12:00:00.000Z",
+    "device": "Chrome 140 on Android 16",
+    "gpu": "Mali-G715",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "devicePixelRatio": 2.63,
+    "graphics": "preset balanced",
+    "timerQuery": true,
+    "runSeconds": 4,
+    "soakSeconds": 120
+  },
+  "kept": {
+    "runs": [
+      {
+        "tier": "fast",
+        "path": "first",
+        "frameMs": [16, 17, 16, 18, 40],
+        "gpuMs": [6, 7, 8],
+        "drawCalls": 128,
+        "triangles": 122490,
+        "pointLights": 6,
+        "shadowLights": 1,
+        "pixelRatio": 1.5
+      },
+      {
+        "tier": "fast",
+        "path": "house",
+        "frameMs": [16, 17, 16, 18, 40],
+        "gpuMs": [6, 7, 8],
+        "drawCalls": 128,
+        "triangles": 122490,
+        "pointLights": 6,
+        "shadowLights": 1,
+        "pixelRatio": 1.5
+      },
+      {
+        "tier": "beautiful",
+        "path": "walk",
+        "frameMs": [16, 17, 16, 18, 40],
+        "gpuMs": [6, 7, 8],
+        "drawCalls": 128,
+        "triangles": 122490,
+        "pointLights": 6,
+        "shadowLights": 1,
+        "pixelRatio": 1.5
+      },
+      {
+        "tier": "fast",
+        "path": "first",
+        "afterSoak": true,
+        "frameMs": [22, 22, 30],
+        "gpuMs": [6, 7, 8],
+        "drawCalls": 128,
+        "triangles": 122490,
+        "pointLights": 6,
+        "shadowLights": 1,
+        "pixelRatio": 1.5
+      }
+    ],
+    "boots": [
+      {
+        "tier": "fast",
+        "walk": false,
+        "compileRuns": 1,
+        "programs": 31,
+        "textures": 24,
+        "uploads": {
+          "count": 0,
+          "ms": 0,
+          "slowest": []
+        }
+      },
+      {
+        "tier": "beautiful",
+        "walk": true,
+        "compileRuns": 1,
+        "programs": 31,
+        "textures": 24,
+        "uploads": {
+          "count": 0,
+          "ms": 0,
+          "slowest": []
+        }
+      }
+    ],
+    "longFrames": {
+      "supported": true,
+      "count": 0,
+      "ms": 0,
+      "longest": []
+    }
+  }
+}
