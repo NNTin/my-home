@@ -49,19 +49,35 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
     last: 0,
     frames: 0,
     pushed: 0,
+    moves: 0,
+    pressAt: undefined,
+    pushAt: undefined,
+    yaw: undefined,
+    turned: 0,
     ended: '',
   };
   globalThis[key]?.stop?.();
   globalThis[key] = state;
   const pad = document.querySelector('.joystick');
-  const pressed = () => {
+  const offset = (e) => {
+    const box = pad?.getBoundingClientRect?.();
+    if (!box || typeof e?.clientX !== 'number') return undefined;
+    return [
+      Math.round(e.clientX - (box.left + box.width / 2)),
+      Math.round(e.clientY - (box.top + box.height / 2)),
+    ];
+  };
+  const pressed = (e) => {
+    state.pressAt = offset(e);
     state.pressed = true;
     state.since = performance.now();
     state.still = 0;
     state.frames = 0;
   };
-  const pushed = () => {
+  const pushed = (e) => {
     if (!state.pressed) return;
+    state.moves += 1;
+    state.pushAt = offset(e);
     state.since = performance.now();
     state.still = 0;
     state.pushed = state.frames;
@@ -82,6 +98,11 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
     if (state.pressed) state.frames += 1;
     if (hud) {
       const at = [Number(hud.dataset.x), Number(hud.dataset.z)];
+      const yaw = Number(hud.dataset.yaw);
+      if (Number.isFinite(yaw)) {
+        if (!state.pressed || state.yaw === undefined) state.yaw = yaw;
+        else state.turned = Math.max(state.turned, Math.abs(yaw - state.yaw));
+      }
       if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
         state.at = at;
         if (state.pressed) {
@@ -106,5 +127,10 @@ export function armStride([key, x, z, far, quietMs, quietFrames]) {
   frame = window.requestAnimationFrame(step);
 }
 
+const px = (at) => (at ? `(${at[0]}, ${at[1]}) px` : 'unknown');
+
+export const padLine = (ended) =>
+  `, pressed at ${px(ended.pressAt)} from the pad's centre, ${ended.moves} pushes, the last to ${px(ended.pushAt)}, turned ${ended.turned.toFixed(3)} rad`;
+
 export const stopLine = (stop, past) =>
-  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, pushed after ${stop.ended.pushed} frames, longest frame ${stop.ended.gap.toFixed(2)} s` : ''}, after ${stop.seconds.toFixed(0)} s`;
+  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, pushed after ${stop.ended.pushed} frames, longest frame ${stop.ended.gap.toFixed(2)} s${stop.ended.how === 'quiet' && stop.ended.moves !== undefined ? padLine(stop.ended) : ''}` : ''}, after ${stop.seconds.toFixed(0)} s`;

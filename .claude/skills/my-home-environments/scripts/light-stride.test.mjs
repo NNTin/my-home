@@ -19,6 +19,26 @@ describe('the light check’s stop line', () => {
     );
   });
 
+  it('says, for a quiet stride, where the pad was pressed and pushed and how far the figure turned', () => {
+    const ended = {
+      how: 'quiet',
+      gap: 1.75,
+      pushed: 2,
+      moves: 2,
+      pressAt: [-21, 0],
+      pushAt: [-21, 8],
+      turned: 0.4,
+    };
+    assert.equal(
+      stopLine({ ...stop, ended }, 0.255),
+      "stop  0.255 m past the door, brightness 0.291, light 0.0971, while moving 0.291, 3 frames, lamp light 0.00, stride quiet, pushed after 2 frames, longest frame 1.75 s, pressed at (-21, 0) px from the pad's centre, 2 pushes, the last to (-21, 8) px, turned 0.400 rad, after 25 s",
+    );
+    assert.doesNotMatch(
+      stopLine({ ...stop, ended: { ...ended, how: 'walked' } }, 0.255),
+      /pressed at/,
+    );
+  });
+
   it('says nothing of a stride before the first one', () => {
     assert.equal(
       stopLine({ ...stop, moving: undefined }, -0.355),
@@ -32,6 +52,7 @@ function page() {
   const hud = { dataset: { x: '0.00', z: '0.00' } };
   const listeners = {};
   const pad = {
+    getBoundingClientRect: () => ({ left: 100, top: 700, width: 88, height: 88 }),
     addEventListener: (type, run) => {
       listeners[type] = run;
     },
@@ -59,8 +80,8 @@ function page() {
   return {
     hud,
     attributes,
-    press: () => listeners.pointerdown?.(),
-    push: () => listeners.pointermove?.(),
+    press: (e) => listeners.pointerdown?.(e),
+    push: (e) => listeners.pointermove?.(e),
     frame(ms) {
       clock += ms;
       frames.shift()?.();
@@ -74,6 +95,32 @@ function page() {
 }
 
 describe('a stride of the light check', () => {
+  it('records where the pad was pressed and pushed, how often, and how far the figure turned', () => {
+    const p = page();
+    try {
+      p.hud.dataset.yaw = '1.500';
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      p.frame(16);
+      p.press({ clientX: 123, clientY: 744 });
+      p.push({ clientX: 123, clientY: 748 });
+      p.push({ clientX: 123, clientY: 752 });
+      p.frame(1750);
+      p.hud.dataset.yaw = '1.900';
+      p.frame(1750);
+      p.frame(1750);
+      p.frame(1750);
+      const stride = globalThis.stride;
+      assert.equal(stride.ended, 'quiet');
+      assert.deepEqual(
+        { pressAt: stride.pressAt, pushAt: stride.pushAt, moves: stride.moves },
+        { pressAt: [-21, 0], pushAt: [-21, 8], moves: 2 },
+      );
+      assert.ok(Math.abs(stride.turned - 0.4) < 1e-9);
+    } finally {
+      p.restore();
+    }
+  });
+
   it('waits for frames to move the figure when each frame takes longer than the quiet time', () => {
     const p = page();
     try {
