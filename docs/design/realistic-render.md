@@ -996,7 +996,9 @@ package requires three below 0.188 and would block upgrades of three; the addons
 - **The eye adapts, partly, to the room it stands in** (`scene/adaptation.ts`, D141). A 1 × 1 pass before the
   output pass reads the DC term of the room probe's two slots (§6.3), the mean radiance of each room, blends their
   stops by the probe's weights and takes half the difference to a key of 0.18 at the rig's exposure, at most one
-  stop either way, faded out where the weights fall below 1. It moves toward that over a time constant of 0.4 s,
+  stop either way. Outside the rooms it holds the last room's lift while the weights add up to a quarter or more,
+  about the first 0.65 m past an outer door, and fades out by a metre (`ADAPT_HOLD`), so stepping out does not
+  darken the view twice. It moves toward that over a time constant of 0.4 s,
   in a half-float target of its own (8-bit where the device has no float targets), and the output pass multiplies
   the frame by it before the tone mapper. Nothing is read back. Where no probe is shown (the orbit views, the
   `studio` light, `lampLight` `baked`) the gain is 1. Once the probe's slots, weights and captures and the rig's

@@ -20,6 +20,7 @@ export const ADAPT_STRENGTH = 0.5;
 export const ADAPT_LIMIT = 1;
 export const ADAPT_TIME_MS = 400;
 export const ADAPT_SETTLE_MS = 1500;
+export const ADAPT_HOLD = 4;
 
 const SH_DC = 0.282095;
 
@@ -50,7 +51,7 @@ export function adaptedStops(
       0,
     ) / total;
   const stops = Math.min(ADAPT_LIMIT, Math.max(-ADAPT_LIMIT, strength * (Math.log2(key) - seen)));
-  return stops * Math.min(total, 1);
+  return stops * Math.min(total * ADAPT_HOLD, 1);
 }
 
 export const ADAPTATION_PARS = `
@@ -74,6 +75,7 @@ export const ADAPTATION_FRAGMENT = `
   uniform float adaptZero;
   varying vec2 vUv;
   const float LIMIT = ${glsl(ADAPT_LIMIT)};
+  const float HOLD = ${glsl(ADAPT_HOLD)};
   const vec2 DC = vec2(${glsl(0.5 / SH_COEFFICIENTS)}, 0.5);
   float seenStops(sampler2D sh) {
     float mean = dot(texture2D(sh, DC).rgb, vec3(${LUMA.join(', ')})) * ${SH_DC};
@@ -87,7 +89,7 @@ export const ADAPTATION_FRAGMENT = `
       if (probeWeight.x > 0.0) seen += probeWeight.x * seenStops(probeSh0);
       if (probeWeight.y > 0.0) seen += probeWeight.y * seenStops(probeSh1);
       seen /= total;
-      target = clamp(adaptStrength * (log2(adaptKey) - seen), -LIMIT, LIMIT) * min(total, 1.0);
+      target = clamp(adaptStrength * (log2(adaptKey) - seen), -LIMIT, LIMIT) * min(total * HOLD, 1.0);
     }
     float before = (texture2D(adaptedBefore, vec2(0.5)).r - adaptZero) * 2.0 * LIMIT;
     float adapted = mix(before, target, adaptRate);
