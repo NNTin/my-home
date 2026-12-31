@@ -2151,6 +2151,26 @@
       }
     },
     {
+      "id": "souterrain-display-cabinet-7",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · dark glass cabinet by the sofa",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.68,
+        "z": -3.29
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "color": "#372c1d",
+        "depth": 0.38,
+        "frames": "dark",
+        "height": 0.92,
+        "layout": "glazed-doors",
+        "light": "off",
+        "width": 0.45
+      }
+    },
+    {
       "id": "souterrain-door-canopy-1",
       "typeId": "fixture.door-canopy",
       "name": "Patio · door canopy",
@@ -4942,6 +4962,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-31T03:00:00.000Z",
       "updatedAt": "2026-12-31T03:00:00.000Z"
+    },
+    {
+      "id": "768f26a2-daca-4821-aaee-cfc7356b9faf",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-display-cabinet-7"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, 31ca7d51 (#1296). A low dark-brown cabinet with tinted glass in front and on its north side, against the west wall, between the narrow white display cabinet's glazed part and the corner sofa's west arm; its front stands flush with the white cabinet's front in 148614d2. Height 0.92 ±0.05: along the shared front edge, from the floor to the white cabinet's top (2.09 in the seed), camera fitted at 1.57 m and 6° down from the vanishing points of the walls and the cabinet tops. Width 0.45 and depth 0.38 ±0.05: the top's four corners rectified with the same camera; the camera's 1.57 m came out again from the white cabinet's top edge. Colour #372c1d, the lit front post; its north side's back edge reads #2b251d. The real front is one full-height door of dark tinted glass; the type has none, so glazed-doors draws two doors with a dark lower panel in the body colour, and its glass is clear. Its bottom is hidden by the sofa in 148614d2; 31ca7d51 shows only its top edge.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T00:28:51.453Z",
+      "updatedAt": "2026-12-31T00:28:51.453Z"
     },
     {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",

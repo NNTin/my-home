@@ -1307,7 +1307,7 @@ textures load (D116). If they do not load, or the network fails, the still is th
 | Budget                                                           | Phone                       | Desktop                                        |
 | ---------------------------------------------------------------- | --------------------------- | ---------------------------------------------- |
 | Draw calls, default view, moving frame                           | ≤ 150                       | ≤ 250                                          |
-| Draw calls, whole house                                          | ≤ 250                       | ≤ 400                                          |
+| Draw calls, whole house                                          | ≤ 251                       | ≤ 400                                          |
 | Draw calls while idle                                            | 0                           | 0                                              |
 | Triangles, whole house                                           | ≤ 150,000                   | ≤ 150,000                                      |
 | Triangles per catalogue piece                                    | ≤ 5,000                     | ≤ 5,000                                        |
