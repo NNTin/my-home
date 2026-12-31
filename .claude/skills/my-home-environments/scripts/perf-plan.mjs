@@ -2,6 +2,18 @@ import { fixedDatePage } from './smoke-page.mjs';
 
 export const MEASURE_DEVICE = 'phone';
 
+export const DEVICES = {
+  phone: {
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  },
+  desktop: { viewport: { width: 1280, height: 800 } },
+};
+
+export const VIEWER_TIME = new Date('2026-06-15T11:00:00Z');
+
 export function perfPlan(devices, only = '') {
   if (only !== '' && only !== 'drag')
     throw new Error(`PERF_ONLY is 'drag' or not set, not '${only}'`);

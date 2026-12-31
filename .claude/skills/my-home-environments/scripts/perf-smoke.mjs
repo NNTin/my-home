@@ -8,7 +8,7 @@ import {
   requestsUnder,
   watchBoot,
 } from './cold-start.mjs';
-import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
+import { clearSamples, glTally, readTally } from './gl-tally.mjs';
 import { frontPaintCold } from './front-paint.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
@@ -18,8 +18,17 @@ import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
 import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
-import { MEASURE_DEVICE, partLimits, perfPlan, sharesLive, viewerPage } from './perf-plan.mjs';
+import {
+  DEVICES,
+  MEASURE_DEVICE,
+  partLimits,
+  perfPlan,
+  sharesLive,
+  VIEWER_TIME,
+  viewerPage,
+} from './perf-plan.mjs';
 import { shortWalk, WALK_POLL_MS } from './perf-walk.mjs';
+import { referenceFrames } from './reference.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { slowFactor, TIMEOUT } from './timeouts.mjs';
@@ -31,17 +40,7 @@ const host = new URL(base).host;
 const api = apiOf(base);
 const BUDGETS = JSON.parse(readFileSync(new URL('perf-budgets.json', import.meta.url), 'utf8'));
 const LIMITS = JSON.parse(readFileSync(new URL('perf-limits.json', import.meta.url), 'utf8'));
-const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 const NUDGES = 5;
-const DEVICES = {
-  phone: {
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-    deviceScaleFactor: 2,
-  },
-  desktop: { viewport: { width: 1280, height: 800 } },
-};
 
 const failures = [];
 const check = (name, ok, detail = '') => {
@@ -86,7 +85,7 @@ async function openViewer(browser, device, homeId, { live = false, timesStart = 
     requests.count++;
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await viewerPage(context, REFERENCE_TIME);
+  const page = await viewerPage(context, VIEWER_TIME);
   const query = viewerQuery(homeId);
   const started = performance.now();
   await page.goto(new URL(`/?${query}`, base).href, {
@@ -357,11 +356,7 @@ async function main() {
     }
     if (!plan.dragOnly) {
       limits.doing('drawing the reference scene');
-      const reference = await browser.newContext(DEVICES.desktop);
-      const page = await reference.newPage();
-      await page.setContent('<canvas id="reference" width="1280" height="800"></canvas>');
-      timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
-      await reference.close();
+      timed('reference: a fixed WebGL scene, one frame', await referenceFrames(browser));
       lap('perf/reference');
     }
     if (plan.parts.includes('measure')) {

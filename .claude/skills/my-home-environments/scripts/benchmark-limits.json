@@ -1,0 +1,5 @@
+{
+  "_about": "Seconds a run of the benchmark (benchmark.mjs: one load of /?perf=measure for the scenes of its job) may take before it is stopped and named: load for each load of the viewer the scenes need, and run for each run of the page on top of its run-seconds; the soak-seconds of the soak are added as they are. An estimate before the first runs: a load of the viewer on a software renderer settles in 30 to 60 s, and a run warms for up to 15 s before its seconds and waits 1.5 s for its GPU queries after them. MY_HOME_SLOW multiplies them like every timeout. Size them from the time lines of the first benchmark runs, as perf-limits.json's, and state the measurements here.",
+  "load": 90,
+  "run": 15
+}
