@@ -82,8 +82,15 @@ run numbers it would restart. A rerun of a whole run keeps its id and pushes the
 newest chart, only takes over while no later run has published one. Every deploy stamps `deploy: <run id>.<attempt>` into the chart's annotations, so every push has its own chart digest, and Flux
 reports the release as the version plus the first 12 hex digits of that digest (`0.1.0-staging.595+51c71a2e5d00`).
 The chart gives it to the api and the web pod as `APP_RELEASE` (`release` in `/api/health/live`, the page
-`/release.txt`); `chart-release.sh` reads the digest from `helm push`, so `deploy` and the checks know the release to
+`/release.txt`); `chart-release.sh` reads the digest from the push, so `deploy` and the checks know the release to
 wait for.
+
+`tools/ci/chart-push.mjs` pushes the chart, in `deploy` and in the Android distribution's release
+(`.github/workflows/android.yml`). GHCR can take a chart's blobs and manifest and then not find the manifest to tag
+it (`failed to perform "Tag" on destination: sha256:…: not found`); such an error, a 5xx, a 429, a reset or a
+timeout is tried again, 4 attempts in all with 5, 10 and 20 s between them, and the same `.tgz` names the same
+digest each time. A refusal (401, 403) fails at once. The script prints only the output of the push that succeeded,
+and fails the step with the last error when no attempt did.
 
 ### What an upgrade asks of the namespace
 
