@@ -48,14 +48,16 @@ export function doorSwing(
   );
   const side = 'swingSide' in values ? (values.swingSide === 'right' ? 1 : -1) : inward ? 1 : -1;
   const hinge = values.hingeSide === 'right' ? side : -side;
+  const thickness = wall.thickness.value;
+  const niche = values.frameAt === 'inside' ? (thickness - Number(values.frameDepth)) / 2 : 0;
   return {
     openingId: opening.id,
     levelId: wall.levelId,
-    pivot: add(middle, scale(along, (hinge * width) / 2)),
+    pivot: add(middle, add(scale(along, (hinge * width) / 2), scale(across, side * niche))),
     closed: scale(along, -hinge),
     opened: scale(across, side),
     width,
-    thickness: wall.thickness.value,
+    thickness,
     bottom: opening.sill.value,
     top: opening.sill.value + opening.height.value,
   };
