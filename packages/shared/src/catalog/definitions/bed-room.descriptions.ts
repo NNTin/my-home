@@ -8,4 +8,6 @@ export const bedRoomDescriptions: Readonly<Record<string, string>> = {
     'Upholstered wing chair on short legs, or the footstool that goes with it; the backrest is its back.',
   'furniture.floor-lamp':
     'Floor lamp on a round foot and a thin pole, with a dome uplighter or a ring as its head; drawn switched off.',
+  'furniture.desk-lamp':
+    'Gooseneck desk lamp on a small round foot: a thin arm rises from it and bends forward to a small head at its end; stands on a chest or a desk, drawn switched off.',
 };

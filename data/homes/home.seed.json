@@ -2010,6 +2010,24 @@
       }
     },
     {
+      "id": "souterrain-desk-lamp-1",
+      "typeId": "furniture.desk-lamp",
+      "name": "Bed room · desk lamp on the chest",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.1,
+        "z": -1.8
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 0.95,
+      "params": {
+        "color": "#eeeeea",
+        "diameter": 0.12,
+        "height": 0.48,
+        "reach": 0.23
+      }
+    },
+    {
       "id": "souterrain-dining-table-1",
       "typeId": "furniture.dining-table",
       "name": "Living room · dining table",
@@ -4859,6 +4877,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T21:00:00.000Z",
       "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "814cfa9f-8765-44b0-95d8-84151e263d5c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-desk-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, ee036151, c8e8a1ec, 307bf122 (#1301). A white gooseneck desk lamp at the east end of the chest of drawers (souterrain-chest-of-drawers-1), standing on its top (elevation 0.95, the chest's default height); its arm bends east, towards the straw hat, so the lamp's front faces east. 6f475fad: camera fitted on the canvas's edges (heading 176.8, pitch 8.4 down, f 1665; its position from the canvas's 0.88 width: x 10.65, z -3.56, 1.49 high; the chest's top front corners project within about 20 px), the arm's foot cast onto the chest's top and the head's tip onto the foot's depth. Foot x 11.10 ±0.05 (0.18 m from the chest's east end), z -1.80 ±0.08 (ee036151 shows it near the back of the top, beside a box); the foot itself is hidden by bottles in every photo, its 0.12 diameter is assumed. Height 0.48 ±0.04 above the chest's top (the head's tip), reach 0.23 ±0.05 (foot to the tip, sideways). Colour white #eeeeea, the chest's white as the reference. The arm's curve and the head are simplified: a bent tube and a thicker end.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T03:00:00.000Z",
+      "updatedAt": "2026-12-31T03:00:00.000Z"
     },
     {
       "id": "768f26a2-daca-4821-aaee-cfc7356b9faf",
