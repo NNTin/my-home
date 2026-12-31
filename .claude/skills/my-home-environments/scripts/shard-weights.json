@@ -1,5 +1,5 @@
 {
-  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. visual-diff: both passes of each part in run 52624934415. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: each part's time line in run 52637895329.",
+  "_about": "Seconds per part on a runner (run 48554025554, sharded): the shards’ balance (parts.mjs). Refresh from a run’s time lines. visual-diff: both passes of each part in run 52624934415. perf: the medians of 15 pull request runs (51010597939 to 51167994204); its two parts always get a shard each, and the weights only keep the desktop in 1/2, so they are refreshed by hand. light: each part's faster time line of runs 52941700127 and 52948822618 (a usual runner; a slow one took up to 2.4 times as long).",
   "perf": {
     "phone": 258,
     "desktop": 328.6
@@ -141,21 +141,23 @@
     "interior-beautiful": 460.7
   },
   "light": {
-    "phone/inside/noon": 155.1,
-    "phone/outside/noon": 75.6,
-    "desktop/inside/noon": 430.1,
-    "desktop/outside/noon": 138.6,
-    "phone/inside/dusk": 124.5,
-    "phone/outside/dusk": 62.1,
-    "desktop/inside/dusk": 325.6,
-    "desktop/outside/dusk": 111.9,
-    "phone/inside/noon/interior": 248.8,
-    "phone/outside/noon/interior": 143.7,
-    "desktop/inside/noon/interior": 355.5,
-    "desktop/outside/noon/interior": 193.3,
-    "phone/inside/dusk/interior": 253.7,
-    "phone/outside/dusk/interior": 172.4,
-    "desktop/inside/dusk/interior": 394.7,
-    "desktop/outside/dusk/interior": 226.6
+    "phone/inside/noon": 122.8,
+    "phone/outside/noon": 73.4,
+    "desktop/inside/noon": 185.6,
+    "desktop/outside/noon": 80.3,
+    "phone/inside/dusk": 140.7,
+    "phone/outside/dusk": 94.9,
+    "desktop/inside/dusk": 303.0,
+    "desktop/outside/dusk": 78.0,
+    "phone/inside/noon/interior": 82.5,
+    "phone/outside/noon/interior": 86.7,
+    "desktop/inside/noon/interior": 127.6,
+    "desktop/outside/noon/interior": 66.1,
+    "phone/inside/dusk/interior": 129.7,
+    "phone/outside/dusk/interior": 69.2,
+    "desktop/inside/dusk/interior": 146.4,
+    "desktop/outside/dusk/interior": 75.0,
+    "pose/noon": 86.2,
+    "pose/dusk": 132.8
   }
 }

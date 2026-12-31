@@ -355,15 +355,17 @@ jobs:
       max-parallel: ${{ inputs.target == 'preview' && 14 || 256 }}
       matrix:
         include:
-          - { check: light, shard: 4/4, seconds: 661 }
-          - { check: light, shard: 3/4, seconds: 620 }
           - { check: visual-diff, shard: 2/3, seconds: 595 }
           - { check: visual-diff, shard: 3/3, seconds: 504 }
           - { check: mobile, shard: 3/3, seconds: 493 }
-          - { check: light, shard: 1/4, seconds: 491 }
           - { check: mobile, shard: 2/3, seconds: 487 }
+          - { check: light, shard: 3/6, seconds: 422 }
+          - { check: light, shard: 1/6, seconds: 412 }
           - { check: live, seconds: 409 }
-          - { check: light, shard: 2/4, seconds: 393 }
+          - { check: light, shard: 2/6, seconds: 385 }
+          - { check: light, shard: 5/6, seconds: 374 }
+          - { check: light, shard: 6/6, seconds: 372 }
+          - { check: light, shard: 4/6, seconds: 356 }
           - { check: catalog, shard: 1/2, seconds: 348 }
           - { check: catalog, shard: 2/2, seconds: 348 }
           - { check: walk, seconds: 346 }
