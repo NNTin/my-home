@@ -2536,6 +2536,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-radiator-bed-2",
+   "polygon": [
+    [
+     2.735,
+     -0.48
+    ],
+    [
+     2.165,
+     -0.48
+    ],
+    [
+     2.165,
+     -0.97
+    ],
+    [
+     2.735,
+     -0.97
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-rug-1",
    "polygon": [
     [

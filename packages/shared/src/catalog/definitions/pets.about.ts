@@ -46,6 +46,13 @@ export const petsAbout: Readonly<Record<string, TypeAbout>> = {
     labels: {
       depth: 'Depth from the wall',
       color: 'Wood colour',
+      rimColor: 'Tube ends and hooks colour',
+    },
+    options: {
+      style: {
+        cradle: 'Cradle, open slats between side boards',
+        tube: 'Tube, slats around a cylinder open at the top',
+      },
     },
     shares: { 'fixture.radiator': 'The bed hangs on the radiator, its hooks over the top.' },
   },
