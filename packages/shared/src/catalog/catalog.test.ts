@@ -376,7 +376,7 @@ describe('catalog', () => {
       'furniture.litter-box': ['width', 'depth', 'height', 'style', 'color', 'topColor'],
       'furniture.cat-bowls': ['width', 'depth', 'height', 'bowls', 'color'],
       'furniture.cat-fountain': ['width', 'depth', 'height', 'color'],
-      'furniture.radiator-bed': ['width', 'depth', 'height', 'color'],
+      'furniture.radiator-bed': ['width', 'depth', 'height', 'style', 'color'],
       'furniture.scratching-mat': ['width', 'height', 'color'],
       'kitchen.base-cabinet': [
         'frontColor',

@@ -3495,6 +3495,25 @@
       "params": {}
     },
     {
+      "id": "souterrain-radiator-bed-2",
+      "typeId": "furniture.radiator-bed",
+      "name": "Living room · tube bed on the radiator",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.45,
+        "z": -0.725
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 0.32,
+      "params": {
+        "depth": 0.49,
+        "height": 0.39,
+        "style": "tube",
+        "width": 0.57
+      }
+    },
+    {
       "id": "souterrain-raised-bed-1",
       "typeId": "garden.raised-bed",
       "name": "Patio · raised bed",
@@ -5091,6 +5110,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T23:00:00.000Z",
       "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "60fafdf8-4a0c-4b36-b934-1be776b4ee25",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-radiator-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos aea903ad, cacdb660 (#1298). A tube bed of light bamboo slats between two dark round ends, hung on two dark hooks over the top of souterrain-radiator-2. Scale from the radiator's 1.65 m across aea903ad, about 617 px a metre. Tube length (width) 0.57 ±0.05, diameter 0.31 ±0.04; bottom 0.32 ±0.05 above the floor, its bottom 0.38 m below the radiator's top. Centre x 2.45 ±0.15, 1.26 m from the radiator's east end. Depth 0.49: the tube's 0.31 in front of the radiator's 0.14 and its wall gap, so the hooks reach back to the wall; height 0.39 takes the hooks up to just over the radiator's top at 0.70. Colours by eye, not measured: the slats within the type's #d8b98c, the ends and hooks the tube's dark #3a2e2a.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T12:00:00.000Z",
+      "updatedAt": "2026-12-31T12:00:00.000Z"
     },
     {
       "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
