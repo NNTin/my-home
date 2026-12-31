@@ -2,7 +2,7 @@ import type { GraphicsChoice } from '@my-home/shared';
 import { Color, type Scene, type Texture, type Vector3, type WebGLRenderTarget } from 'three';
 import type { Vec3 } from '../geom/types';
 import type { SceneEnvironment } from './environment';
-import { insideLampOutline, roomAt, type LampRoom } from './lamps';
+import { insideLampOutline, roomAt, type LampRoom, type RoomSpace } from './lamps';
 import { RoomCubes, type RoomCubeUniforms } from './roomCubes';
 import type { SunInterior } from './sunShadow';
 
@@ -31,7 +31,7 @@ export interface ReflectionBounds {
   at: Vec3;
 }
 
-export function roomBounds(room: LampRoom, [x, , z]: Vec3): ReflectionBounds {
+export function roomBounds(room: RoomSpace, [x, , z]: Vec3): ReflectionBounds {
   const xs = room.outline.map(([px]) => px);
   const zs = room.outline.map(([, pz]) => pz);
   const min: Vec3 = [Math.min(...xs), room.floor, Math.min(...zs)];

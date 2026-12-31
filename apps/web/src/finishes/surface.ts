@@ -127,7 +127,7 @@ vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};
 vReflectionWorld = surfaceAt.xyz;
 ${backlight.BACKLIGHT_VERTEX}`;
 
-const REFLECTION_EDGE = 0.05;
+export const REFLECTION_EDGE = 0.05;
 export const PROBE_SATURATION = 0.7;
 
 const inBox = (min: string, max: string) =>
