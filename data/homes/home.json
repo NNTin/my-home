@@ -9823,8 +9823,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -15.2,
-            "source": "estimated-from-photo"
+            "value": -15.45,
+            "source": "estimated-from-photo",
+            "note": "Gravel to z -15.45 ±0.1, as far as 18c36948 shows it beside the planter by the fence (cast with its calibrated camera); further north is not in a photo yet, photo request ae029eb5 asks for it"
           }
         },
         {
@@ -9833,8 +9834,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -15.2,
-            "source": "estimated-from-photo"
+            "value": -15.45,
+            "source": "estimated-from-photo",
+            "note": "Gravel to z -15.45 ±0.1, as far as 18c36948 shows it beside the planter by the fence (cast with its calibrated camera); further north is not in a photo yet, photo request ae029eb5 asks for it"
           }
         },
         {
@@ -9901,8 +9903,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -15.2,
-            "source": "estimated-from-photo"
+            "value": -15.45,
+            "source": "estimated-from-photo",
+            "note": "Gravel to z -15.45 ±0.1, as far as 18c36948 shows it beside the planter by the fence (cast with its calibrated camera); further north is not in a photo yet, photo request ae029eb5 asks for it"
           }
         },
         {
@@ -9911,8 +9914,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -15.2,
-            "source": "estimated-from-photo"
+            "value": -15.45,
+            "source": "estimated-from-photo",
+            "note": "Gravel to z -15.45 ±0.1, as far as 18c36948 shows it beside the planter by the fence (cast with its calibrated camera); further north is not in a photo yet, photo request ae029eb5 asks for it"
           }
         },
         {
@@ -9921,7 +9925,7 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -14.1,
+            "value": -14.07,
             "source": "estimated-from-photo"
           }
         },
@@ -9931,7 +9935,7 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -14.1,
+            "value": -14.07,
             "source": "estimated-from-photo"
           }
         },
@@ -9941,7 +9945,7 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -13.7,
+            "value": -13.46,
             "source": "estimated-from-photo"
           }
         },
@@ -9951,7 +9955,7 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -13.7,
+            "value": -13.46,
             "source": "estimated-from-photo"
           }
         },
@@ -10004,8 +10008,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -14.1,
-            "source": "estimated-from-photo"
+            "value": -14.07,
+            "source": "estimated-from-photo",
+            "note": "0.61 wide, z -14.07 to -13.46 ±0.05: both edges cast onto the ground from 18c36948 with a calibrated camera (measure.py: the path's edges for heading and pitch, the shed's 1.71 m door post for scale and place)"
           }
         },
         {
@@ -10014,8 +10019,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -14.1,
-            "source": "estimated-from-photo"
+            "value": -14.07,
+            "source": "estimated-from-photo",
+            "note": "0.61 wide, z -14.07 to -13.46 ±0.05: both edges cast onto the ground from 18c36948 with a calibrated camera (measure.py: the path's edges for heading and pitch, the shed's 1.71 m door post for scale and place)"
           }
         },
         {
@@ -10024,8 +10030,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -13.7,
-            "source": "estimated-from-photo"
+            "value": -13.46,
+            "source": "estimated-from-photo",
+            "note": "0.61 wide, z -14.07 to -13.46 ±0.05: both edges cast onto the ground from 18c36948 with a calibrated camera (measure.py: the path's edges for heading and pitch, the shed's 1.71 m door post for scale and place)"
           }
         },
         {
@@ -10034,8 +10041,9 @@
             "source": "estimated-from-photo"
           },
           "z": {
-            "value": -13.7,
-            "source": "estimated-from-photo"
+            "value": -13.46,
+            "source": "estimated-from-photo",
+            "note": "0.61 wide, z -14.07 to -13.46 ±0.05: both edges cast onto the ground from 18c36948 with a calibrated camera (measure.py: the path's edges for heading and pitch, the shed's 1.71 m door post for scale and place)"
           }
         }
       ],
