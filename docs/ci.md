@@ -231,7 +231,8 @@ concurrently against the active preview.
   Browser timeouts still catch stalled journeys. Each part of a shard has its own time limit, so a slow
   runner names the part that was slow.
 - **Exercise the application.** Walk, camera, compass, lighting, mobile, catalogue, live sharing,
-  MCP and the MCP App check the deployed system. The catalogue selects affected piece pages.
+  MCP and the MCP App check the deployed system. Their jobs are listed slowest first: when they wait for runners,
+  the long ones start first ([deployment.md](deployment.md#changing-the-shards)). The catalogue selects affected piece pages.
   Visual diffs compare two captures of the same revision, and report each view against the committed
   baseline ([above](#a-pull-request-that-changes-views)).
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
