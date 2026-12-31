@@ -1,4 +1,5 @@
 import {
+  GLSL3,
   HalfFloatType,
   OrthographicCamera,
   RawShaderMaterial,
@@ -9,7 +10,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { probeUniforms, type ProbeUniforms } from '../finishes/surface';
-import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
+import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, type BakedEye } from './bakedEye';
+import { fullScreenTriangle } from './fullScreen';
 import { SH_COEFFICIENTS } from '../lighting/shProjection';
 
 export const ADAPTATION_PARAMETER = 'adapt';
@@ -63,8 +65,19 @@ export const ADAPTATION_PARS = `
 
 const glsl = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
+export const ADAPTATION_VERTEX = `
+  precision highp float;
+  in vec3 position;
+  in vec2 uv;
+  out vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+
 export const ADAPTATION_FRAGMENT = `
   precision highp float;
+  precision highp sampler3D;
   uniform sampler2D probeSh0;
   uniform sampler2D probeSh1;
   uniform vec2 probeWeight;
@@ -73,27 +86,35 @@ export const ADAPTATION_FRAGMENT = `
   uniform float adaptKey;
   uniform float adaptStrength;
   uniform float adaptZero;
-  varying vec2 vUv;
+  in vec2 vUv;
+  out vec4 adaptedOut;
   const float LIMIT = ${glsl(ADAPT_LIMIT)};
   const float HOLD = ${glsl(ADAPT_HOLD)};
   const vec2 DC = vec2(${glsl(0.5 / SH_COEFFICIENTS)}, 0.5);
   float seenStops(sampler2D sh) {
-    float mean = dot(texture2D(sh, DC).rgb, vec3(${LUMA.join(', ')})) * ${SH_DC};
+    float mean = dot(texture(sh, DC).rgb, vec3(${LUMA.join(', ')})) * ${SH_DC};
     return log2(max(mean, 1e-6));
   }
+  ${BAKED_EYE_PARS}
   void main() {
     float total = probeWeight.x + probeWeight.y;
-    float target = 0.0;
+    float seen = 0.0;
     if (total > 0.0) {
-      float seen = 0.0;
       if (probeWeight.x > 0.0) seen += probeWeight.x * seenStops(probeSh0);
       if (probeWeight.y > 0.0) seen += probeWeight.y * seenStops(probeSh1);
+    } else {
+      total = bakeEyeWeight.x + bakeEyeWeight.y;
+      if (bakeEyeWeight.x > 0.0) seen += bakeEyeWeight.x * bakedStops(bakeEyeRoom.x, bakeEyeAmbient.x);
+      if (bakeEyeWeight.y > 0.0) seen += bakeEyeWeight.y * bakedStops(bakeEyeRoom.y, bakeEyeAmbient.y);
+    }
+    float target = 0.0;
+    if (total > 0.0) {
       seen /= total;
       target = clamp(adaptStrength * (log2(adaptKey) - seen), -LIMIT, LIMIT) * min(total * HOLD, 1.0);
     }
-    float before = (texture2D(adaptedBefore, vec2(0.5)).r - adaptZero) * 2.0 * LIMIT;
+    float before = (texture(adaptedBefore, vec2(0.5)).r - adaptZero) * 2.0 * LIMIT;
     float adapted = mix(before, target, adaptRate);
-    gl_FragColor = vec4(adapted / (2.0 * LIMIT) + adaptZero, 0.0, 0.0, 1.0);
+    adaptedOut = vec4(adapted / (2.0 * LIMIT) + adaptZero, 0.0, 0.0, 1.0);
   }`;
 
 export class AdaptationClock {
@@ -122,11 +143,12 @@ export class AdaptationClock {
   }
 }
 
-export function adaptationKey(probe: ProbeUniforms, key: number): string {
+export function adaptationKey(probe: ProbeUniforms, key: number, eye: BakedEye = bakedEye): string {
   const { probeSh0, probeSh1, probeWeight, probeRevision } = probe;
   const { x, y } = probeWeight.value;
   const id = (texture: Texture | null) => (texture ? texture.id : -1);
-  return `${x},${y},${id(probeSh0.value)},${id(probeSh1.value)},${probeRevision.value},${key}`;
+  const probed = `${x},${y},${id(probeSh0.value)},${id(probeSh1.value)},${probeRevision.value}`;
+  return `${probed},${x + y > 0 ? '' : bakedEyeKey(eye)},${key}`;
 }
 
 export class EyeAdaptation {
@@ -148,6 +170,7 @@ export class EyeAdaptation {
     floats: boolean,
     private readonly on = true,
     private readonly probe: ProbeUniforms = probeUniforms,
+    private readonly eye: BakedEye = bakedEye,
   ) {
     const made = () =>
       new WebGLRenderTarget(1, 1, {
@@ -163,9 +186,11 @@ export class EyeAdaptation {
         probeSh0: probe.probeSh0,
         probeSh1: probe.probeSh1,
         probeWeight: probe.probeWeight,
+        ...eye,
         ...this.uniforms,
       },
-      vertexShader: FULL_SCREEN_VERTEX,
+      glslVersion: GLSL3,
+      vertexShader: ADAPTATION_VERTEX,
       fragmentShader: ADAPTATION_FRAGMENT,
       depthTest: false,
       depthWrite: false,
@@ -188,7 +213,11 @@ export class EyeAdaptation {
   update(renderer: WebGLRenderer, exposure: number, now: number, snap: boolean): void {
     const key = ADAPT_KEY / Math.max(exposure, 1e-4);
     this.uniforms.adaptKey.value = key;
-    this.uniforms.adaptRate.value = this.clock.step(now, adaptationKey(this.probe, key), snap);
+    this.uniforms.adaptRate.value = this.clock.step(
+      now,
+      adaptationKey(this.probe, key, this.eye),
+      snap,
+    );
     const before = this.targets[this.written];
     this.written = this.written === 0 ? 1 : 0;
     this.uniforms.adaptedBefore.value = before.texture;
