@@ -20,8 +20,10 @@ import {
 import {
   loadCustomFromNetwork,
   loadFromNetwork,
+  storeServes,
   type LoadCustomTexture,
   type LoadTexture,
+  type StoreServes,
 } from './load';
 import { transientTextureError } from './textureErrors';
 import { artworkUrl, offersTexture, textureUrl } from './urls';
@@ -95,6 +97,7 @@ export class FinishTextures {
     private readonly offers: (path: string) => boolean = offersTexture,
     private readonly retryMs: readonly number[] = TEXTURE_RETRY_MS,
     private readonly artworkUrlOf: (file: string) => string | undefined = artworkUrl,
+    private readonly served: StoreServes = storeServes,
   ) {}
 
   private loadOf(custom: CustomTexture): Promise<Texture | undefined> {
@@ -108,6 +111,21 @@ export class FinishTextures {
     const key = customTextureKey(custom);
     if (this.customs.has(key)) return;
     this.customs.set(key, undefined);
+    if (isArtworkTexture(custom)) return this.startCustom(key, custom);
+    const served = this.served(custom.imageId);
+    if (typeof served === 'boolean') {
+      if (served) this.startCustom(key, custom);
+      return;
+    }
+    void this.whenServed(served, key, custom);
+  }
+
+  private async whenServed(served: Promise<boolean>, key: string, custom: CustomTexture) {
+    if (!(await served) || this.disposed) return;
+    this.startCustom(key, custom);
+  }
+
+  private startCustom(key: string, custom: CustomTexture) {
     this.inFlight += 1;
     void this.arriveCustom(key, custom);
   }

@@ -8,6 +8,7 @@ import {
 } from '../api';
 import { attempt, type Outcome } from '../save';
 import { loadingGone } from '../loading/loading';
+import { serveStoreTextures } from '../finishes/storeTextures';
 import { useRuns } from '../scope/useRuns';
 import { failed, type Problem } from '../problem/problem';
 
@@ -50,7 +51,9 @@ export function useGeneratedImages(
       await loadingGone();
       if (turn.ended) return;
       const [images, limit] = await Promise.all([api.list(homeId), generation.get()]);
-      if (!turn.ended) setState({ images, limit });
+      if (turn.ended) return;
+      serveStoreTextures(images);
+      setState({ images, limit });
     } catch (err) {
       if (!turn.ended)
         setState((s) => ({

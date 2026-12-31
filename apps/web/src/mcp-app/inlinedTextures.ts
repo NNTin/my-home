@@ -1,5 +1,5 @@
 import { Texture } from 'three';
-import type { LoadCustomTexture, LoadTexture } from '../finishes/load';
+import type { LoadCustomTexture, LoadTexture, StoreServes } from '../finishes/load';
 
 const files = import.meta.glob<string>(
   '../finishes/textures/{concrete-screed,tile-light-60,tile-oak-look}/color-512.webp',
@@ -31,3 +31,5 @@ export const loadFromNetwork: LoadTexture = async (dataUrl) => {
 };
 
 export const loadCustomFromNetwork: LoadCustomTexture = () => Promise.resolve(undefined);
+
+export const storeServes: StoreServes = () => false;

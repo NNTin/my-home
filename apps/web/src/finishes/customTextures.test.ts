@@ -41,6 +41,10 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
         asked.push({ imageId, size });
         customs.set(imageId, { resolve, reject });
       }),
+    undefined,
+    undefined,
+    undefined,
+    () => true,
   );
   const events: TextureEvent[] = [];
   textures.subscribe((e) => events.push(e));
@@ -79,6 +83,35 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
 afterEach(() => vi.useRealTimers());
 
 describe('a texture from the image store', () => {
+  it('is asked for only once the store says it serves the image, and never when it does not', async () => {
+    const asked: string[] = [];
+    const answers = new Map<string, (served: boolean) => void>();
+    const textures = new FinishTextures(
+      'desktop',
+      () => Promise.resolve(new Texture()),
+      (path) => `/assets/${path}`,
+      1000,
+      (imageId) => {
+        asked.push(imageId);
+        return new Promise(() => undefined);
+      },
+      undefined,
+      undefined,
+      undefined,
+      (imageId) => new Promise<boolean>((resolve) => answers.set(imageId, resolve)),
+    );
+    textures.requestCustom(OAK);
+    textures.requestCustom(WEAVE);
+    expect(asked).toEqual([]);
+    expect(textures.pending).toBe(0);
+    answers.get(WEAVE.imageId)?.(false);
+    answers.get(OAK.imageId)?.(true);
+    await vi.waitFor(() => expect(asked).toEqual([OAK.imageId]));
+    expect(textures.pending).toBe(1);
+    textures.requestCustom(WEAVE);
+    expect(asked).toEqual([OAK.imageId]);
+  });
+
   it('is asked for once per image, at the size of the device', () => {
     const phone = make('phone');
     phone.textures.requestCustom(OAK);
