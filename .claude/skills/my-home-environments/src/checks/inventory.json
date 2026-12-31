@@ -2297,6 +2297,12 @@
     "note": "layout at 390 px, touch, roles and names, the edge"
   },
   {
+    "file": "mobile-layout.mjs",
+    "name": "the catalog offers a large solid piece to place and drag (${SOLID_PIECES.join(', ')})",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
     "file": "mobile-smoke.mjs",
     "name": "a tap in the catalog places an item, selects it and closes the picker",
     "home": ["browser"],
