@@ -322,11 +322,29 @@ jobs:
         if: cancelled() && steps.token.outputs.present == 'true'
         run: cat staging-checks/*.log 2>/dev/null || echo "the check wrote no log"
 
+  perf-gate:
+    needs: preview-ready
+    if: >-
+      !cancelled() && inputs.target == 'staging' && inputs.publish-result == 'success'
+      && inputs.deploy-result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision }}
+      - name: Wait until perf's shards, one after the other on staging, have finished
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node tools/ci/perf-wait.mjs
+
   staging-checks:
     name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
-    needs: [preview-ready, perf]
+    needs: [preview-ready, perf-gate]
     if: >-
-      !cancelled() && inputs.publish-result == 'success'
+      !cancelled() && inputs.publish-result == 'success' && needs.perf-gate.result != 'failure'
       && ((inputs.target == 'preview' && needs.preview-ready.result == 'success')
       || (inputs.target == 'staging' && inputs.deploy-result == 'success'))
     runs-on: ubuntu-latest
@@ -388,6 +406,13 @@ jobs:
         if: steps.token.outputs.present == 'true'
         with:
           ref: ${{ inputs.revision }}
+      - name: Wait on this runner until perf's shards have finished, so that perf measures alone
+        if: steps.token.outputs.present == 'true' && inputs.target == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node tools/ci/perf-wait.mjs
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
         if: steps.token.outputs.present == 'true'
         uses: ./.github/actions/staging-check

@@ -214,6 +214,8 @@ flowchart TD
   host --> tunnel[Open the tunnel to the edge stand-in]
   tunnel --> ready[Verify the public commit and release]
   ready --> perf[Run perf's two shards alone]
+  ready --> queue[Queue the staging checks for their own runners]
+  queue --> matrix
   perf -->|After success or failure| matrix[Run the staging checks on separate runners]
   matrix --> hold[Wait for all shards in this attempt]
   hold --> cleanup[Remove the tunnel, DNS record and cluster]
@@ -238,9 +240,14 @@ concurrently against the active preview.
   baseline ([above](#a-pull-request-that-changes-views)).
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
-  `staging-checks-result` names the failed shard and repeats its FAIL lines. The hold must account for the gap
-  between `perf`'s shards finishing and GitHub listing the matrix jobs. Tearing down during that gap
-  leaves every shard waiting for a DNS record that is already deleted. A hold that runs out of time
+  `staging-checks-result` names the failed shard and repeats its FAIL lines.
+- **Take the runners early.** The preview job has the 30 minutes of every job, and the account's runners are
+  shared with every pull request, so a check that waits for a runner after `perf` can miss the preview. The
+  checks therefore queue together with `perf`'s shards, once the preview answers, and wait on their runners
+  until `perf` has finished (`tools/ci/perf-wait.mjs`): `perf` still measures alone, and a wait for a runner
+  passes during its 10 to 12 minutes. On staging, where `perf`'s shards run one after the other, the job
+  `perf-gate` waits for them before the checks start. The hold never lets a check run longer, and the checks
+  keep their limits. A hold that runs out of time
   says that it timed out and names the checks still open. Those checks then fail against a preview that
   is gone, so read the hold's message before theirs.
 
