@@ -1038,7 +1038,11 @@ package requires three below 0.188 and would block upgrades of three; the addons
 - **The contact term** is a second, short radius in the same pass: 8 more samples (12 at `ultra`, 4 at `low`)
   within 0.12 m of the surface, turned and spaced by the two channels of the blue noise the 0.6 m samples leave,
   and multiplied into the pass's AO at 1.5 times its strength. It draws the dark line under a sofa's leg, along
-  a cabinet's plinth and at the foot of a wall, which the 0.6 m radius spreads too thin to see. It fades out
+  a cabinet's plinth and at the foot of a wall, which the 0.6 m radius spreads too thin to see. The compositer
+  takes that product at its own share (`OCCLUSION_INTENSITY` 1), so a half-occluded contact sample keeps 0.35 of
+  its light: a soft line. Raising the product to a power darkened a door frame in a niche's corner to 0.3 of its
+  leaf, where the photos show 0.59 to 0.83, and the measurement cannot tell the contact term's share from the
+  0.6 m one's, so neither gets a power of its own. It fades out
   where 0.12 m is under 3 to 8 of the pass's pixels, so the overview of the plot shows no speckle, and an open
   surface has nothing within 0.12 m and keeps its brightness.
 - **The sun's share.** `n8ao` darkens the whole colour, the sun on the floor included. Its compositer lifts the
