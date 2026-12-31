@@ -1,4 +1,5 @@
 import {
+  type Camera,
   GLSL3,
   HalfFloatType,
   OrthographicCamera,
@@ -12,6 +13,7 @@ import {
 import { probeUniforms, type ProbeUniforms } from '../finishes/surface';
 import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, keyNumber, type BakedEye } from './bakedEye';
 import { fullScreenTriangle } from './fullScreen';
+import { ES3_VERTEX, METER_PARS, ViewMeter, viewKey } from './viewMeter';
 import { SH_COEFFICIENTS } from '../lighting/shProjection';
 
 export const ADAPTATION_PARAMETER = 'adapt';
@@ -23,6 +25,7 @@ export const ADAPT_LIMIT = 1;
 export const ADAPT_TIME_MS = 400;
 export const ADAPT_SETTLE_MS = 1500;
 export const ADAPT_HOLD = 4;
+export const ADAPT_VIEW = 0.75;
 
 const SH_DC = 0.282095;
 
@@ -42,16 +45,17 @@ export function meanLuminance(dc: readonly [number, number, number]): number {
 export function adaptedStops(
   slots: readonly { dc: readonly [number, number, number]; weight: number }[],
   key: number,
-  strength = ADAPT_STRENGTH,
+  { strength = ADAPT_STRENGTH, view }: { strength?: number; view?: number } = {},
 ): number {
   const shown = slots.filter(({ weight }) => weight > 0);
   const total = shown.reduce((sum, { weight }) => sum + weight, 0);
   if (total <= 0) return 0;
-  const seen =
+  const rooms =
     shown.reduce(
       (sum, { dc, weight }) => sum + weight * Math.log2(Math.max(meanLuminance(dc), 1e-6)),
       0,
     ) / total;
+  const seen = view === undefined ? rooms : rooms + (view - rooms) * ADAPT_VIEW;
   const stops = Math.min(ADAPT_LIMIT, Math.max(-ADAPT_LIMIT, strength * (Math.log2(key) - seen)));
   return stops * Math.min(total * ADAPT_HOLD, 1);
 }
@@ -65,15 +69,7 @@ export const ADAPTATION_PARS = `
 
 const glsl = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-export const ADAPTATION_VERTEX = `
-  precision highp float;
-  in vec3 position;
-  in vec2 uv;
-  out vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }`;
+export const ADAPTATION_VERTEX = ES3_VERTEX;
 
 export const ADAPTATION_FRAGMENT = `
   precision highp float;
@@ -90,12 +86,14 @@ export const ADAPTATION_FRAGMENT = `
   out vec4 adaptedOut;
   const float LIMIT = ${glsl(ADAPT_LIMIT)};
   const float HOLD = ${glsl(ADAPT_HOLD)};
+  const float VIEW = ${glsl(ADAPT_VIEW)};
   const vec2 DC = vec2(${glsl(0.5 / SH_COEFFICIENTS)}, 0.5);
   float seenStops(sampler2D sh) {
     float mean = dot(texture(sh, DC).rgb, vec3(${LUMA.join(', ')})) * ${SH_DC};
     return log2(max(mean, 1e-6));
   }
   ${BAKED_EYE_PARS}
+  ${METER_PARS}
   void main() {
     float total = probeWeight.x + probeWeight.y;
     float seen = 0.0;
@@ -109,7 +107,7 @@ export const ADAPTATION_FRAGMENT = `
     }
     float target = 0.0;
     if (total > 0.0) {
-      seen /= total;
+      seen = mix(seen / total, viewStops(), VIEW);
       target = clamp(adaptStrength * (log2(adaptKey) - seen), -LIMIT, LIMIT) * min(total * HOLD, 1.0);
     }
     float before = (texture(adaptedBefore, vec2(0.5)).r - adaptZero) * 2.0 * LIMIT;
@@ -146,13 +144,19 @@ export class AdaptationClock {
   }
 }
 
-export function adaptationKey(probe: ProbeUniforms, key: number, eye: BakedEye = bakedEye): string {
+export function adaptationKey(
+  probe: ProbeUniforms,
+  key: number,
+  eye: BakedEye = bakedEye,
+  view = '',
+): string {
   const { probeSh0, probeSh1, probeWeight, probeRevision } = probe;
   const { x, y } = probeWeight.value;
   const id = (texture: Texture | null) => (texture ? texture.id : -1);
   const weights = `${x.toFixed(3)},${y.toFixed(3)}`;
   const probed = `${weights},${id(probeSh0.value)},${id(probeSh1.value)},${probeRevision.value}`;
-  return `${probed},${x + y > 0 ? '' : bakedEyeKey(eye)},${keyNumber(key)}`;
+  const rooms = x + y > 0 ? '' : bakedEyeKey(eye);
+  return `${probed},${rooms},${keyNumber(key)},${rooms || x + y > 0 ? view : ''}`;
 }
 
 export class EyeAdaptation {
@@ -169,6 +173,7 @@ export class EyeAdaptation {
   };
   private readonly material: RawShaderMaterial;
   private readonly quad: Mesh;
+  private readonly meterPass: ViewMeter;
 
   constructor(
     floats: boolean,
@@ -184,6 +189,7 @@ export class EyeAdaptation {
     this.targets = [made(), made()];
     this.uniforms.adaptStrength.value = on ? ADAPT_STRENGTH : 0;
     this.uniforms.adaptZero.value = adaptZero(floats);
+    this.meterPass = new ViewMeter(floats, ADAPTATION_NAME);
     this.material = new RawShaderMaterial({
       name: ADAPTATION_NAME,
       uniforms: {
@@ -191,6 +197,7 @@ export class EyeAdaptation {
         probeSh1: probe.probeSh1,
         probeWeight: probe.probeWeight,
         ...eye,
+        tMeter: { value: this.meterPass.texture },
         ...this.uniforms,
       },
       glslVersion: GLSL3,
@@ -214,18 +221,26 @@ export class EyeAdaptation {
     return this.on && this.clock.pending;
   }
 
+  meter(renderer: WebGLRenderer, frame: Texture): void {
+    if (this.on) this.meterPass.meter(renderer, frame);
+  }
+
   update(
     renderer: WebGLRenderer,
     exposure: number,
     now: number,
-    snap: boolean,
-    moving = false,
+    {
+      snap = false,
+      moving = false,
+      camera,
+    }: { snap?: boolean; moving?: boolean; camera?: Camera } = {},
   ): void {
     const key = ADAPT_KEY / Math.max(exposure, 1e-4);
     this.uniforms.adaptKey.value = key;
+    const view = camera ? viewKey(camera) : '';
     this.uniforms.adaptRate.value = this.clock.step(
       now,
-      adaptationKey(this.probe, key, this.eye),
+      adaptationKey(this.probe, key, this.eye, view),
       snap,
       moving,
     );
@@ -237,13 +252,15 @@ export class EyeAdaptation {
   }
 
   compile(renderer: WebGLRenderer): Promise<unknown> {
+    const metered = this.meterPass.compile(renderer);
     renderer.setRenderTarget(this.targets[0]);
     const ready = renderer.compileAsync(this.quad, this.camera);
     renderer.setRenderTarget(null);
-    return ready;
+    return Promise.all([metered, ready]);
   }
 
   dispose(): void {
+    this.meterPass.dispose();
     for (const target of this.targets) target.dispose();
     this.material.dispose();
     this.quad.geometry.dispose();

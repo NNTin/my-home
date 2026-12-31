@@ -160,9 +160,9 @@ export class FrameOutput {
     return this.owesStill() || this.adaptation.pending;
   }
 
-  private adapt(snap: boolean, moving: boolean) {
+  private adapt(snap: boolean, moving: boolean, camera: Camera) {
     const exposure = toneMappingExposure(this.rigExposure, { ...this.shown(), exposure: 0 });
-    this.adaptation.update(this.renderer, exposure, this.now(), snap, moving);
+    this.adaptation.update(this.renderer, exposure, this.now(), { snap, moving, camera });
     this.adapted.tAdapted.value = this.adaptation.texture;
   }
 
@@ -339,12 +339,13 @@ export class FrameOutput {
       shadedMoving,
     } = drawnStill ?? this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
+    this.adaptation.meter(renderer, frame.texture);
     cameraInset.draw(renderer, scene, frame);
     this.addBloom(frame, drawn === 'beautiful' || shadedMoving);
     this.still.showing(still);
     this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
-    this.adapt(light.still === true, light.moving?.moving === true);
+    this.adapt(light.still === true, light.moving?.moving === true, camera);
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {

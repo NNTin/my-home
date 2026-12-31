@@ -8,6 +8,7 @@ import {
   ADAPT_SETTLE_MS,
   ADAPT_STRENGTH,
   ADAPT_TIME_MS,
+  ADAPT_VIEW,
   ADAPTATION_FRAGMENT,
   AdaptationClock,
   adaptationAsked,
@@ -73,7 +74,27 @@ describe('the eye room light the eye adapts to', () => {
     expect(adaptedStops([dark, next], ADAPT_KEY)).toBeCloseTo(expected, 6);
   });
 
+  it("blends the rooms with the view's own mean, by the view's share", () => {
+    const rooms = adaptedStops([{ dc: grey(ADAPT_KEY / 2), weight: 1 }], ADAPT_KEY);
+    const view = Math.log2(ADAPT_KEY / 4);
+    const blended = adaptedStops([{ dc: grey(ADAPT_KEY / 2), weight: 1 }], ADAPT_KEY, { view });
+    const seen = Math.log2(ADAPT_KEY / 2) * (1 - ADAPT_VIEW) + view * ADAPT_VIEW;
+    expect(blended).toBeCloseTo(ADAPT_STRENGTH * (Math.log2(ADAPT_KEY) - seen), 9);
+    expect(blended).toBeGreaterThan(rooms);
+    expect(adaptedStops([{ dc: grey(ADAPT_KEY / 2), weight: 0 }], ADAPT_KEY, { view })).toBe(0);
+  });
+
+  it('lifts a view that darkens toward a dark door, though the rooms around get brighter', () => {
+    const at = (room: number, view: number) =>
+      adaptedStops([{ dc: grey(room), weight: 1 }], ADAPT_KEY, { view: Math.log2(view) });
+    const inside = at(0.09, 0.08);
+    const atDoor = at(0.12, 0.045);
+    expect(atDoor).toBeLessThan(ADAPT_LIMIT);
+    expect(atDoor).toBeGreaterThan(inside);
+  });
+
   it('is computed the same way on the GPU', () => {
+    expect(ADAPTATION_FRAGMENT).toContain('seen = mix(seen / total, viewStops(), VIEW)');
     expect(ADAPTATION_FRAGMENT).toContain('probeWeight.x * seenStops(probeSh0)');
     expect(ADAPTATION_FRAGMENT).toContain('min(total * HOLD, 1.0)');
     expect(ADAPTATION_FRAGMENT).toContain('texture(sh, DC)');
