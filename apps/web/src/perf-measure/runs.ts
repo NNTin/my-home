@@ -22,6 +22,8 @@ const WARM_STEP_MS = 400;
 const WARM_MOST_MS = 15_000;
 const FRAME_MOST_MS = 20_000;
 const QUERIES_MS = 1500;
+const LEAST_FRAMES = 4;
+const RECORD_MOST_MS = 60_000;
 
 const waits = createScope();
 export const sleep = (ms: number) => waits.sleep(ms);
@@ -100,6 +102,7 @@ async function recorded(tier: PerfTier, ms: number): Promise<Recorded | undefine
   bridge.frames = [];
   bridge.recording = true;
   await sleep(ms);
+  await until(() => bridge.frames.length >= LEAST_FRAMES, Math.max(0, RECORD_MOST_MS - ms), 50);
   bridge.recording = false;
   const frames = bridge.frames;
   const perf = governor().perf();
