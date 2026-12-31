@@ -1,5 +1,4 @@
 import type { PtzState } from '@my-home/shared';
-import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, type Group } from 'three';
 import { lensView } from '../cameras/look';
@@ -18,6 +17,7 @@ import {
   ViewpointRig,
   type Viewpoint,
 } from './PhotoMarkers';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const CAMERA_FRUSTUM_LENGTH = 1.5;
 const FACE_OPACITY = 0.12;
@@ -82,7 +82,7 @@ function FrustumMaterialsAhead() {
 
 function Frustum({ piece, camera }: { piece: FurnitureView; camera: PlacedCamera }) {
   const state = usePtz(piece.id, camera) ?? camera.home;
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('camera-frustum');
   const [x, y, z] = piece.position;
   const turn = piece.rotationY;
   const geometry = useMemo(() => {

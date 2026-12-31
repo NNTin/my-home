@@ -1,8 +1,9 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, type RefObject } from 'react';
 import { Vector3 } from 'three';
 import type { RoomLabel } from '../builder/visibility';
 import { projectLabel } from '../geom/projectLabel';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export function RoomLabels({
   labels,
@@ -29,7 +30,7 @@ export function RoomLabelTracker({
   labels: RoomLabel[];
   layerRef: RefObject<HTMLDivElement | null>;
 }) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('room-labels');
   const byId = useMemo(() => new Map(labels.map((l) => [l.id, l.at])), [labels]);
   const point = useMemo(() => new Vector3(), []);
   useEffect(() => invalidate(), [byId, invalidate]);

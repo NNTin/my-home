@@ -1,11 +1,12 @@
 import { OrbitControls } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { Canvas } from '../controls/Canvas';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Vector3, Mesh } from 'three';
 import { createInstance, type LoadedModel } from '../models/instance';
 import { Framer, PublishRest, type Bounds } from './Inspector';
 import { nextPhase, previewFrame, type AnimationChoice } from './petAnimations';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 const view = new Vector3(-1, 0.38, -1.15).normalize();
 const bounds: Bounds = { min: [-0.09, 0, -0.26], max: [0.09, 0.36, 0.24] };
@@ -27,7 +28,7 @@ function AnimatedPet({ model, choice, playing, speed, progressRef, onProgress }:
     });
     return copy;
   }, [model]);
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('pet-preview');
   const lastReport = useRef(0);
   useEffect(() => () => actor.dispose(), [actor]);
   useEffect(() => invalidate());

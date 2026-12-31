@@ -1,10 +1,10 @@
 import { Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Actor } from '../actors/actor';
 import { actorStore, type Seen } from '../actors/store';
 import { age, useNow } from '../live-feed/seen';
 import type { Spot } from './walking/walker';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export function useSeenCats() {
   const seen = useSyncExternalStore(actorStore.subscribe, actorStore.seen);
@@ -17,7 +17,7 @@ export function useFollowSeen(
   seen: ReadonlyMap<string, Seen>,
   follow: (id: string, target: Spot | undefined) => void,
 ) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('seen-cats');
   useEffect(() => {
     for (const { id } of actors) {
       const at = seen.get(id);

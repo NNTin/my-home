@@ -10,6 +10,7 @@ import { DrawAccess } from './DrawAccess';
 import { useFrameControl } from './Frame';
 import { useCalmCamera } from '../graphics/calm';
 import type { ShotAccess } from './useModelShot';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export interface WalkRigProps {
   figure: RefObject<Figure>;
@@ -48,7 +49,7 @@ export function WalkRig({ figure, view, rose, draw }: Props) {
   const group = useRef<Group>(null);
   const feet = useRef(figure.current.y);
 
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('walk-rig');
   const frame = useFrameControl();
   const calm = useCalmCamera();
   useEffect(
@@ -99,7 +100,7 @@ export function WalkRig({ figure, view, rose, draw }: Props) {
     feet.current = easedFeet(feet.current, f.y, dt, calm);
     if (Math.abs(f.y - feet.current) > HEIGHT_SETTLED) {
       if (view === 'third') frame?.castersChanged();
-      else state.invalidate();
+      else invalidate();
     } else feet.current = f.y;
     const y = feet.current;
     group.current?.position.set(f.x, y, f.z);
