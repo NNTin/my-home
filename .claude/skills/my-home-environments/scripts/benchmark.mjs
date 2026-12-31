@@ -8,6 +8,7 @@ import {
   jobRecord,
   measurePath,
   overRun,
+  pairOrder,
   parseBenchmarkArgs,
   referenceOf,
   runLimitSeconds,
@@ -140,10 +141,9 @@ async function main() {
   const reference = {};
   try {
     reference.before = await referenceFrames(browser);
-    for (let run = 1; run <= options.runs; run++) {
-      if (base) await measured(browser, run, base);
-      await measured(browser, run, head);
-    }
+    for (let run = 1; run <= options.runs; run++)
+      for (const side of base ? pairOrder(run) : ['head'])
+        await measured(browser, run, side === 'base' ? base : head);
     reference.after = await referenceFrames(browser);
   } finally {
     await browser.close();

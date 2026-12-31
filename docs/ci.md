@@ -321,15 +321,19 @@ job measures both commits on its runner:
 - Each device and tier is two jobs, the first view and the whole house (`desktop-fast`) and the walk
   (`desktop-fast-walk`), so that both fit the 30 min a job may run. A job brings up the head's cluster as above and
   the base's beside it (`preview-base`, `tools/ci/preview/kind-base.yaml`, its own chart, a second stand-in at
-  `http://localhost:8082`), and each run loads the measuring page on the base and then on the head
-  (`benchmark.sh --base-site`). The base's runs go to `base/` and its record to `base.json`, beside `job.json`.
+  `http://localhost:8082`), and each run loads the measuring page on both (`benchmark.sh --base-site`): the
+  base first in odd runs and the head first in even ones, so neither always has the later turn. The base's runs go to `base/` and its record to `base.json`, beside `job.json`.
 - Its timeout is 2 min more for the second cluster (its bring-up took 78 s in run 52996216690) and each run twice:
   23 min for the views and 25 min for the walk with the defaults; 5 runs are refused.
 - The summary gains **Before → after on the same runner**, and `benchmark.json` a `comparison`, one cell per device
-  and scene (`benchmark-compare.mjs`): each side's median and p95, and after ÷ before as the middle of the pairs'
-  ratios with their range. A pair is a run's base and head; a side with no frame time gives `n/a`.
+  and scene (`benchmark-compare.mjs`): each side's frame time and p95, and after ÷ before as the middle of the
+  pairs' ratios with their range. A pair is a run's base and head. A scene's frame time is its median; a walk's is
+  its mean, the window's time over its frames, as a walk's frames change along its path. A cell where a run of
+  either side has fewer than 3 frame times has no ratio: `verdict` is `too few frames` and the table says "too few
+  frames, no verdict", so no change is read from it. A desktop's beautiful walk is one: it draws a frame in 15 to
+  30 s on a software renderer, 1 or 2 frame times in its 60 s.
 - The what-ifs and the soak measure the head alone. An A/A run, `compare-to` the head's own commit, shows what is
-  left of the runner: every ratio within ±5 %.
+  left of the runner: every ratio with a verdict within ±5 %.
 
 A job fails only when its page did not complete, logged a page error, or did not load, or when its cluster did not
 come up. A slow frame is a number in the summary and fails nothing. Runs of the workflow wait for each other in the

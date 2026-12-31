@@ -11,7 +11,7 @@ run-<n>.json, run-<n>.md, reference.json and job.json (as benchmark-summary.mjs 
 named --job (default: the device and the tier, the scene or the scenes). Scenes: ${MEASURE_SCENES.join(', ')}.
 --run-seconds is the page's run= (1 to 30, default 4), --soak-seconds its soak= (0 to 600, default 0).
 --base-site is the origin of a second site, the commit to compare with (like http://localhost:8082): each run
-opens it first and then the environment's site, both in the same browser, and the base's runs go to
+opens both in the same browser, the base first in odd runs and the environment's site first in even ones, and the base's runs go to
 DIR/base/run-<n>.json|md and its record to DIR/base.json, beside job.json.
 Exits 1 for an incomplete page, a page error or a page that did not load, never for a number.`;
 
@@ -70,6 +70,8 @@ export function parseBenchmarkArgs(args) {
     ...(given['base-site'] !== undefined && { baseSite: origin(given['base-site']) }),
   };
 }
+
+export const pairOrder = (run) => (run % 2 === 1 ? ['base', 'head'] : ['head', 'base']);
 
 export async function exchangeToken(base, githubToken, fetchImpl = fetch) {
   if (!githubToken) throw new Error(`--base-site needs GH_TOKEN, to sign in at ${base}`);

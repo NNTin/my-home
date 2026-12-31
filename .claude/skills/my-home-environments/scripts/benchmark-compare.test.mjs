@@ -3,27 +3,48 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { comparisonOf, comparisonTable, readComparison } from './benchmark-compare.mjs';
+import {
+  comparisonOf,
+  comparisonTable,
+  LEAST_FRAME_TIMES,
+  readComparison,
+} from './benchmark-compare.mjs';
 import { FAST, fastRuns, job } from './benchmark-fixtures.mjs';
 
 const side = (ms, commit) => ({
   ...job('desktop-fast', 'desktop', FAST, fastRuns(ms)),
   commit,
 });
+const cellOf = (cells, scene) => cells.find((cell) => cell.scene === scene);
+const walkFrames = (job, frames) => {
+  for (const record of job.runs) record.kept.runs[2].frameMs = [...frames];
+  return job;
+};
 
 describe('a comparison of two commits on the same runner', () => {
-  it('gives each cell the middle of the pairs\u2019 ratios and their range', () => {
-    const [first, house] = comparisonOf(
+  it('gives a scene the middle of the pairs\u2019 ratios of their medians, and their range', () => {
+    const cells = comparisonOf(
       side([10, 14, 12], 'b'.repeat(40)),
       side([10, 10, 12], 'a'.repeat(40)),
     );
-    assert.equal(first?.scene, 'fast-first');
+    const first = cellOf(cells, 'fast-first');
+    assert.equal(first?.statistic, 'median');
+    assert.equal(first?.verdict, 'measured');
     assert.equal(first?.pairs, 3);
-    assert.deepEqual(first?.ratio.median, { value: 1, min: 1, max: 1.4 });
-    assert.deepEqual(first?.ratio.p95, { value: 1, min: 1, max: 1.4 });
-    assert.deepEqual(first?.before.median, { value: 10, min: 10, max: 12 });
-    assert.deepEqual(first?.after.median, { value: 12, min: 10, max: 14 });
-    assert.deepEqual(house?.ratio.median, { value: 1, min: 1, max: 1.4 });
+    assert.deepEqual(first?.ratio?.time, { value: 1, min: 1, max: 1.4 });
+    assert.deepEqual(first?.ratio?.p95, { value: 1, min: 1, max: 1.4 });
+    assert.deepEqual(first?.before.time, { value: 10, min: 10, max: 12 });
+    assert.deepEqual(first?.after.time, { value: 12, min: 10, max: 14 });
+  });
+
+  it('gives a walk the ratio of its mean frame time, the window\u2019s time over its frames', () => {
+    const head = walkFrames(side([10, 10, 10]), [1, 1, 10]);
+    const base = walkFrames(side([10, 10, 10]), [1, 1, 1]);
+    const walk = cellOf(comparisonOf(head, base), 'fast-walk');
+    assert.equal(walk?.statistic, 'mean');
+    assert.deepEqual(walk?.before.time, { value: 1, min: 1, max: 1 });
+    assert.deepEqual(walk?.after.time, { value: 4, min: 4, max: 4 });
+    assert.deepEqual(walk?.ratio?.time, { value: 4, min: 4, max: 4 });
   });
 
   it('pairs a run with the run of the same number', () => {
@@ -31,27 +52,47 @@ describe('a comparison of two commits on the same runner', () => {
     const base = side([10, 10, 10]);
     head.runs = head.runs.map((record, index) => ({ ...record, run: index + 1 }));
     base.runs = base.runs.map((record, index) => ({ ...record, run: index + 1 })).slice(1);
-    const [first] = comparisonOf(head, base);
+    const first = cellOf(comparisonOf(head, base), 'fast-first');
     assert.equal(first?.pairs, 2);
-    assert.deepEqual(first?.ratio.median, { value: 3.5, min: 3, max: 4 });
+    assert.deepEqual(first?.ratio?.time, { value: 3.5, min: 3, max: 4 });
   });
 
   it('gives 1 with no spread for the same frames on both sides', () => {
-    const cells = comparisonOf(side([10, 11, 12]), side([10, 11, 12]));
-    for (const cell of cells) assert.deepEqual(cell.ratio.median, { value: 1, min: 1, max: 1 });
+    for (const cell of comparisonOf(side([10, 11, 12]), side([10, 11, 12])))
+      assert.deepEqual(cell.ratio?.time, { value: 1, min: 1, max: 1 });
   });
 
-  it('has no ratio where one side drew no frame time, and says n/a', () => {
-    const base = side([10, 10, 10]);
-    for (const record of base.runs) record.kept.runs[2].frameMs = [];
-    const cells = comparisonOf(side([10, 10, 10]), base);
-    const walk = cells.find((cell) => cell.scene === 'fast-walk');
-    assert.equal(walk?.pairs, 0);
-    assert.equal(walk?.ratio.median, undefined);
-    assert.equal(walk?.before.median, undefined);
-    assert.match(
-      comparisonTable(cells),
-      /\n\| desktop \| fast-walk \| n\/a \| 10\.0 ms \| n\/a \| n\/a \| 20\.0 ms \| n\/a \| 0 \|\n/,
+  it(`gives no verdict where a run of either side has fewer than ${LEAST_FRAME_TIMES} frame times`, () => {
+    for (const [head, base] of [
+      [
+        [5, 5, 5],
+        [5, 5],
+      ],
+      [
+        [5, 5],
+        [5, 5, 5],
+      ],
+      [[5, 5, 5], []],
+    ]) {
+      const headJob = walkFrames(side([10, 10, 10]), head);
+      const baseJob = walkFrames(side([10, 10, 10]), base);
+      baseJob.runs[0].kept.runs[2].frameMs = [5, 5, 5];
+      const cells = comparisonOf(headJob, baseJob);
+      const walk = cellOf(cells, 'fast-walk');
+      assert.equal(walk?.verdict, 'too few frames');
+      assert.equal(walk?.ratio, undefined);
+      assert.equal(JSON.parse(JSON.stringify(walk)).verdict, 'too few frames');
+      assert.ok(!('ratio' in JSON.parse(JSON.stringify(walk))));
+      assert.equal(cellOf(cells, 'fast-first')?.verdict, 'measured');
+      assert.match(
+        comparisonTable(cells),
+        /\n\| desktop \| fast-walk \| mean \| [^|]+ \| [^|]+ \| too few frames, no verdict \| [^|]+ \| [^|]+ \| too few frames, no verdict \| 3 \|\n/,
+      );
+    }
+    const none = { ...side([10, 10, 10]), runs: [] };
+    assert.equal(
+      cellOf(comparisonOf(side([10, 10, 10]), none), 'fast-first')?.verdict,
+      'too few frames',
     );
   });
 
@@ -67,9 +108,8 @@ describe('a comparison of two commits on the same runner', () => {
     write('benchmark-desktop-fast', 'job.json', side([20, 20, 20], 'b'));
     write('benchmark-desktop-fast', 'base.json', side([10, 10, 10], 'a'));
     write('benchmark-desktop-what-ifs', 'job.json', side([10, 10, 10]));
-    const cells = readComparison(dir);
     assert.deepEqual(
-      cells.map((cell) => `${cell.device} ${cell.scene} ${cell.ratio.median?.value}`),
+      readComparison(dir).map((cell) => `${cell.device} ${cell.scene} ${cell.ratio?.time.value}`),
       [
         'desktop fast-first 2',
         'desktop fast-house 2',
@@ -90,9 +130,14 @@ describe('a comparison of two commits on the same runner', () => {
       text,
       /^### Before → after on the same runner\n\nBefore: `aaaaaaa`; after: `bbbbbbb`\./,
     );
+    assert.match(text, /before first in odd runs and after first in even ones/);
     assert.match(
       text,
-      /\n\| desktop \| fast-first \| 10\.0 ms \| 22\.0 ms \| 2\.000 \(2\.000–2\.200\) \| 20\.0 ms \| 44\.0 ms \| 2\.000 \(2\.000–2\.200\) \| 3 \|\n/,
+      /\n\| desktop \| fast-first \| median \| 10\.0 ms \| 22\.0 ms \| 2\.000 \(2\.000–2\.200\) \| 20\.0 ms \| 44\.0 ms \| 2\.000 \(2\.000–2\.200\) \| 3 \|\n/,
+    );
+    assert.match(
+      text,
+      /\n\| desktop \| fast-walk \| mean \| 11\.0 ms \| 24\.2 ms \| 2\.000 \(2\.000–2\.200\) \|/,
     );
     assert.equal(comparisonTable([]), '');
   });

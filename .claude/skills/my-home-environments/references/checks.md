@@ -235,7 +235,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   (`perf-measure-table.mjs`), a page error or a page that did not load or finish, never for a number. A run has a
   limit from `scripts/benchmark-limits.json` (per load, per run, a walk's longest record, and the soak); one that runs over is named with its
   scenes and the page's status. With `--base-site`, the origin of a second site (the commit to compare with), each
-  run opens it first and then the environment's, in the same browser; the base's runs go to `DIR/base/` and its
+  run opens both in the same browser, the base first in odd runs and the environment's first in even ones; the base's runs go to `DIR/base/` and its
   record to `DIR/base.json`, which `benchmark-compare.mjs` pairs with `job.json` (`docs/ci.md` § Before and after
   on the same runner).
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`

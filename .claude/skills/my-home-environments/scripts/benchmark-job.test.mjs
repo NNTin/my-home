@@ -5,6 +5,7 @@ import { aggregate } from './benchmark-aggregate.mjs';
 import {
   exchangeToken,
   exitCode,
+  pairOrder,
   jobName,
   jobRecord,
   loadsOf,
@@ -116,6 +117,15 @@ describe('the base site of a benchmark job', () => {
         () => parseBenchmarkArgs(args(['--base-site', wrong])),
         /--base-site is an origin/,
       );
+  });
+});
+
+describe('the order of a pair', () => {
+  it('measures the base first in odd runs and the head first in even ones', () => {
+    assert.deepEqual(
+      [1, 2, 3, 4, 5].map((run) => pairOrder(run).join(' ')),
+      ['base head', 'head base', 'base head', 'head base', 'base head'],
+    );
   });
 });
 

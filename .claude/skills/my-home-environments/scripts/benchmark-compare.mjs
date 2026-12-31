@@ -12,45 +12,73 @@ const pageRun = (kept, scene) => {
   );
 };
 
-const statOf = (record, scene, key) => {
+export const LEAST_FRAME_TIMES = 3;
+export const TOO_FEW = 'too few frames';
+export const MEASURED = 'measured';
+
+export const statisticOf = (scene) => (scene.endsWith('-walk') ? 'mean' : 'median');
+
+const mean = (values) =>
+  values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
+
+function frameOf(record, scene) {
   const run = pageRun(record?.kept, scene);
-  return run && runStats(run)[key];
-};
+  if (!run) return { count: 0, time: undefined, p95: undefined };
+  const stats = runStats(run);
+  return {
+    count: run.frameMs.length,
+    time: statisticOf(scene) === 'mean' ? mean(run.frameMs) : stats.median,
+    p95: stats.p95,
+  };
+}
 
 const ratioOf = (after, before) =>
   Number.isFinite(after) && Number.isFinite(before) && before > 0 ? after / before : undefined;
 
-function sideOf(job, key, scene) {
-  return across(job.runs.map((record) => statOf(record, scene, key)));
-}
-
 const numbered = (runs) => new Map(runs.map((record, index) => [record.run ?? index + 1, record]));
 
-function pairsOf(head, base, scene, key) {
+function pairsOf(head, base, scene) {
   const before = numbered(base.runs);
   return [...numbered(head.runs)]
     .filter(([run]) => before.has(run))
-    .map(([run, record]) =>
-      ratioOf(statOf(record, scene, key), statOf(before.get(run), scene, key)),
-    );
+    .map(([run, record]) => ({
+      before: frameOf(before.get(run), scene),
+      after: frameOf(record, scene),
+    }));
 }
 
 export function comparisonOf(head, base) {
   return head.scenes
     .filter((scene) => SCENES.includes(scene))
     .map((scene) => {
-      const median = pairsOf(head, base, scene, 'median');
-      const p95 = pairsOf(head, base, scene, 'p95');
+      const pairs = pairsOf(head, base, scene);
+      const enough =
+        pairs.length > 0 &&
+        pairs.every(
+          (pair) => pair.before.count >= LEAST_FRAME_TIMES && pair.after.count >= LEAST_FRAME_TIMES,
+        );
+      const side = (key) => ({
+        time: across(pairs.map((pair) => pair[key].time)),
+        p95: across(pairs.map((pair) => pair[key].p95)),
+      });
+      const ratios = (key) =>
+        across(pairs.map((pair) => ratioOf(pair.after[key], pair.before[key])));
       return {
         device: head.device,
         scene,
         job: head.job,
         head: head.commit,
         base: base.commit,
-        pairs: median.filter((ratio) => ratio !== undefined).length,
-        before: { median: sideOf(base, 'median', scene), p95: sideOf(base, 'p95', scene) },
-        after: { median: sideOf(head, 'median', scene), p95: sideOf(head, 'p95', scene) },
-        ratio: { median: across(median), p95: across(p95) },
+        statistic: statisticOf(scene),
+        pairs: pairs.length,
+        fewestFrameTimes: Math.min(
+          ...pairs.flatMap((pair) => [pair.before.count, pair.after.count]),
+          pairs.length ? Infinity : 0,
+        ),
+        verdict: enough ? MEASURED : TOO_FEW,
+        before: side('before'),
+        after: side('after'),
+        ...(enough && { ratio: { time: ratios('time'), p95: ratios('p95') } }),
       };
     });
 }
@@ -74,6 +102,7 @@ export function readComparison(dir) {
 }
 
 const NOT_AVAILABLE = 'n/a';
+const NO_VERDICT = `${TOO_FEW}, no verdict`;
 const ms = (value) => (value === undefined ? NOT_AVAILABLE : `${value.value.toFixed(1)} ms`);
 const ratio = (value) =>
   value === undefined
@@ -89,20 +118,21 @@ export function comparisonTable(cells) {
   return [
     '### Before → after on the same runner',
     '',
-    `Before: ${commits(cells, 'base')}; after: ${commits(cells, 'head')}. Each job measures both in turn, before and then after, once a run; a pair is one run of each. After ÷ before is the middle of the pairs' ratios, with their range.`,
+    `Before: ${commits(cells, 'base')}; after: ${commits(cells, 'head')}. Each job measures both in turn once a run, before first in odd runs and after first in even ones; a pair is one run of each. A scene is its runs' median frame time, a walk their mean (the window's time over its frames). After ÷ before is the middle of the pairs' ratios, with their range; a cell where a run of either side has fewer than ${LEAST_FRAME_TIMES} frame times has ${NO_VERDICT}.`,
     '',
-    '| Device | Scene | Before, median | After, median | After ÷ before, median | Before, p95 | After, p95 | After ÷ before, p95 | Pairs |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Device | Scene | Of | Before | After | After ÷ before | Before, p95 | After, p95 | After ÷ before, p95 | Pairs |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...cells.map((cell) =>
       [
         cell.device,
         cell.scene,
-        ms(cell.before.median),
-        ms(cell.after.median),
-        ratio(cell.ratio.median),
+        cell.statistic,
+        ms(cell.before.time),
+        ms(cell.after.time),
+        cell.ratio ? ratio(cell.ratio.time) : NO_VERDICT,
         ms(cell.before.p95),
         ms(cell.after.p95),
-        ratio(cell.ratio.p95),
+        cell.ratio ? ratio(cell.ratio.p95) : NO_VERDICT,
         String(cell.pairs),
       ]
         .join(' | ')

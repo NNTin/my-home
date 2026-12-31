@@ -218,7 +218,7 @@ describe('the CLI', () => {
     const benchmark = JSON.parse(readFileSync(join(out, 'benchmark.json'), 'utf8'));
     assert.equal(benchmark.scenes.length, 3);
     assert.deepEqual(
-      benchmark.comparison.map((cell) => [cell.scene, cell.pairs, cell.ratio.median.value]),
+      benchmark.comparison.map((cell) => [cell.scene, cell.pairs, cell.ratio.time.value]),
       [
         ['fast-first', 3, 0.5],
         ['fast-house', 3, 0.5],
@@ -229,7 +229,7 @@ describe('the CLI', () => {
     assert.match(text, /\n### Before → after on the same runner\n/);
     assert.match(
       text,
-      /\| desktop \| fast-first \| 20\.0 ms \| 10\.0 ms \| 0\.500 \(0\.500–0\.500\) \|/,
+      /\| desktop \| fast-first \| median \| 20\.0 ms \| 10\.0 ms \| 0\.500 \(0\.500–0\.500\) \|/,
     );
   });
 });
