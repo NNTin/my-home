@@ -134,7 +134,7 @@ export class FrameGovernor {
     exposure: 0,
   };
   private loop: GovernorLoop | undefined;
-  private readonly clock: GovernorClock;
+  readonly clock: GovernorClock;
   private stepDown: boolean;
 
   constructor(clock: GovernorClock = realClock, options: { stepDown?: boolean } = {}) {

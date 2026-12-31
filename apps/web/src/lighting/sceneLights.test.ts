@@ -14,7 +14,7 @@ import {
   normalReach,
   SceneLights,
   shadowDrawn,
-  SUN_SHADOW_RADIUS,
+  SUN_SHADOW_RADIUS_BEAUTIFUL,
 } from './sceneLights';
 
 const OUTLINES: Record<string, [number, number][]> = {
@@ -342,6 +342,15 @@ describe('the scene lights', () => {
     expect(l.assignment).not.toEqual(held);
   });
 
+  it('keep the soft shadow as soft while the view moves as at rest', () => {
+    const l = lights(false);
+    l.setShadowFilter(true);
+    const rest = l.sun.shadow.radius;
+    l.setShadowFilter(false);
+    expect(l.sun.shadow.radius).toBe(rest);
+    expect(rest).toBe(SUN_SHADOW_RADIUS_BEAUTIFUL);
+  });
+
   it('draw the sun shadow sharp in a beautiful frame when soft shadows are off', () => {
     const l = lights(false);
     l.setShadowFilter(true);
@@ -595,7 +604,7 @@ describe('the sun’s shadow map', () => {
     l.setShadowFilter(true);
     expect(l.sun.shadow.radius).toBe(CONTACT_RADIUS);
     l.setShadowFilter(false);
-    expect(l.sun.shadow.radius).toBe(SUN_SHADOW_RADIUS);
+    expect(l.sun.shadow.radius).toBe(SUN_SHADOW_RADIUS_BEAUTIFUL);
     expect(l.sun.shadow.normalBias / texelOf(l)).toBeCloseTo(CONTACT_REACH, 12);
   });
 });

@@ -29,6 +29,7 @@ export interface ProbeUniforms {
   probeMax: { value: Vector3[] };
   probeWeight: { value: Vector2 };
   probeIntensity: { value: number };
+  probeRevision: { value: number };
 }
 
 export interface ProbeCapture {
@@ -117,6 +118,7 @@ export class RoomProbe {
       this.capture.irradiance(scene, at, this.background.set(view.background), captured.target);
       performance.measure(PROBE_MEASURE, { start, end: performance.now() });
       captured.lit = true;
+      this.uniforms.probeRevision.value += 1;
     } catch {
       captured.lit = last?.lit === true;
     }

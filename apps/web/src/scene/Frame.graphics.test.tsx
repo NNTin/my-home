@@ -52,6 +52,7 @@ vi.mock('./output', () => ({
     setAntialiasing = () => true;
     setRenderScale = () => false;
     owesStill = () => false;
+    owesSettle = () => false;
     setGrading = (given: unknown) => {
       grading.given.push(given);
       return grading.links;

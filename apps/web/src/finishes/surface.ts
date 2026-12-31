@@ -273,6 +273,7 @@ export interface ProbeUniforms {
   probeMax: { value: Vector3[] };
   probeWeight: { value: Vector2 };
   probeIntensity: { value: number };
+  probeRevision: { value: number };
 }
 
 const vectors = (count: number) => Array.from({ length: count }, () => new Vector3());
@@ -284,6 +285,7 @@ export const probeUniforms: ProbeUniforms = {
   probeMax: { value: vectors(2) },
   probeWeight: { value: new Vector2() },
   probeIntensity: { value: 1 },
+  probeRevision: { value: 0 },
 };
 
 export interface InteriorUniforms {

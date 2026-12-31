@@ -1,6 +1,6 @@
 import type { Camera, Object3D } from 'three';
 import type { SceneLights } from '../lighting/sceneLights';
-import { viewInside, type SunInterior, type SunView } from '../lighting/sunShadow';
+import { MOVING_GROWTH, viewInside, type SunInterior, type SunView } from '../lighting/sunShadow';
 
 export interface SunViewer {
   lights: SceneLights;
@@ -8,8 +8,11 @@ export interface SunViewer {
   interior?: SunInterior | undefined;
 }
 
+export const MOVING_REFITS = 4;
+
 export class SunShadowFrames {
   private owed = false;
+  private refits = 0;
   private gather = true;
   private viewer: SunViewer | undefined;
 
@@ -45,11 +48,16 @@ export class SunShadowFrames {
     const view = this.view(camera, viewer);
     const owed = this.owed;
     this.owed = false;
+    if (!moving) this.refits = 0;
     if (this.gather) {
       this.gather = false;
       lights.gatherSunShadow(scene);
-      lights.fitSunShadow(owed || !moving ? view : undefined, true);
+      lights.fitSunShadow(view, true, owed || !moving ? 0 : MOVING_GROWTH);
     } else if (owed) lights.fitSunShadow(view);
-    else if (!lights.sunShadowCovers(view)) lights.fitSunShadow(undefined);
+    else if (!lights.sunShadowCovers(view)) {
+      if (!moving) return lights.fitSunShadow(view);
+      this.refits += 1;
+      lights.fitSunShadow(this.refits <= MOVING_REFITS ? view : undefined, false, MOVING_GROWTH);
+    }
   }
 }

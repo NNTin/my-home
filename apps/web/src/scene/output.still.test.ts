@@ -2,7 +2,10 @@ import {
   DirectionalLight,
   PerspectiveCamera,
   Scene,
+  type BufferGeometry,
   type Camera,
+  type Material,
+  type Mesh,
   type Object3D,
   type Vector2,
   type WebGLExtensions,
@@ -10,6 +13,7 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { stillReport } from '../quality/stillReport';
+import { ADAPTATION_NAME } from './adaptation';
 import { FrameOutput, outputSwitches, type Antialiasing } from './output';
 import { STILL_JITTER, STILL_SAMPLES, STILL_SAMPLES_PER_FRAME } from './still';
 
@@ -40,6 +44,7 @@ function rig(antialiasing: Antialiasing, floats = true) {
     clear: () => undefined,
     setRenderTarget: (target) => void (into = target),
     render: (object: Object3D, seen: Camera) => {
+      if ((object as Mesh<BufferGeometry, Material>).material?.name === ADAPTATION_NAME) return;
       const autoClear = fake.autoClear === true;
       if (object === scene) {
         projections.push([...seen.projectionMatrix.elements]);
