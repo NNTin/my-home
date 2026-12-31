@@ -2910,6 +2910,72 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-speaker-1",
+   "polygon": [
+    [
+     5.9,
+     -4.48
+    ],
+    [
+     5.9,
+     -4.27
+    ],
+    [
+     5.6,
+     -4.27
+    ],
+    [
+     5.6,
+     -4.48
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-speaker-2",
+   "polygon": [
+    [
+     5.695,
+     -4.27
+    ],
+    [
+     5.695,
+     -4.19
+    ],
+    [
+     5.605,
+     -4.19
+    ],
+    [
+     5.605,
+     -4.27
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-speaker-3",
+   "polygon": [
+    [
+     5.695,
+     -3.03
+    ],
+    [
+     5.695,
+     -2.95
+    ],
+    [
+     5.605,
+     -2.95
+    ],
+    [
+     5.605,
+     -3.03
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-storage-shelf-1",
    "polygon": [
     [

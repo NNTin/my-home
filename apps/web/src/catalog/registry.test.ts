@@ -206,6 +206,7 @@ describe('furniture types', () => {
       'furniture.rug',
       'furniture.screen',
       'furniture.sofa',
+      'electric.speaker',
       'furniture.tv-lowboard',
       'furniture.conference-table',
       'furniture.laptop',
