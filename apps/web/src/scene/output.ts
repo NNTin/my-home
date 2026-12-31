@@ -160,9 +160,9 @@ export class FrameOutput {
     return this.owesStill() || this.adaptation.pending;
   }
 
-  private adapt(snap: boolean) {
+  private adapt(snap: boolean, moving: boolean) {
     const exposure = toneMappingExposure(this.rigExposure, { ...this.shown(), exposure: 0 });
-    this.adaptation.update(this.renderer, exposure, this.now(), snap);
+    this.adaptation.update(this.renderer, exposure, this.now(), snap, moving);
     this.adapted.tAdapted.value = this.adaptation.texture;
   }
 
@@ -344,7 +344,7 @@ export class FrameOutput {
     this.still.showing(still);
     this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
-    this.adapt(light.still === true);
+    this.adapt(light.still === true, light.moving?.moving === true);
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {

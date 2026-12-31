@@ -55,15 +55,19 @@ export function showBakedEye(
   });
 }
 
+export const keyNumber = (n: number): string => (n === 0 ? '0' : n.toPrecision(4));
+
+const fixed = (values: number[]) => values.map(keyNumber).join(':');
+
 export function bakedEyeKey(eye: BakedEye): string {
   const { x, y } = eye.bakeEyeWeight.value;
   if (x + y <= 0) return '';
   const at = eye.bakeEyeAt.value.toArray().map((n) => n.toFixed(3));
-  const sky = eye.bakeSky.value.toArray().join(':');
   const room = eye.bakeEyeRoom.value.toArray().join(':');
-  const ambient = eye.bakeEyeAmbient.value.toArray().join(':');
+  const ambient = fixed(eye.bakeEyeAmbient.value.toArray());
   const volume = eye.bakeVolume.value?.id ?? -1;
-  return `${x},${y},${room},${ambient},${at.join(':')},${volume},${eye.bakeIntensity.value},${sky}`;
+  const light = `${volume},${keyNumber(eye.bakeIntensity.value)},${fixed(eye.bakeSky.value.toArray())}`;
+  return `${x.toFixed(3)},${y.toFixed(3)},${room},${ambient},${at.join(':')},${light}`;
 }
 
 export function bakedMeanLuminance(irradiance: readonly [number, number, number]): number {
