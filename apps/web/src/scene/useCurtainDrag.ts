@@ -7,7 +7,7 @@ import type { Vec2, Vec3 } from '../geom/types';
 import { inScope } from '../scope/scope';
 import { alongRod, slidTo, travelNear, travelsOf, type Travel } from './curtainDrag';
 import { curtainPanels, type CurtainUse } from './curtainParts';
-import { frontmost } from './frontmost';
+import { frontHit, within } from './frontmost';
 import { holdOrbit } from './orbitHold';
 
 export const SLIDE_CURSOR = 'ew-resize';
@@ -38,6 +38,16 @@ export interface SlideEvent {
 
 export const startsSlide = (selected: boolean, e: CurtainPointer): boolean =>
   selected && e.button === 0 && e.isPrimary;
+
+export function covering(
+  hit: { object: Object3D; distance: number } | undefined,
+  panel: number,
+): string {
+  if (!hit) return 'covered: nothing drawn under the pointer';
+  const what = hit.object.userData.cover === false ? 'merged furniture' : hit.object.type;
+  const name = hit.object.name ? ` ${hit.object.name}` : '';
+  return `covered by ${what}${name} ${(panel - hit.distance).toFixed(2)} m in front of the panel`;
+}
 
 interface Slide {
   pointerId: number;
@@ -78,8 +88,20 @@ function usePublishedPanel(
   });
   useEffect(() => {
     const element = get().gl.domElement;
-    if (!selected) delete element.dataset.curtain;
-    return () => void delete element.dataset.curtain;
+    if (!selected) {
+      delete element.dataset.curtain;
+      return;
+    }
+    const missed = () => {
+      element.dataset.curtainPress =
+        'never reached the panel: it missed, or a nearer piece took it';
+    };
+    element.addEventListener('pointerdown', missed);
+    return () => {
+      element.removeEventListener('pointerdown', missed);
+      delete element.dataset.curtain;
+      delete element.dataset.curtainPress;
+    };
   }, [selected, get]);
 }
 
@@ -97,6 +119,9 @@ export function useCurtainDrag(
   const lock = (locked: boolean) => holdOrbit(curtain.id, locked);
   const cursor = (shown: string) => {
     get().gl.domElement.style.cursor = shown;
+  };
+  const pressed = (outcome: string) => {
+    get().gl.domElement.dataset.curtainPress = outcome;
   };
   const screen: Screen = (object, [x, y, z]) => {
     const { camera, size } = get();
@@ -128,7 +153,9 @@ export function useCurtainDrag(
     if (slide.current && e.pointerId !== slide.current.pointerId) stop();
   });
   const mine = useEffectEvent((e: PointerEvent) => {
-    if (e.pointerId === slide.current?.pointerId) stop();
+    if (e.pointerId !== slide.current?.pointerId) return;
+    if (e.type === 'pointercancel') pressed('cancelled by the browser');
+    stop();
   });
   const drop = useEffectEvent(() => {
     if (slide.current) curtainStore.set(curtain, curtainStore.of(curtain), 'spring');
@@ -162,15 +189,15 @@ export function useCurtainDrag(
     onPointerOut: () => cursor(''),
     onPointerDown: (e: SlideEvent) => {
       const { target } = e;
-      if (!startsSlide(selected, e.nativeEvent)) return;
-      if (
-        !(e.nativeEvent.target instanceof HTMLCanvasElement) ||
-        !frontmost(get().scene, e, e.eventObject.parent ?? e.eventObject)
-      )
-        return;
+      if (!startsSlide(selected, e.nativeEvent)) return pressed('not a primary press');
+      if (!(e.nativeEvent.target instanceof HTMLCanvasElement)) return pressed('not on the canvas');
+      const hit = frontHit(get().scene, e);
+      if (!within(hit?.object, e.eventObject.parent ?? e.eventObject))
+        return pressed(covering(hit, e.ray.origin.distanceTo(e.point)));
       const x = e.eventObject.worldToLocal(e.point.clone()).x;
       const travel = travels[travelNear(x, travels, shown)];
-      if (!travel) return;
+      if (!travel) return pressed('no travel near the press');
+      pressed('slid the panel');
       e.stopPropagation();
       target.setPointerCapture(e.pointerId);
       lock(true);
@@ -189,6 +216,9 @@ export function useCurtainDrag(
       e.stopPropagation();
       stop();
     },
-    onPointerCancel: () => stop(),
+    onPointerCancel: () => {
+      if (slide.current) pressed('cancelled by the browser');
+      stop();
+    },
   };
 }

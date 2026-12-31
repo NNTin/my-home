@@ -141,10 +141,20 @@ export async function curtainChecks(browser, { device, base, host, homeId, token
       () => true,
       () => false,
     );
+    const after = await page.evaluate(
+      (scene) => ({
+        press: document.querySelector(scene)?.dataset.curtainPress ?? 'no press reached the canvas',
+        label:
+          document.querySelector('sakuga-slider[label^="Curtain"]')?.getAttribute('label') ?? '',
+      }),
+      SCENE,
+    );
     check(
       `${where}: a drag of the selected panel along its rod half closes it, and the slider shows it`,
       slid && half && rested,
-      slid ? '' : 'no data-curtain on the canvas',
+      slid
+        ? `the press: ${after.press}; the slider: "${after.label}"; ${rested ? 'at rest' : 'still moving'}`
+        : 'no data-curtain on the canvas',
     );
 
     if (device === 'desktop') {
