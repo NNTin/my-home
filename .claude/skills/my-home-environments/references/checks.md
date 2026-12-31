@@ -242,6 +242,15 @@ With `S=.claude/skills/my-home-environments/scripts`:
   intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame). A drag must link
   no shader program: the calls of `linkProgram` during the drag are counted, so a program released and another
   linked in one drag still counts.
+- `node $S/benchmark-summary.mjs --jobs DIR --out DIR --commit SHA --branch NAME [--baseline FILE] [--baseline-run ID]`:
+  the rendering benchmark's jobs (every `job.json` under `--jobs`) merged into `benchmark.json`, and its short
+  `summary.md`. Per device × scene, the median across runs of each run's median, p95, worst and GPU median, with
+  their range, each also divided by the job's reference scene time; the counts against the `BUDGETS` of
+  `apps/web/src/quality/budgets.ts`, a disagreement of the runs shown as a range. Against a baseline
+  `benchmark.json`: the change of the median and p95 ÷ reference in %, the counts exactly, "new" for a scene it
+  lacks; "no baseline" when the file is missing. A `job.json` is `{ job, device, scenes, inputs: { runs, runSeconds,
+soakSeconds }, commit, reference: { beforeMs, afterMs }, runs: [{ context, kept }], errors }`, `kept` the
+  measuring page's `PerfKept` of one run.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes
