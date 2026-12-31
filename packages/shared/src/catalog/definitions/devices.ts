@@ -117,4 +117,25 @@ export const emeetPixy = defineType({
   footprint: 'rectangle',
 });
 
-export const devices = [screen, pcTower, printer3d, monitorRiser, emeetPixy];
+export const speaker = defineType({
+  id: 'electric.speaker',
+  kind: 'furniture',
+  family: 'electric',
+  name: 'Speaker',
+  category: 'Living room',
+  placement: 'floor',
+  mounting: 'floor',
+  elevation: 0.75,
+  params: {
+    style: choice(['subwoofer', 'satellite']),
+    color: color('#1c1d1f'),
+    width: length(0.21, 0.05, 0.5),
+    height: length(0.35, 0.15, 1.2),
+    depth: length(0.3, 0.05, 0.5),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+  sharesSpaceWith: [{ with: 'furniture.screen' }],
+});
+
+export const devices = [screen, pcTower, printer3d, monitorRiser, emeetPixy, speaker];

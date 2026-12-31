@@ -480,6 +480,7 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
 | `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower, glazed-left, glazed-right (its mirror, the handle at the top), glazed-open or glazed-doors (two doors, glass over a panel in each, with a knob) layout, the glazed doors' frames (dark or the cabinet colour), shelf lights (on or none) and their colour |
 | `furniture.screen`            | floor         | 61 cm wide (27 inch), 16:9, 50 cm high with its stand, standing at 75 cm                           | support: a central stand, two feet or a wall bracket                                                                                                                                                                                                                                  |
 | `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                                                                                                                                                                                                                                  |
+| `electric.speaker`            | floor         | 21 × 30 × 35 cm, black, a subwoofer box with a driver and a port, standing at 75 cm                | style: subwoofer, or satellite (a slim column on a foot plate)                                                                                                                                                                                                                        |
 
 - The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
   bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
@@ -488,6 +489,8 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   turns on its own ([furniture.md](furniture.md#a-loose-piece)), its place stored in the use's parameters
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
+- A **speaker**'s satellite may stand inside a television's footprint: in front of its panel, by its edge
+  (`sharesSpaceWith`).
 
 ## House plants
 

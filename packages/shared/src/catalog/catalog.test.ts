@@ -63,6 +63,7 @@ describe('catalog', () => {
       'furniture.printer-3d',
       'furniture.monitor-riser',
       'electric.emeet-pixy',
+      'electric.speaker',
       'furniture.laptop',
       'furniture.conference-table',
       'furniture.workbench',
@@ -291,6 +292,7 @@ describe('catalog', () => {
       'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'furniture.monitor-riser': ['color', 'width', 'height', 'depth'],
       'electric.emeet-pixy': ['homePan', 'homeTilt', 'homeZoom'],
+      'electric.speaker': ['style', 'color', 'width', 'height', 'depth'],
       'furniture.laptop': ['color', 'screenColor', 'width', 'depth', 'height'],
       'furniture.conference-table': ['color', 'legColor', 'width', 'depth'],
       'furniture.workbench': [
@@ -532,6 +534,7 @@ describe('catalog', () => {
       'furniture.printer-3d': ['floor', 0.63],
       'furniture.monitor-riser': ['floor', 0.75],
       'electric.emeet-pixy': ['floor', 0.75],
+      'electric.speaker': ['floor', 0.75],
       'furniture.laptop': ['floor', 0.75],
       'furniture.screen-wall': ['wall', 0.9],
       'furniture.automation-board': ['wall', 0.9],

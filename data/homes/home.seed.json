@@ -4004,6 +4004,60 @@
       }
     },
     {
+      "id": "souterrain-speaker-1",
+      "typeId": "electric.speaker",
+      "name": "Living room · subwoofer",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.75,
+        "z": -4.375
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.3,
+        "height": 0.35,
+        "style": "subwoofer",
+        "width": 0.21
+      }
+    },
+    {
+      "id": "souterrain-speaker-2",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, north",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -4.23
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.4,
+        "style": "satellite",
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-speaker-3",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, south",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -2.99
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.41,
+        "style": "satellite",
+        "width": 0.08
+      }
+    },
+    {
       "id": "souterrain-stepping-stone-1",
       "typeId": "garden.stepping-stone",
       "name": "Garden · stepping stone 1",
@@ -5029,6 +5083,42 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T19:00:00.000Z",
       "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "1acd429d-7ff2-578f-b3f2-9de479106bab",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-1"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The black subwoofer box at the lowboard's north end, from 5 cm inside its end to the north satellite; z -4.375 ±0.05, its back near the wall at x 5.9. 0.21 × 0.35 ±0.02 (e653ea97 reads 0.20 × 0.34). Depth 0.30 is assumed: no photo shows its side; photo request eda963b0 asks for it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "4be8fcd1-cc5d-5f9d-9518-8bb8db3dc960",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-2"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The north satellite, a slim column on a square foot plate, in front of the television panel's north edge, beside the subwoofer; z -4.23 ±0.03, x 5.65 ±0.05. 0.08 × 0.40 ±0.02 (e653ea97 reads 0.07 × 0.39). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "5580e766-c49a-56bc-985c-1a95e1f665b8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-3"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The south satellite, in front of the television panel's south edge; z -2.99 ±0.03, x 5.65 ±0.05. 0.08 × 0.41 ±0.02 (e653ea97 reads 0.07 × 0.41). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
     },
     {
       "id": "6cbec4ef-8f25-53bb-a9ae-9a0cd898bfdd",
