@@ -94,6 +94,7 @@ const WHAT_IF: Record<PerfWhatIf, string> = {
   'room-reflections-off': 'Room reflections off',
   'probe-off': 'Room light probe off',
   'lamps-baked': 'Lamp light baked (Interior)',
+  'depth-prepass': 'Depth pre-pass',
 };
 
 export const runName = (tier: PerfTier, step: Planned, soakSeconds: number): string =>

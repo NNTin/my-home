@@ -10,6 +10,7 @@ import { gpuName, gpuTimer, type GpuTimer } from './gpu';
 import { timeUploads } from './observers';
 import { useFrameRequest } from '../graphics/frameRequests';
 import { probeProgram } from '../scene/perfGroups';
+import { outputSwitches } from '../scene/output';
 
 export const bridge = {
   ready: false,
@@ -98,7 +99,7 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     bridge.gpu = gpuName(context);
     bridge.uploads = uploads;
     bridge.shadows = shadows;
-    bridge.probe = () => prober.probe(scene, get().camera);
+    bridge.probe = () => prober.probe(scene, get().camera, outputSwitches.depthPrepass);
     bridge.setWhole = setWhole;
     bridge.setRatio = (to) => {
       if (gl.getPixelRatio() !== (to ?? ratio)) gl.setPixelRatio(to ?? ratio);

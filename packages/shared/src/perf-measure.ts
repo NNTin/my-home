@@ -18,9 +18,10 @@ export const PERF_FAST_WHAT_IFS = [
   'room-reflections-off',
   'probe-off',
   'lamps-baked',
+  'depth-prepass',
 ] as const;
 const BEAUTIFUL_ONLY = ['shadow-pcss-off', 'bloom-off'] as const;
-export const PERF_BEAUTIFUL_WHAT_IFS = [...BEAUTIFUL_ONLY, 'lamps-baked'] as const;
+export const PERF_BEAUTIFUL_WHAT_IFS = [...BEAUTIFUL_ONLY, 'lamps-baked', 'depth-prepass'] as const;
 export const PERF_WHAT_IFS = [...PERF_FAST_WHAT_IFS, ...BEAUTIFUL_ONLY] as const;
 export const PERF_SCENES = [
   'fast-first',

@@ -1,0 +1,17 @@
+import type { Tier } from '../quality/governor';
+
+export type Antialiasing = 'supersampled' | 'best' | 'fxaa' | 'off';
+
+export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
+  tier === 'beautiful' && (antialiasing === 'best' || antialiasing === 'supersampled') ? 4 : 0;
+
+export const outputSwitches = {
+  fxaa: true,
+  grading: true,
+  scale: 1,
+  bloom: true,
+  depthPrepass: false,
+};
+
+export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
+  outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;

@@ -363,6 +363,15 @@ view settles. A move draws it at most six times, and a frame never draws it for 
 that leaves the map is fitted to that view at once.
 The fit is a function of the view and the scene, so the same view gets the same map (§6.7).
 
+**A depth pre-pass, measured as a what-if.** The shell and the furniture are merged across the house, so sorting
+the opaque meshes front to back orders little, and a pixel inside a room is shaded for the rooms behind it as
+well. `scene/depthPrepass.ts` draws the opaque, depth-writing meshes into the frame's target first, depth only,
+each with its own side, clipping planes and polygon offset. Then the scene is drawn as before into that depth,
+clearing only the colour, so a hidden fragment fails the depth test before its shader runs. Translucent meshes,
+the tufts, the halos, stencil writers and anything cut out by alpha or moved by its shader stay out of it; the
+shadow maps and the scene's hooks run in the colour pass alone. It is the measuring page's what-if
+`depth-prepass` (`outputSwitches.depthPrepass`), and no frame of the viewer draws it otherwise.
+
 ```mermaid
 sequenceDiagram
     autonumber

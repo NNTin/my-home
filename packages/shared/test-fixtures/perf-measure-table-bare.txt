@@ -40,6 +40,7 @@
 | Room reflections off | not available | not available | not available | not available | not available | not available |
 | Room light probe off | not available | not available | not available | not available | not available | not available |
 | Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available |
+| Depth pre-pass | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, the first view turning)
 
@@ -49,6 +50,7 @@
 | Contact hardening off | not available | not available | not available | not available | not available | not available |
 | Bloom off | not available | not available | not available | not available | not available | not available |
 | Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available |
+| Depth pre-pass | not available | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 

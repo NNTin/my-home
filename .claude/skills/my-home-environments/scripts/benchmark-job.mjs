@@ -106,7 +106,7 @@ export function measurePath({ scenes, runSeconds, soakSeconds }, homeId) {
   return `/?${query}`;
 }
 
-const RUNS = { 'what-ifs': 2 + 12 + 3, soak: 2 };
+const RUNS = { 'what-ifs': 2 + 13 + 4, soak: 2 };
 
 export function loadsOf(scenes) {
   return Object.values(MEASURE_LOADS).filter((needs) =>

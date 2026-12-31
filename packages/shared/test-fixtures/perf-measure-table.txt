@@ -40,6 +40,7 @@
 | Room reflections off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Room light probe off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 | Lamp light baked (Interior) | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
+| Depth pre-pass | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
 
 #### What if (beautiful tier, the first view turning)
 
@@ -49,6 +50,7 @@
 | Contact hardening off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
 | Bloom off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
 | Lamp light baked (Interior) | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
+| Depth pre-pass | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
 
 #### After continuous motion (fast tier, the first view turning)
 

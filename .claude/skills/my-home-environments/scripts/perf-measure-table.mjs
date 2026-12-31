@@ -50,12 +50,19 @@ export const MEASURE_TABLES = [
       ['Room reflections off'],
       ['Room light probe off'],
       ['Lamp light baked (Interior)'],
+      ['Depth pre-pass'],
     ],
   },
   {
     heading: '#### What if (beautiful tier, the first view turning)',
     width: 7,
-    rows: [['Now'], ['Contact hardening off'], ['Bloom off'], ['Lamp light baked (Interior)']],
+    rows: [
+      ['Now'],
+      ['Contact hardening off'],
+      ['Bloom off'],
+      ['Lamp light baked (Interior)'],
+      ['Depth pre-pass'],
+    ],
   },
   {
     heading: '#### After continuous motion (fast tier, the first view turning)',
