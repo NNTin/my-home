@@ -164,11 +164,24 @@ describe('the adaptation over time', () => {
     expect(clock.pending).toBe(true);
   });
 
-  it('takes a change at rest at once, so a capture or a switch asks for no frames', () => {
+  it('takes a change at rest at once once it has settled, so a capture or a switch asks for no frames', () => {
     const clock = new AdaptationClock();
     clock.step(0, 'a');
     clock.step(16, 'a');
     expect(clock.step(32, 'b')).toBe(1);
+    expect(clock.pending).toBe(false);
+  });
+
+  it("keeps easing toward a change at rest a few frames after the stop, by the stop's deadline", () => {
+    const clock = new AdaptationClock();
+    clock.step(0, 'a');
+    clock.step(16, 'walk', false, true);
+    clock.step(32, 'stop');
+    clock.step(48, 'stop');
+    expect(clock.step(64, 'captured')).toBeLessThan(1);
+    expect(clock.pending).toBe(true);
+    expect(clock.step(32 + ADAPT_SETTLE_MS - 16, 'captured')).toBeLessThan(1);
+    expect(clock.step(32 + ADAPT_SETTLE_MS, 'captured')).toBe(1);
     expect(clock.pending).toBe(false);
   });
 

@@ -126,9 +126,10 @@ export class AdaptationClock {
 
   step(now: number, key: string, snap = false, moving = false): number {
     if (key !== this.key) {
+      const atRest = !moving && !this.moved && this.lastAt !== undefined;
       this.key = key;
-      this.changedAt = now;
-      this.snapped = !moving && !this.moved && this.lastAt !== undefined;
+      if (!(atRest && !this.snapped)) this.changedAt = now;
+      this.snapped = atRest && this.snapped;
     }
     this.moved = moving;
     const last = this.lastAt;
