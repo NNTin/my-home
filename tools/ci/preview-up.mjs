@@ -18,6 +18,10 @@ Environment:
   PREVIEW_HOST              the public host, for the api's public origin
   API_DIGEST, WEB_DIGEST, RENDER_DIGEST, MASKS_DIGEST   the images of this run (sha256:…)
   REGISTRY_USER, REGISTRY_TOKEN   to pull them from ghcr.io
+  PREVIEW_CLUSTER           the kind cluster's name (preview)
+  PREVIEW_KIND_CONFIG       its kind config (tools/ci/preview/kind.yaml: the web service on 127.0.0.1:30080;
+                            kind-base.yaml puts a second cluster, the commit a benchmark compares with, on 30081)
+  PREVIEW_CHART             the chart to install (charts/my-home), such as the compared commit's own
 Needs kind, kubectl, helm and python3. The cluster runs the Kubernetes the chart is written for (its
 kubeVersion; the same as tools/check-chart.mjs), not whatever the runner's kind would create.
 On a failure it prints the pods, their events and logs.`;
@@ -64,11 +68,11 @@ export function clusterSteps(env) {
         'create',
         'cluster',
         '--name',
-        'preview',
+        env.PREVIEW_CLUSTER || 'preview',
         '--image',
         NODE_IMAGE,
         '--config',
-        'tools/ci/preview/kind.yaml',
+        env.PREVIEW_KIND_CONFIG || 'tools/ci/preview/kind.yaml',
         '--wait',
         '120s',
       ],
@@ -218,7 +222,7 @@ export function main(args, env, deps) {
   };
   const cluster = perform(clusterSteps(env));
   if (cluster !== 0) return cluster;
-  return perform(chartSteps(env, deps.copy('charts/my-home')));
+  return perform(chartSteps(env, deps.copy(env.PREVIEW_CHART || 'charts/my-home')));
 }
 
 /**
