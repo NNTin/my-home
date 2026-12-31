@@ -18,7 +18,7 @@ export type DrawShape =
     }
   | { kind: 'surface'; outline: Vec2[]; holes: Vec2[][]; y: number; slope?: PlaneSlope }
   | { kind: 'polygon'; outline: Vec3[]; holes: Vec3[][] }
-  | { kind: 'sheet'; columns: number; points: Vec3[]; uvs: Vec2[] };
+  | { kind: 'sheet'; columns: number; points: Vec3[]; uvs: Vec2[]; backlight?: number[] };
 
 const latheClosed = (profile: readonly Vec2[]) => {
   const [first, last] = [profile[0], profile.at(-1)];
@@ -50,7 +50,13 @@ export function partShape(part: Part): { shape: DrawShape; closed: boolean } {
       };
     case 'sheet':
       return {
-        shape: { kind: 'sheet', columns: part.columns, points: part.points, uvs: part.uvs },
+        shape: {
+          kind: 'sheet',
+          columns: part.columns,
+          points: part.points,
+          uvs: part.uvs,
+          ...(part.backlight && { backlight: part.backlight }),
+        },
         closed: false,
       };
   }

@@ -7,6 +7,7 @@ export interface RawShape {
   vertices: number;
   index: ArrayLike<number> | undefined;
   uv?: ArrayLike<number>;
+  backlight?: ArrayLike<number>;
   write(position: Float32Array, normal: Float32Array, at: number): void;
 }
 
@@ -149,10 +150,12 @@ export function rawGeometry(geometry: BufferGeometry, ownUv = false): RawShape {
   const from = geometry.getAttribute('position');
   const normals = geometry.getAttribute('normal');
   const uv = ownUv ? geometry.getAttribute('uv')?.array : undefined;
+  const backlight = geometry.getAttribute('backlight')?.array;
   return {
     vertices: from.count,
     index: geometry.index?.array,
     ...(uv && { uv }),
+    ...(backlight && { backlight }),
     write(position, normal, start) {
       position.set(from.array, start * 3);
       normal.set(normals.array, start * 3);
