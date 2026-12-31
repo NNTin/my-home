@@ -56,16 +56,49 @@ describe('perf-wait', () => {
     ]);
     assert.equal(waited.code, 0, waited.out);
     assert.equal(waited.polls, 4);
-    assert.match(waited.out, /^waiting for staging-checks \(perf 1\/2\)$/m);
+    assert.match(
+      waited.out,
+      /^waiting for staging-checks \(perf 1\/2\), staging-checks \(perf 2\/2\) \(not listed yet\)$/m,
+    );
+    assert.match(
+      waited.out,
+      /^waiting for staging-checks \(perf 1\/2\), staging-checks \(perf 2\/2\)$/m,
+    );
     assert.match(waited.out, /^waiting for staging-checks \(perf 2\/2\)$/m);
     assert.match(waited.out, /perf's shards have finished: the check starts after 30 s/);
     assert.equal(waited.asked[0], 'repos/o/r/actions/runs/7/attempts/2/jobs?per_page=100');
+  });
+
+  it('waits for a shard GitHub has not listed yet, as between perf 1/2 finishing and 2/2 starting on staging', async () => {
+    const waited = await wait([
+      listed(job('staging-checks (perf 1/2)', 'in_progress')),
+      listed(job('staging-checks (perf 1/2)', 'completed')),
+      listed(
+        job('staging-checks (perf 1/2)', 'completed'),
+        job('staging-checks (perf 2/2)', 'queued'),
+      ),
+      listed(
+        job('staging-checks (perf 1/2)', 'completed'),
+        job('staging-checks (perf 2/2)', 'completed'),
+      ),
+    ]);
+    assert.equal(waited.code, 0, waited.out);
+    assert.equal(waited.polls, 4);
+    assert.match(
+      waited.out,
+      /^waiting for staging-checks \(perf 1\/2\), staging-checks \(perf 2\/2\) \(not listed yet\)$/m,
+    );
+    assert.match(waited.out, /^waiting for staging-checks \(perf 2\/2\) \(not listed yet\)$/m);
+    assert.deepEqual(openPerf({ jobs: [job('staging-checks (perf 2/2)', 'completed')] }), [
+      'staging-checks (perf 1/2) (not listed yet)',
+    ]);
   });
 
   it('starts at once when perf finished before, as after a re-run of the failed checks', async () => {
     const waited = await wait([
       listed(
         job('staging-checks (perf 1/2)', 'completed'),
+        job('staging-checks (perf 2/2)', 'completed'),
         job('staging-checks (live)', 'in_progress'),
       ),
     ]);
@@ -78,7 +111,10 @@ describe('perf-wait', () => {
       null,
       'not json',
       JSON.stringify({ jobs: [{ name: 1 }] }),
-      listed(job('staging-checks (perf 2/2)', 'completed')),
+      listed(
+        job('staging-checks (perf 1/2)', 'completed'),
+        job('staging-checks (perf 2/2)', 'completed'),
+      ),
     ]);
     assert.equal(waited.code, 0);
     assert.equal(waited.polls, 4);
@@ -95,7 +131,7 @@ describe('perf-wait', () => {
     assert.equal(waited.polls, 4);
     assert.match(
       waited.out,
-      /^::warning::perf's shards had not finished after 30 s \(waiting for staging-checks \(perf 2\/2\)\): the checks start/m,
+      /^::warning::perf's shards had not finished after 30 s \(waiting for staging-checks \(perf 2\/2\), staging-checks \(perf 1\/2\) \(not listed yet\)\): the checks start/m,
     );
   });
 

@@ -7,7 +7,9 @@ export const USAGE = `perf-wait.mjs
 Waits until no shard of perf ("staging-checks (perf I/N)") is still open, so that perf measures alone. On a preview
 the checks need only the job preview-ready, as perf does: GitHub creates them together, so the checks queue for
 their runners while perf runs and wait on them here, and a wait for a runner on a busy day falls into perf's time
-instead of after it. A shard that finished is done, also one of the attempt before: after "Re-run failed jobs" a
+instead of after it. Every shard I of N is waited for until GitHub lists it finished: between one shard
+finishing and the next being listed (on staging they run one after the other), the next one is "(not listed yet)".
+A shard that finished is done, also one of the attempt before: after "Re-run failed jobs" a
 perf that passed then is not waited for. On staging, where perf's shards run one after the other, the job
 perf-gate runs it before the checks start, and each check runs it too: it returns at once unless the gate gave up.
 Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PERF_WAIT_SLEEP (10);
@@ -34,10 +36,17 @@ const isJob = (value) =>
 export function openPerf(listing) {
   const jobs = /** @type {{ jobs?: unknown }} */ (listing ?? {}).jobs;
   if (!Array.isArray(jobs) || !jobs.every(isJob)) return null;
-  return /** @type {Job[]} */ (jobs)
-    .filter((job) => job.status !== 'completed')
-    .map((job) => job.name.split(' / ').at(-1) ?? job.name)
-    .filter((name) => name.startsWith(PERF));
+  const perf = /** @type {Job[]} */ (jobs)
+    .map((job) => ({ ...job, name: job.name.split(' / ').at(-1) ?? job.name }))
+    .filter((job) => job.name.startsWith(PERF));
+  const shards = Math.max(
+    0,
+    ...perf.map((job) => Number(/ (\d+)\/(\d+)\)$/.exec(job.name)?.[2] ?? 0)),
+  );
+  const missing = Array.from({ length: shards }, (_, index) => `${PERF}${index + 1}/${shards})`)
+    .filter((name) => !perf.some((job) => job.name === name))
+    .map((name) => `${name} (not listed yet)`);
+  return [...perf.filter((job) => job.status !== 'completed').map((job) => job.name), ...missing];
 }
 
 /** @param {string | null} text */
