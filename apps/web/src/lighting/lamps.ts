@@ -2,10 +2,10 @@ import type { HomeScene } from '../builder/buildHome';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { Part, PieceEmitter } from '../catalog/types';
 import type { Beam, RoomBounds } from '../graphics/roomBounds';
+import { POOL_SIZE, SHADOW_LAMPS } from './lampCounts';
 import { openNeighbours, roomBounds } from './roomOpenings';
 
-export const POOL_SIZE = { phone: 6, desktop: 12 } as const;
-export const SHADOW_LAMPS = { phone: 0, desktop: 4 } as const;
+export { POOL_SIZE, SHADOW_LAMPS };
 
 export const poolSize = (phone: boolean): number => (phone ? POOL_SIZE.phone : POOL_SIZE.desktop);
 export const shadowLamps = (phone: boolean): number =>
