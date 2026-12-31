@@ -29,6 +29,7 @@ import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
 import { cameraInset } from './cameraInset';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
+import { EyeAdaptation } from './adaptation';
 import {
   CONTRAST_AMOUNT,
   gradingDefines,
@@ -95,6 +96,10 @@ export class FrameOutput {
     tBloom: { value: NO_BLOOM as Texture },
     bloomStrength: { value: 0 },
   };
+  private readonly adapted = {
+    tAdapted: { value: null as Texture | null },
+    adaptZero: { value: 0.5 },
+  };
   private defines: GradingDefines = gradingDefines(UNGRADED);
   private grading: Grading = UNGRADED;
   private rigExposure = 1;
@@ -107,6 +112,7 @@ export class FrameOutput {
       backdropBottom: { value: new Color() },
       ...this.graded,
       ...this.bloomed,
+      ...this.adapted,
     },
     defines: { ...this.defines },
     vertexShader: FULL_SCREEN_VERTEX,
@@ -127,14 +133,37 @@ export class FrameOutput {
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
   private readonly fence: FrameFence;
+  private readonly adaptation: EyeAdaptation;
 
-  constructor(private readonly renderer: WebGLRenderer) {
+  constructor(
+    private readonly renderer: WebGLRenderer,
+    { adapts = true, now = () => performance.now() }: { adapts?: boolean; now?: () => number } = {},
+  ) {
     this.fence = frameFence(renderer.getContext(), FRAME_FENCE_MS);
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
     this.targetType = floats ? HalfFloatType : UnsignedByteType;
     this.still = new StillSamples(renderer);
+    this.adaptation = new EyeAdaptation(floats, adapts);
+    this.adapted.adaptZero.value = this.adaptation.zero;
+    this.now = now;
+  }
+
+  private readonly now: () => number;
+
+  adaptationPending(): boolean {
+    return this.adaptation.pending;
+  }
+
+  owesSettle(): boolean {
+    return this.owesStill() || this.adaptation.pending;
+  }
+
+  private adapt(snap: boolean) {
+    const exposure = toneMappingExposure(this.rigExposure, { ...this.shown(), exposure: 0 });
+    this.adaptation.update(this.renderer, exposure, this.now(), snap);
+    this.adapted.tAdapted.value = this.adaptation.texture;
   }
 
   private drawingSize(): Vector2 {
@@ -315,6 +344,7 @@ export class FrameOutput {
     this.still.showing(still);
     this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
+    this.adapt(light.still === true);
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {
@@ -325,6 +355,7 @@ export class FrameOutput {
     }
     this.warmMoving(scene, camera, drawn, light);
     this.afterDraw?.(camera, drawn);
+    if (this.adaptation.pending) light.invalidate?.();
     this.fence.placed();
   }
 
@@ -376,6 +407,7 @@ export class FrameOutput {
     if (usesFxaa('fast', this.antialiasing))
       ready.push(...this.fxaa.compile(renderer, this.outputQuad, this.camera, this.drawingSize()));
     if (this.supersamples) ready.push(renderer.compileAsync(this.still.quad, this.camera));
+    ready.push(this.adaptation.compile(renderer));
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
@@ -398,5 +430,6 @@ export class FrameOutput {
     this.outputQuad.geometry.dispose();
     this.fxaa.dispose();
     this.fence.dispose();
+    this.adaptation.dispose();
   }
 }

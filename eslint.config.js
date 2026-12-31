@@ -51,6 +51,7 @@ const PAGE_GLOBALS = {
   'signed-out-look.mjs': ['document', 'getComputedStyle', 'Event'],
   'light-smoke.mjs': ['document', 'window'],
   'light-frames.mjs': ['window'],
+  'light-pose.mjs': ['window'],
   'light-stride.mjs': ['document', 'window', 'performance'],
   'live-agents-check.mjs': ['document', 'window', 'MutationObserver'],
   'live-exit-trace.mjs': ['window'],

@@ -30,6 +30,7 @@ import { figure, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { framesSince, lastFrame } from './light-frames.mjs';
 import { armStride, figureStillFor, QUIET_FRAMES, stopLine } from './light-stride.mjs';
+import { posePart, POSES, shootPose } from './light-pose.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -337,7 +338,8 @@ async function smoke() {
       maxRedirects: 0,
     });
     if (!answer.ok()) throw new Error(`${host} answered ${answer.status()} for the home`);
-    const routes = doorRoutes(await answer.json());
+    const model = await answer.json();
+    const routes = doorRoutes(model);
     await context.close();
     check(
       'the home has an inner door and a door to the outside to walk through',
@@ -345,12 +347,18 @@ async function smoke() {
       routes.map((route) => route.name).join('; '),
     );
     lap('routes');
-    const parts = selectParts('light', WALKS.map(partOf));
+    const parts = selectParts('light', [...WALKS.map(partOf), ...POSES.map(posePart)]);
     for (const walk of WALKS) {
       const route = routes[walk.index];
       if (!parts.has(partOf(walk)) || !route) continue;
       await walkRoute(browser, { ...walk, base, host, homeId, route });
       lap(partOf(walk));
+    }
+    for (const pose of POSES) {
+      if (!parts.has(posePart(pose))) continue;
+      const at = { ...pose, base, host, homeId, levels: model.levels ?? [] };
+      await shootPose(browser, at, { check, redact, sessionKey: SESSION_KEY });
+      lap(posePart(pose));
     }
   } finally {
     await browser.close();

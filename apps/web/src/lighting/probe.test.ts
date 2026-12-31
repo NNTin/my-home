@@ -88,6 +88,7 @@ const uniformsMade = (): ProbeUniforms => {
     probeMax: { value: vectors(2) },
     probeWeight: { value: new Vector2() },
     probeIntensity: { value: 0 },
+    probeRevision: { value: 0 },
   };
 };
 
