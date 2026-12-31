@@ -20,6 +20,7 @@ const MEASURED = {
   desktop: { median: 328.6, slowest: 434.4 },
   phone: { median: 258.0, slowest: 324.1 },
   reference: { median: 5.7, slowest: 15.1 },
+  measure: { median: 355.3, slowest: 392.0 },
 };
 
 function timers() {
@@ -206,13 +207,12 @@ describe('the parts of the perf check and their time limits', () => {
         .sort(),
       perfPlan(['phone', 'desktop']).parts.sort(),
     );
-    for (const device of ['desktop', 'phone']) {
+    for (const device of ['desktop', 'phone', 'measure']) {
       const { median, slowest } = MEASURED[device];
       assert.equal(LIMITS[device], Math.ceil((median * 1.7) / 10) * 10, device);
       assert.ok(LIMITS[device] > slowest * 1.25, device);
     }
     assert.equal(LIMITS.reference, Math.ceil((MEASURED.reference.slowest * 1.7) / 10) * 10);
-    assert.ok(LIMITS.measure >= 300 && LIMITS.measure <= LIMITS.phone);
   });
 
   it('gives each device a shard of its own whatever the weights, the desktop 1/2 with the committed ones', () => {
