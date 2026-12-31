@@ -58,6 +58,7 @@ export function sheet(
   color: string,
   role: PartRole,
   material?: PartMaterial,
+  backlight?: readonly (readonly number[])[],
 ): Part {
   const all = rows.flat();
   const axis = (i: 0 | 1 | 2) => span(all.map((p) => p[i]));
@@ -70,6 +71,7 @@ export function sheet(
     columns: rows[0]?.length ?? 0,
     points: all.map(([px, py, pz]) => [px - x.middle, py - y.middle, pz - z.middle]),
     uvs: uvs.flat().map(([u, v]) => [u, v]),
+    ...(backlight && { backlight: backlight.flat() }),
     rotationY: 0,
     color,
     role,

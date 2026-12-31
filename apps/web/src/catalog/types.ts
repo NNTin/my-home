@@ -47,6 +47,7 @@ export interface PartMaterial {
   receiveShadow?: boolean;
   glow?: number;
   lamp?: true;
+  backlit?: true;
 }
 
 export interface PartUv {
@@ -71,7 +72,7 @@ export type PartShape =
   | { shape: 'box' | 'cylinder' }
   | { shape: 'roundedBox'; radius: number }
   | { shape: 'extrude' | 'lathe'; profile: Vec2[] }
-  | { shape: 'sheet'; columns: number; points: Vec3[]; uvs: Vec2[] };
+  | { shape: 'sheet'; columns: number; points: Vec3[]; uvs: Vec2[]; backlight?: number[] };
 
 export type Part = PartBase & PartShape;
 

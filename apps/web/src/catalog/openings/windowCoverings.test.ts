@@ -4,6 +4,7 @@ import { boundsOf } from '../../test/pieces/extent';
 import type { Vec3 } from '../../geom/types';
 import type { Part, PieceContext } from '../types';
 import { windowParts } from './window';
+import { CURTAIN_TRANSMITTANCE } from './curtainBacklight';
 import { eyeletWave } from './windowCoverings';
 
 const ID = 'window.tilt-turn';
@@ -232,5 +233,47 @@ describe('a fabric texture on the curtains', () => {
     const front = firstSheet(hung(0.5, {}));
     expect(front.material?.texture).toBeUndefined();
     expect(front.color).toBe(COLOR);
+  });
+});
+
+describe('daylight through the curtains', () => {
+  const HEIGHT = 0.78;
+  const lit = (closed: number) => {
+    const [front, lining] = sheets(curtain('right', closed, WEST));
+    const sheet = need(front);
+    const weights = need(sheet.backlight);
+    const points = sheet.points.map(([x, y, z]): Vec3 => [
+      x + sheet.center[0],
+      y + sheet.center[1],
+      z + sheet.center[2],
+    ]);
+    return { sheet, lining: need(lining), weights, points };
+  };
+
+  it('lets the front of a closed panel pass the transmittance of the light in front of the opening, and none beside it', () => {
+    const { sheet, lining, weights, points } = lit(1);
+    expect(sheet.material?.backlit).toBe(true);
+    expect(weights).toHaveLength(points.length);
+    const over = points.flatMap(([x, y], i) =>
+      Math.abs(x) < WIDTH / 2 - 0.05 && Math.abs(y) < HEIGHT / 2 - 0.05 ? [weights[i]] : [],
+    );
+    expect(over.length).toBeGreaterThan(10);
+    for (const weight of over) expect(weight).toBe(CURTAIN_TRANSMITTANCE);
+    const beside = points.flatMap(([x, y], i) =>
+      Math.abs(x) > WIDTH / 2 + 0.05 || Math.abs(y) > HEIGHT / 2 + 0.05 ? [weights[i]] : [],
+    );
+    expect(beside.length).toBeGreaterThan(10);
+    for (const weight of beside) expect(weight).toBe(0);
+    expect(lining.material?.backlit).toBeUndefined();
+    expect(lining.backlight).toBeUndefined();
+  });
+
+  it('passes no light where an open panel is stacked in front of the wall', () => {
+    const { weights, points } = lit(0);
+    const onWall = points.flatMap(([x], i) =>
+      Math.abs(x) > WIDTH / 2 + 0.05 ? [need(weights[i])] : [],
+    );
+    expect(onWall.length).toBeGreaterThan(0);
+    expect(Math.max(...onWall)).toBe(0);
   });
 });

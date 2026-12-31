@@ -11,6 +11,7 @@ import type { Part } from '../catalog/types';
 import type { HomeScene, OpeningDescriptor, Prism, Surface, WallFace } from './buildHome';
 import type { UvFrame } from './types';
 import type { Box, Vec2, Vec3 } from '../geom/types';
+import { materialKey, type DrawMaterial } from './materialKey';
 import { frameIn, IDENTITY, multiply, transform, type Matrix } from './matrix';
 import { partShape, type DrawShape } from './partShape';
 import { roofIndex, type Visibility } from './visibility';
@@ -18,17 +19,7 @@ import { roofIndex, type Visibility } from './visibility';
 export { IDENTITY, multiply, transform, type Matrix };
 
 export { CYLINDER_SEGMENTS, ROUNDED_SEGMENTS } from './segments';
-
-export interface DrawMaterial {
-  transparent?: boolean;
-  opacity?: number;
-  depthWrite?: boolean;
-  metalness?: number;
-  roughness?: number;
-  doubleSided?: boolean;
-  emissive?: string;
-  emissiveIntensity?: number;
-}
+export type { DrawMaterial } from './materialKey';
 
 export type DrawGroup =
   | { kind: 'level'; levelId: string; apartmentId?: string }
@@ -495,16 +486,6 @@ export function groupShown(
       return true;
   }
 }
-
-export const materialKey = (m: DrawMaterial | undefined): string =>
-  [
-    m?.transparent ? 't' : 'o',
-    m?.depthWrite === false ? 'n' : 'w',
-    m?.doubleSided ? '2' : '1',
-    m?.metalness ?? '',
-    m?.roughness ?? '',
-    m?.emissive ? `${m.emissive}*${m.emissiveIntensity ?? 1}` : '',
-  ].join('/');
 
 export const batchKey = (item: DrawItem): string =>
   [
