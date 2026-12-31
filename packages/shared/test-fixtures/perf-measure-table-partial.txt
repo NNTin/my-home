@@ -1,0 +1,46 @@
+### Frame time on this device (`/?perf=measure`)
+
+|  |  |
+| --- | --- |
+| Commit | 54d226d |
+| Time | 2026-12-26T12:00:00.000Z |
+| Device | Chrome 140 on Android 16 |
+| GPU | Mali-G715 |
+| Screen | 390×844 css px, ×2.63 |
+| Pixel ratio of the view | 1.5 |
+| Graphics settings | preset balanced |
+| GPU time per frame | measured (EXT_disjoint_timer_query_webgl2) |
+| Runs | 4 s each; the continuous motion before the last one: 120 s |
+| Scenes | fast-house, beautiful-walk, soak |
+
+#### Frame time by tier and path
+
+| Tier | Path | Frames | Median | p95 | Worst | GPU time, median | Draw calls | Triangles | Point lights and lights with a shadow |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | The whole house, turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+| Beautiful | A walk, forward and turning | 5 | 17.0 ms | 40.0 ms | 40.0 ms | 7.0 ms | 128 | 122,490 | 6 and 1 |
+
+#### After continuous motion (fast tier, the first view turning)
+
+|  | Median | p95 | Worst |
+| --- | --- | --- | --- |
+| Before | 17.0 ms | 40.0 ms | 40.0 ms |
+| After 120 s of turning without a pause | 22.0 ms | 30.0 ms | 30.0 ms |
+| Change | +5.0 ms (+29%) | −10.0 ms (−25%) | −10.0 ms (−25%) |
+
+#### Loading
+
+| Load | First frame | Settled | Shader compile | Compile runs | Programs | GPU textures | Texture uploads timed | The slowest | Room reflection captures | Room light probes | JS heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Fast | not available | not available | not available | 1 | 31 | 24 | not available | not available | not available | not available | not available |
+| Beautiful, walking | not available | not available | not available | 1 | 31 | 24 | not available | not available | not available | not available | not available |
+
+#### Long animation frames
+
+Over 50 ms: 0, 0.0 ms in all. The longest:
+
+| Duration | Blocking | Script |
+| --- | --- | --- |
+| none | none | none |
+
+Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

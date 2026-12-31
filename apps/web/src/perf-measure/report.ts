@@ -3,15 +3,19 @@ import {
   PERF_FAST_WHAT_IFS,
   PERF_PATHS,
   PERF_TIERS,
+  MEASURED_PERF_VERSION,
+  MeasuredPerf,
   type PerfBoot,
   type PerfKept,
+  type PerfMeasured,
   type PerfPath,
   type PerfRun,
+  type PerfScene,
   type PerfTier,
   type PerfWhatIf,
 } from '@my-home/shared/perf-measure';
 
-import { PHASES, type Phase } from './plan';
+import { loads, PHASES, wanted, type Phase, type Scenes } from './plan';
 
 export const NOT_AVAILABLE = 'not available';
 const SAME = '—';
@@ -213,7 +217,7 @@ function ratios(runs: readonly PerfRun[]): string {
   return changed ? `${now.pixelRatio}; ${changed.pixelRatio} in its what-if` : `${now.pixelRatio}`;
 }
 
-function about(context: PerfContext, runs: readonly PerfRun[]): string[] {
+function about(context: PerfContext, runs: readonly PerfRun[], scenes: Scenes): string[] {
   const { viewport } = context;
   return table(
     ['', ''],
@@ -233,6 +237,7 @@ function about(context: PerfContext, runs: readonly PerfRun[]): string[] {
         'Runs',
         `${context.runSeconds} s each; the continuous motion before the last one: ${context.soakSeconds} s`,
       ],
+      ...(scenes ? [['Scenes', scenes.join(', ')]] : []),
     ],
   );
 }
@@ -248,45 +253,60 @@ function longFrames({ longFrames: long }: PerfKept): string[] {
   ];
 }
 
-export function perfReport(context: PerfContext, kept: PerfKept): string {
+const section = (heading: string, body: readonly string[]) => [heading, '', ...body, ''];
+
+export function perfReport(context: PerfContext, kept: PerfKept, scenes?: Scenes): string {
   const { runs } = kept;
+  const wants = (scene: PerfScene) => wanted(scenes, scene);
+  const paths = PERF_TIERS.flatMap((tier) =>
+    PERF_PATHS.filter((path) => wants(`${tier}-${path}`)).map((path) =>
+      pathRow(tier, path, found(runs, tier, path)),
+    ),
+  );
+  const loaded = loads(scenes).flatMap((step) => PHASES[step] ?? []);
   return [
     '### Frame time on this device (`/?perf=measure`)',
     '',
-    ...about(context, runs),
+    ...about(context, runs, scenes),
     '',
-    '#### Frame time by tier and path',
-    '',
-    ...table(
-      [
-        'Tier',
-        'Path',
-        'Frames',
-        'Median',
-        'p95',
-        'Worst',
-        'GPU time, median',
-        'Draw calls',
-        'Triangles',
-        'Point lights and lights with a shadow',
-      ],
-      PERF_TIERS.flatMap((tier) =>
-        PERF_PATHS.map((path) => pathRow(tier, path, found(runs, tier, path))),
-      ),
-    ),
-    '',
-    '#### What if (fast tier, the first view turning)',
-    '',
-    ...whatIfTable(runs, 'fast', PERF_FAST_WHAT_IFS),
-    '',
-    '#### What if (beautiful tier, the first view turning)',
-    '',
-    ...whatIfTable(runs, 'beautiful', PERF_BEAUTIFUL_WHAT_IFS),
-    '',
-    '#### After continuous motion (fast tier, the first view turning)',
-    '',
-    ...table(['', 'Median', 'p95', 'Worst'], soakRows(runs, context.soakSeconds)),
-    '',
+    ...(paths.length
+      ? section(
+          '#### Frame time by tier and path',
+          table(
+            [
+              'Tier',
+              'Path',
+              'Frames',
+              'Median',
+              'p95',
+              'Worst',
+              'GPU time, median',
+              'Draw calls',
+              'Triangles',
+              'Point lights and lights with a shadow',
+            ],
+            paths,
+          ),
+        )
+      : []),
+    ...(wants('what-ifs')
+      ? [
+          ...section(
+            '#### What if (fast tier, the first view turning)',
+            whatIfTable(runs, 'fast', PERF_FAST_WHAT_IFS),
+          ),
+          ...section(
+            '#### What if (beautiful tier, the first view turning)',
+            whatIfTable(runs, 'beautiful', PERF_BEAUTIFUL_WHAT_IFS),
+          ),
+        ]
+      : []),
+    ...(wants('soak')
+      ? section(
+          '#### After continuous motion (fast tier, the first view turning)',
+          table(['', 'Median', 'p95', 'Worst'], soakRows(runs, context.soakSeconds)),
+        )
+      : []),
     '#### Loading',
     '',
     ...table(
@@ -304,7 +324,7 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
         'Room light probes',
         'JS heap',
       ],
-      PHASES.map((phase) =>
+      loaded.map((phase) =>
         bootRow(
           phase,
           kept.boots.find((boot) => boot.tier === phase.tier && boot.walk === phase.walk),
@@ -318,4 +338,19 @@ export function perfReport(context: PerfContext, kept: PerfKept): string {
     '',
     'Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.',
   ].join('\n');
+}
+
+export function perfData(context: PerfContext, kept: PerfKept, scenes?: Scenes): PerfMeasured {
+  const { commit, gpu, time, ...rest } = context;
+  return MeasuredPerf.parse({
+    v: MEASURED_PERF_VERSION,
+    ...(scenes && { scenes }),
+    context: {
+      ...rest,
+      time: time.toISOString(),
+      ...(commit !== undefined && { commit }),
+      ...(gpu !== undefined && { gpu }),
+    },
+    kept,
+  });
 }

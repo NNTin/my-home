@@ -71,6 +71,51 @@ export const MEASURE_TABLES = [
 
 const LONG_FRAMES = '#### Long animation frames';
 
+export const MEASURE_SCENES = [
+  'fast-first',
+  'fast-house',
+  'fast-walk',
+  'beautiful-first',
+  'beautiful-house',
+  'beautiful-walk',
+  'what-ifs',
+  'soak',
+];
+
+const TIERS = { Fast: 'fast', Beautiful: 'beautiful' };
+const PATHS = {
+  'The first view, turning': 'first',
+  'The whole house, turning': 'house',
+  'A walk, forward and turning': 'walk',
+};
+const LOADS = {
+  Fast: ['fast-first', 'fast-house', 'what-ifs', 'soak'],
+  'Fast, walking': ['fast-walk'],
+  Beautiful: ['beautiful-first', 'beautiful-house', 'what-ifs'],
+  'Beautiful, walking': ['beautiful-walk'],
+};
+
+export function measureTables(scenes) {
+  if (scenes === undefined) return MEASURE_TABLES.map((table) => ({ ...table, asked: true }));
+  const unknown = scenes.filter((scene) => !MEASURE_SCENES.includes(scene));
+  if (unknown.length) throw new Error(`no scene ${unknown.join(', ')}`);
+  const wants = (scene) => scenes.includes(scene);
+  const [about, paths, fastWhatIfs, beautifulWhatIfs, soak, loading] = MEASURE_TABLES;
+  const pathRows = paths.rows.filter(([tier, path]) => wants(`${TIERS[tier]}-${PATHS[path]}`));
+  return [
+    {
+      ...about,
+      rows: [...about.rows, ['Scenes', MEASURE_SCENES.filter(wants).join(', ')]],
+      asked: true,
+    },
+    { ...paths, rows: pathRows, asked: pathRows.length > 0 },
+    { ...fastWhatIfs, asked: wants('what-ifs') },
+    { ...beautifulWhatIfs, asked: wants('what-ifs') },
+    { ...soak, asked: wants('soak') },
+    { ...loading, rows: loading.rows.filter(([name]) => LOADS[name].some(wants)), asked: true },
+  ];
+}
+
 const cellsOf = (line) =>
   line
     .split('|')
@@ -92,8 +137,9 @@ const leads = (cells, lead) =>
     want instanceof RegExp ? want.test(cells[index] ?? '') : cells[index] === want,
   );
 
-function tableGaps(markdown, { heading, width, rows }) {
+function tableGaps(markdown, { heading, width, rows, asked }) {
   const section = sectionOf(markdown, heading);
+  if (!asked) return section ? [`the heading "${heading}" is there for a scene not asked for`] : [];
   if (!section) return [`the heading "${heading}" is missing`];
   const gaps = [];
   for (const lead of rows) {
@@ -126,8 +172,8 @@ function longFrameGaps(markdown) {
   return gaps;
 }
 
-export const measureGaps = (markdown) => [
-  ...MEASURE_TABLES.flatMap((table) => tableGaps(markdown, table)),
+export const measureGaps = (markdown, scenes) => [
+  ...measureTables(scenes).flatMap((table) => tableGaps(markdown, table)),
   ...longFrameGaps(markdown),
 ];
 
