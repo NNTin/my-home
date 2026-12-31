@@ -3313,10 +3313,10 @@
       "name": "Garden · parasol",
       "levelId": "souterrain",
       "position": {
-        "x": -3.96,
-        "z": -13.11
+        "x": -3.25,
+        "z": -12.76
       },
-      "rotationY": 1.5707963267948966,
+      "rotationY": 0.657,
       "params": {
         "depth": 2.2,
         "width": 2.8
@@ -5120,7 +5120,7 @@
         "kind": "use",
         "id": "souterrain-parasol-1"
       },
-      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey cantilever parasol, closed, on its cross of four square slabs in front of the shed; mast foot at x -3.96, z -12.21 ±0.3 to the shed (18c36948), the canopy's arm reaching north. It is the parasol 91915e85 and e367a8a1 show by the house's north-west corner: one parasol, not two. Canopy size the type's least: closed, it is not seen. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey cantilever parasol, closed, on its cross of four square slabs in front of the shed; mast foot at x -3.96, z -12.21 ±0.3 to the shed (18c36948). The arm reaches east-south-east, rotation 0.657 ±0.15: in 18c36948 with its calibrated camera (measure.py: the path's edges for heading and pitch, the shed's 1.71 m door post for scale and place, camera at x -1.55, z -14.07) the folded canopy hangs on the same line of sight as the mast foot, about 1.9 m from the camera against the foot's 3.0 m, so the canopy is about 1.2 m from the mast towards the camera. It is the parasol 91915e85 and e367a8a1 show by the house's north-west corner: one parasol, not two. Canopy size the type's least: closed, it is not seen. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6). e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
       "createdBy": "agent",
       "updatedBy": "agent",
       "createdAt": "2026-12-30T21:00:00.000Z",
