@@ -446,8 +446,24 @@ moving between rooms, compiles nothing.
 
 - **Things that do change programs are view changes,** and happen rarely: switching a section on or off
   (a clipping plane), a finish appearing for the first time, the first highlight of a piece, a light setting
-  beyond the lights the canvas was made with (D122). Each is **compiled ahead** with `renderer.compileAsync`
-  while the previous frame stays on screen.
+  beyond the lights the canvas was made with (D122). All but the light setting are **compiled right after the
+  first frame**, in idle tasks, never in a frame that is shown (`compileLater`, `scene/shaderWarmUp.ts`), one
+  step per task: the scene with the section's state flipped (a placeholder plane while no section is on, none
+  while one is), with the section's stencil counters and caps and the shadow casters' depth programs drawn
+  into two 1 × 1 scratch lights; every finish of the library, plain and with the selection's and the
+  collision's glow, as a surface that takes a shadow and as one that does not; the camera inset's copy; the
+  room probe's projection. Each new program is then linked in a task of its own. The steps run again after
+  every later compile, for what it added, and a settle of the view waits for them (`useCompileAhead`,
+  `scene/compileAhead.ts`), so a check that measures a settled view never counts their links. Anything not
+  compiled ahead is compiled with `renderer.compileAsync` while the previous frame stays on screen.
+- **Every shader is in one registry,** `apps/web/src/scene/shaders.ts`: each file of the web app that writes a
+  `ShaderMaterial` or `RawShaderMaterial`, an `onBeforeCompile` or `customProgramCacheKey` hook, a
+  `ShaderChunk`, a rewrite of a shader, shader source or a raw WebGL program, with the warm-up step that
+  compiles it: `scene` and `output` before the first frame, the five idle steps after it, `beautiful` in the
+  chunk's unshown frame, and `own page` or `measure` for code outside the viewer. The lint rule
+  `shaders/registered` (`tools/eslint/shaders/`, with its test) fails each of these in a file the registry does
+  not name, and `shaders/no-disable` a directive that turns it off; `scene/shaders.test.ts` fails an entry whose
+  file does not write what it names.
 - **Warm-up:** after the scene is built, and again when the `render-beautiful` chunk arrives, everything is
   compiled ahead once, including the AO pass's own programs and the beautiful-only extras (which exist from
   then on and are only hidden in fast frames). The AO pass compiles its programs when it first runs, so its
@@ -458,7 +474,9 @@ moving between rooms, compiles nothing.
   cannot trigger a step down.
 - **Check:** the `?perf` data carries the renderer's program count and a counter of compiles. The smoke
   (§11.3) asserts that both are unchanged across fast → beautiful → fast, and across a walk from one room to
-  the next.
+  the next. The perf check budgets the programs linked by switching a section on, by selecting a piece and by
+  starting a walk at 0 on both devices (`perf-first-use.mjs`), and the benchmark counts the programs linked
+  after the loading screen per device and scene.
 
 ```mermaid
 sequenceDiagram

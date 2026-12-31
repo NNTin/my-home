@@ -18,7 +18,7 @@ import { createContext, defaultSettings } from '../editor/operations';
 import { FinishMaterials } from '../finishes/materials';
 import { FinishTextures } from '../finishes/textures';
 import { furnitureViews } from '../scene/furnitureViews';
-import { CAP_FINISH } from '../views/caps';
+import { CAP_FINISH } from '../finishes/sectionMaterials';
 import { viewFrame } from '../views/named';
 import { lampRooms, sceneEmitters } from '../lighting/lamps';
 import { gateSettings, gateViews, viewInputs, type GateInputs } from './gate';

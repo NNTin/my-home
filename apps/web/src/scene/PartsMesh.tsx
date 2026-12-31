@@ -11,9 +11,12 @@ import { useFrameRequest } from '../graphics/frameRequests';
 export const COLLISION_COLOR = '#ff2d2d';
 export const SELECTION_COLOR = '#3d8bff';
 
+export const COLLISION_GLOW: Glow = { color: COLLISION_COLOR, intensity: 0.55 };
+export const SELECTION_GLOW: Glow = { color: SELECTION_COLOR, intensity: 0.4 };
+
 function glowOf(state: PartState | undefined): Glow | undefined {
-  if (state?.colliding) return { color: COLLISION_COLOR, intensity: 0.55 };
-  if (state?.selected) return { color: SELECTION_COLOR, intensity: 0.4 };
+  if (state?.colliding) return COLLISION_GLOW;
+  if (state?.selected) return SELECTION_GLOW;
   return undefined;
 }
 

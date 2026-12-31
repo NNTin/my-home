@@ -15,6 +15,7 @@ import { apiOf } from './live-feed-check.mjs';
 import { cameraBudgets } from './perf-camera.mjs';
 import { catalogueCold } from './perf-catalogue.mjs';
 import { dragProfile } from './perf-drag.mjs';
+import { firstUseBudgets } from './perf-first-use.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
 import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
@@ -320,6 +321,8 @@ async function main() {
         await viewBudgets(device, viewer);
         limits.doing('petting an actor and sending it for a walk');
         await actorBudgets(device, viewer);
+        limits.doing('switching a section on, selecting a piece and starting a walk');
+        await firstUseBudgets(device, viewer, { check, counted, model });
         if (device === 'desktop') {
           limits.doing('turning a camera');
           await cameraBudgets(viewer, { check, counted });

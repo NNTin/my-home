@@ -1,10 +1,12 @@
 import {
+  type Camera,
   HalfFloatType,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  type Object3D,
   type Texture,
   type Vector3,
   WebGLRenderTarget,
@@ -112,6 +114,10 @@ export class ShProjection {
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
+  }
+
+  compilable(): { object: Object3D; camera: Camera } {
+    return { object: this.scene, camera: this.camera };
   }
 
   project(renderer: WebGLRenderer, into: WebGLRenderTarget): void {

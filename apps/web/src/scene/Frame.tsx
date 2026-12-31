@@ -14,7 +14,7 @@ import {
   useEnvironments,
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
-import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
+import { FrameOutput } from './output';
 import { adaptationAsked } from './adaptation';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { shadowDrawn } from '../lighting/sceneLights';
@@ -26,7 +26,7 @@ import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
 import { useFrameAsks } from './frameReadout';
-import { probeProgram } from './perfGroups';
+import { linkedPrograms, programIds, useCompileAhead, type CompileAhead } from './compileAhead';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -40,8 +40,7 @@ const COMPILE_TIMEOUT_MS = 5000;
 
 const BEAUTIFUL_TIMEOUT_MS = 60_000;
 
-const linked = (gl: WebGLRenderer) => (gl.info.programs ?? []).filter((p) => !probeProgram(p));
-const programIds = (gl: WebGLRenderer) => linked(gl).map((p) => p.id);
+const linked = linkedPrograms;
 
 function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
   const added = linked(gl).filter(({ id }) => !seen.has(id));
@@ -110,15 +109,17 @@ function holdForCompile(p: Pending, governor: FrameGovernor) {
   governor.compileStarted();
 }
 
-function compileEnded(p: Pending, gl: WebGLRenderer) {
+function compileEnded(p: Pending, gl: WebGLRenderer, ahead?: CompileAhead) {
   if (p.began !== undefined)
     performance.measure(COMPILE_MEASURE, { start: p.began, end: performance.now() });
   for (const id of programIds(gl)) p.programs.add(id);
+  ahead?.start();
 }
 
-function firstFrameDrawn() {
+function firstFrameDrawn(ahead: CompileAhead) {
   performance.mark(FIRST_FRAME_MARK);
   loadingProgress('scene');
+  ahead.start();
 }
 
 export function FrameLoop({
@@ -171,6 +172,7 @@ export function FrameLoop({
     programs: new Set(),
     lateLinks: [],
   });
+  const ahead = useCompileAhead({ gl, get, output, finishSet, environments, pending });
 
   const still = useRef({ ready: () => Promise.resolve(false), draw: (_tier: Tier) => {} });
   const control = useMemo(
@@ -231,20 +233,14 @@ export function FrameLoop({
       beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesSettle(),
       onStill: () => pending.current.lampShadows && ask('lamp-shadows')(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
-      whenDrawn: (done) => {
-        const idle = async () => {
-          await gpuIdle(gl.getContext(), DRAWN_WAIT_MS);
-          done();
-        };
-        void idle();
-      },
+      whenDrawn: ahead.whenDrawn,
     });
     return () => {
       detach();
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, ask, sunShadow, output, baking]);
+  }, [gl, governor, get, ask, sunShadow, output, baking, ahead]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -352,7 +348,7 @@ export function FrameLoop({
       const done = () => {
         if (compile.ended || !p.compiling) return;
         p.compiling = false;
-        compileEnded(p, gl);
+        compileEnded(p, gl, drawn.current ? ahead : undefined);
         if (output.beautiful) governor.setBeautifulReady(true);
         ask('compiled')();
         remark.current?.();
@@ -408,7 +404,7 @@ export function FrameLoop({
     });
     if (!drawn.current) {
       drawn.current = true;
-      firstFrameDrawn();
+      firstFrameDrawn(ahead);
       loadBeautiful();
     }
   }, 1);

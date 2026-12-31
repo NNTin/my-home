@@ -2834,6 +2834,24 @@
     "note": "counted: without the ?perf=1 probe no actor walks and its two budgets are not measured; its absence outside perf mode is in vitest"
   },
   {
+    "file": "perf-first-use.mjs",
+    "name": "on a ${device}: the viewer offers a section to switch on",
+    "home": ["perf"],
+    "note": "counted: without the Section view the budget of the programs a section links would not be measured"
+  },
+  {
+    "file": "perf-first-use.mjs",
+    "name": "on a ${device}: the viewer offers its select probe in perf mode, and a piece",
+    "home": ["perf"],
+    "note": "counted: without the ?perf=1 probe and an opening of the home the budget of the programs a selection links would not be measured"
+  },
+  {
+    "file": "perf-first-use.mjs",
+    "name": "on a ${device}: the viewer offers a walk to start",
+    "home": ["perf"],
+    "note": "counted: without the walk button the budget of the programs a walk's start links would not be measured"
+  },
+  {
     "file": "perf-smoke.mjs",
     "name": "on a ${device}: the walking actor drew frames to measure",
     "home": ["perf"],

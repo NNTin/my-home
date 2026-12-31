@@ -22,7 +22,10 @@
     "requests made by petting": 0,
     "programs linked by an actor that walks": 0,
     "requests made by an actor that walks": 0,
-    "programs linked by the light what-ifs of the measure page": 0
+    "programs linked by the light what-ifs of the measure page": 0,
+    "programs linked by switching a section on": 0,
+    "programs linked by selecting a piece": 0,
+    "programs linked by starting a walk": 0
   },
   "desktop": {
     "samples per pixel of a fast frame": 0,
@@ -48,6 +51,9 @@
     "requests made by an actor that walks": 0,
     "requests made by opening the tools menu": 4,
     "programs linked by turning a camera": 0,
-    "requests made by turning a camera": 0
+    "requests made by turning a camera": 0,
+    "programs linked by switching a section on": 0,
+    "programs linked by selecting a piece": 0,
+    "programs linked by starting a walk": 0
   }
 }

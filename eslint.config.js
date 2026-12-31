@@ -10,6 +10,7 @@ import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
 import { PIECES_BLOCKS } from './tools/eslint/pieces/index.mjs';
 import { SECURITY_BLOCKS } from './tools/eslint/security/index.mjs';
+import { SHADERS_BLOCKS } from './tools/eslint/shaders/index.mjs';
 import { SIZE_BLOCKS } from './tools/eslint/size/index.mjs';
 import { SKILLS_BLOCKS } from './tools/eslint/skills/index.mjs';
 import { STALE_ASYNC_RULES, staleAsync } from './tools/eslint/stale-async/index.mjs';
@@ -41,6 +42,7 @@ const PAGE_GLOBALS = {
   'overlay-shots.mjs': ['document'],
   'page-profile.mjs': ['window', 'PerformanceObserver'],
   'perf-drag.mjs': ['window', 'requestAnimationFrame'],
+  'perf-first-use.mjs': ['window'],
   'perf-plan.mjs': ['document'],
   'perf-smoke.mjs': ['document', 'window'],
   'perf-walk.mjs': ['document', 'window', 'performance', 'MutationObserver'],
@@ -229,6 +231,7 @@ export default tseslint.config(
   ...SECURITY_BLOCKS,
   ...WAITS_BLOCKS,
   ...PIECES_BLOCKS,
+  ...SHADERS_BLOCKS,
   ...SKILLS_BLOCKS,
   ...ESCAPES_BLOCKS,
   ...SIZE_BLOCKS,

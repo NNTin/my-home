@@ -8,6 +8,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import type { Compilable } from './shaderWarmUp';
 import type { LensView } from '../cameras/look';
 import { drawnInset, type InsetRect, type StageSize } from '../cameras/inset';
 import { verticalFov } from '../photos/frustum';
@@ -66,6 +67,10 @@ export class InsetPass {
       depthWrite: false,
     }),
   );
+
+  compilables(): Compilable[] {
+    return [{ object: this.copy, camera: this.camera }];
+  }
 
   aimAt(next: InsetAim | undefined): boolean {
     const key = next ? JSON.stringify([next.id, next.view, next.rect, next.stage]) : '';

@@ -1,9 +1,9 @@
 import { Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import { FinishMaterials, outdoorFinish } from '../finishes/materials';
-import { FinishTextures } from '../finishes/textures';
+import { FinishMaterials, outdoorFinish } from './materials';
+import { FinishTextures } from './textures';
 import { finishes } from '@my-home/shared';
-import { CAP_FINISH, capMaterial, syncCap } from './caps';
+import { CAP_FINISH, capMaterial, syncCap } from './sectionMaterials';
 
 const make = () =>
   new FinishMaterials(

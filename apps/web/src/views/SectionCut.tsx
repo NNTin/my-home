@@ -4,16 +4,9 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from 'react';
 import { inScope } from '../scope/scope';
 import {
   AlwaysDepth,
-  AlwaysStencilFunc,
-  BackSide,
-  DecrementWrapStencilOp,
-  FrontSide,
-  IncrementWrapStencilOp,
   LessEqualDepth,
-  MeshBasicMaterial,
   Plane,
   type Material,
-  type Side,
   type Vector3,
   type WebGLRenderer,
 } from 'three';
@@ -22,17 +15,14 @@ import type { Vec3 } from '../geom/types';
 import { groupShown, linearRgb, type PlacementDraw } from '../builder/drawList';
 import type { Visibility } from '../builder/visibility';
 import { useFrameControl } from '../scene/Frame';
+import { capQuad, capSolids, furnitureItems, homeItems, type CapSolids } from './caps';
 import {
   CAP_FINISH,
   capMaterial,
-  capQuad,
-  capSolids,
-  furnitureItems,
-  homeItems,
-  type CapKind,
-  type CapSolids,
+  sectionCounters,
   syncCap,
-} from './caps';
+  type CapKind,
+} from '../finishes/sectionMaterials';
 import { sectionPlane, type NamedView } from './named';
 import { SECTION_PLANES } from '../finishes/planes';
 import { useFrameRequest } from '../graphics/frameRequests';
@@ -42,20 +32,6 @@ const ORDER: Record<CapKind, { count: number; quad: number }> = {
   dark: { count: 3, quad: 4 },
 };
 const CUT_REST_MS = 250;
-
-const counting = (side: Side) =>
-  new MeshBasicMaterial({
-    side,
-    colorWrite: false,
-    depthWrite: false,
-    depthTest: false,
-    stencilWrite: true,
-    stencilFunc: AlwaysStencilFunc,
-    stencilFail: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
-    stencilZFail: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
-    stencilZPass: side === BackSide ? IncrementWrapStencilOp : DecrementWrapStencilOp,
-    clippingPlanes: SECTION_PLANES,
-  });
 
 class Cut {
   private readonly plane = new Plane();
@@ -80,10 +56,6 @@ class Cut {
     renderer.localClippingEnabled = SECTION_PLANES.length > 0;
   }
 }
-
-let countingMaterials: { back: Material; front: Material } | undefined;
-const counters = () =>
-  (countingMaterials ??= { back: counting(BackSide), front: counting(FrontSide) });
 
 const clearCount = (renderer: WebGLRenderer) => renderer.clearStencil();
 
@@ -176,8 +148,8 @@ export function SectionCut({
   return (
     <group>
       {[...home, ...placed].flatMap((s) => [
-        counted(s, counters().back, 'back'),
-        counted(s, counters().front, 'front'),
+        counted(s, sectionCounters().back, 'back'),
+        counted(s, sectionCounters().front, 'front'),
       ])}
       {quads.map((q) => (
         <mesh
