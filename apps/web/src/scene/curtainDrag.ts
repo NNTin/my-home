@@ -59,3 +59,10 @@ export function travelNear(x: number, travels: readonly Travel[], closed: number
   });
   return best;
 }
+
+export function pressPoint(travel: Travel, front: Part): Vec3 {
+  const low = front.center[0] - front.size[0] / 2;
+  const high = front.center[0] + front.size[0] / 2;
+  const lead = Math.abs(low - travel.end) > Math.abs(high - travel.end) ? low : high;
+  return [lead + (travel.end - lead) / 4, front.center[1], front.center[2]];
+}
