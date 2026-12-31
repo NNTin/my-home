@@ -183,7 +183,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north
   crossed smoothly, landscape compensated, the compass rose turns), ignores every drag, hides ▲▼ and sidesteps
   with the pad; a refusal or silence falls back to By hand, the mode survives a reload, and a captured photo
-  carries the sensor snapshot. Read-only: the upload is intercepted in the browser and nothing is stored. A real
+  carries the sensor snapshot. Its mocked phone streams before Sensors is tapped, as a real one does, so the app's 2 s fallback for silence only fires where the smoke tests it; a wait that ends shows the view's notice and the events sent. Read-only: the upload is intercepted in the browser and nothing is stored. A real
   phone is still needed for the checklist in `docs/walking.md`.
 - `mcp-app-smoke.sh <env> [--out file.png]`: the MCP App, the viewer of the apartment an AI client shows in its
   chat (`docs/mcp.md` § The app), without an AI client. It reads the tool list and the viewer's HTML from the
