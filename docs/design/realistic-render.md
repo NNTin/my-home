@@ -356,8 +356,11 @@ map is redrawn each frame of the drag, and never otherwise. The shadow frustum i
 that lies in the camera's frustum, and from a room at eye level to the house's inside and what each window, door
 and roof window of its outer walls and roof shows, and never wider than what casts. A receiver outside the map
 would take the full sun, so the fit holds every receiver the view can see that a caster could shade. While the view
-moves and leaves the fitted part, the map covers everything until the view settles: a move draws it at most twice,
-and a frame never draws it for the fit alone.
+moves and leaves the fitted part, the map is fitted to what the view sees grown by 2 m on each side
+(`MOVING_GROWTH`), so its texels stay near those of the settled fit and a shadow does not coarsen at the start of a
+walk; after 4 such fits in one move (`MOVING_REFITS`, `scene/sunShadowFrames.ts`) it covers everything until the
+view settles. A move draws it at most six times, and a frame never draws it for the fit alone. A still view
+that leaves the map is fitted to that view at once.
 The fit is a function of the view and the scene, so the same view gets the same map (§6.7).
 
 ```mermaid
@@ -435,7 +438,7 @@ moving between rooms, compiles nothing.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Number of lights of each type      | A **lamp pool** made once per canvas, for its lamps setting (§6.4). Lamps are moved and dimmed, never removed; fewer lamps leave the rest dark, and only more lamps than the pool has add lights, once, compiled ahead                                                                    |
 | Number of lights that cast shadows | Made with the pool: the sun everywhere, plus 4 pool lamps on a desktop, in both tiers. A shadow switched off fades (its intensity, a uniform) and draws no map; only more shadows than were made add casters, once, compiled ahead                                                        |
-| Shadow map type                    | One type per device and setting (§6.2); the tiers differ only in the filter radius                                                                                                                                                                                                        |
+| Shadow map type                    | One type per device and setting (§6.2); the tiers differ in the filter only with contact hardening                                                                                                                                                                                        |
 | Environment                        | Present in both tiers and every setting; its intensity is a uniform, 0 with the environment light off                                                                                                                                                                                     |
 | Texture maps of a material         | One size per device (§5.3). Every map slot of a finish holds a 1 × 1 placeholder until its file arrives, so arrival swaps a texture and not a program. Every textured finish of a device has the same slots (colour, normal, and roughness on a desktop), whatever maps its set has (D45) |
 | Tone mapping, output colour space  | **Every** frame is drawn into an offscreen target and brought to the canvas by the output pass. Material shaders never tone-map                                                                                                                                                           |
@@ -752,8 +755,9 @@ drawn.
 - **No geographic sun.** Nothing derives a sun position from a place, a date or a time.
 - **Shadow:** one map, fitted to what the view sees, 2048² on a desktop and 1024² on a phone, drawn only on
   change (§4.3). The renderer asks for `PCFShadowMap` explicitly, on a phone and on a desktop (D26): the shadow
-  type is fixed per device and setting (§4.5). The beautiful
-  tier widens the filter with the light's radius, which is a uniform. three r187 filters a PCF map with five
+  type is fixed per device and setting (§4.5). With
+  `softShadows` the filter is wide in every frame, moving or at rest, with the light's radius, which is a uniform:
+  the five samples cost the same at any radius, so a shadow keeps its softness when the view starts or stops. three r187 filters a PCF map with five
   samples on a disc whose size is the light's radius, turned per pixel by a fixed pattern of the pixel's position
   (no time in it, §6.7), so the radius alone gives the penumbra. `VSMShadowMap` is not used.
 - **Bias per texel of the fit** (D123): the normal offset reaches as far as the widest filter of a beautiful
@@ -766,7 +770,7 @@ drawn.
   filters with 16 bilinear taps on a disc as wide as the sun's disc of 0.53° makes the penumbra at the blockers'
   distance, 0.75 to 16 texels: sharp where a shadow meets its caster, softer farther away. Each tap compares a
   texel with the receiver's plane at that texel, so a wide disc does not shadow a sloped receiver. Fast frames
-  take five such taps on a disc of one texel, and the lamps twelve samples as wide as the comparing map's.
+  take five such taps on the soft filter's disc of three texels, and the lamps twelve samples as wide as the comparing map's.
 
 ### 6.3 Environment and backdrop
 
@@ -979,16 +983,26 @@ in the main chunk. The beautiful tier inserts ambient occlusion and bloom betwee
 The passes are three.js' own (`three/addons`), not the `postprocessing` package. That
 package requires three below 0.188 and would block upgrades of three; the addons ship with three itself.
 
-| Pass              | Fast                                               | Beautiful                                                                           |
-| ----------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Scene into target | No MSAA                                            | 4 samples on every device                                                           |
-| Still at rest     | No                                                 | With `supersampled`: 16 jittered frames, averaged (§3.3)                            |
-| Ambient occlusion | No, except after a desktop's step down (§3.4)      | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation   |
-| Bloom             | No, except in a frame the AO shades                | `bloom` on (High, Cinematic): 5 mips from half resolution, added before the grading |
-| Sun shadow filter | Radius of 1 texel                                  | Radius of 3 texels, same map; with contact hardening 0.75 to 16 texels (§6.2)       |
-| Output pass       | The grading below, at the rig's exposure, and sRGB | Same                                                                                |
-| FXAA              | Yes, after the output pass                         | No: the target has 4 samples                                                        |
+| Pass              | Fast                                                                        | Beautiful                                                                           |
+| ----------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Scene into target | No MSAA                                                                     | 4 samples on every device                                                           |
+| Still at rest     | No                                                                          | With `supersampled`: 16 jittered frames, averaged (§3.3)                            |
+| Ambient occlusion | No, except after a desktop's step down (§3.4)                               | `N8AOPass` from `n8ao` (ISC). Half resolution on phones. No temporal accumulation   |
+| Bloom             | No, except in a frame the AO shades                                         | `bloom` on (High, Cinematic): 5 mips from half resolution, added before the grading |
+| Sun shadow filter | Radius of 3 texels with `softShadows`, else 1                               | Same; with contact hardening 0.75 to 16 texels (§6.2)                               |
+| Output pass       | The grading below, at the rig's exposure and the eye's adaptation, and sRGB | Same                                                                                |
+| FXAA              | Yes, after the output pass                                                  | No: the target has 4 samples                                                        |
 
+- **The eye adapts, partly, to the room it stands in** (`scene/adaptation.ts`, D141). A 1 × 1 pass before the
+  output pass reads the DC term of the room probe's two slots (§6.3), the mean radiance of each room, blends their
+  stops by the probe's weights and takes half the difference to a key of 0.18 at the rig's exposure, at most one
+  stop either way, faded out where the weights fall below 1. It moves toward that over a time constant of 0.4 s,
+  in a half-float target of its own (8-bit where the device has no float targets), and the output pass multiplies
+  the frame by it before the tone mapper. Nothing is read back. Where no probe is shown (the orbit views, the
+  `studio` light, `lampLight` `baked`) the gain is 1. Once the probe's slots, weights and captures and the rig's
+  exposure have held for 1.5 s it takes its target exactly, and until then the view does not settle, so a settled
+  frame depends on the position alone (§6.7). `?adapt=off` keeps the gain at 1, for the light check's before and
+  after.
 - **Fast frames are anti-aliased by FXAA,** one fixed step after the output pass, on the tone-mapped image: their
   target has no MSAA, and moving frames must not show stair-stepped edges (D21). A desktop's fast frames once had
   4 samples; on a software renderer they cost 1.7 times as much as with FXAA, so the fast tier uses FXAA everywhere.
@@ -1083,7 +1097,8 @@ The pixel-exact tooling (`visual-diff.sh`) must keep working.
 - Every tier draws the same pixels for the same commit, view and viewport: no temporal accumulation but a
   fixed one at rest (the supersampled still: 16 frames, a jitter with no time in it, D125), no
   time-based noise, no animation that does not settle. The dither of the output pass is a fixed pattern by pixel
-  position.
+  position. The eye's adaptation moves with time, but the view settles only once it has taken its target exactly,
+  which the probe of the view's position sets (§6.6).
 - A capture waits for `data-frame="settled"` on the canvas (§4.3) instead of a fixed time, and for
   `data-tier="beautiful"` when it asks for `auto` or `beautiful`: the beautiful tier arrives with its chunk,
   after the first frames. `screenshot.sh` does both.
@@ -1594,3 +1609,5 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D138 | `lampLight` `baked` shades the floor bake by the boxes of the pieces standing in a room, on a 10 cm grid, from four points of each lamp                                                                      | The pool's 4 shadow lamps shade only the nearest lamps and cost cube maps; a bake shades every lamp once, and a floor is where furniture's lamp shadows show; the grid and each piece's shadow bounds keep a furnished room's bake within a frame or two                                                                                                                                                                                                                |
 | D139 | `lampLight` `baked` reflects each surface in its own room's cube, three rooms at a time: the eye's and the two nearest, each captured from a fixed point inside it                                           | One cube of the eye's room, captured under the eye, switches at a door and is wrong for a room seen through one; a cube per room from a fixed point is the same from everywhere, and three slots fit the texture units the probe's samplers free                                                                                                                                                                                                                        |
 | D140 | `lampLight` `baked` scales its layers by gains fitted to S_GI (minute 720) and S_LAMPS (minute 1170), night ambient ×0.34, lamp bake ×3.24, sky ×28, and brings the sky in a warm bounce colour              | Fitted twice on mean grey, the ceiling's darkest 5 %, the back wall's R−B and saturation and the floor through the output pass, the second time on shots with the first gains; daylight reaches the walls off the floor and walls, not as the sky's blue, so the sky keeps its luminance in rgb 1 : 0.86 : 0.72, which no gain could match                                                                                                                              |
+| D141 | The eye adapts by half the stops between the eye room's mean radiance (the probe's DC term) and a key of 0.18, at most 1 stop, over 0.4 s, exactly after 1.5 s                                               | The rooms differ by about a stop, which a fixed exposure shows in full. The probe is already on the GPU, so nothing is read back; half the difference keeps a dark room darker than a lit one, as an eye sees it. A target set by the probe alone, taken exactly before the view settles, keeps the visual diff deterministic                                                                                                                                           |
+| D142 | With `softShadows` the sun's filter is as wide moving as at rest; a moving view that leaves its fit takes the view grown by 2 m, up to 4 times a move, before it covers everything                           | The filter's five samples cost the same at any radius, and a fit to the whole home has texels five times as wide or more: both changed the shadows at every start and stop of a walk. Each fit draws the map once; the cap keeps a long move from drawing it every few frames                                                                                                                                                                                           |

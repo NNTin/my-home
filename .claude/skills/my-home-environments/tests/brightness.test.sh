@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 const {
   allowed, atDoor, BASE, BLOCKING, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, mostStops,
   MOVING_SETTLED, NEAR_DOOR, pastDoor, SAME_POSE, settledFindings, SHORT_STRIDE, STOP_NOISE, stopFindings,
-  stopsAllowed, stopsBetween, STOPS_PER_METRE, STRIDE, TIMES,
+  stopsAllowed, stopsBetween, STOPS_PER_METRE, STRIDE, TIMES, POSE, POSE_MINUTES, poseFindings,
 } =
   await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'brightness.mjs')).href
@@ -265,6 +265,30 @@ check('a leg has a cap of stops that its strides cannot exceed, and a walk stays
 check('a home without an apartment door has no route', () => {
   assert.deepEqual(doorRoutes({ ...home, apartments: [] }), []);
   assert.deepEqual(doorRoutes({ ...home, openings: [] }), []);
+});
+
+check('the calibration pose stands in the living room, at minutes 720 and 1170', () => {
+  const room = home.rooms.find((r) => r.id === 'souterrain-living-room');
+  assert.ok(room, 'the living room');
+  assert.equal(room.levelId, POSE.levelId);
+  const num = (v) => (typeof v === 'object' && v !== null ? v.value : v);
+  const outline = room.outline.map((p) => [num(p.x), num(p.z)]);
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [xi, zi] = outline[i];
+    const [xj, zj] = outline[j];
+    if (zi > POSE.z !== zj > POSE.z && POSE.x < ((xj - xi) * (POSE.z - zi)) / (zj - zi) + xi)
+      inside = !inside;
+  }
+  assert.ok(inside, 'the pose inside the living room');
+  assert.deepEqual(POSE_MINUTES, { noon: 720, dusk: 1170 });
+});
+
+check('the calibration pose reports both frames and the stops adaptation moved it by', () => {
+  const line = poseFindings(720, { luma: 0.5, linear: 0.2 }, { luma: 0.4, linear: 0.1 });
+  assert.match(line, /minute 720: mean grey 127\.5, light 0\.2000 with eye adaptation/);
+  assert.match(line, /mean grey 102\.0, light 0\.1000 without \(\?adapt=off\): \+1\.00 stops$/);
+  assert.match(poseFindings(1170, { luma: 0.2, linear: 0.05 }, { luma: 0.3, linear: 0.1 }), /-1\.00 stops$/);
 });
 
 console.log(`${passed} checks passed`);
