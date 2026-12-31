@@ -20,6 +20,7 @@ import { curtainOf } from '../curtains/curtainState';
 import { CurtainPanels } from './CurtainPanels';
 import { isCurtainPanel } from './curtainParts';
 import { drawn, frontmost } from './frontmost';
+import { pieceGroup, shellGroup } from './perfGroups';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
@@ -59,6 +60,7 @@ function Piece({ piece, shown }: { piece: PieceDraw; shown: boolean }) {
       position={piece.position}
       rotation={[piece.rotationX, piece.rotationY, 0, 'YXZ']}
       visible={shown}
+      userData={pieceGroup(piece.group)}
       {...(onClick && { onClick })}
     >
       <PartsMesh parts={still} {...(state && { state })} />
@@ -141,6 +143,7 @@ export function ShellMeshes({
             geometry={b.geometry}
             material={materials.material(b.finish, b.material, undefined, b.texture)}
             visible={shown(b.group)}
+            userData={shellGroup(b.group)}
             castShadow={b.castShadow}
             receiveShadow={b.receiveShadow}
             dispose={null}

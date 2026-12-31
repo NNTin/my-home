@@ -11,7 +11,7 @@ import {
   referenceMs,
   runStats,
 } from './benchmark-aggregate.mjs';
-import { boot, FAST, fastRuns, frames, job, kept, run } from './benchmark-fixtures.mjs';
+import { boot, counted, FAST, fastRuns, frames, job, kept, run } from './benchmark-fixtures.mjs';
 
 describe('the statistics', () => {
   it("takes a run's median, p95 and worst like the measuring page", () => {
@@ -70,6 +70,37 @@ describe('the aggregation', () => {
     assert.deepEqual(first.counts.drawCalls, { value: 200, min: 200, max: 204 });
     assert.deepEqual(first.counts.programs, { value: 40, min: 40, max: 41 });
     assert.deepEqual(first.counts.shadowLights, { value: 1, min: 1, max: 1 });
+  });
+
+  it('keeps the shadows, the view, the groups, the overdraw and the late links apart from the counts', () => {
+    const runs = fastRuns([10, 10, 10]);
+    runs.forEach((r, i) =>
+      Object.assign(
+        r.kept.runs[0],
+        counted({
+          shadows: {
+            drawCalls: 60 + i * 10,
+            triangles: 40_000,
+            maps: 2,
+            mostDrawCalls: 30,
+            mostTriangles: 20_000,
+          },
+          lateLinks: i === 2 ? ['MeshStandardMaterial'] : [],
+        }),
+      ),
+    );
+    const [first, house] = aggregate([job('desktop-fast', 'desktop', FAST, runs)]).scenes;
+    assert.deepEqual(first.counts.drawCalls, { value: 200, min: 200, max: 200 });
+    assert.deepEqual(first.geometry.viewDrawCalls, { value: 150, min: 150, max: 150 });
+    assert.deepEqual(first.geometry.shadowDrawCalls, { value: 70, min: 60, max: 80 });
+    assert.equal(first.geometry.shadowMaps.value, 2);
+    assert.equal(first.geometry.overdraw.value, 1.75);
+    assert.equal(first.geometry.groups.shell.value, 50_000);
+    assert.deepEqual(first.geometry.lateLinks, { value: 0, min: 0, max: 1 });
+    assert.deepEqual(first.geometry.lateLinkNames, ['MeshStandardMaterial']);
+    assert.equal(house.geometry.viewDrawCalls, undefined);
+    assert.equal(house.geometry.groups.shell, undefined);
+    assert.deepEqual(house.geometry.lateLinkNames, []);
   });
 
   it('takes the programs of a walk from its walking load', () => {
@@ -179,7 +210,22 @@ describe('the baseline comparison', () => {
     assert.ok(Math.abs(first.median - -40) < 1e-9);
     assert.ok(Math.abs(first.p95 - -40) < 1e-9);
     assert.deepEqual(first.counts, { drawCalls: 3, triangles: 0, programs: 0, shadowLights: 0 });
+    assert.equal(first.geometry.viewDrawCalls, undefined);
     assert.deepEqual(against.missing, []);
+  });
+
+  it('changes the new counts exactly once both runs have them', () => {
+    const measured = (shadowDrawCalls) =>
+      fastRuns([10, 10, 10]).map((r) => {
+        Object.assign(r.kept.runs[0], counted());
+        r.kept.runs[0].shadows.drawCalls = shadowDrawCalls;
+        return r;
+      });
+    const before = aggregate([job('desktop-fast', 'desktop', FAST, measured(60))]);
+    const after = aggregate([job('desktop-fast', 'desktop', FAST, measured(45))]);
+    const [first] = compare(after, before).scenes;
+    assert.equal(first.geometry.shadowDrawCalls, -15);
+    assert.equal(first.geometry.viewDrawCalls, 0);
   });
 
   it('calls a scene the baseline lacks new, and names the scenes of a missing job', () => {
