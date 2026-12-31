@@ -296,6 +296,10 @@ describe('a traced copy of a material with a texture from the image store', () =
       (path) => `/assets/${path}`,
       1000,
       () => Promise.resolve(new Texture()),
+      undefined,
+      undefined,
+      undefined,
+      () => true,
     );
     const materials = new FinishMaterials(textures);
     const material = materials.material('paint.plain', { transparent }, undefined, OAK);
