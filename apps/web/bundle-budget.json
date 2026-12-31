@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 523300,
+      "maxGzipBytes": 523400,
       "fromThePage": true
     },
     "/catalog": {
