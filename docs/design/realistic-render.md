@@ -1037,12 +1037,12 @@ package requires three below 0.188 and would block upgrades of three; the addons
   package is not installed, and the build resolves its one import to a stub (D32).
 - **The contact term** is a second, short radius in the same pass: 8 more samples (12 at `ultra`, 4 at `low`)
   within 0.12 m of the surface, turned and spaced by the two channels of the blue noise the 0.6 m samples leave,
-  and multiplied into the pass's AO at 4.5 times its strength. It draws the dark line under a sofa's leg, along
+  and multiplied into the pass's AO at 3 times its strength. It draws the dark line under a sofa's leg, along
   a cabinet's plinth and at the foot of a wall, which the 0.6 m radius spreads too thin to see. The compositer
-  takes the product at its own share (`OCCLUSION_INTENSITY` 1), so a half-occluded contact sample keeps 0.04 of
-  its light, as when the compositer raised the whole AO to the power 3 and the contact term was 1.5; the 0.6 m
-  share no longer gets that power, which darkened a door frame in a niche's corner to 0.3 of its leaf where the
-  photos show 0.59 to 0.83. It fades out
+  takes the product at its own share (`OCCLUSION_INTENSITY` 1), so a half-occluded contact sample keeps 0.125
+  of its light. Against the photos, a door frame in a niche's corner keeps 0.54 to 0.60 of its leaf's light
+  (the photos show 0.59 to 0.83; the 0.6 m share alone keeps about 0.78), and the line at the foot of a wall
+  and beside a sofa's arm stays a little darker than the photos show (0.8 against 0.9). It fades out
   where 0.12 m is under 3 to 8 of the pass's pixels, so the overview of the plot shows no speckle, and an open
   surface has nothing within 0.12 m and keeps its brightness.
 - **The sun's share.** `n8ao` darkens the whole colour, the sun on the floor included. Its compositer lifts the
