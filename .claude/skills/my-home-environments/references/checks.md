@@ -222,15 +222,17 @@ With `S=.claude/skills/my-home-environments/scripts`:
   listed in `scripts/night-burn-in.json` reports instead of failing, as `burn-in (n/5)`, until it has had 5
   counted nights on `develop` in a row without failing (`docs/ci.md` § Burn-in). Read a night
   there, not from the run's colour (`docs/ci.md` § What a night's result means).
-- `benchmark.sh <env> --device desktop|phone --scenes <id,...> --out DIR [--runs N] [--run-seconds S]
-[--soak-seconds S]`: one job of the rendering benchmark: one device, the scenes of one tier or the what-ifs or the soak. One browser, set up as the perf check's, draws the
-  reference scene, opens `/?perf=measure&scenes=...` `--runs` times (default 3), each in a fresh context of the
-  device of `scripts/perf-plan.mjs` at the viewer's fixed date, and draws the reference scene again. It writes the
-  page's JSON and table of each run (`run-<n>.json`, `run-<n>.md`), both reference times (`reference.json`) and
-  `job.json` (the device, scenes, inputs, commit, the runs' data, the reference, the page errors) to `DIR`. It fails
-  only for a table incomplete for its scenes (`perf-measure-table.mjs`), a page error or a page that did not load
-  or finish, never for a number. A run has a limit from `scripts/benchmark-limits.json` (per load, per run, and the
-  soak); one that runs over is named with its scenes and the page's status.
+- `benchmark.sh <env> --device desktop|phone --scenes <id,...> --out DIR [--job NAME] [--runs N] [--run-seconds S]
+[--soak-seconds S]`: one job of the rendering benchmark: one device, the scenes of one tier or the what-ifs or the
+  soak. One browser, set up as the perf check's, draws the reference scene, opens `/?perf=measure&scenes=...`
+  `--runs` times (default 3), each in a fresh context of the device of `scripts/perf-plan.mjs` at the viewer's fixed
+  date, and draws the reference scene again. It writes the page's JSON and table of each run (`run-<n>.json`,
+  `run-<n>.md`), both reference draws with their medians (`reference.json`) and `job.json` to `DIR`: the job as
+  `benchmark-summary.mjs` reads it, its `runs` the complete ones, `failed` the others with what went wrong, and
+  `errors` every problem and page error. It fails only for a table incomplete for its scenes
+  (`perf-measure-table.mjs`), a page error or a page that did not load or finish, never for a number. A run has a
+  limit from `scripts/benchmark-limits.json` (per load, per run, and the soak); one that runs over is named with its
+  scenes and the page's status.
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
   first home in the fast tier at a fixed date, on Chrome's own frames and timers (`viewerPage` of `scripts/perf-plan.mjs`), alone in one browser: CI runs its two shards (`1/2` the desktop,
@@ -252,6 +254,15 @@ With `S=.claude/skills/my-home-environments/scripts`:
   intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame). A drag must link
   no shader program: the calls of `linkProgram` during the drag are counted, so a program released and another
   linked in one drag still counts.
+- `node $S/benchmark-summary.mjs --jobs DIR --out DIR --commit SHA --branch NAME [--baseline FILE] [--baseline-run ID]`:
+  the rendering benchmark's jobs (every `job.json` under `--jobs`) merged into `benchmark.json`, and its short
+  `summary.md`. Per device × scene, the median across runs of each run's median, p95, worst and GPU median, with
+  their range, each also divided by the job's reference scene time; the counts against the `BUDGETS` of
+  `apps/web/src/quality/budgets.ts`, a disagreement of the runs shown as a range. Against a baseline
+  `benchmark.json`: the change of the median and p95 ÷ reference in %, the counts exactly, "new" for a scene it
+  lacks; "no baseline" when the file is missing. A `job.json` is `{ job, device, scenes, inputs: { runs, runSeconds,
+soakSeconds }, commit, reference: { beforeMs, afterMs }, runs: [{ context, kept }], errors }`, `kept` the
+  measuring page's `PerfKept` of one run.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes

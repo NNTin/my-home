@@ -1,19 +1,9 @@
-import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
 import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData, StepDown } from './governor';
 import { SCENE_STEPS } from '../loading/sceneSteps';
+import { BUDGETS } from './budgets';
 
-export const BUDGETS = {
-  drawCalls: { default: { phone: 150, desktop: 250 }, whole: { phone: 252, desktop: 400 } },
-  trianglesWhole: 150_000,
-  trianglesPerPiece: 5_000,
-  shadowLights: { phone: 1 + SHADOW_LAMPS.phone, desktop: 1 + SHADOW_LAMPS.desktop },
-  litLamps: POOL_SIZE,
-  medianFrameMs: { phone: 33, desktop: 17 },
-  modelParseMs: 150,
-  modelWarmMs: 100,
-  refinedFrameMs: { phone: 300, desktop: undefined },
-} as const;
+export { BUDGETS };
 
 export interface PerfRow {
   name: string;
