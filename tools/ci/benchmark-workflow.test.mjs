@@ -144,9 +144,13 @@ describe('the benchmark workflow', () => {
       bench,
       /EDGE_UPSTREAM: http:\/\/127\.0\.0\.1:30080\n\s+EDGE_PORT: '8081'\n[\s\S]*?run: tools\/ci\/benchmark-edge\.sh/,
     );
-    const edge = readFileSync(path.join(root, 'tools/ci/benchmark-edge.sh'), 'utf8');
-    assert.match(edge, /nohup node tools\/ci\/edge-stand-in\.mjs/);
-    assert.match(edge, /jq -r \.commit <<<"\$live"\)" = "\$REVISION"/);
+    const edge = readFileSync(path.join(root, 'tools/ci/benchmark-edge.mjs'), 'utf8');
+    assert.match(edge, /new URL\('edge-stand-in\.mjs', import\.meta\.url\)/);
+    assert.match(edge, /commit === revision/);
+    assert.equal(
+      readFileSync(path.join(root, 'tools/ci/benchmark-edge.sh'), 'utf8'),
+      '#!/usr/bin/env bash\nexec node "$(dirname "${BASH_SOURCE[0]}")/benchmark-edge.mjs" "$@"\n',
+    );
     assert.match(bench, /PREVIEW_BASE: http:\/\/localhost:8081/);
     assert.match(bench, /pattern: publish-\*\n\s+path: sides/);
     assert.match(
