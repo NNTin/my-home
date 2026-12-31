@@ -80,7 +80,8 @@ and the outdoor light. It is not an option and never stored; it isolates a layer
 has its gain from that calibration, `BAKED_GAIN` in `scene/bakedFrame.ts` (D140).
 
 `?adapt=off` holds the eye's adaptation to its room at no change (`scene/adaptation.ts`). It is not an option and
-never stored; the light check draws the calibration pose (photo `31ca7d51`'s place and heading) with and without it.
+never stored; the light check draws the calibration pose (photo `31ca7d51`'s place and heading) with and without it,
+and walks out of the apartment at dusk without it too.
 
 **Reset to defaults** stores an empty value and sets every option to its default for the visit, those of the
 address too.

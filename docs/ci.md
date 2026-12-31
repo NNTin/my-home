@@ -263,19 +263,53 @@ no pull request ([What a pull request runs](#what-a-pull-request-runs)).
 
 ## After merge and overnight
 
-| Trigger                                     | Destination and purpose                                                                                                                                                                                                                                               |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push to `develop`                           | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                                                                                                        |
-| Push to `main`                              | Deploy to staging. Check MCP and the MCP App on staging against the real edge and render service, and profile a drag there as the baseline for PRs. Then deploy to production.                                                                                        |
-| Version tag or manual run of `main.yml`     | Deploy to staging and run the staging checks there.                                                                                                                                                                                                                   |
-| [Nightly](../.github/workflows/nightly.yml) | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`.                                                        |
-| [CodeQL](../.github/workflows/codeql.yml)   | Every pull request, also a stacked one and one retargeted to `develop` (`edited`), every push to `develop`, and Mondays at 03:41 UTC: the `security-extended` queries over the TypeScript and the workflows ([security.md](security.md#static-analysis-and-secrets)). |
+| Trigger                                         | Destination and purpose                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push to `develop`                               | Run `check` and `test-postgres`, build the preview and run the staging checks on it; then fast-forward `main` ([From develop to main](#from-develop-to-main)).                                                                                                        |
+| Push to `main`                                  | Deploy to staging. Check MCP and the MCP App on staging against the real edge and render service, and profile a drag there as the baseline for PRs. Then deploy to production.                                                                                        |
+| Version tag or manual run of `main.yml`         | Deploy to staging and run the staging checks there.                                                                                                                                                                                                                   |
+| [Nightly](../.github/workflows/nightly.yml)     | At 01:30 UTC on `develop`, on GitHub runners: random-seed properties and mutation testing of `develop`; the full catalogue, live timing, performance and both visual tiers against staging, which runs `main`.                                                        |
+| [CodeQL](../.github/workflows/codeql.yml)       | Every pull request, also a stacked one and one retargeted to `develop` (`edited`), every push to `develop`, and Mondays at 03:41 UTC: the `security-extended` queries over the TypeScript and the workflows ([security.md](security.md#static-analysis-and-secrets)). |
+| [Benchmark](../.github/workflows/benchmark.yml) | By hand only, from any branch: the viewer's rendering measured on a kind cluster of that branch, one job per device and tier ([The rendering benchmark](#the-rendering-benchmark)).                                                                                   |
 
 The nightly runs on its GitHub schedule, on the default branch `develop` ([testing](testing.md#when-the-nightly-runs)). The [staging jobs](../.github/workflows/nightly-staging.yml)
 share a queue with staging deploys so the release stays fixed during measurement. Nightly checks
 enforce live latency budgets and compare GPU-sensitive timings to a reference scene once enough
 green nights exist. They report visual changes against the last green night separately from failures
 to reproduce a picture within one run.
+
+## The rendering benchmark
+
+[`benchmark.yml`](../.github/workflows/benchmark.yml) measures how the viewer renders on a branch, and only when
+someone runs it: **Actions → Benchmark → Run workflow**, with the branch under "Use workflow from". GitHub lists it
+for that once the file is on `develop`. It gathers numbers and never fails on one.
+
+| Input          | Default | What it does                                                                                                             |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `runs`         | 3       | How many times each job of a device and a tier loads the measuring page (1 to 5); the what-ifs and the soak load it once |
+| `run-seconds`  | 4       | The length of each run, the page's `run=` (1 to 30)                                                                      |
+| `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                         |
+| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                             |
+| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                    |
+
+- `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`), each with its own `timeout-minutes`: 6 min
+  of set-up plus each of its runs at its limit in `benchmark-limits.json`, 18 min with the defaults. Before anything
+  is built, it refuses an input out of its range, and a job whose timeout would pass the 30 min any job may run.
+- `publish` builds the four images of the branch's commit and pushes them tagged `pr-bench-<sha7>`. Only this job
+  may write packages, and the weekly `cleanup-packages` removes the images like those of a pull request.
+- `benchmark` is one job per device and tier, `desktop-fast`, `desktop-beautiful`, `phone-fast` and
+  `phone-beautiful`, plus the optional ones, all at once and each on its own runner. A job brings up a kind cluster
+  with `tools/ci/preview-up.sh`, puts the edge stand-in in front of it at `http://localhost:8081`, and runs
+  `benchmark.sh` for its device and scenes (`.claude/skills/my-home-environments/references/checks.md`). There is
+  no tunnel and no public address. It keeps its directory as the artifact `benchmark-<job>`, also when it failed.
+- `summary` runs after every job, also a failed one. It merges the jobs with `benchmark-summary.mjs` against the
+  baseline's artifact (or says "no baseline"), and writes the short tables to the run's summary: frame time, counts
+  and loading per device. It keeps everything as the artifact `benchmark` for 90 days: each job's directory,
+  `benchmark.json` (the next run's baseline) and `summary.md`.
+
+A job fails only when its page did not complete, logged a page error, or did not load, or when its cluster did not
+come up. A slow frame is a number in the summary and fails nothing. Runs of the workflow wait for each other in the
+group `benchmark` and never cancel the one that runs; they share nothing with the preview of `develop`.
 
 ## What a night's result means
 

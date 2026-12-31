@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 export const FOLDER = '.github/workflows';
 export const MOST_MINUTES = 30;
+export const MATRIX_TIMEOUT = '${{ matrix.timeout }}';
 
 const indentOf = (line) => line.length - line.trimStart().length;
 const isContent = (line) => line.trim() !== '' && !line.trimStart().startsWith('#');
@@ -46,6 +47,7 @@ export const jobs = (text) => {
 export const findings = (file, text) =>
   jobs(text).flatMap(({ name, line, timeout }) => {
     if (timeout === undefined) return [`${file}:${line}  the job ${name} has no timeout-minutes`];
+    if (timeout === MATRIX_TIMEOUT) return [];
     if (!/^\d+$/.test(timeout)) {
       return [
         `${file}:${line}  the job ${name} has timeout-minutes: ${timeout}, not a plain number`,
@@ -81,7 +83,7 @@ export const main = ({
   if (found.length > 0) {
     for (const line of found) error(line);
     error(
-      `\nEvery job needs timeout-minutes from 1 to ${MOST_MINUTES}: a job that runs longer is aborted. Make a job that needs longer faster, or split it into shards (docs/deployment.md § Changing the shards).`,
+      `\nEvery job needs timeout-minutes from 1 to ${MOST_MINUTES}, or ${MATRIX_TIMEOUT} from a planned matrix: a job that runs longer is aborted. Make a job that needs longer faster, or split it into shards (docs/deployment.md § Changing the shards).`,
     );
     return 1;
   }

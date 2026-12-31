@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADAPT_HOLD,
   ADAPT_KEY,
   ADAPT_LIMIT,
   ADAPT_SETTLE_MS,
@@ -51,14 +52,27 @@ describe('the eye room light the eye adapts to', () => {
     expect(adaptedStops([dark, bright], ADAPT_KEY)).toBeCloseTo(ADAPT_STRENGTH, 6);
   });
 
-  it('fades out outside a room, where the weight falls below one', () => {
-    const half = adaptedStops([{ dc: grey(ADAPT_KEY / 2), weight: 0.5 }], ADAPT_KEY);
-    expect(half).toBeCloseTo(ADAPT_STRENGTH / 2, 6);
+  it('holds the room near a door outdoors, and fades out by the probe blend, a metre out', () => {
+    const dark = grey(ADAPT_KEY / 2);
+    const held = adaptedStops([{ dc: dark, weight: 1 / ADAPT_HOLD }], ADAPT_KEY);
+    expect(held).toBeCloseTo(ADAPT_STRENGTH, 6);
+    expect(adaptedStops([{ dc: dark, weight: 0.6 }], ADAPT_KEY)).toBeCloseTo(ADAPT_STRENGTH, 6);
+    const fading = adaptedStops([{ dc: dark, weight: 0.5 / ADAPT_HOLD }], ADAPT_KEY);
+    expect(fading).toBeCloseTo(ADAPT_STRENGTH / 2, 6);
+    expect(adaptedStops([{ dc: dark, weight: 0 }], ADAPT_KEY)).toBe(0);
+  });
+
+  it('is the same inside a room as without the hold, where the weights add up to one or more', () => {
+    const dark = { dc: grey(ADAPT_KEY / 4), weight: 1 };
+    const next = { dc: grey(ADAPT_KEY), weight: 0.3 };
+    const seen = (Math.log2(ADAPT_KEY / 4) + 0.3 * Math.log2(ADAPT_KEY)) / 1.3;
+    const expected = ADAPT_STRENGTH * (Math.log2(ADAPT_KEY) - seen);
+    expect(adaptedStops([dark, next], ADAPT_KEY)).toBeCloseTo(expected, 6);
   });
 
   it('is computed the same way on the GPU', () => {
     expect(ADAPTATION_FRAGMENT).toContain('probeWeight.x * seenStops(probeSh0)');
-    expect(ADAPTATION_FRAGMENT).toContain('min(total, 1.0)');
+    expect(ADAPTATION_FRAGMENT).toContain('min(total * HOLD, 1.0)');
     expect(ADAPTATION_FRAGMENT).toContain('texture2D(sh, DC)');
   });
 
