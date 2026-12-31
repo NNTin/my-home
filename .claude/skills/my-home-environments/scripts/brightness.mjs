@@ -206,3 +206,22 @@ export function crossed(route, stops) {
     if (side(stops[i - 1]) < 0 !== side(stops[i]) < 0) crossings += 1;
   return crossings;
 }
+
+export const POSE = {
+  photo: '31ca7d51',
+  x: 3.7,
+  z: -4.7,
+  levelId: 'souterrain',
+  yaw: 2.9251723071795865,
+  pitch: -0.062832,
+  date: '2026-12-23T11:00:00Z',
+  viewport: { width: 1080, height: 1440 },
+};
+export const POSE_MINUTES = { noon: 720, dusk: 1170 };
+
+export function poseFindings(minute, adapted, fixed) {
+  const grey = (frame) =>
+    `mean grey ${(frame.luma * 255).toFixed(1)}, light ${frame.linear.toFixed(4)}`;
+  const moved = Math.log2(Math.max(adapted.linear, DARKEST) / Math.max(fixed.linear, DARKEST));
+  return `the calibration pose (photo ${POSE.photo}) at minute ${minute}: ${grey(adapted)} with eye adaptation, ${grey(fixed)} without (?adapt=off): ${moved >= 0 ? '+' : ''}${moved.toFixed(2)} stops`;
+}
