@@ -1,5 +1,5 @@
 import { DOOR_OPEN_DEGREES, rotate } from '@my-home/shared';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import type { HomeScene, OpeningDescriptor } from '../builder/buildHome';
@@ -11,6 +11,7 @@ import type { DoorPlace } from '../live/live-doors';
 import { useFrameControl } from './frameControl';
 import { PartsMesh } from './PartsMesh';
 import { replacedPieces } from './replacedPieces';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const modelAngle = (opening: Pick<OpeningDescriptor, 'values'>): number => {
   const amount = opening.values.openAmount;
@@ -104,7 +105,7 @@ function DoorLeaf({
 }) {
   const rig = useMemo(() => leafRig(opening), [opening]);
   const frame = useFrameControl();
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('door-places');
   const leaf = useRef<Group>(null);
   const turn = useRef<Turning>({ from, to: from, start: -Infinity });
   const moving = useRef(false);

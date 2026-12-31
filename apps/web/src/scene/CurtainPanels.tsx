@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import type { PartState } from '../catalog/types';
 import { useCurtainTarget, type CurtainOf } from '../curtains/curtainState';
@@ -9,6 +9,7 @@ import { useFrameControl } from './frameControl';
 import { PartsMesh } from './PartsMesh';
 import { curtainPanels, type CurtainUse } from './curtainParts';
 import { useCurtainDrag } from './useCurtainDrag';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export const CURTAIN_SPRING = 12;
 const LONGEST_STEP = 0.05;
@@ -61,7 +62,7 @@ export function CurtainPanels({
   const target = useCurtainTarget(curtain) ?? { closed: curtain.closed, motion: 'spring' };
   const frame = useFrameControl();
   const governor = frame?.governor;
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('curtains');
   const [spring, setSpring] = useState<Spring>({ at: target.closed, speed: 0 });
   const goal = target.closed;
   const jump = target.motion === 'follow' || calmMotion();

@@ -25,6 +25,7 @@ import { compileSteps } from './warm-up';
 import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
+import { useFrameAsks } from './frameReadout';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -144,12 +145,12 @@ export function FrameLoop({
 }) {
   const settings = graphics ?? graphicsDefaults(phone);
   const gl = useThree((s) => s.gl);
-  const invalidate = useThree((s) => s.invalidate);
+  const ask = useFrameAsks(governor);
   const get = useThree((s) => s.get);
   const output = useFrameOutput(gl, governor);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
-  const lit = useFrameLights(settings, invalidate, { eye, interior, finishes: finishSet });
+  const lit = useFrameLights(settings, ask('lights'), { eye, interior, finishes: finishSet });
   const { lights, askLights, sunShadow, baking } = lit;
   const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
   const notice = useRef(onNotice);
@@ -175,11 +176,11 @@ export function FrameLoop({
       castersChanged() {
         environments.castersChanged();
         pending.current.lampShadows = true;
-        invalidate();
+        ask('casters')();
       },
       materialsChanged() {
         pending.current.compile = true;
-        invalidate();
+        ask('materials')();
       },
       finishes: finishSet,
       finishShown(finish, texture) {
@@ -190,22 +191,22 @@ export function FrameLoop({
       cameraJumped() {
         lights.regather();
         sunShadow.owe();
-        invalidate();
+        ask('camera-jump')();
       },
       useStencil() {
         output.useStencil();
-        invalidate();
+        ask('stencil')();
       },
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
       askLights,
     }),
-    [governor, invalidate, finishSet, output, lights, askLights, sunShadow, environments],
+    [governor, ask, finishSet, output, lights, askLights, sunShadow, environments],
   );
   useGraphicsCompiles(lit, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
 
-  useTextureUploads(finishSet.textures, { governor, invalidate, gl, notice });
+  useTextureUploads(finishSet.textures, { governor, invalidate: ask('textures'), gl, notice });
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
@@ -222,10 +223,10 @@ export function FrameLoop({
     const detach = governor.attach({
       onChange: mark,
       framePending: () => get().internal.frames > 0 || baking(),
-      requestFrame: () => invalidate(),
+      requestFrame: ask('governor'),
       beforeRefine: () => endDamping(get().controls as Damped | null),
       beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesSettle(),
-      onStill: () => pending.current.lampShadows && invalidate(),
+      onStill: () => pending.current.lampShadows && ask('lamp-shadows')(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {
         const idle = async () => {
@@ -240,7 +241,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, invalidate, sunShadow, output, baking]);
+  }, [gl, governor, get, ask, sunShadow, output, baking]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -268,10 +269,10 @@ export function FrameLoop({
         createAmbientOcclusion(scene, camera, phone, extras.made(createAmbientOcclusion)),
       );
       pending.current.compile = true;
-      invalidate();
+      ask('beautiful-chunk')();
     };
     void load();
-  }, [get, output, phone, invalidate, beautifulChunk, extras]);
+  }, [get, output, phone, ask, beautifulChunk, extras]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
@@ -292,19 +293,19 @@ export function FrameLoop({
     const { top, bottom } = rigBackdrop(rig, eye);
     output.setBackdrop(top, bottom);
     sunShadow.castersChanged();
-    invalidate();
-  }, [lights, sunShadow, output, rig, eye, invalidate]);
-  useEffect(() => invalidate(), [emitters, invalidate]);
+    ask('rig')();
+  }, [lights, sunShadow, output, rig, eye, ask]);
+  useEffect(() => ask('emitters')(), [emitters, ask]);
 
   const lampChanges = useRef(0);
   const drawFrame = (tier: Tier, still = false) => {
     const { scene, camera, controls } = get();
     const p = pending.current;
-    const at = vec3(camera.position);
+    const invalidate = ask('output');
     const target = (controls as { target?: Vector3 } | null)?.target;
     const lamps = lights.update({
       emitters,
-      focus: eye || !target ? at : vec3(target),
+      focus: vec3(eye || !target ? camera.position : target),
     });
     sunShadow.draw(scene, camera, governor.moving);
     if (p.lampShadows && !governor.moving) {
@@ -326,7 +327,7 @@ export function FrameLoop({
         const waits = createScope();
         while (!output.beautiful || pending.current.compiling) {
           if (chunk.current === 'failed' || performance.now() > until) return false;
-          invalidate();
+          ask('beautiful-wait')();
           await waits.sleep(100);
         }
         return true;
@@ -350,7 +351,7 @@ export function FrameLoop({
         p.compiling = false;
         compileEnded(p, gl);
         if (output.beautiful) governor.setBeautifulReady(true);
-        invalidate();
+        ask('compiled')();
         remark.current?.();
       };
       const steps = compileSteps(compile, COMPILE_TIMEOUT_MS, done, () => p.compiling);
@@ -367,7 +368,7 @@ export function FrameLoop({
       void compiled();
     }
     if (p.compiling) return void governor.frameHeld();
-    if (output.gpuBehind(!governor.moving)) return void invalidate();
+    if (output.gpuBehind(!governor.moving)) return void ask('gpu-behind')();
 
     const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
     lampChanges.current += lamps.reassigned;

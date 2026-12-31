@@ -316,8 +316,8 @@ The staging checks run the page once on a phone's screen with runs of 2 s (`perf
 first frame after each light change is a timed value. Without a GPU its other times mean nothing.
 
 Anything new that moves the camera or an object from outside React and the orbit controls (a timer, a sensor)
-must call `invalidate()`, or the picture stays as it was until the next input. Anything new that casts a shadow
-and moves must also tell the frame loop (`useFrameControl().castersChanged()`), or its shadow stays behind.
+must ask for a frame (`useFrameRequest(name)()`), or the picture stays as it was until the next input. Anything
+new that casts a shadow and moves must also tell the frame loop (`useFrameControl().castersChanged()`), or its shadow stays behind.
 Never add a light to the viewer's scene or remove one while it runs: the number of lights is part of every
 shader program. A piece that should light the room declares it (`emits`, `docs/adding-piece-type.md`).
 

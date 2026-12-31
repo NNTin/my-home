@@ -15,6 +15,7 @@ import { afterLoading, loadingScreenUp } from '../loading/loading';
 import { inScope } from '../scope/scope';
 import { createInstance, type LoadedModel, type ModelInstance } from './instance';
 import { loadModel } from './load';
+import { useFrameRequest } from '../graphics/frameRequests';
 
 export type ModelsOutcome = 'ready' | 'failed';
 
@@ -118,7 +119,7 @@ export function useDrawn(
   onSettled: (outcome: ModelsOutcome) => void,
   device: DeviceClass = 'desktop',
 ) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('drawn');
   const gl = useThree((s) => s.gl);
   const wanted = useMemo(
     () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),

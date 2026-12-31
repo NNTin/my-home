@@ -1,4 +1,3 @@
-import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Actor } from '../../actors/actor';
 import { actorStore } from '../../actors/store';
@@ -7,6 +6,7 @@ import { useRuns } from '../../scope/useRuns';
 import { createEngine } from './engine';
 import type { Posed } from './walker';
 import { buildNavSteps, type Nav, type NavWorld } from './nav';
+import { useFrameRequest } from '../../graphics/frameRequests';
 
 const NAV_DELAY_MS = 300;
 const SLICE_MS = 6;
@@ -16,7 +16,7 @@ export function useWalking(
   world: NavWorld | undefined,
   levels: readonly { id: string; elevation: number }[],
 ) {
-  const invalidate = useThree((s) => s.invalidate);
+  const invalidate = useFrameRequest('walking');
   const engine = useMemo(
     () =>
       createEngine({

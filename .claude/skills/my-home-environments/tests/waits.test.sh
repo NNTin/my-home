@@ -101,11 +101,39 @@ await check('a state that does not come fails with what was waited for and what 
   await assert.rejects(waits.settled(page, { timeout: 5 }), (error) => {
     assert.equal(
       error.message,
-      'waited 5 ms for the 3D view to settle; it was {"view":"moving","boot":"gone"}',
+      'waited 5 ms for the 3D view to settle; it was {"view":"moving","boot":"gone"}; ' +
+        'the page gives no frame readout',
     );
     assert.match(error.cause.message, /Timeout 5ms exceeded/);
     return true;
   });
+});
+
+await check('a view that does not settle names who kept asking for frames while it waited', async () => {
+  const page = fakePage([states({ 'data-app-view': 'moving' })]);
+  let at = 1000;
+  globalThis.__myHomeFrameReadout = () => {
+    at += 5000;
+    return {
+      at,
+      drawn: at / 10,
+      asks: { 'live-layer': { count: at / 20, last: at } },
+      camera: { moves: 0, last: null, at: [0, 0, 0] },
+      loop: { owed: 2, held: 'frame', state: 'settling', frameloop: 'demand' },
+    };
+  };
+  try {
+    await assert.rejects(waits.settled(page, { timeout: 5 }), (error) => {
+      assert.match(
+        error.message,
+        /^waited 5 ms for the 3D view to settle; it was \{"view":"moving"\}; frames in the 5\.0 s waited: 500 drawn for 250 named requests; asked by live-layer ×250 \(last 0\.0 s before the end\); camera moved in 0 frames, last never/,
+      );
+      assert.match(error.cause.message, /Timeout 5ms exceeded/);
+      return true;
+    });
+  } finally {
+    delete globalThis.__myHomeFrameReadout;
+  }
 });
 
 await check('saved, the sheet at its snap and a loaded chunk wait for their states', async () => {

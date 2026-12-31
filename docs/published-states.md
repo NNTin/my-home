@@ -104,6 +104,15 @@ while nothing moves"). `appStates(page)` and `figure(page)` read the states and 
 
 `loadingScreenGone` and `SCENE` stay in `scene.mjs`.
 
+### When the view does not settle
+
+`settled` adds a readout of the frame loop to its timeout, from `window.__myHomeFrameReadout`
+(`scene/frameReadout.ts`): the frames drawn while it waited, each source that asked for one in that time with its
+count and the time of its last request, the camera's motion and where it stands, and the loop's state (frames owed,
+`held`, the governor's state). A frame is asked for by name: `useFrameRequest('<name>')` instead of the store's
+`invalidate` (`graphics/frameRequests.ts`). Frames drawn beyond the named requests come from a source without one,
+such as three.js props React changes.
+
 ## Timeouts
 
 `timeouts.mjs` names them by what is waited for: `PAGE` (a page loads), `APPEARS` (an element or the HUD
