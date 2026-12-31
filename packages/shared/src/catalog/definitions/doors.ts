@@ -53,6 +53,7 @@ export const exteriorDoor = defineType({
     leaf: choice(['none', 'solid', 'three-pane']),
     ...doorLeafParams,
     leafColor: color('#f7f7f5'),
+    frameAt: choice(['middle', 'inside']),
   },
   allowance: doorLeafAllowance,
 });

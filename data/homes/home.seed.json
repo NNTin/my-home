@@ -4754,6 +4754,29 @@
       }
     },
     {
+      "useId": "ground-floor-entrance",
+      "typeId": "door.exterior",
+      "params": {
+        "frameAt": "inside",
+        "frameColor": "#8a9196",
+        "hingeSide": "left",
+        "leaf": "three-pane",
+        "leafColor": "#8a9196",
+        "openAmount": 0
+      }
+    },
+    {
+      "useId": "passage-north-door",
+      "typeId": "door.exterior",
+      "params": {
+        "frameColor": "#c0c4c6",
+        "hingeSide": "left",
+        "leaf": "solid",
+        "leafColor": "#624234",
+        "openAmount": 0
+      }
+    },
+    {
       "useId": "window-souterrain-bath-room-north",
       "typeId": "window.tilt-turn",
       "params": {
@@ -4850,6 +4873,18 @@
       "updatedAt": "2026-12-30T22:00:00.000Z"
     },
     {
+      "id": "862933a5-973c-4f89-8707-73f5e9c892b3",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-entrance"
+      },
+      "body": "Source: estimated-from-photo, photos 9bdc110c, cfd94d5e, 5597efd2 (#1247). A grey aluminium door with three glazed panels and a long bar handle, closed as in every photo. Leaf and frame #8a9196 ±12 per channel: the lit leaf reads 103 108 112 in cfd94d5e and 100 105 105 in 9bdc110c, 0.53 and 0.63 of the plastered wall in the same light. Hinges on its south side, the left seen from the hall it opens into: the lock and the bar are on its north side in cfd94d5e. It stands in a niche: cfd94d5e shows the plastered return beside its hinge edge, about 0.25 ±0.08 deep (the return's width against the door's, at the door's apparent angle). The frame sits at the wall's inside face, which leaves the wall's 0.26 outside it as the niche.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:30:00.000Z",
+      "updatedAt": "2026-12-31T09:30:00.000Z"
+    },
+    {
       "id": "31fdbdf3-2ac9-487a-ab6a-5f0be53ac3ea",
       "subject": {
         "kind": "use",
@@ -4872,6 +4907,18 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T22:00:00.000Z",
       "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "b74e9aa9-ebb0-4737-a0d1-18a11ff98b5e",
+      "subject": {
+        "kind": "use",
+        "id": "passage-north-door"
+      },
+      "body": "Source: estimated-from-photo, photo 447cbbe1 (#1247). A brown leaf in an aluminium frame, closed. Leaf #624234 ±15 per channel: it reads 50 35 28 against the passage wall's 121 127 129 in the same light; frame #c0c4c6, a little brighter than that wall. Hinges on the left seen from the passage, which it opens into: their knuckles show on the left jamb, the handle is on the right. Its position stays the conflict with the fixed footprint this issue reports.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:30:00.000Z",
+      "updatedAt": "2026-12-31T09:30:00.000Z"
     },
     {
       "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
