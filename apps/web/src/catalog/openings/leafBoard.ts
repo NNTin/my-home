@@ -52,13 +52,14 @@ export function leafBoardParts(values: ParamValues, leaf: LeafFrame): Part[] {
   const back = face + out * STANDOFF;
   const front = back + out * BOARD;
   const hanger = wood(HANGER);
+  const w = out * width;
   const shelfAt = (x: number, at: number, length: number): Part[] => [
     box([x, at, front + out * 0.04], [length, 0.012, 0.08], WHITE, 'detail', LACQUER),
     box([x, at + 0.025, front + out * 0.079], [length, 0.05, 0.004], WHITE, 'detail', LACQUER),
   ];
   const hooks = [-0.36, -0.2, -0.04, 0.12].map((share) =>
     box(
-      [share * width, y + height * 0.12, front + out * 0.025],
+      [share * w, y + height * 0.12, front + out * 0.025],
       [0.005, 0.005, 0.05],
       '#9a9ea2',
       'detail',
@@ -66,8 +67,8 @@ export function leafBoardParts(values: ParamValues, leaf: LeafFrame): Part[] {
     ),
   );
   const fittings = [
-    ...shelfAt(-width * 0.12, y - height * 0.3, width * 0.4),
-    ...shelfAt(width * 0.36, y + height * 0.22, width * 0.2),
+    ...shelfAt(-w * 0.12, y - height * 0.3, width * 0.4),
+    ...shelfAt(w * 0.36, y + height * 0.22, width * 0.2),
     ...hooks,
   ];
   return [
