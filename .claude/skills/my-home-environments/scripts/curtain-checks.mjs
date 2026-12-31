@@ -47,6 +47,9 @@ async function dragHalfway(page, context, device) {
   );
   const box = await canvas.boundingBox();
   if (!shown || !box) return false;
+  await canvas.evaluate((element, aimed) => {
+    element.dataset.curtainAimed = aimed;
+  }, shown);
   const [open, closed, press] = shown.split(' ').map(point);
   const from = [box.x + press[0], box.y + press[1]];
   const to = [from[0] + (closed[0] - open[0]) / 2, from[1] + (closed[1] - open[1]) / 2];

@@ -130,6 +130,20 @@ check("the weights name mobile's parts and both screens of the catalogue", () =>
   for (const screen of ['desktop', 'phone']) assert.ok(`${screen}/catalogue` in table.catalog);
 });
 
+check("light's shards in the preview's matrix each weigh at most 400 s, so a runner 2.4 times as slow finishes before the preview's hold ends", () => {
+  const walks = ['phone', 'desktop'].flatMap((d) =>
+    ['inside', 'outside'].flatMap((w) => ['noon', 'dusk'].flatMap((t) => [`${d}/${w}/${t}`, `${d}/${w}/${t}/interior`])),
+  );
+  assert.deepEqual(Object.keys(table.light).sort(), [...walks, 'pose/noon', 'pose/dusk'].sort());
+  const workflow = readFileSync(path.join(dir, '../../../../.github/workflows/environment-checks.yml'), 'utf8');
+  const listed = [...workflow.matchAll(/^ {10}- \{ check: light, shard: (\d+)\/(\d+), seconds: \d+ \}$/gm)];
+  const count = Number(listed[0]?.[2]);
+  assert.equal(listed.length, count);
+  const weight = weights('light');
+  const loads = all(Object.keys(table.light), count, weight).map((s) => s.reduce((sum, p) => sum + weight(p), 0));
+  assert.ok(Math.max(...loads) <= 400, `${count} shards: ${loads.map(Math.round)}`);
+});
+
 check('with CHECK_NAMES, each check is written with its result', () => {
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'parts-')), 'names');
   writeFileSync(file, '');

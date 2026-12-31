@@ -350,11 +350,14 @@ with the home it runs in; a test fails on one that has none.
   signed in. Like a browser, that client asks once more for a GET or HEAD whose connection was reset
   (`ECONNRESET`, `UND_ERR_SOCKET`, `EPIPE`); on any other failure it aborts the request, and the check names the
   cause.
-- **Shards:** `mobile` (3), `catalog` (2) and `visual-diff` (3) run in shards, one runner each, so the run is as
-  long as its longest shard: `staging-checks (mobile 2/3)` runs part of the check's parts with `--shard 2/3`.
+- **Shards:** `light` (6), `mobile` (3), `catalog` (2) and `visual-diff` (3) run in shards, one runner each, so the
+  run is as long as its longest shard: `staging-checks (mobile 2/3)` runs part of the check's parts with
+  `--shard 2/3`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same
-  runner. Each shard reads the commit before and after it (and `visual-diff`'s the seed export), on its own.
+  runner. Each shard reads the commit before and after it (and `visual-diff`'s the seed export), on its own. On a
+  preview, `light`'s shards start after `perf` and must end before the preview's hold does: each weighs at most
+  400 s, so a runner that takes 2.4 times as long still fits.
 - **One result:** the job `staging-checks-result` needs every shard and fails if one failed, was cancelled or
   was skipped though staging was deployed; its summary lists every shard with its conclusion. When one did not pass,
   the summary and the last lines of the log of `staging-checks-result` and of `preview` name each such shard and its
