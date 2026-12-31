@@ -29,7 +29,7 @@ import { stillDrawn } from '../quality/stillReport';
 import { gpuIdle } from './gpuIdle';
 import { cameraInset } from './cameraInset';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
-import { EyeAdaptation } from './adaptation';
+import { EyeAdaptation, type AdaptationReadout } from './adaptation';
 import {
   CONTRAST_AMOUNT,
   gradingDefines,
@@ -153,8 +153,8 @@ export class FrameOutput {
 
   private readonly now: () => number;
 
-  adaptationPending(): boolean {
-    return this.adaptation.pending;
+  adaptationReadout(): AdaptationReadout | undefined {
+    return this.adaptation.readout(this.renderer);
   }
 
   owesSettle(): boolean {

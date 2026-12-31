@@ -31,19 +31,27 @@ type Rgb = readonly [number, number, number];
 
 export const meterFloor = (floats: boolean): number => (floats ? 2 ** -20 : 2 ** -8);
 
-export function meterTap(
+interface MeterBackdrop {
+  top: Rgb;
+  bottom: Rgb;
+  floor?: number;
+}
+
+export function tapLuminance(
   rgb: Rgb,
   a: number,
   y: number,
-  { top, bottom, floor = 2 ** -20 }: { top: Rgb; bottom: Rgb; floor?: number },
+  { top, bottom }: MeterBackdrop,
 ): number {
   const uncovered = 1 - Math.min(1, Math.max(0, a));
   const shown = rgb.map(
     (c, i) => c + uncovered * ((bottom[i] ?? 0) + ((top[i] ?? 0) - (bottom[i] ?? 0)) * y),
   );
-  const luminance = 0.2126 * (shown[0] ?? 0) + 0.7152 * (shown[1] ?? 0) + 0.0722 * (shown[2] ?? 0);
-  return Math.log2(Math.max(luminance, floor));
+  return 0.2126 * (shown[0] ?? 0) + 0.7152 * (shown[1] ?? 0) + 0.0722 * (shown[2] ?? 0);
 }
+
+export const meterTap = (rgb: Rgb, a: number, y: number, backdrop: MeterBackdrop): number =>
+  Math.log2(Math.max(tapLuminance(rgb, a, y, backdrop), backdrop.floor ?? 2 ** -20));
 
 export interface Tap {
   rgb: Rgb;
@@ -51,12 +59,10 @@ export interface Tap {
   y: number;
 }
 
-export const meteredStops = (
-  taps: readonly Tap[],
-  backdrop: { top: Rgb; bottom: Rgb; floor?: number },
-): number =>
-  taps.reduce((sum, { rgb, a, y }) => sum + meterTap(rgb, a, y, backdrop), 0) /
-  Math.max(taps.length, 1);
+export function meteredStops(taps: readonly Tap[], backdrop: MeterBackdrop): number {
+  const sum = taps.reduce((total, { rgb, a, y }) => total + tapLuminance(rgb, a, y, backdrop), 0);
+  return Math.log2(Math.max(sum / Math.max(taps.length, 1), backdrop.floor ?? 2 ** -20));
+}
 
 export const METER_FRAGMENT = `
   precision highp float;
@@ -76,10 +82,10 @@ export const METER_FRAGMENT = `
         vec2 uv = cell + (vec2(float(i), float(j)) + 0.5) / (CELLS * TAPS);
         vec4 frame = texture(tFrame, uv);
         vec3 shown = frame.rgb + (1.0 - clamp(frame.a, 0.0, 1.0)) * mix(meterBottom, meterTop, uv.y);
-        sum += log2(max(dot(shown, vec3(${LUMA})), meterFloor));
+        sum += max(dot(shown, vec3(${LUMA})), 0.0);
       }
     }
-    float stops = sum / (TAPS * TAPS);
+    float stops = log2(max(sum / (TAPS * TAPS), meterFloor));
     meterOut = vec4(clamp((stops - (${METER_LOW}.0)) / ${METER_RANGE}.0, 0.0, 1.0), 0.0, 0.0, 1.0);
   }`;
 
@@ -88,9 +94,10 @@ export const METER_PARS = `
   float viewStops() {
     float sum = 0.0;
     for (int y = 0; y < ${METER_CELLS}; y++) {
-      for (int x = 0; x < ${METER_CELLS}; x++) sum += texelFetch(tMeter, ivec2(x, y), 0).r;
+      for (int x = 0; x < ${METER_CELLS}; x++)
+        sum += exp2(texelFetch(tMeter, ivec2(x, y), 0).r * ${METER_RANGE}.0 + (${METER_LOW}.0));
     }
-    return sum / ${METER_CELLS * METER_CELLS}.0 * ${METER_RANGE}.0 + (${METER_LOW}.0);
+    return log2(sum / ${METER_CELLS * METER_CELLS}.0);
   }`;
 
 export const ES3_VERTEX = `

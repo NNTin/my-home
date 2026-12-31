@@ -132,5 +132,10 @@ const px = (at) => (at ? `(${at[0]}, ${at[1]}) px` : 'unknown');
 export const padLine = (ended) =>
   `, pressed at ${px(ended.pressAt)} from the pad's centre, ${ended.moves} pushes, the last to ${px(ended.pushAt)}, turned ${ended.turned.toFixed(3)} rad`;
 
+const eyeLine = (eye) =>
+  eye
+    ? `, eye: seen ${eye.seen.toFixed(2)} st, key ${eye.key.toFixed(2)} st, target ${eye.target.toFixed(2)} st, adapted ${eye.adapted.toFixed(2)} st`
+    : '';
+
 export const stopLine = (stop, past) =>
-  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, pushed after ${stop.ended.pushed} frames, longest frame ${stop.ended.gap.toFixed(2)} s${stop.ended.how === 'quiet' && stop.ended.moves !== undefined ? padLine(stop.ended) : ''}` : ''}, after ${stop.seconds.toFixed(0)} s`;
+  `stop  ${past.toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, light ${stop.linear.toFixed(4)}${eyeLine(stop.settled?.eye)}, ${stop.moving ? `while moving ${stop.moving.luma.toFixed(3)}` : 'no frame while moving'}, ${stop.drawn} frames, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}${stop.ended ? `, stride ${stop.ended.how}, pushed after ${stop.ended.pushed} frames, longest frame ${stop.ended.gap.toFixed(2)} s${stop.ended.how === 'quiet' && stop.ended.moves !== undefined ? padLine(stop.ended) : ''}` : ''}, after ${stop.seconds.toFixed(0)} s`;

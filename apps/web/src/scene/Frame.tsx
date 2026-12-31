@@ -62,9 +62,10 @@ function useFrameOutput(gl: WebGLRenderer, governor: FrameGovernor) {
   useEffect(() => () => output.dispose(), [output]);
   useEffect(() => {
     const screen = screenOf(gl);
-    output.onDrawn(({ position }, tier) =>
-      sampler.record(screen, { moving: governor.moving, tier, x: position.x, z: position.z }),
-    );
+    output.onDrawn(({ position }, tier) => {
+      const eye = sampler.on ? output.adaptationReadout() : undefined;
+      sampler.record(screen, { moving: governor.moving, tier, x: position.x, z: position.z, eye });
+    });
     return () => output.onDrawn(undefined);
   }, [gl, output, sampler, governor]);
   return output;

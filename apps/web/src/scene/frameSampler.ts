@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { WebGLRenderer } from 'three';
 import type { Tier } from '../quality/governor';
+import type { AdaptationReadout } from './adaptation';
 import { usePerfShown } from '../quality/perfSwitch';
 
 export interface FrameReading {
@@ -8,6 +9,7 @@ export interface FrameReading {
   tier: Tier;
   x: number;
   z: number;
+  eye?: AdaptationReadout | undefined;
 }
 
 export interface FrameSample extends FrameReading {
