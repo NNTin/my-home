@@ -86,12 +86,17 @@ export function loadsOf(scenes) {
   ).length;
 }
 
+const recordSeconds = (limits, scene, runSeconds) =>
+  scene.endsWith('-walk') ? Math.max(runSeconds, limits.record) : runSeconds;
+
 export function runLimitSeconds(limits, { scenes, runSeconds, soakSeconds }, factor = 1) {
-  const runs = scenes.reduce((sum, scene) => sum + (RUNS[scene] ?? 1), 0);
-  const soak = scenes.includes('soak') ? soakSeconds : 0;
-  return Math.round(
-    factor * (limits.load * loadsOf(scenes) + (limits.run + runSeconds) * runs + soak),
+  const runs = scenes.reduce(
+    (sum, scene) =>
+      sum + (RUNS[scene] ?? 1) * (limits.run + recordSeconds(limits, scene, runSeconds)),
+    0,
   );
+  const soak = scenes.includes('soak') ? soakSeconds : 0;
+  return Math.round(factor * (limits.load * loadsOf(scenes) + runs + soak));
 }
 
 export const overRun = (run, { runs, scenes }, seconds, status) =>

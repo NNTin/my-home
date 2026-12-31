@@ -109,10 +109,35 @@ describe('the time limit of a run', () => {
       runSeconds: 4,
       soakSeconds: 0,
     };
-    assert.equal(runLimitSeconds(LIMITS, fast), 2 * LIMITS.load + 3 * (LIMITS.run + 4));
+    assert.equal(
+      runLimitSeconds(LIMITS, fast),
+      2 * LIMITS.load + 2 * (LIMITS.run + 4) + LIMITS.run + LIMITS.record,
+    );
     assert.equal(runLimitSeconds(LIMITS, fast, 2), 2 * runLimitSeconds(LIMITS, fast));
     const soak = { scenes: ['soak'], runSeconds: 4, soakSeconds: 120 };
     assert.equal(runLimitSeconds(LIMITS, soak), LIMITS.load + 2 * (LIMITS.run + 4) + 120);
+  });
+
+  it('allows a walk the most the page records for, as runs.ts records it', () => {
+    const page = readFileSync(
+      new URL('../../../../apps/web/src/perf-measure/runs.ts', import.meta.url),
+      'utf8',
+    );
+    const most = /const RECORD_MOST_MS = ([\d_]+);/.exec(page)?.[1];
+    assert.equal(Number(most?.replaceAll('_', '')), LIMITS.record * 1000);
+    const walk = (runSeconds) => ({ scenes: ['beautiful-walk'], runSeconds, soakSeconds: 0 });
+    assert.equal(runLimitSeconds(LIMITS, walk(12)), LIMITS.load + LIMITS.run + LIMITS.record);
+    assert.ok(LIMITS.record >= 30);
+  });
+
+  it('covers the slowest measured job with a sixth of it to spare', () => {
+    const beautiful = {
+      scenes: ['beautiful-first', 'beautiful-house', 'beautiful-walk'],
+      runSeconds: 12,
+      soakSeconds: 0,
+    };
+    const slowestSeconds = 259.9;
+    assert.ok(runLimitSeconds(LIMITS, beautiful) >= slowestSeconds * (1 + 1 / 6));
   });
 
   it('names the run, its scenes and where the page was when it ran over', () => {

@@ -22,28 +22,28 @@ describe('the jobs of a benchmark run', () => {
         device: 'desktop',
         scenes: 'fast-first,fast-house,fast-walk',
         runs: 3,
-        timeout: 20,
+        timeout: 22,
       },
       {
         job: 'desktop-beautiful',
         device: 'desktop',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
-        timeout: 20,
+        timeout: 22,
       },
       {
         job: 'phone-fast',
         device: 'phone',
         scenes: 'fast-first,fast-house,fast-walk',
         runs: 3,
-        timeout: 20,
+        timeout: 22,
       },
       {
         job: 'phone-beautiful',
         device: 'phone',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
-        timeout: 20,
+        timeout: 22,
       },
     ]);
   });
@@ -85,16 +85,16 @@ describe('the jobs of a benchmark run', () => {
     const timeouts = (env) =>
       Object.fromEntries(plan({ ...DEFAULTS, ...env }).jobs.map((job) => [job.job, job.timeout]));
     assert.deepEqual(timeouts({ WHAT_IFS: 'true', SOAK_SECONDS: '600' }), {
-      'desktop-fast': 20,
-      'desktop-beautiful': 20,
-      'phone-fast': 20,
-      'phone-beautiful': 20,
+      'desktop-fast': 22,
+      'desktop-beautiful': 22,
+      'phone-fast': 22,
+      'phone-beautiful': 22,
       'desktop-what-ifs': 17,
       'phone-what-ifs': 17,
       'phone-soak': 19,
     });
-    assert.equal(timeouts({ RUNS: '5' })['phone-beautiful'], 28);
-    for (const runs of ['1', '2', '3', '4', '5'])
+    assert.equal(timeouts({ RUNS: '4' })['phone-beautiful'], 27);
+    for (const runs of ['1', '2', '3', '4'])
       assert.ok(
         Object.values(timeouts({ RUNS: runs, WHAT_IFS: 'true', SOAK_SECONDS: '600' })).every(
           (minutes) => minutes <= MOST_MINUTES,
@@ -119,10 +119,14 @@ describe('the jobs of a benchmark run', () => {
     assert.throws(
       () => plan({ ...DEFAULTS, RUNS: '5', RUN_SECONDS: '30' }),
       new RegExp(
-        `desktop-fast could take 33 min, .*phone-beautiful could take 33 min, more than the ${MOST_MINUTES} a job may run: ask for fewer runs or shorter ones`,
+        `desktop-fast could take 35 min, .*phone-beautiful could take 35 min, more than the ${MOST_MINUTES} a job may run: ask for fewer runs or shorter ones`,
       ),
     );
-    assert.equal(plan({ ...DEFAULTS, RUNS: '4', RUN_SECONDS: '30' }).jobs[0].timeout, 27);
+    assert.equal(plan({ ...DEFAULTS, RUNS: '4', RUN_SECONDS: '30' }).jobs[0].timeout, 29);
+    assert.throws(
+      () => plan({ ...DEFAULTS, RUNS: '5' }),
+      /desktop-beautiful could take 32 min, .*more than the 30 a job may run/,
+    );
   });
 
   it('refuse an input out of its range, before anything is built', () => {
