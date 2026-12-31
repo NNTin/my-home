@@ -34,19 +34,46 @@ describe('the preview workflow', () => {
     }
   });
 
-  it('only adds the MCP app shard when the published revision has its smoke test', () => {
-    for (const workflow of [develop, main]) {
-      assert.match(
-        workflow,
-        /\[\[ -x \.claude\/skills\/my-home-environments\/scripts\/mcp-app-smoke\.sh \]\]/,
-      );
-      assert.match(workflow, /mcp-app-smoke: \$\{\{ needs\.publish\.outputs\.mcp-app-smoke \}\}/);
-    }
-    const smokeLists = /inputs\.mcp-app-smoke == 'true' && '(\[[^']+\])' \|\| '(\[[^']+\])'/.exec(
-      environment,
+  it('lists every check once, each shard complete, slowest first, so a queue for runners starts the long ones first', () => {
+    const job = environmentJob('staging-checks');
+    assert.match(job, /^ {6}matrix:\n {8}include:\n/m);
+    assert.doesNotMatch(job, /^ {8}check:/m);
+    const rows = [
+      ...job.matchAll(
+        /^ {10}- \{ check: ([a-z-]+), (?:shard: (\d+)\/(\d+), )?seconds: (\d+) \}$/gm,
+      ),
+    ];
+    assert.equal(rows.length, (job.match(/^ {10}- /gm) ?? []).length);
+    const seconds = rows.map((row) => Number(row[4]));
+    assert.deepEqual(
+      seconds,
+      [...seconds].sort((a, b) => b - a),
     );
-    assert.ok(smokeLists);
-    assert.deepEqual(JSON.parse(smokeLists[1]), [...JSON.parse(smokeLists[2]), 'mcp-app']);
+    const shards = new Map();
+    for (const [, check, part, of] of rows) {
+      const parts = shards.get(check) ?? [];
+      parts.push(part === undefined ? '1/1' : `${part}/${of}`);
+      shards.set(check, parts);
+    }
+    for (const [check, parts] of shards) {
+      const n = Number(parts[0].split('/')[1]);
+      const want = Array.from({ length: n }, (_, i) => `${i + 1}/${n}`);
+      assert.deepEqual([...parts].sort(), want, check);
+    }
+    assert.deepEqual([...shards.keys()].sort(), [
+      'camera',
+      'catalog',
+      'compass',
+      'light',
+      'live',
+      'mcp',
+      'mcp-app',
+      'mobile',
+      'visual-diff',
+      'walk',
+    ]);
+    for (const workflow of [develop, main, environment])
+      assert.doesNotMatch(workflow, /mcp-app-smoke:/);
   });
 
   it("ends the preview job's log with the failed checks' FAIL lines when its hold failed", () => {

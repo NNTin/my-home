@@ -33,6 +33,14 @@ export const devicesAbout: Readonly<Record<string, TypeAbout>> = {
       color: 'Colour of its box while the model loads',
     },
   },
+  'electric.speaker': {
+    options: {
+      style: { subwoofer: 'Subwoofer: a box', satellite: 'Satellite: a slim column' },
+    },
+    shares: {
+      'furniture.screen': 'A satellite stands at the edge of a television, in front of its panel.',
+    },
+  },
   'furniture.monitor-riser': {
     labels: {
       color: 'Board colour',

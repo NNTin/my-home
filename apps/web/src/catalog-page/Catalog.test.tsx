@@ -97,6 +97,7 @@ describe('catalogSections', () => {
           'Rug or mat',
           'Screen',
           'Sofa',
+          'Speaker',
           'TV lowboard',
         ],
       ],
