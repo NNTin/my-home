@@ -20,6 +20,8 @@ export interface LampRoom {
   open?: readonly string[];
 }
 
+export type RoomSpace = Pick<LampRoom, 'id' | 'outline' | 'floor' | 'ceiling'>;
+
 export function lampRooms(
   scene: Pick<HomeScene, 'roomFloors' | 'levels'> & Partial<Pick<HomeScene, 'walls'>>,
 ): LampRoom[] {

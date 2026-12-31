@@ -1,6 +1,6 @@
 import { Scene, Vector2, Vector3, type WebGLRenderTarget } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Vec3 } from '../geom/types';
+import type { Vec2, Vec3 } from '../geom/types';
 import type { LampRoom } from './lamps';
 import {
   PROBE_BLEND,
@@ -255,6 +255,31 @@ describe('RoomProbe', () => {
     ];
     expect(last(early)).toBe(early.length - 1);
     expect(last(late)).toBe(late.length - 1);
+  });
+
+  it('probes a roofed passage beside the rooms like a room of its own', () => {
+    const passage = {
+      id: 'passage',
+      outline: [
+        [-2, 0],
+        [-0.4, 0],
+        [-0.4, 6],
+        [-2, 6],
+      ] satisfies Vec2[],
+      floor: -0.2,
+      ceiling: 2.1,
+    };
+    const { asked, uniforms, probe, scene } = probing();
+    probe.update(scene, viewAt([-1.2, 1.4, 3], { interior: { ...interior, covered: [passage] } }));
+    expect(asked).toHaveLength(1);
+    asked[0]?.at.forEach((value, axis) =>
+      expect(value).toBeCloseTo([-1.2, 0.95, 3][axis] ?? NaN, 9),
+    );
+    expect(uniforms.probeMin.value[0]?.toArray()).toEqual([-2, -0.2, 0]);
+    expect(uniforms.probeMax.value[0]?.toArray()).toEqual([-0.4, 2.1, 6]);
+    expect(uniforms.probeWeight.value.x).toBe(1);
+    probe.update(scene, viewAt([-1.2, 1.4, 3]));
+    expect(uniforms.probeWeight.value.toArray()).toEqual([0, 0]);
   });
 
   it('keeps the environment with `studio`, without the environment light, outside the eye view or a room', () => {
