@@ -1,12 +1,13 @@
-import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import { Vector3, type Camera, type Group, type Object3D, type Ray, type Vector2 } from 'three';
 import type { Part } from '../catalog/types';
 import { curtainStore, type CurtainOf } from '../curtains/curtainState';
-import type { Vec2, Vec3 } from '../geom/types';
+import type { Vec2 } from '../geom/types';
 import { inScope } from '../scope/scope';
 import { alongRod, slidTo, travelNear, travelsOf, type Travel } from './curtainDrag';
 import { curtainPanels, type CurtainUse } from './curtainParts';
+import { usePublishedPanel, type Screen } from './curtainPressReadout';
 import { frontHit, within } from './frontmost';
 import { holdOrbit } from './orbitHold';
 
@@ -55,54 +56,6 @@ interface Slide {
   target: PointerCapture;
   grabbed: number;
   use: CurtainUse;
-}
-
-export function pressPoint(travel: Travel, front: Part): Vec3 {
-  const low = front.center[0] - front.size[0] / 2;
-  const high = front.center[0] + front.size[0] / 2;
-  const lead = Math.abs(low - travel.end) > Math.abs(high - travel.end) ? low : high;
-  return [lead + (travel.end - lead) / 4, front.center[1], front.center[2]];
-}
-
-type Screen = (object: Object3D, at: Vec3) => Vec2;
-
-const round = ([x, y]: Vec2) => `${Math.round(x)},${Math.round(y)}`;
-
-function usePublishedPanel(
-  selected: boolean,
-  travel: Travel | undefined,
-  parts: readonly Part[],
-  group: RefObject<Group | null>,
-  screen: Screen,
-) {
-  const get = useThree((s) => s.get);
-  useFrame(() => {
-    const element = get().gl.domElement;
-    const front = parts[0];
-    const object = group.current;
-    if (!selected || !travel || !front || !object) return;
-    const shown = [travel.open, travel.closed, pressPoint(travel, front)]
-      .map((at) => round(screen(object, at)))
-      .join(' ');
-    if (element.dataset.curtain !== shown) element.dataset.curtain = shown;
-  });
-  useEffect(() => {
-    const element = get().gl.domElement;
-    if (!selected) {
-      delete element.dataset.curtain;
-      return;
-    }
-    const missed = () => {
-      element.dataset.curtainPress =
-        'never reached the panel: it missed, or a nearer piece took it';
-    };
-    element.addEventListener('pointerdown', missed);
-    return () => {
-      element.removeEventListener('pointerdown', missed);
-      delete element.dataset.curtain;
-      delete element.dataset.curtainPress;
-    };
-  }, [selected, get]);
 }
 
 export function useCurtainDrag(
@@ -181,7 +134,7 @@ export function useCurtainDrag(
     const style = get().gl.domElement.style;
     if (!selected && style.cursor === SLIDE_CURSOR) style.cursor = '';
   }, [selected, get]);
-  usePublishedPanel(selected, travels[0], parts, group, screen);
+  usePublishedPanel(selected, travels[0], parts, shown, group, screen);
   if (!selected || travels.length === 0) return { ref: group };
   return {
     ref: group,
