@@ -1,4 +1,9 @@
-import { KEPT_PERF_VERSION, KeptPerf, PERF_FAST_WHAT_IFS } from '@my-home/shared/perf-measure';
+import {
+  KEPT_PERF_VERSION,
+  KeptPerf,
+  MeasuredPerf,
+  PERF_FAST_WHAT_IFS,
+} from '@my-home/shared/perf-measure';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { surfaceSwitches } from '../finishes/surface';
 import { FrameGovernor } from '../quality/governor';
@@ -70,7 +75,9 @@ async function finished(step: number | undefined, more?: string) {
     (url) => opened.push(url),
   );
   await vi.advanceTimersByTimeAsync(200_000);
-  return { report: await result, opened, said };
+  const done = await result;
+  const report = done && 'table' in done ? done.table : undefined;
+  return { done, report, opened, said };
 }
 
 describe('the frame time page, part by part', () => {
@@ -246,5 +253,43 @@ describe('the frame time page, part by part', () => {
     await vi.advanceTimersByTimeAsync(200_000);
     expect(await result).toBeUndefined();
     expect(opened).toEqual([]);
+  });
+
+  it('opens only the loads its scenes need, from the first of them, and gives its data', async () => {
+    view();
+    const scenes = '&run=1&soak=0&scenes=fast-walk,beautiful-walk';
+    const start = await finished(undefined, scenes);
+    expect(start.opened).toEqual([phaseUrl(window.location.href, 1)]);
+    const walk = await finished(1, scenes);
+    expect(walk.report).toBeUndefined();
+    expect(walk.said.at(-1)).toBe('Part 1 of 2. The page opens again…');
+    expect(walk.opened).toEqual([phaseUrl(window.location.href, 3)]);
+    expect(kept()?.runs.map((run) => [run.tier, run.path])).toEqual([['fast', 'walk']]);
+    const last = await finished(3, scenes);
+    expect(last.opened).toEqual([]);
+    expect(last.said[0]).toBe('Part 2 of 2. Waiting for the view to settle…');
+    expect(last.report).toContain('| Scenes | fast-walk, beautiful-walk |');
+    expect(last.report).not.toContain('#### What if');
+    const data = last.done && 'data' in last.done ? last.done.data : undefined;
+    const parsed = MeasuredPerf.parse(JSON.parse(data ?? 'null'));
+    expect(parsed.scenes).toEqual(['fast-walk', 'beautiful-walk']);
+    expect(parsed.kept.boots.map((boot) => [boot.tier, boot.walk])).toEqual([
+      ['fast', true],
+      ['beautiful', true],
+    ]);
+  });
+
+  it('starts again at the first load its scenes need from a load they do not', async () => {
+    view();
+    const { opened } = await finished(0, '&scenes=beautiful-house');
+    expect(opened).toEqual([phaseUrl(window.location.href, 2)]);
+  });
+
+  it('refuses a scene it does not know, and measures nothing', async () => {
+    view();
+    const { done, opened, said } = await finished(undefined, '&scenes=fast-first,fast-run');
+    expect(opened).toEqual([]);
+    expect(done).toEqual({ refused: said[0] });
+    expect(said).toEqual([expect.stringContaining('knows no scene "fast-run"')]);
   });
 });

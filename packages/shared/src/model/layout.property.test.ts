@@ -103,6 +103,7 @@ const WALL_MOVES: [string, number][] = [
   ['ground-floor-wall-office-lobby-east', 1.03],
   ['ground-floor-wall-office-lobby-east', -1.03],
   ['ground-floor-wall-office-library', 1.031],
+  ['ground-floor-wall-office-library', 1.057],
   ['ground-floor-wall-office-library', 1.098],
 ];
 const wallMoves = (interior: readonly Wall[]) =>
@@ -388,6 +389,20 @@ describe('the counterexamples the properties found', () => {
         id: 'ground-floor-wall-office-library',
         message:
           'Wall "ground-floor-wall-office-library" would join the line of wall "ground-floor-wall-kitchen-meeting-room"',
+      }),
+    );
+  });
+
+  it('refuses to move a wall end into the end of a parallel wall beside its line', () => {
+    const issues = issuesOf(house, [
+      { kind: 'moveWall', wallId: WallId.parse('ground-floor-wall-office-library'), by: 1.057 },
+    ]);
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        operation: 0,
+        id: 'ground-floor-wall-office-library',
+        message:
+          'Wall "ground-floor-wall-office-library" would run into wall "ground-floor-wall-kitchen-meeting-room"',
       }),
     );
   });
