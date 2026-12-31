@@ -59,14 +59,25 @@ const DEVICES = {
 };
 const WAYS = ['inside', 'outside'];
 const PRESETS = ['', 'interior'];
+const UNADAPTED = 'adapt-off';
 const partOf = (walk) =>
-  [walk.device, WAYS[walk.index], walk.time, walk.preset].filter(Boolean).join('/');
+  [walk.device, WAYS[walk.index], walk.time, walk.preset, walk.unadapted && UNADAPTED]
+    .filter(Boolean)
+    .join('/');
 const WALKS = PRESETS.flatMap((preset) =>
   Object.keys(TIMES).flatMap((time) =>
     Object.keys(DEVICES).flatMap((device) =>
       WAYS.map((way, index) => ({ time, device, preset, index })),
     ),
   ),
+).concat(
+  Object.keys(DEVICES).map((device) => ({
+    time: 'dusk',
+    device,
+    preset: '',
+    index: 1,
+    unadapted: true,
+  })),
 );
 
 const check = (name, ok, detail = '', blocking = true) => {
@@ -90,9 +101,10 @@ function routed(context, host) {
   });
 }
 
-async function walkRoute(browser, { device, time, base, host, homeId, route, preset }) {
-  const where = `on a ${device}, ${route.name}, at ${time}${preset ? `, with the ${preset} preset` : ''}`;
-  const blocks = (blocking) => !preset && blocking;
+async function walkRoute(browser, { device, time, base, host, homeId, route, preset, unadapted }) {
+  const how = preset ? `, with the ${preset} preset` : unadapted ? ', with ?adapt=off' : '';
+  const where = `on a ${device}, ${route.name}, at ${time}${how}`;
+  const blocks = (blocking) => !preset && !unadapted && blocking;
   const { before, past, back } = DEVICES[device];
   const short = back !== undefined;
   const from = atDoor(route, -before);
@@ -141,6 +153,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
     });
     query.set('home', homeId);
     if (preset) query.set('preset', preset);
+    if (unadapted) query.set('adapt', 'off');
     const response = await page.goto(new URL(`/?${query}`, base).href, {
       waitUntil: 'networkidle',
       timeout: TIMEOUT.PAGE,
