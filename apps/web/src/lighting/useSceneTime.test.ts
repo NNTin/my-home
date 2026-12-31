@@ -4,6 +4,8 @@ import type { SceneTime } from './sceneTime';
 import { setLapse, stopLapse, type LapseRate } from './timeLapse';
 import { useHeldSceneTime, useSceneTime, useSceneTimeAt } from './useSceneTime';
 
+const MID_MINUTE = new Date('2026-06-15T10:00:30Z');
+
 const at = (minute: number): SceneTime => ({ day: Date.UTC(2026, 5, 15), minute, offset: 120 });
 
 describe('the scene time a render holds', () => {
@@ -61,7 +63,7 @@ describe('a time lapse of the sun', () => {
   afterEach(() => vi.useRealTimers());
 
   it('moves the scene one minute at a time at its rate, one render a scene minute', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: MID_MINUTE });
     let renders = 0;
     const { result } = renderHook(
       ({ lapse }: { lapse: LapseRate | undefined }) => {
@@ -85,7 +87,7 @@ describe('a time lapse of the sun', () => {
   });
 
   it('runs past midnight at 60x, keeps its time when its speed changes, and stops back at the fixed time', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: MID_MINUTE });
     const { result, rerender } = renderHook(
       ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(1439, lapse),
       { initialProps: { lapse: 60 as LapseRate | undefined } },
@@ -105,7 +107,7 @@ describe('a time lapse of the sun', () => {
   });
 
   it('stops back at real time without a fixed sun', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: MID_MINUTE });
     const { result, rerender } = renderHook(
       ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(undefined, lapse),
       { initialProps: { lapse: 1440 as LapseRate | undefined } },
@@ -121,7 +123,7 @@ describe('a time lapse of the sun', () => {
   });
 
   it('is started and stopped from the store, and not stored', () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: MID_MINUTE });
     const { result } = renderHook(() => useSceneTime());
     const start = result.current.time.minute;
     act(() => setLapse(1440));
