@@ -11,7 +11,7 @@ import {
 import type { Vec3 } from '../geom/types';
 import type { BakeBlocker } from './bakeBlockers';
 import type { BakeApertures } from './bakeOpenings';
-import { roomAt, type LampRoom } from './lamps';
+import { roomAt, type LampRoom, type RoomSpace } from './lamps';
 import {
   boxFaces,
   clipPolyhedron,
@@ -37,6 +37,7 @@ export interface ShadowRect {
 
 export interface SunInterior {
   rooms: readonly LampRoom[];
+  covered?: readonly RoomSpace[] | undefined;
   min: Vec3;
   max: Vec3;
   portals: readonly (readonly Vec3[])[];
