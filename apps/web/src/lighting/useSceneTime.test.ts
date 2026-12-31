@@ -137,8 +137,8 @@ describe('a time lapse of the sun', () => {
     expect(localStorage.getItem('my-home.graphics') ?? '').not.toContain('lapse');
   });
 
-  it('lets the live minute tick on a few ms before a boundary without taking a step', () => {
-    vi.setSystemTime(NEXT_MINUTE - 5);
+  it('lets the live minute tick on at hh:mm:59.9 without taking a step of a fixed sun', () => {
+    vi.setSystemTime(NEXT_MINUTE - 100);
     let renders = 0;
     const { result } = renderHook(() => {
       renders += 1;
@@ -158,18 +158,35 @@ describe('a time lapse of the sun', () => {
     expect(renders - before).toBe(6);
   });
 
-  it('counts its steps from the live minute a boundary brings, and stops back at it', () => {
-    vi.setSystemTime(NEXT_MINUTE - 5);
+  it('runs across a boundary from hh:mm:59.9 and stops back at the real minute after it', () => {
+    vi.setSystemTime(NEXT_MINUTE - 100);
     const { result, rerender } = renderHook(
       ({ lapse }: { lapse: LapseRate | undefined }) => useSceneTimeAt(undefined, lapse),
       { initialProps: { lapse: 1440 as LapseRate | undefined } },
     );
     expect(result.current.time.minute).toBe(671);
-    act(() => {
-      vi.advanceTimersByTime(260);
-    });
-    expect(result.current.time.minute).toBe(672 + 6);
+    for (let step = 0; step < 6; step++)
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+    expect(Date.now()).toBeGreaterThan(NEXT_MINUTE);
+    expect(result.current.time.minute).toBe(677);
     rerender({ lapse: undefined });
+    expect(result.current.simulated).toBe(false);
+    expect(result.current.time.minute).toBe(672);
+  });
+
+  it('is run from the store across a boundary from hh:mm:59.9', () => {
+    vi.setSystemTime(NEXT_MINUTE - 100);
+    const { result } = renderHook(() => useSceneTime());
+    expect(result.current.time.minute).toBe(671);
+    act(() => setLapse(1440));
+    for (let step = 0; step < 6; step++)
+      act(() => {
+        vi.advanceTimersToNextTimer();
+      });
+    expect(result.current.time.minute).toBe(677);
+    act(() => stopLapse());
     expect(result.current.simulated).toBe(false);
     expect(result.current.time.minute).toBe(672);
   });
