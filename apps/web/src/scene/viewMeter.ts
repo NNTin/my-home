@@ -1,10 +1,12 @@
 import {
+  type Color,
   GLSL3,
   HalfFloatType,
   NearestFilter,
   OrthographicCamera,
   RawShaderMaterial,
   UnsignedByteType,
+  Vector3,
   WebGLRenderTarget,
   type Camera,
   type Mesh,
@@ -25,9 +27,22 @@ export const encodeLog = (stops: number): number =>
 
 export const decodeLog = (value: number): number => value * METER_RANGE + METER_LOW;
 
+type Rgb = readonly [number, number, number];
+
+export function meterTap(rgb: Rgb, a: number, y: number, top: Rgb, bottom: Rgb): number {
+  const uncovered = 1 - Math.min(1, Math.max(0, a));
+  const shown = rgb.map(
+    (c, i) => c + uncovered * ((bottom[i] ?? 0) + ((top[i] ?? 0) - (bottom[i] ?? 0)) * y),
+  );
+  const luminance = 0.2126 * (shown[0] ?? 0) + 0.7152 * (shown[1] ?? 0) + 0.0722 * (shown[2] ?? 0);
+  return Math.log2(Math.max(luminance, 1e-6));
+}
+
 export const METER_FRAGMENT = `
   precision highp float;
   uniform sampler2D tFrame;
+  uniform vec3 meterTop;
+  uniform vec3 meterBottom;
   in vec2 vUv;
   out vec4 meterOut;
   const float CELLS = ${METER_CELLS}.0;
@@ -38,7 +53,9 @@ export const METER_FRAGMENT = `
     for (int i = 0; i < ${METER_TAPS}; i++) {
       for (int j = 0; j < ${METER_TAPS}; j++) {
         vec2 uv = cell + (vec2(float(i), float(j)) + 0.5) / (CELLS * TAPS);
-        sum += log2(max(dot(texture(tFrame, uv).rgb, vec3(${LUMA})), 1e-6));
+        vec4 frame = texture(tFrame, uv);
+        vec3 shown = frame.rgb + (1.0 - clamp(frame.a, 0.0, 1.0)) * mix(meterBottom, meterTop, uv.y);
+        sum += log2(max(dot(shown, vec3(${LUMA})), 1e-6));
       }
     }
     float stops = sum / (TAPS * TAPS);
@@ -69,9 +86,16 @@ export function viewKey(camera: Camera): string {
   return camera.matrixWorld.elements.map((n) => n.toFixed(3)).join(',');
 }
 
+export interface Backdrop {
+  top: Color;
+  bottom: Color;
+}
+
 export class ViewMeter {
   readonly target: WebGLRenderTarget;
   private readonly frame = { value: null as Texture | null };
+  private readonly top = { value: new Vector3() };
+  private readonly bottom = { value: new Vector3() };
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: RawShaderMaterial;
   private readonly quad: Mesh;
@@ -85,7 +109,7 @@ export class ViewMeter {
     });
     this.material = new RawShaderMaterial({
       name,
-      uniforms: { tFrame: this.frame },
+      uniforms: { tFrame: this.frame, meterTop: this.top, meterBottom: this.bottom },
       glslVersion: GLSL3,
       vertexShader: ES3_VERTEX,
       fragmentShader: METER_FRAGMENT,
@@ -99,8 +123,12 @@ export class ViewMeter {
     return this.target.texture;
   }
 
-  meter(renderer: WebGLRenderer, frame: Texture): void {
+  meter(renderer: WebGLRenderer, frame: Texture, backdrop: Backdrop, exposure: number): void {
     this.frame.value = frame;
+    const scale = 1 / Math.max(exposure, 1e-4);
+    const { top, bottom } = backdrop;
+    this.top.value.set(top.r, top.g, top.b).multiplyScalar(scale);
+    this.bottom.value.set(bottom.r, bottom.g, bottom.b).multiplyScalar(scale);
     renderer.setRenderTarget(this.target);
     renderer.render(this.quad, this.camera);
   }

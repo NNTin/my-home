@@ -13,7 +13,7 @@ import {
 import { probeUniforms, type ProbeUniforms } from '../finishes/surface';
 import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, keyNumber, type BakedEye } from './bakedEye';
 import { fullScreenTriangle } from './fullScreen';
-import { ES3_VERTEX, METER_PARS, ViewMeter, viewKey } from './viewMeter';
+import { ES3_VERTEX, METER_PARS, ViewMeter, viewKey, type Backdrop } from './viewMeter';
 import { SH_COEFFICIENTS } from '../lighting/shProjection';
 
 export const ADAPTATION_PARAMETER = 'adapt';
@@ -221,8 +221,8 @@ export class EyeAdaptation {
     return this.on && this.clock.pending;
   }
 
-  meter(renderer: WebGLRenderer, frame: Texture): void {
-    if (this.on) this.meterPass.meter(renderer, frame);
+  meter(renderer: WebGLRenderer, frame: Texture, backdrop: Backdrop, exposure: number): void {
+    if (this.on) this.meterPass.meter(renderer, frame, backdrop, exposure);
   }
 
   update(
