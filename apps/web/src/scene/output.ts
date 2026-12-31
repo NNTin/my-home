@@ -103,6 +103,7 @@ export class FrameOutput {
   private defines: GradingDefines = gradingDefines(UNGRADED);
   private grading: Grading = UNGRADED;
   private rigExposure = 1;
+  private readonly backdrop = { top: new Color(), bottom: new Color() };
   private applied = { grading: UNGRADED, switchedOn: true };
   private readonly outputMaterial = new RawShaderMaterial({
     name: 'my-home output',
@@ -160,9 +161,13 @@ export class FrameOutput {
     return this.owesStill() || this.adaptation.pending;
   }
 
-  private adapt(snap: boolean, moving: boolean) {
-    const exposure = toneMappingExposure(this.rigExposure, { ...this.shown(), exposure: 0 });
-    this.adaptation.update(this.renderer, exposure, this.now(), snap, moving);
+  private adaptExposure(): number {
+    return toneMappingExposure(this.rigExposure, { ...this.shown(), exposure: 0 });
+  }
+
+  private adapt(snap: boolean, moving: boolean, camera: Camera) {
+    const exposure = this.adaptExposure();
+    this.adaptation.update(this.renderer, exposure, this.now(), { snap, moving, camera });
     this.adapted.tAdapted.value = this.adaptation.texture;
   }
 
@@ -289,6 +294,8 @@ export class FrameOutput {
     };
     set('backdropTop', top);
     set('backdropBottom', bottom);
+    this.backdrop.top.set(top);
+    this.backdrop.bottom.set(bottom);
   }
 
   private draw(scene: Scene, camera: Camera, tier: Tier, moving = false): Drawn {
@@ -339,12 +346,13 @@ export class FrameOutput {
       shadedMoving,
     } = drawnStill ?? this.draw(scene, camera, tier, moving);
     light.moving?.movingShaded(shadedMoving);
+    this.adaptation.meter(renderer, frame.texture, this.backdrop, this.adaptExposure());
     cameraInset.draw(renderer, scene, frame);
     this.addBloom(frame, drawn === 'beautiful' || shadedMoving);
     this.still.showing(still);
     this.shownTier = tier = drawn;
     if (this.applied.switchedOn !== outputSwitches.grading) this.applyGrading();
-    this.adapt(light.still === true, light.moving?.moving === true);
+    this.adapt(light.still === true, light.moving?.moving === true, camera);
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
     if (usesFxaa(tier, this.antialiasing)) {

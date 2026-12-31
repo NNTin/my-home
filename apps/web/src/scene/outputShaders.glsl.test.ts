@@ -3,6 +3,7 @@ import { DOWN_FRAGMENT, PREFILTER_FRAGMENT, UP_FRAGMENT } from '../beautiful/blo
 import { type Glslang, glslang, resolvedIncludes } from '../test/glslang';
 import { ADAPTATION_FRAGMENT, ADAPTATION_VERTEX } from './adaptation';
 import { FULL_SCREEN_VERTEX } from './fullScreen';
+import { METER_FRAGMENT } from './viewMeter';
 import type { GradingDefines } from './grading';
 import { OUTPUT_FRAGMENT } from './outputFragment';
 
@@ -51,6 +52,7 @@ describe('the bloom and output shaders as three compiles raw shaders, checked by
     const es3 = (source: string) => `#version 300 es\n${raw('my-home eye adaptation', source)}`;
     expect(validator.compiles(es3(ADAPTATION_VERTEX), 'adaptation.vert')).toBe('');
     expect(validator.compiles(es3(ADAPTATION_FRAGMENT), 'adaptation.frag')).toBe('');
+    expect(validator.compiles(es3(METER_FRAGMENT), 'meter.frag')).toBe('');
   });
 
   it('reports a broken pass, so a pass means the shader is valid', () => {
