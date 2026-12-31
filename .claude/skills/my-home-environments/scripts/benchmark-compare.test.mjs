@@ -7,6 +7,7 @@ import {
   comparisonOf,
   comparisonTable,
   LEAST_FRAME_TIMES,
+  LEAST_WALK_FRAME_TIMES,
   readComparison,
 } from './benchmark-compare.mjs';
 import { FAST, fastRuns, job } from './benchmark-fixtures.mjs';
@@ -38,8 +39,8 @@ describe('a comparison of two commits on the same runner', () => {
   });
 
   it('gives a walk the ratio of its mean frame time, the window\u2019s time over its frames', () => {
-    const head = walkFrames(side([10, 10, 10]), [1, 1, 10]);
-    const base = walkFrames(side([10, 10, 10]), [1, 1, 1]);
+    const head = walkFrames(side([10, 10, 10]), [1, 1, 1, 1, 16]);
+    const base = walkFrames(side([10, 10, 10]), [1, 1, 1, 1, 1]);
     const walk = cellOf(comparisonOf(head, base), 'fast-walk');
     assert.equal(walk?.statistic, 'mean');
     assert.deepEqual(walk?.before.time, { value: 1, min: 1, max: 1 });
@@ -94,6 +95,21 @@ describe('a comparison of two commits on the same runner', () => {
       cellOf(comparisonOf(side([10, 10, 10]), none), 'fast-first')?.verdict,
       'too few frames',
     );
+  });
+
+  it(`asks a walk for ${LEAST_WALK_FRAME_TIMES} frame times a run on both sides, and a view for ${LEAST_FRAME_TIMES}`, () => {
+    const verdictOf = (head, base) => {
+      const headJob = walkFrames(side([10, 10, 10]), head);
+      const baseJob = walkFrames(side([10, 10, 10]), base);
+      return cellOf(comparisonOf(headJob, baseJob), 'fast-walk')?.verdict;
+    };
+    assert.equal(verdictOf([12306, 21776, 10860], [12123, 10934, 11586]), 'too few frames');
+    assert.equal(verdictOf([5, 5, 5, 5], [5, 5, 5, 5, 5]), 'too few frames');
+    assert.equal(verdictOf([5, 5, 5, 5, 5], [5, 5, 5, 5]), 'too few frames');
+    assert.equal(verdictOf([5, 5, 5, 5, 5], [5, 5, 5, 5, 5]), 'measured');
+    const view = side([10, 10, 10]);
+    for (const record of view.runs) record.kept.runs[0].frameMs = [5, 5, 5];
+    assert.equal(cellOf(comparisonOf(view, view), 'fast-first')?.verdict, 'measured');
   });
 
   it('reads the pairs of each job that has a base.json beside its job.json, by device and scene', () => {

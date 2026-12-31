@@ -22,7 +22,9 @@ The plan of a run of benchmark.yml (docs/ci.md § The rendering benchmark).
             Environment: RUNS (1 to 5), RUN_SECONDS (1 to 30), SOAK_SECONDS (0 to 600), WHAT_IFS (true or false),
             COMPARE_TO and HEAD (a branch, a tag or a commit; empty for none).
   baseline  downloads the artifact benchmark of the baseline run into BASELINE_DIR: BASELINE_RUN, or the last
-            successful run of benchmark.yml on develop other than this one. Gives run=… and file=… (its
+            successful run of benchmark.yml on develop other than this one that measured its own commit alone
+            (its benchmark.json has that commit and no comparison; a run with head or compare-to is left out, in
+            BASELINE_DIR/<run>). Gives run=… and file=… (its
             benchmark.json) in GITHUB_OUTPUT, both empty when there is none: a missing baseline is a warning,
             never a failure.
             Environment: GH_TOKEN (actions: read), GITHUB_REPOSITORY, GITHUB_RUN_ID, BASELINE_RUN, BASELINE_DIR.`;
@@ -148,6 +150,7 @@ export const matrixOf = (jobs) => JSON.stringify({ include: jobs });
  * @typedef {{
  *   gh: (args: string[]) => { ok: boolean, stdout: string, stderr: string },
  *   exists: (file: string) => boolean,
+ *   read: (file: string) => string,
  *   warn: (line: string) => void,
  * }} BaselineDeps
  */
@@ -162,62 +165,95 @@ export function baseline(env, deps) {
   const repo = env.GITHUB_REPOSITORY ?? '';
   const dir = env.BASELINE_DIR ?? 'baseline';
   const given = (env.BASELINE_RUN ?? '').trim();
-  let run = given;
-  if (given !== '' && !/^\d+$/.test(given)) {
-    deps.warn(`baseline-run is the id of a run, not '${given}': no baseline`);
-    return none;
-  }
-  if (run === '') {
-    const listed = deps.gh([
+  /**
+   * @param {string} run
+   * @param {string} into
+   */
+  const fetch = (run, into) => {
+    const fetched = deps.gh([
       'run',
-      'list',
+      'download',
+      run,
       '--repo',
       repo,
-      '--workflow',
-      WORKFLOW,
-      '--branch',
-      'develop',
-      '--status',
-      'success',
-      '--limit',
-      '20',
-      '--json',
-      'databaseId',
-      '--jq',
-      '.[].databaseId',
+      '--name',
+      ARTIFACT,
+      '--dir',
+      into,
     ]);
-    if (!listed.ok) {
-      deps.warn(
-        `could not list the runs of ${WORKFLOW} on develop: no baseline (${listed.stderr.trim()})`,
-      );
-      return none;
-    }
-    run =
-      listed.stdout
-        .split('\n')
-        .map((line) => line.trim())
-        .find((id) => /^\d+$/.test(id) && id !== env.GITHUB_RUN_ID) ?? '';
-    if (run === '') return none;
-  }
-  const fetched = deps.gh([
-    'run',
-    'download',
-    run,
-    '--repo',
-    repo,
-    '--name',
-    ARTIFACT,
-    '--dir',
-    dir,
-  ]);
-  const file = path.join(dir, 'benchmark.json');
-  if (!fetched.ok || !deps.exists(file)) {
+    const file = path.join(into, 'benchmark.json');
+    if (fetched.ok && deps.exists(file)) return file;
     deps.warn(
       `the run ${run} has no artifact ${ARTIFACT} with a benchmark.json: no baseline${fetched.ok ? '' : ` (${fetched.stderr.trim()})`}`,
     );
+    return undefined;
+  };
+  if (given !== '') {
+    if (!/^\d+$/.test(given)) {
+      deps.warn(`baseline-run is the id of a run, not '${given}': no baseline`);
+      return none;
+    }
+    const file = fetch(given, dir);
+    return file ? { run: given, file } : none;
+  }
+  const listed = deps.gh([
+    'run',
+    'list',
+    '--repo',
+    repo,
+    '--workflow',
+    WORKFLOW,
+    '--branch',
+    'develop',
+    '--status',
+    'success',
+    '--limit',
+    '20',
+    '--json',
+    'databaseId,headSha',
+    '--jq',
+    '.[] | "\\(.databaseId) \\(.headSha)"',
+  ]);
+  if (!listed.ok) {
+    deps.warn(
+      `could not list the runs of ${WORKFLOW} on develop: no baseline (${listed.stderr.trim()})`,
+    );
     return none;
   }
-  return { run, file };
+  const candidates = listed.stdout
+    .split('\n')
+    .map((line) => /^(\d+) ([0-9a-f]{40})$/.exec(line.trim()))
+    .flatMap((match) => (match && match[1] !== env.GITHUB_RUN_ID ? [[match[1], match[2]]] : []));
+  /** @type {string[]} */
+  const skipped = [];
+  const skip = () =>
+    skipped.length &&
+    deps.warn(
+      `left out as a baseline: the run${skipped.length > 1 ? 's' : ''} ${skipped.join(', ')}, which measured another commit than its own or compared two (compare-to, head)`,
+    );
+  for (const [run = '', sha] of candidates) {
+    const file = fetch(run, path.join(dir, run));
+    if (!file) return none;
+    const value = /** @type {{ commit?: unknown, comparison?: unknown } | undefined} */ (
+      parsed(deps.read(file))
+    );
+    if (value && value.comparison === undefined && value.commit === sha) {
+      skip();
+      return { run, file };
+    }
+    skipped.push(run);
+  }
+  skip();
+  return none;
+}
+
+/** @param {string} text */
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
 }
 
 /** @param {string[]} args */
@@ -254,6 +290,7 @@ export function main(argv, env = process.env) {
       baseline(env, {
         gh,
         exists: existsSync,
+        read: (file) => readFileSync(file, 'utf8'),
         warn: (line) => console.log(`::warning::${line}`),
       }),
     );

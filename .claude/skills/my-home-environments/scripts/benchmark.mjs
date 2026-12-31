@@ -157,13 +157,13 @@ async function main() {
   const baseJob = base && jobRecord({ options, runs: base.runs, reference });
   if (baseJob)
     await writeFile(path.join(out, BASE_RECORD), `${JSON.stringify(baseJob, null, 2)}\n`);
-  for (const [record, label] of [
-    [job, ''],
-    [baseJob, ' (base)'],
+  for (const [record, measuredSide] of [
+    [job, head],
+    [baseJob, base],
   ])
-    if (record)
+    if (record && measuredSide)
       console.log(
-        `${record.ok ? 'ok   ' : 'FAIL '} ${options.job}${label}: ${record.runs.length} of ${options.runs} runs complete, in ${out}`,
+        `${record.ok ? 'ok   ' : 'FAIL '} ${options.job}${measuredSide.label}: ${measuredSide.runs.filter((run) => run.complete).length} of ${options.runs} runs complete, in ${out}`,
       );
   return exitCode(baseJob && !baseJob.ok ? baseJob : job);
 }

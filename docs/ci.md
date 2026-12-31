@@ -290,7 +290,7 @@ for that once the file is on `develop`. It gathers numbers and never fails on on
 | `run-seconds`  | 12      | The length of each run, the page's `run=` (1 to 30)                                                                                       |
 | `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                                          |
 | `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                                              |
-| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                                     |
+| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop` that measured its own commit alone                  |
 | `compare-to`   | empty   | A commit to measure on the same runner as the head, like a pull request's base ([Before and after](#before-and-after-on-the-same-runner)) |
 | `head`         | empty   | The commit to measure; empty: the one the run is on. The scripts and the workflow are always the run's own                                |
 
@@ -329,9 +329,10 @@ job measures both commits on its runner:
   and scene (`benchmark-compare.mjs`): each side's frame time and p95, and after ÷ before as the middle of the
   pairs' ratios with their range. A pair is a run's base and head. A scene's frame time is its median; a walk's is
   its mean, the window's time over its frames, as a walk's frames change along its path. A cell where a run of
-  either side has fewer than 3 frame times has no ratio: `verdict` is `too few frames` and the table says "too few
-  frames, no verdict", so no change is read from it. A desktop's beautiful walk is one: it draws a frame in 15 to
-  30 s on a software renderer, 1 or 2 frame times in its 60 s.
+  either side has fewer than 3 frame times, or fewer than 5 in a walk, has no ratio: `verdict` is `too few frames`
+  and the table says "too few frames, no verdict", so no change is read from it. A walk needs more, as one stalled
+  frame of 3 moves its mean by a third. The desktop walks are such cells: a frame takes 11 s fast and 15 to 30 s
+  beautiful on a software renderer, 1 to 3 frame times in a run.
 - The what-ifs and the soak measure the head alone. An A/A run, `compare-to` the head's own commit, shows what is
   left of the runner: every ratio with a verdict within ±5 %.
 

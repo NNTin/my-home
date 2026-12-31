@@ -13,10 +13,13 @@ const pageRun = (kept, scene) => {
 };
 
 export const LEAST_FRAME_TIMES = 3;
+export const LEAST_WALK_FRAME_TIMES = 5;
 export const TOO_FEW = 'too few frames';
 export const MEASURED = 'measured';
 
 export const statisticOf = (scene) => (scene.endsWith('-walk') ? 'mean' : 'median');
+export const leastFrameTimesOf = (scene) =>
+  statisticOf(scene) === 'mean' ? LEAST_WALK_FRAME_TIMES : LEAST_FRAME_TIMES;
 
 const mean = (values) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
@@ -52,11 +55,10 @@ export function comparisonOf(head, base) {
     .filter((scene) => SCENES.includes(scene))
     .map((scene) => {
       const pairs = pairsOf(head, base, scene);
+      const least = leastFrameTimesOf(scene);
       const enough =
         pairs.length > 0 &&
-        pairs.every(
-          (pair) => pair.before.count >= LEAST_FRAME_TIMES && pair.after.count >= LEAST_FRAME_TIMES,
-        );
+        pairs.every((pair) => pair.before.count >= least && pair.after.count >= least);
       const side = (key) => ({
         time: across(pairs.map((pair) => pair[key].time)),
         p95: across(pairs.map((pair) => pair[key].p95)),
@@ -118,7 +120,7 @@ export function comparisonTable(cells) {
   return [
     '### Before → after on the same runner',
     '',
-    `Before: ${commits(cells, 'base')}; after: ${commits(cells, 'head')}. Each job measures both in turn once a run, before first in odd runs and after first in even ones; a pair is one run of each. A scene is its runs' median frame time, a walk their mean (the window's time over its frames). After ÷ before is the middle of the pairs' ratios, with their range; a cell where a run of either side has fewer than ${LEAST_FRAME_TIMES} frame times has ${NO_VERDICT}.`,
+    `Before: ${commits(cells, 'base')}; after: ${commits(cells, 'head')}. Each job measures both in turn once a run, before first in odd runs and after first in even ones; a pair is one run of each. A scene is its runs' median frame time, a walk their mean (the window's time over its frames). After ÷ before is the middle of the pairs' ratios, with their range; a cell where a run of either side has fewer than ${LEAST_FRAME_TIMES} frame times, or a walk fewer than ${LEAST_WALK_FRAME_TIMES}, has ${NO_VERDICT}.`,
     '',
     '| Device | Scene | Of | Before | After | After ÷ before | Before, p95 | After, p95 | After ÷ before, p95 | Pairs |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',

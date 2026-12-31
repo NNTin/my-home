@@ -255,11 +255,13 @@ describe('the baseline of a benchmark run', () => {
     BASELINE_DIR: 'base',
     BASELINE_RUN: '',
   };
+  const sha = (run) => String(run).repeat(40).slice(0, 40);
   const fake = ({
-    listed = '300\n200\n100\n',
+    listed = `300 ${sha(3)}\n200 ${sha(2)}\n100 ${sha(1)}\n`,
     listOk = true,
     download = true,
     file = true,
+    measured = (run) => ({ commit: sha(String(run)[0]) }),
   } = {}) => {
     const calls = [];
     const warnings = [];
@@ -273,6 +275,7 @@ describe('the baseline of a benchmark run', () => {
           return { ok: download, stdout: '', stderr: download ? '' : 'no artifact' };
         },
         exists: () => file,
+        read: (path) => JSON.stringify(measured(path.split(/[\\/]/).at(-2))),
         warn: (line) => warnings.push(line),
       },
     };
@@ -282,14 +285,39 @@ describe('the baseline of a benchmark run', () => {
     const { calls, deps, warnings } = fake();
     assert.deepEqual(baseline(env, deps), {
       run: '200',
-      file: path.join('base', 'benchmark.json'),
+      file: path.join('base', '200', 'benchmark.json'),
     });
     assert.equal(
       calls[0],
-      'run list --repo o/r --workflow benchmark.yml --branch develop --status success --limit 20 --json databaseId --jq .[].databaseId',
+      'run list --repo o/r --workflow benchmark.yml --branch develop --status success --limit 20 --json databaseId,headSha --jq .[] | "\\(.databaseId) \\(.headSha)"',
     );
-    assert.equal(calls[1], 'run download 200 --repo o/r --name benchmark --dir base');
+    assert.equal(
+      calls[1],
+      `run download 200 --repo o/r --name benchmark --dir ${path.join('base', '200')}`,
+    );
     assert.deepEqual(warnings, []);
+  });
+
+  it('leaves out a run that compared two commits or measured another than its own, and says so', () => {
+    for (const measured of [
+      (run) => ({ commit: sha(String(run)[0]), ...(run === '200' && { comparison: [] }) }),
+      (run) => ({ commit: run === '200' ? sha(9) : sha(String(run)[0]) }),
+    ]) {
+      const { calls, deps, warnings } = fake({ measured });
+      assert.deepEqual(baseline(env, deps), {
+        run: '100',
+        file: path.join('base', '100', 'benchmark.json'),
+      });
+      assert.equal(calls.length, 3);
+      assert.deepEqual(warnings, [
+        'left out as a baseline: the run 200, which measured another commit than its own or compared two (compare-to, head)',
+      ]);
+    }
+    const { deps, warnings } = fake({ measured: () => ({ commit: sha(9) }) });
+    assert.deepEqual(baseline(env, deps), { run: '', file: '' });
+    assert.deepEqual(warnings, [
+      'left out as a baseline: the runs 200, 100, which measured another commit than its own or compared two (compare-to, head)',
+    ]);
   });
 
   it('is the run asked for, without a look at the list', () => {
@@ -302,7 +330,7 @@ describe('the baseline of a benchmark run', () => {
   });
 
   it('is none, silently, when no other run of develop succeeded', () => {
-    for (const listed of ['', '300\n']) {
+    for (const listed of ['', `300 ${sha(3)}\n`]) {
       const { calls, deps, warnings } = fake({ listed });
       assert.deepEqual(baseline(env, deps), { run: '', file: '' });
       assert.equal(calls.length, 1);
