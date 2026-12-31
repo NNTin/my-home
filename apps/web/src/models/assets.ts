@@ -13,7 +13,12 @@ export interface ModelRow {
   kind: string;
   name: string;
   bytes: number;
-  poses: Readonly<Record<string, { triangles: number; size: number[] }>>;
+  poses: Readonly<
+    Record<
+      string,
+      { triangles: number; size: number[]; far?: { triangles: number; error: number } }
+    >
+  >;
   clips: Readonly<
     Record<string, { pose: string; loop: boolean; seconds: number; strideMetres?: number }>
   >;

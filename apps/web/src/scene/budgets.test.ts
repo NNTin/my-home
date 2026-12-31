@@ -26,6 +26,12 @@ import {
 } from './furnitureBatches';
 import { furnitureDraws } from './FurnitureLayer';
 import { furnitureViews } from './furnitureViews';
+import { Mesh, Object3D, PerspectiveCamera, Vector3 } from 'three';
+import { farChosen, farDetailOf, farFor, pixelsPerMetre } from '../graphics/farDetail';
+import { edgeTufts, meshTriangles } from '../beautiful/tufts';
+import { initialCamera } from './SceneCanvas';
+import { modelRow } from '../models/assets';
+import type { Batch } from './batches';
 
 const DRAW_CALLS = BUDGETS.drawCalls;
 const TRIANGLES_WHOLE = BUDGETS.trianglesWhole;
@@ -69,6 +75,11 @@ function frame(v: Visibility, selectedId?: string, merger: FurnitureMerger = fur
     [...d.fixed, ...d.moving].filter((b) => !d.merged || !mergeable(b)),
   );
   const meshes = [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...merged, ...own];
+  const firstView = firstViewCamera();
+  const drawn = (m: Batch) => {
+    const far = farDetailOf(m.geometry);
+    return far && farFor(PLACED, m.geometry, firstView, VIEW.height) ? far.triangles : m.triangles;
+  };
   return {
     shell: shellShown.length,
     pieces: piecesShown.length,
@@ -79,8 +90,46 @@ function frame(v: Visibility, selectedId?: string, merger: FurnitureMerger = fur
     mergedMeshes: merged.length,
     drawCalls: meshes.length + OTHER_DRAW_CALLS,
     triangles: meshes.reduce((n, m) => n + m.triangles, 0),
+    firstViewTriangles: [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...merged].reduce(
+      (n, m) => n + drawn(m),
+      own.reduce((n, m) => n + m.triangles, 0),
+    ),
   };
 }
+
+const VIEW = { width: 1280, height: 800 };
+const PLACED = new Object3D();
+
+function firstViewCamera() {
+  const camera = new PerspectiveCamera(45, VIEW.width / VIEW.height);
+  camera.position.set(...initialCamera(scene.bounds, VIEW.width / VIEW.height));
+  camera.updateMatrixWorld();
+  return camera;
+}
+
+function modelTriangles() {
+  const camera = firstViewCamera();
+  const cats = (model.actors ?? []).map((actor) => {
+    const stand = modelRow(actor.model)?.poses.stand;
+    if (!stand?.far) throw new Error(`${actor.model} has no far mesh`);
+    const level = scene.levels.find((l) => l.id === actor.rest.levelId);
+    const at = new Vector3(actor.rest.at.x.value, level?.elevation ?? 0, actor.rest.at.z.value);
+    const px =
+      stand.far.error * pixelsPerMetre(camera, VIEW.height, at.distanceTo(camera.position));
+    return farChosen(px) ? stand.far.triangles : stand.triangles;
+  });
+  const pixy = modelRow('electric.emeet-pixy')?.poses.rest?.triangles ?? 0;
+  const pixies = items.filter((item) => item.typeId === 'electric.emeet-pixy').length;
+  return { cats, all: cats.reduce((n, t) => n + t, 0) + pixies * pixy };
+}
+
+const TUFT_TRIANGLES = 8;
+
+const edgeTuftTriangles = () =>
+  shell
+    .filter((b) => b.finish === 'grass.lawn')
+    .reduce((n, b) => n + edgeTufts(meshTriangles(new Mesh(b.geometry))).length, 0) *
+  TUFT_TRIANGLES;
 
 describe('draw-call and triangle budgets of "Our home"', () => {
   it('has placements in its seed', () => {
@@ -128,6 +177,19 @@ describe('draw-call and triangle budgets of "Our home"', () => {
 
   it('the whole house is within the triangle budget', () => {
     expect(frame(wholeVisibility(scene)).triangles).toBeLessThanOrEqual(TRIANGLES_WHOLE);
+  });
+
+  it('the whole house seen from the first view, with its cats and tufts, is within the triangle budget in both tiers', () => {
+    const { cats, all } = modelTriangles();
+    expect(cats).toEqual([modelRow('cat.chili')?.poses.stand?.far?.triangles, expect.any(Number)]);
+    expect(cats[1]).toBe(cats[0]);
+    const whole = frame(wholeVisibility(scene));
+    expect(whole.firstViewTriangles).toBeLessThan(whole.triangles);
+    const fast = whole.firstViewTriangles + all;
+    const beautiful = fast + edgeTuftTriangles();
+    expect(edgeTuftTriangles()).toBeGreaterThan(0);
+    expect(fast).toBeLessThanOrEqual(TRIANGLES_WHOLE);
+    expect(beautiful).toBeLessThanOrEqual(TRIANGLES_WHOLE);
   });
 
   it('every placed type at its default size and every piece of the home is within a piece\u2019s triangles', () => {

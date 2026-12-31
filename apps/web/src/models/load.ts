@@ -6,6 +6,7 @@ import {
   Texture,
   type Mesh,
   type MeshStandardMaterial,
+  type Object3D,
 } from 'three';
 import {
   GLTFLoader,
@@ -15,7 +16,10 @@ import {
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
 import { modelRow, modelUrl } from './assets';
-import type { LoadedModel } from './instance';
+import { setFarDetail } from '../graphics/farDetail';
+import { POSE_PREFIX, type LoadedModel } from './instance';
+
+export const FAR_PREFIX = 'far_';
 
 export const PHONE_COAT = 1024;
 
@@ -76,6 +80,23 @@ export const embeddedCoat =
     },
   });
 
+export function foldFarMeshes(scene: Object3D): void {
+  const lights: Mesh[] = [];
+  scene.traverse((object) => {
+    if ((object as Mesh).isMesh && object.name.startsWith(FAR_PREFIX)) lights.push(object as Mesh);
+  });
+  for (const light of lights) {
+    const pose = scene.getObjectByName(POSE_PREFIX + light.name.slice(FAR_PREFIX.length)) as
+      Mesh | undefined;
+    const index = light.geometry.index;
+    const { farError } = light.userData as { farError?: number };
+    light.removeFromParent();
+    for (const made of [light.material].flat()) made.dispose();
+    if (!pose?.isMesh || !index || farError === undefined) continue;
+    setFarDetail(pose.geometry, { index, error: farError, triangles: index.count / 3 });
+  }
+}
+
 async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
   const row = modelRow(id);
   const url = modelUrl(id);
@@ -99,6 +120,7 @@ async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
     .setMeshoptDecoder(MeshoptDecoder)
     .register(embeddedCoat(device))
     .parseAsync(bytes, '');
+  foldFarMeshes(gltf.scene);
   const meshes: Mesh[] = [];
   gltf.scene.traverse((object) => {
     const mesh = object as Mesh;

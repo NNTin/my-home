@@ -100,9 +100,13 @@ const ring = (segments: number): Ring => {
   return found;
 };
 
-export function rawCylinder(radius: number, height: number): RawShape | undefined {
+export function rawCylinder(
+  radius: number,
+  height: number,
+  around = segmentsAround(radius * 2),
+): RawShape | undefined {
   if (!(radius > 0)) return undefined;
-  const { segments, sin: SIN, cos: COS, vertices, index } = ring(segmentsAround(radius * 2));
+  const { segments, sin: SIN, cos: COS, vertices, index } = ring(around);
   const rim = segments + 1;
   return {
     vertices,

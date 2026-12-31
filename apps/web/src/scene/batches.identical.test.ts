@@ -14,7 +14,10 @@ import {
 } from '../builder/drawList';
 import type { DrawShape } from '../builder/partShape';
 import { furniture } from '../catalog/furniture';
-import { batches, boxProjection, finishHasTexture, planar, shapeGeometry } from './batches';
+import { farSegments, segmentsAround } from '../builder/segments';
+import { farDetailOf } from '../graphics/farDetail';
+import { batches, finishHasTexture, shapeGeometry } from './batches';
+import { boxProjection, planar } from './batchUvs';
 
 function uvsOf(g: BufferGeometry, project: typeof boxProjection) {
   const position = g.getAttribute('position');
@@ -35,13 +38,29 @@ function uvsOf(g: BufferGeometry, project: typeof boxProjection) {
   return uv;
 }
 
-function withThree(items: readonly DrawItem[], textured: boolean) {
+const roundRadius = (shape: DrawShape) =>
+  shape.kind === 'cylinder'
+    ? shape.diameter / 2
+    : shape.kind === 'lathe'
+      ? Math.max(...shape.profile.map(([r]) => r))
+      : 0;
+
+const farAround = (shape: DrawShape) => {
+  const radius = roundRadius(shape);
+  const near = segmentsAround(radius * 2);
+  const far = radius > 0 ? farSegments(radius, near) : near;
+  return far < near ? far : undefined;
+};
+
+function withThree(items: readonly DrawItem[], textured: boolean, far = false) {
   const position: number[] = [];
   const normal: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
   for (const item of items) {
-    const g = shapeGeometry(item.shape);
+    const around = far ? farAround(item.shape) : undefined;
+    if (far && around === undefined) continue;
+    const g = shapeGeometry(item.shape, around);
     const local = !item.uv && item.shape.kind !== 'prism' && item.shape.kind !== 'surface';
     if (textured && local) uv.push(...uvsOf(g, boxProjection));
     g.applyMatrix4(new Matrix4().fromArray(item.matrix));
@@ -65,12 +84,38 @@ function expectTheSameBytes(items: readonly DrawItem[]) {
     const own = items.filter((item) => batchKey(item) === batch.key);
     const textured = finishHasTexture(batch.finish) || batch.texture !== undefined;
     const three = withThree(own, textured);
+    const far = withThree(own, textured, true);
     const g = batch.geometry;
-    expect(bits(g.getAttribute('position').array)).toBe(bits(three.position));
-    expect(bits(g.getAttribute('normal').array)).toBe(bits(three.normal));
+    const near = three.position.length / 3;
+    const part = (name: string, size: number, from: number, to?: number) =>
+      bits(g.getAttribute(name).array.slice(from * size, to === undefined ? undefined : to * size));
+    expect(part('position', 3, 0, near)).toBe(bits(three.position));
+    expect(part('normal', 3, 0, near)).toBe(bits(three.normal));
     expect(Array.from(g.index?.array ?? [])).toEqual(three.index);
     expect(g.hasAttribute('uv')).toBe(textured);
-    if (textured) expect(bits(g.getAttribute('uv').array)).toBe(bits(three.uv));
+    if (textured) expect(part('uv', 2, 0, near)).toBe(bits(three.uv));
+    expect(part('position', 3, near)).toBe(bits(far.position));
+    expect(part('normal', 3, near)).toBe(bits(far.normal));
+    if (textured) expect(part('uv', 2, near)).toBe(bits(far.uv));
+    expect(farDetailOf(g) !== undefined).toBe(far.position.length > 0);
+    if (far.position.length > 0) {
+      const expected: number[] = [];
+      let [nearFrom, farFrom, farVertex] = [0, 0, near];
+      for (const item of own) {
+        const nearCount = withThree([item], false).index.length;
+        if (farAround(item.shape) === undefined)
+          expected.push(...three.index.slice(nearFrom, nearFrom + nearCount));
+        else {
+          const one = withThree([item], false, true);
+          expected.push(...one.index.map((k) => k + farVertex));
+          farVertex += one.position.length / 3;
+          farFrom += one.index.length;
+        }
+        nearFrom += nearCount;
+      }
+      expect(farFrom).toBe(far.index.length);
+      expect(Array.from(farDetailOf(g)?.index.array ?? [])).toEqual(expected);
+    }
     compared += own.length;
   }
   expect(compared).toBe(items.length);

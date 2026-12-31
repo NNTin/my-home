@@ -1382,7 +1382,7 @@ in the default view. The rest of a frame is 62 shell batches, 23 meshes of 17 do
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | Draw calls                       | A unit test counts batches and piece meshes of `home.json` with its seed, per visibility                                                                                                                                                           | `pnpm test` (CI)       |
 | Draw calls, real                 | `mobile-smoke.sh` counts WebGL draw calls, with the thresholds and the idle check per tier                                                                                                                                                         | Smokes on staging      |
-| Triangles                        | A unit test sums triangles of the merged geometry and of every piece type at its default size                                                                                                                                                      | `pnpm test` (CI)       |
+| Triangles                        | A unit test sums triangles of the merged geometry and of every piece type at its default size, and the whole house from the first view with its far meshes, cats and tufts (§10.4)                                                                 | `pnpm test` (CI)       |
 | Texture download, memory         | The manifest test of §5.3 sums, per device, exactly the files that device fetches (one size per set) and computes their memory. A second test of the texture loader asserts that a device never requests the other size                            | `pnpm test` (CI)       |
 | Chunk sizes                      | `tools/check-bundle.mjs` reads the build output and compares with `apps/web/bundle-budget.json`                                                                                                                                                    | CI, after `pnpm build` |
 | No static import of a lazy chunk | The same script fails if `render-beautiful` or `render-path` code is in the main chunk                                                                                                                                                             | CI, after `pnpm build` |
@@ -1406,6 +1406,32 @@ third column with the budgets of §10.1 for this device class next to the measur
 (no secure context, or permission refused) the table is shown selected, to be copied by hand. Copying draws no
 frame. The readout folds to its two buttons; it starts folded where the view is low (a phone held sideways),
 and while walking it stands clear of the walk controls: held sideways, its rows scroll below the walk bar.
+
+### 10.4 Far meshes
+
+A frame draws a lighter mesh of the few things that carry most of its triangles while the difference is under
+half a pixel. The benchmark's triangles by group ([ci.md](../ci.md#the-rendering-benchmark)) chose them: the furniture (about half of a frame)
+and the loaded models (a third, of that 37,344 for the two cats), in the first view and the whole house.
+
+- **What has one:** a cat's pose (`far_<pose>` in its GLB, [models.md](../models.md#a-far-mesh)) and every round
+  catalogue part, a cylinder or a lathe whose far version has fewer sides ([adding-piece-type.md](../adding-piece-type.md)).
+  A box stays a box, a rounded box, an outline and the lawn's tufts keep theirs: their triangles do not shrink
+  with distance, or each tuft would pop.
+- **One vertex buffer:** the far mesh is a second index over the same vertices: the GLB's far primitive reuses
+  its pose's accessors, and a batch writes the far sides of its round parts after all its near vertices, so the
+  near part is byte for byte what it was. Merged furniture concatenates both indices.
+- **Chosen by its error on screen** (`graphics/farDetail.ts`): each far mesh knows how far it strays from the full
+  one in metres (5 mm at most for a round part, 2.9 mm for a cat, measured by the simplifier). Before each draw of
+  the view, that error times the camera's pixels per metre at the nearest point of the mesh's box decides: below
+  0.4 px the far index, above 0.5 px the full one, and between them the one drawn last, so a camera that rocks at
+  the edge does not flicker. A merged mesh switches as a whole; inside the house its box contains the camera,
+  so a walk draws every mesh in full.
+- **Only during its own draw:** the far index is set before the mesh is drawn and taken back after. A shadow map,
+  a section's caps, the path tracer and a raycast all see the full mesh. Switching links no program and uploads
+  only the small index once.
+
+The unit test of §10.2 counts the whole house as the first view's camera sees it (1280 × 800, 45°), with the
+cats, the PIXYs and the lawn's edge tufts: within 150,000 triangles in both tiers.
 
 ## 11. Testing and verification
 

@@ -43,6 +43,19 @@ describe('the model assets', () => {
     }
   });
 
+  it('give each cat a far mesh of at most a fifth of its triangles, which Pepper takes from Chili', () => {
+    for (const [id, row] of modelRows()) {
+      const stand = row.poses.stand;
+      expect(stand?.far, id).toBeDefined();
+      if (!stand?.far) continue;
+      expect(stand.far.triangles).toBeLessThanOrEqual(stand.triangles / 5);
+      expect(stand.far.triangles).toBeGreaterThan(1000);
+      expect(stand.far.error).toBeGreaterThan(0);
+      expect(stand.far.error).toBeLessThan(0.01);
+    }
+    expect(modelRow('cat.pepper')?.poses).toBe(modelRow('cat.chili')?.poses);
+  });
+
   it('give each piece model the size its catalogue type is fixed to, with the nodes it turns', () => {
     for (const id of PIECE_MODEL_IDS) {
       const row = modelRow(id);
