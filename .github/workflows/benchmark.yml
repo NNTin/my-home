@@ -10,7 +10,7 @@ on:
       run-seconds:
         description: Seconds of each run of the measuring page, its run= (1 to 30)
         type: number
-        default: 4
+        default: 12
       soak-seconds:
         description: Seconds of continuous turning before the last run, its soak= (0 to 600); above 0 adds phone-soak
         type: number
