@@ -1,5 +1,11 @@
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
+import { ADAPT_KEY, adaptedStops } from './adaptation';
+
+const grey = (mean: number): [number, number, number] => {
+  const dc = mean / 0.282095;
+  return [dc, dc, dc];
+};
 import {
   decodeLog,
   encodeLog,
@@ -8,7 +14,10 @@ import {
   METER_LOW,
   METER_PARS,
   METER_RANGE,
+  meterFloor,
+  meteredStops,
   meterTap,
+  type Tap,
   viewKey,
 } from './viewMeter';
 
@@ -32,19 +41,49 @@ describe("the view's own light the eye adapts to", () => {
     const ground = [0.2, 0.2, 0.2] as const;
     const luma = (c: readonly number[]) =>
       0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
-    expect(meterTap([0, 0, 0], 0, 1, sky, ground)).toBeCloseTo(Math.log2(luma(sky)), 9);
-    expect(meterTap([0, 0, 0], 0, 0, sky, ground)).toBeCloseTo(Math.log2(luma(ground)), 9);
-    expect(meterTap([0, 0, 0], 0, 1, sky, ground)).toBeGreaterThan(-3);
+    expect(meterTap([0, 0, 0], 0, 1, { top: sky, bottom: ground })).toBeCloseTo(
+      Math.log2(luma(sky)),
+      9,
+    );
+    expect(meterTap([0, 0, 0], 0, 0, { top: sky, bottom: ground })).toBeCloseTo(
+      Math.log2(luma(ground)),
+      9,
+    );
+    expect(meterTap([0, 0, 0], 0, 1, { top: sky, bottom: ground })).toBeGreaterThan(-3);
   });
 
   it('reads a partly covered edge as the frame over the backdrop, and a covered tap as the frame', () => {
     const sky = [0.8, 0.8, 0.8] as const;
     const wall = 0.1;
-    expect(meterTap([wall / 2, wall / 2, wall / 2], 0.5, 1, sky, sky)).toBeCloseTo(
+    expect(meterTap([wall / 2, wall / 2, wall / 2], 0.5, 1, { top: sky, bottom: sky })).toBeCloseTo(
       Math.log2(wall / 2 + 0.4),
       9,
     );
-    expect(meterTap([wall, wall, wall], 1, 1, sky, sky)).toBeCloseTo(Math.log2(wall), 9);
+    expect(meterTap([wall, wall, wall], 1, 1, { top: sky, bottom: sky })).toBeCloseTo(
+      Math.log2(wall),
+      9,
+    );
+  });
+
+  it('lowers the lift for a view with a share of sky, as an eye looking toward a window does', () => {
+    const backdrop = { top: [0.9, 0.95, 1.1] as const, bottom: [0.3, 0.3, 0.3] as const };
+    const room: Tap = { rgb: [0.1, 0.1, 0.1], a: 1, y: 0.5 };
+    const sky: Tap = { rgb: [0, 0, 0], a: 0, y: 0.8 };
+    const walls = Array.from({ length: 100 }, () => room);
+    const window = [...walls.slice(0, 90), ...Array.from({ length: 10 }, () => sky)];
+    const roomOnly = meteredStops(walls, backdrop);
+    const withSky = meteredStops(window, backdrop);
+    expect(withSky).toBeGreaterThan(roomOnly);
+    expect(
+      adaptedStops([{ dc: grey(0.12), weight: 1 }], ADAPT_KEY, { view: withSky }),
+    ).toBeLessThan(adaptedStops([{ dc: grey(0.12), weight: 1 }], ADAPT_KEY, { view: roomOnly }));
+  });
+
+  it('keeps a black of an 8-bit frame near its resolution, not at -20 stops', () => {
+    const black = { top: [0, 0, 0] as const, bottom: [0, 0, 0] as const };
+    expect(meterTap([0, 0, 0], 1, 0.5, { ...black, floor: meterFloor(false) })).toBe(-8);
+    expect(meterTap([0, 0, 0], 1, 0.5, { ...black, floor: meterFloor(true) })).toBe(-20);
+    expect(METER_FRAGMENT).toContain('meterFloor));');
   });
 
   it('sees the backdrop where the frame leaves it uncovered, as the output pass shows it', () => {

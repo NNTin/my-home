@@ -29,20 +29,41 @@ export const decodeLog = (value: number): number => value * METER_RANGE + METER_
 
 type Rgb = readonly [number, number, number];
 
-export function meterTap(rgb: Rgb, a: number, y: number, top: Rgb, bottom: Rgb): number {
+export const meterFloor = (floats: boolean): number => (floats ? 2 ** -20 : 2 ** -8);
+
+export function meterTap(
+  rgb: Rgb,
+  a: number,
+  y: number,
+  { top, bottom, floor = 2 ** -20 }: { top: Rgb; bottom: Rgb; floor?: number },
+): number {
   const uncovered = 1 - Math.min(1, Math.max(0, a));
   const shown = rgb.map(
     (c, i) => c + uncovered * ((bottom[i] ?? 0) + ((top[i] ?? 0) - (bottom[i] ?? 0)) * y),
   );
   const luminance = 0.2126 * (shown[0] ?? 0) + 0.7152 * (shown[1] ?? 0) + 0.0722 * (shown[2] ?? 0);
-  return Math.log2(Math.max(luminance, 1e-6));
+  return Math.log2(Math.max(luminance, floor));
 }
+
+export interface Tap {
+  rgb: Rgb;
+  a: number;
+  y: number;
+}
+
+export const meteredStops = (
+  taps: readonly Tap[],
+  backdrop: { top: Rgb; bottom: Rgb; floor?: number },
+): number =>
+  taps.reduce((sum, { rgb, a, y }) => sum + meterTap(rgb, a, y, backdrop), 0) /
+  Math.max(taps.length, 1);
 
 export const METER_FRAGMENT = `
   precision highp float;
   uniform sampler2D tFrame;
   uniform vec3 meterTop;
   uniform vec3 meterBottom;
+  uniform float meterFloor;
   in vec2 vUv;
   out vec4 meterOut;
   const float CELLS = ${METER_CELLS}.0;
@@ -55,7 +76,7 @@ export const METER_FRAGMENT = `
         vec2 uv = cell + (vec2(float(i), float(j)) + 0.5) / (CELLS * TAPS);
         vec4 frame = texture(tFrame, uv);
         vec3 shown = frame.rgb + (1.0 - clamp(frame.a, 0.0, 1.0)) * mix(meterBottom, meterTop, uv.y);
-        sum += log2(max(dot(shown, vec3(${LUMA})), 1e-6));
+        sum += log2(max(dot(shown, vec3(${LUMA})), meterFloor));
       }
     }
     float stops = sum / (TAPS * TAPS);
@@ -109,7 +130,12 @@ export class ViewMeter {
     });
     this.material = new RawShaderMaterial({
       name,
-      uniforms: { tFrame: this.frame, meterTop: this.top, meterBottom: this.bottom },
+      uniforms: {
+        tFrame: this.frame,
+        meterTop: this.top,
+        meterBottom: this.bottom,
+        meterFloor: { value: meterFloor(floats) },
+      },
       glslVersion: GLSL3,
       vertexShader: ES3_VERTEX,
       fragmentShader: METER_FRAGMENT,
