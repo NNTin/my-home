@@ -8,7 +8,11 @@ import {
 } from '../api';
 import { attempt, type Outcome } from '../save';
 import { loadingGone } from '../loading/loading';
-import { serveStoreTextures } from '../finishes/storeTextures';
+import {
+  forgetStoreTextures,
+  serveStoreTextures,
+  storeTexturesFailed,
+} from '../finishes/storeTextures';
 import { useRuns } from '../scope/useRuns';
 import { failed, type Problem } from '../problem/problem';
 
@@ -55,16 +59,18 @@ export function useGeneratedImages(
       serveStoreTextures(images);
       setState({ images, limit });
     } catch (err) {
-      if (!turn.ended)
-        setState((s) => ({
-          ...s,
-          error: failed('The generated images could not be loaded.', err),
-        }));
+      if (turn.ended) return;
+      storeTexturesFailed();
+      setState((s) => ({
+        ...s,
+        error: failed('The generated images could not be loaded.', err),
+      }));
     }
   }, [api, generation, homeId, reloads]);
   useEffect(() => {
     void reload();
   }, [reload]);
+  useEffect(() => forgetStoreTextures, [homeId]);
 
   return useMemo(() => {
     const settle = async (saving: Promise<Outcome<unknown>>) => {

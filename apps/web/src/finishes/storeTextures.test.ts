@@ -1,6 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testGeneratedImage } from '../test/fixtures';
-import { forgetStoreTextures, serveStoreTextures, storeServes } from './storeTextures';
+import {
+  forgetStoreTextures,
+  onStoreTextures,
+  serveStoreTextures,
+  storeServes,
+  storeTexturesFailed,
+} from './storeTextures';
 
 const TEXTURE = 'ai-00000000-0000-4000-8000-000000000001';
 const TRASHED = 'ai-00000000-0000-4000-8000-000000000002';
@@ -25,6 +31,30 @@ describe('the textures the image store serves', () => {
     ]);
     await expect(asked).resolves.toBe(true);
     expect([TEXTURE, TRASHED, CLEANUP, GONE].map(storeServes)).toEqual([true, false, false, false]);
+  });
+
+  it('settles the waiting ones as not served when the list fails, and tells the textures when a list arrives', async () => {
+    const lists = vi.fn();
+    const off = onStoreTextures(lists);
+    const asked = storeServes(TEXTURE);
+    storeTexturesFailed();
+    await expect(asked).resolves.toBe(false);
+    serveStoreTextures([testGeneratedImage({ id: TEXTURE, kind: 'texture', sources: [] })]);
+    expect(storeServes(TEXTURE)).toBe(true);
+    expect(lists).toHaveBeenCalledTimes(2);
+    off();
+  });
+
+  it('waits again once forgotten, keeping the requests that wait', async () => {
+    const first = storeServes(TEXTURE);
+    forgetStoreTextures();
+    serveStoreTextures([testGeneratedImage({ id: TEXTURE, kind: 'texture', sources: [] })]);
+    await expect(first).resolves.toBe(true);
+    forgetStoreTextures();
+    const second = storeServes(TEXTURE);
+    expect(second).toBeInstanceOf(Promise);
+    serveStoreTextures([]);
+    await expect(second).resolves.toBe(false);
   });
 
   it('serves nothing when the store has no generated image, as on a fresh environment', async () => {
