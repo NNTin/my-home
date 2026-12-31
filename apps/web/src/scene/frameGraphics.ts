@@ -11,12 +11,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Scene, ShadowMapType, WebGLRenderer } from 'three';
 import type { AmbientOcclusion, BeautifulExtras } from '../beautiful/render-beautiful';
 import type { FinishMaterials } from '../finishes/materials';
+import { showDaylight } from '../finishes/backlightSurface';
 import { roomCubeUniforms } from '../finishes/bakedSurface';
 import { interiorUniforms, probeUniforms, reflectionUniforms } from '../finishes/surface';
 import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
 import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
+import { daylightOnWindow } from '../lighting/backlight';
 import { withBlockers } from '../lighting/bakeBlockers';
 import { withApertures } from '../lighting/bakeOpenings';
 import type { Emitter } from '../lighting/lamps';
@@ -224,6 +226,7 @@ export function useFrameLights(
         [r * sky, g * sky, b * sky],
       );
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
+      showDaylight(on ? daylightOnWindow(rig) * sky : 0);
       const { x, y, z } = camera.position;
       const at: Vec3 = [x, y, z];
       const background = rigBackdrop(rig, eye).top;

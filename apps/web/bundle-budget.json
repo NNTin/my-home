@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 520400,
+      "maxGzipBytes": 520700,
       "fromThePage": true
     },
     "/catalog": {
@@ -33,7 +33,7 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 434000
+      "maxGzipBytes": 434300
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
@@ -66,7 +66,7 @@
     "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
-      "maxGzipBytes": 41910,
+      "maxGzipBytes": 42100,
       "required": true,
       "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
     },
