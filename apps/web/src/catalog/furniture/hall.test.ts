@@ -102,6 +102,19 @@ describe('the shoe rack, the rug and the dining table', () => {
     expect(catalog.get('furniture.rug')!.footprint).toBe('none');
   });
 
+  it('a rug’s border is as wide as its border width, at most a fifth of its shorter side', () => {
+    for (const [overrides, inset] of [
+      [{}, 0.04],
+      [{ width: 2.3, depth: 1.35, borderWidth: 0.07 }, 0.07],
+      [{ width: 0.4, depth: 0.3, borderWidth: 0.2 }, 0.06],
+    ] as const) {
+      const [border, field] = draw('furniture.rug', overrides).parts as [Part, Part];
+      const [b, f] = [boundsOf([border]), boundsOf([field])];
+      expect(f.min[0] - b.min[0]).toBeCloseTo(inset);
+      expect(b.max[2] - f.max[2]).toBeCloseTo(inset);
+    }
+  });
+
   it('a dining table’s legs stand on the floor under its top, the frame between them under the top', () => {
     for (const overrides of [{}, { width: 0.8, depth: 0.6 }, { width: 2.4, depth: 1.2 }]) {
       const { parts, size } = draw('furniture.dining-table', overrides);

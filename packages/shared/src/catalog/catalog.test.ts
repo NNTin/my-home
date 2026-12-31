@@ -246,7 +246,7 @@ describe('catalog', () => {
         'columns',
         'rows',
       ],
-      'furniture.rug': ['color', 'borderColor', 'width', 'depth'],
+      'furniture.rug': ['color', 'borderColor', 'borderWidth', 'width', 'depth'],
       'furniture.corner-sofa': ['color', 'width', 'depth', 'chaiseWidth', 'chaise', 'pullOut'],
       'furniture.tv-lowboard': ['color', 'width', 'depth', 'height', 'bay', 'baySide'],
       'furniture.display-cabinet': [

@@ -3674,6 +3674,7 @@
       "rotationY": 0,
       "params": {
         "borderColor": "#d8c8ad",
+        "borderWidth": 0.07,
         "color": "#a0a2a6",
         "depth": 1.35,
         "textureImageId": "ai-c970a460-012a-4726-a2c8-273cf16ac8d7",

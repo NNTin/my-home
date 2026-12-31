@@ -172,6 +172,7 @@ export const rug = defineType({
   params: {
     color: color('#3a3a3a'),
     borderColor: color('#262626'),
+    borderWidth: length(0.04, 0.02, 0.2),
     width: length(0.8, 0.4, 4.0),
     depth: length(0.5, 0.3, 3.0),
     height: fixedLength(0.012),
