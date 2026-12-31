@@ -22,7 +22,7 @@ import {
   type Side,
   type WebGLRenderer,
 } from 'three';
-import { DepthPrepass } from '../scene/depthPrepass';
+import type { DepthPrepass } from '../scene/depthPrepass';
 import { perfGroupOf, PROBE_PROGRAM } from '../scene/perfGroups';
 
 interface Drawing {
@@ -224,9 +224,8 @@ export function viewProber(gl: WebGLRenderer) {
   let made: Kit | undefined;
   const size = new Vector2();
   let pixels = new Uint8Array(0);
-  let prepass: DepthPrepass | undefined;
   return {
-    probe(scene: Scene, camera: Camera, depthFirst = false): Probed {
+    probe(scene: Scene, camera: Camera, depthFirst?: DepthPrepass): Probed {
       const k = (made ??= kit());
       gl.getDrawingBufferSize(size);
       const width = Math.max(1, Math.floor(size.x));
@@ -258,7 +257,7 @@ export function viewProber(gl: WebGLRenderer) {
         gl.setRenderTarget(k.target);
         gl.setClearColor(0x000000, 0);
         gl.clear(true, true, true);
-        if (depthFirst) (prepass ??= new DepthPrepass()).depthOnly(gl, scene, camera);
+        depthFirst?.depthOnly(gl, scene, camera);
         restore = swapped(scene, k);
         gl.render(scene, camera);
         flush();
@@ -280,8 +279,6 @@ export function viewProber(gl: WebGLRenderer) {
       return { groups, overdraw: fragments / (width * height) };
     },
     dispose() {
-      prepass?.dispose();
-      prepass = undefined;
       if (!made) return;
       for (const material of [...made.count.values(), ...made.quiet.values(), made.hidden])
         material.dispose();

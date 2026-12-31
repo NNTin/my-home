@@ -63,13 +63,15 @@ function change(whatIf: PerfWhatIf | undefined) {
   outputSwitches.scale = whatIf === 'scale-0.75' ? 0.75 : 1;
   outputSwitches.grading = whatIf !== 'grading-off';
   outputSwitches.bloom = whatIf !== 'bloom-off';
-  outputSwitches.depthPrepass = whatIf === 'depth-prepass';
+  outputSwitches.depthPrepass = whatIf === 'depth-prepass' ? bridge.prepass : undefined;
   surfaceSwitches.noise = whatIf !== 'surface-noise-off';
   reflectionSwitches.on = whatIf !== 'room-reflections-off';
   bridge.invalidate();
 }
 
 async function changed(whatIf: PerfWhatIf | undefined): Promise<number | undefined> {
+  if (whatIf === 'depth-prepass')
+    await until(() => bridge.prepass !== undefined, FRAME_MOST_MS, 16);
   const from = performance.now();
   const drawn = bridge.drawn;
   change(whatIf);

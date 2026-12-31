@@ -30,7 +30,6 @@ import { gpuIdle } from './gpuIdle';
 import { cameraInset } from './cameraInset';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
 import { EyeAdaptation, type AdaptationReadout } from './adaptation';
-import { DepthPrepass } from './depthPrepass';
 import { outputSwitches, targetSamples, usesFxaa, type Antialiasing } from './outputSwitches';
 import {
   CONTRAST_AMOUNT,
@@ -116,7 +115,6 @@ export class FrameOutput {
   });
   private readonly outputQuad = fullScreenTriangle(this.outputMaterial);
   private readonly fxaa = new FxaaPass();
-  private readonly prepass = new DepthPrepass();
   private readonly size = new Vector2();
   private stencil = false;
   private antialiasing: Antialiasing = 'best';
@@ -299,7 +297,8 @@ export class FrameOutput {
     const target = this.target(shadesMoving ? 'moving' : drawn);
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target);
-    if (outputSwitches.depthPrepass) this.prepass.draw(renderer, scene, camera);
+    const first = outputSwitches.depthPrepass;
+    if (first) first.draw(renderer, scene, camera);
     else renderer.render(scene, camera);
     if (!occlusion?.shades || (drawn === 'fast' && !shadesMoving))
       return { frame: target, tier: drawn, shadedMoving: false };
@@ -432,7 +431,6 @@ export class FrameOutput {
     this.outputMaterial.dispose();
     this.outputQuad.geometry.dispose();
     this.fxaa.dispose();
-    this.prepass.dispose();
     this.fence.dispose();
     this.adaptation.dispose();
   }

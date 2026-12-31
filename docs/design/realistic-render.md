@@ -370,7 +370,8 @@ each with its own side, clipping planes and polygon offset. Then the scene is dr
 clearing only the colour, so a hidden fragment fails the depth test before its shader runs. Translucent meshes,
 the tufts, the halos, stencil writers and anything cut out by alpha or moved by its shader stay out of it; the
 shadow maps and the scene's hooks run in the colour pass alone. It is the measuring page's what-if
-`depth-prepass` (`outputSwitches.depthPrepass`), and no frame of the viewer draws it otherwise.
+`depth-prepass`: the measuring page loads it as a lazy chunk of its own and hands it to the output
+(`outputSwitches.depthPrepass`), and no frame of the viewer draws it otherwise.
 
 ```mermaid
 sequenceDiagram

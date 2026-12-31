@@ -9,6 +9,8 @@ import { countShadows, viewProber, type Probed, type ShadowCounter } from './cou
 import { gpuName, gpuTimer, type GpuTimer } from './gpu';
 import { timeUploads } from './observers';
 import { useFrameRequest } from '../graphics/frameRequests';
+import { inScope } from '../scope/scope';
+import type { DepthPrepass } from '../scene/depthPrepass';
 import { probeProgram } from '../scene/perfGroups';
 import { outputSwitches } from '../scene/output';
 
@@ -29,6 +31,7 @@ export const bridge = {
   gpu: undefined as string | undefined,
   uploads: undefined as ReturnType<typeof timeUploads> | undefined,
   shadows: undefined as ShadowCounter | undefined,
+  prepass: undefined as DepthPrepass | undefined,
   probe: (): Probed | undefined => undefined,
   setWhole: (_whole: boolean) => {},
   setRatio: (_ratio: number | undefined) => {},
@@ -99,7 +102,8 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     bridge.gpu = gpuName(context);
     bridge.uploads = uploads;
     bridge.shadows = shadows;
-    bridge.probe = () => prober.probe(scene, get().camera, outputSwitches.depthPrepass);
+    bridge.probe = () =>
+      prober.probe(scene, get().camera, outputSwitches.depthPrepass ? bridge.prepass : undefined);
     bridge.setWhole = setWhole;
     bridge.setRatio = (to) => {
       if (gl.getPixelRatio() !== (to ?? ratio)) gl.setPixelRatio(to ?? ratio);
@@ -121,6 +125,21 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
       timer.dispose();
     };
   }, [invalidate, gl, scene, get, governor, setWhole, frame]);
+
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        const { DepthPrepass } = await import('../scene/depthPrepass');
+        if (scope.ended) return;
+        const prepass = new DepthPrepass();
+        bridge.prepass = prepass;
+        scope.onEnd(() => {
+          if (bridge.prepass === prepass) bridge.prepass = undefined;
+          prepass.dispose();
+        });
+      }),
+    [],
+  );
 
   useFrame(({ camera, controls }, delta) => {
     if (bridge.recording) bridge.timer?.begin();

@@ -107,6 +107,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `catalog-page/thumbnail-renderer`           | `catalog-page/thumbnail-worker.ts`                                   |
 | `hud-measure/hud-measure`                   | `scene/measurePages.tsx`                                             |
 | `perf-measure/perf-measure`                 | `scene/measurePages.tsx`                                             |
+| `scene/depthPrepass`                        | `perf-measure/rig.tsx`                                               |
 | `piece-page/PiecePage`                      | `App.tsx`                                                            |
 | `piece-page/pet-page`                       | `App.tsx`                                                            |
 | `connect-page/ConnectPage`                  | `App.tsx`, `panels/ConnectAiPanel.tsx`                               |

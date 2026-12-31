@@ -1,4 +1,9 @@
+import type { Camera, Scene, WebGLRenderer } from 'three';
 import type { Tier } from '../quality/governor';
+
+export interface DepthFirst {
+  draw(renderer: WebGLRenderer, scene: Scene, camera: Camera): void;
+}
 
 export type Antialiasing = 'supersampled' | 'best' | 'fxaa' | 'off';
 
@@ -10,7 +15,7 @@ export const outputSwitches = {
   grading: true,
   scale: 1,
   bloom: true,
-  depthPrepass: false,
+  depthPrepass: undefined as DepthFirst | undefined,
 };
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
