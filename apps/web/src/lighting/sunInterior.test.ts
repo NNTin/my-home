@@ -87,7 +87,7 @@ describe('the house’s inside, for the sun’s fit', () => {
     }
   });
 
-  it('holds the passage’s ceiling, its doors and the entrance door with its niche in the passage probe’s box', () => {
+  it('holds the passage’s ceiling, its doors’ passage sides and the entrance door with its niche in the passage probe’s box', () => {
     const passage = defined(interior.covered?.find(({ id }) => id === 'entrance-passage'));
     const built = defined(scene.outbuildings.find(({ id }) => id === 'entrance-passage'));
     const { min, max } = roomBounds(passage, [0, 0, 0]);
@@ -97,30 +97,39 @@ describe('the house’s inside, for the sun’s fit', () => {
     for (const [x, z] of built.roof.outline)
       expect(box.containsPoint(new Vector3(x, built.roof.bottom, z))).toBe(true);
     const entrance = defined(scene.openings.find(({ id }) => id === 'ground-floor-entrance'));
-    for (const door of [entrance, ...built.openings])
-      for (const corner of boxCorners(door))
+    for (const corner of boxCorners(entrance))
+      expect(box.containsPoint(new Vector3(...corner)), entrance.id).toBe(true);
+    const zs = built.roof.outline.map(([, z]) => z);
+    for (const door of built.openings)
+      for (const corner of boxCorners(door).filter(
+        ([, , z]) => z >= Math.min(...zs) && z <= Math.max(...zs),
+      ))
         expect(box.containsPoint(new Vector3(...corner)), door.id).toBe(true);
   });
 
-  it('reaches an outer wall’s depth beyond a porch or carport, and leaves a closed outbuilding out', () => {
+  it('reaches an outer wall’s depth toward the house only, and leaves a closed outbuilding out', () => {
     const outerDepth = Math.max(
       ...scene.walls.filter((w) => w.kind === 'exterior').map((w) => w.size[2]),
     );
     const roofed = scene.outbuildings.filter(({ kind }) => kind === 'porch' || kind === 'carport');
     expect(scene.outbuildings.length).toBeGreaterThan(roofed.length);
-    const spaces = coveredSpaces(scene);
-    expect(spaces.map(({ id }) => id)).toEqual(roofed.map(({ id }) => id));
-    spaces.forEach((space, i) => {
-      const xs = defined(roofed[i]).roof.outline.map(([x]) => x);
-      expect(Math.min(...space.outline.map(([x]) => x))).toBeCloseTo(
-        Math.min(...xs) - outerDepth,
-        9,
-      );
-      expect(Math.max(...space.outline.map(([x]) => x))).toBeCloseTo(
-        Math.max(...xs) + outerDepth,
-        9,
-      );
-    });
+    expect(coveredSpaces(scene).map(({ id }) => id)).toEqual(roofed.map(({ id }) => id));
+    const passage = defined(interior.covered?.find(({ id }) => id === 'entrance-passage'));
+    const built = defined(scene.outbuildings.find(({ id }) => id === 'entrance-passage'));
+    const xs = built.roof.outline.map(([x]) => x);
+    const zs = built.roof.outline.map(([, z]) => z);
+    const { min, max } = roomBounds(passage, [0, 0, 0]);
+    expect([min[0], max[0]]).toEqual([Math.min(...xs), Math.max(...xs) + outerDepth]);
+    expect([min[2], max[2]]).toEqual([Math.min(...zs), Math.max(...zs)]);
+    const box = new Box3(new Vector3(...min), new Vector3(...max)).expandByScalar(REFLECTION_EDGE);
+    const [x, y] = [(Math.min(...xs) + Math.max(...xs)) / 2, 0];
+    const z = (Math.min(...zs) + Math.max(...zs)) / 2;
+    for (const outside of [
+      [x, y, Math.max(...zs) + 0.2],
+      [x, y, Math.min(...zs) - 0.2],
+      [Math.min(...xs) - 0.2, y, z],
+    ] satisfies Vec3[])
+      expect(box.containsPoint(new Vector3(...outside)), String(outside)).toBe(false);
   });
 
   it('is nothing without a room', () => {
