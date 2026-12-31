@@ -43,7 +43,8 @@ flowchart TD
 4. **Verify the cause is gone.** A green rerun proves only that the next attempt passed. Use reruns
    for diagnosis or after a named external incident clears: name the incident, build no workaround, and work
    elsewhere meanwhile. Avoid automatic retries, quarantine,
-   relaxed assertions and longer timeouts that hide the failure. If evidence is missing, add the
+   relaxed assertions and longer timeouts that hide the failure. The one retry is the second push of an image the
+   registry refused, which stays visible ([container-images.md](container-images.md#a-push-the-registry-refuses)). If evidence is missing, add the
    necessary diagnostics to CI with an offline test and continue the investigation.
 
 Wait for a run with one `gh pr checks <pr> --watch` in the background, and stop it before a new push. A re-run
