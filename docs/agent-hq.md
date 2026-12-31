@@ -329,7 +329,7 @@ visible. The souterrain, the first view, has no agent, so the first view comes t
 are drawn as their own meshes; beyond two, all of them are one `InstancedMesh` per part, five draws for any number.
 A fading figure is drawn on its own, with transparent copies of the materials. So the figures cost at most ten draw
 calls: `apps/web/src/scene/budgets.test.ts` holds the first view with them to the phone's 150 and every floor's view
-to its 250 for the whole house.
+to its 251 for the whole house.
 
 **Names.** In Walk each figure on the walker's level has its roster name over its head, a label of the page that
 follows the figure; the floors hide the figures of other levels, so their names are not shown. The label carries
