@@ -45,13 +45,19 @@ vi.mock('./tufts', () => ({
   },
 }));
 
-const { createAmbientOcclusion } = await import('./render-beautiful');
+const { createAmbientOcclusion, OCCLUSION_INTENSITY } = await import('./render-beautiful');
 
 type Renderer = Parameters<AmbientOcclusion['render']>[0];
 
 const renderer: Partial<Renderer> = {};
 
 describe('the beautiful frame’s extras', () => {
+  it('darken by the 0.6 m occlusion’s own share, no power over it', () => {
+    createAmbientOcclusion(new Scene(), new PerspectiveCamera(), false);
+    expect(OCCLUSION_INTENSITY).toBe(1);
+    expect(made.passes.at(-1)?.configuration).toMatchObject({ intensity: OCCLUSION_INTENSITY });
+  });
+
   it('shade with 32 and 8 contact samples by default, 48 and 12 at ultra, 12 and 4 at half resolution when low, and not at all when off', () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();

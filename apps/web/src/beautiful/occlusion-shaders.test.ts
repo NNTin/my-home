@@ -13,6 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { studioEquirect } from '../render-mode/studio';
 import { glslang, resolvedIncludes } from '../test/glslang';
+import { OCCLUSION_INTENSITY } from './render-beautiful';
 import {
   ambientCurve,
   CONTACT_RADIUS,
@@ -44,6 +45,21 @@ describe('the contact term in n8ao’s AO pass', () => {
     expect(uniforms.contactSamples?.value).toHaveLength(8);
     expect(uniforms.contactRadius?.value).toBe(CONTACT_RADIUS);
     expect(uniforms.samples).toBeDefined();
+  });
+
+  it('draws its contact lines as dark as when the compositer raised the whole AO to the power 3', () => {
+    const { made } = pass();
+    const { fragmentShader, uniforms } = made.effectShaderQuad.material;
+    expect(count(fragmentShader, 'pow(open, contactStrength)')).toBe(1);
+    expect(count(fragmentShader, 'occ = max(occ * contactOcclusion(')).toBe(1);
+    expect(count(made.standardCompositerMaterial.fragmentShader, 'pow(texel.r, intensity)')).toBe(
+      1,
+    );
+    const strength = uniforms.contactStrength?.value as number;
+    const line = (open: number) => (open ** strength) ** OCCLUSION_INTENSITY;
+    const before = (open: number) => (open ** 1.5) ** 3;
+    for (const open of [0.25, 0.5, 0.75, 0.9]) expect(line(open)).toBeCloseTo(before(open), 12);
+    expect(line(0.5)).toBeLessThan(0.05);
   });
 
   it('stays when n8ao builds its shaders again, for more samples and for half resolution', () => {

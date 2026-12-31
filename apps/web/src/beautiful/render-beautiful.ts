@@ -36,7 +36,7 @@ export interface AmbientOcclusion {
 }
 
 const RADIUS = 0.6;
-const INTENSITY = 3;
+export const OCCLUSION_INTENSITY = 1;
 const FALLOFF = 1;
 const SAMPLES = { ultra: 48, high: 32, low: 12 } as const;
 const CONTACT_SAMPLES = { ultra: 12, high: 8, low: 4 } as const;
@@ -65,7 +65,7 @@ function shading(scene: Scene, camera: Camera, level: Level, halfRes: boolean): 
   configuration.screenSpaceRadius = false;
   configuration.aoRadius = RADIUS;
   configuration.distanceFalloff = FALLOFF;
-  configuration.intensity = INTENSITY;
+  configuration.intensity = OCCLUSION_INTENSITY;
   configuration.aoSamples = SAMPLES[level];
   configuration.denoiseSamples = DENOISE_SAMPLES[level];
   configuration.denoiseRadius = DENOISE_RADIUS;
