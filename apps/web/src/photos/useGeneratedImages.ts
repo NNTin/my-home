@@ -54,13 +54,17 @@ export function useGeneratedImages(
     try {
       await loadingGone();
       if (turn.ended) return;
-      const [images, limit] = await Promise.all([api.list(homeId), generation.get()]);
+      const [listed, limited] = await Promise.allSettled([api.list(homeId), generation.get()]);
       if (turn.ended) return;
-      serveStoreTextures(images);
-      setState({ images, limit });
+      if (listed.status === 'rejected') {
+        storeTexturesFailed();
+        throw listed.reason;
+      }
+      serveStoreTextures(listed.value);
+      if (limited.status === 'rejected') throw limited.reason;
+      setState({ images: listed.value, limit: limited.value });
     } catch (err) {
       if (turn.ended) return;
-      storeTexturesFailed();
       setState((s) => ({
         ...s,
         error: failed('The generated images could not be loaded.', err),

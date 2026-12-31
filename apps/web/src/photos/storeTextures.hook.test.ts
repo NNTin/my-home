@@ -32,6 +32,21 @@ describe('the store textures the home’s list of generated images names', () =>
     expect(storeServes(TEXTURE)).toBe(true);
   });
 
+  it('serves the textures of a list that loaded although the generation limit did not', async () => {
+    const { fetch } = fakeApi({ generated: [texture] });
+    const answer = fetch.getMockImplementation();
+    fetch.mockImplementation((input: string, init?: RequestInit) =>
+      input.includes('/image-generation/limit')
+        ? Promise.reject(new Error('offline'))
+        : (answer?.(input, init) ?? Promise.reject(new Error('no fake'))),
+    );
+    const waiting = storeServes(TEXTURE);
+    const { result } = renderHook(() => useGeneratedImages('mock-home', async () => undefined));
+    await expect(waiting).resolves.toBe(true);
+    await waitFor(() => expect(result.current.error).toBeDefined());
+    expect(storeServes(TEXTURE)).toBe(true);
+  });
+
   it('forgets the textures of a home when another opens', async () => {
     fakeApi({ generated: [texture] });
     const { rerender } = renderHook(({ home }) => useGeneratedImages(home, async () => undefined), {
