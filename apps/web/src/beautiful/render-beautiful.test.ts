@@ -52,15 +52,10 @@ type Renderer = Parameters<AmbientOcclusion['render']>[0];
 const renderer: Partial<Renderer> = {};
 
 describe('the beautiful frame’s extras', () => {
-  it('darken by the occlusion as measured, so a door frame in its niche’s corner keeps about 0.7 of its leaf, as in the passage’s photos', () => {
-    const scene = new Scene();
-    const camera = new PerspectiveCamera();
-    createAmbientOcclusion(scene, camera, false);
+  it('darken by the 0.6 m occlusion’s own share, no power over it', () => {
+    createAmbientOcclusion(new Scene(), new PerspectiveCamera(), false);
+    expect(OCCLUSION_INTENSITY).toBe(1);
     expect(made.passes.at(-1)?.configuration).toMatchObject({ intensity: OCCLUSION_INTENSITY });
-    const frameOpen = 0.3 ** (1 / 3);
-    const leafShare = (power: number) => frameOpen ** power;
-    expect(leafShare(OCCLUSION_INTENSITY)).toBeGreaterThan(0.59);
-    expect(leafShare(OCCLUSION_INTENSITY)).toBeLessThan(0.83);
   });
 
   it('shade with 32 and 8 contact samples by default, 48 and 12 at ultra, 12 and 4 at half resolution when low, and not at all when off', () => {
