@@ -7,6 +7,7 @@ import {
   measurePath,
   overRun,
   parseBenchmarkArgs,
+  referenceOf,
   runLimitSeconds,
   runRecord,
   USAGE,
@@ -118,11 +119,14 @@ async function main() {
   } finally {
     await browser.close();
   }
-  await writeFile(path.join(out, 'reference.json'), `${JSON.stringify(reference, null, 2)}\n`);
+  await writeFile(
+    path.join(out, 'reference.json'),
+    `${JSON.stringify({ ...reference, ...referenceOf(reference) }, null, 2)}\n`,
+  );
   const job = jobRecord({ options, runs, reference });
   await writeFile(path.join(out, 'job.json'), `${JSON.stringify(job, null, 2)}\n`);
   console.log(
-    `${job.ok ? 'ok   ' : 'FAIL '} ${options.device}, ${options.scenes.join(', ')}: ${runs.filter((r) => r.complete).length} of ${options.runs} runs complete, in ${out}`,
+    `${job.ok ? 'ok   ' : 'FAIL '} ${options.job}: ${runs.filter((r) => r.complete).length} of ${options.runs} runs complete, in ${out}`,
   );
   return exitCode(job);
 }

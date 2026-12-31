@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { aggregate } from './benchmark-aggregate.mjs';
 import {
   exitCode,
+  jobName,
   jobRecord,
   loadsOf,
   measurePath,
@@ -34,6 +36,7 @@ const args = (more = []) => [
 describe('the arguments of a benchmark job', () => {
   it('reads the device, the scenes in their own order, and the defaults of the inputs', () => {
     assert.deepEqual(parseBenchmarkArgs(args()), {
+      job: 'phone-fast-house-beautiful-walk-soak',
       device: 'phone',
       scenes: SCENES,
       runs: 3,
@@ -42,8 +45,11 @@ describe('the arguments of a benchmark job', () => {
       out: '/tmp/job',
     });
     assert.deepEqual(
-      parseBenchmarkArgs(args(['--runs=5', '--run-seconds', '30', '--soak-seconds', '600'])),
+      parseBenchmarkArgs(
+        args(['--runs=5', '--run-seconds', '30', '--soak-seconds', '600', '--job', 'phone-mixed']),
+      ),
       {
+        job: 'phone-mixed',
         device: 'phone',
         scenes: SCENES,
         runs: 5,
@@ -70,6 +76,18 @@ describe('the arguments of a benchmark job', () => {
     refused(args(['--runs']), /--runs needs a value/);
     refused(args(['--fast']), /unexpected '--fast'/);
     refused(args(['phone']), /unexpected 'phone'/);
+    refused(args(['--job', 'Phone Fast']), /--job is a name of lower-case letters/);
+  });
+
+  it('names a job by its device and its tier, scene or scenes', () => {
+    assert.equal(jobName('desktop', ['fast-first', 'fast-house', 'fast-walk']), 'desktop-fast');
+    assert.equal(
+      jobName('phone', ['beautiful-first', 'beautiful-house', 'beautiful-walk']),
+      'phone-beautiful',
+    );
+    assert.equal(jobName('phone', ['what-ifs']), 'phone-what-ifs');
+    assert.equal(jobName('phone', ['soak']), 'phone-soak');
+    assert.equal(jobName('desktop', ['fast-first', 'soak']), 'desktop-fast-first-soak');
   });
 
   it('opens the measuring page with its scenes, its lengths and the home', () => {
@@ -106,10 +124,11 @@ describe('the time limit of a run', () => {
 });
 
 describe('the record of a benchmark job', () => {
-  const options = parseBenchmarkArgs(args(['--runs', '2']));
-  const reference = { before: [2.1, 2.2], after: [2.3, 2.4] };
+  const options = parseBenchmarkArgs(args(['--runs', '2', '--job', 'phone-mixed']));
+  const reference = { before: [2.1, 2.2, 2.6], after: [2.3, 2.4, 2.5] };
+  const page = JSON.parse(data);
 
-  it('keeps the data of complete runs, the reference times and the commit, and passes', () => {
+  it('keeps the page data of complete runs, the reference times and the commit, and passes', () => {
     const runs = [1, 2].map((run) => runRecord(run, SCENES, { table, data, seconds: 61.24 }));
     const job = jobRecord({ options, runs, reference });
     assert.equal(job.ok, true);
@@ -117,25 +136,36 @@ describe('the record of a benchmark job', () => {
     assert.deepEqual(
       { ...job, runs: undefined },
       {
+        job: 'phone-mixed',
         device: 'phone',
         scenes: SCENES,
         inputs: { runs: 2, runSeconds: 4, soakSeconds: 0 },
         commit: '54d226d2aaaa',
-        reference,
+        reference: { beforeMs: 2.2, afterMs: 2.4 },
         runs: undefined,
+        failed: [],
         errors: [],
-        problems: [],
         ok: true,
       },
     );
     assert.deepEqual(job.runs[0], {
       run: 1,
       seconds: 61.2,
-      complete: true,
-      errors: [],
-      problems: [],
-      data: JSON.parse(data),
+      context: page.context,
+      kept: page.kept,
     });
+  });
+
+  it('is a job the summary of the benchmark reads', () => {
+    const runs = [1, 2].map((run) => runRecord(run, SCENES, { table, data, seconds: 1 }));
+    const job = JSON.parse(JSON.stringify(jobRecord({ options, runs, reference })));
+    const benchmark = aggregate([job], { commit: 'abc', branch: 'develop' });
+    assert.deepEqual(
+      benchmark.scenes.map((scene) => `${scene.device} ${scene.scene}`),
+      ['phone fast-house', 'phone beautiful-walk'],
+    );
+    assert.equal(benchmark.jobs[0].job, 'phone-mixed');
+    assert.equal(benchmark.jobs[0].reference.ms, 2.3);
   });
 
   it('fails for an incomplete page, a page error or a page that did not load, never for a number', () => {
@@ -144,18 +174,25 @@ describe('the record of a benchmark job', () => {
     const runs = [
       runRecord(1, SCENES, { table: table.replace('| Scenes |', '| Scene |'), data, seconds: 1 }),
       runRecord(2, SCENES, { table, data: slow, errors: ['boom'], seconds: 1 }),
+      runRecord(3, SCENES, { table, data: slow, seconds: 1 }),
     ];
-    const job = jobRecord({ options, runs, reference });
+    const job = jobRecord({ options: { ...options, runs: 3 }, runs, reference });
     assert.equal(job.ok, false);
     assert.equal(exitCode(job), 1);
-    assert.ok(
-      job.problems.some((problem) => problem.startsWith('run 1: ') && problem.includes('"Scenes')),
-    );
+    assert.ok(job.errors.some((error) => error.startsWith('run 1: ') && error.includes('"Scenes')));
     assert.deepEqual(
-      job.problems.filter((p) => p.startsWith('run 2: ')),
+      job.errors.filter((error) => error.startsWith('run 2: ')),
       ['run 2: page error: boom'],
     );
-    assert.deepEqual(job.errors, [{ run: 2, error: 'boom' }]);
+    assert.deepEqual(
+      job.runs.map((run) => run.run),
+      [3],
+    );
+    assert.deepEqual(
+      job.failed.map((run) => run.run),
+      [1, 2],
+    );
+    assert.equal(jobRecord({ options, runs: runs.slice(2), reference }).ok, false);
 
     const failed = runRecord(1, SCENES, {
       failure: 'the page did not load or finish: timeout',
@@ -163,10 +200,13 @@ describe('the record of a benchmark job', () => {
     });
     assert.deepEqual(failed.problems, ['the page did not load or finish: timeout']);
     assert.equal(failed.complete, false);
-    assert.equal(jobRecord({ options, runs: [failed], reference }).ok, false);
+    assert.equal(
+      jobRecord({ options: { ...options, runs: 1 }, runs: [failed], reference }).ok,
+      false,
+    );
   });
 
-  it('fails for data that does not parse or holds other scenes, and for runs it does not have', () => {
+  it('fails for data that does not parse or holds other scenes, and keeps a job without a run readable', () => {
     assert.deepEqual(runRecord(1, SCENES, { table, data: '{', seconds: 1 }).problems, [
       'gave JSON that does not parse',
     ]);
@@ -177,11 +217,9 @@ describe('the record of a benchmark job', () => {
         'ran the scenes fast-house, beautiful-walk, soak, not those asked for',
       ),
     );
-    const one = [runRecord(1, SCENES, { table, data, seconds: 1 })];
-    assert.equal(jobRecord({ options, runs: one, reference }).ok, false);
-    assert.equal(
-      jobRecord({ options, runs: [], reference, problems: ['no home'] }).problems[0],
-      'no home',
-    );
+    const none = jobRecord({ options, runs: [], reference: {}, problems: ['no home'] });
+    assert.deepEqual(none.errors, ['no home']);
+    assert.deepEqual(none.reference, { beforeMs: null, afterMs: null });
+    assert.equal(aggregate([none]).jobs[0].errors.length, 1);
   });
 });

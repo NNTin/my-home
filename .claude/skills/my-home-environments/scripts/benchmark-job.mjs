@@ -1,12 +1,14 @@
+import { middle } from './benchmark-aggregate.mjs';
 import { measureGaps, MEASURE_LOADS, MEASURE_SCENES } from './perf-measure-table.mjs';
 import { DEVICES } from './perf-plan.mjs';
 
 export const USAGE = `benchmark.sh <preview|staging> --device desktop|phone --scenes <id,...> --out DIR
-  [--runs N] [--run-seconds S] [--soak-seconds S]
+  [--job NAME] [--runs N] [--run-seconds S] [--soak-seconds S]
 
 One benchmark job: opens /?perf=measure&scenes=... --runs times (1 to 5, default 3), each in a fresh
 context of the device, and draws the reference scene before the first run and after the last. Writes
-run-<n>.json, run-<n>.md, reference.json and job.json to DIR. Scenes: ${MEASURE_SCENES.join(', ')}.
+run-<n>.json, run-<n>.md, reference.json and job.json (as benchmark-summary.mjs reads it) to DIR, the job
+named --job (default: the device and the tier, the scene or the scenes). Scenes: ${MEASURE_SCENES.join(', ')}.
 --run-seconds is the page's run= (1 to 30, default 4), --soak-seconds its soak= (0 to 600, default 0).
 Exits 1 for an incomplete page, a page error or a page that did not load, never for a number.`;
 
@@ -15,7 +17,7 @@ const RANGES = {
   'run-seconds': { least: 1, most: 30, fallback: 4 },
   'soak-seconds': { least: 0, most: 600, fallback: 0 },
 };
-const VALUES = ['device', 'scenes', 'out', ...Object.keys(RANGES)];
+const VALUES = ['device', 'scenes', 'out', 'job', ...Object.keys(RANGES)];
 
 function whole(name, value) {
   const { least, most, fallback } = RANGES[name];
@@ -43,14 +45,26 @@ export function parseBenchmarkArgs(args) {
   const ids = given.scenes.split(',').map((id) => id.trim());
   const unknown = ids.filter((id) => !MEASURE_SCENES.includes(id));
   if (unknown.length) throw new Error(`--scenes: no scene ${unknown.join(', ')}`);
+  const scenes = MEASURE_SCENES.filter((scene) => ids.includes(scene));
+  if (given.job !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(given.job))
+    throw new Error(`--job is a name of lower-case letters, digits and dashes, not '${given.job}'`);
   return {
+    job: given.job ?? jobName(given.device, scenes),
     device: given.device,
-    scenes: MEASURE_SCENES.filter((scene) => ids.includes(scene)),
+    scenes,
     runs: whole('runs', given.runs),
     runSeconds: whole('run-seconds', given['run-seconds']),
     soakSeconds: whole('soak-seconds', given['soak-seconds']),
     out: given.out,
   };
+}
+
+export function jobName(device, scenes) {
+  const tier = ['fast', 'beautiful'].find((name) =>
+    ['first', 'house', 'walk'].every((path) => scenes.includes(`${name}-${path}`)),
+  );
+  if (tier && scenes.length === 3) return `${device}-${tier}`;
+  return `${device}-${scenes.join('-')}`;
 }
 
 export function measurePath({ scenes, runSeconds, soakSeconds }, homeId) {
@@ -110,20 +124,27 @@ export function runRecord(run, scenes, { table, data, errors = [], failure, seco
   return {
     run,
     seconds: Math.round(seconds * 10) / 10,
-    complete: table !== undefined && gaps.length === 0 && value !== undefined && !problem,
+    complete:
+      table !== undefined && gaps.length === 0 && value !== undefined && !problem && !errors.length,
     errors,
     problems,
     data: value,
   };
 }
 
+export const referenceOf = ({ before = [], after = [] }) => ({
+  beforeMs: middle(before) ?? null,
+  afterMs: middle(after) ?? null,
+});
+
 export function jobRecord({ options, runs, reference, problems = [] }) {
   const commit = runs.map((run) => run.data?.context?.commit).find(Boolean);
-  const all = [
+  const errors = [
     ...problems,
-    ...runs.flatMap((run) => run.problems.map((p) => `run ${run.run}: ${p}`)),
+    ...runs.flatMap((run) => run.problems.map((problem) => `run ${run.run}: ${problem}`)),
   ];
   return {
+    job: options.job,
     device: options.device,
     scenes: options.scenes,
     inputs: {
@@ -132,11 +153,15 @@ export function jobRecord({ options, runs, reference, problems = [] }) {
       soakSeconds: options.soakSeconds,
     },
     commit: commit ?? null,
-    reference,
-    runs,
-    errors: runs.flatMap((run) => run.errors.map((error) => ({ run: run.run, error }))),
-    problems: all,
-    ok: all.length === 0 && runs.length === options.runs,
+    reference: referenceOf(reference),
+    runs: runs
+      .filter((run) => run.complete)
+      .map(({ run, seconds, data }) => ({ run, seconds, context: data.context, kept: data.kept })),
+    failed: runs
+      .filter((run) => !run.complete)
+      .map(({ run, seconds, problems: told }) => ({ run, seconds, problems: told })),
+    errors,
+    ok: errors.length === 0 && runs.length === options.runs && runs.every((run) => run.complete),
   };
 }
 
