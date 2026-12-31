@@ -284,16 +284,17 @@ to reproduce a picture within one run.
 someone runs it: **Actions → Benchmark → Run workflow**, with the branch under "Use workflow from". GitHub lists it
 for that once the file is on `develop`. It gathers numbers and never fails on one.
 
-| Input          | Default | What it does                                                                                     |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `runs`         | 3       | How many times each job loads the measuring page (1 to 5)                                        |
-| `run-seconds`  | 4       | The length of each run, the page's `run=` (1 to 30)                                              |
-| `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak` |
-| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                     |
-| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`            |
+| Input          | Default | What it does                                                                                                             |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `runs`         | 3       | How many times each job of a device and a tier loads the measuring page (1 to 5); the what-ifs and the soak load it once |
+| `run-seconds`  | 4       | The length of each run, the page's `run=` (1 to 30)                                                                      |
+| `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                         |
+| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                             |
+| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                    |
 
-- `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`) and refuses one out of its range before
-  anything is built.
+- `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`). Before anything is built, it refuses
+  an input out of its range, and a job that could outlast its timeout of 25 min: 6 min of set-up plus each run's
+  limit in `benchmark-limits.json`. With the default `run-seconds`, that allows 4 runs.
 - `publish` builds the four images of the branch's commit and pushes them tagged `pr-bench-<sha7>`. Only this job
   may write packages, and the weekly `cleanup-packages` removes the images like those of a pull request.
 - `benchmark` is one job per device and tier, `desktop-fast`, `desktop-beautiful`, `phone-fast` and

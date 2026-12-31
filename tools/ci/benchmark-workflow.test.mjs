@@ -124,6 +124,7 @@ describe('the benchmark workflow', () => {
       /"\$SCRIPTS\/benchmark\.sh" preview --job "\$JOB" --device "\$DEVICE" --scenes "\$SCENES"\n\s+--runs "\$RUNS" --run-seconds "\$RUN_SECONDS" --soak-seconds "\$SOAK_SECONDS" --out "\$OUT"/,
     );
     for (const name of [
+      'RUNS: ${{ matrix.runs }}',
       'JOB: ${{ matrix.job }}',
       'DEVICE: ${{ matrix.device }}',
       'SCENES: ${{ matrix.scenes }}',

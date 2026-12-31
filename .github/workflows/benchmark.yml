@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       runs:
-        description: Times each scene is measured in a job (1 to 5)
+        description: Times each job of a device and a tier measures its scenes (1 to 5); the what-ifs and the soak once
         type: number
         default: 3
       run-seconds:
@@ -205,7 +205,7 @@ jobs:
           JOB: ${{ matrix.job }}
           DEVICE: ${{ matrix.device }}
           SCENES: ${{ matrix.scenes }}
-          RUNS: ${{ inputs.runs }}
+          RUNS: ${{ matrix.runs }}
           RUN_SECONDS: ${{ inputs.run-seconds }}
           SOAK_SECONDS: ${{ inputs.soak-seconds }}
         run: >-

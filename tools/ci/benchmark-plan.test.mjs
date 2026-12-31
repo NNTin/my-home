@@ -3,7 +3,15 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { baseline, main, matrixOf, plan } from './benchmark-plan.mjs';
+import {
+  baseline,
+  JOB_MINUTES,
+  jobMinutes,
+  main,
+  matrixOf,
+  plan,
+  SETUP_MINUTES,
+} from './benchmark-plan.mjs';
 
 const DEFAULTS = { RUNS: '3', RUN_SECONDS: '4', SOAK_SECONDS: '0', WHAT_IFS: 'false' };
 const names = (env) => plan({ ...DEFAULTS, ...env }).jobs.map((job) => job.job);
@@ -16,17 +24,24 @@ describe('the jobs of a benchmark run', () => {
       { runs: 3, runSeconds: 4, soakSeconds: 0, whatIfs: false },
     );
     assert.deepEqual(jobs, [
-      { job: 'desktop-fast', device: 'desktop', scenes: 'fast-first,fast-house,fast-walk' },
+      {
+        job: 'desktop-fast',
+        device: 'desktop',
+        scenes: 'fast-first,fast-house,fast-walk',
+        runs: 3,
+      },
       {
         job: 'desktop-beautiful',
         device: 'desktop',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
+        runs: 3,
       },
-      { job: 'phone-fast', device: 'phone', scenes: 'fast-first,fast-house,fast-walk' },
+      { job: 'phone-fast', device: 'phone', scenes: 'fast-first,fast-house,fast-walk', runs: 3 },
       {
         job: 'phone-beautiful',
         device: 'phone',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
+        runs: 3,
       },
     ]);
   });
@@ -43,8 +58,41 @@ describe('the jobs of a benchmark run', () => {
     ]);
     const extra = plan({ ...DEFAULTS, WHAT_IFS: 'true', SOAK_SECONDS: '30' }).jobs.slice(4);
     assert.deepEqual(
-      extra.map(({ device, scenes }) => `${device} ${scenes}`),
-      ['desktop what-ifs', 'phone what-ifs', 'phone soak'],
+      extra.map(({ device, scenes, runs }) => `${device} ${scenes} ${runs}`),
+      ['desktop what-ifs 1', 'phone what-ifs 1', 'phone soak 1'],
+    );
+  });
+
+  it('make the what-ifs and the soak once, whatever the runs of the others', () => {
+    const { jobs } = plan({ ...DEFAULTS, RUNS: '4', WHAT_IFS: 'true', SOAK_SECONDS: '600' });
+    assert.deepEqual(
+      jobs.map((job) => `${job.job} ${job.runs}`),
+      [
+        'desktop-fast 4',
+        'desktop-beautiful 4',
+        'phone-fast 4',
+        'phone-beautiful 4',
+        'desktop-what-ifs 1',
+        'phone-what-ifs 1',
+        'phone-soak 1',
+      ],
+    );
+  });
+
+  it('refuse a job that could outlast its timeout, and let every job of the defaults fit', () => {
+    const lengths = { runSeconds: 4, soakSeconds: 0 };
+    for (const job of plan({ ...DEFAULTS, WHAT_IFS: 'true', SOAK_SECONDS: '600' }).jobs)
+      assert.ok(jobMinutes(job, { ...lengths, soakSeconds: 600 }) <= JOB_MINUTES, job.job);
+    const soak = plan({ ...DEFAULTS, SOAK_SECONDS: '600' }).jobs.at(-1);
+    assert.ok(soak && jobMinutes(soak, { runSeconds: 4, soakSeconds: 600 }) > SETUP_MINUTES + 10);
+    assert.throws(
+      () => plan({ ...DEFAULTS, RUNS: '5', RUN_SECONDS: '30' }),
+      /desktop-fast could take \d+ min, .*more than a job's 25: ask for fewer runs or shorter ones/,
+    );
+    assert.throws(() => plan({ ...DEFAULTS, RUNS: '5' }), /phone-beautiful could take 26 min/);
+    assert.equal(
+      plan({ ...DEFAULTS, RUNS: '1', WHAT_IFS: 'true', RUN_SECONDS: '30' }).jobs.length,
+      6,
     );
   });
 

@@ -1,15 +1,18 @@
 // @ts-check
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runLimitSeconds } from '../../.claude/skills/my-home-environments/scripts/benchmark-job.mjs';
 
 export const USAGE = `benchmark-plan.mjs matrix | baseline
 
 The plan of a run of benchmark.yml (docs/ci.md § The rendering benchmark).
   matrix    the jobs of the run from its inputs, as the JSON of a matrix (matrix=… in GITHUB_OUTPUT): the four
             jobs of a device and a tier, desktop-what-ifs and phone-what-ifs with WHAT_IFS=true, and phone-soak
-            with SOAK_SECONDS above 0. Refuses an input out of its range.
+            with SOAK_SECONDS above 0, each with the runs it makes (the what-ifs and the soak once). Refuses an
+            input out of its range, and a job that could outlast its timeout: SETUP_MINUTES for the cluster and
+            the browser, and each run's limit (benchmark-limits.json), must fit in JOB_MINUTES.
             Environment: RUNS (1 to 5), RUN_SECONDS (1 to 30), SOAK_SECONDS (0 to 600), WHAT_IFS (true or false).
   baseline  downloads the artifact benchmark of the baseline run into BASELINE_DIR: BASELINE_RUN, or the last
             successful run of benchmark.yml on develop other than this one. Gives run=… and file=… (its
@@ -20,7 +23,29 @@ The plan of a run of benchmark.yml (docs/ci.md § The rendering benchmark).
 export const WORKFLOW = 'benchmark.yml';
 export const ARTIFACT = 'benchmark';
 
-/** @typedef {{ job: string, device: 'desktop' | 'phone', scenes: string }} Job */
+/** @typedef {{ job: string, device: 'desktop' | 'phone', scenes: string, runs: number }} Job */
+
+export const JOB_MINUTES = 25;
+export const SETUP_MINUTES = 6;
+const ONCE = ['what-ifs', 'soak'];
+const LIMITS = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../.claude/skills/my-home-environments/scripts/benchmark-limits.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+
+/**
+ * @param {Job} job
+ * @param {{ runSeconds: number, soakSeconds: number }} lengths
+ */
+export const jobMinutes = (job, { runSeconds, soakSeconds }) =>
+  SETUP_MINUTES +
+  (job.runs * runLimitSeconds(LIMITS, { scenes: job.scenes.split(','), runSeconds, soakSeconds })) /
+    60;
 
 const TIER_SCENES = (/** @type {string} */ tier) =>
   ['first', 'house', 'walk'].map((path) => `${tier}-${path}`).join(',');
@@ -51,13 +76,26 @@ export function plan(env) {
   const whatIfs = env.WHAT_IFS === 'true';
   /** @type {Job[]} */
   const jobs = [];
+  /**
+   * @param {string} job
+   * @param {'desktop' | 'phone'} device
+   * @param {string} scenes
+   */
+  const add = (job, device, scenes) =>
+    jobs.push({ job, device, scenes, runs: ONCE.includes(scenes) ? 1 : runs });
   for (const device of /** @type {const} */ (['desktop', 'phone']))
-    for (const tier of ['fast', 'beautiful'])
-      jobs.push({ job: `${device}-${tier}`, device, scenes: TIER_SCENES(tier) });
+    for (const tier of ['fast', 'beautiful']) add(`${device}-${tier}`, device, TIER_SCENES(tier));
   if (whatIfs)
     for (const device of /** @type {const} */ (['desktop', 'phone']))
-      jobs.push({ job: `${device}-what-ifs`, device, scenes: 'what-ifs' });
-  if (soakSeconds > 0) jobs.push({ job: 'phone-soak', device: 'phone', scenes: 'soak' });
+      add(`${device}-what-ifs`, device, 'what-ifs');
+  if (soakSeconds > 0) add('phone-soak', 'phone', 'soak');
+  const long = jobs
+    .map((job) => ({ job, minutes: jobMinutes(job, { runSeconds, soakSeconds }) }))
+    .filter(({ minutes }) => minutes > JOB_MINUTES);
+  if (long.length)
+    throw new Error(
+      `${long.map(({ job, minutes }) => `${job.job} could take ${Math.ceil(minutes)} min`).join(', ')}, more than a job's ${JOB_MINUTES}: ask for fewer runs or shorter ones (${SETUP_MINUTES} min of set-up and each run's limit of benchmark-limits.json)`,
+    );
   return { runs, runSeconds, soakSeconds, whatIfs, jobs };
 }
 
