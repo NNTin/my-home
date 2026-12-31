@@ -12,7 +12,7 @@ import { bridge } from './rig';
 import { boot, governor, run, sleep, soak, until } from './runs';
 
 const KEPT = 'my-home:perf-measure';
-const SETTLE_MOST_MS = 60_000;
+const SETTLE_MOST_MS = 90_000;
 const REST_MS = 1000;
 const READY_MOST_MS = 90_000;
 const NOT_READY = 'The beautiful view did not load: its runs are left out.';

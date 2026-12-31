@@ -276,7 +276,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
 - Each load times itself (the first frame, the settled view, the shader compile, the texture uploads made after
   the page attached, the room reflections captured, the room light probes captured, the JS heap) and then makes **runs** of 4 s (`run=`, 1 to 30): the first view turning, the
   whole house turning, or a walk forward and turning. A run starts once no new shader program has been linked
-  for 400 ms, and gives the time from one drawn frame to the next (median, 95th percentile, worst), the GPU
+  for 400 ms, records on after its seconds until it has drawn 4 frames (a desktop's walk on a software
+  renderer draws one in 10 to 13 s), at most 60 s in all, and gives the time from one drawn frame to the next (median, 95th percentile, worst), the GPU
   time of a frame where the browser has `EXT_disjoint_timer_query_webgl2`, the draw calls, the triangles and
   the lights.
 - In the fast tier the first view is run again with one thing changed, **what if**: the shadows off, two lamps

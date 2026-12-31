@@ -34,7 +34,9 @@ interface Seen {
   noise: boolean[];
 }
 
-function view(): Seen {
+let clock = createScope();
+
+function view(frameMs = 100): Seen {
   const seen: Seen = {
     whatIfs: [],
     lights: [],
@@ -62,6 +64,11 @@ function view(): Seen {
     seen.grading.push(outputSwitches.grading);
     seen.noise.push(surfaceSwitches.noise);
   };
+  clock.end();
+  clock = createScope();
+  clock.every(frameMs, () => {
+    if (bridge.recording) bridge.frames.push(performance.now());
+  });
   return seen;
 }
 
@@ -90,6 +97,7 @@ describe('the frame time page, part by part', () => {
     sessionStorage.clear();
   });
   afterEach(() => {
+    clock.end();
     bridge.ready = false;
     bridge.governor = undefined;
     vi.unstubAllGlobals();
@@ -277,6 +285,17 @@ describe('the frame time page, part by part', () => {
       ['fast', true],
       ['beautiful', true],
     ]);
+  });
+
+  it('records a walk that draws a frame every 13 s on until it has three frame times', async () => {
+    view(13_000);
+    const { done, opened } = await finished(1, '&run=12&soak=0&scenes=fast-walk');
+    expect(opened).toEqual([]);
+    const data = done && 'data' in done ? done.data : undefined;
+    const [walk] = MeasuredPerf.parse(JSON.parse(data ?? 'null')).kept.runs;
+    expect(walk?.path).toBe('walk');
+    expect(walk?.frameMs).toEqual([13_000, 13_000, 13_000]);
+    expect(bridge.recording).toBe(false);
   });
 
   it('starts again at the first load its scenes need from a load they do not', async () => {
