@@ -1,6 +1,7 @@
 // @ts-check
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +77,32 @@ describe('preview-up', () => {
       /time {2}preview\/cluster 20 s\ntime {2}preview\/postgres 60 s\ntime {2}preview\/chart 100 s/,
     );
     assert.deepEqual(result.captured, []);
+  });
+
+  it('brings up a second cluster of its own name, port and chart when asked', () => {
+    const result = up({
+      ...ENV,
+      PREVIEW_CLUSTER: 'preview-base',
+      PREVIEW_KIND_CONFIG: 'tools/ci/preview/kind-base.yaml',
+      PREVIEW_CHART: 'sides/base/charts/my-home',
+    });
+    assert.equal(result.code, 0, result.out);
+    assert.match(
+      result.ran[0] ?? '',
+      /^kind create cluster --name preview-base --image \S+ --config tools\/ci\/preview\/kind-base\.yaml /,
+    );
+    assert.ok(result.ran.includes('copy sides/base/charts/my-home'));
+  });
+
+  it('puts the second cluster’s web service on 30081 and the first’s on 30080', () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    const config = (/** @type {string} */ name) =>
+      readFileSync(path.join(root, 'tools/ci/preview', name), 'utf8');
+    assert.match(config('kind.yaml'), /containerPort: 30080\n\s+hostPort: 30080\n/);
+    assert.equal(
+      config('kind-base.yaml'),
+      config('kind.yaml').replace('hostPort: 30080', 'hostPort: 30081'),
+    );
   });
 
   it('refuses to start without any of its settings', () => {

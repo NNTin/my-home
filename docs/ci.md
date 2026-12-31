@@ -284,20 +284,24 @@ to reproduce a picture within one run.
 someone runs it: **Actions → Benchmark → Run workflow**, with the branch under "Use workflow from". GitHub lists it
 for that once the file is on `develop`. It gathers numbers and never fails on one.
 
-| Input          | Default | What it does                                                                                                             |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `runs`         | 3       | How many times each job of a device and a tier loads the measuring page (1 to 5); the what-ifs and the soak load it once |
-| `run-seconds`  | 12      | The length of each run, the page's `run=` (1 to 30)                                                                      |
-| `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                         |
-| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                             |
-| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop`                                    |
+| Input          | Default | What it does                                                                                                                              |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `runs`         | 3       | How many times each job of a device and a tier loads the measuring page (1 to 5); the what-ifs and the soak load it once                  |
+| `run-seconds`  | 12      | The length of each run, the page's `run=` (1 to 30)                                                                                       |
+| `soak-seconds` | 0       | Continuous turning before the last run, the page's `soak=` (0 to 600); above 0 adds `phone-soak`                                          |
+| `what-ifs`     | false   | Adds `desktop-what-ifs` and `phone-what-ifs`                                                                                              |
+| `baseline-run` | empty   | The run to compare with; empty: the last successful run of this workflow on `develop` that measured its own commit alone                  |
+| `compare-to`   | empty   | A commit to measure on the same runner as the head, like a pull request's base ([Before and after](#before-and-after-on-the-same-runner)) |
+| `head`         | empty   | The commit to measure; empty: the one the run is on. The scripts and the workflow are always the run's own                                |
 
 - `plan` turns the inputs into the jobs (`tools/ci/benchmark-plan.mjs`), each with its own `timeout-minutes`: 6 min
   of set-up plus each of its runs at its limit in `benchmark-limits.json`, 22 min with the defaults (5 runs of 12 s
   pass the 30 min: a desktop's beautiful walk alone records up to 60 s). Before anything
   is built, it refuses an input out of its range, and a job whose timeout would pass the 30 min any job may run.
-- `publish` builds the four images of the branch's commit and pushes them tagged `pr-bench-<sha7>`. Only this job
-  may write packages, and the weekly `cleanup-packages` removes the images like those of a pull request.
+- `publish` builds the four images of each side, the head and with `compare-to` the base, each from its own
+  checkout, and pushes them tagged `pr-bench-<sha7>`; it keeps the side's revision and digests as the artifact
+  `publish-<side>`. Only this job may write packages, and the weekly `cleanup-packages` removes the images like
+  those of a pull request.
 - `benchmark` is one job per device and tier, `desktop-fast`, `desktop-beautiful`, `phone-fast` and
   `phone-beautiful`, plus the optional ones, all at once and each on its own runner. A job brings up a kind cluster
   with `tools/ci/preview-up.sh`, puts the edge stand-in in front of it at `http://localhost:8081`, and runs
@@ -321,6 +325,30 @@ The table "Shadows and geometry" splits a frame's counts, which include its shad
 - **Programs linked late**: the programs linked from the start of the run to its end, with their names.
 
 A value a run lacks is "n/a"; a baseline without the new counts gives them no change.
+
+### Before and after on the same runner
+
+One run per commit cannot tell a frame-time change of under about 40 % from the runner a job lands on: the same
+code moves by 30–40 % between runs, while a job's own runs agree within a few percent. With `compare-to`, a
+job measures both commits on its runner:
+
+- Each device and tier is two jobs, the first view and the whole house (`desktop-fast`) and the walk
+  (`desktop-fast-walk`), so that both fit the 30 min a job may run. A job brings up the head's cluster as above and
+  the base's beside it (`preview-base`, `tools/ci/preview/kind-base.yaml`, its own chart, a second stand-in at
+  `http://localhost:8082`), and each run loads the measuring page on both (`benchmark.sh --base-site`): the
+  base first in odd runs and the head first in even ones, so neither always has the later turn. The base's runs go to `base/` and its record to `base.json`, beside `job.json`.
+- Its timeout is 2 min more for the second cluster (its bring-up took 78 s in run 52996216690) and each run twice:
+  23 min for the views and 25 min for the walk with the defaults; 5 runs are refused.
+- The summary gains **Before → after on the same runner**, and `benchmark.json` a `comparison`, one cell per device
+  and scene (`benchmark-compare.mjs`): each side's frame time and p95, and after ÷ before as the middle of the
+  pairs' ratios with their range. A pair is a run's base and head. A scene's frame time is its median; a walk's is
+  its mean, the window's time over its frames, as a walk's frames change along its path. A cell where a run of
+  either side has fewer than 3 frame times, or fewer than 5 in a walk, has no ratio: `verdict` is `too few frames`
+  and the table says "too few frames, no verdict", so no change is read from it. A walk needs more, as one stalled
+  frame of 3 moves its mean by a third. The desktop walks are such cells: a frame takes 11 s fast and 15 to 30 s
+  beautiful on a software renderer, 1 to 3 frame times in a run.
+- The what-ifs and the soak measure the head alone. An A/A run, `compare-to` the head's own commit, shows what is
+  left of the runner: every ratio with a verdict within ±5 %.
 
 A job fails only when its page did not complete, logged a page error, or did not load, or when its cluster did not
 come up. A slow frame is a number in the summary and fails nothing. Runs of the workflow wait for each other in the

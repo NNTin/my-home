@@ -3,13 +3,16 @@ import { measureGaps, MEASURE_LOADS, MEASURE_SCENES } from './perf-measure-table
 import { DEVICES } from './perf-plan.mjs';
 
 export const USAGE = `benchmark.sh <preview|staging> --device desktop|phone --scenes <id,...> --out DIR
-  [--job NAME] [--runs N] [--run-seconds S] [--soak-seconds S]
+  [--job NAME] [--runs N] [--run-seconds S] [--soak-seconds S] [--base-site ORIGIN]
 
 One benchmark job: opens /?perf=measure&scenes=... --runs times (1 to 5, default 3), each in a fresh
 context of the device, and draws the reference scene before the first run and after the last. Writes
 run-<n>.json, run-<n>.md, reference.json and job.json (as benchmark-summary.mjs reads it) to DIR, the job
 named --job (default: the device and the tier, the scene or the scenes). Scenes: ${MEASURE_SCENES.join(', ')}.
 --run-seconds is the page's run= (1 to 30, default 4), --soak-seconds its soak= (0 to 600, default 0).
+--base-site is the origin of a second site, the commit to compare with (like http://localhost:8082): each run
+opens both in the same browser, the base first in odd runs and the environment's site first in even ones, and the base's runs go to
+DIR/base/run-<n>.json|md and its record to DIR/base.json, beside job.json.
 Exits 1 for an incomplete page, a page error or a page that did not load, never for a number.`;
 
 const RANGES = {
@@ -17,7 +20,15 @@ const RANGES = {
   'run-seconds': { least: 1, most: 30, fallback: 4 },
   'soak-seconds': { least: 0, most: 600, fallback: 0 },
 };
-const VALUES = ['device', 'scenes', 'out', 'job', ...Object.keys(RANGES)];
+const VALUES = ['device', 'scenes', 'out', 'job', 'base-site', ...Object.keys(RANGES)];
+
+function origin(value) {
+  if (value === undefined) return undefined;
+  const url = URL.canParse(value) ? new URL(value) : undefined;
+  if (!url || !/^https?:$/.test(url.protocol) || url.origin !== value.replace(/\/$/, ''))
+    throw new Error(`--base-site is an origin, like http://localhost:8082, not '${value}'`);
+  return url.origin;
+}
 
 function whole(name, value) {
   const { least, most, fallback } = RANGES[name];
@@ -56,7 +67,24 @@ export function parseBenchmarkArgs(args) {
     runSeconds: whole('run-seconds', given['run-seconds']),
     soakSeconds: whole('soak-seconds', given['soak-seconds']),
     out: given.out,
+    ...(given['base-site'] !== undefined && { baseSite: origin(given['base-site']) }),
   };
+}
+
+export const pairOrder = (run) => (run % 2 === 1 ? ['base', 'head'] : ['head', 'base']);
+
+export async function exchangeToken(base, githubToken, fetchImpl = fetch) {
+  if (!githubToken) throw new Error(`--base-site needs GH_TOKEN, to sign in at ${base}`);
+  const response = await fetchImpl(`${base}/agent-auth/token`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${githubToken}` },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(30_000),
+  });
+  const answer = await response.json().catch(() => undefined);
+  if (response.status !== 200 || typeof answer?.access_token !== 'string')
+    throw new Error(`${base} gave no site token: HTTP ${response.status}`);
+  return answer.access_token;
 }
 
 export function jobName(device, scenes) {

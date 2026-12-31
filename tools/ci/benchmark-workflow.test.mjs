@@ -46,7 +46,14 @@ describe('the benchmark workflow', () => {
       ['soak-seconds', 'number', '0'],
       ['what-ifs', 'boolean', 'false'],
       ['baseline-run', 'string', "''"],
+      ['compare-to', 'string', "''"],
+      ['head', 'string', "''"],
     ]);
+    assert.match(
+      job.plan,
+      /COMPARE_TO: \$\{\{ inputs\.compare-to \}\}\n\s+HEAD: \$\{\{ inputs\.head \}\}/,
+    );
+    assert.match(job.plan, /sides: \$\{\{ steps\.plan\.outputs\.sides \}\}/);
   });
 
   it('runs one at a time in the group benchmark, never cancelling the one that runs, apart from the preview', () => {
@@ -83,8 +90,25 @@ describe('the benchmark workflow', () => {
     for (const name of ['api', 'web', 'render', 'masks'])
       assert.match(
         job.publish,
-        new RegExp(`${name}-digest: \\$\\{\\{ steps\\.${name}\\.outputs\\.digest \\}\\}`),
+        new RegExp(`${name.toUpperCase()}: \\$\\{\\{ steps\\.${name}\\.outputs\\.digest \\}\\}`),
       );
+  });
+
+  it('publishes each side, the head and the commit it is compared with, from its own checkout', () => {
+    assert.match(
+      job.publish,
+      /matrix:\n\s+include: \$\{\{ fromJSON\(needs\.plan\.outputs\.sides\) \}\}/,
+    );
+    assert.match(
+      job.publish,
+      /uses: actions\/checkout@[0-9a-f]{40} # \S+\n\s+with:\n\s+ref: \$\{\{ matrix\.ref \}\}/,
+    );
+    assert.match(
+      job.publish,
+      /jq -n '\{revision: env\.REVISION, api: env\.API, web: env\.WEB, render: env\.RENDER, masks: env\.MASKS\}' > side\/side\.json/,
+    );
+    assert.match(job.publish, /name: publish-\$\{\{ matrix\.side \}\}\n\s+path: side\n/);
+    assert.doesNotMatch(job.publish, /^ {4}outputs:/m);
   });
 
   it('tags images that the weekly clean-up of packages removes', () => {
@@ -116,12 +140,41 @@ describe('the benchmark workflow', () => {
     assert.doesNotMatch(bench, /max-parallel/);
     assert.match(job.plan, /run: node tools\/ci\/benchmark-plan\.mjs matrix/);
     assert.match(bench, /run: tools\/ci\/preview-up\.sh/);
-    assert.match(bench, /nohup node tools\/ci\/edge-stand-in\.mjs/);
+    assert.match(
+      bench,
+      /EDGE_UPSTREAM: http:\/\/127\.0\.0\.1:30080\n\s+EDGE_PORT: '8081'\n[\s\S]*?run: tools\/ci\/benchmark-edge\.sh/,
+    );
+    const edge = readFileSync(path.join(root, 'tools/ci/benchmark-edge.mjs'), 'utf8');
+    assert.match(edge, /new URL\('edge-stand-in\.mjs', import\.meta\.url\)/);
+    assert.match(edge, /commit === revision/);
+    assert.equal(
+      readFileSync(path.join(root, 'tools/ci/benchmark-edge.sh'), 'utf8'),
+      '#!/usr/bin/env bash\nexec node "$(dirname "${BASH_SOURCE[0]}")/benchmark-edge.mjs" "$@"\n',
+    );
     assert.match(bench, /PREVIEW_BASE: http:\/\/localhost:8081/);
+    assert.match(bench, /pattern: publish-\*\n\s+path: sides/);
+    assert.match(
+      bench,
+      /echo "\$\{side\^\^\}_\$\{key\^\^\}=\$\(jq -er "\.\$key" "\$file"\)" >> "\$GITHUB_ENV"/,
+    );
+    assert.match(
+      bench,
+      /REVISION: \$\{\{ env\.HEAD_REVISION \}\}\n\s+API_DIGEST: \$\{\{ env\.HEAD_API \}\}/,
+    );
+    assert.match(
+      bench,
+      /ref: \$\{\{ env\.HEAD_REVISION \}\}\n\s+path: sides\/head\/src\n\s+sparse-checkout: charts/,
+    );
+    assert.match(bench, /PREVIEW_CHART: sides\/head\/src\/charts\/my-home/);
     assert.match(bench, /GH_TOKEN: \$\{\{ secrets\.NNTIN_BOT_TOKEN \}\}/);
     assert.match(
       bench,
       /"\$SCRIPTS\/benchmark\.sh" preview --job "\$JOB" --device "\$DEVICE" --scenes "\$SCENES"\n\s+--runs "\$RUNS" --run-seconds "\$RUN_SECONDS" --soak-seconds "\$SOAK_SECONDS" --out "\$OUT"/,
+    );
+    assert.match(bench, /\n\s+\$\{BASE_SITE:\+--base-site "\$BASE_SITE"\}\n/);
+    assert.match(
+      bench,
+      /BASE_SITE: \$\{\{ matrix\.compare && 'http:\/\/localhost:8082' \|\| '' \}\}/,
     );
     for (const name of [
       'RUNS: ${{ matrix.runs }}',
@@ -130,6 +183,31 @@ describe('the benchmark workflow', () => {
       'SCENES: ${{ matrix.scenes }}',
     ])
       assert.ok(bench.includes(name), name);
+  });
+
+  it('brings the compared commit up beside the head on a job that compares, on its own port', () => {
+    const bench = job.benchmark;
+    const steps = bench.split('\n      - ').filter((step) => /if: matrix\.compare\n/.test(step));
+    assert.deepEqual(
+      steps.map((step) => /^name: (.*)$/m.exec(step)?.[1]),
+      [
+        "The base's chart",
+        "Bring the base's cluster up with its images, beside the head's",
+        'Put a second stand-in in front of the base, at http://localhost:8082',
+      ],
+    );
+    const [chart, cluster, edge] = steps;
+    assert.match(chart ?? '', /ref: \$\{\{ env\.BASE_REVISION \}\}\n\s+path: sides\/base\/src/);
+    assert.match(cluster ?? '', /REVISION: \$\{\{ env\.BASE_REVISION \}\}/);
+    assert.match(
+      cluster ?? '',
+      /PREVIEW_CLUSTER: preview-base\n\s+PREVIEW_KIND_CONFIG: tools\/ci\/preview\/kind-base\.yaml\n\s+PREVIEW_CHART: sides\/base\/src\/charts\/my-home/,
+    );
+    assert.match(edge ?? '', /EDGE_UPSTREAM: http:\/\/127\.0\.0\.1:30081\n\s+EDGE_PORT: '8082'/);
+    assert.match(
+      bench,
+      /kind delete cluster --name preview \|\| true\n\s+kind delete cluster --name preview-base \|\| true/,
+    );
   });
 
   it('takes the cluster down and keeps the job\u2019s directory also when the job failed', () => {
@@ -153,6 +231,11 @@ describe('the benchmark workflow', () => {
     );
     assert.match(summary, /actions: read/);
     assert.match(summary, /pattern: benchmark-\*\n\s+path: benchmark\/jobs/);
+    assert.match(summary, /pattern: publish-head\n\s+path: sides/);
+    assert.match(
+      summary,
+      /COMMIT=\$\(jq -r \.revision sides\/publish-head\/side\.json 2>\/dev\/null \|\| echo "\$GITHUB_SHA"\)/,
+    );
     assert.match(summary, /run: node tools\/ci\/benchmark-plan\.mjs baseline/);
     assert.match(summary, /BASELINE_RUN: \$\{\{ inputs\.baseline-run \}\}/);
     assert.match(summary, /benchmark-summary\.mjs --jobs benchmark\/jobs --out benchmark/);

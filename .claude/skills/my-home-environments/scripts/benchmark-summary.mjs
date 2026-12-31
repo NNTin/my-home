@@ -13,6 +13,7 @@ import {
   readBaseline,
   readJobs,
 } from './benchmark-aggregate.mjs';
+import { comparisonTable, readComparison } from './benchmark-compare.mjs';
 
 const WHAT_IFS_SHOWN = 3;
 
@@ -320,9 +321,16 @@ export async function main(argv, env = process.env) {
     budgets: await loadBudgets(),
     artifact: runLink(env),
   });
+  const comparison = readComparison(cli.jobs);
   mkdirSync(cli.out, { recursive: true });
-  writeFileSync(join(cli.out, 'benchmark.json'), `${JSON.stringify(benchmark, null, 2)}\n`);
-  writeFileSync(join(cli.out, 'summary.md'), text);
+  writeFileSync(
+    join(cli.out, 'benchmark.json'),
+    `${JSON.stringify(comparison.length ? { ...benchmark, comparison } : benchmark, null, 2)}\n`,
+  );
+  writeFileSync(
+    join(cli.out, 'summary.md'),
+    comparison.length ? `${text}\n${comparisonTable(comparison)}` : text,
+  );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
