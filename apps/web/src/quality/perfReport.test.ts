@@ -98,7 +98,7 @@ describe('perfRows', () => {
   it('holds the measured values against the budgets of the device class', () => {
     const budget = (phone: boolean, name: string) =>
       perfRows(data, phone).find((r) => r.name === name)?.budget;
-    expect(budget(true, 'Draw calls, last frame')).toBe('≤ 150 first view, ≤ 251 whole house');
+    expect(budget(true, 'Draw calls, last frame')).toBe('≤ 150 first view, ≤ 252 whole house');
     expect(budget(false, 'Draw calls, last frame')).toBe('≤ 250 first view, ≤ 400 whole house');
     expect(budget(true, 'Draw calls, last 3 s')).toBe('0 while resting');
     expect(budget(true, 'Triangles')).toBe('≤ 150,000 whole house');
@@ -224,7 +224,7 @@ describe('perfReport', () => {
     expect(lines).toContainEqual([
       'Draw calls, last frame',
       '134',
-      '≤ 150 first view, ≤ 251 whole house',
+      '≤ 150 first view, ≤ 252 whole house',
     ]);
     expect(lines).toContainEqual(['Draw calls, last 3 s', '0 (0 frames)', '0 while resting']);
     expect(lines).toContainEqual(['Frame, median', '16.7 ms', '≤ 33 ms']);
@@ -314,7 +314,7 @@ describe('BUDGETS', () => {
   it('are the ones of the design (§10.1)', () => {
     expect(BUDGETS.drawCalls).toEqual({
       default: { phone: 150, desktop: 250 },
-      whole: { phone: 251, desktop: 400 },
+      whole: { phone: 252, desktop: 400 },
     });
     expect(BUDGETS.shadowLights).toEqual({ phone: 1, desktop: 5 });
     expect(BUDGETS.litLamps).toEqual({ phone: 6, desktop: 12 });

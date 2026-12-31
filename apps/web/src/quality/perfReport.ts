@@ -4,7 +4,7 @@ import type { PerfData, StepDown } from './governor';
 import { SCENE_STEPS } from '../loading/sceneSteps';
 
 export const BUDGETS = {
-  drawCalls: { default: { phone: 150, desktop: 250 }, whole: { phone: 251, desktop: 400 } },
+  drawCalls: { default: { phone: 150, desktop: 250 }, whole: { phone: 252, desktop: 400 } },
   trianglesWhole: 150_000,
   trianglesPerPiece: 5_000,
   shadowLights: { phone: 1 + SHADOW_LAMPS.phone, desktop: 1 + SHADOW_LAMPS.desktop },

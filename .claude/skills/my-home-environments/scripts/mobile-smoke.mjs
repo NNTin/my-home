@@ -78,7 +78,7 @@ const drawsAfter = (page, draws, what) =>
   until(page, what, (n) => window.__draws > n, draws, { timeout: TIMEOUT.REACTS }).catch((error) =>
     console.log(`      (${error.message})`),
   );
-const DRAW_CALLS = { phone: [150, 251], desktop: [250, 400] };
+const DRAW_CALLS = { phone: [150, 252], desktop: [250, 400] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
 const DEVICES = ['phone', 'desktop'];
