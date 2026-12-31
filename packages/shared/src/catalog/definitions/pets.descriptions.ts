@@ -7,6 +7,6 @@ export const petsDescriptions: Readonly<Record<string, string>> = {
   'furniture.cat-fountain':
     'Drinking fountain: a square steel-grey tank under a brushed lid, the pump standing on the lid at the back and a lit window on the front.',
   'furniture.radiator-bed':
-    'Radiator bed: a cradle of wooden slats between two side boards in front of a radiator, hung from two hooks that reach back over the radiator to the wall.',
+    'Radiator bed: a cradle of wooden slats between two side boards, or a tube of slats open along its top between two round ends, in front of a radiator, hung from two hooks that reach back over the radiator to the wall.',
   'furniture.scratching-mat': 'A sisal scratching mat with a bound edge, fixed flat to a wall.',
 };
