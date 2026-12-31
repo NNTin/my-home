@@ -1,5 +1,5 @@
 import { defineType } from '../types';
-import { choice, color, count, fixedLength, fraction, number } from './specs';
+import { choice, color, count, fixedLength, fraction, length, number } from './specs';
 
 const doorFrameParams = {
   frameColor: color('#7b5a3c'),
@@ -31,8 +31,13 @@ export const interiorDoor = defineType({
     leaf: choice(['none', 'solid']),
     ...doorLeafParams,
     swingSide: choice(['left', 'right']),
+    leafBoard: choice(['none', 'pegboard']),
+    leafBoardWidth: length(0.74, 0.2, 1.2),
+    leafBoardHeight: length(0.6, 0.2, 1.5),
+    leafBoardTop: length(0.06, 0, 1),
+    leafBoardSide: choice(['swing', 'other']),
   },
-  allowance: doorLeafAllowance,
+  allowance: { ...doorLeafAllowance, sides: 0.11 },
 });
 
 export const exteriorDoor = defineType({

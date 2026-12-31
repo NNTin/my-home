@@ -4610,6 +4610,11 @@
         "frameColor": "#c6b9a5",
         "hingeSide": "right",
         "leaf": "solid",
+        "leafBoard": "pegboard",
+        "leafBoardHeight": 0.6,
+        "leafBoardSide": "swing",
+        "leafBoardTop": 0.06,
+        "leafBoardWidth": 0.74,
         "leafColor": "#d4c8b4",
         "swingSide": "left"
       }
@@ -4682,6 +4687,18 @@
     }
   ],
   "notes": [
+    {
+      "id": "e0874ff5-d00e-47c6-b210-fdf14501e435",
+      "subject": {
+        "kind": "use",
+        "id": "door-souterrain-work-room-corridor"
+      },
+      "body": "Source: estimated-from-photo, photos 46d299e6, 8b2a0c2d (#1299). A white pegboard of staggered slots on the leaf's work room face, the side the leaf opens to, hung by a dark board over the leaf's top. Size 0.74 ±0.04 by 0.60 ±0.03, 0.06 ±0.02 below the leaf's top, centred on the leaf (about 0.06 in from either edge, ±0.02). Scale from 46d299e6: the leaf's 1.985 on its hinge edge and the horizon of the pose's pitch on its lock edge; both edges give the board's height (0.60 and 0.61) and its gap below the top (0.06). The width is the leaf's less the two edge gaps; a leaf of about 0.86 behind a clear opening of 0.82 is assumed, so a common 0.76 by 0.56 board fits within the ±. Thickness and stand-off of 12 mm each are assumed. The model's leaf is narrower (0.69), so the board is drawn 1 cm in from its edges. The things on the hooks are clutter and are left out: four hooks and two small shelves give the board its look.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
     {
       "id": "ef2dc816-3563-4939-b71b-7bb3bdc7c986",
       "subject": {
