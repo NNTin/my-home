@@ -362,7 +362,7 @@ describe('preview-hold', () => {
     );
     assert.equal(
       waitingFor(two),
-      '2 of 2 checks were still open: staging-checks (mobile 1/4), staging-checks (mobile 2/4)',
+      '2 of 2 checks were still open: staging-checks (mobile 1/4) (no runner yet), staging-checks (mobile 2/4)',
     );
   });
 

@@ -11,10 +11,11 @@ returns as soon as the last one has finished, so the cluster and its tunnel are 
 are the jobs whose name starts with "staging-checks (", and only those that ran in this attempt: after "Re-run
 failed jobs" GitHub lists the jobs it did not run again too, as finished, with the times of the attempt before,
 so a job counts when it started after this attempt did or has not finished. The hold also waits for the job
-"preview-ready" of this attempt: the checks exist only once it has finished. The shards need the shards of
-"staging-checks (perf I/N)" as well (on a pull request both run at once), and GitHub lists them only after those
-finished, whether they passed or failed: while perf's shards are the only checks and finished, none cancelled nor
-skipped, the hold waits for them.
+"preview-ready" of this attempt: the checks exist only once it has finished. The checks of a preview need only
+preview-ready, as "staging-checks (perf I/N)" does, and wait on their runners for perf's shards (perf-wait.mjs);
+should GitHub list perf's shards alone and finished, none cancelled nor skipped, the hold waits for the others.
+A check still open but not running names itself "(no runner yet)": on a busy day it waits for one of the
+account's runners.
 The hold ends where its own job's time does: at the start of this attempt's job "preview", as GitHub lists it, plus
 PREVIEW_JOB_SECONDS (1800, the job's timeout-minutes), less PREVIEW_AFTER_HOLD_SECONDS (120) for taking the preview
 down. So the wait for perf's shards and a quick build leave the checks more, never the job: until its own job is
@@ -78,7 +79,10 @@ export function stateOf(listing, since) {
   return {
     listed: true,
     jobStarted: Number.isFinite(ownStart) ? ownStart : null,
-    openNames: open.map((job) => job.name.replace(/[\r\n]+/g, ' ')),
+    openNames: open.map(
+      (job) =>
+        `${job.name.replace(/[\r\n]+/g, ' ')}${job.status === 'in_progress' ? '' : ' (no runner yet)'}`,
+    ),
     gateOpen: gates.filter((job) => job.status !== 'completed').length,
     gateRan: gates.length,
     all: checks.length,

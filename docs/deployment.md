@@ -294,7 +294,9 @@ with the home it runs in; a test fails on one that has none.
   and `perf` write only to the api's in-memory live feed, and every other check gets an empty feed in its browser.
 - **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
   phone), start once the preview answers, and the other checks wait for both and then run whatever their result,
-  so it never measures the load they make. On a preview the two run at once, each in its own
+  so it never measures the load they make. On a preview the checks start with them and wait on their own runners
+  (`tools/ci/perf-wait.mjs`); on staging the job `perf-gate` waits before the checks start, for at most 28
+  minutes, and a check that starts after it gave up waits for the rest on its own runner. On a preview the two run at once, each in its own
   browser on its own runner: what gates a run of `develop` is counted, and a count does not depend on load. Only
   the desktop's first viewer, which shares a marker, reads the real live feed; the phone's and both drag
   profiles get the empty feed of the other checks, so one shard's marker never draws into the other. On
@@ -480,8 +482,9 @@ grows:
 4. Keep the matrix slowest first. Every check is an `include` row with its `seconds`: the mean of its job's time
    over recent runs of `develop`, refreshed with the weights. The account's 20 runners are shared with every pull
    request's CI and with the owner's other repositories. On a busy day the rows wait for a runner and start in
-   their order, over 10 minutes or more. Started first, the long rows finish inside the preview's hold. Started
-   last, they keep it open past its end. `tools/ci/preview-scripts.test.mjs` holds the order, each check once
+   their order, over 10 minutes or more; they queue while `perf` runs, so most of that wait passes before they
+   may start. Started first, the long rows finish inside the preview's hold. Started last, they keep it open past
+   its end, and the hold names a row that never got a runner "(no runner yet)". `tools/ci/preview-scripts.test.mjs` holds the order, each check once
    and each shard complete.
 5. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
@@ -529,7 +532,8 @@ Personal access tokens → Tokens (classic), scope `public_repo`, then
 Every push to `develop` gets a Kubernetes cluster of its own for its checks, in the runner of the job
 **`preview`**. Runs of `develop` go one at a time ([ci.md](ci.md#from-develop-to-main)), so one preview runs at a
 time. It holds its place through teardown and runs up to 14 shards at once. The preview can use up to 15 runners
-during those checks, including the runner hosting kind.
+during those checks, including the runner hosting kind, and 17 while `perf`'s two shards run and the 14 wait on
+theirs.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
    `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
@@ -575,8 +579,10 @@ during those checks, including the runner hosting kind.
 - **A newer push to `develop` waits for the run before it** and replaces a push that waits already. The shards
   run with `!cancelled()`, not `always()`: a job that runs "always" ignores a cancel.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` holds until that limit, less 2
-  minutes to take the preview down, counted from the job's own start as GitHub lists it. The checks start only
-  after `perf`'s shards, so their wait and a quicker build leave the checks more time, never the job. The hold
+  minutes to take the preview down, counted from the job's own start as GitHub lists it. A wait for a runner
+  cannot be given more time, so the checks queue for theirs once the preview answers, together with `perf`'s
+  shards, and wait on them until those have finished: on a busy day the wait for a runner falls into `perf`'s 10
+  to 12 minutes instead of after them. A quicker build leaves the checks more time, never the job. The hold
   fails when the checks need longer: the slowest check is then made faster or split into more shards (§ Changing
   the shards), never given more time. A hold that timed out says so, in its error and in the job's last step, and
   names the checks that were still open: the preview is destroyed under them, so what they report afterwards is

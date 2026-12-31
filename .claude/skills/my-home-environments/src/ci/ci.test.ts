@@ -343,6 +343,21 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     expect(r.summary).toContain('| staging-checks (visual-diff 3/4) | skipped |');
   });
 
+  it('a staging-checks matrix skipped whole after perf passed fails, FAILED and never passed', async () => {
+    const r = await verdict(
+      { CHECKS: 'skipped' },
+      {
+        jobs: [
+          job('staging-checks (perf 1/2)', 'success'),
+          job('staging-checks (perf 2/2)', 'success'),
+          job('staging-checks (${{ matrix.check }})', 'skipped'),
+        ],
+      },
+    );
+    expect([r.code, r.first]).toEqual([EXIT.error, '### Browser checks on staging: FAILED']);
+    expect(r.summary).toContain('staging-checks: skipped');
+  });
+
   it('cancelled checks, no staging-checks job and jobs that cannot be listed fail', async () => {
     expect((await verdict({ CHECKS: 'cancelled' })).code).toBe(EXIT.error);
     expect((await verdict({}, { jobs: [] })).code).toBe(EXIT.error);
