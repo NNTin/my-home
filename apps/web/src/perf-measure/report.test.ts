@@ -13,10 +13,10 @@ import {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { intervals } from './names';
 import { PHASES } from './plan';
 import {
   delta,
-  intervals,
   ms,
   NOT_AVAILABLE,
   percentile,

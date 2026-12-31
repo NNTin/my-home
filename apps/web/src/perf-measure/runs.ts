@@ -13,7 +13,7 @@ import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections'
 import { outputSwitches } from '../scene/output';
 import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
-import { intervals } from './report';
+import { intervals } from './names';
 import { bridge } from './rig';
 import { lightsAsked } from './what-if';
 

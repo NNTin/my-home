@@ -7,7 +7,8 @@ import type { Scope } from '../scope/scope';
 import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
 import { mergedLong, noLongFrames, watchLongFrames } from './observers';
 import { asked, loads, PHASES, phaseUrl, planned, type Asked, type Phase } from './plan';
-import { perfData, perfReport, runName, type PerfContext } from './report';
+import { runName } from './names';
+import type { PerfContext } from './report';
 import { bridge } from './rig';
 import { boot, governor, run, sleep, soak, until } from './runs';
 
@@ -97,7 +98,7 @@ export async function measured(
   }
   removeStored(KEPT, 'session');
   long.stop();
-  const about = await context(ask);
+  const [about, { perfData, perfReport }] = await Promise.all([context(ask), import('./report')]);
   return {
     table: perfReport(about, into, ask.scenes),
     data: JSON.stringify(perfData(about, into, ask.scenes)),
