@@ -149,7 +149,7 @@ export function usePublishedPanel(
   selected: boolean,
   travel: Travel | undefined,
   parts: readonly Part[],
-  closed: number,
+  { shown: closed, goal }: { shown: number; goal: number },
   group: RefObject<Group | null>,
   screen: Screen,
 ) {
@@ -172,9 +172,15 @@ export function usePublishedPanel(
     if (camera !== last.current.camera) [last.current.camera, t.cameraMoved] = [camera, t.frame];
     if (parts !== last.current.parts) [last.current.parts, t.panelChanged] = [parts, t.frame];
     const element = get().gl.domElement;
-    const shown = now();
-    if (shown === undefined || element.dataset.curtain === shown) return;
+    const shown = closed === goal ? now() : undefined;
+    if (shown === undefined) {
+      delete element.dataset.curtain;
+      delete element.dataset.curtainAt;
+      return;
+    }
+    if (element.dataset.curtain === shown) return;
     element.dataset.curtain = shown;
+    element.dataset.curtainAt = String(closed);
     remember(t, shown, camera);
   });
   const miss = useEffectEvent((e: PointerEvent): string => {
@@ -203,6 +209,7 @@ export function usePublishedPanel(
     const element = get().gl.domElement;
     if (!selected) {
       delete element.dataset.curtain;
+      delete element.dataset.curtainAt;
       return;
     }
     const pressed = (e: PointerEvent) => {
@@ -212,6 +219,7 @@ export function usePublishedPanel(
     return () => {
       element.removeEventListener('pointerdown', pressed);
       delete element.dataset.curtain;
+      delete element.dataset.curtainAt;
       delete element.dataset.curtainPress;
     };
   }, [selected, get]);

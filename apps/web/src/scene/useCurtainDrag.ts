@@ -64,6 +64,7 @@ export function useCurtainDrag(
   selected: boolean,
   parts: readonly Part[],
   shown: number,
+  goal: number,
 ) {
   const get = useThree((s) => s.get);
   const group = useRef<Group>(null);
@@ -134,7 +135,7 @@ export function useCurtainDrag(
     const style = get().gl.domElement.style;
     if (!selected && style.cursor === SLIDE_CURSOR) style.cursor = '';
   }, [selected, get]);
-  usePublishedPanel(selected, travels[0], parts, shown, group, screen);
+  usePublishedPanel(selected, travels[0], parts, { shown, goal }, group, screen);
   if (!selected || travels.length === 0) return { ref: group };
   return {
     ref: group,
