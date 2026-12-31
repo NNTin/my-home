@@ -245,7 +245,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   preview and one after the other on staging and in the night. Last, after its reference scene, the phone's shard opens the measuring page
   `/?perf=measure` once with runs of 2 s (the part `measure`) and checks only that its table is complete: every
   heading, row and cell, a value the browser cannot give as "not available". Each part (a device, the reference, the measure page) has its own
-  time limit in `scripts/perf-limits.json`; one that runs over stops the check and names the part and its step.
+  time limit in `scripts/perf-limits.json`; one that runs over stops the check and names the part and its step. The check logs the runner (CPUs, model, memory) first, and each status of the measure page with the seconds since it opened, so its stop names the run.
   `PERF_ONLY=drag` runs the drag profile below alone, on both devices: CI does that on staging after a merge.
   Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs

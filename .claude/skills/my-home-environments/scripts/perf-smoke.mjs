@@ -21,8 +21,10 @@ import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-m
 import {
   DEVICES,
   MEASURE_DEVICE,
+  measureTable,
   partLimits,
   perfPlan,
+  runner,
   sharesLive,
   VIEWER_TIME,
   viewerPage,
@@ -277,9 +279,7 @@ async function measureChecks(browser, homeId) {
   const query = new URLSearchParams({ perf: 'measure', run: '2', soak: '2', home: homeId });
   try {
     await page.goto(new URL(`/?${query}`, base).href, { timeout: TIMEOUT.PAGE });
-    const done = page.locator('[data-measure=done] textarea[name=table]');
-    await done.waitFor({ timeout: LIMITS.measure * 1000 * slowFactor() });
-    const table = await done.inputValue();
+    const table = await measureTable(page, limits.doing, LIMITS.measure * 1000 * slowFactor());
     for (const line of table.split('\n')) console.log(`      ${line}`);
     const gaps = measureGaps(table);
     check('the measure page: its table is complete', !gaps.length, gaps.join('; '));
@@ -307,6 +307,7 @@ async function main() {
   if (!home) throw new Error('the environment has no home');
   const model = await api('GET', `/api/homes/${home.id}`);
   const lap = stopwatch();
+  console.log(runner());
   limits.next(plan.parts[0]);
   limits.doing('starting the browser');
   const browser = await launch();
