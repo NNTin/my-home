@@ -285,7 +285,14 @@ flat, 1.40 m by default; `curtainRodReach`, how far the rod runs past the openin
   the rod, the stack widens rather than press the cloth into the wall.
 - **Cloth:** a front face in `curtainColor` and a lining behind it in the design colour `curtainLining` (white).
   Its UVs are metres of flat fabric along the cloth and up from the hem, so a texture follows the folds without
-  stretching. A panel takes at most 600 triangles. A **blind** (`blind`: `none`,
+  stretching. A panel takes at most 600 triangles.
+- **Daylight through the cloth:** the front face lets 35 % (`CURTAIN_TRANSMITTANCE`) of the daylight on the window
+  through to the room side, where it hangs in front of the opening (a 5 cm soft edge; none where an open panel is
+  stacked in front of the wall). Each vertex carries that share (`backlight`); its material compiles with
+  `SURFACE_BACKLIGHT`, which adds the share times `surfaceDaylight` to its diffuse light
+  ([`finishes/surface.ts`](../apps/web/src/finishes/surface.ts)). `surfaceDaylight` is the sky's light on a
+  vertical face outdoors at the scene's time, 0 at night ([`lighting/backlight.ts`](../apps/web/src/lighting/backlight.ts));
+  the sun's own beam is not added. Phones draw it the same way: no extra draw call or pass, one more program. A **blind** (`blind`: `none`,
   `pleated`, `roller`; `blindClosed` 0–100 %; `blindColor`) is clamped onto each sash, in front of its room face: a
   pleated blind (Plissee) between a rail at the top of the glass and one that closing moves down to its bottom, in
   2 cm folds of slightly translucent cloth with a cord 9 cm inside each edge; a roller blind from a cassette on the

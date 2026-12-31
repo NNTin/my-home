@@ -1,6 +1,7 @@
 import { Box3, BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import { customTextureKey } from '@my-home/shared';
-import { materialKey, type DrawGroup, type Matrix } from '../builder/drawList';
+import type { DrawGroup, Matrix } from '../builder/drawList';
+import { materialKey } from '../builder/materialKey';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
 

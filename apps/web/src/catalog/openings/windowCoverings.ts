@@ -2,6 +2,7 @@ import { FABRIC, LACQUER } from '../cabinet';
 import type { Vec2, Vec3 } from '../../geom/types';
 import { box, cylinder, extrude, shade, sheet } from '../parts';
 import type { Part, PieceContext } from '../types';
+import { curtainFront } from './curtainBacklight';
 import type { PartFn, WindowLayout } from './windowLayout';
 
 const ROD = 0.022;
@@ -231,7 +232,7 @@ function curtainPanel(L: WindowLayout, s: number, p: PanelSpec): Part[] {
     });
   const uvs = rows.map((r) => wave.u.map((u): Vec2 => [u, (1 - r) * height]));
   return [
-    sheet(faces(0), uvs, o.curtainColor, 'curtain', L.fabric),
+    curtainFront(faces(0), uvs, o.curtainColor, L),
     sheet(faces(LINING), uvs, o.curtainLining, 'curtain', FABRIC),
   ];
 }

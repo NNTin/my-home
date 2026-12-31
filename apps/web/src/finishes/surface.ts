@@ -22,6 +22,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { INTERIOR_SLOTS, patchRoomBounds } from '../graphics/roomBounds';
+import * as backlight from './backlightSurface';
 import {
   BAKED,
   BAKED_REFLECTION,
@@ -108,7 +109,8 @@ const LUMINANCE = `vec3( ${LUMINANCE_WEIGHTS.map(glsl).join(', ')} )`;
 
 const VERTEX_PARS = `
 varying vec2 vSurfaceNoiseUv;
-varying vec3 vReflectionWorld;`;
+varying vec3 vReflectionWorld;
+${backlight.BACKLIGHT_VERTEX_PARS}`;
 
 const VERTEX = `
 vec4 surfaceAt = vec4( transformed, 1.0 );
@@ -122,7 +124,8 @@ surfaceAt = modelMatrix * surfaceAt;
 vec3 surfaceFacing = abs( transformDirectionByInverseViewMatrix( transformedNormal, viewMatrix ) );
 vec2 surfacePlane = surfaceFacing.y >= max( surfaceFacing.x, surfaceFacing.z ) ? surfaceAt.xz : surfaceFacing.x >= surfaceFacing.z ? surfaceAt.zy : surfaceAt.xy;
 vSurfaceNoiseUv = surfacePlane / ${glsl(SURFACE_NOISE.metres)};
-vReflectionWorld = surfaceAt.xyz;`;
+vReflectionWorld = surfaceAt.xyz;
+${backlight.BACKLIGHT_VERTEX}`;
 
 const REFLECTION_EDGE = 0.05;
 export const PROBE_SATURATION = 0.7;
@@ -131,6 +134,7 @@ const inBox = (min: string, max: string) =>
   `all( greaterThan( vReflectionWorld, ${min} - ${glsl(REFLECTION_EDGE)} ) ) && all( lessThan( vReflectionWorld, ${max} + ${glsl(REFLECTION_EDGE)} ) )`;
 
 const FRAGMENT_PARS = `
+${backlight.BACKLIGHT_FRAGMENT_PARS}
 uniform vec3 surfaceRoughness;
 uniform sampler2D surfaceNoise;
 uniform float surfaceNoiseAmplitude;
@@ -339,7 +343,7 @@ const before = (source: string, chunk: string, code: string) => {
 
 export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   Object.assign(shader.uniforms, uniforms, reflectionUniforms, probeUniforms, interiorUniforms);
-  Object.assign(shader.uniforms, bakeUniforms, roomCubeUniforms);
+  Object.assign(shader.uniforms, backlight.backlightUniforms, bakeUniforms, roomCubeUniforms);
   const pars = `${bakedLampsOn() ? BAKED_DEFINE : ''}\n${FRAGMENT_PARS}\n${BAKED_PARS}`;
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
@@ -354,7 +358,7 @@ export function patchSurface(shader: Shader, uniforms: SurfaceUniforms): void {
   shader.fragmentShader = after(
     before(after(tinted, 'roughnessmap_fragment', FRAGMENT), 'lights_fragment_maps', BEFORE_MAPS),
     'lights_fragment_maps',
-    `${IBL_SPLIT}\n${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${IBL_JOIN}\n${REFLECTION}\n${BAKED_REFLECTION}`,
+    `${IBL_SPLIT}\n${ROOM}\n${BAKED}\n${INTERIOR}\n${PROBE}\n${IBL_JOIN}\n${backlight.BACKLIGHT}\n${REFLECTION}\n${BAKED_REFLECTION}`,
   );
 }
 

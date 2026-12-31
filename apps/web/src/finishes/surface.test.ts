@@ -20,6 +20,7 @@ import {
   Texture,
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
+import { backlightUniforms, SURFACE_BACKLIGHT } from './backlightSurface';
 import { FinishMaterials } from './materials';
 import { INTERIOR_SLOTS } from '../graphics/roomBounds';
 import { bakeUniforms, roomCubeUniforms } from './bakedSurface';
@@ -357,6 +358,7 @@ describe('the patch of the standard shader', () => {
       ...reflectionUniforms,
       ...probeUniforms,
       ...interiorUniforms,
+      ...backlightUniforms,
       ...bakeUniforms,
       ...roomCubeUniforms,
     };
@@ -405,6 +407,27 @@ describe('the patch of the standard shader', () => {
     expect(shader.fragmentShader).toContain(
       `dot( sampledDiffuseColor.rgb, vec3( ${LUMINANCE_WEIGHTS.join(', ')} ) )`,
     );
+  });
+
+  it('adds the daylight a backlit surface lets through to its diffuse light, after the room’s, and only under its define', () => {
+    const shader = { uniforms: {}, vertexShader, fragmentShader };
+    patchSurface(shader, uniformsOf(shaded(true)));
+    const material = Object.keys(new MeshStandardMaterial().defines ?? {});
+    const backlit = preprocessed(shader.fragmentShader, [...material, SURFACE_BACKLIGHT]);
+    const added = 'irradiance += vBacklight * surfaceDaylight;';
+    expect(backlit.split(added)).toHaveLength(2);
+    expect(backlit).toContain('uniform vec3 surfaceDaylight;');
+    expect(backlit.indexOf(added)).toBeGreaterThan(
+      backlit.indexOf('irradiance += iblIrradiance - iblIrradianceOfMaps;'),
+    );
+    expect(backlit.indexOf(added)).toBeLessThan(backlit.indexOf('RE_IndirectDiffuse( irradiance,'));
+    const vertex = preprocessed(shader.vertexShader, [...material, SURFACE_BACKLIGHT]);
+    expect(vertex).toContain('attribute float backlight;');
+    expect(vertex.indexOf('vBacklight = backlight;')).toBeGreaterThan(
+      vertex.indexOf('vReflectionWorld = surfaceAt.xyz;'),
+    );
+    expect(preprocessed(shader.fragmentShader, material)).not.toContain('vBacklight');
+    expect(preprocessed(shader.vertexShader, material)).not.toContain('backlight');
   });
 
   it('keeps the room reflection and the room probe under the defines three gives a material lit by a PMREM cube', () => {
@@ -570,6 +593,17 @@ describe('the surfaces of the finish materials', () => {
     };
     return { textures, arrive, materials: new FinishMaterials(textures) };
   };
+
+  it('compiles a backlit material, on a phone as on a desktop, with the backlight and no other', () => {
+    for (const device of ['phone', 'desktop'] as const) {
+      const { materials } = make(device);
+      const lit = materials.material('fabric.weave', { doubleSided: true, backlit: true });
+      const plain = materials.material('fabric.weave', { doubleSided: true });
+      expect(lit.defines?.[SURFACE_BACKLIGHT], device).toBe('');
+      expect(plain.defines?.[SURFACE_BACKLIGHT], device).toBeUndefined();
+      expect(lit).not.toBe(plain);
+    }
+  });
 
   it('a phone draws a set’s measured mean, then spreads it by the colour map once that arrives', async () => {
     const { materials, textures, arrive } = make('phone');
