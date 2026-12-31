@@ -158,7 +158,10 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
   pointer lifts or is cancelled anywhere, a second finger touches, the window is deselected (Escape, a walk,
   measuring, a look through a camera), or the window changes or goes (an undo, a delete).
   The canvas's `data-curtain` gives the selected panel's open and closed leading edge and a point to press on it,
-  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`).
+  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`). Its
+  `data-curtain-press` says what the last press did: `slid the panel`, `covered by …` (what is drawn in front of
+  the panel and how far), `never reached the panel` (it missed, or a nearer piece took it), `not a primary press`,
+  `not on the canvas`, `no travel near the press`, or `cancelled by the browser`; the curtain check names it beside the slider's label.
 - The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion
   (`docs/graphics.md`) they jump. They are meshes of their own beside the window's: a change builds only those
   panels again, from the fold function, never the house. The frame governor is `moving` (source `curtains`)
