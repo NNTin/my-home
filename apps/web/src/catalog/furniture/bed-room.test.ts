@@ -129,3 +129,17 @@ describe('the floor lamp', () => {
     expect(max[0] - min[0]).toBeCloseTo(size.width);
   });
 });
+
+describe('the desk lamp', () => {
+  it('is one mesh as high as its height, its foot as wide as its diameter, its head forward by its reach', () => {
+    const { parts, size } = draw('furniture.desk-lamp', { height: 0.51, reach: 0.19 });
+    expect(parts).toHaveLength(3);
+    expect(partBatches(parts)).toHaveLength(1);
+    const { min, max } = boundsOf(parts);
+    expect(max[1]).toBeCloseTo(0.51);
+    expect(min[1]).toBeCloseTo(0);
+    expect(max[0] - min[0]).toBeCloseTo(size.width);
+    expect(max[2]).toBeGreaterThan(0.19);
+    expect(max[2]).toBeLessThan(0.19 + 0.03);
+  });
+});
