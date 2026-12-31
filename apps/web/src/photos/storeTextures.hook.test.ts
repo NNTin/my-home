@@ -18,8 +18,8 @@ describe('the store textures the home’s list of generated images names', () =>
     const { fetch } = fakeApi({ generated: [texture] });
     const answer = fetch.getMockImplementation();
     let fails = true;
-    fetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) =>
-      fails && String(input).includes('/generated-images')
+    fetch.mockImplementation((input: string, init?: RequestInit) =>
+      fails && input.includes('/generated-images')
         ? Promise.reject(new Error('offline'))
         : (answer?.(input, init) ?? Promise.reject(new Error('no fake'))),
     );
