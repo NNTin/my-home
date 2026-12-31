@@ -112,6 +112,38 @@ describe('a texture from the image store', () => {
     expect(asked).toEqual([OAK.imageId]);
   });
 
+  it('is asked for once a newer list names it, after the store did not serve it yet', () => {
+    const asked: string[] = [];
+    const served = new Set<string>();
+    const lists = new Set<() => void>();
+    const textures = new FinishTextures(
+      'desktop',
+      () => Promise.resolve(new Texture()),
+      (path) => `/assets/${path}`,
+      1000,
+      (imageId) => {
+        asked.push(imageId);
+        return new Promise(() => undefined);
+      },
+      undefined,
+      undefined,
+      undefined,
+      (imageId) => served.has(imageId),
+      (listener) => {
+        lists.add(listener);
+        return () => lists.delete(listener);
+      },
+    );
+    textures.requestCustom(OAK);
+    expect(asked).toEqual([]);
+    served.add(OAK.imageId);
+    for (const list of lists) list();
+    expect(asked).toEqual([OAK.imageId]);
+    expect(textures.pending).toBe(1);
+    textures.dispose();
+    expect(lists.size).toBe(0);
+  });
+
   it('is asked for once per image, at the size of the device', () => {
     const phone = make('phone');
     phone.textures.requestCustom(OAK);

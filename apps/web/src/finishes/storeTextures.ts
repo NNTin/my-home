@@ -4,6 +4,7 @@ export type StoreServes = (imageId: string) => boolean | Promise<boolean>;
 
 let served: ReadonlySet<string> | undefined;
 const waiting = new Set<() => void>();
+const listeners = new Set<() => void>();
 
 export function serveStoreTextures(
   images: readonly Pick<GeneratedImage, 'id' | 'kind' | 'deletedAt'>[],
@@ -13,6 +14,12 @@ export function serveStoreTextures(
   );
   for (const wake of waiting) wake();
   waiting.clear();
+  for (const listener of listeners) listener();
+}
+
+export function onStoreTextures(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export const storeServes: StoreServes = (imageId) =>

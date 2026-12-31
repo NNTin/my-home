@@ -33,3 +33,8 @@ export const loadFromNetwork: LoadTexture = async (dataUrl) => {
 export const loadCustomFromNetwork: LoadCustomTexture = () => Promise.resolve(undefined);
 
 export const storeServes: StoreServes = () => false;
+
+export const onStoreTextures =
+  (_listener: () => void): (() => void) =>
+  () =>
+    undefined;
