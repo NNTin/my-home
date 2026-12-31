@@ -1,6 +1,7 @@
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { probeUniforms } from '../finishes/surface';
+import { encodeLog } from './viewMeter';
 import {
   ADAPT_HOLD,
   ADAPT_KEY,
@@ -13,6 +14,7 @@ import {
   AdaptationClock,
   adaptationAsked,
   adaptationKey,
+  readoutOf,
   adaptZero,
   adaptedStops,
   encodeStops,
@@ -247,5 +249,20 @@ describe('the inputs that restart the adaptation', () => {
       clock.step(i * 16, adaptationKey(probe(0.5 + i * 1e-8, 0.25), 1.2 + i * 1e-10), false, true);
       expect(clock.pending).toBe(false);
     }
+  });
+});
+
+describe("the adaptation's readout for the light check", () => {
+  it('decodes the stops it stored, its target and what it saw', () => {
+    const zero = 0.5;
+    const read = readoutOf([zero + 0.25, zero + 0.3, encodeLog(-6.5)], zero, ADAPT_KEY);
+    expect(read.adapted).toBeCloseTo(0.25 * 2 * ADAPT_LIMIT, 9);
+    expect(read.target).toBeCloseTo(0.3 * 2 * ADAPT_LIMIT, 9);
+    expect(read.seen).toBeCloseTo(-6.5, 9);
+    expect(read.key).toBeCloseTo(Math.log2(ADAPT_KEY), 9);
+  });
+
+  it('is written by the pass beside the stops it stores', () => {
+    expect(ADAPTATION_FRAGMENT).toContain('target / (2.0 * LIMIT) + adaptZero, seenOut, 1.0)');
   });
 });

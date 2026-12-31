@@ -45,6 +45,14 @@ describe('the light check’s stop line', () => {
       'stop  -0.355 m past the door, brightness 0.291, light 0.0971, no frame while moving, 3 frames, lamp light 0.00, after 25 s',
     );
   });
+
+  it("tells the eye's adaptation at a settled stop, when the page reads it out", () => {
+    const eye = { seen: -6.2, key: -2.47, target: 0.61, adapted: 0.6 };
+    assert.equal(
+      stopLine({ ...stop, moving: undefined, settled: { eye } }, -0.355),
+      'stop  -0.355 m past the door, brightness 0.291, light 0.0971, eye: seen -6.20 st, key -2.47 st, target 0.61 st, adapted 0.60 st, no frame while moving, 3 frames, lamp light 0.00, after 25 s',
+    );
+  });
 });
 
 function page() {

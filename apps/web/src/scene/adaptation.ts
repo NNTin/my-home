@@ -1,5 +1,6 @@
 import {
   type Camera,
+  DataUtils,
   GLSL3,
   HalfFloatType,
   OrthographicCamera,
@@ -13,7 +14,16 @@ import {
 import { probeUniforms, type ProbeUniforms } from '../finishes/surface';
 import { BAKED_EYE_PARS, bakedEye, bakedEyeKey, keyNumber, type BakedEye } from './bakedEye';
 import { fullScreenTriangle } from './fullScreen';
-import { ES3_VERTEX, METER_PARS, ViewMeter, viewKey, type Backdrop } from './viewMeter';
+import {
+  decodeLog,
+  ES3_VERTEX,
+  METER_LOW,
+  METER_PARS,
+  METER_RANGE,
+  ViewMeter,
+  viewKey,
+  type Backdrop,
+} from './viewMeter';
 import { SH_COEFFICIENTS } from '../lighting/shProjection';
 
 export const ADAPTATION_PARAMETER = 'adapt';
@@ -112,7 +122,8 @@ export const ADAPTATION_FRAGMENT = `
     }
     float before = (texture(adaptedBefore, vec2(0.5)).r - adaptZero) * 2.0 * LIMIT;
     float adapted = mix(before, target, adaptRate);
-    adaptedOut = vec4(adapted / (2.0 * LIMIT) + adaptZero, 0.0, 0.0, 1.0);
+    float seenOut = clamp((seen - (${METER_LOW}.0)) / ${METER_RANGE}.0, 0.0, 1.0);
+    adaptedOut = vec4(adapted / (2.0 * LIMIT) + adaptZero, target / (2.0 * LIMIT) + adaptZero, seenOut, 1.0);
   }`;
 
 export class AdaptationClock {
@@ -159,6 +170,27 @@ export function adaptationKey(
   return `${probed},${rooms},${keyNumber(key)},${rooms || x + y > 0 ? view : ''}`;
 }
 
+export interface AdaptationReadout {
+  seen: number;
+  key: number;
+  target: number;
+  adapted: number;
+}
+
+export function readoutOf(
+  [r, g, b]: readonly number[],
+  zero: number,
+  key: number,
+): AdaptationReadout {
+  const stops = (value: number) => (value - zero) * 2 * ADAPT_LIMIT;
+  return {
+    seen: decodeLog(b ?? 0),
+    key: Math.log2(key),
+    target: stops(g ?? zero),
+    adapted: stops(r ?? zero),
+  };
+}
+
 export class EyeAdaptation {
   private readonly targets: [WebGLRenderTarget, WebGLRenderTarget];
   private written: 0 | 1 = 0;
@@ -174,6 +206,7 @@ export class EyeAdaptation {
   private readonly material: RawShaderMaterial;
   private readonly quad: Mesh;
   private readonly meterPass: ViewMeter;
+  private readonly floats: boolean;
 
   constructor(
     floats: boolean,
@@ -190,6 +223,7 @@ export class EyeAdaptation {
     this.uniforms.adaptStrength.value = on ? ADAPT_STRENGTH : 0;
     this.uniforms.adaptZero.value = adaptZero(floats);
     this.meterPass = new ViewMeter(floats, ADAPTATION_NAME);
+    this.floats = floats;
     this.material = new RawShaderMaterial({
       name: ADAPTATION_NAME,
       uniforms: {
@@ -249,6 +283,19 @@ export class EyeAdaptation {
     this.uniforms.adaptedBefore.value = before.texture;
     renderer.setRenderTarget(this.targets[this.written]);
     renderer.render(this.quad, this.camera);
+  }
+
+  readout(renderer: WebGLRenderer): AdaptationReadout | undefined {
+    if (!this.on) return undefined;
+    const target = this.targets[this.written];
+    try {
+      const values = this.floats ? new Uint16Array(4) : new Uint8Array(4);
+      renderer.readRenderTargetPixels(target, 0, 0, 1, 1, values);
+      const read = Array.from(values, (v) => (this.floats ? DataUtils.fromHalfFloat(v) : v / 255));
+      return readoutOf(read, this.zero, this.uniforms.adaptKey.value);
+    } catch {
+      return undefined;
+    }
   }
 
   compile(renderer: WebGLRenderer): Promise<unknown> {
