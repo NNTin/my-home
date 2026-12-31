@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { baseline, jobMinutes, main, matrixOf, plan, SETUP_MINUTES } from './benchmark-plan.mjs';
 import { MOST_MINUTES } from './check-timeouts.mjs';
 
-const DEFAULTS = { RUNS: '3', RUN_SECONDS: '4', SOAK_SECONDS: '0', WHAT_IFS: 'false' };
+const DEFAULTS = { RUNS: '3', RUN_SECONDS: '12', SOAK_SECONDS: '0', WHAT_IFS: 'false' };
 const names = (env) => plan({ ...DEFAULTS, ...env }).jobs.map((job) => job.job);
 
 describe('the jobs of a benchmark run', () => {
@@ -14,7 +14,7 @@ describe('the jobs of a benchmark run', () => {
     const { jobs, runs, runSeconds, soakSeconds, whatIfs } = plan(DEFAULTS);
     assert.deepEqual(
       { runs, runSeconds, soakSeconds, whatIfs },
-      { runs: 3, runSeconds: 4, soakSeconds: 0, whatIfs: false },
+      { runs: 3, runSeconds: 12, soakSeconds: 0, whatIfs: false },
     );
     assert.deepEqual(jobs, [
       {
@@ -22,28 +22,28 @@ describe('the jobs of a benchmark run', () => {
         device: 'desktop',
         scenes: 'fast-first,fast-house,fast-walk',
         runs: 3,
-        timeout: 18,
+        timeout: 20,
       },
       {
         job: 'desktop-beautiful',
         device: 'desktop',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
-        timeout: 18,
+        timeout: 20,
       },
       {
         job: 'phone-fast',
         device: 'phone',
         scenes: 'fast-first,fast-house,fast-walk',
         runs: 3,
-        timeout: 18,
+        timeout: 20,
       },
       {
         job: 'phone-beautiful',
         device: 'phone',
         scenes: 'beautiful-first,beautiful-house,beautiful-walk',
         runs: 3,
-        timeout: 18,
+        timeout: 20,
       },
     ]);
   });
@@ -85,15 +85,22 @@ describe('the jobs of a benchmark run', () => {
     const timeouts = (env) =>
       Object.fromEntries(plan({ ...DEFAULTS, ...env }).jobs.map((job) => [job.job, job.timeout]));
     assert.deepEqual(timeouts({ WHAT_IFS: 'true', SOAK_SECONDS: '600' }), {
-      'desktop-fast': 18,
-      'desktop-beautiful': 18,
-      'phone-fast': 18,
-      'phone-beautiful': 18,
-      'desktop-what-ifs': 15,
-      'phone-what-ifs': 15,
+      'desktop-fast': 20,
+      'desktop-beautiful': 20,
+      'phone-fast': 20,
+      'phone-beautiful': 20,
+      'desktop-what-ifs': 17,
+      'phone-what-ifs': 17,
       'phone-soak': 19,
     });
-    assert.equal(timeouts({ RUNS: '5' })['phone-beautiful'], 26);
+    assert.equal(timeouts({ RUNS: '5' })['phone-beautiful'], 28);
+    for (const runs of ['1', '2', '3', '4', '5'])
+      assert.ok(
+        Object.values(timeouts({ RUNS: runs, WHAT_IFS: 'true', SOAK_SECONDS: '600' })).every(
+          (minutes) => minutes <= MOST_MINUTES,
+        ),
+        runs,
+      );
     assert.equal(
       timeouts({ RUNS: '1', RUN_SECONDS: '30', WHAT_IFS: 'true' })['phone-what-ifs'],
       22,
@@ -101,7 +108,7 @@ describe('the jobs of a benchmark run', () => {
     for (const job of plan({ ...DEFAULTS, RUNS: '2', RUN_SECONDS: '30', WHAT_IFS: 'true' }).jobs)
       assert.equal(job.timeout, jobMinutes(job, { runSeconds: 30, soakSeconds: 0 }), job.job);
     assert.ok(
-      jobMinutes({ scenes: 'soak', runs: 1 }, { runSeconds: 4, soakSeconds: 600 }) >
+      jobMinutes({ scenes: 'soak', runs: 1 }, { runSeconds: 12, soakSeconds: 600 }) >
         SETUP_MINUTES + 10,
     );
     const { include } = JSON.parse(matrixOf(plan({ ...DEFAULTS, SOAK_SECONDS: '600' }).jobs));

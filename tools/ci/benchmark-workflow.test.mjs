@@ -42,7 +42,7 @@ describe('the benchmark workflow', () => {
     );
     assert.deepEqual(inputs, [
       ['runs', 'number', '3'],
-      ['run-seconds', 'number', '4'],
+      ['run-seconds', 'number', '12'],
       ['soak-seconds', 'number', '0'],
       ['what-ifs', 'boolean', 'false'],
       ['baseline-run', 'string', "''"],
