@@ -222,4 +222,16 @@ describe('the faces of a wall', () => {
     expect(levels.size).toBe(3);
     expect(keys.size).toBeLessThanOrEqual(levels.size);
   });
+
+  it("a shared room's faces share one batch, whichever apartment's wall they stand on", () => {
+    const hall = scene.wallFaces.filter(
+      (f) => f.part !== 'top' && f.roomId === 'ground-floor-stairwell',
+    );
+    const ids = new Set(hall.map((f) => f.id));
+    const faces = items.filter((i) => ids.has(i.id));
+    expect(new Set(hall.map((f) => f.wallId)).size).toBeGreaterThan(2);
+    expect(new Set(faces.map(batchKey)).size).toBe(1);
+    const threshold = items.find((i) => i.id === 'door-ground-floor-reception-stairwell/threshold');
+    expect(threshold?.group).toMatchObject({ apartmentId: 'apt-ground-floor' });
+  });
 });

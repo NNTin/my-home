@@ -27,6 +27,7 @@ import {
   type DrawMaterial,
 } from '../builder/drawList';
 import type { FinishMaterials } from '../finishes/materials';
+import { untinted } from '../finishes/surface';
 import {
   lampRooms,
   lampsShown,
@@ -190,9 +191,9 @@ export function whenTexturesArrived(
     if (texture) textures.requestCustom(texture);
   }
   return new Promise((resolve) => {
-    if (textures.pending === 0) return resolve();
+    if (textures.unsettled === 0) return resolve();
     const stop = textures.subscribe(() => {
-      if (textures.pending > 0) return;
+      if (textures.unsettled > 0) return;
       stop();
       resolve();
     });
@@ -227,6 +228,14 @@ export interface TraceScene {
   dispose(): void;
 }
 
+export function traceCopy(source: Material): Material {
+  const copy = source.clone();
+  copy.clippingPlanes = null;
+  if ('envMap' in copy) Object.assign(copy, { envMap: null, envMapIntensity: 1 });
+  if (untinted(source)) copy.vertexColors = false;
+  return copy;
+}
+
 export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs)): TraceScene {
   const { rig, materials } = inputs;
   const scene = new Scene();
@@ -238,9 +247,7 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
         : materials.material(mesh.finish, mesh.material, undefined, mesh.texture);
     let copy = copies.get(source.uuid);
     if (!copy) {
-      copy = source.clone();
-      copy.clippingPlanes = null;
-      if ('envMap' in copy) Object.assign(copy, { envMap: null, envMapIntensity: 1 });
+      copy = traceCopy(source);
       copies.set(source.uuid, copy);
     }
     return copy;

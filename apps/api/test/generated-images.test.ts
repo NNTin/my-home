@@ -10,6 +10,7 @@ import {
   TrashResponse,
   type CreateGeneratedImageMeta,
 } from '@my-home/shared';
+import { sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { generatedImageStore } from '../src/db/generated-images';
@@ -106,13 +107,12 @@ describe('generated images API', () => {
     );
 
   describe('upload', () => {
-    it('stores a pending image with a server-issued ai- id, its sources and who made it', async () => {
+    it('stores an image with a server-issued ai- id, its sources and who made it', async () => {
       const created = await upload({ subjects: [{ kind: 'type', id: 'furniture.bed' }] });
       expect(created.id).toMatch(/^ai-[0-9a-f-]{36}$/);
       expect(created).toMatchObject({
         homeId: 'mock-home',
         kind: 'cleanup',
-        status: 'pending',
         generator: 'codex',
         template: 'cleanup@1',
         actor: 'agent',
@@ -178,7 +178,7 @@ describe('generated images API', () => {
       ]);
     });
 
-    it("stores the owner's model render as approved, and an agent's as pending", async () => {
+    it('stores a model render with its actor and no approval', async () => {
       const render = meta({
         kind: 'model-render',
         generator: 'my-home',
@@ -187,17 +187,15 @@ describe('generated images API', () => {
       });
       const owners = await post(render, image, OWNER);
       expect(owners.statusCode, owners.body).toBe(201);
+      expect(owners.json()).not.toHaveProperty('status');
       expect(GeneratedImage.parse(owners.json())).toMatchObject({
-        status: 'approved',
         actor: 'owner',
         params: { photoId },
       });
       for (const [, headers] of AGENTS) {
         const agents = await post(render, image, headers);
-        expect(GeneratedImage.parse(agents.json()).status).toBe('pending');
+        expect(GeneratedImage.parse(agents.json()).actor).toBe('agent');
       }
-      const cleanup = await post(meta(), image, OWNER);
-      expect(GeneratedImage.parse(cleanup.json()).status).toBe('pending');
     });
 
     it('refuses a source that is not in the home', async () => {
@@ -254,17 +252,15 @@ describe('generated images API', () => {
   });
 
   describe('list and get', () => {
-    it('filters by kind, status, source and subject', async () => {
+    it('filters by kind, source and subject, and no longer by a status', async () => {
       const other = await photo();
       const cleanup = await upload({ subjects: [{ kind: 'type', id: 'furniture.bed' }] });
       const texture = await upload({
         kind: 'texture',
         sources: [{ kind: 'photo', id: other.id, role: 'reference' }],
       });
-      await patch(texture.id, { status: 'approved' });
       expect(await ids('?kind=texture')).toEqual([texture.id]);
-      expect(await ids('?status=approved')).toEqual([texture.id]);
-      expect(await ids('?status=pending')).toEqual([cleanup.id]);
+      expect(await ids('?status=approved')).toEqual([texture.id, cleanup.id]);
       expect(await ids(`?source=photo:${photoId}`)).toEqual([cleanup.id]);
       expect(await ids(`?source=photo:${other.id}`)).toEqual([texture.id]);
       expect(await ids('?subject=type:furniture.bed')).toEqual([cleanup.id]);
@@ -302,57 +298,34 @@ describe('generated images API', () => {
     });
   });
 
-  describe('approval', () => {
-    it('lets the owner approve, set back to pending, reject and approve again', async () => {
+  describe('a change', () => {
+    it('refuses a status: there is no approval to set', async () => {
       const created = await upload();
-      expect(created.version).toBe(1);
-      const moves = ['approved', 'pending', 'rejected', 'pending', 'approved'] as const;
-      for (const [n, status] of moves.entries()) {
-        const res = await patch(created.id, { status });
-        expect(res.statusCode, res.body).toBe(200);
-        expect(GeneratedImage.parse(res.json())).toMatchObject({ status, version: n + 2 });
-      }
-    });
-
-    it('refuses a move the table does not allow, and keeps the version', async () => {
-      const created = await upload();
-      await patch(created.id, { status: 'approved' });
-      const res = await patch(created.id, { status: 'rejected' });
-      expect(res.statusCode).toBe(409);
-      expect(res.json()).toMatchObject({ currentVersion: 2, conflicts: ['status'] });
-      expect(refusal(res).message).toContain('set it back to pending first');
-      expect(await current(created.id)).toMatchObject({ status: 'approved', version: 2 });
-    });
-
-    it('never approves an image in the trash', async () => {
-      const created = await upload();
-      await inject('DELETE', `/api/generated-images/${created.id}`, undefined, OWNER);
       const res = await patch(created.id, { status: 'approved' });
-      expect(res.statusCode).toBe(409);
-      expect(refusal(res).message).toContain('in the trash');
-      expect(await current(created.id)).toMatchObject({ status: 'pending' });
+      expect(res.statusCode).toBe(400);
+      expect(await current(created.id)).toMatchObject({ version: 1 });
     });
 
     it('answers a stale version with 409 and the current version', async () => {
       const created = await upload();
       await patch(created.id, { note: 'one' }, BOT);
       const url = `/api/generated-images/${created.id}`;
-      const res = await inject('PATCH', url, { version: 1, status: 'approved' }, OWNER);
+      const res = await inject('PATCH', url, { version: 1, note: 'two' }, OWNER);
       expect(res.statusCode).toBe(409);
       expect(res.json()).toMatchObject({ currentVersion: 2, conflicts: ['version'] });
-      expect(await current(created.id)).toMatchObject({ status: 'pending', note: 'one' });
-      expect((await inject('PATCH', url, { status: 'approved' }, OWNER)).statusCode).toBe(400);
+      expect(await current(created.id)).toMatchObject({ note: 'one' });
+      expect((await inject('PATCH', url, { note: 'two' }, OWNER)).statusCode).toBe(400);
     });
 
     it('keeps the version when nothing changes, and lets the agent and the owner race safely', async () => {
       const created = await upload();
-      const same = await patch(created.id, { note: '', status: 'pending' });
+      const same = await patch(created.id, { note: '' });
       expect(GeneratedImage.parse(same.json()).version).toBe(1);
       const bare = await patch(created.id, {});
       expect(GeneratedImage.parse(bare.json()).version).toBe(1);
       const url = `/api/generated-images/${created.id}`;
       const [owner, agent] = await Promise.all([
-        inject('PATCH', url, { version: 1, status: 'approved' }, OWNER),
+        inject('PATCH', url, { version: 1, note: 'owner' }, OWNER),
         inject('PATCH', url, { version: 1, subjects: [{ kind: 'type', id: 'x' }] }, BOT),
       ]);
       expect([owner.statusCode, agent.statusCode].sort()).toEqual([200, 409]);
@@ -363,14 +336,6 @@ describe('generated images API', () => {
       const res = await inject('PATCH', `/api/generated-images/${UNKNOWN}`, { version: 1 }, OWNER);
       expect(res.statusCode).toBe(404);
       expect(refusal(res).message).toBe(`Generated image "${UNKNOWN}" not found`);
-    });
-
-    it.each(AGENTS)('answers %s with 403 on a status change', async (_who, headers) => {
-      const created = await upload();
-      const res = await patch(created.id, { status: 'approved' }, headers);
-      expect(res.statusCode).toBe(403);
-      expect(refusal(res).message).toContain('never approves or rejects');
-      expect((await list()).items[0]!.status).toBe('pending');
     });
 
     it('lets an agent change the note, the tags and the subjects, and nothing else', async () => {
@@ -398,14 +363,9 @@ describe('generated images API', () => {
         url: `/api/generated-images/${id}/texture`,
         ...(headers && { headers }),
       });
-    const approve = (id: string) => patch(id, { status: 'approved' });
 
-    it('is served only once the owner approved it', async () => {
+    it('is served as soon as it is stored', async () => {
       const created = await upload(meta({ kind: 'texture' }));
-      const pending = await texture(created.id);
-      expect(pending.statusCode).toBe(404);
-      expect(refusal(pending).message).toContain('not an approved texture');
-      await approve(created.id);
       const served = await texture(created.id);
       expect(served.statusCode).toBe(200);
       expect(served.headers['content-type']).toBe('image/webp');
@@ -417,36 +377,41 @@ describe('generated images API', () => {
       expect(again.statusCode).toBe(304);
     });
 
-    it('is gone again once set back to pending or in the trash, and back when restored', async () => {
+    it('is gone in the trash, and back when restored', async () => {
       const created = await upload(meta({ kind: 'texture' }));
       const url = `/api/generated-images/${created.id}`;
-      await approve(created.id);
-      await patch(created.id, { status: 'pending' });
-      expect((await texture(created.id)).statusCode).toBe(404);
-      await approve(created.id);
       await inject('DELETE', url, undefined, OWNER);
-      expect((await texture(created.id)).statusCode).toBe(404);
+      const trashed = await texture(created.id);
+      expect(trashed.statusCode).toBe(404);
+      expect(refusal(trashed).message).toContain('not a texture here');
       await inject('POST', `${url}/restore`, undefined, OWNER);
       expect((await texture(created.id)).statusCode).toBe(200);
     });
 
-    it('serves an approved artwork as a texture, and neither a pending nor a rejected one', async () => {
+    it("never serves an artwork: a picture's artwork is committed with the app", async () => {
       const artwork = await upload(meta({ kind: 'artwork' }));
-      const pending = await texture(artwork.id);
-      expect(pending.statusCode).toBe(404);
-      expect(refusal(pending).message).toContain('not an approved texture or artwork');
-      await approve(artwork.id);
-      const served = await texture(artwork.id);
-      expect(served.statusCode).toBe(200);
-      expect(served.headers['content-type']).toBe('image/webp');
-      const rejected = await upload(meta({ kind: 'artwork' }));
-      await patch(rejected.id, { status: 'rejected' });
-      expect((await texture(rejected.id)).statusCode).toBe(404);
+      const answer = await texture(artwork.id);
+      expect(answer.statusCode).toBe(404);
+      expect(refusal(answer).message).toContain('not a texture here');
     });
 
-    it('never serves an approved image of another kind, nor an unknown id', async () => {
+    it('serves what an older build stored as pending or rejected, and lists it', async () => {
+      const pending = await upload(meta({ kind: 'texture' }));
+      const rejected = await upload(meta({ kind: 'texture' }));
+      await ctx.database.db.execute(
+        sql`update media.generated_images set status = 'rejected' where id = ${rejected.id}`,
+      );
+      await ctx.database.db.execute(
+        sql`update media.generated_images set status = 'pending' where id = ${pending.id}`,
+      );
+      expect((await texture(pending.id)).statusCode).toBe(200);
+      expect((await texture(rejected.id)).statusCode).toBe(200);
+      expect((await ids()).sort()).toEqual([pending.id, rejected.id].sort());
+      expect((await current(rejected.id)).deletedAt).toBeNull();
+    });
+
+    it('never serves an image of another kind, nor an unknown id', async () => {
       const cleanup = await upload();
-      await approve(cleanup.id);
       expect((await texture(cleanup.id)).statusCode).toBe(404);
       expect((await texture(UNKNOWN)).statusCode).toBe(404);
       expect((await texture('not-an-id')).statusCode).toBe(400);
@@ -463,10 +428,10 @@ describe('generated images API', () => {
       expect((await inject('GET', url)).statusCode).toBe(200);
     });
 
-    it('deletes softly, shows the image in the trash and restores it with its status', async () => {
+    it('deletes softly, shows the image in the trash and restores it with its note', async () => {
       const created = await upload();
       const url = `/api/generated-images/${created.id}`;
-      await patch(created.id, { status: 'approved' });
+      await patch(created.id, { note: 'kept' });
       const deleted = await inject('DELETE', url, undefined, OWNER);
       expect(GeneratedImage.parse(deleted.json()).purgeAt).not.toBeNull();
       expect(await ids()).toEqual([]);
@@ -476,7 +441,7 @@ describe('generated images API', () => {
       expect(counted.generated).toBe(0);
       const restored = await inject('POST', `${url}/restore`, undefined, BOT);
       expect(GeneratedImage.parse(restored.json())).toMatchObject({
-        status: 'approved',
+        note: 'kept',
         deletedAt: null,
       });
     });

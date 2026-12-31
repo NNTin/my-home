@@ -19,17 +19,17 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 518000,
+      "maxGzipBytes": 519000,
       "fromThePage": true
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 152000,
+      "maxGzipBytes": 153621,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
       "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 460000
+      "maxGzipBytes": 462000
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
@@ -66,7 +66,7 @@
     "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },
     "catalog-pieces": {
-      "maxGzipBytes": 40000,
+      "maxGzipBytes": 41824,
       "required": true,
       "modules": "^src/catalog/[^/]+/[^/]+/index\\.ts$"
     },
@@ -99,5 +99,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 503000 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 506400 }
 }

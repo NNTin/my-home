@@ -175,7 +175,7 @@ export const generatedImageRoutes =
         const texture = await store.texture(request.params.id);
         if (!texture) {
           throw gone(
-            `"${request.params.id}" is not an approved texture or artwork here: the viewer keeps the surface's finish or the piece's colours`,
+            `"${request.params.id}" is not a texture here: the viewer keeps the surface's finish`,
           );
         }
         const etag = `"${texture.sha256}-texture"`;
@@ -201,12 +201,6 @@ export const generatedImageRoutes =
         },
       },
       async (request) => {
-        if (request.body.status !== undefined && isAgent(request)) {
-          throw refused(
-            'forbidden',
-            'An agent never approves or rejects a generated image: the owner does, in the app.',
-          );
-        }
         return found(
           await store.update(request.params.id, request.body),
           'Generated image',

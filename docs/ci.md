@@ -122,16 +122,17 @@ without it the step warns and comments nothing, and a failed upload is an error 
 request and the job as they are. Until it merges, every run of `develop` reports the same views, and a view that
 changes again updates that pull request.
 
-The pull request merges itself. When a run of the [pull request workflow](../.github/workflows/pr.yml) on
-`bot/visual-baseline` passes, the [auto-merge workflow](../.github/workflows/auto-merge.yml) runs `develop`'s
+The pull request merges itself. When a run of the [pull request workflow](../.github/workflows/pr.yml) or of
+[codeql](../.github/workflows/codeql.yml), which can finish later, on `bot/visual-baseline` passes, the [auto-merge workflow](../.github/workflows/auto-merge.yml) runs `develop`'s
 `tools/ci/baseline-merge.mjs`, which never checks out the pull request. It squash-merges the pull request at that
 head with the App's token, so `develop`'s run starts, when:
 
 - it is the App's: opened by `my-home-promote[bot]` from this repository into `develop`, every commit by it;
 - it changes `visual-baseline.json` alone, at most one line per view and the browser line each way, and the file
   still holds only `browser` and `views`;
-- every check on its head passed or was skipped, `check`, `test-postgres`, `docker`, `chart` and `mutation-result`
-  among them;
+- the newest run of every check on its head passed or was skipped, `check`, `test-postgres`, `docker`, `chart` and
+  `mutation-result` among them; a run that a newer one of the same name superseded, such as one its concurrency
+  group cancelled, does not count;
 - it is not flapping: a commit landed on `develop` between the last commit that set the baseline and the commit
   whose run shot the new hashes.
 
@@ -230,7 +231,8 @@ concurrently against the active preview.
   Browser timeouts still catch stalled journeys. Each part of a shard has its own time limit, so a slow
   runner names the part that was slow.
 - **Exercise the application.** Walk, camera, compass, lighting, mobile, catalogue, live sharing,
-  MCP and the MCP App check the deployed system. The catalogue selects affected piece pages.
+  MCP and the MCP App check the deployed system. Their jobs are listed slowest first: when they wait for runners,
+  the long ones start first ([deployment.md](deployment.md#changing-the-shards)). The catalogue selects affected piece pages.
   Visual diffs compare two captures of the same revision, and report each view against the committed
   baseline ([above](#a-pull-request-that-changes-views)).
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed

@@ -6,6 +6,8 @@ import {
   NOTCH,
   overlapping,
   PIECE_NAME,
+  SOLID_PIECES,
+  solidPiece,
   underTop,
   wholeName,
 } from './phone-layout.mjs';
@@ -75,5 +77,22 @@ describe('the piece bar and the Edit mode badge', () => {
     assert.equal(overlapping(walk, box('', 155, 20, 235, 48)), true);
     assert.equal(overlapping(walk, box('', 290, 71, 378, 99)), false);
     assert.equal(overlapping(walk, box('', 159.5, 20, 235, 48)), false);
+  });
+});
+
+describe('the piece the phone check places and drags', () => {
+  it('is a large solid piece, matched by its whole name, not a thin piece whose name says desk', () => {
+    const names = ['Bed', 'Chest of drawers', 'Desk lamp', 'Wardrobe', 'Desk', 'Dining table'];
+    assert.equal(names[solidPiece(names)], 'Wardrobe');
+  });
+
+  it('falls back in the order of SOLID_PIECES', () => {
+    assert.equal(SOLID_PIECES[0], 'Wardrobe');
+    const names = ['Desk lamp', 'Dining table', 'Desk'];
+    assert.equal(names[solidPiece(names)], 'Desk');
+  });
+
+  it('is none when the catalogue offers no such piece', () => {
+    assert.equal(solidPiece(['Desk lamp', 'Bedside table']), -1);
   });
 });

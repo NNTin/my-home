@@ -46,7 +46,8 @@ describe('default finishes of a home that names none', () => {
     expect(floors['ground-floor-office']).toBe('floor.neutral');
     expect(floors['first-floor-server-room']).toBe('floor.neutral');
     for (const c of home.roomCeilings) {
-      expect(c.finish.finish).toBe(c.levelId === 'first-floor' ? 'shell.neutral' : 'paint.plain');
+      const shell = c.levelId === 'first-floor' || c.roomId === 'ground-floor-stairwell';
+      expect(c.finish.finish, c.roomId).toBe(shell ? 'shell.neutral' : 'paint.plain');
     }
     for (const c of home.ceilings) expect(c.finish.finish).toBe('paint.plain');
     for (const s of home.slabs) expect(s.finish.finish).toBe('shell.neutral');

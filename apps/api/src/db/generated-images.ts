@@ -2,7 +2,6 @@ import { GeneratedImageId, type HomeId, PhotoId, subjectOf } from '@my-home/shar
 import { randomUUID } from 'node:crypto';
 import {
   GeneratedImage,
-  generatedImageMove,
   type CreateGeneratedImageMeta,
   type GeneratedImageSource,
   type GeneratedImageSourceRef,
@@ -14,7 +13,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } f
 import type { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
 import { atomically, insertIfAbsent, versionedWrite } from '../write';
-import { conflict, notFound } from '../core/errors';
+import { notFound } from '../core/errors';
 import { sameJson } from './history';
 import type { ProcessedImage } from '../photos/image';
 import type { Db } from './types';
@@ -119,7 +118,6 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
           id: row.id,
           homeId: row.homeId,
           kind: row.kind,
-          status: row.status,
           version: row.version,
           generator: row.generator,
           prompt: row.prompt,
@@ -237,7 +235,6 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         eq(generatedImages.homeId, homeId),
         isNull(generatedImages.deletedAt),
         query.kind === undefined ? undefined : eq(generatedImages.kind, query.kind),
-        query.status === undefined ? undefined : eq(generatedImages.status, query.status),
         query.since === undefined
           ? undefined
           : gte(generatedImages.createdAt, new Date(query.since)),
@@ -313,8 +310,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         .where(
           and(
             eq(generatedImages.id, id),
-            inArray(generatedImages.kind, ['texture', 'artwork']),
-            eq(generatedImages.status, 'approved'),
+            eq(generatedImages.kind, 'texture'),
             isNull(generatedImages.deletedAt),
           ),
         );
@@ -330,23 +326,12 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         words: WORDS,
         within: async () => {},
         absent: () => notFound('Generated image', id),
-        check: (current) => {
-          const refusal = fields.status && generatedImageMove(current, fields.status);
-          if (refusal) {
-            throw conflict(`Generated image "${id}": ${refusal}`, {
-              currentVersion: current.version,
-              conflicts: ['status'],
-            });
-          }
-        },
         change: async (current, tx) => {
           const set = {
             ...(fields.note !== undefined &&
               fields.note !== current?.note && { note: fields.note }),
             ...(fields.tags !== undefined &&
               !sameJson(fields.tags, current?.tags) && { tags: fields.tags }),
-            ...(fields.status !== undefined &&
-              fields.status !== current?.status && { status: fields.status }),
           };
           if (subjects !== undefined) {
             await tx

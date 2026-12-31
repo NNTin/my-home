@@ -29,4 +29,11 @@ export const gardenDescriptions: Readonly<Record<string, string>> = {
   'garden.deck-box': 'A plastic garden storage box with a hinged lid and panelled sides.',
   'garden.raised-bed':
     'A wooden planter box of boards on four square legs, with a shelf between the legs and plants in it.',
+  'garden.fire-bowl': 'A shallow steel fire bowl, rusted, on three or four short legs.',
+  'garden.parasol':
+    'A cantilever parasol: a mast on a cross base weighted with four slabs, and an arm the canopy hangs from, closed or open.',
+  'garden.paling-edging':
+    'A low border of split chestnut palings held by two wires, drawn straight; a curved bed takes several.',
+  'garden.feeder-post':
+    'A squared wooden post in a black rubber tub, with a crossbar at the top that bird feeders hang from.',
 };

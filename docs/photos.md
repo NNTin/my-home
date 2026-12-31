@@ -282,8 +282,6 @@ out):
 - A source goes before the image made from it: a model render before its geometry image. An image is copied only
   when every source is on the destination (also in its trash) or copied in the same run; otherwise it is listed
   as skipped with the source that is missing, and the next run takes it once the source is there.
-- **A copy arrives as pending.** Approving is the owner's on every environment and the copy runs as an agent, so
-  the status is not carried over. A rejected image is not copied.
 - An image that supersedes one that is not on the destination is copied without that link.
 - The usage-limit block and the recorded calls stay on the environment they were made on.
 
@@ -335,7 +333,7 @@ two tabs of the sheet, and the trash is behind **Trash** at the end of either.
   it next to the photo at the top of its details, the photo on the left and the model on the right, in the same
   shape, also at phone width. Each opens at full size. The caption names the render's commit, and says "from the
   pose before it was changed" when the photo's pose was corrected since. A photo without a render (none was
-  made, it failed, or it was rejected) shows the photo alone.
+  made, it failed, or it is in the trash) shows the photo alone.
 - **View from here** puts the 3D camera at the photo's pose with a matching field of view; leaving it puts the
   camera back where it was. **Lay the photo over
   the 3D view** draws the photo semi-transparently on top (opacity slider) to compare model and reality: where
@@ -426,22 +424,19 @@ camera marker, answers no request and is not in the photo lists. The design is
 - **Sources** are soft references of the same home, checked when the image is uploaded. Read back, each has a
   `status`: `current`, `deleted` (in the trash) or `missing` (purged). Only a model render may have none: an
   agent's has none, the app's names its photo (role `reference`).
-- **Status:** `pending` when uploaded, then `approved` or `rejected`, set by the **owner** only (an agent gets
-  403). Workers may look at a pending image; a value recorded in `home.json` or the seed cites only an approved one.
-  The one exception: a `model-render` the **owner** uploads is stored as `approved`
-  ([why](#the-models-picture-of-a-walk-photo)); an agent's stays `pending`.
-- **A texture in the viewer:** a finish use of `home.json` or a placement of the seed may name an approved
-  texture by its id, and a picture's placement an approved artwork; the viewer loads it from `…/texture` at runtime and shows the finish wherever that answers
+- **No approval:** an image is usable as soon as it is stored; nobody approves or rejects it. The table
+  `media.generated_images` keeps a column `status` that nothing reads or writes and that means nothing: a
+  migration only adds ([expand-only](#migrations-expand-only)), so the column stays.
+- **A texture in the viewer:** a finish use of `home.json` or a placement of the seed may name a
+  texture by its id; the viewer loads it from `…/texture` at runtime and shows the finish wherever that answers
   404 ([home-model.md](home-model.md#a-texture-from-the-image-store)).
-- **Never edited:** apart from the status, the note, the tags and the subjects, a row stays as uploaded. A retry is
+- **Never edited:** apart from the note, the tags and the subjects, a row stays as uploaded. A retry is
   a new image with `supersedesId`.
 - **The trash** is the photos' trash: deleting and purging are the owner's actions, a deleted image is listed in
-  `GET /homes/:homeId/trash` as `generatedImages`, is restored unchanged with its status, and is purged with the
+  `GET /homes/:homeId/trash` as `generatedImages`, is restored unchanged, and is purged with the
   photos after the retention period. A photo's `generated` is the number of images made from it that are not in
   the trash.
-- **The status** moves from `pending` to `approved` or `rejected`, and from either only back to `pending`; an
-  image in the trash keeps its status. Every change carries the `version` it was read at: a stale one, or a move
-  the table does not allow, is a 409 with `currentVersion`.
+- **A change** carries the `version` it was read at: a stale one is a 409 with `currentVersion`.
 - **The limit** only moves later: a `PUT` with an earlier time changes nothing. `blocked` is true while
   `blockedUntil` lies in the future. Only the owner clears it.
 
@@ -462,14 +457,10 @@ the 3D model drawn from the photo's pose.
   `params: { photoId, pose, roll, fovH, viewport, commit, tier }`; `commit` is the deployed commit
   (`GET /api/health/live`), `viewport` is `<width>x<height>`. An agent's `overlay-shots.sh` render carries the
   same `photoId`, `pose`, `viewport` and `commit`.
-- **Approved without a click.** The approval exists for what Codex makes up from the owner's photos. This
-  picture holds nothing from a photo and nothing invented: the app draws the committed model, on the owner's
-  own tap. So the api stores a `model-render` uploaded by the owner as `approved`. An agent's upload of the
-  kind stays `pending`, since an agent could upload any picture under it.
 - **A failed render never costs the photo.** The photo is saved first. When the render or its upload fails, the
   sheet says so with the reason and offers to try again; once the sheet is closed, the walk bar does.
 - **In the gallery:** the photo's details show [the pair](#browsing-photos). The newest render that names the
-  photo and is neither rejected nor in the trash is the one shown. The render is also in the list of generated
+  photo and is not in the trash is the one shown. The render is also in the list of generated
   images, with the badge `Model`.
 - Code: `photos/modelRender.ts` (the shot and its metadata), `capture/poseRender.ts` (the drawing),
   `capture/modelRender.ts` (render, then upload), `scene/useModelShot.ts` (the 3D view held for the shot),
@@ -478,35 +469,34 @@ the 3D model drawn from the photo's pose.
 ### In the app
 
 - **Photos panel:** generated images are listed under the photos, in a list of their own, each with a badge:
-  `AI` (made by Codex) or `Model` (a render of the model), its kind, and a tick once approved. They are never
+  `AI` (made by Codex) or `Model` (a render of the model) and its kind. They are never
   camera markers, never answer a request and cannot be laid over the 3D view.
 - **Filters:** "AI generated" (photos and generated images, only generated images, only photos) and "Kind"
   appear once the home has a generated image. A level, room, tag, request or date filter keeps the images made
   from the photos it keeps.
-- **Details** open in that list, above its tiles: the image, who made it, its kind and status, its sources (each opens that photo or image; a source
+- **Details** open in that list, above its tiles: the image, who made it, its kind, its sources (each opens that photo or image; a source
   in the trash or purged is named as such), its id, template, model and prompt, and for a texture a three-by-three
   tiling. A photo's details list the images generated from it, unless the filter
   is "only photos".
-- **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. An approved or
-  rejected image offers **Back to pending** instead. A deleted image is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
+- **Delete** is the owner's: the api refuses an agent and the panel shows why. A deleted image is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
 - **Tools:** while Codex is blocked by its usage limit, the tools say until when (and whether that time is
   estimated), with **Clear the block** for the owner.
 
 Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src/model/generated-images.ts).
 
-| Method and path                                            | Purpose                                                                                              |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part        |
-| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `status`, `source=photo:<id>`, `subject`, `since`                |
-| `GET /generated-images/:id`                                | metadata with resolved sources                                                                       |
-| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                       |
-| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` or `artwork` approved and not in the trash, else 404 |
-| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects; `status` for the owner only                                     |
-| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                       |
-| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                            |
-| `PUT /image-generation/limit`                              | record a limit's reset time                                                                          |
-| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                       |
-| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                         |
+| Method and path                                            | Purpose                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part |
+| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `source=photo:<id>`, `subject`, `since`                   |
+| `GET /generated-images/:id`                                | metadata with resolved sources                                                                |
+| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                |
+| `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` not in the trash, else 404                    |
+| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects                                                           |
+| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                |
+| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                     |
+| `PUT /image-generation/limit`                              | record a limit's reset time                                                                   |
+| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                |
+| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                  |
 
 ## Agent workflow
 

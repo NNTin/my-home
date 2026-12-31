@@ -1,7 +1,7 @@
 # Agent Headquarters
 
 The ground floor of "Our home" is the **Agent Headquarters**: a designed digital space, not a real flat. Its rooms,
-inner walls, doors, stair and finishes are invented on purpose inside the real exterior walls and windows, and
+inner walls, doors and finishes are invented on purpose inside the real exterior walls and windows, and
 every value of them has `source: "designed"` ([home-model.md](home-model.md#digital-apartments)). The real ground
 floor is someone else's home: none of its layout, furniture or photos is used, and no photo request is made for it.
 
@@ -9,7 +9,10 @@ floor is someone else's home: none of its layout, furniture or photos is used, a
 - The souterrain below is the one real apartment, modelled from photos; the HQ changes nothing in it
   (`apps/web/src/catalog/__golden__/souterrain.json` guards it).
 - The attic above is the second designed floor, [Services and Infrastructure](#the-attic-services-and-infrastructure),
-  up the HQ's stair.
+  up the house's shared stair.
+- The **stairwell** on both floors is the house's, not the HQ's: rooms `ground-floor-stairwell` and
+  `first-floor-stairwell` and the stair between them belong to no apartment and are estimated from the photos of
+  the stair hall below ([Stairs](#stairs)). Each HQ floor has a door onto it, its entrance.
 - `packages/shared/src/model/agent-hq.test.ts` holds the plan to its rules: every room reachable through a door,
   no room under 6 m², the office the largest, doors at least 0.8 m wide, no inner wall across a window or door.
 
@@ -19,43 +22,60 @@ North (`-z`) is up; the west entrance is on the left.
 
 ```text
  +----------+-------------------------------+---------+
- |  stair   |                               |         |
- |  well    |            Office             D Library |
- |  (down)  |                               |         |
- | ======== +-----------D-------------------+---------+
- |              Reception / hallway         D         |
- |entrance  +-----D--------D--------D-------+ Meeting |
- |          |         |          |          |  room   |
- |  stair   | Lounge  | Workshop | Kitchen  |         |
- |  (up)    |         |          |          |         |
- +----------+         |   +------+----------+---------+
- |                    |   |
- +--------------------+---+
+ | stairwell|                               |         |
+ | (shared) |            Office             D Library |
+ | up  down +------+                        |         |
+ |entrance  D lobby+------D-----------------+---------+
+ +----------+       Reception / hallway     D         |
+ |Reception     +------D-------D--------D---+ Meeting |
+ | counter  +---+       |          |        |  room   |
+ |          | Lounge    | Workshop | Kitchen|         |
+ |          |           |          |        |         |
+ +----------+           |   +------+--------+---------+
+ |                      |   |
+ +----------------------+---+
 ```
 
-`D` is a door; `====` the balustrade at the souterrain stair's well.
+`D` is a door. The shared stairwell holds the west entrance, the stair down to the souterrain and the stair up
+to the attic; the Reception's door opens off its east wall into a lobby, and the Reception's hallway joins its
+counter part through a corner off the lounge.
 
 ## Rooms
 
-| Room            | Id                          | Area  | Purpose                                                                                 | Floor                |
-| --------------- | --------------------------- | ----- | --------------------------------------------------------------------------------------- | -------------------- |
-| HQ reception    | `ground-floor-reception`    | 30 m² | arrival from the west entrance and from the souterrain stair; circulation; the stair up | light tiles          |
-| HQ office       | `ground-floor-office`       | 31 m² | the agents' shared workspace, under the north windows                                   | light oak            |
-| HQ library      | `ground-floor-library`      | 8 m²  | reading and reference, off the office                                                   | dark oak, sage walls |
-| HQ meeting room | `ground-floor-meeting-room` | 17 m² | meetings, with the French door to the terrace                                           | oak                  |
-| HQ kitchen      | `ground-floor-kitchen`      | 11 m² | a tea kitchen under the recess window                                                   | light tiles          |
-| HQ workshop     | `ground-floor-workshop`     | 8 m²  | building and repairing, at the recess door                                              | concrete screed      |
-| HQ lounge       | `ground-floor-lounge`       | 17 m² | rest, under the south window                                                            | warm oak             |
+| Room            | Id                          | Area  | Purpose                                                         | Floor                |
+| --------------- | --------------------------- | ----- | --------------------------------------------------------------- | -------------------- |
+| HQ reception    | `ground-floor-reception`    | 21 m² | arrival through its door from the shared stairwell; circulation | light tiles          |
+| HQ office       | `ground-floor-office`       | 31 m² | the agents' shared workspace, under the north windows           | light oak            |
+| HQ library      | `ground-floor-library`      | 8 m²  | reading and reference, off the office                           | dark oak, sage walls |
+| HQ meeting room | `ground-floor-meeting-room` | 17 m² | meetings, with the French door to the terrace                   | oak                  |
+| HQ kitchen      | `ground-floor-kitchen`      | 11 m² | a tea kitchen under the recess window                           | light tiles          |
+| HQ workshop     | `ground-floor-workshop`     | 8 m²  | building and repairing, at the recess door                      | concrete screed      |
+| HQ lounge       | `ground-floor-lounge`       | 16 m² | rest, under the south window                                    | warm oak             |
 
 Walls are warm whites and greys, ceilings plain white. The inner walls are light partitions, 0.12 m thick; the
 doors are 0.9 m wide.
 
 ## Stairs
 
-- The souterrain's stair arrives in the reception's north-west corner. A low balustrade closes its well on the
-  south side, so the well is entered only from the stair.
-- `stair-ground-floor-reception-first-floor` climbs from the reception's south-west corner northwards to the attic,
-  one straight flight 1 m wide; the attic floor has its well.
+The house's stairwell (`ground-floor-stairwell`, x 0.36 to 2.75 over the stair hall below) is shared: its rooms,
+walls and stair carry no `apartmentId` and are `estimated-from-photo`, from the photos taken in it looking up
+(`ce4abd6c`, `79965136`, `e9d57bd1`, `4fe4a2ae`, `69d5bde1`), the house shell and DIN 18065 (`docs/home-model.md` § Stairs). No
+photo is taken on the ground floor or in the attic beyond it.
+
+- The souterrain's stair arrives in the stairwell on its east side, under the flight that climbs on.
+- `stair-ground-floor-stairwell-first-floor` climbs on to the attic as the stair below does: seven risers north
+  along the west wall over the stair hall's lower flight, a half landing at 1.28 under the north wall, eight
+  risers back south over the stair hall's upper flight, arriving in the attic's stairwell at z −7.645. Its rise is
+  0.183 and its going 0.26; it leaves 2.00 m or more over every nosing and landing under the attic floor and the
+  roof (`packages/shared/src/model/shared-stairwell.test.ts`). Its first flight stands over the stair hall's
+  opening, so it is drawn as a slab, open below: the soffit seen over the stair hall's lower flight.
+- The hall (x 0.36 to 2.75, z −10.59 to −5.95) is stacked over the stair hall below and under the attic's
+  stairwell: its south wall stands over the stair hall's, 2.5 m beyond the arriving flight's top nosing (the photos
+  `79965136` and `69d5bde1` give 2.0 ± 0.3 m). Its floor is the stair's wood-look tiles, its walls fine white
+  plaster.
+- The west entrance (`ground-floor-entrance`, z −7.4 to −6.4) and the Reception's door
+  (`door-ground-floor-reception-stairwell`, in the east wall near its south-east corner, `69d5bde1`) face each
+  other across the hall.
 
 ## Furniture
 
@@ -70,7 +90,7 @@ The furniture is designed too: catalogue types placed in the seed (`ground-floor
 | Kitchen      | a counter with a sink and a hob under the window, a fridge, a table for four                     |
 | Workshop     | two workbenches with pegboards, a 3D printer on one, a tool cabinet                              |
 | Lounge       | a sofa, two armchairs, nesting coffee tables, a rug, a daybed along the south wall               |
-| Reception    | a counter facing the entrance, a coat rack                                                       |
+| Reception    | a counter in its west part, facing its door; a coat rack                                         |
 
 ## Agent spots
 
@@ -171,8 +191,8 @@ makes it:
 - **Derived** spots: every [agent spot](#agent-spots) of a placed piece, with its id `<placement id>:<n>` and its
   `placementId`. Moving or turning the piece moves its spot.
 - **Explicit** spots: the home model's `spots`, only for a place without a piece: the Reception beside the counter
-  (`ground-floor-reception-wait`, `wait`, room for four), the stair's arrival on the attic landing
-  (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`, `wait`, room
+  (`ground-floor-reception-wait`, `wait`, room for four), the arrival on the attic landing, through its door
+  from the stairwell (`first-floor-stair-arrival`, `arrive`) and the hallway under the ridge (`first-floor-hallway-wait`, `wait`, room
   for three).
 
 Each `ActivitySpot` has an `id`, a `levelId`, the `elevation` of that level's floor, the `roomId` it lies in, `at` (`x`, `z`), a `yaw` in radians (the
@@ -309,7 +329,7 @@ visible. The souterrain, the first view, has no agent, so the first view comes t
 are drawn as their own meshes; beyond two, all of them are one `InstancedMesh` per part, five draws for any number.
 A fading figure is drawn on its own, with transparent copies of the materials. So the figures cost at most ten draw
 calls: `apps/web/src/scene/budgets.test.ts` holds the first view with them to the phone's 150 and every floor's view
-to its 250 for the whole house.
+to its 252 for the whole house.
 
 **Names.** In Walk each figure on the walker's level has its roster name over its head, a label of the page that
 follows the figure; the floors hide the figures of other levels, so their names are not shown. The label carries
@@ -334,45 +354,46 @@ Infrastructure (designed)", `kind: "digital"`; every room, inner wall and door h
 attic is someone else's home: none of its layout, furniture or photos is used, and no photo request is made for it.
 The exterior walls, their windows, the roof and its roof window stay as they are.
 
-`packages/shared/src/model/agent-hq-attic.test.ts` holds the plan to its rules: the stair lands on the landing,
+`packages/shared/src/model/agent-hq-attic.test.ts` holds the plan to its rules: the shared stair lands in the
+stairwell, whose door opens onto the landing,
 every room is reachable through a door from it, no room under 6 m², doors at least 0.8 m wide with standing
 headroom on both sides, the walking path from the stair to the control room under at least 2.1 m of roof, no inner
 wall across a window or under the roof window.
 
 ### Floor plan
 
-North (`-z`) is up; the stair arrives on the left, the ridge runs along the hallway.
+North (`-z`) is up; the shared stair arrives in the stairwell on the left, the ridge runs along the hallway.
 
 ```text
  +----------+--------------------+-------------+-----------+
- |  (low)   |      (low)         |   (low)     |   (low)   |
- | ........ | .................. | ........... | ......... |
- | landing  |    Server room     | Operations  D  Control  |
- | arrival  |                    |             |   room    |
- |   ^  |   +-------D------------+------D------+           |
- |   |  |       hallway, under the ridge       D           |
- | stair|   +-----D---+----D-----+----D--------+           |
- | well |   | Network |Automation| Storage     |           |
- | ===== .. | ....... | ........ | ........... | ......... |
+ | stairwell|      (low)         |   (low)     |   (low)   |
+ | (shared) | .................. | ........... | ......... |
+ | well ==  |    Server room     | Operations  D  Control  |
+ | arrival v|                    |             |   room    |
+ +----D-----+-------D------------+------D------+           |
+ | landing      hallway, under the ridge       D           |
+ |          +-----D---+----D-----+----D--------+           |
+ |          | Network |Automation| Storage     |           |
+ | ........ | ....... | ........ | ........... | ......... |
  |  (low)   |  (low)  |  (low)   |  (low)      |   (low)   |
  |          |         |  +-------+-------------+-----------+
  +----------+---------+--+
 ```
 
-`D` is a door; `|` and `=====` beside the well are the balustrades; `....` is where the roof is 2.1 m above the
-floor. Between the two dotted lines is the standing band; outside it the roof comes down to the knee walls.
+`D` is a door; `==` the balustrade on the well's free edge; `....` is where the roof is 2.1 m above the floor.
+Between the two dotted lines is the standing band; outside it the roof comes down to the knee walls.
 
 ### Rooms
 
-| Room                  | Id                            | Area  | Purpose                                                                                     | Floor                       |
-| --------------------- | ----------------------------- | ----- | ------------------------------------------------------------------------------------------- | --------------------------- |
-| Infra landing         | `first-floor-landing`         | 33 m² | the stair's arrival and the hallway under the ridge to every room; low storage at both ends | screed                      |
-| Infra server room     | `first-floor-server-room`     | 26 m² | racks of the hosted services, in the standing band                                          | raised floor of 60 cm tiles |
-| Infra operations room | `first-floor-operations-room` | 17 m² | monitoring: a wall of screens and consoles, dark slate walls                                | light grey tiles            |
-| Infra control room    | `first-floor-control-room`    | 22 m² | the central console and the overview, at both east windows; a door from operations          | grey-washed oak             |
-| Infra network room    | `first-floor-network-room`    | 10 m² | the network cabinet and the routers                                                         | screed                      |
-| Infra automation room | `first-floor-automation-room` | 7 m²  | the automation board, on the hallway wall                                                   | pale grey tiles             |
-| Infra storage room    | `first-floor-storage-room`    | 7 m²  | storage and databases: arrays and the backup shelf, under the south roof window             | darker screed               |
+| Room                  | Id                            | Area  | Purpose                                                                                      | Floor                       |
+| --------------------- | ----------------------------- | ----- | -------------------------------------------------------------------------------------------- | --------------------------- |
+| Infra landing         | `first-floor-landing`         | 22 m² | the door from the stairwell and the hallway under the ridge to every room; low storage south | screed                      |
+| Infra server room     | `first-floor-server-room`     | 25 m² | racks of the hosted services, in the standing band                                           | raised floor of 60 cm tiles |
+| Infra operations room | `first-floor-operations-room` | 17 m² | monitoring: a wall of screens and consoles, dark slate walls                                 | light grey tiles            |
+| Infra control room    | `first-floor-control-room`    | 22 m² | the central console and the overview, at both east windows; a door from operations           | grey-washed oak             |
+| Infra network room    | `first-floor-network-room`    | 10 m² | the network cabinet and the routers                                                          | screed                      |
+| Infra automation room | `first-floor-automation-room` | 7 m²  | the automation board, on the hallway wall                                                    | pale grey tiles             |
+| Infra storage room    | `first-floor-storage-room`    | 7 m²  | storage and databases: arrays and the backup shelf, under the south roof window              | darker screed               |
 
 Walls are cool greys and blue-greys; the attic has no ceiling of its own, the roof is its ceiling. The inner walls
 are light partitions, 0.12 m thick, drawn taller than the ridge so the builder cuts them to the roof planes; the
@@ -383,7 +404,7 @@ doors are 0.9 m wide and 2.1 m high.
 The roof's underside is 0.65 m above the attic floor at the knee walls and 3.59 m at the ridge (z −5.475). It is
 2.1 m or more in the **standing band**, z −8.15 to −2.80, across the whole attic:
 
-- the hallway (z −5.2 to −4.0), the landing's arrival and every door lie in it;
+- the hallway (z −5.2 to −4.0), the stair's arrival, the landing's door and every other door lie in it;
 - racks and other tall equipment, about 2.0 m, stand in it: the server and operations rooms have 2.95 m of it, from
   their hallway wall north;
 - the low zones under the eaves, north of the band and south of it, take low furniture and storage.
@@ -410,6 +431,9 @@ standing one under 1.7 m or more.
 
 ### Stair
 
-`stair-ground-floor-reception-first-floor` arrives northwards on the landing beside the west windows, at z −5.89. A
-balustrade 1 m high closes its well on the east and south sides, so the well is entered only from the stair; the
-walk from the stair turns east past the balustrade into the hallway.
+The shared `stair-ground-floor-stairwell-first-floor` ([Stairs](#stairs)) arrives southwards in the attic's
+stairwell (`first-floor-stairwell`, x 0.36 to 2.75, z −10.59 to −5.95) at z −7.645, under 2.10 m of roof or more.
+Its well is open from the lower flight's third step on; the floor west of the arriving flight stays floor, and a
+balustrade 1 m high (`first-floor-wall-stairwell-well`) closes the well's edge there. The landing's door
+(`door-first-floor-landing-stairwell`) is south of the west window; from it the walk goes south and turns east
+into the hallway.

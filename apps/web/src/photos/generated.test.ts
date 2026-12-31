@@ -1,7 +1,7 @@
-import { RoomId } from '@my-home/shared';
+import { GeneratedImageKind, RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { testGeneratedImage, testPhoto } from '../test/fixtures';
-import { filterPhotos, NO_FILTERS } from './filters';
+import { filterPhotos, NO_FILTERS, type ImageChoice } from './filters';
 import { filterGenerated, generatedFrom, generatedLabel, modelRenderOf } from './generated';
 
 const hallway = testPhoto({ id: 'hallway', tags: ['wall'] });
@@ -24,7 +24,6 @@ const render = testGeneratedImage({
 const geometry = testGeneratedImage({
   id: 'ai-00000000-0000-4000-8000-000000000003',
   kind: 'geometry',
-  status: 'approved',
   sources: [
     { kind: 'photo', id: 'kitchen', role: 'base', status: 'current' },
     { kind: 'generated', id: render.id, role: 'geometry', status: 'current' },
@@ -38,11 +37,49 @@ describe('generated images in the library', () => {
     expect(ids(filterGenerated(images, photos, NO_FILTERS))).toEqual(['3', '2', '1']);
   });
 
-  it('"only photos" hides them and "only generated" hides the photos', () => {
+  it('"only photos" hides them, "only generated" shows the AI images and "only model renders" the renders', () => {
     expect(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'none' })).toEqual([]);
     expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'none' })).toHaveLength(2);
-    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'only' })).toEqual([]);
-    expect(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'only' })).toHaveLength(3);
+    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'ai' })).toEqual([]);
+    expect(filterPhotos(photos, { ...NO_FILTERS, ai: 'renders' })).toEqual([]);
+    expect(ids(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'ai' }))).toEqual(['3', '1']);
+    expect(ids(filterGenerated(images, photos, { ...NO_FILTERS, ai: 'renders' }))).toEqual(['2']);
+  });
+
+  describe('which option shows each kind the store knows', () => {
+    const SHOWN_BY: Record<GeneratedImageKind, ImageChoice[]> = {
+      cleanup: ['', 'ai'],
+      perspective: ['', 'ai'],
+      texture: ['', 'ai'],
+      geometry: ['', 'ai'],
+      restyle: ['', 'ai'],
+      artwork: ['', 'ai'],
+      'model-render': ['', 'renders'],
+    };
+    const CHOICES: ImageChoice[] = ['', 'ai', 'renders', 'none'];
+
+    it('names every kind', () => {
+      expect(Object.keys(SHOWN_BY).sort()).toEqual([...GeneratedImageKind.options].sort());
+    });
+
+    it.each(GeneratedImageKind.options)('%s', (kind) => {
+      const image = testGeneratedImage({
+        kind,
+        generator: kind === 'model-render' ? 'my-home' : 'codex',
+        sources: [],
+      });
+      const shownBy = CHOICES.filter(
+        (ai) => filterGenerated([image], [], { ...NO_FILTERS, ai }).length > 0,
+      );
+      expect(shownBy).toEqual(SHOWN_BY[kind]);
+    });
+
+    it('photos show only with "photos and generated images" and "only photos"', () => {
+      expect(CHOICES.filter((ai) => filterPhotos(photos, { ...NO_FILTERS, ai }).length)).toEqual([
+        '',
+        'none',
+      ]);
+    });
   });
 
   it('filters by kind', () => {
@@ -63,10 +100,10 @@ describe('generated images in the library', () => {
     expect(generatedFrom(images, 'garden')).toEqual([]);
   });
 
-  it('labels an image by who made it, its kind and its status', () => {
-    expect(generatedLabel(cleanup)).toBe('AI generated · Cleanup · pending');
-    expect(generatedLabel(geometry)).toBe('AI generated · Geometry · approved');
-    expect(generatedLabel(render)).toBe('Rendered from the model · Model render · pending');
+  it('labels an image by who made it and its kind', () => {
+    expect(generatedLabel(cleanup)).toBe('AI generated · Cleanup');
+    expect(generatedLabel(geometry)).toBe('AI generated · Geometry');
+    expect(generatedLabel(render)).toBe('Rendered from the model · Model render');
   });
 
   describe('the model render of a photo', () => {
@@ -75,7 +112,6 @@ describe('generated images in the library', () => {
         id: `ai-00000000-0000-4000-8000-00000000001${id}`,
         kind: 'model-render',
         generator: 'my-home',
-        status: 'approved',
         sources: [],
         params: { photoId: 'hallway', pose: hallway.pose, commit: 'abc1234def' },
         ...overrides,
@@ -93,10 +129,9 @@ describe('generated images in the library', () => {
       expect(modelRenderOf([cleanup, render], hallway)).toBeUndefined();
     });
 
-    it('leaves out a render in the trash and a rejected one', () => {
+    it('leaves out a render in the trash', () => {
       const trashed = shot('1', { deletedAt: '2026-03-07T10:00:00.000Z' });
-      const rejected = shot('2', { status: 'rejected' });
-      expect(modelRenderOf([trashed, rejected], hallway)).toBeUndefined();
+      expect(modelRenderOf([trashed], hallway)).toBeUndefined();
     });
 
     it('says when the photo has moved since the render', () => {

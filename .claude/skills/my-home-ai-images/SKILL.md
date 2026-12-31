@@ -29,7 +29,7 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 - `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks" [--metres 0.6]`
 - `$A/ai-image.sh staging artwork <photo-id> --crop 700x950+800+600 --size 0.50x0.70 --object "the framed print above the cat tree" [--subject use:<useId>]`
 - `$A/ai-image.sh staging restyle <photo-id|ai-id> [--minute 720] [--look "soft contact shadows under the furniture"]`
-- `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
+- `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--subject type:<id>]`
 - `$A/ai-image.sh staging download [--dir DIR] [--thumbnail] <ai-id>...`
 
 The scripts start TypeScript commands in `src/` (the workspace package `.claude/skills`, so `pnpm install` first);
@@ -43,7 +43,7 @@ into a new temp directory (or `--dir`, never inside the repository): convert it
 - `--subject type:<typeId>` or `use:<useId>` (repeatable) says what the image shows, as for photos: give it
   whenever the image is of one catalogue type or one use, so `list --subject` finds it.
 - `--supersedes <ai-id>` marks the image as the replacement of an earlier one. An image is never edited or
-  deleted by a worker: the owner rejects and deletes in the app.
+  deleted by a worker: the owner deletes in the app.
 - `list --source photo:<id>` before asking: an image of that photo may exist already.
 - **The upload failed** (exit 1, "kept in …"): the image is still on this machine. Run the `upload <file.png>`
   the message names when staging answers again; that costs no Codex call. Never generate it a second time.
@@ -100,13 +100,12 @@ names (§ Limits).
     parameter or a placement. What no photo shows is asked for (`photo-requests.sh`), not taken from the image.
 - **Colour drifts.** A texture came back more saturated than the floor. Tints are measured on the real photo
   (photo-modelling § Finishes from photos).
-- **A texture is never committed** and no library finish is made from it: it stays in the image store. It is
-  a reference for choosing a library finish, and once the owner **approved** it, a surface or a piece may show
-  it: see [Using a texture](#using-a-texture).
-- **Pending until the owner approves.** An uploaded image is `pending`; the owner approves or rejects it in the
-  app. You may look at a pending image and let it guide where you look in the photos. A value recorded in
-  `home.json` or the seed names the real photo ids as its source, and may name an `ai-` id as an aid only when
-  that image is `approved` (`list --status approved`).
+- **A texture is never committed** and no library finish is made from it: it stays in the image store (a
+  picture's artwork is the exception, § Using a texture). It is a reference for choosing a library finish, and
+  a surface or a piece may show it: see [Using a texture](#using-a-texture).
+- **Usable once it is stored.** There is no approval: an uploaded image may be used at once. Look at it
+  (`download`) before you use it, and let it guide where you look in the photos. A value recorded in
+  `home.json` or the seed names the real photo ids as its source, and may name an `ai-` id as an aid.
 - **Cite by id only**: `ai-<uuid>` in a note, an issue, a pull request or a report, never the image.
 - **Telling the owner:** give the id and say "reload the page": the Photos panel reads the generated images when
   the page opens. An image is listed under "Generated images", and in the details of each photo it names as a
@@ -114,7 +113,7 @@ names (§ Limits).
 
 ## Using a texture
 
-The viewer loads an approved texture from the image store at runtime and draws it over the finish
+The viewer loads a texture from the image store at runtime and draws it over the finish
 ([home-model.md](../../../docs/home-model.md#a-texture-from-the-image-store)). Git holds only the id.
 
 - **On a surface** (`data/homes/home.json`, by a pull request): add `"textureImageId": "ai-<uuid>"` and
@@ -126,15 +125,19 @@ The viewer loads an approved texture from the image store at runtime and draws i
   `uses.sh staging --allow-write set <use-id> --param textureImageId=ai-… --param textureMetres=<metres>` (it
   writes `PUT /api/homes/:homeId/opening-overrides/:useId`), then export the seed. The front of the panels shows
   it.
-- **On a picture** (`decor.wall-art`): `textureImageId` alone, of an approved `artwork`; the piece draws it once
-  over its picture area, so it takes no `textureMetres`. Make the image with the piece's own `--size`: an image of
-  another shape is stretched.
+- **On a picture** (`decor.wall-art`): no texture of the store. The owner decided that a picture's artwork is part
+  of the 3D environment: once the owner chose the `artwork` image, it is committed with the app
+  ([catalog.md](../../../docs/catalog.md#a-pictures-artwork)), the one image made from a photo that is. Download
+  it, write `<name>-1024.webp` and `<name>-512.webp` (the longer side; `convert x.webp -strip -resize 1024x1024
+-quality 90`, then check with `webpinfo` that only the image chunk is left) into `apps/web/src/finishes/artworks/`,
+  add it to `ARTWORKS` (its `ai-` id and size) and to `ARTWORKS.md`, and set the placement's `artwork` in the seed.
+  Make the image with the piece's own `--size`: an image of another shape is stretched.
 - **`textureMetres`** is the real width one tile covers. Measure it on the **real photo**
   ([measuring.md](../my-home-photo-modelling/references/measuring.md)): the width of the cropped patch, or of the
   rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image.
   A size read off the generated texture is allowed too, with the caveat above: it may show things that are not there.
-- **Only an approved texture**, `list --kind texture --status approved` (`--kind artwork` for a picture). Pending, rejected or in the trash, the
-  viewer shows the finish; so does production until the image was copied there and approved.
+- **Any stored texture**, `list --kind texture`. In the trash, the viewer shows the finish; so does production
+  until the image was copied there.
 - **Check on staging** that the surface shows the texture: after the merge, or with the branch dispatched
   there (`docs/deployment.md` § Deploy something to staging). The goldens and CI
   draw the finish: their database has no image. Rows run along the texture's width; `rotation: 90` turns a
@@ -176,8 +179,8 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
 - **Geometry over a cleanup:** give the cleanup's `ai-` id instead of the photo's when the mess hides the edges.
   The cleanup is sent in the photo's place and is the image's base source; the render is shot from the pose of
   the photo the cleanup was made from. That photo is named as a source too (role `reference`, not sent), so
-  the image is listed with the photo in the app and by `list --source photo:<id>`. A cleanup that is rejected
-  or in the trash is refused. Its lines follow a redrawn room: what the
+  the image is listed with the photo in the app and by `list --source photo:<id>`. A cleanup in the trash is
+  refused. Its lines follow a redrawn room: what the
   cleanup invented behind the mess gets edges too, so find every point again on the photo.
 - **Restyle** is the "after" of a before/after for a change of the renderer (light, shadows, materials, tone
   mapping), never a source for modelling. It shoots the model from a photo's pose with the sun fixed at
@@ -216,10 +219,11 @@ Codex image generation runs on the owner's ChatGPT plan and its usage limit is h
 
 - **Images never go into git, an issue, a pull request or a report**: no file, thumbnail, base64 or link, real or
   generated. Download them into a temp directory and delete it (`rm -rf`) when done. The script removes its own
-  files and Codex's copy itself.
+  files and Codex's copy itself. The one exception is a picture's artwork the owner chose, committed as an
+  asset of the app (§ Using a texture); it is still never attached to an issue or a pull request.
 - **Staging only**: generation, the store, the block and the calls. Production gets images through the copy
   tool (`photos-copy.sh` of [my-home-environments](../my-home-environments/SKILL.md)), when the owner asks; a
-  copy keeps its `ai-` id and is pending there until the owner approves it. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
+  copy keeps its `ai-` id. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
   else is sent: no address, no place name, no description of where the home is, in `--object`, `--material` or
   `--keep` either.
 - **No people, no location:** never ask for an image that shows, adds or identifies a person, or that shows the

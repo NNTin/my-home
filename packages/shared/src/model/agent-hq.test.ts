@@ -15,7 +15,8 @@ const home = HomeModel.parse(raw());
 const LEVEL = LevelId.parse('ground-floor');
 const RECEPTION = 'ground-floor-reception';
 const apartment = home.apartments.find((a) => a.levelIds.includes(LEVEL));
-const rooms = home.rooms.filter((r) => r.levelId === LEVEL);
+const levelRooms = home.rooms.filter((r) => r.levelId === LEVEL);
+const rooms = levelRooms.filter((r) => r.apartmentId === apartment?.id);
 const walls = home.walls.filter((w) => w.levelId === LEVEL);
 const xz = (p: Point): [number, number] => [p.x.value, p.z.value];
 
@@ -47,12 +48,14 @@ describe('Agent Headquarters on the ground floor', () => {
       'HQ reception',
       'HQ workshop',
     ]);
-    const stair = home.stairs?.find((s) => s.levelId === LEVEL);
     const designed = [
       ...rooms,
-      ...walls.filter((w) => w.kind === 'interior'),
-      ...home.openings.filter((o) => o.id.startsWith('door-ground-floor-')),
-      stair,
+      ...walls.filter((w) => w.kind === 'interior' && w.apartmentId === apartment?.id),
+      ...home.openings.filter(
+        (o) =>
+          o.id.startsWith('door-ground-floor-') &&
+          walls.find((w) => w.id === o.wallId)?.apartmentId === apartment?.id,
+      ),
     ];
     for (const item of designed) {
       const sources = new Set(values(item).map((v) => (v as { source: string }).source));
@@ -60,7 +63,7 @@ describe('Agent Headquarters on the ground floor', () => {
     }
   });
 
-  it('reaches every room through doors from the reception', () => {
+  it('reaches every room and the shared stairwell through doors from the reception', () => {
     const doors = modelUses(home).filter(
       (u) => u.levelId === LEVEL && u.typeId === 'door.interior',
     );
@@ -72,8 +75,11 @@ describe('Agent Headquarters on the ground floor', () => {
         for (const id of roomIds) if (!reached.has(id)) grew = reached.add(id).size > 0;
       }
     }
-    expect([...reached].sort()).toEqual(rooms.map((r) => r.id).sort());
+    expect([...reached].sort()).toEqual(levelRooms.map((r) => r.id).sort());
     for (const door of doors) expect(door.hole?.width, door.id).toBeGreaterThanOrEqual(0.8);
+    expect(apartment?.entrances?.map((e) => [e.roomId, e.viaId])).toEqual([
+      [RECEPTION, 'door-ground-floor-reception-stairwell'],
+    ]);
   });
 
   it('keeps every room at 6 m² or more, the office the largest', () => {
@@ -132,7 +138,7 @@ describe('Agent Headquarters on the ground floor', () => {
     expect(issues.map((i) => [i.path.join('.'), i.message])).toContainEqual([
       `rooms.${attic}.finishes`,
       'Room "first-floor-landing" is on level "first-floor", which is not modelled inside: ' +
-        'only rooms of the lowest level ("souterrain") and of a digital apartment take finishes',
+        'only rooms of the lowest level ("souterrain"), of a digital apartment and the house\'s shared rooms take finishes',
     ]);
   });
 });

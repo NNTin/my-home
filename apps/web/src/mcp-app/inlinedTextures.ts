@@ -1,5 +1,5 @@
 import { Texture } from 'three';
-import type { LoadCustomTexture, LoadTexture } from '../finishes/load';
+import type { LoadCustomTexture, LoadTexture, StoreServes } from '../finishes/load';
 
 const files = import.meta.glob<string>(
   '../finishes/textures/{concrete-screed,tile-light-60,tile-oak-look}/color-512.webp',
@@ -10,6 +10,8 @@ export const inlinedFile = (path: string) => path.replace(/-\d+\.webp$/, '-512.w
 
 export const textureUrl = (path: string): string | undefined =>
   files[`../finishes/textures/${inlinedFile(path)}`];
+
+export const artworkUrl = (_file: string): string | undefined => undefined;
 
 export const offersTexture = (path: string): boolean => textureUrl(path) !== undefined;
 
@@ -29,3 +31,10 @@ export const loadFromNetwork: LoadTexture = async (dataUrl) => {
 };
 
 export const loadCustomFromNetwork: LoadCustomTexture = () => Promise.resolve(undefined);
+
+export const storeServes: StoreServes = () => false;
+
+export const onStoreTextures =
+  (_listener: () => void): (() => void) =>
+  () =>
+    undefined;

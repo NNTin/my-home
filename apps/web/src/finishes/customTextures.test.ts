@@ -1,11 +1,18 @@
 import {
   type CustomTexture,
+  type StoreTexture,
   finishes,
   GeneratedImageId,
   measuredRoughness,
   resolveFinish,
 } from '@my-home/shared';
-import { ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
+import {
+  ClampToEdgeWrapping,
+  RepeatWrapping,
+  SRGBColorSpace,
+  Texture,
+  type MeshStandardMaterial,
+} from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { batchKey, partItems, type DrawItem } from '../builder/drawList';
 import { box, textured } from '../catalog/parts';
@@ -14,9 +21,9 @@ import { FinishMaterials, PLACEHOLDERS } from './materials';
 import { surfaceUniforms } from './surface';
 import { FinishTextures, textureFailed, type TextureEvent } from './textures';
 
-const OAK: CustomTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
+const OAK: StoreTexture = { imageId: 'ai-11111111-1111-4111-8111-111111111111', metres: 0.6 };
 const WEAVE = { imageId: 'ai-22222222-2222-4222-8222-222222222222', metres: 0.25 } as const;
-const PRINT: CustomTexture = { imageId: 'ai-33333333-3333-4333-8333-333333333333' };
+const PRINT: CustomTexture = { artwork: 'living-room-print' };
 
 type Answer = { resolve(t: Texture | undefined): void; reject(e: Error): void };
 
@@ -34,6 +41,10 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
         asked.push({ imageId, size });
         customs.set(imageId, { resolve, reject });
       }),
+    undefined,
+    undefined,
+    undefined,
+    () => true,
   );
   const events: TextureEvent[] = [];
   textures.subscribe((e) => events.push(e));
@@ -46,17 +57,17 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
     materials: new FinishMaterials(textures),
     asked,
     events,
-    arrive: async (custom: CustomTexture) => {
+    arrive: async (custom: StoreTexture) => {
       const texture = new Texture();
       customs.get(custom.imageId)!.resolve(texture);
       await settle();
       return texture;
     },
-    unavailable: async (custom: CustomTexture) => {
+    unavailable: async (custom: StoreTexture) => {
       customs.get(custom.imageId)!.resolve(undefined);
       await settle();
     },
-    fail: async (custom: CustomTexture) => {
+    fail: async (custom: StoreTexture) => {
       customs.get(custom.imageId)!.reject(new Error('offline'));
       await settle();
     },
@@ -72,6 +83,67 @@ function make(device: 'phone' | 'desktop' = 'desktop') {
 afterEach(() => vi.useRealTimers());
 
 describe('a texture from the image store', () => {
+  it('is asked for only once the store says it serves the image, and never when it does not', async () => {
+    const asked: string[] = [];
+    const answers = new Map<string, (served: boolean) => void>();
+    const textures = new FinishTextures(
+      'desktop',
+      () => Promise.resolve(new Texture()),
+      (path) => `/assets/${path}`,
+      1000,
+      (imageId) => {
+        asked.push(imageId);
+        return new Promise(() => undefined);
+      },
+      undefined,
+      undefined,
+      undefined,
+      (imageId) => new Promise<boolean>((resolve) => answers.set(imageId, resolve)),
+    );
+    textures.requestCustom(OAK);
+    textures.requestCustom(WEAVE);
+    expect(asked).toEqual([]);
+    expect(textures.pending).toBe(0);
+    answers.get(WEAVE.imageId)?.(false);
+    answers.get(OAK.imageId)?.(true);
+    await vi.waitFor(() => expect(asked).toEqual([OAK.imageId]));
+    expect(textures.pending).toBe(1);
+    textures.requestCustom(WEAVE);
+    expect(asked).toEqual([OAK.imageId]);
+  });
+
+  it('is asked for once a newer list names it, after the store did not serve it yet', () => {
+    const asked: string[] = [];
+    const served = new Set<string>();
+    const lists = new Set<() => void>();
+    const textures = new FinishTextures(
+      'desktop',
+      () => Promise.resolve(new Texture()),
+      (path) => `/assets/${path}`,
+      1000,
+      (imageId) => {
+        asked.push(imageId);
+        return new Promise(() => undefined);
+      },
+      undefined,
+      undefined,
+      undefined,
+      (imageId) => served.has(imageId),
+      (listener) => {
+        lists.add(listener);
+        return () => lists.delete(listener);
+      },
+    );
+    textures.requestCustom(OAK);
+    expect(asked).toEqual([]);
+    served.add(OAK.imageId);
+    for (const list of lists) list();
+    expect(asked).toEqual([OAK.imageId]);
+    expect(textures.pending).toBe(1);
+    textures.dispose();
+    expect(lists.size).toBe(0);
+  });
+
   it('is asked for once per image, at the size of the device', () => {
     const phone = make('phone');
     phone.textures.requestCustom(OAK);
@@ -98,18 +170,51 @@ describe('a texture from the image store', () => {
     expect(textures.counts()).toEqual({ loaded: 1, failed: 0, pending: 0 });
   });
 
-  it('drawn whole is clamped and shown once, upright, as a colour', async () => {
-    const { textures, arrive } = make();
-    textures.requestCustom(PRINT);
-    const texture = await arrive(PRINT);
-    expect(textures.custom(PRINT)).toBe(texture);
-    expect([texture.wrapS, texture.wrapT]).toEqual([ClampToEdgeWrapping, ClampToEdgeWrapping]);
-    expect([texture.repeat.x, texture.repeat.y]).toEqual([1, -1]);
-    expect([texture.offset.x, texture.offset.y]).toEqual([0, 1]);
-    expect(texture.colorSpace).toBe(SRGBColorSpace);
+  it('a committed artwork comes from its file at the size of the device, never from the store, drawn once and upright', async () => {
+    const loaded: string[] = [];
+    const custom: string[] = [];
+    const artwork = (device: 'phone' | 'desktop', files: string[]) =>
+      new FinishTextures(
+        device,
+        async (url) => {
+          loaded.push(url);
+          return new Texture();
+        },
+        (path) => `/assets/${path}`,
+        1000,
+        async (imageId) => {
+          custom.push(imageId);
+          return undefined;
+        },
+        () => true,
+        [],
+        (file) => (files.includes(file) ? `/assets/artworks/${file}` : undefined),
+      );
+    const desktop = artwork('desktop', ['living-room-print-1024.webp']);
+    desktop.requestCustom(PRINT);
+    await vi.waitFor(() => expect(desktop.custom(PRINT)).toBeDefined());
+    const texture = desktop.custom(PRINT);
+    expect(texture).toBeInstanceOf(Texture);
+    expect([texture?.wrapS, texture?.wrapT]).toEqual([ClampToEdgeWrapping, ClampToEdgeWrapping]);
+    expect([texture?.repeat.x, texture?.repeat.y]).toEqual([1, -1]);
+    expect([texture?.offset.x, texture?.offset.y]).toEqual([0, 1]);
+    expect(texture?.colorSpace).toBe(SRGBColorSpace);
+    expect(loaded).toEqual(['/assets/artworks/living-room-print-1024.webp']);
+    expect(custom).toEqual([]);
+    const phone = artwork('phone', ['living-room-print-512.webp']);
+    phone.requestCustom(PRINT);
+    await vi.waitFor(() => expect(phone.counts().pending).toBe(0));
+    expect(loaded.at(-1)).toBe('/assets/artworks/living-room-print-512.webp');
+
+    const without = artwork('desktop', []);
+    without.requestCustom(PRINT);
+    await vi.waitFor(() => expect(without.counts().pending).toBe(0));
+    expect(without.custom(PRINT)).toBeUndefined();
+    expect(without.counts()).toEqual({ loaded: 0, failed: 0, pending: 0 });
+    expect(custom).toEqual([]);
   });
 
-  it('that the store does not serve is no failure: missing, pending or rejected there', async () => {
+  it('that the store does not serve is no failure: missing or in the trash there', async () => {
     const { textures, unavailable, events } = make();
     textures.requestCustom(OAK);
     await unavailable(OAK);
@@ -136,7 +241,33 @@ describe('a texture from the image store', () => {
   });
 });
 
+const tint = (material: MeshStandardMaterial) => surfaceUniforms(material)?.surfaceVertexTint.value;
+
+const programInputs = (material: MeshStandardMaterial) => ({
+  version: material.version,
+  key: material.customProgramCacheKey(),
+  vertexColors: material.vertexColors,
+  transparent: material.transparent,
+  side: material.side,
+  defines: { ...material.defines },
+  maps: [material.map, material.normalMap, material.roughnessMap, material.emissiveMap].map(
+    (map) => map !== null,
+  ),
+});
+
 describe('a material with a texture from the image store', () => {
+  it('keeps its shader program when the texture arrives: the same inputs, no recompile asked for', async () => {
+    for (const finish of ['paint.plain', 'tile.oak-look']) {
+      const { materials, textures, arrive } = make();
+      const material = materials.material(finish, undefined, undefined, OAK);
+      const before = programInputs(material);
+      textures.requestCustom(OAK);
+      await arrive(OAK);
+      expect(programInputs(material), finish).toEqual(before);
+      expect(tint(material), finish).toBe(0);
+    }
+  });
+
   it('shows the finish until the texture arrives, then the texture untinted', async () => {
     const { materials, textures, arrive, file } = make();
     const material = materials.material('tile.oak-look', undefined, undefined, OAK);
@@ -144,12 +275,12 @@ describe('a material with a texture from the image store', () => {
     textures.requestCustom(OAK);
     const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
-    expect(material.vertexColors).toBe(true);
+    expect(tint(material)).toBe(1);
     const texture = await arrive(OAK);
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     expect(material.roughnessMap).toBe(PLACEHOLDERS.roughness);
-    expect(material.vertexColors).toBe(false);
+    expect(tint(material)).toBe(0);
     await file('tile-oak-look/normal-1024.webp');
     expect(material.map).toBe(texture);
     expect(material.normalMap).toBe(PLACEHOLDERS.normal);
@@ -181,7 +312,7 @@ describe('a material with a texture from the image store', () => {
     const texture = await arrive(OAK);
     expect(custom.map).toBe(texture);
     expect(plain.map).toBe(PLACEHOLDERS.color);
-    expect(plain.vertexColors).toBe(true);
+    expect(tint(plain)).toBe(1);
     expect(other.map).toBe(PLACEHOLDERS.color);
   });
 
@@ -193,7 +324,7 @@ describe('a material with a texture from the image store', () => {
     await unavailable(OAK);
     const color = await file('tile-oak-look/color-1024.webp');
     expect(material.map).toBe(color);
-    expect(material.vertexColors).toBe(true);
+    expect(tint(material)).toBe(1);
   });
 
   it('gives a plain finish a map to put the texture in', async () => {
@@ -213,7 +344,7 @@ describe('a material with a texture from the image store', () => {
     const texture = await arrive(OAK);
     const material = materials.material('paint.plain', undefined, undefined, OAK);
     expect(material.map).toBe(texture);
-    expect(material.vertexColors).toBe(false);
+    expect(tint(material)).toBe(0);
   });
 
   it('keeps the vertex colours of a see-through material: they hold its opacity', async () => {
@@ -222,7 +353,7 @@ describe('a material with a texture from the image store', () => {
     textures.requestCustom(OAK);
     const texture = await arrive(OAK);
     expect(glass.map).toBe(texture);
-    expect(glass.vertexColors).toBe(true);
+    expect(tint(glass)).toBe(1);
   });
 });
 

@@ -113,7 +113,7 @@ describe('the stair of the real home', () => {
     }
   });
 
-  it('opens the floor above where one would hit one’s head, not over the first two steps', () => {
+  it('opens the floor above wherever less than 2.00 m would be left under its slab, not over the first step', () => {
     const round = (p: readonly number[]) => p.map((v) => Number(v.toFixed(6)));
     expect(stair.well.map(round)).toEqual(
       [
@@ -121,8 +121,8 @@ describe('the stair of the real home', () => {
         [2.59, -10.465],
         [2.59, -8.425],
         [1.485, -8.425],
-        [1.485, -7.645 - 2 * 0.26],
-        [0.485, -7.645 - 2 * 0.26],
+        [1.485, -7.645 - 0.26],
+        [0.485, -7.645 - 0.26],
       ].map(round),
     );
     const ceiling = home.roomCeilings.find((c) => c.roomId === 'souterrain-stair-hall')!;

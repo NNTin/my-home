@@ -333,7 +333,7 @@ jobs:
           curl -fsS http://localhost:8080/api/homes | jq -e '.items | map(.id) == ["home"]'
           curl -fsS http://localhost:8080/api/homes/home \
             | jq -e '.schemaVersion == 1 and (.levels | length) == 3 and (.apartments | length) == 3
-                and .building.roof.type == "gable" and (.outdoorAreas | length) == 34'
+                and .building.roof.type == "gable" and (.outdoorAreas | length) == 36'
           curl -fsS http://localhost:8080/api/homes/home/export | jq -e '.id == "home"'
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
           asset=$(curl -fsS http://localhost:8080/ | grep -o '/assets/[A-Za-z0-9._-]*\.js' | head -n 1)
@@ -423,7 +423,7 @@ jobs:
                 and (map(select(._meta.ui.resourceUri == "ui://my-home/picture/v1.html") | .name)
                   == ["capture_top_down", "capture_current_view", "capture_multiple_angles", "capture_selected_object"])'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_home","arguments":{}}}' \
-            | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 22'
+            | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 24'
           rpc '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"ui://my-home/viewer/v1.html"}}' \
             | jq -e '.result.contents[0] | .mimeType == "text/html;profile=mcp-app" and ._meta.ui.csp == {}
                 and (.text | length > 500000) and (.text | test("<title>my-home viewer</title>"))'

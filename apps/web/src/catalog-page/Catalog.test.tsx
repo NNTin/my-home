@@ -55,7 +55,7 @@ describe('catalogSections', () => {
           'Wooden trolley',
         ],
       ],
-      ['Bed room', ['Bed', 'Chest of drawers', 'Wardrobe']],
+      ['Bed room', ['Bed', 'Chest of drawers', 'Desk lamp', 'Wardrobe']],
       ['Corridor', ['Shoe cabinet', 'Shoe rack']],
       ['Dining', ['Chair', 'Dining table', 'Round table']],
       ['Facade', ['Satellite dish']],
@@ -97,6 +97,7 @@ describe('catalogSections', () => {
           'Rug or mat',
           'Screen',
           'Sofa',
+          'Speaker',
           'TV lowboard',
         ],
       ],
@@ -136,12 +137,24 @@ describe('catalogSections', () => {
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
       ['Facade', ['fixture.door-canopy', 'fixture.outdoor-tap', 'fixture.outdoor-lamp']],
       ['Heating', ['fixture.radiator']],
-      ['Lighting', ['fixture.downlight']],
+      ['Lighting', ['fixture.ceiling-panel', 'fixture.downlight']],
+      ['Safety', ['fixture.smoke-detector']],
     ]);
     expect(sections[3]!.groups.map((g) => [g.name, g.types.map((t) => t.name)])).toEqual([
       [
         'Garden',
-        ['Bin enclosure', 'Bird house', 'Deck box', 'Dustbin', 'Thermo-composter', 'Wheelie bin'],
+        [
+          'Bin enclosure',
+          'Bird feeder post',
+          'Bird house',
+          'Cantilever parasol',
+          'Deck box',
+          'Dustbin',
+          'Fire bowl',
+          'Paling edging',
+          'Thermo-composter',
+          'Wheelie bin',
+        ],
       ],
       ['Patio', ['Garden bench', 'Garden chair', 'Garden table', 'Lean-to pergola']],
       ['Plants', ['Hedge', 'Ornamental grass', 'Planter', 'Raised bed on legs', 'Shrub', 'Tree']],
@@ -244,7 +257,7 @@ describe('CatalogPage', () => {
       section('Fixtures')
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(['Facade', 'Heating', 'Lighting']);
+    ).toEqual(['Facade', 'Heating', 'Lighting', 'Safety']);
   });
 
   it('filters as you type', async () => {
@@ -259,6 +272,7 @@ describe('CatalogPage', () => {
     ).toEqual([
       'furniture.bed',
       'furniture.chest-of-drawers',
+      'furniture.desk-lamp',
       'furniture.wardrobe',
       'furniture.radiator-bed',
     ]);

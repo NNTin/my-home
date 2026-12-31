@@ -43,6 +43,7 @@ describe('catalog', () => {
       'furniture.chest-of-drawers',
       'furniture.armchair',
       'furniture.floor-lamp',
+      'furniture.desk-lamp',
       'furniture.house-plant',
       'furniture.desk',
       'furniture.shoe-cabinet',
@@ -63,6 +64,7 @@ describe('catalog', () => {
       'furniture.printer-3d',
       'furniture.monitor-riser',
       'electric.emeet-pixy',
+      'electric.speaker',
       'furniture.laptop',
       'furniture.conference-table',
       'furniture.workbench',
@@ -106,6 +108,8 @@ describe('catalog', () => {
       'decor.wall-art',
       'electric.wall-fitting',
       'fixture.downlight',
+      'fixture.ceiling-panel',
+      'fixture.smoke-detector',
       'fixture.radiator',
       'fixture.door-canopy',
       'fixture.outdoor-lamp',
@@ -131,6 +135,10 @@ describe('catalog', () => {
       'garden.composter',
       'garden.deck-box',
       'garden.raised-bed',
+      'garden.fire-bowl',
+      'garden.parasol',
+      'garden.paling-edging',
+      'garden.feeder-post',
     ]);
     expect(catalog.get('furniture.bed')?.category).toBe('Bed room');
     expect(catalog.get('window.fixed')).toBeUndefined();
@@ -193,6 +201,11 @@ describe('catalog', () => {
         'openAmount',
         'handleColor',
         'swingSide',
+        'leafBoard',
+        'leafBoardWidth',
+        'leafBoardHeight',
+        'leafBoardTop',
+        'leafBoardSide',
       ],
       'door.exterior': [
         'frameColor',
@@ -216,6 +229,7 @@ describe('catalog', () => {
       'furniture.chest-of-drawers': ['color', 'width', 'height', 'depth', 'drawers', 'fronts'],
       'furniture.armchair': ['color', 'style', 'width', 'depth', 'height'],
       'furniture.floor-lamp': ['color', 'head', 'diameter', 'height'],
+      'furniture.desk-lamp': ['color', 'diameter', 'height', 'reach'],
       'furniture.house-plant':
         'shape leafColor potColor standColor diameter potHeight height spread stand'.split(' '),
       'furniture.desk': 'color width depth height base baseColor screenWidth use pedestal'.split(
@@ -285,6 +299,7 @@ describe('catalog', () => {
       'furniture.printer-3d': ['color', 'width', 'height', 'depth', 'spools'],
       'furniture.monitor-riser': ['color', 'width', 'height', 'depth'],
       'electric.emeet-pixy': ['homePan', 'homeTilt', 'homeZoom'],
+      'electric.speaker': ['style', 'color', 'width', 'height', 'depth'],
       'furniture.laptop': ['color', 'screenColor', 'width', 'depth', 'height'],
       'furniture.conference-table': ['color', 'legColor', 'width', 'depth'],
       'furniture.workbench': [
@@ -361,7 +376,7 @@ describe('catalog', () => {
       'furniture.litter-box': ['width', 'depth', 'height', 'style', 'color', 'topColor'],
       'furniture.cat-bowls': ['width', 'depth', 'height', 'bowls', 'color'],
       'furniture.cat-fountain': ['width', 'depth', 'height', 'color'],
-      'furniture.radiator-bed': ['width', 'depth', 'height', 'color'],
+      'furniture.radiator-bed': ['width', 'depth', 'height', 'style', 'color'],
       'furniture.scratching-mat': ['width', 'height', 'color'],
       'kitchen.base-cabinet': [
         'frontColor',
@@ -451,9 +466,12 @@ describe('catalog', () => {
         'color',
         'secondColor',
         'secondShare',
+        'artwork',
       ],
       'electric.wall-fitting': ['fitting', 'color', 'width'],
       'fixture.downlight': ['trimColor', 'diameter', 'light'],
+      'fixture.ceiling-panel': ['color', 'shape', 'diameter', 'light'],
+      'fixture.smoke-detector': ['color', 'diameter'],
       'fixture.radiator': ['color', 'width', 'height', 'depth', 'valveSide'],
       'fixture.door-canopy': ['frameColor', 'panelColor', 'width', 'depth', 'height'],
       'fixture.outdoor-lamp': ['color', 'width', 'height', 'depth', 'slots'],
@@ -487,6 +505,18 @@ describe('catalog', () => {
       'garden.composter': ['color', 'hatchColor', 'width', 'depth', 'height'],
       'garden.deck-box': ['color', 'width', 'depth', 'height'],
       'garden.raised-bed': ['color', 'plantColor', 'width', 'depth', 'height', 'plantHeight'],
+      'garden.fire-bowl': ['color', 'diameter', 'height', 'legs'],
+      'garden.parasol': ['canopy', 'color', 'frameColor', 'slabColor', 'width', 'depth', 'height'],
+      'garden.paling-edging': ['color', 'width', 'depth', 'height'],
+      'garden.feeder-post': [
+        'color',
+        'tubColor',
+        'feederColor',
+        'width',
+        'depth',
+        'height',
+        'feeders',
+      ],
     });
     expect(type('furniture.bed').params.width).toEqual({
       type: 'length',
@@ -507,10 +537,12 @@ describe('catalog', () => {
     );
     expect(mounted).toEqual({
       'furniture.screen': ['floor', 0.75],
+      'furniture.desk-lamp': ['floor', 0.95],
       'furniture.pc-tower': ['floor', 0.75],
       'furniture.printer-3d': ['floor', 0.63],
       'furniture.monitor-riser': ['floor', 0.75],
       'electric.emeet-pixy': ['floor', 0.75],
+      'electric.speaker': ['floor', 0.75],
       'furniture.laptop': ['floor', 0.75],
       'furniture.screen-wall': ['wall', 0.9],
       'furniture.automation-board': ['wall', 0.9],
@@ -528,6 +560,8 @@ describe('catalog', () => {
       'decor.wall-art': ['wall', 1.24],
       'electric.wall-fitting': ['wall', 1.06],
       'fixture.downlight': ['ceiling', undefined],
+      'fixture.ceiling-panel': ['ceiling', undefined],
+      'fixture.smoke-detector': ['ceiling', undefined],
       'fixture.radiator': ['wall', 0.1],
       'fixture.door-canopy': ['wall', 2.0],
       'fixture.outdoor-lamp': ['wall', 2.1],

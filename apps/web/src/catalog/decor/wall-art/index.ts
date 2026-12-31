@@ -1,12 +1,19 @@
-import { customTextureOf, type ParamValues } from '@my-home/shared';
+import { isArtworkId, type ParamValues } from '@my-home/shared';
 import { LACQUER } from '../../cabinet';
-import { box, colorParam, dimension, numberParam, rod, textured } from '../../parts';
-import { definePiece, type DimensionLine, type Part, type PartUv } from '../../types';
+import { box, colorParam, dimension, numberParam, rod } from '../../parts';
+import {
+  definePiece,
+  type DimensionLine,
+  type Part,
+  type PartMaterial,
+  type PartUv,
+} from '../../types';
 import { sizeOf } from '../../furniture/size';
 
 const PROUD = 0.003;
 
-const PICTURE = (values: ParamValues) => textured(LACQUER, values, 'whole');
+const PICTURE = (values: ParamValues): PartMaterial =>
+  isArtworkId(values.artwork) ? { ...LACQUER, texture: { artwork: values.artwork } } : LACQUER;
 
 export const wholeUv = (
   left: number,
@@ -20,7 +27,7 @@ export const wholeUv = (
   v: [0, 1 / height, 0],
 });
 
-const shown = (values: ParamValues) => customTextureOf(values, 'whole') !== undefined;
+const shown = (values: ParamValues) => isArtworkId(values.artwork);
 
 function picture(
   values: ParamValues,

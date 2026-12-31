@@ -74,14 +74,14 @@
       "name": "Infra server room · cable tray",
       "levelId": "first-floor",
       "position": {
-        "x": 5,
+        "x": 5.05,
         "z": -5.41
       },
       "rotationY": 3.1416,
       "mounting": "wall",
       "elevation": 2.2,
       "params": {
-        "width": 4.4
+        "width": 4.3
       }
     },
     {
@@ -636,6 +636,21 @@
       }
     },
     {
+      "id": "ground-floor-ceiling-panel-1",
+      "typeId": "fixture.ceiling-panel",
+      "name": "Stairwell · ceiling panel",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -6.95
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.25
+      }
+    },
+    {
       "id": "ground-floor-chair-1",
       "typeId": "furniture.chair",
       "name": "HQ office · chair 1",
@@ -866,7 +881,7 @@
       "name": "HQ office · chair 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.92
       },
       "rotationY": 6.2832,
@@ -941,10 +956,10 @@
       "name": "HQ reception · coat rack",
       "levelId": "ground-floor",
       "position": {
-        "x": 0.65,
-        "z": -7.55
+        "x": 2.4,
+        "z": -4
       },
-      "rotationY": 1.5708,
+      "rotationY": -1.5708,
       "params": {}
     },
     {
@@ -1045,7 +1060,7 @@
       "name": "HQ office · desk 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.22
       },
       "rotationY": 3.1416,
@@ -1170,11 +1185,25 @@
       "name": "HQ office · laptop 5",
       "levelId": "ground-floor",
       "position": {
-        "x": 3.6,
+        "x": 7,
         "z": -7.27
       },
       "rotationY": 3.1416,
       "elevation": 0.75,
+      "params": {}
+    },
+    {
+      "id": "ground-floor-outdoor-lamp-1",
+      "typeId": "fixture.outdoor-lamp",
+      "name": "Entrance passage · wall lamp",
+      "levelId": "ground-floor",
+      "position": {
+        "x": -0.05,
+        "z": -4.5
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.8,
       "params": {}
     },
     {
@@ -1196,10 +1225,10 @@
       "name": "HQ reception · counter",
       "levelId": "ground-floor",
       "position": {
-        "x": 1.8,
-        "z": -6.45
+        "x": 1.6,
+        "z": -2.75
       },
-      "rotationY": -1.5708,
+      "rotationY": 3.1416,
       "params": {
         "depth": 0.6,
         "width": 1.2
@@ -1298,6 +1327,21 @@
         "height": 0.8,
         "support": "bracket",
         "width": 1.4
+      }
+    },
+    {
+      "id": "ground-floor-smoke-detector-1",
+      "typeId": "fixture.smoke-detector",
+      "name": "Stairwell · smoke detector",
+      "levelId": "ground-floor",
+      "position": {
+        "x": 1.8,
+        "z": -7.3
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.12
       }
     },
     {
@@ -1662,6 +1706,21 @@
       }
     },
     {
+      "id": "souterrain-ceiling-panel-1",
+      "typeId": "fixture.ceiling-panel",
+      "name": "Stair hall · ceiling panel",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.5,
+        "z": -6.93
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.3
+      }
+    },
+    {
       "id": "souterrain-chair-1",
       "typeId": "garden.chair",
       "name": "Patio · chair 1",
@@ -1812,6 +1871,18 @@
       }
     },
     {
+      "id": "souterrain-composter-1",
+      "typeId": "garden.composter",
+      "name": "Garden · composter",
+      "levelId": "souterrain",
+      "position": {
+        "x": -7.3,
+        "z": -15.65
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {}
+    },
+    {
       "id": "souterrain-corner-panel-1",
       "typeId": "bath.corner-panel",
       "name": "Bath room · dark tiled corner",
@@ -1904,6 +1975,20 @@
       "params": {}
     },
     {
+      "id": "souterrain-deck-box-1",
+      "typeId": "garden.deck-box",
+      "name": "Garden · deck box",
+      "levelId": "souterrain",
+      "position": {
+        "x": -7.92,
+        "z": -11.7
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "width": 1.4
+      }
+    },
+    {
       "id": "souterrain-desk-1",
       "typeId": "furniture.desk",
       "name": "Work room · sit/stand desk",
@@ -1922,6 +2007,24 @@
         "pedestal": "left",
         "screenWidth": 0.7,
         "width": 1.2
+      }
+    },
+    {
+      "id": "souterrain-desk-lamp-1",
+      "typeId": "furniture.desk-lamp",
+      "name": "Bed room · desk lamp on the chest",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.1,
+        "z": -1.8
+      },
+      "rotationY": 1.5707963267948966,
+      "elevation": 0.95,
+      "params": {
+        "color": "#eeeeea",
+        "diameter": 0.12,
+        "height": 0.48,
+        "reach": 0.23
       }
     },
     {
@@ -2045,6 +2148,26 @@
         "layout": "glazed-right",
         "light": "off",
         "width": 0.65
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-7",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · dark glass cabinet by the sofa",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.68,
+        "z": -3.29
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "color": "#372c1d",
+        "depth": 0.38,
+        "frames": "dark",
+        "height": 0.92,
+        "layout": "glazed-doors",
+        "light": "off",
+        "width": 0.45
       }
     },
     {
@@ -2244,19 +2367,6 @@
       "params": {}
     },
     {
-      "id": "souterrain-downlight-23",
-      "typeId": "fixture.downlight",
-      "name": "Stair hall · downlight (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 1.6,
-        "z": -6.7
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
       "id": "souterrain-downlight-24",
       "typeId": "fixture.downlight",
       "name": "Work room · downlight (placeholder)",
@@ -2399,6 +2509,35 @@
       "rotationY": 1.5707963267948966,
       "elevation": 1.151,
       "params": {}
+    },
+    {
+      "id": "souterrain-feeder-post-1",
+      "typeId": "garden.feeder-post",
+      "name": "Garden · bird feeder post",
+      "levelId": "souterrain",
+      "position": {
+        "x": 14.45,
+        "z": -11.6
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.6,
+        "feeders": 1
+      }
+    },
+    {
+      "id": "souterrain-fire-bowl-1",
+      "typeId": "garden.fire-bowl",
+      "name": "Garden · fire bowl",
+      "levelId": "souterrain",
+      "position": {
+        "x": -5.87,
+        "z": -11.63
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.8
+      }
     },
     {
       "id": "souterrain-fitting-1",
@@ -2877,6 +3016,38 @@
       }
     },
     {
+      "id": "souterrain-kerb-bed-1",
+      "typeId": "garden.kerb",
+      "name": "Garden · bed kerb",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.05,
+        "z": -11.8
+      },
+      "rotationY": 0,
+      "params": {
+        "depth": 0.08,
+        "height": 0.1,
+        "width": 2.9
+      }
+    },
+    {
+      "id": "souterrain-kerb-bed-2",
+      "typeId": "garden.kerb",
+      "name": "Garden · bed kerb",
+      "levelId": "souterrain",
+      "position": {
+        "x": -1.25,
+        "z": -12.9
+      },
+      "rotationY": 1.435,
+      "params": {
+        "depth": 0.08,
+        "height": 0.1,
+        "width": 2.22
+      }
+    },
+    {
       "id": "souterrain-laundry-hamper-1",
       "typeId": "bath.laundry-hamper",
       "name": "Bath room · laundry hamper",
@@ -2890,6 +3061,38 @@
         "depth": 0.3,
         "height": 0.55,
         "width": 0.3
+      }
+    },
+    {
+      "id": "souterrain-lavender-1",
+      "typeId": "garden.grass",
+      "name": "Garden · lavender",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.6,
+        "z": -12.4
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#8a9a86",
+        "diameter": 0.6,
+        "height": 0.45
+      }
+    },
+    {
+      "id": "souterrain-lavender-2",
+      "typeId": "garden.grass",
+      "name": "Garden · lavender",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.4,
+        "z": -13.1
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#8a9a86",
+        "diameter": 0.7,
+        "height": 0.45
       }
     },
     {
@@ -3077,6 +3280,49 @@
       "params": {}
     },
     {
+      "id": "souterrain-paling-1",
+      "typeId": "garden.paling-edging",
+      "name": "Garden · paling edging",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.2,
+        "z": -12.2
+      },
+      "rotationY": 2.214,
+      "params": {
+        "width": 1
+      }
+    },
+    {
+      "id": "souterrain-paling-2",
+      "typeId": "garden.paling-edging",
+      "name": "Garden · paling edging",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.1,
+        "z": -13.3
+      },
+      "rotationY": 2.531,
+      "params": {
+        "width": 2.441
+      }
+    },
+    {
+      "id": "souterrain-parasol-1",
+      "typeId": "garden.parasol",
+      "name": "Garden · parasol",
+      "levelId": "souterrain",
+      "position": {
+        "x": -3.96,
+        "z": -13.11
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 2.2,
+        "width": 2.8
+      }
+    },
+    {
       "id": "souterrain-pc-tower-1",
       "typeId": "furniture.pc-tower",
       "name": "Work room · PC tower",
@@ -3131,6 +3377,40 @@
       },
       "rotationY": 0,
       "params": {}
+    },
+    {
+      "id": "souterrain-planter-2",
+      "typeId": "garden.planter",
+      "name": "Garden · terracotta pot",
+      "levelId": "souterrain",
+      "position": {
+        "x": -5.17,
+        "z": -14.34
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#c98b6b",
+        "diameter": 0.5,
+        "height": 0.4,
+        "plantHeight": 0
+      }
+    },
+    {
+      "id": "souterrain-planter-3",
+      "typeId": "garden.planter",
+      "name": "Garden · small terracotta pot",
+      "levelId": "souterrain",
+      "position": {
+        "x": -4.89,
+        "z": -14.62
+      },
+      "rotationY": 0,
+      "params": {
+        "color": "#c98b6b",
+        "diameter": 0.3,
+        "height": 0.25,
+        "plantHeight": 0
+      }
     },
     {
       "id": "souterrain-printer-3d-1",
@@ -3233,6 +3513,25 @@
       "mounting": "wall",
       "elevation": 0.4,
       "params": {}
+    },
+    {
+      "id": "souterrain-radiator-bed-2",
+      "typeId": "furniture.radiator-bed",
+      "name": "Living room · tube bed on the radiator",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.45,
+        "z": -0.725
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 0.32,
+      "params": {
+        "depth": 0.49,
+        "height": 0.39,
+        "style": "tube",
+        "width": 0.57
+      }
     },
     {
       "id": "souterrain-raised-bed-1",
@@ -3374,9 +3673,11 @@
       },
       "rotationY": 0,
       "params": {
-        "borderColor": "#bdb296",
-        "color": "#bdb296",
+        "borderColor": "#d8c8ad",
+        "color": "#a0a2a6",
         "depth": 1.35,
+        "textureImageId": "ai-c970a460-012a-4726-a2c8-273cf16ac8d7",
+        "textureMetres": 0.22,
         "width": 2.3
       }
     },
@@ -3542,20 +3843,37 @@
       "params": {}
     },
     {
+      "id": "souterrain-shoe-cabinet-2",
+      "typeId": "furniture.shoe-cabinet",
+      "name": "Stair hall · shoe cabinet under the stair",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.47,
+        "z": -8.6
+      },
+      "rotationY": -1.5707963267948966,
+      "params": {
+        "depth": 0.25,
+        "doors": 2,
+        "height": 1,
+        "width": 0.6
+      }
+    },
+    {
       "id": "souterrain-shoe-rack-1",
       "typeId": "furniture.shoe-rack",
       "name": "Stair hall · shoe rack",
       "levelId": "souterrain",
       "position": {
-        "x": 1.1,
-        "z": -6.58
+        "x": 0.92,
+        "z": -6.18
       },
       "rotationY": 3.141592653589793,
       "params": {
         "depth": 0.3,
         "height": 0.4,
         "tiers": 2,
-        "width": 1
+        "width": 0.85
       }
     },
     {
@@ -3698,6 +4016,107 @@
       }
     },
     {
+      "id": "souterrain-shrub-bed-1",
+      "typeId": "garden.shrub",
+      "name": "Garden · bare shrub",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0,
+        "z": -12.15
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.5,
+        "height": 0.8,
+        "leafColor": "#6e6152"
+      }
+    },
+    {
+      "id": "souterrain-shrub-bed-2",
+      "typeId": "garden.shrub",
+      "name": "Garden · bare shrub",
+      "levelId": "souterrain",
+      "position": {
+        "x": -0.9,
+        "z": -12.6
+      },
+      "rotationY": 0,
+      "params": {
+        "diameter": 0.6,
+        "height": 0.9,
+        "leafColor": "#6e6152"
+      }
+    },
+    {
+      "id": "souterrain-smoke-detector-1",
+      "typeId": "fixture.smoke-detector",
+      "name": "Stair hall · smoke detector",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.97,
+        "z": -6.9
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {
+        "diameter": 0.14
+      }
+    },
+    {
+      "id": "souterrain-speaker-1",
+      "typeId": "electric.speaker",
+      "name": "Living room · subwoofer",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.75,
+        "z": -4.375
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.3,
+        "height": 0.35,
+        "style": "subwoofer",
+        "width": 0.21
+      }
+    },
+    {
+      "id": "souterrain-speaker-2",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, north",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -4.23
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.4,
+        "style": "satellite",
+        "width": 0.08
+      }
+    },
+    {
+      "id": "souterrain-speaker-3",
+      "typeId": "electric.speaker",
+      "name": "Living room · speaker, south",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.65,
+        "z": -2.99
+      },
+      "rotationY": -1.5707963267948966,
+      "elevation": 0.33,
+      "params": {
+        "depth": 0.09,
+        "height": 0.41,
+        "style": "satellite",
+        "width": 0.08
+      }
+    },
+    {
       "id": "souterrain-stepping-stone-1",
       "typeId": "garden.stepping-stone",
       "name": "Garden · stepping stone 1",
@@ -3708,7 +4127,7 @@
       },
       "rotationY": 0,
       "params": {
-        "diameter": 0.6
+        "diameter": 0.65
       }
     },
     {
@@ -3722,7 +4141,7 @@
       },
       "rotationY": 0,
       "params": {
-        "diameter": 0.6
+        "diameter": 0.65
       }
     },
     {
@@ -3860,13 +4279,14 @@
       "name": "Living room · framed print",
       "levelId": "souterrain",
       "position": {
-        "x": 4.69,
+        "x": 4.96,
         "z": -0.49
       },
       "rotationY": 3.141592653589793,
       "mounting": "wall",
       "elevation": 1.24,
       "params": {
+        "artwork": "living-room-print",
         "color": "#9ea8a6",
         "secondColor": "#6f7d7a",
         "secondShare": 0.5
@@ -3890,6 +4310,65 @@
         "height": 0.59,
         "secondShare": 0,
         "width": 0.88
+      }
+    },
+    {
+      "id": "souterrain-wall-art-3",
+      "typeId": "decor.wall-art",
+      "name": "Living room · two-panel canvas, south",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.49,
+        "z": -4.43
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.32,
+      "params": {
+        "artwork": "living-room-pair-south",
+        "frame": "none",
+        "height": 0.7,
+        "width": 0.5
+      }
+    },
+    {
+      "id": "souterrain-wall-art-4",
+      "typeId": "decor.wall-art",
+      "name": "Living room · two-panel canvas, north",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.49,
+        "z": -4.94
+      },
+      "rotationY": 1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 1.32,
+      "params": {
+        "artwork": "living-room-pair-north",
+        "frame": "none",
+        "height": 0.7,
+        "width": 0.5
+      }
+    },
+    {
+      "id": "souterrain-wall-art-5",
+      "typeId": "decor.wall-art",
+      "name": "Bed room · straw hat",
+      "levelId": "souterrain",
+      "position": {
+        "x": 11.51,
+        "z": -1.69
+      },
+      "rotationY": 3.141592653589793,
+      "mounting": "wall",
+      "elevation": 1.37,
+      "params": {
+        "color": "#b98c58",
+        "frame": "none",
+        "height": 0.4,
+        "secondShare": 0,
+        "shape": "round",
+        "width": 0.4
       }
     },
     {
@@ -4142,17 +4621,18 @@
       "name": "Stair hall · tall cabinet",
       "levelId": "souterrain",
       "position": {
-        "x": 1.65,
+        "x": 1.31,
         "z": -6.23
       },
       "rotationY": 3.141592653589793,
       "mounting": "wall",
-      "elevation": 0.18,
+      "elevation": 0.47,
       "params": {
         "color": "#f1f1ee",
         "depth": 0.4,
-        "height": 1.95,
-        "width": 0.85
+        "handles": "none",
+        "height": 1.44,
+        "width": 0.83
       }
     },
     {
@@ -4264,6 +4744,11 @@
         "frameColor": "#c6b9a5",
         "hingeSide": "right",
         "leaf": "solid",
+        "leafBoard": "pegboard",
+        "leafBoardHeight": 0.6,
+        "leafBoardSide": "swing",
+        "leafBoardTop": 0.06,
+        "leafBoardWidth": 0.74,
         "leafColor": "#d4c8b4",
         "swingSide": "left"
       }
@@ -4337,6 +4822,54 @@
   ],
   "notes": [
     {
+      "id": "e0874ff5-d00e-47c6-b210-fdf14501e435",
+      "subject": {
+        "kind": "use",
+        "id": "door-souterrain-work-room-corridor"
+      },
+      "body": "Source: estimated-from-photo, photos 46d299e6, 8b2a0c2d (#1299). A white pegboard of staggered slots on the leaf's work room face, the side the leaf opens to, hung by a dark board over the leaf's top. Size 0.74 ±0.04 by 0.60 ±0.03, 0.06 ±0.02 below the leaf's top, centred on the leaf (about 0.06 in from either edge, ±0.02). Scale from 46d299e6: the leaf's 1.985 on its hinge edge and the horizon of the pose's pitch on its lock edge; both edges give the board's height (0.60 and 0.61) and its gap below the top (0.06). The width is the leaf's less the two edge gaps; a leaf of about 0.86 behind a clear opening of 0.82 is assumed, so a common 0.76 by 0.56 board fits within the ±. Thickness and stand-off of 12 mm each are assumed. The model's leaf is narrower (0.69), so the board is drawn 1 cm in from its edges. The things on the hooks are clutter and are left out: four hooks and two small shelves give the board its look.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "ef2dc816-3563-4939-b71b-7bb3bdc7c986",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-ceiling-panel-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A square surface LED panel on the hall's ceiling, south of the attic floor's opening, seen from the stair hall's landing. Its distance from the arriving flight's width and the far wall (the hall's south wall): x 1.8, z -6.95 ±0.4; 0.25 across ±0.08. The only photo of it; e9d57bd1 does not show the ceiling.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "31fdbdf3-2ac9-487a-ab6a-5f0be53ac3ea",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-outdoor-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 524019e8, c923a05f (#1247). The square dark outdoor wall lamp on the west facade beside the arch, about 0.5 south of the arch's front face (z −4.5 ±0.3); its middle level with the arch's top, so its bottom about 1.8 above the ground-floor datum, 2.0 above the passage (±0.25).",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:30:00.000Z",
+      "updatedAt": "2026-12-30T21:30:00.000Z"
+    },
+    {
+      "id": "d8834167-6c6f-4545-852d-300c0ffc410b",
+      "subject": {
+        "kind": "use",
+        "id": "ground-floor-smoke-detector-1"
+      },
+      "body": "Source: estimated-from-photo, photo 79965136 (#1247). A round smoke detector on the hall's ceiling, just north of the panel and in line with it: x 1.8, z -7.3 ±0.4; 0.12 across ±0.03. The only photo of it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
       "id": "b94a0ae8-bfb4-4bf7-9be4-f63ba43adff0",
       "subject": {
         "kind": "use",
@@ -4385,6 +4918,66 @@
       "updatedAt": "2026-12-30T13:10:00.000Z"
     },
     {
+      "id": "99f90d5b-5357-47f1-bc88-ad2a00fb7223",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-ceiling-panel-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a, c3df4736 (#1245). A square surface-mounted LED panel on the ceiling over the hall's south part, in place of the placeholder downlight. Centre at x 1.50, z -6.93 ±0.15; 0.30 ±0.03 across (east-west). Along the hall it reads 0.40, but it is seen almost edge-on there, so it is taken as square, as it looks from below. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09. Light colour neutral: it reads white beside the warmer lamps elsewhere; not measured.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "a12e3214-7c76-5655-ab68-b07baf7bf79b",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-composter-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The black thermo-composter right of the shed front, against its north wall, its front to the east and about flush with the shed front; at x -7.3, z -15.65 ±0.3 to the shed. The type's 0.8 × 0.8 × 1, its size in cd9e7326 next to the door (±0.1). Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "b88b8558-5c9d-5643-8715-f5a632054d39",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-deck-box-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey deck box left of the shed, its front to the east; front at x -7.67, centre z -11.7 ±0.3 to the shed. Width 1.4 ±0.15 against the shed front in 18c36948 and cd9e7326; depth and height the type's. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "814cfa9f-8765-44b0-95d8-84151e263d5c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-desk-lamp-1"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, ee036151, c8e8a1ec, 307bf122 (#1301). A white gooseneck desk lamp at the east end of the chest of drawers (souterrain-chest-of-drawers-1), standing on its top (elevation 0.95, the chest's default height); its arm bends east, towards the straw hat, so the lamp's front faces east. 6f475fad: camera fitted on the canvas's edges (heading 176.8, pitch 8.4 down, f 1665; its position from the canvas's 0.88 width: x 10.65, z -3.56, 1.49 high; the chest's top front corners project within about 20 px), the arm's foot cast onto the chest's top and the head's tip onto the foot's depth. Foot x 11.10 ±0.05 (0.18 m from the chest's east end), z -1.80 ±0.08 (ee036151 shows it near the back of the top, beside a box); the foot itself is hidden by bottles in every photo, its 0.12 diameter is assumed. Height 0.48 ±0.04 above the chest's top (the head's tip), reach 0.23 ±0.05 (foot to the tip, sideways). Colour white #eeeeea, the chest's white as the reference. The arm's curve and the head are simplified: a bent tube and a thicker end.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T03:00:00.000Z",
+      "updatedAt": "2026-12-31T03:00:00.000Z"
+    },
+    {
+      "id": "768f26a2-daca-4821-aaee-cfc7356b9faf",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-display-cabinet-7"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, 31ca7d51 (#1296). A low dark-brown cabinet with tinted glass in front and on its north side, against the west wall, between the narrow white display cabinet's glazed part and the corner sofa's west arm; its front stands flush with the white cabinet's front in 148614d2. Height 0.92 ±0.05: along the shared front edge, from the floor to the white cabinet's top (2.09 in the seed), camera fitted at 1.57 m and 6° down from the vanishing points of the walls and the cabinet tops. Width 0.45 and depth 0.38 ±0.05: the top's four corners rectified with the same camera; the camera's 1.57 m came out again from the white cabinet's top edge. Colour #372c1d, the lit front post; its north side's back edge reads #2b251d. The real front is one full-height door of dark tinted glass; the type has none, so glazed-doors draws two doors with a dark lower panel in the body colour, and its glass is clear. Its bottom is hidden by the sofa in 148614d2; 31ca7d51 shows only its top edge.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T00:28:51.453Z",
+      "updatedAt": "2026-12-31T00:28:51.453Z"
+    },
+    {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
       "subject": {
         "kind": "use",
@@ -4421,6 +5014,270 @@
       "updatedAt": "2026-12-30T12:00:00.000Z"
     },
     {
+      "id": "746e09cc-84c9-5efd-a62e-9b60c051360c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-feeder-post-1"
+      },
+      "body": "Source: estimated-from-photo, photo 467038c6 (#1241). The wooden post with one crossbar and a hanging feeder, in a black tyre-tub, north of the chairs by the north facade's east end; at x 14.45, z -11.6 ±0.4. 467038c6 calibrated on the facade's vanishing point (yaw 244 ±3) and the north-east corner's downpipe; one photo only. Tub 0.6 across (the tyre), post 2 high ±0.2, bar along the facade.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "19416664-6e50-54c9-a7ac-417cf1b8b1a6",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-fire-bowl-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The rusty fire bowl on its legs in front of the deck box; at x -5.87, z -11.63 ±0.3 to the shed. Diameter 0.8 ±0.1 (18c36948 cast 0.83; the deck box's width as scale in cd9e7326). Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "6ffb0324-612f-57b3-bc32-c6b5bc8b668a",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-kerb-bed-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). The low concrete kerb along its south side, on the drainage strip's gravel; 2.90 long, 0.08 wide, 0.1 above the ground (91915e85, b5322b32). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "fc364665-eb55-57d3-aa53-6159092901fc",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-kerb-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). The low concrete kerb along its west side, toward the gravel by the house's west corner; 2.22 long, 0.08 wide, 0.1 above the ground (91915e85, b5322b32). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "f6e18d8b-dbf2-57a5-ba41-56f1dae0497f",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-lavender-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). A low grey-green lavender clump in the bed, drawn as ornamental grass (a shrub costs ten times the triangles); 0.6 ±0.15 across, 0.45 high. Colour of its lit leaves in e367a8a1. The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered. The bed's two bare shrubs are left out for the triangle budget.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "a8ae9b76-dfae-54b6-9a8b-64d40301e749",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-lavender-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). A low grey-green lavender clump in the bed, drawn as ornamental grass (a shrub costs ten times the triangles); 0.7 ±0.15 across, 0.45 high. Colour of its lit leaves in e367a8a1. The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered. The bed's two bare shrubs are left out for the triangle budget.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "8748f81a-88fa-5832-99f4-a4578be5512c",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-paling-1"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). Chestnut paling on wire along the short east side of the bed, toward the lawn; 1.00 long, 0.28 high (the type's, against the drainage kerb in e367a8a1). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "68460996-f7ca-53ed-8e92-1004278902a7",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-paling-2"
+      },
+      "body": "Source: estimated-from-photo, photos e367a8a1, 91915e85, b5322b32 (#1241). Chestnut paling on wire along the long north-west side of the bed, toward the lawn; 2.44 long, 0.28 high (the type's, against the drainage kerb in e367a8a1). The bed north of the drainage strip's west end: e367a8a1 calibrated on the north facade and the strip's kerb (yaw 280, pitch -11.4, camera 1.6 high at z -12.0) puts its east corner on the kerb line at x 1.5; its far end and 91915e85 disagree by up to 1 m, so ±0.7 until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "d4f05485-548c-530e-82fa-a90f44aab3d8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-parasol-1"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The grey cantilever parasol, closed, on its cross of four square slabs in front of the shed; mast foot at x -3.96, z -12.21 ±0.3 to the shed (18c36948), the canopy's arm reaching north. It is the parasol 91915e85 and e367a8a1 show by the house's north-west corner: one parasol, not two. Canopy size the type's least: closed, it is not seen. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "3f406b0a-6d02-56e6-8ac1-973bfffbf5a0",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-planter-2"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, 26bc18ad (#1241). The large empty terracotta pot right of the slab path, before the composter; at x -5.17, z -14.34 ±0.3 to the shed. Top 0.5 ±0.08 across, 0.4 high, against the composter's 0.8 in cd9e7326. Colour of its lit side in cd9e7326 and e367a8a1. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6): 18c36948 calibrated on the shed front (2.6 wide), cd9e7326 and 26bc18ad for the order. e367a8a1, calibrated on the north facade, sees the shed about 2 m further north; until a new photo settles that, the pieces keep their place to the shed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "40bb1e0a-79a3-57f4-8e81-7bbba3ec22d8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-planter-3"
+      },
+      "body": "Source: estimated-from-photo, photos 18c36948, cd9e7326, e367a8a1 (#1241, #1285). The small empty terracotta pot beside the large one; at x -4.89, z -14.62 ±0.3 to the shed. 0.3 ±0.05 across, 0.25 high. Colour the large pot's. Anchored on the shed as modelled (front at x -6.9, z -15.2 to -12.6); e367a8a1 sees the shed about 2 m further north, which photo request 77d87841 is to settle.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "60fafdf8-4a0c-4b36-b934-1be776b4ee25",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-radiator-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos aea903ad, cacdb660 (#1298). A tube bed of light bamboo slats between two dark round ends, hung on two dark hooks over the top of souterrain-radiator-2. Scale from the radiator's 1.65 m across aea903ad, about 617 px a metre. Tube length (width) 0.57 ±0.05, diameter 0.31 ±0.04; bottom 0.32 ±0.05 above the floor, its bottom 0.38 m below the radiator's top. Centre x 2.45 ±0.15, 1.26 m from the radiator's east end. Depth 0.49: the tube's 0.31 in front of the radiator's 0.14 and its wall gap, so the hooks reach back to the wall; height 0.39 takes the hooks up to just over the radiator's top at 0.70. Colours by eye, not measured: the slats within the type's #d8b98c, the ends and hooks the tube's dark #3a2e2a.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T12:00:00.000Z",
+      "updatedAt": "2026-12-31T12:00:00.000Z"
+    },
+    {
+      "id": "2ea2d090-1821-4a2f-8a89-56e048ebb005",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shoe-cabinet-2"
+      },
+      "body": "Source: estimated-from-photo, photos b36938e9, 4fe4a2ae (#1245). A white shoe cabinet with two flaps, back on the east wall, at the open south end of the storage space under the upper flight, its flaps facing west. Width 0.6 ±0.1, height 1.0 ±0.1, depth 0.25 ±0.05: the issue's estimates, not measured here. Centre z -8.6 ±0.25: its south side at the flight's top riser (z -8.425) and about 1.4 m north of the door's north jamb, a length the crates, bag and bottles in front of it along the wall fill. The crates, bags and suitcase stored under the flight are not modelled.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "6b3317c3-1802-4493-a2d2-ece89c3ee4c9",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shoe-rack-1"
+      },
+      "body": "Source: estimated-from-photo, photos c3df4736, 509cf19a (#1245). The metal rack with two tiers along the south wall, right under the hanging cabinet, from the west wall to its east leg about halfway under the cabinet (x 1.32 ±0.1): width 0.85 ±0.1, centre x 0.92, back on the wall (z -6.18). Height 0.40 and depth 0.30 kept: its top tier is just under the cabinet's bottom. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "60199d7a-233e-588c-9901-32476106c96d",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shrub-bed-1"
+      },
+      "body": "Source: estimated-from-photo, photos 91915e85, b5322b32, e367a8a1 (#1241, #1285). One of the bed's two bare, leafless shrubs, between the lavender clumps; 0.5 ±0.15 across, 0.8 ±0.15 high against the paling's 0.28. Drawn as garden.shrub in a grey-brown of its twigs: the type has no bare branches. The bed north of the drainage strip's west end, ±0.7 as its paling and kerb (e367a8a1 calibrated on the north facade and the strip's kerb; 91915e85 disagrees on the far end); photo request 6189c818 is to settle it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "dba71492-7a93-5205-8494-6712ec0fec35",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-shrub-bed-2"
+      },
+      "body": "Source: estimated-from-photo, photos 91915e85, b5322b32, e367a8a1 (#1241, #1285). One of the bed's two bare, leafless shrubs, between the lavender clumps; 0.6 ±0.15 across, 0.9 ±0.15 high against the paling's 0.28. Drawn as garden.shrub in a grey-brown of its twigs: the type has no bare branches. The bed north of the drainage strip's west end, ±0.7 as its paling and kerb (e367a8a1 calibrated on the north facade and the strip's kerb; 91915e85 disagrees on the far end); photo request 6189c818 is to settle it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T23:00:00.000Z",
+      "updatedAt": "2026-12-30T23:00:00.000Z"
+    },
+    {
+      "id": "d8ed39fa-f0dd-4b5c-a80a-24bb873183f8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-smoke-detector-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a (#1245). A round smoke detector on the ceiling, 0.53 ±0.1 west of the panel (to the right of it looking south), at x 0.97, z -6.90 ±0.15. Diameter 0.14 ±0.02. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
+    },
+    {
+      "id": "1acd429d-7ff2-578f-b3f2-9de479106bab",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-1"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The black subwoofer box at the lowboard's north end, from 5 cm inside its end to the north satellite; z -4.375 ±0.05, its back near the wall at x 5.9. 0.21 × 0.35 ±0.02 (e653ea97 reads 0.20 × 0.34). Depth 0.30 is assumed: no photo shows its side; photo request eda963b0 asks for it.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "4be8fcd1-cc5d-5f9d-9518-8bb8db3dc960",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-2"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The north satellite, a slim column on a square foot plate, in front of the television panel's north edge, beside the subwoofer; z -4.23 ±0.03, x 5.65 ±0.05. 0.08 × 0.40 ±0.02 (e653ea97 reads 0.07 × 0.39). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "5580e766-c49a-56bc-985c-1a95e1f665b8",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-speaker-3"
+      },
+      "body": "Source: estimated-from-photo, photos e653ea97, 5423ff89, 90d68fcd, 685c4d87 (#1297). Scale: the television's 1.23 m in e653ea97, head-on, about 650 px a metre at the lowboard's front (the lowboard reads 1.80 against its 1.78). On the lowboard top (0.33), its front to the west like the television. The south satellite, in front of the television panel's south edge; z -2.99 ±0.03, x 5.65 ±0.05. 0.08 × 0.41 ±0.02 (e653ea97 reads 0.07 × 0.41). Depth 0.09 is assumed.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T09:00:00.000Z",
+      "updatedAt": "2026-12-31T09:00:00.000Z"
+    },
+    {
+      "id": "6cbec4ef-8f25-53bb-a9ae-9a0cd898bfdd",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-stepping-stone-1"
+      },
+      "body": "Source: estimated-from-photo, photos 467038c6, d35352ff, 345f4716 (#1241). One of the lawn's two round concrete covers; diameter 0.65 ±0.05. 467038c6 calibrated on the north facade casts them 0.6 to 0.9 m south-west of the stored places, from one photo, so the places stay until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
+      "id": "ac3e61be-b6ab-54a0-a6cb-17162c15f117",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-stepping-stone-2"
+      },
+      "body": "Source: estimated-from-photo, photos 467038c6, d35352ff, 345f4716 (#1241). One of the lawn's two round concrete covers; diameter 0.65 ±0.05. 467038c6 calibrated on the north facade casts them 0.6 to 0.9 m south-west of the stored places, from one photo, so the places stay until the photo request is answered.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
       "id": "b528e79f-7f9e-554b-a42c-82101dc4901d",
       "subject": {
         "kind": "use",
@@ -4433,6 +5290,18 @@
       "updatedAt": "2026-12-30T12:00:00.000Z"
     },
     {
+      "id": "ea625f55-cc7c-4c73-ab5f-3e51411a961b",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-1"
+      },
+      "body": "Source: estimated-from-photo, photos c2c91ced, aea903ad (#1193). The framed print above the cat tree. Centre x 4.96 ±0.06, measured in c2c91ced from the living room's south-east corner (camera fitted on the wall's edges); aea903ad agrees only roughly, its window edges being behind the curtains. Bottom edge 1.25 ±0.05 in c2c91ced, so 1.24 stays. The frame reads 0.729 width to height against the piece's 0.732, so the default 0.52 × 0.71 stays. Artwork living-room-print: the generated artwork ai-16d011dc (artwork@2, from c2c91ced, in the picture area's 0.48 × 0.67 shape), approved by the owner (#1216) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T21:00:00.000Z",
+      "updatedAt": "2026-12-30T21:00:00.000Z"
+    },
+    {
       "id": "694b4b68-dc94-464e-8e2c-626d97b33d79",
       "subject": {
         "kind": "use",
@@ -4443,6 +5312,54 @@
       "updatedBy": "agent",
       "createdAt": "2026-12-30T18:00:00.000Z",
       "updatedAt": "2026-12-30T18:00:00.000Z"
+    },
+    {
+      "id": "19cd36d7-d5a2-479e-b53b-41b9b6e68707",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-3"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the south panel; artwork living-room-pair-south, the generated artwork ai-b2fccc55 (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "bd80385e-00a3-4f8e-ab59-9edcc4e752f1",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-4"
+      },
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the north panel; artwork living-room-pair-north, the generated artwork ai-534e7adb (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T22:00:00.000Z",
+      "updatedAt": "2026-12-30T22:00:00.000Z"
+    },
+    {
+      "id": "125777dd-f904-472d-b280-88e9739e8238",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wall-art-5"
+      },
+      "body": "Source: estimated-from-photo, photos 6f475fad, ee036151, c8e8a1ec, 307bf122, 8d2b716f (#1300). A round conical straw hat hung flat on the south wall, east of the canvas (souterrain-wall-art-2). Diameter 0.40 ±0.02 m, centre 0.75 ±0.02 m east of the canvas's centre (x 11.51) and 0.065 ±0.02 m above it (bottom edge 1.37, centre 1.57; the canvas's own ±0.07 adds to these): 6f475fad, camera fitted on the canvas's edges (heading 176.8 from its horizontal edges, pitch 8.4 down from its converging sides, f 1665, the phone's focal length), the hat's outline cast onto the wall plane and scaled by the canvas's 0.88 width; the fit gives the canvas's height as 0.591 against its 0.59. The hat is a shallow cone about 0.08 deep (assumed; 8d2b716f shows it nearly flat); the picture type has no cone and a fixed 0.02 depth, so a flat round disc stands in for it. Colour #b98c58 ±0.1 lightness, straw: a lit patch #8c6236 in 6f475fad (#94653a in ee036151) divided by the white wall beside it (#c0b19d), read for a white #f0f0ee.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T01:30:00.000Z",
+      "updatedAt": "2026-12-31T01:30:00.000Z"
+    },
+    {
+      "id": "6d7582ee-ef61-402b-9826-24d6c1ecfd16",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-wardrobe-1"
+      },
+      "body": "Source: estimated-from-photo, photos e57eea24, 509cf19a, c3df4736 (#1245). The white two-door cabinet hangs on the south wall above the shoe rack, its back on the wall. Width 0.83 ±0.04, top 1.91 ±0.03, bottom 0.47 ±0.08, so 1.44 ±0.1 high (was 1.95, standing); depth 0.42 ±0.05 (0.40 kept). Centre x 1.31 ±0.1 (was 1.65): east edge 1.73, west edge 0.90. No bar handles: a flat plate where the doors meet. Camera of e57eea24 fitted with measure.py: the cabinet's sides and the door casing as verticals (pitch -11.5 ±1°), f 1665, scale from the ceiling line (2.35, the south wall's face at z -6.03) and the cabinet's bottom, just above the stacked crate and boxes (0.47 ±0.08, 509cf19a, c3df4736); that fit puts the cabinet's depth at 0.42 and the camera at z -8.36, both as the model and the stored pose have them, and the door casing on the east wall's face (x 2.595) at 1.50 the whole way up, so the camera at x 1.09.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-30T19:00:00.000Z",
+      "updatedAt": "2026-12-30T19:00:00.000Z"
     },
     {
       "id": "18700b08-0b69-4d65-80c5-8fa9c6495815",

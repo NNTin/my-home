@@ -267,7 +267,7 @@ export default definePiece({
     `FABRIC` (`fabric.weave`: cloth, a woven sling, a curtain).
   - **A texture from the image store:** a type whose main surface is a pattern no finish gives (a rug, an
     upholstery) sets `texture: '<the surface it covers>'` in its definition, and its module wraps the material
-    of those parts in `textured(FABRIC, values)` of `catalog/parts.ts`. A placement may then name an approved
+    of those parts in `textured(FABRIC, values)` of `catalog/parts.ts`. A placement may then name a
     generated texture (`docs/catalog.md` § A texture from the image store); without one the part draws its
     finish. The part's colour does not tint that texture.
   - **Wood:** the veneer's grain runs along the part's own z on a face that looks up, and up a face that looks
@@ -318,8 +318,9 @@ The registry rejects a module whose `id` does not match its folder, that lacks `
 `dimensions`, has no shared type or is missing for a type, with the file path in the error, so a
 broken piece fails the tests and the build.
 
-The catalogue smoke pins the "Fixtures" section to its two types, Heating and Lighting (`catalog-smoke.mjs`): a
-new built-in piece is kind `furniture`, as the bath room's are, or the smoke changes with the owner's leave.
+The catalogue smoke checks the "Fixtures" section against the catalogue the environment serves
+(`catalog-sections.mjs`): every type of kind `fixtures`, grouped by category, and nothing else. A new fixture type
+or category needs no change to the smoke.
 
 ## What every piece is checked for
 

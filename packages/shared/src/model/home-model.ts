@@ -767,11 +767,11 @@ function checkFinishes(
     if (!r.finishes) return;
     const path = ['rooms', i, 'finishes'];
     const digital = model.apartments.some((a) => a.id === r.apartmentId && a.kind === 'digital');
-    if (lowest && r.levelId !== lowest.id && !digital) {
+    if (lowest && r.levelId !== lowest.id && r.apartmentId !== undefined && !digital) {
       issue(
         path,
         `Room "${r.id}" is on level "${r.levelId}", which is not modelled inside: ` +
-          `only rooms of the lowest level ("${lowest.id}") and of a digital apartment take finishes`,
+          `only rooms of the lowest level ("${lowest.id}"), of a digital apartment and the house's shared rooms take finishes`,
       );
       return;
     }

@@ -303,6 +303,7 @@ describe('room names', () => {
     expect(souterrain[0]).toMatchObject({ id: 'souterrain-stair-hall' });
     const ground = roomLabels(scene, { ...base, maxLevelIndex: 1 });
     expect(ground.map((l) => l.id)).toEqual([
+      'ground-floor-stairwell',
       'ground-floor-reception',
       'ground-floor-office',
       'ground-floor-library',

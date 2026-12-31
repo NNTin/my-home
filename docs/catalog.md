@@ -303,6 +303,12 @@ interior doors, the swing side is left or right in plan when facing from the wal
 The open amount sets the displayed angle from fully closed to 90°. The apartment seed uses open poses
 to keep the walking routes clear. Openings without a leaf override use the frame-only style.
 
+An interior door's solid leaf may carry a board (`leafBoard`: none or a pegboard): a white board of staggered
+slots with four hooks and two small shelves, hung by a dark board over the leaf's top. It is centred on the leaf,
+at most as wide as the leaf less 1 cm each side, `leafBoardTop` below the leaf's top, on the face the leaf opens
+to or the other one (`leafBoardSide`). It turns with the leaf, so an open leaf's board stands past the side of the
+hole (the type's `sides` allowance). Defaults 74 × 60 cm, 6 cm below the top.
+
 ## Kitchen, corridor and fixture types
 
 From the corridor survey: the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
@@ -319,6 +325,8 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 | `furniture.shoe-cabinet`   | floor                        | 60 × 90 × 35 cm, white, open shelf at 15 cm                                       | doors (1–3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `furniture.storage-shelf`  | floor                        | 99 × 94 × 44 cm, pine frame                                                       | columns (1–4), rows (1–5) of bins                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `fixture.downlight`        | ceiling                      | 8.5 cm round, white trim, 7 cm housing                                            | light colour (2700 K, 3500 K, 5000 K)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `fixture.ceiling-panel`    | ceiling                      | 30 cm square, white, 5 cm thick, a diffuser that glows                            | shape (square, round); light colour (2700 K, 4000 K, 5000 K); a wider beam than a downlight's                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `fixture.smoke-detector`   | ceiling                      | 10 cm round, white, 5 cm thick, a vent ring and a test button                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `fixture.radiator`         | wall, bottom at 10 cm        | 75 × 60 cm, 14 cm from the wall (4 cm brackets: two panels)                       | valve side                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `fixture.door-canopy`      | wall, bottom at 200 cm       | 140 cm wide, 80 cm from the wall, 25 cm rise; milky panel on a grey frame         | frame and panel colour; width, projection, rise                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `fixture.outdoor-lamp`     | wall, bottom at 210 cm       | 12 × 25 × 10 cm, dark grey, horizontal slots; gives no light                      | slots (3–8)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -326,12 +334,12 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 
 The kitchen types and the kitchen's appliances are kind `furniture` (category "Kitchen"; the washing machine is
 in "Bath room", below); the fixtures are kind `fixtures`
-(categories "Lighting" and "Heating"), placed like furniture, each with its own stable placement id
+(categories "Lighting", "Heating", "Facade" and "Safety"), placed like furniture, each with its own stable placement id
 ([userdata.md](userdata.md#ids-and-names-of-new-furniture-and-fixtures)).
 
 **Every room of the souterrain has a light fixture** (`lighting/lamps.test.ts` reads the home and the seed):
 nothing else lights a room but daylight. Where photos show recessed lights, the room has downlights (the living
-room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`). A room whose own light no photo shows has one downlight
+room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`); the stair hall has a ceiling panel (`e57eea24`). A room whose own light no photo shows has one downlight
 at the middle of its ceiling, as a stand-in of unknown type. A placement whose type, count or position is not
 established says "(placeholder)" or "(placeholder position)" in its name, to be refined from a photo.
 
@@ -440,8 +448,8 @@ defaults, each placement sets its own.
 
 - A **rug or mat** is footprint `none`: it collides with nothing and the walking figure walks over it, like a
   stepping stone. A doormat and a living-room rug are the same type in another size.
-- The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
-  cabinet is shallower than a bedroom wardrobe.
+- The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default) and its height starts at 120 cm: the
+  stair hall's cabinet is shallower and lower than a bedroom wardrobe, and hangs on the wall.
 
 ## Bed room set
 
@@ -455,6 +463,7 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 | `furniture.chest-of-drawers` | floor    | 78 × 41 × 95 cm, white, three drawers with frosted glass in a frame, a pull on each | drawers (1–6), fronts (frosted glass in a frame, solid)                         |
 | `furniture.armchair`         | floor    | 82 × 96 × 101 cm wing chair, seat at 44 cm, dark grey, on short legs                | style (wing chair, footstool)                                                   |
 | `furniture.floor-lamp`       | floor    | 28 cm round foot, 175 cm high, black, a dome uplighter                              | head (dome uplighter, ring)                                                     |
+| `furniture.desk-lamp`        | floor    | 12 cm round foot, 50 cm high, white, a gooseneck arm reaching 19 cm, at 95 cm       | reach (the arm, foot to head)                                                   |
 
 - The **wardrobe**'s doors share its width; a **mirror door** (`mirrorDoor`: the first, second, … from the left
   seen from the front, 0 for none) has a width of its own (`mirrorWidth`) and the others share the rest: a wall of
@@ -463,6 +472,9 @@ From the owner's photos of the Bed room (`56a78f4d`, `882384cd`, `c5c644d8`, `30
 - The **footstool** is the armchair's type in its `stool` style with its own size (60 × 40 × 44 cm): a placement
   of its own, moved on its own.
 - The **floor lamp** is drawn switched off and casts no light, as in the photos it was made from.
+- The **desk lamp** (photos `6f475fad`, `ee036151`, `c8e8a1ec`, `307bf122`) stands on a chest or a desk by its
+  `elevation` (95 cm, the chest of drawers' top): its gooseneck rises from the foot and bends forward by its `reach`
+  to a small head, past the foot by the type's allowance. It is drawn switched off, like the floor lamp.
 - A **bookcase with glazed doors** is `furniture.display-cabinet` in its `glazed-doors` layout with frames in the
   cabinet colour (80 × 30 × 202 cm in the Bed room).
 
@@ -478,6 +490,7 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
 | `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower, glazed-left, glazed-right (its mirror, the handle at the top), glazed-open or glazed-doors (two doors, glass over a panel in each, with a knob) layout, the glazed doors' frames (dark or the cabinet colour), shelf lights (on or none) and their colour |
 | `furniture.screen`            | floor         | 61 cm wide (27 inch), 16:9, 50 cm high with its stand, standing at 75 cm                           | support: a central stand, two feet or a wall bracket                                                                                                                                                                                                                                  |
 | `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                                                                                                                                                                                                                                  |
+| `electric.speaker`            | floor         | 21 × 30 × 35 cm, black, a subwoofer box with a driver and a port, standing at 75 cm                | style: subwoofer, or satellite (a slim column on a foot plate)                                                                                                                                                                                                                        |
 
 - The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
   bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
@@ -486,6 +499,8 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   turns on its own ([furniture.md](furniture.md#a-loose-piece)), its place stored in the use's parameters
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
+- A **speaker**'s satellite may stand inside a television's footprint: in front of its panel, by its edge
+  (`sharesSpaceWith`).
 
 ## House plants
 
@@ -508,7 +523,7 @@ patio's).
 ## Work room set
 
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
-`f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
+`f2e66653`) with the perspective sheets as aids. Kind `furniture`, category "Work room".
 
 | Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                                                                                   |
 | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -621,7 +636,7 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
 | `furniture.litter-box`     | floor                 | 55 × 42 × 40 cm, a dark tray 15 cm high under a pale rim                                                                                                                                                                                                                                                                                                                                                                                                                           | style (open, covered)                                                                                                                   |
 | `furniture.cat-bowls`      | floor                 | two white bowls of 13 cm across, 5.5 cm high, in a row 29 cm wide                                                                                                                                                                                                                                                                                                                                                                                                                  | bowls (1–3)                                                                                                                             |
 | `furniture.cat-fountain`   | floor                 | 20 × 20 × 15 cm, a steel-grey tank under a brushed lid, the pump on the lid                                                                                                                                                                                                                                                                                                                                                                                                        |                                                                                                                                         |
-| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall                                                                                                                                                                                                                                                                                                                                                                                       |                                                                                                                                         |
+| `furniture.radiator-bed`   | wall, bottom at 40 cm | 45 cm wide, 44 cm from the wall, 30 cm high: a 30 cm cradle of slats, hooks back to the wall                                                                                                                                                                                                                                                                                                                                                                                       | style (cradle, tube)                                                                                                                    |
 | `furniture.scratching-mat` | wall, bottom at 20 cm | 25 × 55 cm sisal with a bound edge, 1.2 cm thick                                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                                                                                                         |
 
 - The **cat tree**'s post stands at the back left corner seen from the front, under the centre of the top bed: a
@@ -632,38 +647,49 @@ Kind `furniture`, category "Pets". Their mats are rugs (`furniture.rug`).
   **covered** one has a rounded hood with a round entrance at the front and a filter on top.
 - The **food bowls** share the width; one bowl stands in the middle and draws no width line.
 - The **radiator bed** hangs on the wall over a radiator, which it may overlap: its cradle is at the front of its
-  depth, and two hooks run along its top back to the wall.
+  depth, and two hooks run along its top back to the wall. A **tube** is a cylinder of slats open along its top
+  third between two dark round ends, at the front of the depth; its diameter is the height, or the depth less
+  18 cm for the radiator behind it if that is smaller, and its hooks rise from its back up to the height.
 - The **scratching mat** takes no floor space, like a rug: a piece may stand in front of it.
 
 ## A texture from the image store
 
 A type with `texture` in its definition (the text says which surface it covers) lets a placement, or a window's
-override, show an approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
+override, show a generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
-| Type                    | The texture covers           | Fit     |
-| ----------------------- | ---------------------------- | ------- |
-| `window.casement`       | the front of the curtains    | `tile`  |
-| `window.tilt-turn`      | the front of the curtains    | `tile`  |
-| `furniture.sofa`        | the upholstery               | `tile`  |
-| `furniture.rug`         | the field inside the border  | `tile`  |
-| `furniture.corner-sofa` | the upholstery               | `tile`  |
-| `decor.wall-art`        | the picture inside the frame | `whole` |
+| Type                    | The texture covers          |
+| ----------------------- | --------------------------- |
+| `window.casement`       | the front of the curtains   |
+| `window.tilt-turn`      | the front of the curtains   |
+| `furniture.sofa`        | the upholstery              |
+| `furniture.rug`         | the field inside the border |
+| `furniture.corner-sofa` | the upholstery              |
 
-- **The fit** (`textureFit`, default `tile`) says how the image is drawn. `tile` repeats it every
-  `textureMetres`. `whole` draws it once over the surface, edge to edge and clamped, stretched to the surface's
-  shape, so the image is made in the piece's own shape (an `artwork` with the piece's size). A round picture
-  shows the middle of an image that covers the circle's square.
-- A `tile` type's placement takes `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
-  covers), together or not at all. A `whole` type's takes `textureImageId` alone and refuses `textureMetres`.
-  They are set with `PATCH /api/homes/:homeId/placements/:id` in `params`, or for a window with
-  `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type without
-  `texture` refuses them.
+- The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
+  covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, or for a
+  window `PUT /api/homes/:homeId/opening-overrides/:useId` in its whole `params`, then the seed's export. A type
+  without `texture` refuses them.
 - **A window's curtains** take the texture on the front of each panel, with the fold model's UVs in metres of flat
   cloth, so the weave runs straight down and does not stretch over the folds; the lining and the rod keep their
   colours. Opening or closing a curtain, by the slider, the key or a slide, keeps it. The app has no field for them; editing the piece's other parameters keeps
   them.
-- Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
+- Without the texture (not in this environment, in the trash, still loading) the piece draws its colour and
   finish as before. The catalogue's thumbnail and the playground show the type without one.
+
+## A picture's artwork
+
+A picture (`decor.wall-art`) may show the real picture's image: its `artwork` parameter names one of the
+artworks committed with the app (`ARTWORKS` in `packages/shared/src/finishes/artworks.ts`, the files in
+`apps/web/src/finishes/artworks/`). `none`, the default, draws its colours.
+
+- **Drawn once** over the area inside the frame, edge to edge, upright, clamped and never tiled; a round picture
+  shows the middle of the image, which covers the circle's square. The image is stretched to that area, so it is
+  made in its shape: `width` and `height` of the artwork are the piece's less twice its frame.
+- **Committed, not loaded from the image store:** the picture is part of the 3D environment. Each artwork was a
+  generated `artwork` image the owner chose, named by its `ai-` id in `ARTWORKS` and in
+  [`ARTWORKS.md`](../apps/web/src/finishes/artworks/ARTWORKS.md): two WebP files, 512 and 1024 px on the longer
+  side, without metadata, loaded as a phone and a desktop load a finish's colour map.
+- **The colours stay the fallback:** while the file loads, and in the MCP App's view, which inlines no artwork.
 
 ## A type drawn from a model
 
@@ -694,29 +720,33 @@ Identified in the owner's photos of the souterrain patio and garden. Kind `outdo
 the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pages say so and offer no **Place**
 (agents place them).
 
-| Type                    | Category     | Defaults                                                                   | Basic besides colours and sizes |
-| ----------------------- | ------------ | -------------------------------------------------------------------------- | ------------------------------- |
-| `garden.pergola`        | Patio        | lean-to, 320 × 260 cm, 245 cm at the facade, 215 at the posts; open        | posts (2–4)                     |
-| `garden.table`          | Patio        | 140 × 80 × 74 cm, dark metal frame, glass top                              |                                 |
-| `garden.chair`          | Patio        | 58 × 62 × 105 cm, seat at 45 cm, mesh seat and back                        |                                 |
-| `garden.bench`          | Patio        | 120 × 55 × 85 cm, seat at 45 cm, weathered slats, leaning back             |                                 |
-| `garden.planter`        | Plants       | 38 cm across, pot 50 cm, plant 40 cm (zinc pot, lavender)                  | shape (round, square)           |
-| `garden.shrub`          | Plants       | 90 cm across, 110 cm high                                                  | flowers (none, roses)           |
-| `garden.grass`          | Plants       | 60 cm across, 120 cm high                                                  |                                 |
-| `garden.hedge`          | Plants       | 200 × 60 × 150 cm, a clipped run of rounded blocks; 50 cm to 12 m          |                                 |
-| `garden.tree`           | Plants       | crown 350 cm across, 500 cm high, 180 cm of clear trunk; open              |                                 |
-| `garden.rock-pile`      | Stone & wood | 160 × 80 × 60 cm of dry-laid natural stones                                |                                 |
-| `garden.stepping-stone` | Stone & wood | 45 cm round, 3 cm thick; open                                              |                                 |
-| `garden.log`            | Stone & wood | 80 cm long, 35 cm across, lying                                            |                                 |
-| `garden.bird-house`     | Garden       | 150 cm high on a three-legged stand 60 cm wide, two-tier roof              |                                 |
-| `garden.bin`            | Garden       | 58 × 73 × 107 cm, a 240 l wheelie bin, wheels and handle at the back       |                                 |
-| `garden.bin-enclosure`  | Garden       | 220 × 80 × 115 cm, stained boards, a post at every bay                     | bays (1–4)                      |
-| `garden.dustbin`        | Garden       | 36 cm across, 62 high, galvanised, a lid and two handles                   |                                 |
-| `garden.pillar`         | Stone & wood | 49 cm square, 120 cm high, clinker bricks under a concrete cap             |                                 |
-| `garden.kerb`           | Stone & wood | 100 cm long, 15 thick, 25 high; up to 15 m; open (you step over it)        |                                 |
-| `garden.composter`      | Garden       | 80 × 80 × 100 cm, black plastic narrowing to the lid, a green hatch        |                                 |
-| `garden.deck-box`       | Garden       | 120 × 50 × 60 cm, grey plastic, panelled front, a lid                      |                                 |
-| `garden.raised-bed`     | Plants       | 80 × 50 × 80 cm, a 25 cm bed of boards on four legs, a shelf, plants 20 cm |                                 |
+| Type                    | Category     | Defaults                                                                                 | Basic besides colours and sizes |
+| ----------------------- | ------------ | ---------------------------------------------------------------------------------------- | ------------------------------- |
+| `garden.pergola`        | Patio        | lean-to, 320 × 260 cm, 245 cm at the facade, 215 at the posts; open                      | posts (2–4)                     |
+| `garden.table`          | Patio        | 140 × 80 × 74 cm, dark metal frame, glass top                                            |                                 |
+| `garden.chair`          | Patio        | 58 × 62 × 105 cm, seat at 45 cm, mesh seat and back                                      |                                 |
+| `garden.bench`          | Patio        | 120 × 55 × 85 cm, seat at 45 cm, weathered slats, leaning back                           |                                 |
+| `garden.planter`        | Plants       | 38 cm across, pot 50 cm, plant 40 cm (zinc pot, lavender)                                | shape (round, square)           |
+| `garden.shrub`          | Plants       | 90 cm across, 110 cm high                                                                | flowers (none, roses)           |
+| `garden.grass`          | Plants       | 60 cm across, 120 cm high                                                                |                                 |
+| `garden.hedge`          | Plants       | 200 × 60 × 150 cm, a clipped run of rounded blocks; 50 cm to 12 m                        |                                 |
+| `garden.tree`           | Plants       | crown 350 cm across, 500 cm high, 180 cm of clear trunk; open                            |                                 |
+| `garden.rock-pile`      | Stone & wood | 160 × 80 × 60 cm of dry-laid natural stones                                              |                                 |
+| `garden.stepping-stone` | Stone & wood | 45 cm round, 3 cm thick; open                                                            |                                 |
+| `garden.log`            | Stone & wood | 80 cm long, 35 cm across, lying                                                          |                                 |
+| `garden.bird-house`     | Garden       | 150 cm high on a three-legged stand 60 cm wide, two-tier roof                            |                                 |
+| `garden.bin`            | Garden       | 58 × 73 × 107 cm, a 240 l wheelie bin, wheels and handle at the back                     |                                 |
+| `garden.bin-enclosure`  | Garden       | 220 × 80 × 115 cm, stained boards, a post at every bay                                   | bays (1–4)                      |
+| `garden.dustbin`        | Garden       | 36 cm across, 62 high, galvanised, a lid and two handles                                 |                                 |
+| `garden.pillar`         | Stone & wood | 49 cm square, 120 cm high, clinker bricks under a concrete cap                           |                                 |
+| `garden.kerb`           | Stone & wood | 100 cm long, 15 thick, 25 high; up to 15 m; open (you step over it)                      |                                 |
+| `garden.composter`      | Garden       | 80 × 80 × 100 cm, black plastic narrowing to the lid, a green hatch                      |                                 |
+| `garden.deck-box`       | Garden       | 120 × 50 × 60 cm, grey plastic, panelled front, a lid                                    |                                 |
+| `garden.raised-bed`     | Plants       | 80 × 50 × 80 cm, a 25 cm bed of boards on four legs, a shelf, plants 20 cm               |                                 |
+| `garden.fire-bowl`      | Garden       | 65 cm across, 35 high, a rusty steel bowl on short legs                                  | legs (3–4)                      |
+| `garden.parasol`        | Garden       | 350 × 300 × 250 cm, a mast on a 100 cm cross base with four slabs, an arm, a grey canopy | canopy (closed, open)           |
+| `garden.paling-edging`  | Garden       | 100 cm long, 28 high, chestnut palings on two wires; up to 2.5 m; open                   |                                 |
+| `garden.feeder-post`    | Garden       | 200 cm high, a 90 cm crossbar, in a 50 cm rubber tub, two feeders                        | feeders (0–2)                   |
 
 - The **bin enclosure** and the **dustbin** are from the driveway photos (`ff771272`, `d630b29e`), their sizes
   scaled on the 240 l wheelie bin: estimates that each placement refines. Both are drawn plainly, for the whole
@@ -728,3 +758,10 @@ the ground outside ([furniture.md](furniture.md#outdoor-pieces)). Their piece pa
   only (48, 60 and 132 triangles at their defaults), so placing several costs the house little: the composter's
   ribs, the deck box's wood grain and the raised bed's single boards are not drawn, and its plants are one block.
   Their lids and the composter's hatch do not open.
+- The **fire bowl**, the **parasol**, the **paling edging** and the **feeder post** are from the garden photos
+  (`18c36948`, `26bc18ad`, `cd9e7326`, `91915e85`, `b5322b32`, `467038c6`, `d35352ff`): estimates that each
+  placement refines. The parasol's size is its open canopy's, the width from the base's edge to the canopy's;
+  only its base stands in plan, so you walk under the canopy. The canopy is at most the width less 54 cm across,
+  so its edge stays clear of the mast. Closed, the canopy hangs from the arm's end as a
+  slim cone. The palings are drawn straight and a curved bed takes several pieces; the kerb is one concrete
+  strip and the pillar a brick column, so neither draws them. The feeders are plain boxes on a cord.

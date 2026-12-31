@@ -10,7 +10,8 @@ const home = HomeModel.parse(
 const LEVEL = LevelId.parse('first-floor');
 const LANDING = 'first-floor-landing';
 const apartment = home.apartments.find((a) => a.levelIds.includes(LEVEL));
-const rooms = home.rooms.filter((r) => r.levelId === LEVEL);
+const levelRooms = home.rooms.filter((r) => r.levelId === LEVEL);
+const rooms = levelRooms.filter((r) => r.apartmentId === apartment?.id);
 const walls = home.walls.filter((w) => w.levelId === LEVEL);
 const inner = walls.filter((w) => w.kind === 'interior');
 const doors = modelUses(home).filter((u) => u.levelId === LEVEL && u.typeId === 'door.interior');
@@ -44,10 +45,8 @@ const samples = (path: [number, number][]) =>
   });
 
 const ARRIVAL: [number, number][] = [
-  [0.89, -5.89],
-  [0.89, -7.0],
-  [2.05, -7.0],
-  [2.05, -4.6],
+  [2.09, -7.6],
+  [2.09, -4.6],
   [10.6, -4.6],
   [11.8, -4.6],
 ];
@@ -68,7 +67,7 @@ describe('Services and Infrastructure in the attic', () => {
     ]);
     const designed = [
       ...rooms,
-      ...inner,
+      ...inner.filter((w) => w.apartmentId === apartment?.id),
       ...home.openings.filter((o) => o.id.startsWith('door-first-floor-')),
     ];
     for (const item of designed) {
@@ -77,16 +76,20 @@ describe('Services and Infrastructure in the attic', () => {
     }
   });
 
-  it('lands the stair from the HQ reception on the landing', () => {
+  it('lands the shared stair in the stairwell, with a door from it onto the landing', () => {
     const stair = home.stairs?.find((s) => s.toLevelId === LEVEL);
     const top = stair?.path.at(-1);
     if (!top) throw new Error('no stair reaches the attic');
-    const landing = rooms.find((r) => r.id === LANDING);
-    expect(landing && insideOutline(top.x.value, top.z.value, landing.outline)).toBe(true);
-    expect(apartment?.entrances?.map((e) => [e.roomId, e.viaId])).toEqual([[LANDING, stair?.id]]);
+    const well = levelRooms.find((r) => r.id === 'first-floor-stairwell');
+    expect(stair?.apartmentId).toBeUndefined();
+    expect(well?.apartmentId).toBeUndefined();
+    expect(well && insideOutline(top.x.value, top.z.value, well.outline)).toBe(true);
+    const door = 'door-first-floor-landing-stairwell';
+    expect(doors.find((d) => d.id === door)?.roomIds.sort()).toEqual([LANDING, well?.id].sort());
+    expect(apartment?.entrances?.map((e) => [e.roomId, e.viaId])).toEqual([[LANDING, door]]);
   });
 
-  it('reaches every room through doors from the landing', () => {
+  it('reaches every room and the stairwell through doors from the landing', () => {
     const reached = new Set<string>([LANDING]);
     for (let grew = true; grew;) {
       grew = false;
@@ -95,7 +98,7 @@ describe('Services and Infrastructure in the attic', () => {
         for (const id of roomIds) if (!reached.has(id)) grew = reached.add(id).size > 0;
       }
     }
-    expect([...reached].sort()).toEqual(rooms.map((r) => r.id).sort());
+    expect([...reached].sort()).toEqual(levelRooms.map((r) => r.id).sort());
     for (const door of doors) expect(door.hole?.width, door.id).toBeGreaterThanOrEqual(0.8);
   });
 
@@ -108,7 +111,7 @@ describe('Services and Infrastructure in the attic', () => {
       expect(headroom(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThanOrEqual(
         STANDING_HEADROOM,
       );
-      expect(rooms.some((r) => insideOutline(x, z, r.outline))).toBe(true);
+      expect(levelRooms.some((r) => insideOutline(x, z, r.outline))).toBe(true);
     }
   });
 

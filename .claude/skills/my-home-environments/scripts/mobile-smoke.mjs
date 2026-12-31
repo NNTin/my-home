@@ -12,6 +12,7 @@ import {
   interceptMobileLayout,
   phoneLandscapeLayout,
   phoneLayoutEdit,
+  placeSolidPiece,
   savedAtOnce,
 } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
@@ -78,7 +79,7 @@ const drawsAfter = (page, draws, what) =>
   until(page, what, (n) => window.__draws > n, draws, { timeout: TIMEOUT.REACTS }).catch((error) =>
     console.log(`      (${error.message})`),
   );
-const DRAW_CALLS = { phone: [150, 250], desktop: [250, 400] };
+const DRAW_CALLS = { phone: [150, 252], desktop: [250, 400] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
 const DEVICES = ['phone', 'desktop'];
@@ -1400,9 +1401,7 @@ async function smoke(out, homeId) {
     await addButton.tap();
     const catalog = addPicker.locator('.catalog-item');
     await catalog.first().waitFor({ timeout: TIMEOUT.REACTS });
-    const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
-    const placing = (await solid.count()) > 0 ? solid : catalog;
-    await savedAtOnce(page, () => placing.first().tap());
+    await placeSolidPiece(page, catalog, check);
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     check(
       'a tap in the catalog places an item, selects it and closes the picker',

@@ -106,14 +106,14 @@ describe('skirting', () => {
 });
 
 describe('door reveals, strips and thresholds', () => {
-  it('every door at floor level has a reveal: nineteen inner doors, the three outer ones, the French door', () => {
+  it('every door at floor level has a reveal: twenty-one inner doors, the three outer ones, the French door', () => {
     expect(home.doorReveals.map((d) => d.openingId).sort()).toEqual(
       model.openings
         .filter((o) => o.type === 'door' || o.type === 'french-door')
         .map((o) => o.id)
         .sort(),
     );
-    expect(home.doorReveals).toHaveLength(23);
+    expect(home.doorReveals).toHaveLength(25);
   });
 
   const inner = home.doorReveals.filter(

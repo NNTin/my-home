@@ -268,3 +268,16 @@ export const wallUv = (start: Vec3, [dx, dz]: Vec2): UvFrame => ({
   u: [dx, 0, dz],
   v: [0, 1, 0],
 });
+
+export const withFaceApartment = <T extends { apartmentId?: string }>(
+  wall: T,
+  rooms: readonly { id: string; apartmentId?: string | undefined }[],
+  roomId: string | undefined,
+): T => {
+  const room = rooms.find((r) => r.id === roomId);
+  if (!room) return wall;
+  const face: T = { ...wall };
+  if (room.apartmentId === undefined) delete face.apartmentId;
+  else face.apartmentId = room.apartmentId;
+  return face;
+};

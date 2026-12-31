@@ -7,7 +7,7 @@
       "count": 2
     },
     "size/max-lines": {
-      "count": 437
+      "count": 432
     }
   },
   ".claude/skills/my-home-ai-images/src/files.ts": {
@@ -17,13 +17,13 @@
   },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
-      "count": 90
+      "count": 86
     },
     "size/max-depth": {
       "count": 8
     },
     "size/max-lines": {
-      "count": 819
+      "count": 803
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
@@ -41,10 +41,10 @@
   },
   ".claude/skills/my-home-environments/scripts/mobile-smoke.mjs": {
     "size/complexity": {
-      "count": 39
+      "count": 38
     },
     "size/max-lines": {
-      "count": 1198
+      "count": 1197
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
@@ -116,7 +116,7 @@
       "count": 2
     },
     "size/max-lines": {
-      "count": 28
+      "count": 13
     }
   },
   "apps/api/src/db/home-settings.ts": {
@@ -254,7 +254,7 @@
   },
   "apps/api/test/generated-images.test.ts": {
     "escapes/no-non-null": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/api/test/helpers.ts": {
@@ -425,7 +425,7 @@
   },
   "apps/web/src/GeneratedImages.test.tsx": {
     "escapes/no-non-null": {
-      "count": 12
+      "count": 10
     },
     "size/no-root-file": {
       "count": 1
@@ -639,7 +639,7 @@
       "count": 11
     },
     "size/max-lines": {
-      "count": 524
+      "count": 521
     }
   },
   "apps/web/src/builder/drawList.test.ts": {

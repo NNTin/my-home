@@ -97,12 +97,14 @@ function listeners(node: Node): string[] {
 }
 
 describe('ceiling lights', () => {
-  it('are the pieces under the ceiling that give light: the downlights, not a radiator or a floor lamp', () => {
+  it('are the pieces under the ceiling that give light: the downlights and the ceiling panel, not a smoke detector, a radiator or a floor lamp', () => {
+    const giving = ['fixture.ceiling-panel', 'fixture.downlight'];
     const found = new Set(views.filter(isCeilingLight).map((v) => typeOf.get(v.id)));
-    expect([...found]).toEqual(['fixture.downlight']);
+    expect([...found].sort()).toEqual(giving);
     expect(views.filter(isCeilingLight)).toHaveLength(
-      items.filter((i) => i.typeId === 'fixture.downlight').length,
+      items.filter((i) => giving.includes(i.typeId)).length,
     );
+    expect(views.some((v) => typeOf.get(v.id) === 'fixture.smoke-detector')).toBe(true);
     expect(lights).toHaveLength(3);
     expect(lights.every((l) => l.mounting === 'ceiling' && (l.emitters?.length ?? 0) > 0)).toBe(
       true,

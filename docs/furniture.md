@@ -128,7 +128,9 @@ Invalid or stale overrides are ignored by `effectiveParams`.
 - A selected piece of furniture has the same link (desktop: in the panel; phone: ⓘ in its floating toolbar).
 - `/?focus=<useId>` frames a use: the cutaway goes to its level (with the roof for a roof window), the camera looks
   at it (from outside for exterior pieces, from above into the cutaway for interior doors and furniture), and it is
-  selected. An interior use is looked at from a side where no wall of its level stands in front of it
+  selected. An exterior door or window is looked at straight along its wall, from outside at 25°; where the ground
+  rises above that line within 4 m (a souterrain window in a light well), it is looked at from its room instead, as an
+  interior use. An interior use is looked at from a side where no wall of its level stands in front of it
   (`placements/clearSide.ts`): the nearest such side to the usual one at 60°, else from 75°. An unknown id shows "Not found in this home". `?walk=` wins when both are given.
 - A selected **camera** shows its PTZ panel in the **Selected** area, in view mode too: its pan, tilt and zoom
   change no stored data. `?camera=<useId>` selects it as `?focus=` does, and `&ptz=<pan>,<tilt>,<zoom>` also sets
@@ -156,7 +158,10 @@ $S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'
   pointer lifts or is cancelled anywhere, a second finger touches, the window is deselected (Escape, a walk,
   measuring, a look through a camera), or the window changes or goes (an undo, a delete).
   The canvas's `data-curtain` gives the selected panel's open and closed leading edge and a point to press on it,
-  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`).
+  in CSS pixels of the canvas (`x,y x,y x,y`), for the smokes (`scene/useCurtainDrag.ts`). Its
+  `data-curtain-press` says what the last press did: `slid the panel`, `covered by …` (what is drawn in front of
+  the panel and how far), `never reached the panel` (it missed, or a nearer piece took it), `not a primary press`,
+  `not on the canvas`, `no travel near the press`, or `cancelled by the browser`; the curtain check names it beside the slider's label.
 - The panels follow a drag of the slider, and spring to a value the key sets in about 0.6 s; with reduced motion
   (`docs/graphics.md`) they jump. They are meshes of their own beside the window's: a change builds only those
   panels again, from the fold function, never the house. The frame governor is `moving` (source `curtains`)

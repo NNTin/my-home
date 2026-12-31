@@ -62,7 +62,6 @@ export function photo(id: string, overrides: Partial<Photo> = {}): Photo {
 export function generated(
   n: number,
   kind: GeneratedImage['kind'],
-  status: GeneratedImage['status'],
   sources: {
     kind: 'photo' | 'generated';
     id: string;
@@ -74,7 +73,6 @@ export function generated(
     id: gid(n),
     homeId: HOME,
     kind,
-    status,
     version: 1,
     generator: kind === 'model-render' ? 'my-home' : 'codex',
     prompt: 'p',

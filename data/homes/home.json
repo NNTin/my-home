@@ -2338,21 +2338,30 @@
       "name": "Agent Headquarters (designed)",
       "kind": "digital",
       "levelIds": ["ground-floor"],
-      "description": "A designed digital space for the owner's AI agents, not a real flat: the rooms, inner walls, doors and the stair to the attic are invented on purpose inside the real exterior walls, windows and doors, and describe nobody's home. Arrival through the west entrance or up the stair from the souterrain into the Reception (docs/agent-hq.md)."
+      "description": "A designed digital space for the owner's AI agents, not a real flat: the rooms, inner walls and doors are invented on purpose inside the real exterior walls, windows and doors, and describe nobody's home. Arrival from the house's shared stairwell, which the west entrance and the stairs from the souterrain and to the attic open into, through the Reception's door (docs/agent-hq.md).",
+      "entrances": [
+        {
+          "id": "entrance-ground-floor-stairwell",
+          "name": "Reception door",
+          "roomId": "ground-floor-reception",
+          "viaId": "door-ground-floor-reception-stairwell",
+          "description": "From the house's shared stairwell (the west entrance, the stair from the souterrain, the stair to the attic) through the reception's door."
+        }
+      ]
     },
     {
       "id": "apt-first-floor",
       "name": "Services and Infrastructure (designed)",
       "kind": "digital",
       "levelIds": ["first-floor"],
-      "description": "A designed digital space for the owner's hosted services, infrastructure and automation, not a real flat: the rooms, inner walls and doors under the gable roof are invented on purpose inside the real exterior walls, windows and roof, and describe nobody's home. Arrival up the stair from the Agent Headquarters' reception onto the landing (docs/agent-hq.md).",
+      "description": "A designed digital space for the owner's hosted services, infrastructure and automation, not a real flat: the rooms, inner walls and doors under the gable roof are invented on purpose inside the real exterior walls, windows and roof, and describe nobody's home. Arrival up the house's shared stair into the attic's stairwell and through its door onto the landing (docs/agent-hq.md).",
       "entrances": [
         {
           "id": "entrance-first-floor-landing",
-          "name": "Stair from the HQ reception",
+          "name": "Landing door",
           "roomId": "first-floor-landing",
-          "viaId": "stair-ground-floor-reception-first-floor",
-          "description": "Up the straight stair from the Agent Headquarters reception, arriving northwards on the landing beside the west windows."
+          "viaId": "door-first-floor-landing-stairwell",
+          "description": "Up the house's shared stair from the ground floor's stairwell, arriving southwards in the attic's stairwell, and through its door onto the landing."
         }
       ]
     }
@@ -3099,6 +3108,78 @@
       }
     },
     {
+      "id": "ground-floor-stairwell",
+      "name": "Stairwell",
+      "levelId": "ground-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 0.36,
+            "source": "estimated-from-photo",
+            "note": "The house's shared stairwell on the ground floor, stacked over the stair hall below (x 0.48 to 2.715, z −10.47 to −5.91) and under the attic's: the outer walls' inner faces on the west and north"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "estimated-from-photo",
+            "note": "The hall's south-east corner: the south wall stands over the stair hall's south wall, 2.5 beyond the arriving flight's top nosing (79965136 and 69d5bde1 give 2.0 ± 0.3 from the flight's width, the clear height and the hall floor along the east wall; the stacked walls decide)"
+          },
+          "z": {
+            "value": -5.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 0.36,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -5.95,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "finishes": {
+        "floor": {
+          "finish": "tile.oak-look",
+          "tint": "#edd5b0",
+          "source": "estimated-from-photo",
+          "photos": [
+            "79965136-e3e9-4dc6-9cbb-f56d15980171",
+            "e9d57bd1-d167-4384-8075-4a971145dbd4",
+            "69d5bde1-f4ee-44fa-bbcc-ac40cee4122e"
+          ],
+          "note": "The stair's wood-look tiles carried across the hall floor (79965136, e9d57bd1, 69d5bde1); the tint is the stair hall's, measured there"
+        },
+        "walls": {
+          "finish": "plaster.fine",
+          "source": "estimated-from-photo",
+          "photos": [
+            "79965136-e3e9-4dc6-9cbb-f56d15980171",
+            "e9d57bd1-d167-4384-8075-4a971145dbd4",
+            "69d5bde1-f4ee-44fa-bbcc-ac40cee4122e"
+          ],
+          "note": "White paint on a fine-grained plaster, as the stair hall's walls below"
+        }
+      }
+    },
+    {
       "id": "ground-floor-reception",
       "name": "HQ reception",
       "levelId": "ground-floor",
@@ -3108,10 +3189,10 @@
           "x": {
             "value": 0.36,
             "source": "designed",
-            "note": "Designed for Agent Headquarters (#809): a digital space, not surveyed"
+            "note": "Designed for Agent Headquarters: a digital space, not surveyed. South of the shared stairwell, with a lobby behind the stairwell's door and a corner off the lounge joining its two parts"
           },
           "z": {
-            "value": -10.59,
+            "value": -5.95,
             "source": "designed"
           }
         },
@@ -3121,13 +3202,33 @@
             "source": "designed"
           },
           "z": {
-            "value": -10.59,
+            "value": -5.95,
             "source": "designed"
           }
         },
         {
           "x": {
             "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -7.45,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 3.95,
+            "source": "designed"
+          },
+          "z": {
+            "value": -7.45,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 3.95,
             "source": "designed"
           },
           "z": {
@@ -3157,11 +3258,31 @@
         },
         {
           "x": {
-            "value": 2.75,
+            "value": 3.75,
             "source": "designed"
           },
           "z": {
             "value": -5.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 3.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.6,
             "source": "designed"
           }
         },
@@ -3243,11 +3364,31 @@
         },
         {
           "x": {
-            "value": 2.75,
+            "value": 3.95,
             "source": "designed"
           },
           "z": {
             "value": -6.8,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 3.95,
+            "source": "designed"
+          },
+          "z": {
+            "value": -7.45,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -7.45,
             "source": "designed"
           }
         }
@@ -3565,7 +3706,7 @@
       "outline": [
         {
           "x": {
-            "value": 2.75,
+            "value": 3.75,
             "source": "designed"
           },
           "z": {
@@ -3620,6 +3761,26 @@
           },
           "z": {
             "value": -1.56,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.6,
+            "source": "designed"
+          }
+        },
+        {
+          "x": {
+            "value": 3.75,
+            "source": "designed"
+          },
+          "z": {
+            "value": -4.6,
             "source": "designed"
           }
         }
@@ -3645,6 +3806,55 @@
       }
     },
     {
+      "id": "first-floor-stairwell",
+      "name": "Stairwell",
+      "levelId": "first-floor",
+      "outline": [
+        {
+          "x": {
+            "value": 0.36,
+            "source": "estimated-from-photo",
+            "note": "The house's shared stairwell, over the stair hall below (x 0.48 to 2.715, z −10.47 to −5.91; ±0.12): the outer walls' inner faces on the west and north, the east wall over the stair hall's. No photo shows the attic: it follows the stair and the hall below"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.59,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.75,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -5.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 0.36,
+            "source": "estimated-from-photo",
+            "note": "The arrival landing reaches past the west window (first-floor-window-west-2) to the Infra landing's door: at least as deep as the flight is wide (DIN 18065), its south side designed"
+          },
+          "z": {
+            "value": -5.95,
+            "source": "estimated-from-photo"
+          }
+        }
+      ]
+    },
+    {
       "id": "first-floor-landing",
       "name": "Infra landing",
       "levelId": "first-floor",
@@ -3653,26 +3863,27 @@
         {
           "x": {
             "value": 0.36,
-            "source": "designed"
+            "source": "designed",
+            "note": "South of the shared stairwell, through its door"
           },
           "z": {
-            "value": -10.59,
+            "value": -5.95,
             "source": "designed"
           }
         },
         {
           "x": {
-            "value": 2.6,
+            "value": 2.75,
             "source": "designed"
           },
           "z": {
-            "value": -10.59,
+            "value": -5.95,
             "source": "designed"
           }
         },
         {
           "x": {
-            "value": 2.6,
+            "value": 2.75,
             "source": "designed"
           },
           "z": {
@@ -3754,7 +3965,7 @@
       "outline": [
         {
           "x": {
-            "value": 2.6,
+            "value": 2.75,
             "source": "designed"
           },
           "z": {
@@ -3784,7 +3995,7 @@
         },
         {
           "x": {
-            "value": 2.6,
+            "value": 2.75,
             "source": "designed"
           },
           "z": {
@@ -5005,7 +5216,77 @@
       }
     },
     {
-      "id": "ground-floor-wall-reception-office",
+      "id": "ground-floor-wall-stairwell-east",
+      "levelId": "ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "estimated-from-photo",
+          "note": "The stairwell's east wall, over the stair hall's (x 2.715 below; ±0.12)"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "estimated-from-photo"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "estimated-from-photo"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "estimated-from-photo"
+        }
+      },
+      "thickness": {
+        "value": 0.24,
+        "source": "estimated-from-photo",
+        "note": "As the stair hall's wall below"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "estimated-from-photo"
+      }
+    },
+    {
+      "id": "ground-floor-wall-stairwell-south",
+      "levelId": "ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "estimated-from-photo",
+          "note": "The hall's south wall with the flush white wall cabinet (79965136, e9d57bd1): one plane from the east wall to behind the arriving flight's newel"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "estimated-from-photo"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "estimated-from-photo"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "estimated-from-photo"
+        }
+      },
+      "thickness": {
+        "value": 0.24,
+        "source": "estimated-from-photo",
+        "note": "As the stair hall's south wall below, which it stands on (±0.12)"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "estimated-from-photo"
+      }
+    },
+    {
+      "id": "ground-floor-wall-office-lobby",
       "levelId": "ground-floor",
       "apartmentId": "apt-ground-floor",
       "kind": "interior",
@@ -5015,17 +5296,122 @@
           "source": "designed"
         },
         "z": {
-          "value": -10.59,
+          "value": -7.45,
           "source": "designed"
         }
       },
       "end": {
         "x": {
-          "value": 2.75,
+          "value": 3.95,
+          "source": "designed"
+        },
+        "z": {
+          "value": -7.45,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-office-lobby-east",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 3.95,
+          "source": "designed"
+        },
+        "z": {
+          "value": -7.45,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 3.95,
           "source": "designed"
         },
         "z": {
           "value": -6.8,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-lounge-corner",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 3.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.6,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 2.5,
+        "source": "designed"
+      }
+    },
+    {
+      "id": "ground-floor-wall-reception-lounge-corner-east",
+      "levelId": "ground-floor",
+      "apartmentId": "apt-ground-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 3.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -4.6,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 3.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.6,
           "source": "designed"
         }
       },
@@ -5046,7 +5432,7 @@
       "kind": "interior",
       "start": {
         "x": {
-          "value": 2.75,
+          "value": 3.95,
           "source": "designed"
         },
         "z": {
@@ -5151,7 +5537,7 @@
       "kind": "interior",
       "start": {
         "x": {
-          "value": 2.75,
+          "value": 3.75,
           "source": "designed"
         },
         "z": {
@@ -5190,7 +5576,7 @@
           "source": "designed"
         },
         "z": {
-          "value": -5.6,
+          "value": -4.6,
           "source": "designed"
         }
       },
@@ -5351,41 +5737,6 @@
       },
       "height": {
         "value": 2.5,
-        "source": "designed"
-      }
-    },
-    {
-      "id": "ground-floor-wall-reception-stairwell",
-      "levelId": "ground-floor",
-      "apartmentId": "apt-ground-floor",
-      "kind": "interior",
-      "start": {
-        "x": {
-          "value": 0.36,
-          "source": "designed"
-        },
-        "z": {
-          "value": -8.105,
-          "source": "designed"
-        }
-      },
-      "end": {
-        "x": {
-          "value": 1.54,
-          "source": "designed"
-        },
-        "z": {
-          "value": -8.105,
-          "source": "designed"
-        }
-      },
-      "thickness": {
-        "value": 0.12,
-        "source": "designed",
-        "note": "A balustrade on the south edge of the stairwell over the souterrain stair's lower flight"
-      },
-      "height": {
-        "value": 1.0,
         "source": "designed"
       }
     },
@@ -5606,23 +5957,132 @@
       }
     },
     {
+      "id": "first-floor-wall-stairwell-server",
+      "levelId": "first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 2.75,
+          "source": "estimated-from-photo",
+          "note": "The stairwell's east wall, over the ground floor's (±0.12); it clears the arriving flight"
+        },
+        "z": {
+          "value": -10.59,
+          "source": "estimated-from-photo"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "estimated-from-photo"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "estimated-from-photo"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "estimated-from-photo",
+        "note": "A light partition where the HQ's walls meet it; the stair hall's wall below is 0.24"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "estimated-from-photo",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-landing-stairwell",
+      "levelId": "first-floor",
+      "apartmentId": "apt-first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "designed",
+          "note": "The Infra landing's door wall onto the shared stairwell, south of the west window"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "designed"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 2.75,
+          "source": "designed"
+        },
+        "z": {
+          "value": -5.95,
+          "source": "designed"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "designed",
+        "note": "A light partition"
+      },
+      "height": {
+        "value": 3.6,
+        "source": "designed",
+        "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
+      }
+    },
+    {
+      "id": "first-floor-wall-stairwell-well",
+      "levelId": "first-floor",
+      "kind": "interior",
+      "start": {
+        "x": {
+          "value": 0.36,
+          "source": "estimated-from-photo",
+          "note": "A balustrade on the attic opening's free edge: its north face stands on the edge over the lower flight's third step, where the floor opens by DIN 18065's 2.00 m of headroom under the 0.25 slab (±0.05 with the slab). The floor west of the arriving flight stays floor, and the stair's railing closes the gap between the flights"
+        },
+        "z": {
+          "value": -8.365,
+          "source": "estimated-from-photo"
+        }
+      },
+      "end": {
+        "x": {
+          "value": 1.54,
+          "source": "estimated-from-photo"
+        },
+        "z": {
+          "value": -8.365,
+          "source": "estimated-from-photo"
+        }
+      },
+      "thickness": {
+        "value": 0.12,
+        "source": "estimated-from-photo",
+        "note": "As the balustrades of the HQ"
+      },
+      "height": {
+        "value": 1.0,
+        "source": "estimated-from-photo",
+        "note": "At least 0.90 (DIN 18065)"
+      }
+    },
+    {
       "id": "first-floor-wall-landing-server",
       "levelId": "first-floor",
       "apartmentId": "apt-first-floor",
       "kind": "interior",
       "start": {
         "x": {
-          "value": 2.6,
+          "value": 2.75,
           "source": "designed"
         },
         "z": {
-          "value": -10.59,
+          "value": -5.95,
           "source": "designed"
         }
       },
       "end": {
         "x": {
-          "value": 2.6,
+          "value": 2.75,
           "source": "designed"
         },
         "z": {
@@ -5648,7 +6108,7 @@
       "kind": "interior",
       "start": {
         "x": {
-          "value": 2.6,
+          "value": 2.75,
           "source": "designed"
         },
         "z": {
@@ -6071,76 +6531,6 @@
         "value": 3.6,
         "source": "designed",
         "note": "Taller than the ridge: the builder cuts the wall to the roof planes"
-      }
-    },
-    {
-      "id": "first-floor-wall-landing-stairwell-east",
-      "levelId": "first-floor",
-      "apartmentId": "apt-first-floor",
-      "kind": "interior",
-      "start": {
-        "x": {
-          "value": 1.45,
-          "source": "designed"
-        },
-        "z": {
-          "value": -5.89,
-          "source": "designed"
-        }
-      },
-      "end": {
-        "x": {
-          "value": 1.45,
-          "source": "designed"
-        },
-        "z": {
-          "value": -2.71,
-          "source": "designed"
-        }
-      },
-      "thickness": {
-        "value": 0.12,
-        "source": "designed",
-        "note": "A balustrade on the east edge of the stair from the HQ reception"
-      },
-      "height": {
-        "value": 1.0,
-        "source": "designed"
-      }
-    },
-    {
-      "id": "first-floor-wall-landing-stairwell-south",
-      "levelId": "first-floor",
-      "apartmentId": "apt-first-floor",
-      "kind": "interior",
-      "start": {
-        "x": {
-          "value": 0.36,
-          "source": "designed"
-        },
-        "z": {
-          "value": -2.71,
-          "source": "designed"
-        }
-      },
-      "end": {
-        "x": {
-          "value": 1.51,
-          "source": "designed"
-        },
-        "z": {
-          "value": -2.71,
-          "source": "designed"
-        }
-      },
-      "thickness": {
-        "value": 0.12,
-        "source": "designed",
-        "note": "A balustrade on the south edge of the stair from the HQ reception"
-      },
-      "height": {
-        "value": 1.0,
-        "source": "designed"
       }
     }
   ],
@@ -6701,13 +7091,40 @@
       "wallId": "ground-floor-wall-west",
       "type": "door",
       "offset": {
-        "value": 6.0,
+        "value": 6.4,
         "source": "estimated-from-photo",
-        "note": "Assumed: entrance off the arched passage (hidden in photos)"
+        "note": "On the hall's west side between the attic stair's foot (z −7.905) and the hall's south wall, opposite the HQ door (69d5bde1 is taken from it looking east). From the passage, the door's niche begins 0.7 to 1.0 south of the passage's north end wall (447cbbe1) with the doormat before it (524019e8); ±0.3"
       },
       "width": {
         "value": 1.0,
+        "source": "estimated-from-photo",
+        "note": "A grey aluminium door with three glazed panels and a long bar handle in a niche (9bdc110c, cfd94d5e, 5597efd2): no scale beside it, so the common entrance size (±0.1)"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "estimated-from-photo",
+        "note": "As the width (±0.1)"
+      },
+      "sill": {
+        "value": 0,
         "source": "estimated-from-photo"
+      }
+    },
+    {
+      "id": "door-ground-floor-reception-stairwell",
+      "name": "HQ reception door",
+      "typeId": "door.interior",
+      "wallId": "ground-floor-wall-stairwell-east",
+      "type": "door",
+      "offset": {
+        "value": 3.24,
+        "source": "estimated-from-photo",
+        "note": "In the hall's east wall near its south-east corner, opposite the house entrance: a dark wood-look leaf in a dark frame (69d5bde1), its frame seen edge-on at the far end of the east wall from the stair hall's landing (79965136), with about 0.45 of wall to the corner (±0.25)"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "estimated-from-photo",
+        "note": "A 0.86 leaf in its frame (69d5bde1)"
       },
       "height": {
         "value": 2.1,
@@ -6725,7 +7142,7 @@
       "wallId": "ground-floor-wall-reception-office-south",
       "type": "door",
       "offset": {
-        "value": 2.25,
+        "value": 1.05,
         "source": "designed"
       },
       "width": {
@@ -6771,7 +7188,7 @@
       "wallId": "ground-floor-wall-reception-hallway-south",
       "type": "door",
       "offset": {
-        "value": 0.85,
+        "value": 0.1,
         "source": "designed"
       },
       "width": {
@@ -6794,7 +7211,7 @@
       "wallId": "ground-floor-wall-reception-hallway-south",
       "type": "door",
       "offset": {
-        "value": 3.35,
+        "value": 2.35,
         "source": "designed"
       },
       "width": {
@@ -6817,7 +7234,7 @@
       "wallId": "ground-floor-wall-reception-hallway-south",
       "type": "door",
       "offset": {
-        "value": 5.65,
+        "value": 4.65,
         "source": "designed"
       },
       "width": {
@@ -6857,13 +7274,36 @@
       }
     },
     {
+      "id": "door-first-floor-landing-stairwell",
+      "name": "Infra landing door",
+      "typeId": "door.interior",
+      "wallId": "first-floor-wall-landing-stairwell",
+      "type": "door",
+      "offset": {
+        "value": 1.28,
+        "source": "designed"
+      },
+      "width": {
+        "value": 0.9,
+        "source": "designed"
+      },
+      "height": {
+        "value": 2.1,
+        "source": "designed"
+      },
+      "sill": {
+        "value": 0,
+        "source": "designed"
+      }
+    },
+    {
       "id": "door-first-floor-hallway-server",
       "name": "Infra server room door",
       "typeId": "door.interior",
       "wallId": "first-floor-wall-hallway-server",
       "type": "door",
       "offset": {
-        "value": 1.0,
+        "value": 0.85,
         "source": "designed"
       },
       "width": {
@@ -9369,11 +9809,51 @@
         },
         {
           "x": {
-            "value": -9,
+            "value": -3.6,
             "source": "estimated-from-photo"
           },
           "z": {
             "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
             "source": "estimated-from-photo"
           }
         }
@@ -9387,6 +9867,188 @@
         "source": "estimated-from-photo",
         "photos": ["97e4b230-069c-4beb-8185-322f2eef2306", "a543d461-6629-4902-8f4d-0b30273f38fb"],
         "note": "Lawn"
+      }
+    },
+    {
+      "id": "gravel-souterrain-shed",
+      "name": "Gravel by the garden shed",
+      "kind": "gravel",
+      "ownerApartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -10.95,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.6,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -15.2,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -12.55,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "elevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "Gravel in front of the shed and south of it, at the lawn's level; its edge to the lawn ±0.5 (18c36948 calibrated on the shed front, 26bc18ad, cd9e7326)"
+      },
+      "finish": {
+        "finish": "gravel.fine",
+        "source": "estimated-from-photo",
+        "photos": [
+          "18c36948-18af-4709-bf2a-0c6af90eeceb",
+          "26bc18ad-660c-49e3-9b02-1598ed9f0bcb",
+          "cd9e7326-a764-4518-ae66-6659f6919deb"
+        ],
+        "note": "Light grey chippings round the shed, the deck box, the fire bowl and the parasol"
+      }
+    },
+    {
+      "id": "path-souterrain-shed",
+      "name": "Slab path from the shed",
+      "kind": "path",
+      "ownerApartmentId": "apt-souterrain",
+      "outline": [
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -14.1,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -3.9,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": -6.85,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -13.7,
+            "source": "estimated-from-photo"
+          }
+        }
+      ],
+      "elevation": {
+        "value": -1.65,
+        "source": "estimated-from-photo",
+        "note": "One row of square concrete slabs, about 0.4 each, from the shed doors east across the gravel; its line ±0.3, its end ±0.5 (18c36948)"
+      },
+      "finish": {
+        "finish": "paving.concrete-slab",
+        "source": "estimated-from-photo",
+        "photos": ["18c36948-18af-4709-bf2a-0c6af90eeceb"],
+        "note": "Square grey concrete slabs, 0.4 ±0.05"
       }
     },
     {
@@ -9906,7 +10568,7 @@
         "source": "mock",
         "note": "Assumed"
       },
-      "openEdges": [1, 2, 3],
+      "openEdges": [1, 3],
       "openings": [
         {
           "id": "passage-arch",
@@ -9926,6 +10588,32 @@
           "height": {
             "value": 2.1,
             "source": "estimated-from-photo"
+          },
+          "sill": {
+            "value": 0,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "id": "passage-north-door",
+          "name": "Entrance passage · north door",
+          "typeId": "door.exterior",
+          "type": "door",
+          "edge": 2,
+          "offset": {
+            "value": 0.12,
+            "source": "estimated-from-photo",
+            "note": "The passage's north end: a brown leaf in an aluminium frame with light switches beside it (447cbbe1, 524019e8). The frame nearly fills the end wall, 0.04 from the west wall and 0.09 from the east (447cbbe1). The photos put this end wall 2.1 to 2.6 north of the arch's inner side and about 0.85 north of the entrance niche, near z −8.3 (±0.4), short of the footprint's north edge at z −10.95: the footprint is fixed, so the door closes that edge and the difference is reported"
+          },
+          "width": {
+            "value": 0.95,
+            "source": "estimated-from-photo",
+            "note": "The frame: a 0.82 clear leaf (±0.08) scaled from the passage width"
+          },
+          "height": {
+            "value": 2.05,
+            "source": "estimated-from-photo",
+            "note": "A standard leaf in its frame (±0.1)"
           },
           "sill": {
             "value": 0,
@@ -10353,52 +11041,80 @@
       }
     },
     {
-      "id": "stair-ground-floor-reception-first-floor",
-      "name": "Stair from the HQ reception up to the attic",
+      "id": "stair-ground-floor-stairwell-first-floor",
+      "name": "Stair from the ground floor's stairwell up to the attic",
       "levelId": "ground-floor",
       "toLevelId": "first-floor",
-      "apartmentId": "apt-ground-floor",
       "path": [
         {
           "x": {
-            "value": 0.89,
-            "source": "designed",
-            "note": "One straight flight north along the Reception's west wall, 15 risers and 14 treads of 0.26; it arrives in the attic near the ridge"
+            "value": 0.985,
+            "source": "estimated-from-photo",
+            "note": "Lower flight north along the west wall (ce4abd6c: the flight, its railing on the east side, the flight down to the stair hall beyond it), over the stair hall's lower flight. The ground floor's wall faces are 0.12 further out than the souterrain's, so the flight may stand that much further west (±0.12)"
           },
           "z": {
-            "value": -2.25,
-            "source": "designed"
+            "value": -7.905,
+            "source": "estimated-from-photo",
+            "note": "First riser: seven risers up to the half landing in ce4abd6c (±1, the frame cuts the first), so six treads of 0.26 (±0.02, as below) south of the landing (±0.06)"
           }
         },
         {
           "x": {
-            "value": 0.89,
-            "source": "designed"
+            "value": 0.985,
+            "source": "estimated-from-photo"
           },
           "z": {
-            "value": -5.89,
-            "source": "designed"
+            "value": -9.965,
+            "source": "estimated-from-photo",
+            "note": "The half landing's centre, under the north wall, over the stair hall's landing (the soffits above it in 79965136, e9d57bd1, 4fe4a2ae). Its level, 7 × 2.75/15 = 1.283 (±0.05), fits the two stacked north windows (467038c6: the upper sill just above the lower head, 1.1 to 1.3; photo request c0acdbb5)"
+          }
+        },
+        {
+          "x": {
+            "value": 2.09,
+            "source": "estimated-from-photo",
+            "note": "Upper flight south along the east side, over the stair hall's upper flight (its soffit in 79965136 and e9d57bd1), 1.105 east of the lower one as below (±0.12)"
+          },
+          "z": {
+            "value": -9.965,
+            "source": "estimated-from-photo"
+          }
+        },
+        {
+          "x": {
+            "value": 2.09,
+            "source": "estimated-from-photo"
+          },
+          "z": {
+            "value": -7.645,
+            "source": "estimated-from-photo",
+            "note": "Arrival on the attic floor: eight risers and seven treads north of it (±0.06). Seven and eight rather than eight and seven: 2.10 of headroom under the roof at the arrival (eight and seven give 1.95, under DIN 18065's 2.00) and the landing where the windows put it. Photo request a4625336 (the clear height above the stair hall's landing) decides it"
           }
         }
       ],
       "width": {
         "value": 1.0,
-        "source": "designed"
+        "source": "estimated-from-photo",
+        "note": "About 5.4 risers wide in ce4abd6c, as the stair below (±0.05)"
       },
       "finish": {
         "finish": "tile.oak-look",
-        "tint": "#cfa97c",
-        "source": "designed"
+        "tint": "#edd5b0",
+        "source": "estimated-from-photo",
+        "photos": ["ce4abd6c-aad2-45e8-83a0-ae4cfb090741"],
+        "note": "The same wood-look tiles as the stair below (ce4abd6c); the tint is the stair hall's"
       },
       "risers": {
-        "finish": "paint.plain",
-        "tint": "#f2ede4",
-        "source": "designed"
+        "finish": "plaster.fine",
+        "source": "estimated-from-photo",
+        "photos": ["ce4abd6c-aad2-45e8-83a0-ae4cfb090741", "4fe4a2ae-fecc-40b6-b667-20f6d5e5084d"],
+        "note": "Light tiled risers and white plaster on the sides and the soffit (ce4abd6c, 4fe4a2ae): the hall walls' fine white plaster, so the flights draw with them"
       },
       "railing": {
         "finish": "wood.veneer",
-        "tint": "#3a3a3a",
-        "source": "designed"
+        "source": "estimated-from-photo",
+        "photos": ["ce4abd6c-aad2-45e8-83a0-ae4cfb090741"],
+        "note": "The light wood handrail, posts and board and the round steel bars of the stair below (ce4abd6c); the finish cannot be tinted lighter"
       }
     }
   ],
@@ -11611,18 +12327,19 @@
       "levelId": "first-floor",
       "at": {
         "x": {
-          "value": 0.9,
+          "value": 2.09,
           "source": "designed",
-          "note": "At the head of the stair, on the landing"
+          "note": "Through the stairwell's door, on the landing in line with the arriving flight"
         },
         "z": {
-          "value": -6.8,
+          "value": -5.6,
           "source": "designed"
         }
       },
       "yaw": {
-        "value": 0,
-        "source": "designed"
+        "value": 180,
+        "source": "designed",
+        "note": "Facing south, the way the stair arrives"
       },
       "posture": "stand",
       "activity": "arrive"
@@ -11654,9 +12371,9 @@
       "levelId": "ground-floor",
       "at": {
         "x": {
-          "value": 2.1,
+          "value": 0.7,
           "source": "designed",
-          "note": "Beside the reception counter, south of it and east of the stair up"
+          "note": "In the reception's west part along its west wall, south of the stairwell's door; the queue runs south beside the counter"
         },
         "z": {
           "value": -4.9,
@@ -11666,7 +12383,7 @@
       "yaw": {
         "value": 0,
         "source": "designed",
-        "note": "Facing the counter"
+        "note": "Facing north, towards the stairwell's door; the queue forms behind, beside the counter"
       },
       "posture": "stand",
       "activity": "wait",

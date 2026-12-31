@@ -122,7 +122,6 @@ export function unfitBase(image: GeneratedImage, restyle: boolean): string {
       ? `a ${image.kind} image, and restyle draws a model render again`
       : `a ${image.kind} image, and geometry is drawn over a photo or a cleanup`;
   if (image.deletedAt) return 'in the trash';
-  if (image.status === 'rejected') return 'rejected by the owner';
   return '';
 }
 

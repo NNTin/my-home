@@ -290,6 +290,43 @@ describe('greenness', () => {
       missing: REQUIRED.filter((name) => name !== 'check'),
     });
   });
+
+  const codeql = (
+    /** @type {number} */ id,
+    /** @type {string} */ started_at,
+    /** @type {string} */ conclusion,
+  ) => ({ name: 'codeql (actions)', status: 'completed', conclusion, id, started_at });
+  const required = REQUIRED.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
+
+  it('judges only the newest run of a name: a superseded cancelled run and a newer success are green', () => {
+    const runs = [
+      ...required,
+      codeql(2, '2026-12-30T22:14:00Z', 'success'),
+      codeql(1, '2026-12-30T22:13:00Z', 'cancelled'),
+    ];
+    assert.deepEqual(greenness(runs), { waiting: [], failed: [], missing: [] });
+  });
+
+  it('refuses when the newest run of a name is cancelled', () => {
+    const runs = [
+      ...required,
+      codeql(1, '2026-12-30T22:13:00Z', 'success'),
+      codeql(2, '2026-12-30T22:14:00Z', 'cancelled'),
+    ];
+    assert.deepEqual(greenness(runs).failed, ['codeql (actions) (cancelled)']);
+  });
+
+  it('takes the higher id when two runs of a name started at once', () => {
+    const at = '2026-12-30T22:13:00Z';
+    assert.deepEqual(
+      greenness([...required, codeql(5, at, 'failure'), codeql(4, at, 'success')]).failed,
+      ['codeql (actions) (failure)'],
+    );
+    assert.deepEqual(
+      greenness([...required, codeql(4, at, 'failure'), codeql(5, at, 'success')]).failed,
+      [],
+    );
+  });
 });
 
 describe('revisionOf and holdComment', () => {

@@ -128,8 +128,8 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     expect(home.id).toBe('home');
     expect(home.levels.map((l) => l.id)).toEqual(['souterrain', 'ground-floor', 'first-floor']);
     expect(home.counts).toEqual({
-      rooms: 22,
-      openings: 40,
+      rooms: 24,
+      openings: 42,
       furniture: seed.placements.length,
     });
     const apartment = home.apartments.find((a) => a.id === 'apt-souterrain')!;
@@ -150,7 +150,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('lists the rooms with their sizes, ceilings and finishes', async () => {
     const rooms = valid(RoomList, await read((r) => r.rooms(undefined, {})));
-    expect(rooms.total).toBe(22);
+    expect(rooms.total).toBe(24);
     expect(rooms.nextCursor).toBeNull();
     const inApartment = valid(
       RoomList,
@@ -178,6 +178,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       r.rooms(undefined, { levelId: LevelId.parse('ground-floor') }),
     );
     expect(upstairs.items.map((r) => r.id)).toEqual([
+      'ground-floor-stairwell',
       'ground-floor-reception',
       'ground-floor-office',
       'ground-floor-library',
@@ -224,9 +225,9 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('lists the openings with their effective parameters, by room, level and kind', async () => {
     const all = valid(OpeningList, await read((r) => r.openings(undefined, {})));
-    expect(all.total).toBe(40);
+    expect(all.total).toBe(42);
     const doors = valid(OpeningList, await read((r) => r.openings(undefined, { kind: 'door' })));
-    expect(doors.total).toBe(23);
+    expect(doors.total).toBe(25);
     expect(new Set(doors.items.map((o) => o.openingType))).toEqual(
       new Set(['door', 'french-door']),
     );
@@ -249,7 +250,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     const upstairs = await read((r) =>
       r.openings(undefined, { levelId: LevelId.parse('ground-floor'), kind: 'door' }),
     );
-    expect(upstairs.total).toBe(9);
+    expect(upstairs.total).toBe(10);
   });
 
   it('pages a list with a cursor, and refuses a cursor it did not answer', async () => {
@@ -258,13 +259,13 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     let pages = 0;
     do {
       const page = await read((r) => r.openings(undefined, { limit: 10, cursor }));
-      expect(page.total).toBe(40);
+      expect(page.total).toBe(42);
       seen.push(...page.items.map((o) => o.id));
       cursor = page.nextCursor ?? undefined;
       pages++;
     } while (cursor !== undefined);
-    expect(pages).toBe(4);
-    expect(new Set(seen).size).toBe(40);
+    expect(pages).toBe(5);
+    expect(new Set(seen).size).toBe(42);
     expect(await problem((r) => r.openings(undefined, { cursor: 'nonsense' }))).toMatchObject({
       kind: 'refused',
       reason: 'invalid',

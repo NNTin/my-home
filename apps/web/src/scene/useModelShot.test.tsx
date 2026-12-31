@@ -18,13 +18,13 @@ const shot: ModelShot = {
   width: 1080,
   height: 1080,
 };
-const draw = (pending = 0): ShotDraw => ({
+const draw = (unsettled = 0): ShotDraw => ({
   state: () => {
     throw new Error('nothing is drawn in this test');
   },
   frame: {
     drawNow: () => undefined,
-    finishes: { textures: { pending, subscribe: () => () => undefined } },
+    finishes: { textures: { unsettled, subscribe: () => () => undefined } },
   },
 });
 
