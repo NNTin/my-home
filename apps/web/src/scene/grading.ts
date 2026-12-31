@@ -23,10 +23,12 @@ export const CONTRAST_AMOUNT: Record<Grading['contrast'], number> = {
   high: 0.3,
 };
 
+export const NEUTRAL_TOE = 0.01;
+
 export const MID_GREY_GAIN: Record<ToneMapping, number> = {
   neutral: 1,
-  agx: 0.61,
-  aces: 0.7296,
+  agx: 0.7566,
+  aces: 0.8403,
 };
 
 const TONE_MAPPER: Record<ToneMapping, number> = { neutral: 0, agx: 1, aces: 2 };
@@ -101,16 +103,34 @@ export function whiteBalanceMatrix(kelvin: number): Matrix3 {
   return adapted.multiplyScalar(1 / luma);
 }
 
+const glslFloat = (value: number) => (Number.isInteger(value) ? `${value}.0` : `${value}`);
+
 export const GRADING_PARS = `
   uniform mat3 whiteBalance;
   uniform float contrastAmount;
+  vec3 neutralToneMapped(vec3 color) {
+    const float toe = ${glslFloat(NEUTRAL_TOE)};
+    const float startCompression = 0.8 - 0.04;
+    const float desaturation = 0.15;
+    color *= toneMappingExposure;
+    float x = min(color.r, min(color.g, color.b));
+    float offset = x < 2.0 * toe ? x - x * x / (4.0 * toe) : toe;
+    color -= offset;
+    float peak = max(color.r, max(color.g, color.b));
+    if (peak < startCompression) return color;
+    float d = 1.0 - startCompression;
+    float newPeak = 1.0 - d * d / (peak + d - startCompression);
+    color *= newPeak / peak;
+    float g = 1.0 - 1.0 / (desaturation * (peak - newPeak) + 1.0);
+    return mix(color, vec3(newPeak), g);
+  }
   vec3 toneMapped(vec3 color) {
   #if TONE_MAPPER == 1
     return AgXToneMapping(color);
   #elif TONE_MAPPER == 2
     return ACESFilmicToneMapping(color);
   #else
-    return NeutralToneMapping(color);
+    return neutralToneMapped(color);
   #endif
   }
   vec3 contrasted(vec3 color) {

@@ -1062,10 +1062,13 @@ package requires three below 0.188 and would block upgrades of three; the addons
   1. **White balance** (`whiteBalance`, 4000 to 12000 K): a 3 × 3 matrix in linear light that adapts light of
      that colour temperature to 6500 K, as a camera does (Bradford, on the Planckian locus). A higher value
      draws the frame warmer, a lower one cooler; white keeps its brightness. 6500 K changes nothing.
-  2. **Tone mapping** (`toneMapping`): three's `NeutralToneMapping`, `AgXToneMapping` or
-     `ACESFilmicToneMapping`, at the rig's exposure times 2 to the power of `exposure` (−2 to +2 stops). AgX
-     and ACES are scaled to draw 18 % grey as Neutral draws it (by 0.61 and 0.7296): the choice changes the
-     contrast and the highlights, not the brightness of a view.
+  2. **Tone mapping** (`toneMapping`): Neutral, three's `AgXToneMapping` or `ACESFilmicToneMapping`, at the
+     rig's exposure times 2 to the power of `exposure` (−2 to +2 stops). Neutral is three's
+     `NeutralToneMapping` (Khronos PBR Neutral) with a toe of 0.01 instead of 0.04 (`NEUTRAL_TOE`, D145): below
+     twice the toe the darkest channel is drawn as x²/(4 · toe), above it everything is drawn the toe darker,
+     and the shoulder is three's. AgX and ACES are scaled to draw 18 % grey as Neutral draws it, as 0.17 (by
+     0.7566 and 0.8403): the choice changes the contrast and the highlights, not the brightness of a view.
+     Render mode's path tracer keeps three's Neutral.
   3. The sRGB transfer.
   4. **Contrast** (`contrast`): a gentle S-curve of the displayed luma, the colour scaled with it; `low`,
      `medium` and `high` mix 10, 20 and 30 % of a smoothstep in.
@@ -1628,3 +1631,4 @@ Renders of the house model may be shown on GitHub; real photos never.
 | D142 | With `softShadows` the sun's filter is as wide moving as at rest; a moving view that leaves its fit takes the view grown by 2 m, up to 4 times a move, before it covers everything                           | The filter's five samples cost the same at any radius, and a fit to the whole home has texels five times as wide or more: both changed the shadows at every start and stop of a walk. Each fit draws the map once; the cap keeps a long move from drawing it every few frames                                                                                                                                                                                           |
 | D143 | `lampLight` `baked` adapts the eye to the bake's DC at the eye (lamps, window sky, night ambient) over π                                                                                                     | The bake is on the GPU as the probe is and depends on the position alone; irradiance over π is the mean radiance the probe's DC stands for, so both modes take the same key and the Interior preset no longer keeps one exposure in every room                                                                                                                                                                                                                          |
 | D144 | The eye adapts to three quarters the view's own mean (the log of the frame's mean luminance) and one quarter the rooms'                                                                                      | The rooms' probes measure the light around the eye, not what it looks at: at the corridor's side of the patio door the darker kitchen left the blend while the view toward the dark door darkened, and the lift fell with it. The frame is on the GPU and set by the place and heading alone; the rooms' quarter keeps a pan across a window or a lamp from swinging the exposure by the view alone                                                                     |
+| D145 | The Neutral tone mapper's toe is 0.01, not three's 0.04                                                                                                                                                      | At 0.04 a pixel under 0.08 is drawn as 6.25 x², twice its stops, so a dark room the eye lifts is stretched: at the patio door at dusk the eye held +1 stop and the pair went 4.91 stops a metre, 2.74 unlifted. The pose renders of `31ca7d51` redrawn at 0.01: MAE 0.104 → 0.089 (S_GI), 0.104 → 0.097 (S_LAMPS), mean grey 113.5 and 115.4 (targets 121.1, 115.4); at 0 the darkest 5 % pass theirs                                                                   |
