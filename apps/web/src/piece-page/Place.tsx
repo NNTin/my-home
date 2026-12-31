@@ -1,5 +1,5 @@
 import { SavingTag } from '../hud/SavingTag';
-import type { CatalogType, HomeModel, ParamValues } from '@my-home/shared';
+import { roomAt, type CatalogType, type HomeModel, type ParamValues } from '@my-home/shared';
 import { useId, useState } from 'react';
 import { placementsApi } from '../api';
 import { attempt } from '../save';
@@ -25,6 +25,48 @@ const firstLevel = (model: HomeModel | undefined) =>
 const firstRoom = (model: HomeModel | undefined, levelId: string) =>
   model?.rooms.find((r) => r.levelId === levelId)?.id ?? '';
 
+interface Spot {
+  levelId: string;
+  roomId: string;
+}
+
+function placeIn(
+  model: HomeModel,
+  data: HomeData,
+  type: CatalogType,
+  params: ParamValues,
+  at: Spot,
+) {
+  const ctx = createContext(model, furniture);
+  const items = data.placements.filter((p) => p.trash === null).map(toEditorItem);
+  return createItem(ctx, items, {
+    id: 'new',
+    typeId: type.id,
+    levelId: at.levelId,
+    ...(at.roomId !== '' && { roomId: at.roomId }),
+    params,
+  });
+}
+
+function firstFit(
+  data: HomeData | undefined,
+  type: CatalogType,
+  params: ParamValues,
+  levelId?: string,
+): Spot {
+  const model = data?.model;
+  if (!data || !model) return { levelId: '', roomId: '' };
+  const levels = levelId === undefined ? levelsWithRooms(model).map((l) => l.id) : [levelId];
+  const rooms = levels.flatMap((l) => model.rooms.filter((r) => r.levelId === l));
+  const fit = rooms.find((r) => {
+    const placed = placeIn(model, data, type, params, { levelId: r.levelId, roomId: r.id });
+    return placed.ok && roomAt(model, r.levelId, placed.item.position)?.id === r.id;
+  });
+  if (fit) return { levelId: fit.levelId, roomId: fit.id };
+  const level = levelId ?? firstLevel(model);
+  return { levelId: level, roomId: firstRoom(model, level) };
+}
+
 interface PlaceProps {
   type: CatalogType;
   homes: HomeData[];
@@ -45,36 +87,31 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
   const [homeId, setHomeId] = useState(start?.home.id ?? '');
   const data = usable.find((h) => h.home.id === homeId);
   const model = data?.model;
-  const [levelId, setLevelId] = useState(() => firstLevel(start?.model));
-  const [roomId, setRoomId] = useState(() => firstRoom(start?.model, levelId));
+  const [levelId, setLevelId] = useState('');
+  const [roomId, setRoomId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem>();
 
   const chooseHome = (next: string) => {
-    const m = usable.find((h) => h.home.id === next)?.model;
-    const level = firstLevel(m);
+    const fit = firstFit(
+      usable.find((h) => h.home.id === next),
+      type,
+      params,
+    );
     setHomeId(next);
-    setLevelId(level);
-    setRoomId(firstRoom(m, level));
+    setLevelId(fit.levelId);
+    setRoomId(fit.roomId);
   };
   const chooseLevel = (next: string) => {
     setLevelId(next);
-    setRoomId(firstRoom(model, next));
+    setRoomId(firstFit(data, type, params, next).roomId);
   };
 
   const place = async () => {
     if (!data || !model) return;
     setBusy(true);
     setError(undefined);
-    const ctx = createContext(model, furniture);
-    const items = data.placements.filter((p) => p.trash === null).map(toEditorItem);
-    const placed = createItem(ctx, items, {
-      id: 'new',
-      typeId: type.id,
-      levelId,
-      ...(roomId !== '' && { roomId }),
-      params,
-    });
+    const placed = placeIn(model, data, type, params, { levelId, roomId });
     if (!placed.ok) {
       setError(problem(placed.reason));
       setBusy(false);
@@ -109,7 +146,15 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
             Put a {type.name.toLowerCase()} with the values tried out above into a room, then move
             and turn it in the viewer.
           </p>
-          <SkButton size="compact" onClick={() => setOpen(true)}>
+          <SkButton
+            size="compact"
+            onClick={() => {
+              const fit = firstFit(data, type, params);
+              setLevelId(fit.levelId);
+              setRoomId(fit.roomId);
+              setOpen(true);
+            }}
+          >
             Place…
           </SkButton>
         </>
