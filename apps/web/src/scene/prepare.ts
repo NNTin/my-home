@@ -65,7 +65,7 @@ export async function prepareScene(
     if (!(await breathe())) return;
     measured('furniture', () => {
       const type = furniture.resolve(placement.typeId, placement.params);
-      if (type) pieceDraw(type.parts, looseView(type) !== undefined);
+      if (type) pieceDraw(type.parts, looseView(type) !== undefined, type.shadow);
     });
   }
   const shell: Batch[] = [];

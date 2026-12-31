@@ -247,6 +247,16 @@ export default definePiece({
   - **Budget:** at most 5,000 triangles per piece (`docs/design/realistic-render.md` §10.1). The count of every
     type at its default size is recorded in `apps/web/src/catalog/__golden__/triangles.json` and checked by
     `catalog/shapes.test.ts`; a design change updates it with the other goldens.
+  - **Shadow:** a piece whose casting parts have more than 2,000 triangles draws none of them into a shadow map.
+    It casts by its module's `shadow(values, ctx)`, a low-poly copy of at most 10 % of those triangles: in the
+    view the piece is drawn as before, and the copy is drawn only by the shadow cameras, on their own layer
+    (`scene/shadowProxies.ts`, `graphics/shadowLayer.ts`). `lowPoly(parts)` makes the usual copy: a rounded box
+    becomes a box, a cylinder or a lathe a six-sided prism of its area, and a part that casts nothing is left
+    out (`furniture.armchair`, `garden.tree`); `{ details: false }` leaves out the `detail` parts too
+    (`furniture.cat-tree`). A type with its own shape gives its own (`bath.laundry-hamper`: three bands and the
+    lid; `garden.rock-pile`: a box a layer). `catalog/shadow-proxies.test.ts` fails a type at its defaults or a
+    placement of the home above the limit without a copy, a copy above 10 %, and a type with loose parts above
+    the limit; a door or a window has no copy and stays under the limit.
 
 - **Finishes** (`docs/design/realistic-render.md` §5.7): a part may name a finish of the library that is for
   parts, `material: { finish: 'wood.veneer' }` (`wood.veneer`, `fabric.weave`, `metal.brushed`, `ceramic.white`,

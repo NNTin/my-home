@@ -8,6 +8,7 @@ export interface DrawMaterial {
   emissive?: string;
   emissiveIntensity?: number;
   backlit?: boolean;
+  shadowProxy?: boolean;
 }
 
 export const materialKey = (m: DrawMaterial | undefined): string =>
@@ -19,4 +20,5 @@ export const materialKey = (m: DrawMaterial | undefined): string =>
     m?.roughness ?? '',
     m?.emissive ? `${m.emissive}*${m.emissiveIntensity ?? 1}` : '',
     ...(m?.backlit ? ['b'] : []),
+    ...(m?.shadowProxy ? ['s'] : []),
   ].join('/');

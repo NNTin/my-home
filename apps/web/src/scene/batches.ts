@@ -213,6 +213,7 @@ export interface Batch {
   geometry: BufferGeometry;
   items: number;
   triangles: number;
+  shadowCount?: number;
 }
 
 type Project = (px: number, py: number, pz: number, nx: number, ny: number, nz: number) => Vec2;

@@ -45,6 +45,7 @@ export interface PartMaterial {
   roughness?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  shadowProxy?: true;
   glow?: number;
   lamp?: true;
   backlit?: true;
@@ -112,6 +113,7 @@ export interface PieceModule {
   dimensions(values: ParamValues, ctx: PieceContext): DimensionLine[];
   section?(values: ParamValues, ctx: PieceContext): SectionShape[];
   emits?(values: ParamValues, ctx: PieceContext): PieceEmitter[];
+  shadow?(values: ParamValues, ctx: PieceContext): Part[];
 }
 
 export const definePiece = <const Id extends string>(

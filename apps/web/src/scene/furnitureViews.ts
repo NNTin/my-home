@@ -57,6 +57,7 @@ export function furnitureViews(
         rotationY: item.rotationY,
         size: type?.size ?? UNKNOWN_SIZE,
         parts: type?.parts ?? UNKNOWN_PARTS,
+        ...(type?.shadow && { shadow: type.shadow }),
         ...(type && type.emitters.length > 0 && { emitters: type.emitters }),
         ...(item.roomId !== undefined && { roomId: item.roomId }),
         ...(mounting !== 'floor' && { mounting }),

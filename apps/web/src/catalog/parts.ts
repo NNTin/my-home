@@ -327,3 +327,51 @@ export function shade(color: string, amount: number) {
   };
   return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, '0')}`;
 }
+
+const PRISM_SIDES = 6;
+const PRISM_REACH = Math.sqrt(
+  (2 * Math.PI) / (PRISM_SIDES * Math.sin((2 * Math.PI) / PRISM_SIDES)),
+);
+
+function prismOf(part: Part): Part {
+  const [rx, ry] = [(part.size[0] / 2) * PRISM_REACH, (part.size[2] / 2) * PRISM_REACH];
+  return {
+    shape: 'extrude',
+    center: part.center,
+    size: [part.size[0], part.size[2], part.size[1]],
+    profile: Array.from({ length: PRISM_SIDES }, (_, k): Vec2 => {
+      const a = (k / PRISM_SIDES) * 2 * Math.PI;
+      return [rx * Math.cos(a), ry * Math.sin(a)];
+    }),
+    rotationY: part.rotationY,
+    rotationX: (part.rotationX ?? 0) + Math.PI / 2,
+    color: part.color,
+    role: part.role,
+    ...(part.material && { material: part.material }),
+  };
+}
+
+export function lowPoly(parts: readonly Part[], { details = true } = {}): Part[] {
+  return parts.flatMap((part): Part[] => {
+    if (part.material?.castShadow === false || (!details && part.role === 'detail')) return [];
+    if (part.shape === 'roundedBox') {
+      const { center, size, color, role, rotationY, rotationX, material, loose, uv } = part;
+      return [
+        {
+          shape: 'box',
+          center,
+          size,
+          color,
+          role,
+          rotationY,
+          ...(rotationX !== undefined && { rotationX }),
+          ...(material && { material }),
+          ...(loose && { loose }),
+          ...(uv && { uv }),
+        },
+      ];
+    }
+    if (part.shape === 'cylinder' || part.shape === 'lathe') return [prismOf(part)];
+    return [part];
+  });
+}

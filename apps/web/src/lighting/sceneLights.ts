@@ -14,6 +14,7 @@ import { assignPool, litEmitters, type Emitter } from './lamps';
 import type { LightRig } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 import { clearRoomBounds, setLampBeam, setRoomBounds } from '../graphics/roomBounds';
+import { castShadowCameras } from '../graphics/shadowLayer';
 
 export const SUN_SHADOW_RADIUS = 1;
 export const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
@@ -113,6 +114,7 @@ function makeCaster(lamp: PointLight) {
   lamp.shadow.normalBias = 0.02;
   lamp.shadow.autoUpdate = false;
   lamp.shadow.needsUpdate = true;
+  castShadowCameras(lamp);
 }
 
 export class SceneLights {
@@ -133,6 +135,7 @@ export class SceneLights {
     installContactChunks();
     this.options = options;
     this.sun.shadow.autoUpdate = false;
+    castShadowCameras(this.sun);
     this.group.add(this.sun, this.sun.target);
     this.setOptions(options);
   }

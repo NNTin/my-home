@@ -145,6 +145,11 @@ placed type that names a model never asks for it.
   has no highlight, and the Lambert program is a fraction of the standard one's to link, which counts where the
   shaders are compiled in software.
 - **No shadow map:** the shadow maps are drawn once and kept. An oval under the actor fades to transparent at its edge.
+  A model's mesh never casts: the lint rule `shadows/no-model-caster` (`tools/eslint/shadows`) fails a file that
+  loads a model (`models/load`, `models/piece-load`, `models/instance`, a `GLTFLoader`, drei's `useGLTF`) and sets
+  `castShadow` to anything but `false`, except the proxy helper (`scene/shadowProxies.ts`) and the piece page's
+  pet preview, which shows one model alone on its own floor. A piece casts by a low-poly copy instead
+  ([adding-piece-type.md](adding-piece-type.md)).
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the

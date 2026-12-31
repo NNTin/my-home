@@ -15,6 +15,7 @@ import type { Part, PieceEmitter } from '../catalog/types';
 import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './Frame';
 import { useModelledPieces } from './modelledPieces';
+import { castsByProxy, proxyParts, shadowless } from './shadowProxies';
 
 export type ItemToolbarSlot = (height: number) => ReactNode;
 
@@ -24,6 +25,7 @@ export interface FurnitureView {
   rotationY: number;
   size: ItemSize;
   parts: Part[];
+  shadow?: Part[];
   emitters?: PieceEmitter[];
   roomId?: string;
   mounting?: 'wall' | 'ceiling';
@@ -88,7 +90,30 @@ function pieceBatches(parts: readonly Part[]): Batch[] {
   return batches;
 }
 
-export function pieceDraw(parts: Part[], loose: boolean): { fixed: Batch[]; moving: Batch[] } {
+interface PieceBatches {
+  fixed: Batch[];
+  moving: Batch[];
+}
+
+const proxied = new WeakMap<readonly Part[], PieceBatches>();
+
+function byProxy(parts: Part[], shadow: Part[]): PieceBatches {
+  let made = proxied.get(parts);
+  if (!made) {
+    const own = pieceBatches(parts);
+    made = castsByProxy(own)
+      ? {
+          fixed: [...own.map(shadowless), ...pieceBatches(proxyParts(shadow))],
+          moving: [],
+        }
+      : { fixed: own, moving: [] };
+    proxied.set(parts, made);
+  }
+  return made;
+}
+
+export function pieceDraw(parts: Part[], loose: boolean, shadow?: Part[]): PieceBatches {
+  if (shadow && !loose) return byProxy(parts, shadow);
   const [fixed, moving] = loose ? splitLoose(parts) : [parts, NO_PARTS];
   return { fixed: pieceBatches(fixed), moving: pieceBatches(moving) };
 }
@@ -112,7 +137,7 @@ export function furnitureDraws(
     const drawnModel = item.model !== undefined && modelled.has(item.id);
     return {
       item,
-      ...pieceDraw(item.parts, item.loose !== undefined),
+      ...pieceDraw(item.parts, item.loose !== undefined, item.shadow),
       merged: !item.selected && !item.colliding && !drawnModel,
       modelled: drawnModel && !item.selected && !item.colliding,
     };

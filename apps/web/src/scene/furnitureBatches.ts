@@ -4,6 +4,7 @@ import type { DrawGroup, Matrix } from '../builder/drawList';
 import { materialKey } from '../builder/materialKey';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
+import { castsPrefix } from '../graphics/shadowLayer';
 
 export interface PlacedBatch {
   batch: Batch;
@@ -115,6 +116,19 @@ const same = (a: readonly PlacedBatch[], b: readonly PlacedBatch[]) =>
     return other !== undefined && p.batch === other.batch && sameMatrix(p.matrix, other.matrix);
   });
 
+const castsNothing = (p: PlacedBatch) => (p.batch.shadowCount === 0 ? 1 : 0);
+const castingFirst = (a: PlacedBatch, b: PlacedBatch) => castsNothing(a) - castsNothing(b);
+
+function shadowPrefix(placed: readonly PlacedBatch[]): { shadowCount?: number } {
+  if (!placed.some((p) => p.batch.shadowCount !== undefined)) return {};
+  return {
+    shadowCount: placed.reduce(
+      (n, { batch }) => n + (batch.shadowCount ?? batch.geometry.getIndex()?.count ?? 0),
+      0,
+    ),
+  };
+}
+
 export interface FurnitureMerger {
   of(placed: readonly PlacedBatch[]): readonly Batch[];
   sweep(): void;
@@ -123,18 +137,24 @@ export interface FurnitureMerger {
 
 export function furnitureMerger(): FurnitureMerger {
   let kept = new Map<string, { placed: readonly PlacedBatch[]; batch: Batch }>();
-  const merge = (key: string, first: Batch, placed: readonly PlacedBatch[]): Batch => ({
-    key: `merged|${key}`,
-    group: MERGED,
-    finish: first.finish,
-    ...(first.texture && { texture: first.texture }),
-    material: first.material,
-    castShadow: first.castShadow,
-    receiveShadow: first.receiveShadow,
-    geometry: mergePlaced(placed, first.geometry.hasAttribute('uv')),
-    items: placed.reduce((n, p) => n + p.batch.items, 0),
-    triangles: placed.reduce((n, p) => n + p.batch.triangles, 0),
-  });
+  const merge = (key: string, first: Batch, placed: readonly PlacedBatch[]): Batch => {
+    const prefix = shadowPrefix(placed);
+    const geometry = mergePlaced(placed, first.geometry.hasAttribute('uv'));
+    if (prefix.shadowCount !== undefined) castsPrefix(geometry, prefix.shadowCount);
+    return {
+      ...prefix,
+      key: `merged|${key}`,
+      group: MERGED,
+      finish: first.finish,
+      ...(first.texture && { texture: first.texture }),
+      material: first.material,
+      castShadow: first.castShadow,
+      receiveShadow: first.receiveShadow,
+      geometry,
+      items: placed.reduce((n, p) => n + p.batch.items, 0),
+      triangles: placed.reduce((n, p) => n + p.batch.triangles, 0),
+    };
+  };
   let last: readonly Batch[] = [];
   const retired: BufferGeometry[] = [];
   const sweep = () => {
@@ -150,6 +170,7 @@ export function furnitureMerger(): FurnitureMerger {
         if (list) list.push(p);
         else byKey.set(key, [p]);
       }
+      for (const list of byKey.values()) list.sort(castingFirst);
       const next: typeof kept = new Map();
       for (const [key, list] of byKey) {
         const old = kept.get(key);

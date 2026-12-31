@@ -1,9 +1,9 @@
 import type { ParamValues } from '@my-home/shared';
 import type { Vec2 } from '../../../geom/types';
 import { BOARD, FABRIC, clamp, wood } from '../../cabinet';
-import { box, colorParam, cylinder, lathe, numberParam, rod } from '../../parts';
+import { box, colorParam, cylinder, lathe, lowPoly, numberParam, rod } from '../../parts';
 import type { Part, PartMaterial } from '../../types';
-import { definePiece } from '../../types';
+import { definePiece, type PieceModule } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 import { tower } from './tower';
 
@@ -196,12 +196,18 @@ function cave(tree: Tree, values: ParamValues): Part[] {
   ];
 }
 
+const parts: PieceModule['parts'] = (values) => {
+  if (values.layout === 'tower') return tower(values);
+  const tree = treeOf(values);
+  return [...base(tree, values), ...cave(tree, values), ...bed(tree, values)];
+};
+
+const SHADOW: PieceModule['shadow'] = (values, ctx) =>
+  lowPoly(parts(values, ctx), { details: false });
+
 export default definePiece({
   id: 'furniture.cat-tree',
-  parts: (values) => {
-    if (values.layout === 'tower') return tower(values);
-    const tree = treeOf(values);
-    return [...base(tree, values), ...cave(tree, values), ...bed(tree, values)];
-  },
+  parts,
+  shadow: SHADOW,
   dimensions: furnitureDimensions,
 });

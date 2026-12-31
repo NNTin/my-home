@@ -42,6 +42,7 @@ export interface ResolvedFurniture extends FurnitureType {
   footprint: Vec2[];
   footprints: Vec2[][];
   parts: Part[];
+  shadow?: Part[];
   emitters: PieceEmitter[];
 }
 
@@ -102,8 +103,19 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     if (!piece) throw new Error(`Furniture type ${id} needs a piece`);
     const parts = piece.parts(values, ctx);
     const emitters = piece.emits?.(values, ctx) ?? NO_EMITTERS;
+    const shadow = piece.shadow?.(values, ctx);
     const standing = seatOf(values) ?? size.height;
-    return { ...found, values, size, standing, footprint, footprints, parts, emitters };
+    return {
+      ...found,
+      values,
+      size,
+      standing,
+      footprint,
+      footprints,
+      parts,
+      ...(shadow && { shadow }),
+      emitters,
+    };
   };
   const cache = new Map<string, ResolvedFurniture | undefined>();
   const byValue = (id: string, props: unknown) => {

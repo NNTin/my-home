@@ -26,6 +26,7 @@ import {
 } from './furnitureBatches';
 import { furnitureDraws } from './FurnitureLayer';
 import { furnitureViews } from './furnitureViews';
+import { isShadowProxy } from './shadowProxies';
 
 const DRAW_CALLS = BUDGETS.drawCalls;
 const TRIANGLES_WHOLE = BUDGETS.trianglesWhole;
@@ -68,15 +69,17 @@ function frame(v: Visibility, selectedId?: string, merger: FurnitureMerger = fur
   const own = draws.flatMap((d) =>
     [...d.fixed, ...d.moving].filter((b) => !d.merged || !mergeable(b)),
   );
-  const meshes = [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...merged, ...own];
+  const meshes = [...shellShown, ...piecesShown.flatMap((p) => p.meshes), ...merged, ...own].filter(
+    (m) => !isShadowProxy(m),
+  );
   return {
     shell: shellShown.length,
     pieces: piecesShown.length,
     pieceMeshes: piecesShown.reduce((n, p) => n + p.meshes.length, 0),
     placements: views.length,
-    placementMeshes: merged.length + own.length,
+    placementMeshes: merged.length + own.length - [...merged, ...own].filter(isShadowProxy).length,
     placementParts: views.reduce((n, f) => n + f.parts.length, 0),
-    mergedMeshes: merged.length,
+    mergedMeshes: merged.filter((m) => !isShadowProxy(m)).length,
     drawCalls: meshes.length + OTHER_DRAW_CALLS,
     triangles: meshes.reduce((n, m) => n + m.triangles, 0),
   };

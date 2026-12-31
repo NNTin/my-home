@@ -7,6 +7,7 @@ import { MERGED_MESH, MERGED_PIECE, mergeable } from './furnitureBatches';
 import { useFrameControl } from './frameControl';
 import type { Part, PartState } from '../catalog/types';
 import { useFrameRequest } from '../graphics/frameRequests';
+import { shadowProps } from './shadowProxies';
 
 export const COLLISION_COLOR = '#ff2d2d';
 export const SELECTION_COLOR = '#3d8bff';
@@ -47,7 +48,7 @@ export function MergedMeshes({ meshes }: { meshes: readonly Batch[] }) {
           geometry={m.geometry}
           material={material(m)}
           userData={MERGED_MESH}
-          castShadow={m.castShadow}
+          {...shadowProps(m)}
           receiveShadow={m.receiveShadow}
           dispose={null}
         />
@@ -95,7 +96,7 @@ export function BatchMeshes({
           material={material(m, glow)}
           visible={!hidden && (!merged || !mergeable(m))}
           {...(merged && mergeable(m) && { userData: MERGED_PIECE })}
-          castShadow={m.castShadow}
+          {...shadowProps(m)}
           receiveShadow={m.receiveShadow}
           dispose={null}
         />
