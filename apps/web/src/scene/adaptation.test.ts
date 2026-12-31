@@ -73,7 +73,10 @@ describe('the eye room light the eye adapts to', () => {
   it('is computed the same way on the GPU', () => {
     expect(ADAPTATION_FRAGMENT).toContain('probeWeight.x * seenStops(probeSh0)');
     expect(ADAPTATION_FRAGMENT).toContain('min(total * HOLD, 1.0)');
-    expect(ADAPTATION_FRAGMENT).toContain('texture2D(sh, DC)');
+    expect(ADAPTATION_FRAGMENT).toContain('texture(sh, DC)');
+    expect(ADAPTATION_FRAGMENT).toContain(
+      'bakeEyeWeight.x * bakedStops(bakeEyeRoom.x, bakeEyeAmbient.x)',
+    );
   });
 
   it('stores the stops in [0, 1], so an 8-bit target holds them too', () => {

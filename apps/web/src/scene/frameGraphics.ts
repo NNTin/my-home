@@ -22,13 +22,14 @@ import { daylightOnWindow } from '../lighting/backlight';
 import { withBlockers } from '../lighting/bakeBlockers';
 import { withApertures } from '../lighting/bakeOpenings';
 import type { Emitter } from '../lighting/lamps';
-import { RoomProbe } from '../lighting/probe';
+import { probeRooms, RoomProbe } from '../lighting/probe';
 import { RoomReflections } from '../lighting/reflections';
 import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
 import { skyKey, skyOf, type Sky } from '../lighting/sky';
 import { lightOptions, SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor } from '../quality/governor';
 import type { FrameControl, LightsAsked } from './frameControl';
+import { showBakedEye } from './bakedEye';
 import type { FrameOutput } from './output';
 import { SunShadowFrames, type SunViewer } from './sunShadowFrames';
 import {
@@ -214,23 +215,25 @@ export function useFrameLights(
       const lit = new Set(emitters.flatMap(({ roomId }) => (roomId ? [roomId] : [])));
       const ambient = chosen.nightAmbient;
       const scales = baked ? interiorScales(boxes, { rig, ambient, lit, fill }) : [];
-      showInterior(
-        boxes,
-        scales.map((scale) => scale * layerGain(layers, 'ambient')),
-      );
+      const gained = scales.map((scale) => scale * layerGain(layers, 'ambient'));
+      showInterior(boxes, gained);
       const sky = layerGain(layers, 'sky');
       const [r, g, b] = bakedSky(rig);
-      showBake(
-        baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined,
-        bakedLampScale(rig) * layerGain(layers, 'lamps'),
-        [r * sky, g * sky, b * sky],
-      );
+      const bake = baked ? bakedLamps.current?.update(bakeBoxes, emitters) : undefined;
+      showBake(bake, bakedLampScale(rig) * layerGain(layers, 'lamps'), [r * sky, g * sky, b * sky]);
       finishes.setOutdoorIntensity(on ? environmentIntensity(rig, false) : 0);
       showDaylight(on ? daylightOnWindow(rig) * sky : 0);
       const { x, y, z } = camera.position;
       const at: Vec3 = [x, y, z];
       const background = rigBackdrop(rig, eye).top;
       const view = { mode, lit: on, eye, interior, at, moving, background, rig, emitters };
+      const near = bake && on && eye && interior ? probeRooms(interior.rooms, at) : [];
+      showBakedEye(
+        near,
+        boxes,
+        gained.map((scale) => scale * fill),
+        at,
+      );
       reflections.current?.hide();
       const probed = { ...view, mode: baked ? ('studio' as const) : indirectLight, inputs };
       const owed = probe.current?.update(scene, probed) ?? false;
