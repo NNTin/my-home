@@ -2051,7 +2051,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 0.67,
-        "z": -2.175
+        "z": -2.065
       },
       "rotationY": 1.5707963267948966,
       "params": {
@@ -2066,7 +2066,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 0.67,
-        "z": -2.82
+        "z": -2.71
       },
       "rotationY": 1.5707963267948966,
       "params": {
@@ -2157,14 +2157,14 @@
       "levelId": "souterrain",
       "position": {
         "x": 0.68,
-        "z": -3.29
+        "z": -3.21
       },
       "rotationY": 1.5707963267948966,
       "params": {
         "color": "#372c1d",
         "depth": 0.38,
         "frames": "dark",
-        "height": 0.92,
+        "height": 0.82,
         "layout": "glazed-doors",
         "light": "off",
         "width": 0.45
@@ -4319,7 +4319,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 0.49,
-        "z": -4.43
+        "z": -4.28
       },
       "rotationY": 1.5707963267948966,
       "mounting": "wall",
@@ -4338,7 +4338,7 @@
       "levelId": "souterrain",
       "position": {
         "x": 0.49,
-        "z": -4.94
+        "z": -4.79
       },
       "rotationY": 1.5707963267948966,
       "mounting": "wall",
@@ -5017,16 +5017,40 @@
       "updatedAt": "2026-12-31T03:00:00.000Z"
     },
     {
+      "id": "ac99e427-ebaf-4617-8eb6-3a27b2fabc3a",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-display-cabinet-1"
+      },
+      "body": "Source: estimated-from-photo, photo 148614d2 (#1296). Moved 0.11 south together with the narrow white cabinet souterrain-display-cabinet-2 north of it, whose north side 148614d2's calibrated camera puts at z −2.95 ±0.05; the 1.5 cm gap between the two stays.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T06:53:19.989Z",
+      "updatedAt": "2026-12-31T06:53:19.989Z"
+    },
+    {
+      "id": "1e83190f-6efa-4cb5-9ad2-44c0efc6839f",
+      "subject": {
+        "kind": "use",
+        "id": "souterrain-display-cabinet-2"
+      },
+      "body": "Source: estimated-from-photo, photo 148614d2 (#1296). Position along the west wall moved 0.11 south: through 148614d2's camera calibrated on fixed geometry (the west wall, the north-west corner at the suspended ceiling, the ceiling line; residual 4 px), the narrow white cabinet's north side meets the wall at z −2.95 ±0.05, where the dark glass cabinet souterrain-display-cabinet-7 begins; the two white cabinets keep their 1.5 cm gap and move together. Its top reads lower there (about 1.94 at the wall against 2.09), not changed here: no photo shows its foot.",
+      "createdBy": "agent",
+      "updatedBy": "agent",
+      "createdAt": "2026-12-31T06:53:19.294Z",
+      "updatedAt": "2026-12-31T06:53:19.294Z"
+    },
+    {
       "id": "768f26a2-daca-4821-aaee-cfc7356b9faf",
       "subject": {
         "kind": "use",
         "id": "souterrain-display-cabinet-7"
       },
-      "body": "Source: estimated-from-photo, photos 148614d2, 31ca7d51 (#1296). A low dark-brown cabinet with tinted glass in front and on its north side, against the west wall, between the narrow white display cabinet's glazed part and the corner sofa's west arm; its front stands flush with the white cabinet's front in 148614d2. Height 0.92 ±0.05: along the shared front edge, from the floor to the white cabinet's top (2.09 in the seed), camera fitted at 1.57 m and 6° down from the vanishing points of the walls and the cabinet tops. Width 0.45 and depth 0.38 ±0.05: the top's four corners rectified with the same camera; the camera's 1.57 m came out again from the white cabinet's top edge. Colour #372c1d, the lit front post; its north side's back edge reads #2b251d. The real front is one full-height door of dark tinted glass; the type has none, so glazed-doors draws two doors with a dark lower panel in the body colour, and its glass is clear. Its bottom is hidden by the sofa in 148614d2; 31ca7d51 shows only its top edge.",
+      "body": "Source: estimated-from-photo, photos 148614d2, 31ca7d51 (#1296). A low dark-brown cabinet with tinted glass in front and on its north side, against the west wall, between the narrow white display cabinet's glazed part and the corner sofa's west arm. Measured with 148614d2's camera calibrated on fixed geometry (#1296): measure.py vanishing points of the wall and cabinet edges, then the west wall's plane, the north-west corner at the suspended ceiling (north wall face z −5.79), the ceiling line and the pair's outline; residual 4 px, eye 1.43 m, stable within ±1 cm for focal lengths 1574 to 1636 px. Height 0.82 ±0.04: the front-left post from its foot on the floor to the top (±0.035 for a ceiling 2.09 to 2.21). Front along the wall z −3.00 to −3.42 ±0.07, front plane x 0.90 ±0.04, back on the wall; width 0.42 ±0.02, drawn 0.45, the type's minimum; depth 0.36 to 0.39, kept 0.38. Colour #372c1d, the lit front post; its north side's back edge reads #2b251d. The real front is one full-height door of dark tinted glass; the type has none, so glazed-doors draws two doors with a dark lower panel in the body colour, and its glass is clear. 31ca7d51 shows only its top edge.",
       "createdBy": "agent",
       "updatedBy": "agent",
       "createdAt": "2026-12-31T00:28:51.453Z",
-      "updatedAt": "2026-12-31T00:28:51.453Z"
+      "updatedAt": "2026-12-31T06:52:16.052Z"
     },
     {
       "id": "71b9de92-8f73-48be-84a9-cf48bbc4622e",
@@ -5370,11 +5394,11 @@
         "kind": "use",
         "id": "souterrain-wall-art-3"
       },
-      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the south panel; artwork living-room-pair-south, the generated artwork ai-b2fccc55 (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221, #1296). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2, but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from 148614d2's camera calibrated on fixed geometry (#1296): measure.py vanishing points of the wall and cabinet edges, then the west wall's plane, the north-west corner at the suspended ceiling (north wall face z −5.79), the ceiling line and the pair's outline; residual 4 px, eye 1.43 m, stable within ±1 cm for focal lengths 1574 to 1636 px, with the pair free to slide along the wall: the pair spans z −4.03 to −5.04 ±0.03 (gap 0.01), 0.15 south of the first fit, which measured from the wall's centre line z −5.91 instead of its face; bottom edge 1.32 ±0.03 (the fit gives 1.30). Refined by photo request bc5e668e (a folding rule on the wall). This is the south panel, z −4.03 to −4.53; artwork living-room-pair-south, the generated artwork ai-b2fccc55 (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
       "createdBy": "agent",
       "updatedBy": "agent",
       "createdAt": "2026-12-30T22:00:00.000Z",
-      "updatedAt": "2026-12-30T22:00:00.000Z"
+      "updatedAt": "2026-12-31T06:52:16.579Z"
     },
     {
       "id": "bd80385e-00a3-4f8e-ab59-9edcc4e752f1",
@@ -5382,11 +5406,11 @@
         "kind": "use",
         "id": "souterrain-wall-art-4"
       },
-      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2 (camera fitted on the wall's horizontals and verticals), but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from the wall plane mapped through the pair's own outline in 148614d2: the north-west corner (z −5.91) lies 0.72 north of the north panel's edge, gap 0.01 between the panels, so the pair spans z −4.18 to −5.19; the tops sit 0.12 below the top of the green paint, bottom edge 1.32. These scale with the canvas size: ±0.07 on z and ±0.05 on the elevation. Refined by photo request bc5e668e (a folding rule on the wall). This is the north panel; artwork living-room-pair-north, the generated artwork ai-534e7adb (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
+      "body": "Source: estimated-from-photo, photos 148614d2, afd9ace0, 1dfa03f4 (#1221, #1296). One of two unframed canvases hung side by side as one painting on the living room's green west wall, above the corner sofa. Size 0.50 × 0.70 m each: the width-to-height ratio 0.72 ±0.02 is measured in 148614d2, but no known length lies on the wall, so the scale is the common 50 × 70 cm canvas the ratio fits, within the photo's range of 0.38 to 0.52 m wide; the approved artworks are made in that shape. Position from 148614d2's camera calibrated on fixed geometry (#1296): measure.py vanishing points of the wall and cabinet edges, then the west wall's plane, the north-west corner at the suspended ceiling (north wall face z −5.79), the ceiling line and the pair's outline; residual 4 px, eye 1.43 m, stable within ±1 cm for focal lengths 1574 to 1636 px, with the pair free to slide along the wall: the pair spans z −4.03 to −5.04 ±0.03 (gap 0.01), 0.15 south of the first fit, which measured from the wall's centre line z −5.91 instead of its face; bottom edge 1.32 ±0.03 (the fit gives 1.30). Refined by photo request bc5e668e (a folding rule on the wall). This is the north panel, z −4.54 to −5.04; artwork living-room-pair-north, the generated artwork ai-534e7adb (artwork@2, from 148614d2, the figures kept as painted), approved by the owner (#1223) and committed with the app; the colours stay as the fallback.",
       "createdBy": "agent",
       "updatedBy": "agent",
       "createdAt": "2026-12-30T22:00:00.000Z",
-      "updatedAt": "2026-12-30T22:00:00.000Z"
+      "updatedAt": "2026-12-31T06:52:17.144Z"
     },
     {
       "id": "125777dd-f904-472d-b280-88e9739e8238",
