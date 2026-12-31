@@ -1,4 +1,5 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { SOLID_PIECES, solidPiece } from './phone-layout.mjs';
 import { sendsPlacements, withPlacements } from './placements-fake.mjs';
 import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -221,6 +222,19 @@ export async function savedAtOnce(page, act) {
   await act();
   await written;
   await saved(page);
+}
+
+export async function placeSolidPiece(page, catalog, check) {
+  const names = await catalog.evaluateAll((cards) =>
+    cards.map((card) => card.label ?? card.getAttribute('label') ?? ''),
+  );
+  const solid = solidPiece(names);
+  check(
+    `the catalog offers a large solid piece to place and drag (${SOLID_PIECES.join(', ')})`,
+    solid >= 0,
+    names[Math.max(solid, 0)],
+  );
+  await savedAtOnce(page, () => catalog.nth(Math.max(solid, 0)).tap());
 }
 
 const height = async (locator) => (await locator.boundingBox())?.height ?? 0;

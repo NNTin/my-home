@@ -10,6 +10,13 @@ export const NOTCH = {
 
 export const PIECE_NAME = 'Bed rest and cushion';
 
+export const SOLID_PIECES = ['Wardrobe', 'Desk', 'Dining table'];
+
+export const solidPiece = (names) => {
+  const name = SOLID_PIECES.find((solid) => names.includes(solid));
+  return name === undefined ? -1 : names.indexOf(name);
+};
+
 export const underTop = (controls, inset) =>
   controls.filter(({ top }) => top < inset - 0.5).map(({ name }) => name);
 
