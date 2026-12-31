@@ -1,7 +1,7 @@
 import type { ParamValues } from '../params';
 import { inFront, seatsAround, seatsOnIt } from '../spots';
 import { defineType, type PlanPiece } from '../types';
-import { armchair, bed, chestOfDrawers, floorLamp, wardrobe } from './bed-room';
+import { armchair, bed, chestOfDrawers, deskLamp, floorLamp, wardrobe } from './bed-room';
 import { housePlant } from './house-plants';
 import { displayCabinet } from './display-cabinet';
 import { desk } from './work-room';
@@ -305,6 +305,7 @@ export const furniture = [
   chestOfDrawers,
   armchair,
   floorLamp,
+  deskLamp,
   housePlant,
   desk,
   shoeCabinet,
