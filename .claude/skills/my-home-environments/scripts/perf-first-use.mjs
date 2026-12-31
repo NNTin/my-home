@@ -43,11 +43,7 @@ async function pressView(device, page, name) {
   return true;
 }
 
-export async function firstUseBudgets(
-  device,
-  { page },
-  { check, counted, model, settle = settled },
-) {
+export async function firstUseBudgets(device, { page }, { check, counted, settle = settled }) {
   const [FIRST_USE_SECTION, FIRST_USE_SELECT, FIRST_USE_WALK] = FIRST_USES;
   const by = { page, counted, settle };
   const cut = await linkedBy(device, by, FIRST_USE_SECTION, () =>
@@ -59,15 +55,10 @@ export async function firstUseBudgets(
     await page.keyboard.press('Escape');
   }
 
-  const piece = model.openings?.[0]?.id;
   const selected = await linkedBy(device, by, FIRST_USE_SELECT, () =>
-    page.evaluate((id) => {
-      if (!window.__myHomeSelect || id === undefined) return false;
-      window.__myHomeSelect.piece(id);
-      return true;
-    }, piece),
+    page.evaluate(() => window.__myHomeDrag?.select() !== undefined),
   );
-  check(`on a ${device}: the viewer offers its select probe in perf mode, and a piece`, selected);
+  check(`on a ${device}: the viewer's drag probe selects a piece in perf mode`, selected);
   if (selected) await page.keyboard.press('Escape');
 
   const walk = page.getByRole('button', { name: 'Walk and take photos' }).first();

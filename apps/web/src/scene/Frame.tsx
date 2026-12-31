@@ -172,7 +172,7 @@ export function FrameLoop({
     programs: new Set(),
     lateLinks: [],
   });
-  const ahead = useCompileAhead({ gl, get, output, finishSet, environments, pending });
+  const ahead = useCompileAhead({ gl, get, output, finishSet, pending });
 
   const still = useRef({ ready: () => Promise.resolve(false), draw: (_tier: Tier) => {} });
   const control = useMemo(

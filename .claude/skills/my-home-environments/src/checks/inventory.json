@@ -2841,9 +2841,9 @@
   },
   {
     "file": "perf-first-use.mjs",
-    "name": "on a ${device}: the viewer offers its select probe in perf mode, and a piece",
+    "name": "on a ${device}: the viewer's drag probe selects a piece in perf mode",
     "home": ["perf"],
-    "note": "counted: without the ?perf=1 probe and an opening of the home the budget of the programs a selection links would not be measured"
+    "note": "counted: without the ?perf=1 drag probe and a floor piece of the home the budget of the programs a selection links would not be measured"
   },
   {
     "file": "perf-first-use.mjs",

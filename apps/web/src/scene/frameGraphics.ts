@@ -16,8 +16,7 @@ import { roomCubeUniforms } from '../finishes/bakedSurface';
 import { interiorUniforms, probeUniforms, reflectionUniforms } from '../finishes/surface';
 import type { Vec3 } from '../geom/types';
 import type { Graphics } from '../graphics/settings';
-import { sceneEnvironment, skyEnvironment, type SceneEnvironment } from '../lighting/environment';
-import type { Compilable } from './shaderWarmUp';
+import { sceneEnvironment, skyEnvironment } from '../lighting/environment';
 import { interiorBoxes, interiorScales, type InteriorBox } from '../lighting/interiorAmbient';
 import { daylightOnWindow } from '../lighting/backlight';
 import { withBlockers } from '../lighting/bakeBlockers';
@@ -79,11 +78,9 @@ export function useEnvironments(
 ): Environments {
   const reflections = useRef<RoomReflections | undefined>(undefined);
   const probe = useRef<RoomProbe | undefined>(undefined);
-  const captures = useRef<SceneEnvironment | undefined>(undefined);
   useLayoutEffect(() => {
     const { scene } = get();
     const environment = sceneEnvironment(gl);
-    captures.current = environment;
     const made = new RoomReflections(environment, reflectionUniforms, roomCubeUniforms);
     const probed = new RoomProbe(environment, probeUniforms);
     scene.environment = environment.studio;
@@ -92,7 +89,6 @@ export function useEnvironments(
     return () => {
       reflections.current = undefined;
       probe.current = undefined;
-      captures.current = undefined;
       scene.environment = null;
       probed.dispose();
       made.dispose();
@@ -111,7 +107,6 @@ export function useEnvironments(
     () => ({
       reflections,
       probe,
-      compilables: () => captures.current?.compilables() ?? [],
       castersChanged() {
         sunShadow.castersChanged();
         reflections.current?.changed();
@@ -125,7 +120,6 @@ export function useEnvironments(
 export interface Environments {
   reflections: RefObject<RoomReflections | undefined>;
   probe: RefObject<RoomProbe | undefined>;
-  compilables(): Compilable[];
   castersChanged(): void;
 }
 

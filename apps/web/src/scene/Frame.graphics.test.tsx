@@ -80,6 +80,14 @@ vi.mock('./output', () => ({
   DRAWN_WAIT_MS: 0,
 }));
 
+vi.mock('./compile-later', () => ({
+  aheadRuns: () => ({
+    start: () => undefined,
+    settled: () => Promise.resolve(),
+    end: () => undefined,
+  }),
+}));
+
 const rig = rigFor({ kind: 'free' });
 
 function loop(governor: FrameGovernor, graphics: Graphics, children: ReactNode = <mesh />) {

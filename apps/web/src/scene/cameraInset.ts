@@ -8,7 +8,6 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import type { Compilable } from './shaderWarmUp';
 import type { LensView } from '../cameras/look';
 import { drawnInset, type InsetRect, type StageSize } from '../cameras/inset';
 import { verticalFov } from '../photos/frustum';
@@ -56,7 +55,7 @@ export class InsetPass {
   private hidden: Object3D | undefined;
   private lens: WebGLRenderTarget | undefined;
   private readonly source: { value: Texture | null } = { value: null };
-  private readonly copy = fullScreenTriangle(
+  readonly copy = fullScreenTriangle(
     new RawShaderMaterial({
       name: 'my-home still sum',
       uniforms: { tDiffuse: this.source, weight: { value: 1 } },
@@ -67,10 +66,6 @@ export class InsetPass {
       depthWrite: false,
     }),
   );
-
-  compilables(): Compilable[] {
-    return [{ object: this.copy, camera: this.camera }];
-  }
 
   aimAt(next: InsetAim | undefined): boolean {
     const key = next ? JSON.stringify([next.id, next.view, next.rect, next.stage]) : '';

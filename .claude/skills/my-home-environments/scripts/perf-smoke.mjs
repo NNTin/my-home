@@ -322,7 +322,7 @@ async function main() {
         limits.doing('petting an actor and sending it for a walk');
         await actorBudgets(device, viewer);
         limits.doing('switching a section on, selecting a piece and starting a walk');
-        await firstUseBudgets(device, viewer, { check, counted, model });
+        await firstUseBudgets(device, viewer, { check, counted });
         if (device === 'desktop') {
           limits.doing('turning a camera');
           await cameraBudgets(viewer, { check, counted });

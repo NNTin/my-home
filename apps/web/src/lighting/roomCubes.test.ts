@@ -127,7 +127,6 @@ describe('the reflections of every room', () => {
       studio: new Texture(),
       room: (scene, point) => capture(scene, point),
       irradiance: () => undefined,
-      compilables: () => [],
       dispose: vi.fn(),
     };
     const reflections = new RoomReflections(environment, reflectionUniforms, roomCubeUniforms);

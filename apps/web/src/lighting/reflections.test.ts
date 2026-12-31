@@ -117,7 +117,6 @@ function fakeEnvironment() {
       return target(`room ${rooms.length}`);
     },
     irradiance: () => undefined,
-    compilables: () => [],
     dispose: vi.fn(),
   };
   return { environment, made, rooms };

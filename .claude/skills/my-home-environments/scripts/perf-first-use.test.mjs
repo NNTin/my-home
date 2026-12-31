@@ -18,10 +18,8 @@ function viewer({ links = {}, probe = true, section = true, walk = true } = {}) 
     }
   };
   const selected = [];
-  globalThis.window = {
-    __glTally: tally,
-    ...(probe && { __myHomeSelect: { piece: (id) => (selected.push(id), link('select')) } }),
-  };
+  const select = () => (selected.push('d-chair'), link('select'), 'd-chair');
+  globalThis.window = { __glTally: tally, ...(probe && { __myHomeDrag: { select } }) };
   let walking = false;
   const there = (yes, act = () => undefined) => ({
     count: async () => (yes ? 1 : 0),
@@ -65,7 +63,6 @@ async function measured(page, device = 'desktop') {
     {
       check: (name, ok) => checks.push([name, ok]),
       counted: (on, name, value) => counts.push([on, name, value]),
-      model: { openings: [{ id: 'w1' }] },
       settle: async () => undefined,
     },
   );
@@ -85,7 +82,7 @@ describe('the programs a first use links', () => {
       counts,
       FIRST_USES.map((name) => ['desktop', name, 0]),
     );
-    assert.deepEqual(selected, ['w1']);
+    assert.deepEqual(selected, ['d-chair']);
     assert.ok(checks.every(([, ok]) => ok));
   });
 
@@ -98,7 +95,7 @@ describe('the programs a first use links', () => {
     );
   });
 
-  it('fail a check, with nothing counted, for a viewer without a section, a select probe or a walk', async () => {
+  it('fail a check, with nothing counted, for a viewer without a section, a drag probe or a walk', async () => {
     const { page } = viewer({ probe: false, section: false, walk: false });
     const { counts, checks } = await measured(page);
     assert.deepEqual(counts, []);

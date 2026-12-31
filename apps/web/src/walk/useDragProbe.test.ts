@@ -28,7 +28,7 @@ const bed = editorItem({ id: 'c-bed', position: { x: -3, z: 2.5 } });
 const chair = editorItem({ id: 'd-chair', typeId: typeId('furniture.chair') });
 
 const probe = (profile: DragProfile, items: EditorItem[] = [chair, bed, rug, shelf]) => {
-  const handlers = { onMoveStart: vi.fn(), onMove: vi.fn() };
+  const handlers = { onSelect: vi.fn(), onMoveStart: vi.fn(), onMove: vi.fn() };
   const cancel = vi.fn();
   const source = (revision: number): DragProbeSource => ({
     ctx,
@@ -134,5 +134,17 @@ describe('the drag probe of the perf check', () => {
     expect(handlers.onMove).toHaveBeenCalledTimes(2);
     unmount();
     expect(window.__myHomeDrag).toBeUndefined();
+  });
+
+  it('selects the item it drags, out of edit mode, for the check of a first selection', () => {
+    setPerfShown(true);
+    const { result } = renderHook(() => useDragProfile());
+    const { handlers } = probe(result.current);
+    expect(window.__myHomeDrag?.select()).toBe('c-bed');
+    expect(handlers.onSelect).toHaveBeenCalledWith('c-bed');
+    expect(handlers.onMoveStart).not.toHaveBeenCalled();
+    expect(isEditMode()).toBe(false);
+    probe(result.current, [rug, shelf]);
+    expect(window.__myHomeDrag?.select()).toBeUndefined();
   });
 });

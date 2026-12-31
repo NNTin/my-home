@@ -1,12 +1,10 @@
 import {
-  type Camera,
   HalfFloatType,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
-  type Object3D,
   type Texture,
   type Vector3,
   WebGLRenderTarget,
@@ -98,8 +96,8 @@ export const shTarget = (): WebGLRenderTarget =>
   new WebGLRenderTarget(SH_COEFFICIENTS, 1, { type: HalfFloatType, depthBuffer: false });
 
 export class ShProjection {
-  private readonly scene = new Scene();
-  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  readonly scene = new Scene();
+  readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: ShaderMaterial;
   private readonly quad: Mesh<PlaneGeometry, ShaderMaterial>;
 
@@ -114,10 +112,6 @@ export class ShProjection {
     this.quad = new Mesh(new PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-  }
-
-  compilable(): { object: Object3D; camera: Camera } {
-    return { object: this.scene, camera: this.camera };
   }
 
   project(renderer: WebGLRenderer, into: WebGLRenderTarget): void {

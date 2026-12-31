@@ -1,11 +1,12 @@
 import { finishes } from '@my-home/shared';
-import type { Material, MeshStandardMaterial } from 'three';
+import { CubeTexture, type Material, type MeshStandardMaterial } from 'three';
 import type { FinishMaterials } from '../finishes/materials';
 import { CAP_FINISH, capMaterial, sectionCounters } from '../finishes/sectionMaterials';
+import { PROBE_SIZE } from '../lighting/environment';
+import { ShProjection } from '../lighting/shProjection';
 import { batchMaterial } from './batches';
 import { cameraInset } from './cameraInset';
-import type { Environments } from './frameGraphics';
-import { COLLISION_GLOW, SELECTION_GLOW } from './PartsMesh';
+import { COLLISION_COLOR, SELECTION_COLOR } from './PartsMesh';
 import type { LaterSources } from './shaderWarmUp';
 
 const caps = new WeakMap<MeshStandardMaterial, MeshStandardMaterial>();
@@ -19,9 +20,14 @@ function capOf(source: MeshStandardMaterial): MeshStandardMaterial {
   return cap;
 }
 
-const GLOWS = [SELECTION_GLOW, COLLISION_GLOW];
+const GLOWS = [
+  { color: SELECTION_COLOR, intensity: 0.4 },
+  { color: COLLISION_COLOR, intensity: 0.55 },
+];
 
-export function laterSources(set: FinishMaterials, environments: Environments): LaterSources {
+let projection: ShProjection | undefined;
+
+export function laterSources(set: FinishMaterials): LaterSources {
   const ids = () => finishes.finishes.map(({ id }) => id);
   return {
     section: (): Material[] => [
@@ -35,7 +41,10 @@ export function laterSources(set: FinishMaterials, environments: Environments): 
         ...ids().map((id) => set.material(id, undefined, glow)),
       ]),
     finishes: () => [batchMaterial(undefined), ...ids().map((id) => set.material(id))],
-    inset: () => cameraInset.compilables(),
-    probe: () => environments.compilables(),
+    inset: () => [{ object: cameraInset.copy, camera: cameraInset.camera }],
+    probe: () => {
+      projection ??= new ShProjection(new CubeTexture(), PROBE_SIZE / 2);
+      return [{ object: projection.scene, camera: projection.camera }];
+    },
   };
 }

@@ -27,7 +27,7 @@ import {
   type LaterRenderer,
   type LaterSources,
 } from './shaderWarmUp';
-import { idleSteps, LaterCompiles } from './compileAhead';
+import { idleSteps, LaterCompiles } from './aheadRuns';
 
 interface Compiled {
   object: Object3D;

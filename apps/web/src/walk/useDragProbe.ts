@@ -10,6 +10,7 @@ import { createDragProfile, noDragProfile, type DragProfile, type DragReport } f
 
 export interface DragDriver {
   begin(): string | undefined;
+  select(): string | undefined;
   move(offset: Vec2): void;
   cancel(): void;
   where(id: string): Vec2 | undefined;
@@ -28,6 +29,7 @@ export interface DragProbeSource {
   items: EditorItem[];
   revision: number;
   handlers: {
+    onSelect(id: string | undefined): void;
     onMoveStart(id: string): void;
     onMove(id: string, target: Vec2): void;
   };
@@ -91,6 +93,11 @@ export function useDragProbe(profile: DragProfile, source: DragProbeSource): voi
         latest.current.handlers.onMoveStart(item.id);
         motions.forEach((motion) => motion(true));
         return item.id;
+      },
+      select() {
+        const item = dragItemOf(latest.current.ctx, latest.current.items);
+        if (item) latest.current.handlers.onSelect(item.id);
+        return item?.id;
       },
       move([dx, dz]) {
         if (!drag) return;

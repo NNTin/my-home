@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useReducer } from 'react';
 import { inScope } from '../scope/scope';
-import { useSelectProbe } from './selectProbe';
 
 export const HIGHLIGHT_MS = 2000;
 
@@ -68,7 +67,6 @@ export function useSelection() {
     }),
     [],
   );
-  useSelectProbe(actions.selectPiece);
   return {
     pieceId: selectedId(state, 'piece'),
     roomId: selectedId(state, 'room'),

@@ -1,6 +1,5 @@
 import {
   BackSide,
-  type Camera,
   type Color,
   BoxGeometry,
   BufferAttribute,
@@ -9,7 +8,6 @@ import {
   HalfFloatType,
   Mesh,
   MeshBasicMaterial,
-  type Object3D,
   PMREMGenerator,
   Scene,
   Vector3,
@@ -109,7 +107,6 @@ export interface SceneEnvironment {
   studio: Texture;
   room(scene: Scene, at: Vec3, background: Color): WebGLRenderTarget;
   irradiance(scene: Scene, at: Vec3, background: Color, into: WebGLRenderTarget): void;
-  compilables(): { object: Object3D; camera: Camera }[];
   dispose(): void;
 }
 
@@ -149,7 +146,6 @@ export function sceneEnvironment(renderer: WebGLRenderer): SceneEnvironment {
       capturing(renderer, scene, background, () => probeCamera.update(renderer, scene));
       projection.project(renderer, into);
     },
-    compilables: () => [projection.compilable()],
     dispose() {
       studio.dispose();
       generator.dispose();

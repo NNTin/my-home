@@ -448,14 +448,14 @@ moving between rooms, compiles nothing.
   (a clipping plane), a finish appearing for the first time, the first highlight of a piece, a light setting
   beyond the lights the canvas was made with (D122). All but the light setting are **compiled right after the
   first frame**, in idle tasks, never in a frame that is shown (`compileLater`, `scene/shaderWarmUp.ts`, in the
-  lazy chunk `compile-later`, which the first idle task loads), one
+  lazy chunk `compile-later`, which the first frame loads), one
   step per task: the scene with the section's state flipped (a placeholder plane while no section is on, none
   while one is), with the section's stencil counters and caps and the shadow casters' depth programs drawn
   into two 1 × 1 scratch lights; every finish of the library, plain and with the selection's and the
   collision's glow, as a surface that takes a shadow and as one that does not; the camera inset's copy; the
   room probe's projection. Each new program is then linked in a task of its own. The steps run again after
-  every later compile, for what it added, and a settle of the view waits for them (`useCompileAhead`,
-  `scene/compileAhead.ts`), so a check that measures a settled view never counts their links. Anything not
+  every later compile, for what it added, and a settle of the view waits for them (`aheadRuns`,
+  `scene/aheadRuns.ts`), so a check that measures a settled view never counts their links. Anything not
   compiled ahead is compiled with `renderer.compileAsync` while the previous frame stays on screen.
 - **Every shader is in one registry,** `apps/web/src/scene/shaders.ts`: each file of the web app that writes a
   `ShaderMaterial` or `RawShaderMaterial`, an `onBeforeCompile` or `customProgramCacheKey` hook, a
