@@ -29,7 +29,14 @@ import { TIMEOUT } from './timeouts.mjs';
 import { figure, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { framesSince, lastFrame } from './light-frames.mjs';
-import { armStride, figureStillFor, QUIET_FRAMES, stopLine } from './light-stride.mjs';
+import {
+  armStride,
+  figureStillFor,
+  QUIET_FRAMES,
+  stopLine,
+  strideEnded,
+  WALK_FRAME_MS,
+} from './light-stride.mjs';
 import { posePart, POSES, shootPose } from './light-pose.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
@@ -219,7 +226,15 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
         short && Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
       mark = await lastFrame(page);
       strode = true;
-      await page.evaluate(armStride, [STRIDE_KEY, last.x, last.z, far, QUIET_MS, QUIET_FRAMES]);
+      await page.evaluate(armStride, [
+        STRIDE_KEY,
+        last.x,
+        last.z,
+        far,
+        QUIET_MS,
+        QUIET_FRAMES,
+        WALK_FRAME_MS,
+      ]);
       await holding(
         page,
         'the pad',
@@ -238,20 +253,7 @@ async function walkRoute(browser, { device, time, base, host, homeId, route, pre
           release: () => page.mouse.up(),
         },
       );
-      ended = await page.evaluate((key) => {
-        const state = globalThis[key];
-        return (
-          state && {
-            how: state.ended,
-            gap: state.gap / 1000,
-            pushed: state.pushed,
-            moves: state.moves,
-            pressAt: state.pressAt,
-            pushAt: state.pushAt,
-            turned: state.turned,
-          }
-        );
-      }, STRIDE_KEY);
+      ended = await strideEnded(page, STRIDE_KEY);
     };
     const towards = async (metres, push) => {
       const way = Math.sign(-push);

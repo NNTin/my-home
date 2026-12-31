@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { armStride, QUIET_FRAMES, STILL_FRAMES, stillWithin, stopLine } from './light-stride.mjs';
+import { readFileSync } from 'node:fs';
+import {
+  armStride,
+  QUIET_FRAMES,
+  STILL_FRAMES,
+  stillWithin,
+  stopLine,
+  WALK_FRAME_MS,
+} from './light-stride.mjs';
 
 const stop = {
   luminance: 0.291,
@@ -107,16 +115,14 @@ describe('a stride of the light check', () => {
     const p = page();
     try {
       p.hud.dataset.yaw = '1.500';
-      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
       p.frame(16);
       p.press({ clientX: 123, clientY: 744 });
       p.push({ clientX: 123, clientY: 748 });
       p.push({ clientX: 123, clientY: 752 });
       p.frame(1750);
       p.hud.dataset.yaw = '1.900';
-      p.frame(1750);
-      p.frame(1750);
-      p.frame(1750);
+      for (let frame = 0; frame < 5; frame += 1) p.frame(1750);
       const stride = globalThis.stride;
       assert.equal(stride.ended, 'quiet');
       assert.deepEqual(
@@ -132,7 +138,7 @@ describe('a stride of the light check', () => {
   it('waits for frames to move the figure when each frame takes longer than the quiet time', () => {
     const p = page();
     try {
-      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
       p.frame(16);
       p.press();
       p.frame(3300);
@@ -151,7 +157,7 @@ describe('a stride of the light check', () => {
   it('counts its quiet from the push, which a busy page delivers frames after the press', () => {
     const p = page();
     try {
-      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
       p.frame(16);
       p.push();
       p.press();
@@ -173,18 +179,19 @@ describe('a stride of the light check', () => {
     }
   });
 
-  it('ends quiet when the figure stands still for the quiet time and its frames', () => {
+  it('ends quiet when the figure stands still for the quiet time of walking and its frames', () => {
     const p = page();
     try {
-      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
       p.frame(16);
       p.press();
-      for (let frame = 0; frame < QUIET_FRAMES; frame += 1) {
+      const frames = 1500 / WALK_FRAME_MS;
+      for (let frame = 0; frame < frames; frame += 1) {
         p.frame(3300);
-        assert.equal(globalThis.stride.done, frame === QUIET_FRAMES - 1);
+        assert.equal(globalThis.stride.done, frame === frames - 1);
       }
       assert.equal(globalThis.stride.ended, 'quiet');
-      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES]);
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
       p.frame(16);
       p.press();
       for (let frame = 0; frame < 93; frame += 1) p.frame(16);
@@ -194,6 +201,59 @@ describe('a stride of the light check', () => {
     } finally {
       p.restore();
     }
+  });
+});
+
+describe('a stride of the light check on a page of frames of seconds', () => {
+  it('does not end quiet on one long frame after the push, in which the app walks a quarter of a second', () => {
+    const p = page();
+    try {
+      armStride(['stride', 0, 0, 0.15, 1500, QUIET_FRAMES, WALK_FRAME_MS]);
+      p.frame(16);
+      p.press({ clientX: 144, clientY: 744 });
+      p.frame(6700);
+      p.push({ clientX: 144, clientY: 740 });
+      p.push({ clientX: 144, clientY: 736 });
+      p.frame(16);
+      p.frame(16);
+      p.frame(6750);
+      assert.equal(globalThis.stride.done, false);
+      p.hud.dataset.x = '0.07';
+      p.frame(6700);
+      p.frame(6700);
+      p.hud.dataset.x = '0.15';
+      p.frame(6700);
+      assert.equal(globalThis.stride.ended, 'walked');
+    } finally {
+      p.restore();
+    }
+  });
+
+  it('says for how many frames and how much walking a quiet stride saw no move', () => {
+    const ended = {
+      how: 'quiet',
+      gap: 6.75,
+      pushed: 2,
+      moves: 2,
+      pressAt: [0, 0],
+      pushAt: [0, -8],
+      turned: 0,
+      still: 6,
+      walking: 1.5,
+    };
+    assert.match(
+      stopLine({ ...stop, ended }, -0.055),
+      /turned 0\.000 rad, unmoved for 6 frames and 1\.50 s of walking, after 25 s$/,
+    );
+  });
+
+  it('counts a frame as at most the walk step the app takes in one frame', () => {
+    const app = readFileSync(
+      new URL('../../../../apps/web/src/walk/useWalk.ts', import.meta.url),
+      'utf8',
+    );
+    const seconds = Number(/const MAX_FRAME_SECONDS = ([\d.]+);/.exec(app)?.[1]);
+    assert.equal(WALK_FRAME_MS, seconds * 1000);
   });
 });
 
