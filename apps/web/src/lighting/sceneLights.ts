@@ -6,6 +6,7 @@ import {
   type LightShadow,
   type Object3D,
   type ShadowMapType,
+  type Vector3,
 } from 'three';
 import { SunFit, type FitKind, type SunView } from './sunShadow';
 import { CONTACT_RADIUS, installContactChunks } from './contactShadow';
@@ -25,6 +26,7 @@ export const BIAS_TEXELS = 0.5;
 const LAMP_SHADOW_MAP = 512;
 const SUN_DISTANCE = 39;
 const LAMP_SHADOW_NEAR = 0.1;
+const AT_EYE = 0.05;
 
 export interface LampFrame {
   emitters: readonly Emitter[];
@@ -87,6 +89,18 @@ const joined = (set: LightSet, wanted: LightSet): LightSet => ({
 
 export const shadowDrawn = (light: Light): boolean =>
   light.castShadow && ((light as Light & { shadow?: LightShadow }).shadow?.intensity ?? 0) > 0;
+
+export function visibleLights(scene: Object3D, eye: Vector3) {
+  let shadowLights = 0;
+  let lightsAtEye = 0;
+  scene.traverseVisible((o) => {
+    const light = o as Light;
+    if (!light.isLight) return;
+    if (shadowDrawn(light)) shadowLights += 1;
+    if (light.intensity > 0 && light.position.distanceTo(eye) < AT_EYE) lightsAtEye += 1;
+  });
+  return { shadowLights, lightsAtEye };
+}
 
 export function dropShadowMap(shadow: LightShadow): boolean {
   const { map } = shadow;
