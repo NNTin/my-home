@@ -29,13 +29,24 @@ export function PageFailed({ reload = reloadPage }: { reload?: () => void }) {
 
 interface State {
   failed: boolean;
+  at: string;
 }
 
-export class PageBoundary extends Component<{ children: ReactNode; reload?: () => void }, State> {
-  override state: State = { failed: false };
+interface Props {
+  at: string;
+  children: ReactNode;
+  reload?: () => void;
+}
 
-  static getDerivedStateFromError(): State {
+export class PageBoundary extends Component<Props, State> {
+  override state: State = { failed: false, at: this.props.at };
+
+  static getDerivedStateFromError(): Partial<State> {
     return { failed: true };
+  }
+
+  static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
+    return props.at === state.at ? null : { failed: false, at: props.at };
   }
 
   override componentDidCatch() {

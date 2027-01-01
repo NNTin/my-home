@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { loadPieces, loadTypes } from './catalog/load';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress, type Plan } from './loading/loading';
-import { useRoute } from './routing';
+import { usePathname, useRoute } from './routing';
 import { NotFound } from './overlay/NotFound';
 import { PageBoundary } from './overlay/PageFailed';
 import { inScope } from './scope/scope';
@@ -75,10 +75,11 @@ function PageLoading() {
 }
 
 export function App() {
+  const at = usePathname();
   return (
     <>
       <SignedOutNotice />
-      <PageBoundary>
+      <PageBoundary at={at}>
         <Page />
       </PageBoundary>
     </>

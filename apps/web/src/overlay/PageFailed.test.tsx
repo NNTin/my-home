@@ -24,7 +24,7 @@ const answering = (type: 'basic' | 'opaqueredirect') => {
 const shown = (reload = vi.fn()) => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   render(
-    <PageBoundary reload={reload}>
+    <PageBoundary at="/catalog/outdoor/garden.parasol" reload={reload}>
       <ChunkThatFailed />
     </PageBoundary>,
   );
@@ -60,5 +60,29 @@ describe('a page whose code did not load', () => {
     expect(reload).not.toHaveBeenCalled();
     act(() => sessionAnswered(true));
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('is forgotten once the address changes, so a page that loaded shows again after Back', async () => {
+    answering('basic');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { rerender } = render(
+      <PageBoundary at="/catalog/outdoor/garden.parasol">
+        <ChunkThatFailed />
+      </PageBoundary>,
+    );
+    await screen.findByRole('alert', { name: 'Not loaded' });
+    rerender(
+      <PageBoundary at="/">
+        <main>the viewer</main>
+      </PageBoundary>,
+    );
+    expect(screen.queryByRole('alert', { name: 'Not loaded' })).toBeNull();
+    expect(screen.getByText('the viewer')).toBeInTheDocument();
+    rerender(
+      <PageBoundary at="/catalog/outdoor/garden.parasol">
+        <ChunkThatFailed />
+      </PageBoundary>,
+    );
+    expect(await screen.findByRole('alert', { name: 'Not loaded' })).toBeInTheDocument();
   });
 });
