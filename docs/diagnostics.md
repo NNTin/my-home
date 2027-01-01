@@ -47,7 +47,7 @@ camera at 10 frames a second.
   Both draw through `FrameLoop`; each counts its frames and its drawing time (`quality/renderCount.ts`), the CPU's part
   of a frame, not the GPU's. The AR home view draws every AR frame the compositor paces, without waiting for the GPU to
   finish the last one; **frames on the GPU** (`arOnGpu`, a second's mean and most) counts the frames not yet finished
-  after each, itself included, so a growing queue shows as a mean above 2.
+  after each, itself included, so a growing queue shows as a mean above 2. A run recorded before it has none.
 - **Why the view** is not the home: `no tracking` (the frame has no viewer pose and nothing is drawn), `no pose` (the
   localization gives no trusted position), `loading` (the home view is not mounted yet), `nothing drawn` (the home view
   drew nothing, as while its shaders compile) or `off` (no home view: the start is outdoors, or it failed).

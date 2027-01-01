@@ -252,6 +252,16 @@ describe('a run as it is sent', () => {
     expect(() => buildRun(recording, runMeta(), 'other')).toThrow('not of other');
   });
 
+  it('is replayed offline from before the frames on the GPU were counted', async () => {
+    const { arOnGpu, ...before } = perfLine(1000, 30, 0, 30);
+    expect(arOnGpu).not.toBeNull();
+    const run = buildRun(await recordingWith([before], null), runMeta(), 'home');
+    const text = await main(['--diagnostics', '/tmp/run.zip'], () => Promise.resolve(run));
+    expect(text).toContain(
+      'the AR home view, a second: median 30, p95 30, max 30 frames, drawing median 120, p95 120, max 120 ms; frames on the GPU after each, itself included: none, at most unknown',
+    );
+  });
+
   it('is replayed offline: its seconds and corrections', async () => {
     const recording = await recordingWith(
       [
