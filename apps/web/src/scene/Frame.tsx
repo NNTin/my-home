@@ -133,6 +133,7 @@ export function FrameLoop({
   beautifulChunk,
   onNotice,
   graphics,
+  pacedByXr = false,
   children,
 }: {
   governor: FrameGovernor;
@@ -145,6 +146,7 @@ export function FrameLoop({
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
   graphics?: Graphics | undefined;
+  pacedByXr?: boolean;
   children: ReactNode;
 }) {
   const settings = graphics ?? graphicsDefaults(phone);
@@ -371,10 +373,10 @@ export function FrameLoop({
     }
     const turn = frameTurn(governor, {
       compiling: () => p.compiling,
-      gpuBehind: (atRest) => output.gpuBehind(atRest),
+      gpuBehind: (atRest) => output.gpuBehind(atRest) && !pacedByXr,
       again: () => ask('gpu-behind')(),
       draw: (tier) => {
-        const lamps = countViewerFrame(gl, tier, drawFrame);
+        const lamps = countViewerFrame(gl, tier, drawFrame, output.fence);
         lampChanges.current += lamps.reassigned;
 
         const late = newPrograms(gl, p.programs);

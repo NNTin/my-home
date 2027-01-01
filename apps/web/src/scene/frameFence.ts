@@ -15,10 +15,11 @@ type NoFences = Pick<WebGLRenderingContext, 'flush'>;
 export interface FrameFence {
   placed(): void;
   clear(atRest?: boolean): boolean;
+  inFlight(): number;
   dispose(): void;
 }
 
-const NO_FENCE: FrameFence = { placed() {}, clear: () => true, dispose() {} };
+const NO_FENCE: FrameFence = { placed() {}, clear: () => true, inFlight: () => 0, dispose() {} };
 
 export const FRAMES_IN_FLIGHT = 2;
 
@@ -50,6 +51,7 @@ export function frameFence(
       fences = open;
       return fences.length < (atRest ? 1 : inFlight);
     },
+    inFlight: () => fences.length,
     dispose() {
       for (const sync of fences) gl.deleteSync(sync);
       fences = [];

@@ -705,12 +705,15 @@ asks for one (`photos`, [walking.md](walking.md#the-hud-in-automatic)).
   - **Quality.** The view is drawn at half the session's resolution, at the viewer's `fast` tier
     for a phone (no multisampling, FXAA, no ambient occlusion), and it never steps down by
     itself. Depth is still read every frame for Locate; it is not drawn.
+  - **Every AR frame.** The XR compositor paces the view, so it draws each AR frame without
+    waiting for the GPU to finish the last one (`pacedByXr` on `FrameLoop`): a frame not drawn
+    would show the fallback for that frame. The diagnostics count the frames still on the GPU.
   - **Its own root.** The view mounts the scene in an R3F root of its own on Locate's canvas
     (`locate/ar-root.ts`). The root registers three.js's classes with R3F itself: only a
     `<Canvas>` does that, and this page has none.
   - **The fallback.** While the home loads, when mounting the scene reports an error, when a
-    shader does not compile, when drawing fails or when nothing has been drawn after 30 s, the
-    session draws the start level in simple shaded shapes instead
+    shader does not compile, when drawing fails, for a frame held while shaders compile, or when
+    nothing has been drawn after 30 s, the session draws the start level in simple shaded shapes instead
     (`locate/home-scene.ts`, `locate/scene-renderer.ts`): floors, walls cut at their openings,
     every piece as its footprint raised to its height. The status line and the report name the
     view that was shown, and why.

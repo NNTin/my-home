@@ -201,7 +201,9 @@ at rest (a refine, a frame the settle owes, a live agent's idle loop) waits for 
 always free for the first frame of a move, even when the settle's wait ended before the GPU did. So a slow GPU
 holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
 GPU's current frame still open after 10 s (`FRAME_FENCE_MS`), lets another frame through; a cap of a second let
-SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame.
+SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame. The AR home view
+([android.md](android.md#locate-the-measurement)) waits for no fence (`pacedByXr`): the XR compositor paces its frames, and a frame it
+skips shows the simple shapes instead of the home. Its diagnostics count the frames still on the GPU after each.
 
 The sun's **shadow map is static**: it is drawn again only when what casts shadows changed (the home, what is
 shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to
