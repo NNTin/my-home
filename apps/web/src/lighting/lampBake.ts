@@ -232,8 +232,8 @@ function* bakePlane(
         const shade = seen[index]?.(p[0], p[2]) ?? 1;
         addLight(map, at, lamp.color, light * beamed * facing * shade);
       });
+      yield;
     }
-    yield;
   }
   return map;
 }
