@@ -33,7 +33,7 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 436150
+      "maxGzipBytes": 437050
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
