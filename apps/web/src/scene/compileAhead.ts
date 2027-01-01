@@ -20,6 +20,17 @@ export interface AheadRuns {
   end(): void;
 }
 
+export type LaterChunk = () => Promise<Pick<typeof import('./compile-later'), 'aheadRuns'>>;
+
+export type BeautifulChunk = () => Promise<
+  Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
+>;
+
+export interface FrameChunks {
+  beautiful: BeautifulChunk;
+  later: LaterChunk;
+}
+
 export interface AheadOf {
   gl: WebGLRenderer;
   get: () => { scene: Scene; camera: Camera };
@@ -28,13 +39,16 @@ export interface AheadOf {
   pending: RefObject<{ programs: Set<number> }>;
 }
 
-export function useCompileAhead(of: AheadOf): CompileAhead {
-  const { gl, get, output, finishSet, pending } = of;
+type AheadOfWith = AheadOf & { chunk: LaterChunk | undefined };
+
+export function useCompileAhead(of: AheadOfWith): CompileAhead {
+  const { gl, get, output, finishSet, pending, chunk } = of;
   const ahead = useMemo(() => {
     let runs: Promise<AheadRuns | undefined> | undefined;
     const load = async () => {
+      if (!chunk) return undefined;
       try {
-        const { aheadRuns } = await import('./compile-later');
+        const { aheadRuns } = await chunk();
         return aheadRuns({ gl, get, output, finishSet, pending });
       } catch {
         return undefined;
@@ -56,7 +70,7 @@ export function useCompileAhead(of: AheadOf): CompileAhead {
       },
       end: () => void loaded((r) => r.end()),
     };
-  }, [gl, get, output, finishSet, pending]);
+  }, [gl, get, output, finishSet, pending, chunk]);
   useEffect(() => () => ahead.end(), [ahead]);
   return ahead;
 }

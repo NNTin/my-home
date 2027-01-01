@@ -15,6 +15,7 @@ import type { Backdrop, RigView } from '../lighting/rig';
 import { usePerfShown } from '../quality/perfSwitch';
 import type { Quality } from '../quality/setting';
 import { PHONE_DPR } from './Frame';
+import type { FrameChunks } from './compileAhead';
 import { useGraphics } from '../graphics/settings';
 import type { FurnitureHandlers, FurnitureView } from './FurnitureLayer';
 import { itemToolbar } from './ItemToolbar';
@@ -103,7 +104,10 @@ export {
   type OrbitReset,
 } from './SceneCanvas';
 
-const beautifulChunk = () => import('../beautiful/render-beautiful');
+const chunks: FrameChunks = {
+  beautiful: () => import('../beautiful/render-beautiful'),
+  later: () => import('./compile-later'),
+};
 
 const PerfReadout = lazy(async () => ({
   default: (await import('../panels/panels')).PerfReadout,
@@ -180,7 +184,7 @@ export function Scene({
         onNotice={onNotice}
         looks={looks}
         lightsOff={lightsOff}
-        beautifulChunk={beautifulChunk}
+        chunks={chunks}
         graphics={graphics}
       >
         {roomOutline && <RoomOutline outline={roomOutline.outline} y={roomOutline.y} />}

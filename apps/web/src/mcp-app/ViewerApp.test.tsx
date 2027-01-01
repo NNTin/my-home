@@ -80,7 +80,7 @@ describe("the MCP App's view", () => {
       backdrop: 'studio-light',
       touchAction: 'none',
     });
-    expect(canvas?.beautifulChunk).toBeUndefined();
+    expect(canvas?.chunks).toBeUndefined();
     expect(canvas?.toolbar).toBeUndefined();
     expect(
       [...screen.getByRole('group', { name: 'Rooms' }).children].map((b) => b.textContent),

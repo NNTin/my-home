@@ -29,7 +29,8 @@ import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
-import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
+import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl } from './Frame';
+import type { FrameChunks } from './compileAhead';
 import { type FurnitureHandlers, type FurnitureView, type ItemToolbarSlot } from './FurnitureLayer';
 import { PlacedFurniture } from './PlacedFurniture';
 import { PLAIN_LOOKS, type Looks } from '../quality/viewLooks';
@@ -293,7 +294,7 @@ export interface SceneCanvasProps {
   onNotice?: ((message: string) => void) | undefined;
   looks?: Looks | undefined;
   lightsOff?: ReadonlySet<string> | undefined;
-  beautifulChunk?: BeautifulChunk | undefined;
+  chunks?: FrameChunks | undefined;
   touchAction?: 'none' | 'pan-y';
   graphics?: Graphics | undefined;
   children?: ReactNode;
@@ -319,7 +320,7 @@ export function SceneCanvas({
   onNotice,
   looks = PLAIN_LOOKS,
   lightsOff = ALL_LIT,
-  beautifulChunk,
+  chunks,
   touchAction = 'none',
   graphics,
   children,
@@ -389,7 +390,7 @@ export function SceneCanvas({
         eye={eye}
         interior={interior}
         beautiful={quality !== 'fast'}
-        beautifulChunk={beautifulChunk}
+        chunks={chunks}
         onNotice={onNotice}
         graphics={graphics}
       >

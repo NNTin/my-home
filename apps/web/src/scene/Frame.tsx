@@ -26,7 +26,13 @@ import { useTextureUploads } from './textureUploads';
 import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
 import { useFrameAsks } from './frameReadout';
-import { linkedPrograms, programIds, useCompileAhead, type CompileAhead } from './compileAhead';
+import {
+  linkedPrograms,
+  programIds,
+  useCompileAhead,
+  type CompileAhead,
+  type FrameChunks,
+} from './compileAhead';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -96,10 +102,6 @@ interface Pending {
   began?: number;
 }
 
-export type BeautifulChunk = () => Promise<
-  Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
->;
-
 const LIGHTS_GREW: Partial<Pending> = { compile: true, lampShadows: true };
 
 function holdForCompile(p: Pending, governor: FrameGovernor) {
@@ -130,7 +132,7 @@ export function FrameLoop({
   eye,
   interior,
   beautiful,
-  beautifulChunk,
+  chunks,
   onNotice,
   graphics,
   children,
@@ -142,7 +144,7 @@ export function FrameLoop({
   eye: boolean;
   interior?: SunInterior | undefined;
   beautiful: boolean;
-  beautifulChunk?: BeautifulChunk | undefined;
+  chunks?: FrameChunks | undefined;
   onNotice?: ((message: string) => void) | undefined;
   graphics?: Graphics | undefined;
   children: ReactNode;
@@ -172,7 +174,7 @@ export function FrameLoop({
     programs: new Set(),
     lateLinks: [],
   });
-  const ahead = useCompileAhead({ gl, get, output, finishSet, pending });
+  const ahead = useCompileAhead({ gl, get, output, finishSet, pending, chunk: chunks?.later });
 
   const still = useRef({ ready: () => Promise.resolve(false), draw: (_tier: Tier) => {} });
   const control = useMemo(
@@ -246,7 +248,7 @@ export function FrameLoop({
   const wanted = useRef(beautiful);
   const loadBeautiful = useCallback(() => {
     if (chunk.current !== 'idle' || !wanted.current || !drawn.current) return;
-    if (!beautifulChunk) {
+    if (!chunks) {
       chunk.current = 'failed';
       return;
     }
@@ -254,7 +256,7 @@ export function FrameLoop({
     const load = async () => {
       let createAmbientOcclusion;
       try {
-        ({ createAmbientOcclusion } = await beautifulChunk());
+        ({ createAmbientOcclusion } = await chunks.beautiful());
       } catch {
         if (life.current?.ended) return;
         chunk.current = 'failed';
@@ -271,7 +273,7 @@ export function FrameLoop({
       ask('beautiful-chunk')();
     };
     void load();
-  }, [get, output, phone, ask, beautifulChunk, extras]);
+  }, [get, output, phone, ask, chunks, extras]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
