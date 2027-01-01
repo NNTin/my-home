@@ -106,7 +106,7 @@ export function measurePath({ scenes, runSeconds, soakSeconds }, homeId) {
   return `/?${query}`;
 }
 
-const RUNS = { 'what-ifs': 2 + 12 + 3, soak: 2 };
+const RUNS = { 'what-ifs': 2 + 13 + 5, 'walk-what-ifs': 2 * (1 + 2), soak: 2 };
 
 export function loadsOf(scenes) {
   return Object.values(MEASURE_LOADS).filter((needs) =>
@@ -115,7 +115,9 @@ export function loadsOf(scenes) {
 }
 
 const recordSeconds = (limits, scene, runSeconds) =>
-  scene.endsWith('-walk') ? Math.max(runSeconds, limits.record) : runSeconds;
+  scene.endsWith('-walk') || scene === 'walk-what-ifs'
+    ? Math.max(runSeconds, limits.record)
+    : runSeconds;
 
 export function runLimitSeconds(limits, { scenes, runSeconds, soakSeconds }, factor = 1) {
   const runs = scenes.reduce(

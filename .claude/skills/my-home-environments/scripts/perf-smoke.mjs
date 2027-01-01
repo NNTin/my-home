@@ -17,7 +17,7 @@ import { catalogueCold } from './perf-catalogue.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { liveBudgets } from './perf-live.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
-import { framesCounted, lightChecks, measureGaps, ratioOfWhatIf } from './perf-measure-table.mjs';
+import { framesCounted, lightChecks, ratioOfWhatIf, SMOKE_MEASURE } from './perf-measure-table.mjs';
 import {
   DEVICES,
   MEASURE_DEVICE,
@@ -276,12 +276,12 @@ async function measureChecks(browser, homeId) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const query = new URLSearchParams({ perf: 'measure', run: '2', soak: '2', home: homeId });
+  const query = new URLSearchParams({ ...SMOKE_MEASURE.query, home: homeId });
   try {
     await page.goto(new URL(`/?${query}`, base).href, { timeout: TIMEOUT.PAGE });
     const table = await measureTable(page, limits.doing, LIMITS.measure * 1000 * slowFactor());
     for (const line of table.split('\n')) console.log(`      ${line}`);
-    const gaps = measureGaps(table);
+    const gaps = SMOKE_MEASURE.gaps(table);
     check('the measure page: its table is complete', !gaps.length, gaps.join('; '));
     check(
       'the measure page: the fast first view counted the frames it drew',

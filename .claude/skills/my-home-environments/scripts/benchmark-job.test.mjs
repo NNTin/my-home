@@ -186,6 +186,17 @@ describe('the time limit of a run', () => {
     assert.ok(LIMITS.record >= 30);
   });
 
+  it('allows the walk what-ifs the walking loads and each walk its record', () => {
+    assert.equal(loadsOf(['walk-what-ifs']), 2);
+    const walks = { scenes: ['walk-what-ifs'], runSeconds: 12, soakSeconds: 0 };
+    assert.equal(
+      runLimitSeconds(LIMITS, walks),
+      2 * LIMITS.load + 2 * (1 + 2) * (LIMITS.run + LIMITS.record),
+    );
+    const whatIfs = { scenes: ['what-ifs'], runSeconds: 12, soakSeconds: 0 };
+    assert.equal(runLimitSeconds(LIMITS, whatIfs), 2 * LIMITS.load + 20 * (LIMITS.run + 12));
+  });
+
   it('covers the slowest measured job with a sixth of it to spare', () => {
     const beautiful = {
       scenes: ['beautiful-first', 'beautiful-house', 'beautiful-walk'],

@@ -9,6 +9,8 @@ import {
   linkedByLights,
   measureGaps,
   MEASURE_SCENES,
+  SMOKE_MEASURE,
+  SMOKE_SCENES,
   MEASURE_TABLES,
   measureTables,
   ratioOfWhatIf,
@@ -184,9 +186,26 @@ describe('whether the table of a run of some scenes is complete', () => {
   });
 
   it('asks for the rows of the paths and the loads of the scenes alone', () => {
-    const [, paths, , , , loading] = measureTables(['beautiful-house', 'what-ifs']);
+    const [, paths, , , , , , loading] = measureTables(['beautiful-house', 'what-ifs']);
     assert.deepEqual(paths.rows, [['Beautiful', 'The whole house, turning']]);
     assert.deepEqual(loading.rows, [['Fast'], ['Beautiful']]);
+    assert.deepEqual(
+      MEASURE_SCENES.filter((scene) => !SMOKE_SCENES.includes(scene)),
+      ['walk-what-ifs'],
+    );
+    assert.equal(SMOKE_MEASURE.query.scenes, SMOKE_SCENES.join(','));
+    assert.deepEqual(SMOKE_MEASURE.gaps(partial), measureGaps(partial, SMOKE_SCENES));
+    const walks = measureTables(['walk-what-ifs']);
+    assert.deepEqual(
+      walks.filter(({ asked }) => asked).map(({ heading }) => heading),
+      [
+        '### Frame time on this device (`/?perf=measure`)',
+        '#### What if (fast tier, a walk)',
+        '#### What if (beautiful tier, a walk)',
+        '#### Loading',
+      ],
+    );
+    assert.deepEqual(walks.at(-1)?.rows, [['Fast, walking'], ['Beautiful, walking']]);
     assert.throws(() => measureTables(['slow-first']), /no scene slow-first/);
   });
 });
