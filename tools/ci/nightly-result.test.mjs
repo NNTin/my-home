@@ -193,10 +193,10 @@ describe('the lanes of the nightly', () => {
     }
   });
 
-  it('visual-diff on staging judges the views by the baseline at the commit staging runs, named in the job', () => {
+  it('visual-diff on staging judges the views by the baseline of the commit staging runs, chosen by night-baseline.mjs', () => {
     const steps = stepsOf(jobBlocks(staging).find(({ name }) => name === 'checks'));
     const at = steps.findIndex(({ name }) =>
-      name.startsWith('The visual baseline at the commit staging runs'),
+      name.startsWith('The visual baseline of the commit staging runs'),
     );
     assert.ok(
       at >= 0 &&
@@ -204,20 +204,25 @@ describe('the lanes of the nightly', () => {
           steps.findIndex(({ lines }) => lines.includes('uses: ./.github/actions/staging-check')),
     );
     assert.ok(steps[at].lines.includes("if: matrix.check == 'visual-diff'"));
+    assert.match(
+      staging,
+      /- name: The visual baseline of the commit staging runs.*\n(?: {8}.*\n)*? {10}GH_TOKEN: \$\{\{ github\.token \}\}\n/,
+    );
     const dir = mkdtempSync(path.join(tmpdir(), 'nightly-baseline-'));
     const bin = path.join(dir, 'bin');
     mkdirSync(bin);
     const fake = (name, body) =>
       writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
-    fake('node', 'echo "$*" > "$CALLS/node"');
-    fake('git', '[ "$1" = show ] || exit 1; echo "$2" > "$CALLS/git"; echo \'{"at":"main"}\'');
+    fake(
+      'node',
+      'echo "$*" >> "$CALLS/node"; [ "$1 $2" != "tools/ci/fetch.mjs bot/visual-baseline" ] || exit 1',
+    );
     const revision = 'f'.repeat(40);
     const env = {
       PATH: `${bin}:${process.env.PATH}`,
       CALLS: dir,
       REVISION: revision,
       RUNNER_TEMP: dir,
-      GITHUB_ENV: path.join(dir, 'env'),
     };
     const ran = spawnSync('bash', ['-e', '-c', steps[at].run.join('\n')], {
       cwd: dir,
@@ -225,22 +230,12 @@ describe('the lanes of the nightly', () => {
       encoding: 'utf8',
     });
     assert.equal(ran.status, 0, ran.stderr);
-    assert.equal(
-      readFileSync(path.join(dir, 'node'), 'utf8').trim(),
-      `tools/ci/fetch.mjs ${revision}`,
-    );
-    assert.equal(
-      readFileSync(path.join(dir, 'git'), 'utf8').trim(),
-      `${revision}:.claude/skills/my-home-environments/scripts/visual-baseline.json`,
-    );
-    assert.equal(
-      readFileSync(path.join(dir, 'visual-baseline.json'), 'utf8').trim(),
-      '{"at":"main"}',
-    );
-    assert.equal(
-      readFileSync(path.join(dir, 'env'), 'utf8'),
-      `VISUAL_BASELINE_FILE=${dir}/visual-baseline.json\nVISUAL_BASELINE_AT=${revision}\n`,
-    );
+    assert.deepEqual(readFileSync(path.join(dir, 'node'), 'utf8').trim().split('\n'), [
+      `tools/ci/fetch.mjs ${revision} develop`,
+      'tools/ci/fetch.mjs bot/visual-baseline',
+      `tools/ci/night-baseline.mjs ${revision} ${dir}/visual-baseline.json`,
+    ]);
+    assert.match(ran.stdout, /::warning::bot\/visual-baseline could not be fetched/);
   });
 
   it('a check on staging never fails its job by itself: the step after it gives the lane its result', () => {

@@ -184,14 +184,15 @@ jobs:
       VISUAL_DIFF_VIEWS: all-tiers
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: The visual baseline at the commit staging runs, not at the night's own branch
+      - name: The visual baseline of the commit staging runs, as develop's own run of it shot it
         if: matrix.check == 'visual-diff'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          node tools/ci/fetch.mjs "$REVISION"
-          git show "$REVISION:.claude/skills/my-home-environments/scripts/visual-baseline.json" > "$RUNNER_TEMP/visual-baseline.json"
-          echo "VISUAL_BASELINE_FILE=$RUNNER_TEMP/visual-baseline.json" >> "$GITHUB_ENV"
-          echo "VISUAL_BASELINE_AT=$REVISION" >> "$GITHUB_ENV"
+          node tools/ci/fetch.mjs "$REVISION" develop
+          node tools/ci/fetch.mjs bot/visual-baseline || echo "::warning::bot/visual-baseline could not be fetched: the baseline of $REVISION is read from develop alone"
+          node tools/ci/night-baseline.mjs "$REVISION" "$RUNNER_TEMP/visual-baseline.json"
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on staging
         continue-on-error: true
         uses: ./.github/actions/staging-check
