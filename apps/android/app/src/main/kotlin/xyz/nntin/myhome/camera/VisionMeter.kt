@@ -26,15 +26,7 @@ class VisionMeter(
     private val worker: Executor,
     private val seen: (SeenFrame) -> Unit,
 ) : ImageAnalysis.Analyzer {
-    private val coarse: ObjectDetector =
-        ObjectDetection.getClient(
-            ObjectDetectorOptions
-                .Builder()
-                .setDetectorMode(ObjectDetectorOptions.STREAM_MODE)
-                .enableMultipleObjects()
-                .enableClassification()
-                .build(),
-        )
+    private var coarse: ObjectDetector? = null
     private var classifier: ObjectDetector? = null
     private var labeler: ImageLabeler? = null
     private val after =
@@ -101,16 +93,26 @@ class VisionMeter(
         paused = true
         closed = true
         after.execute {
-            coarse.close()
+            coarse?.close()
             classifier?.close()
             labeler?.close()
         }
     }
 
     private fun detector(mode: String): ObjectDetector {
-        if (mode != Names.CLASSIFIER) return coarse
+        if (mode != Names.CLASSIFIER) return coarse ?: coarseClient().also { coarse = it }
         return classifier ?: classifierClient().also { classifier = it }
     }
+
+    private fun coarseClient(): ObjectDetector =
+        ObjectDetection.getClient(
+            ObjectDetectorOptions
+                .Builder()
+                .setDetectorMode(ObjectDetectorOptions.STREAM_MODE)
+                .enableMultipleObjects()
+                .enableClassification()
+                .build(),
+        )
 
     private fun classifierClient(): ObjectDetector {
         val model = LocalModel.Builder().setAssetFilePath(CLASSIFIER_ASSET).build()
