@@ -141,6 +141,41 @@ them. They are not the finished features of the design.
   Android app", and the launcher shortcut "Android measurement" (a long press on the app's icon),
   which also works when the viewer itself does not load.
 
+## Start-up on the owner's phone
+
+The launcher keeps storage off the main thread and shows a splash, and the camera starts before its
+WebView (above, and [The camera activity](#the-camera-activity)). The owner timed the start on the phone
+before and after (Android 15, Chrome 159, the staging app), each time with the "Android
+measurement" page and the channel log, without `adb`: the times are the channel log's, counted from
+the launcher's first step, one cold start and the warm starts of that process.
+
+| Start                                 | 0.8.0 (90), before | 0.8.1 (107), after |
+| ------------------------------------- | ------------------ | ------------------ |
+| Cold: the browser's service connected | 52 ms              | 51 ms              |
+| Cold: the tab shown                   | 610 ms             | 136 ms             |
+| Cold: the first navigation finished   | 1767 ms            | 586 ms             |
+| Cold: the channel ready               | 7253 ms            | 597 ms             |
+| Warm: the tab shown                   | 40–213 ms (4)      | 149 ms (1)         |
+| Warm: the navigation finished         | 297–536 ms (4)     | 355 ms (1)         |
+| Warm: the channel ready               | 314–555 ms (4)     | 375 ms (1)         |
+| The camera's `operations.prepare`     | 80.4 ms            | 35.7 ms            |
+
+- **The cold start shows the tab 474 ms sooner.** The launcher's own part took as long: it opened
+  the Trusted Web Activity at 76 ms before and 92 ms after. What was shorter is Chrome's part, from
+  the opening to the tab shown, 534 ms before and 44 ms after; one start each does not say how much
+  of that is the app's.
+- **The channel's cold time is not the app's alone.** On 0.8.0 the start went through the
+  sign-in, three navigations before the channel was ready; on 0.8.1 it was signed in, and one
+  navigation did. The warm starts, which need no sign-in, are about as fast before and after.
+- **The splash** shows from the tap until the viewer appears, and **the camera's picture** appears
+  before its controls: the owner saw both on 0.8.1.
+- **Not measured:** the camera's time to its first frame, and the starts of `am start -W`, which
+  need `adb`.
+- **The main thread on 0.8.1.** The release's channel log still counted disk reads on the main
+  thread: 10 at `VisionMeter.<init>:30`, over three camera opens, and 8 named only by
+  `StrictMode$AndroidBlockGuardPolicy.onReadFromDisk:1677`, with no frame of the app, over two
+  starts.
+
 ## Who the app serves: the signed context
 
 The app makes no request to the api and cannot ask who is signed in, and a principal the page merely
