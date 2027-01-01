@@ -18,6 +18,7 @@ import type { Emitter } from '../lighting/lamps';
 import { rigFor, type LightRig } from '../lighting/rig';
 import type { SunInterior } from '../lighting/sunShadow';
 import { FrameGovernor, SETTLE_MS } from '../quality/governor';
+import { onGpuBetween, viewerFrames } from '../quality/renderCount';
 import { SceneLights } from '../lighting/sceneLights';
 import { fakeClock } from '../test/governorRig';
 import { BakedLamps } from '../lighting/bakedLamps';
@@ -44,7 +45,7 @@ vi.mock('../lighting/environment', () => {
 });
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
-const gpu = vi.hoisted(() => ({ behind: false, renders: 0, atRest: [] as boolean[] }));
+const gpu = vi.hoisted(() => ({ behind: false, renders: 0, atRest: [] as boolean[], onGpu: 1 }));
 
 vi.mock('./output', () => ({
   FrameOutput: class {
@@ -72,6 +73,7 @@ vi.mock('./output', () => ({
       gpu.atRest.push(atRest);
       return gpu.behind;
     };
+    fence = { inFlight: () => gpu.onGpu };
     compile = () => Promise.resolve();
     dispose = () => undefined;
     onDrawn = () => undefined;
@@ -82,7 +84,12 @@ vi.mock('./output', () => ({
 
 const rig = rigFor({ kind: 'free' });
 
-function loop(governor: FrameGovernor, graphics: Graphics, children: ReactNode = <mesh />) {
+function loop(
+  governor: FrameGovernor,
+  graphics: Graphics,
+  children: ReactNode = <mesh />,
+  pacedByXr = false,
+) {
   return (
     <FrameLoop
       governor={governor}
@@ -92,6 +99,7 @@ function loop(governor: FrameGovernor, graphics: Graphics, children: ReactNode =
       eye={false}
       beautiful={false}
       graphics={graphics}
+      pacedByXr={pacedByXr}
     >
       {children}
     </FrameLoop>
@@ -209,6 +217,7 @@ describe('the frame loop with the graphics settings', () => {
   const desktop = graphicsDefaults(false);
   afterEach(() => {
     gpu.behind = false;
+    gpu.onGpu = 1;
   });
 
   it('draws no frame while the GPU is behind the last one, asks for the next, and draws it once the GPU caught up', async () => {
@@ -227,6 +236,19 @@ describe('the frame loop with the graphics settings', () => {
     await drawn.advanceFrames(1, 16);
     expect(gpu.renders).toBe(renders + 1);
     expect(governor.perf()).toMatchObject({ frames: counted + 1, heldFrames });
+  });
+
+  it('draws every frame the XR compositor paces while the GPU is behind, and counts the frames still on it', async () => {
+    const governor = new FrameGovernor(undefined, { stepDown: false });
+    const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Asked />, true));
+    await frames(drawn, 3);
+    const { renders } = gpu;
+    const before = viewerFrames().onGpu;
+    gpu.behind = true;
+    gpu.onGpu = 2;
+    await frames(drawn, 3);
+    expect(gpu.renders).toBe(renders + 3);
+    expect(onGpuBetween(before, viewerFrames().onGpu)).toEqual({ mean: 2, most: 2 });
   });
 
   it('asks the GPU for an idle slot at rest and for any slot while the view moves', async () => {

@@ -132,6 +132,7 @@ export function FrameLoop({
   beautifulChunk,
   onNotice,
   graphics,
+  pacedByXr = false,
   children,
 }: {
   governor: FrameGovernor;
@@ -144,6 +145,7 @@ export function FrameLoop({
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
   graphics?: Graphics | undefined;
+  pacedByXr?: boolean;
   children: ReactNode;
 }) {
   const settings = graphics ?? graphicsDefaults(phone);
@@ -157,9 +159,7 @@ export function FrameLoop({
   const { lights, askLights, sunShadow, baking } = lit;
   const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
   const notice = useRef(onNotice);
-  useEffect(() => {
-    notice.current = onNotice;
-  }, [onNotice]);
+  useEffect(() => void (notice.current = onNotice), [onNotice]);
   const drawn = useRef(false);
   const life = useRef<Scope | undefined>(undefined);
   const compiles = useRef<Runs | undefined>(undefined);
@@ -371,9 +371,9 @@ export function FrameLoop({
       void compiled();
     }
     if (p.compiling) return void governor.frameHeld();
-    if (output.gpuBehind(!governor.moving)) return void ask('gpu-behind')();
+    if (output.gpuBehind(!governor.moving) && !pacedByXr) return void ask('gpu-behind')();
 
-    const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
+    const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame, output.fence);
     lampChanges.current += lamps.reassigned;
 
     const late = newPrograms(gl, p.programs);

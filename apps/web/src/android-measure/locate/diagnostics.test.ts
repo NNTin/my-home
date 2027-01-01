@@ -17,8 +17,15 @@ function fakeSystem() {
   let page: (() => void) | undefined;
   let longTask: ((ms: number) => void) | undefined;
   let change: ((n: number) => void) | undefined;
-  const viewer = { count: 10, beautiful: 1, ms: 50, tier: 'fast', pixelRatio: 1.5 };
-  const ar = { count: 5, beautiful: 0, ms: 20, tier: 'fast', pixelRatio: 1 };
+  const viewer = { count: 10, beautiful: 1, ms: 50, tier: 'fast', pixelRatio: 1.5, onGpu: [] };
+  const ar = {
+    count: 5,
+    beautiful: 0,
+    ms: 20,
+    tier: 'fast',
+    pixelRatio: 1,
+    onGpu: [0, 3] as number[],
+  };
   const clock = { now: 0 };
   const system: CaptureSystem = {
     now: () => clock.now,
@@ -122,6 +129,7 @@ describe('the diagnostics of a session', () => {
     fake.viewer.beautiful = 3;
     fake.ar.count = 47;
     fake.ar.ms = 230;
+    fake.ar.onGpu = [0, 30, 12];
     fake.second();
     recorder.correction(
       {
@@ -158,6 +166,7 @@ describe('the diagnostics of a session', () => {
       viewerTier: 'fast',
       arFrames: 42,
       arMs: 210,
+      arOnGpu: { mean: 1.31, most: 2 },
       overlayChanges: 7,
       pixelRatio: 2.625,
       layer: { width: 540, height: 1170 },
@@ -170,6 +179,7 @@ describe('the diagnostics of a session', () => {
       busyMs: 0,
       viewerFrames: 0,
       arFrames: 0,
+      arOnGpu: null,
       longTasks: 0,
     });
     const correction = lines.find((l) => l.kind === 'correction');
@@ -224,6 +234,7 @@ const perfLine = (t: number, frames: number, dropped: number, viewerFrames: numb
     viewerPixelRatio: 1.5,
     arFrames: frames,
     arMs: frames * 4,
+    arOnGpu: frames ? { mean: dropped > 0 ? 1.9 : 1.2, most: dropped > 0 ? 3 : 2 } : null,
     overlayChanges: 30,
     pixelRatio: 2.625,
     layer: { width: 540, height: 1170 },
@@ -282,7 +293,9 @@ describe('a run as it is sent', () => {
     expect(text).toContain(
       'AR frame callbacks, p95 of each second: started late median 6.0, p95 41.0, max 41.0 ms, worked median 9.0, p95 18.0, max 18.0 ms; busy median 126, p95 210, max 210 ms a second',
     );
-    expect(text).toContain('the AR home view, a second: median 18, p95 30, max 30 frames');
+    expect(text).toContain(
+      'the AR home view, a second: median 18, p95 30, max 30 frames, drawing median 72, p95 120, max 120 ms; frames on the GPU after each, itself included: median 1.2, p95 1.9, max 1.9, at most 3',
+    );
     expect(text).toContain(
       'why it left the home: no pose 1, nothing drawn 1, no tracking 1; why the flickers: nothing drawn 1, no tracking 1',
     );

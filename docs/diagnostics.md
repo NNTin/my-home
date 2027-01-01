@@ -33,7 +33,7 @@ camera at 10 frames a second.
 | the localization                | `walk-search` (worker time, views, the best fit, margin, status), `attempt` and `check` of the older matcher, `walk-pose`, the depth it used |
 | each second                     | `perf`: AR frames, dropped frames, frame times, how late each AR frame's callback started and how long it ran, the time it took in all       |
 |                                 | long tasks, the page's frames; the home viewer's frames under AR, its drawing time, its beautiful frames, its tier and pixel ratio           |
-|                                 | the AR home view's frames and drawing time, the DOM overlay's changes, the device pixel ratio, the AR layer's size, thermal state, heap      |
+|                                 | the AR home view's frames, drawing time and frames on the GPU (`arOnGpu`), the DOM overlay's changes, the pixel ratio, the layer, heat, heap |
 | each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, why, and how many AR frames the view before it lasted                              |
 | the app, the commit, the device | `diagnostics.json`: the app's version (inside the app), the deployed commit, the user agent, cores, memory and screen                        |
 
@@ -45,7 +45,9 @@ camera at 10 frames a second.
   with the AR home view drawn in it. A main thread busy elsewhere shows as late callbacks, our own work as long ones.
 - **The home viewer** is the page's 3D view behind the AR session, **the AR home view** the home drawn over the camera.
   Both draw through `FrameLoop`; each counts its frames and its drawing time (`quality/renderCount.ts`), the CPU's part
-  of a frame, not the GPU's.
+  of a frame, not the GPU's. The AR home view draws every AR frame the compositor paces, without waiting for the GPU to
+  finish the last one; **frames on the GPU** (`arOnGpu`, a second's mean and most) counts the frames not yet finished
+  after each, itself included, so a growing queue shows as a mean above 2.
 - **Why the view** is not the home: `no tracking` (the frame has no viewer pose and nothing is drawn), `no pose` (the
   localization gives no trusted position), `loading` (the home view is not mounted yet), `nothing drawn` (the home view
   drew nothing, as while its shaders compile) or `off` (no home view: the start is outdoors, or it failed).

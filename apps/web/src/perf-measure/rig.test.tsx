@@ -33,6 +33,7 @@ vi.mock('../scene/output', () => ({
     useStencil = () => undefined;
     render = () => undefined;
     gpuBehind = () => false;
+    fence = { inFlight: () => 1 };
     compile = () => Promise.resolve();
     dispose = () => undefined;
     onDrawn = () => undefined;

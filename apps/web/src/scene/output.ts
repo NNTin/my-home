@@ -133,7 +133,7 @@ export class FrameOutput {
   private afterDraw: ((camera: Camera, tier: Tier) => void) | undefined;
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
-  private readonly fence: FrameFence;
+  readonly fence: FrameFence;
   private readonly adaptation: EyeAdaptation;
 
   constructor(
