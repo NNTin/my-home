@@ -4,6 +4,8 @@ import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
+const FIT_FACTOR_TEXT = '1.5';
+
 export const USAGE = `preview-hold.sh
 
 Keeps the job that owns develop's preview alive while the checks of the same run attempt use it, and
@@ -24,18 +26,26 @@ Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); P
 PREVIEW_AFTER_HOLD_SECONDS, PREVIEW_HOLD_SECONDS and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
 Exit 3 when one failed, was cancelled or was skipped: the job then fails too, so that "Re-run failed jobs"
-runs it again with the checks and they find a preview. Exit 1 when the hold timed out: the checks did not finish
-in time. It says so, names the checks still open, and writes timed-out=true, seconds= and open= (their names) to
-GITHUB_OUTPUT for the job's last step (failed-checks.sh). A check suite that does not fit is made faster or split
-into shards, never given a longer limit.`;
+runs it again with the checks and they find a preview. Exit 1 when the hold timed out: a check that ran did not
+finish in time. It says so, names the checks still open, and writes timed-out=true, seconds= and open= (their
+names) to GITHUB_OUTPUT for the job's last step (failed-checks.sh). Checks that never got a runner do not time it
+out: at its end it warns and names them, and each reports itself not run when it starts (--fits below). A check suite that does not fit is made faster or split
+into shards, never given a longer limit.
+
+preview-hold.sh --fits SECONDS, run by a check before it starts: the preview ends where the hold does, so a check
+that waited for a runner until too little of the preview's job is left would fail on a preview that is taken down
+under it. It reads the start of this attempt's job "preview" and writes fits=false and waited= (the seconds since the
+attempt started) to GITHUB_OUTPUT when less is left than SECONDS times ${FIT_FACTOR_TEXT}, or the job has ended; the
+check is then not run, and says so, instead of failing. Exit 0 whether it fits or not, 2 without SECONDS.`;
 
 export const JOB_SECONDS = 1800;
 export const AFTER_HOLD_SECONDS = 120;
 export const HOLD_SECONDS = 1320;
+export const FIT_FACTOR = Number(FIT_FACTOR_TEXT);
 
 /**
  * @typedef {{ name: string, status: string, conclusion: string | null, started_at: string | null }} Job
- * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean, openNames: string[], listed: boolean, jobStarted: number | null }} State
+ * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, running: number, bad: number, shardsDue: boolean, openNames: string[], listed: boolean, jobStarted: number | null }} State
  */
 
 /** @type {State} */
@@ -44,6 +54,7 @@ export const UNKNOWN = {
   gateRan: 1,
   all: 0,
   open: 0,
+  running: 0,
   bad: 0,
   shardsDue: false,
   openNames: [],
@@ -63,14 +74,24 @@ const isJob = (value) =>
 /**
  * @param {unknown} listing
  * @param {string} since
+ * @returns {Job[] | null}
+ */
+function mineOf(listing, since) {
+  const jobs = /** @type {{ jobs?: unknown }} */ (listing ?? {}).jobs;
+  if (!Array.isArray(jobs) || !jobs.every(isJob)) return null;
+  return /** @type {Job[]} */ (jobs)
+    .filter((job) => job.status !== 'completed' || (job.started_at ?? '') >= since)
+    .map((job) => ({ ...job, name: job.name.split(' / ').at(-1) ?? job.name }));
+}
+
+/**
+ * @param {unknown} listing
+ * @param {string} since
  * @returns {State}
  */
 export function stateOf(listing, since) {
-  const jobs = /** @type {{ jobs?: unknown }} */ (listing ?? {}).jobs;
-  if (!Array.isArray(jobs) || !jobs.every(isJob)) return UNKNOWN;
-  const mine = /** @type {Job[]} */ (jobs)
-    .filter((job) => job.status !== 'completed' || (job.started_at ?? '') >= since)
-    .map((job) => ({ ...job, name: job.name.split(' / ').at(-1) ?? job.name }));
+  const mine = mineOf(listing, since);
+  if (mine === null) return UNKNOWN;
   const checks = mine.filter((job) => job.name.startsWith('staging-checks ('));
   const gates = mine.filter((job) => job.name === 'preview-ready');
   const open = checks.filter((job) => job.status !== 'completed');
@@ -87,6 +108,7 @@ export function stateOf(listing, since) {
     gateRan: gates.length,
     all: checks.length,
     open: open.length,
+    running: open.filter((job) => job.status === 'in_progress').length,
     bad: checks.filter((job) => job.status === 'completed' && job.conclusion !== 'success').length,
     shardsDue:
       checks.length > 0 &&
@@ -100,12 +122,31 @@ export function stateOf(listing, since) {
   };
 }
 
+/**
+ * @param {unknown} listing
+ * @param {string} since
+ * @param {number} now
+ * @param {number} budget
+ * @returns {number | null}
+ */
+export function previewLeft(listing, since, now, budget) {
+  const own = mineOf(listing, since)?.find((job) => job.name === 'preview');
+  if (!own) return null;
+  if (own.status === 'completed') return 0;
+  const start = Date.parse(own.started_at ?? '') / 1000;
+  return Number.isFinite(start) ? Math.max(0, start + budget - now) : null;
+}
+
 /** @param {State} state */
 export const finished = (state) =>
   state.gateOpen === 0 &&
   state.open === 0 &&
   !state.shardsDue &&
   (state.all > 0 || state.gateRan === 0);
+
+/** @param {State} state */
+export const queuedOnly = (state) =>
+  state.listed && state.gateOpen === 0 && state.open > 0 && state.running === 0 && !state.shardsDue;
 
 /** @param {State} state */
 export function waitingFor(state) {
@@ -148,11 +189,10 @@ export async function main(args, env, deps) {
     deps.out(USAGE);
     return 0;
   }
+  if (args[0] === '--fits') return fits(Number(args[1]), env, deps);
   const pause = Number(env.PREVIEW_HOLD_SLEEP || 15);
   const started = deps.now();
-  const budget =
-    Number(env.PREVIEW_JOB_SECONDS || JOB_SECONDS) -
-    Number(env.PREVIEW_AFTER_HOLD_SECONDS || AFTER_HOLD_SECONDS);
+  const budget = budgetOf(env);
   let deadline = started + Number(env.PREVIEW_HOLD_SECONDS || HOLD_SECONDS);
   let fromJob = false;
   const run = `repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.RUN_ID}/attempts/${env.RUN_ATTEMPT}`;
@@ -181,6 +221,12 @@ export async function main(args, env, deps) {
       }
       return 0;
     }
+    if (deps.now() >= deadline && queuedOnly(state)) {
+      deps.out(
+        `::warning::The preview's time is up after ${deps.now() - started} s with ${state.open} of ${state.all} checks still waiting for a runner: ${state.openNames.join(', ')}. Each finds the preview gone when it starts and reports itself not run (preview-hold.sh --fits); the ${state.all - state.open} that ran have finished.`,
+      );
+      return state.bad > 0 ? 3 : 0;
+    }
     if (deps.now() >= deadline) {
       const held = deps.now() - started;
       const end = fromJob ? `, where its job's ${budget} s end` : '';
@@ -194,6 +240,51 @@ export async function main(args, env, deps) {
     }
     await deps.sleep(pause);
   }
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {number}
+ */
+const budgetOf = (env) =>
+  Number(env.PREVIEW_JOB_SECONDS || JOB_SECONDS) -
+  Number(env.PREVIEW_AFTER_HOLD_SECONDS || AFTER_HOLD_SECONDS);
+
+/**
+ * @param {number} seconds
+ * @param {Record<string, string | undefined>} env
+ * @param {Deps} deps
+ */
+async function fits(seconds, env, deps) {
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    deps.out('preview-hold.sh --fits takes the seconds the check takes');
+    return 2;
+  }
+  const need = Math.ceil(seconds * FIT_FACTOR);
+  const run = `repos/${env.GITHUB_REPOSITORY}/actions/runs/${env.RUN_ID}/attempts/${env.RUN_ATTEMPT}`;
+  const attempt = /** @type {{ run_started_at?: unknown } | null} */ (parsed(deps.gh(run)));
+  const since = typeof attempt?.run_started_at === 'string' ? attempt.run_started_at : '';
+  const left = /^[0-9TZ:-]+$/.test(since)
+    ? previewLeft(parsed(deps.gh(`${run}/jobs?per_page=100`)), since, deps.now(), budgetOf(env))
+    : null;
+  if (left === null) {
+    deps.out(
+      `the time left on the preview could not be told: the check runs (it needs about ${need} s)`,
+    );
+    return 0;
+  }
+  if (left >= need) {
+    deps.out(`the preview has ${left} s left and the check needs about ${need} s: it runs`);
+    return 0;
+  }
+  const waited = Math.max(0, deps.now() - Math.floor(Date.parse(since) / 1000));
+  const gone = left === 0 ? 'the preview was already taken down' : `the preview had ${left} s left`;
+  deps.out(
+    `::warning::Not run: this check got its runner ${waited} s after the run attempt started, and ${gone}, less than the ${need} s it needs (${seconds} s measured, times ${FIT_FACTOR}). Nothing of the code was found wrong: the check waited for a runner while the preview's job ran out (docs/deployment.md § The preview of develop).`,
+  );
+  deps.output('fits', 'false');
+  deps.output('waited', String(waited));
+  return 0;
 }
 
 /** @returns {Deps} */

@@ -9,6 +9,7 @@ import {
   visualDiffShards,
   waitForRelease,
 } from '../commands/ci';
+import { NOT_RUN_STEP } from './decide';
 import { EXIT, execute } from '../exit';
 import { fakeGh, captureIo, fakeFetch } from '../testing';
 
@@ -398,6 +399,52 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     expect(down.first).toBe(
       '### Browser checks on the preview: not run, the deploy did not happen',
     );
+  });
+
+  it('on the preview: a shard that got its runner too late is not run, not failed; with none run it fails', async () => {
+    const late = (name: string) => ({
+      ...job(name, 'success'),
+      steps: [
+        { name: 'Is enough of the preview left for this check?', conclusion: 'success' },
+        { name: NOT_RUN_STEP, conclusion: 'success' },
+      ],
+    });
+    const some = await verdict(
+      { WHERE: 'preview', CLOUDFLARE_SET: 'true' },
+      { jobs: [job('staging-checks (walk)', 'success'), late('staging-checks (mobile 2/3)')] },
+    );
+    expect([some.code, some.first]).toEqual([
+      EXIT.ok,
+      '### Browser checks on the preview: passed, 1 not run',
+    ]);
+    expect(some.summary).toContain('| staging-checks (mobile 2/3) | not run, no runner in time |');
+    expect(some.summary).toContain(
+      'not run: staging-checks (mobile 2/3). Nothing of the code was found wrong',
+    );
+    expect(some.io.output()).toContain(
+      '::warning::browser checks on the preview: 1 not run for want of a runner: staging-checks (mobile 2/3)',
+    );
+    const none = await verdict(
+      { WHERE: 'preview', CLOUDFLARE_SET: 'true' },
+      { jobs: [late('staging-checks (walk)'), late('staging-checks (mobile 2/3)')] },
+    );
+    expect([none.code, none.first]).toEqual([
+      EXIT.error,
+      '### Browser checks on the preview: FAILED, no check ran',
+    ]);
+    const skipped = await verdict(
+      { WHERE: 'preview', CLOUDFLARE_SET: 'true' },
+      {
+        jobs: [
+          job('staging-checks (walk)', 'success'),
+          {
+            ...job('staging-checks (mobile 2/3)', 'success'),
+            steps: [{ name: NOT_RUN_STEP, conclusion: 'skipped' }],
+          },
+        ],
+      },
+    );
+    expect(skipped.first).toBe('### Browser checks on the preview: passed');
   });
 
   it('without the token the checks fail, as an error naming where to set it', async () => {

@@ -5,6 +5,7 @@ import {
   ArtifactPages,
   chartRelease as releaseOf,
   needsShards,
+  NOT_RUN_STEP,
   result,
   type ResultInputs,
   RunJobs,
@@ -281,8 +282,9 @@ The one result of a CI run's browser checks (the job \`staging-checks-result\` o
             job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
             preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
-GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed; 1 when a shard failed, was cancelled or
-skipped though staging was deployed, the deploy did not happen, or the token is not set. It runs on a push to
+GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed; on the preview also when some were not
+run, too late for it (their step "${NOT_RUN_STEP}"), with a warning naming them. Exit 1 when a shard failed, was
+cancelled or skipped though staging was deployed, no shard ran, the deploy did not happen, or the token is not set. It runs on a push to
 develop (the preview, .github/workflows/develop.yml) and on a tag or manual run (staging, main.yml); no pull
 request calls it.`,
     async main(args, io) {

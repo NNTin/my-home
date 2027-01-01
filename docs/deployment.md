@@ -509,9 +509,9 @@ grows:
    over recent runs of `develop`, refreshed with the weights. The account's 20 runners are shared with every pull
    request's CI and with the owner's other repositories. On a busy day the rows wait for a runner and start in
    their order, over 10 minutes or more; they queue while `perf` runs, so most of that wait passes before they
-   may start. Started first, the long rows finish inside the preview's hold. Started last, they keep it open past
-   its end, and the hold names a row that never got a runner "(no runner yet)". `tools/ci/preview-scripts.test.mjs` holds the order, each check once
-   and each shard complete.
+   may start. Started first, the long rows finish inside the preview's hold. `tools/ci/preview-scripts.test.mjs`
+   holds the order, each check once and each shard complete. A row that gets its runner too late for its
+   `seconds` times 1.5 is not run (below).
 5. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
 6. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
@@ -591,6 +591,13 @@ theirs.
    the pages, and then reads the commit and the release before and after itself, as on staging.
 5. `preview-hold.sh` keeps the job until the last shard of this run attempt has finished, then the tunnel, its
    DNS record and the cluster are destroyed, also when the job failed or was cancelled.
+6. The preview lives no longer than its job's 30 minutes, whatever the queue for runners. So each shard first
+   runs `preview-hold.sh --fits <its seconds>`: when less of the `preview` job is left than its `seconds` times
+   1.5, or the job has ended, the shard's check is not run and its step "Not run, no time left on the preview for
+   this check" says how long it waited for a runner. The hold does not time out for shards that never got a
+   runner: at its end it warns and names them. `staging-checks-result` lists them as "not run, no runner in
+   time" and passes with a warning when every shard that ran passed; it fails when no shard ran. A shard that
+   started and outlasts the preview still times the hold out, as a check too slow for its shard.
 
 - **Re-run failed jobs works.** When a shard does not pass, the `preview` job fails with it (the hold's exit 3),
   so "Re-run failed jobs" runs it again together with the shards, on a new host (the attempt is in its name).

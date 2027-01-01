@@ -36,11 +36,14 @@ export const RunJobs = z.object({
   ),
 });
 
+export const NOT_RUN_STEP = 'Not run, no time left on the preview for this check';
+
 export interface Shard {
   readonly id: number;
   readonly name: string;
   readonly conclusion: string | null;
   readonly url: string | null;
+  readonly notRun?: boolean;
 }
 
 export function shardsOf(jobs: z.infer<typeof RunJobs>): Shard[] {
@@ -50,13 +53,19 @@ export function shardsOf(jobs: z.infer<typeof RunJobs>): Shard[] {
       name: job.name.split(' / ').at(-1) ?? job.name,
       conclusion: job.conclusion,
       url: job.html_url,
+      ...((job.steps ?? []).some(
+        (step) => step.name === NOT_RUN_STEP && step.conclusion === 'success',
+      ) && { notRun: true }),
     }))
     .filter((job) => job.name.startsWith('staging-checks ('));
 }
 
 export function shardTable(shards: readonly Shard[]): string {
   const rows = shards
-    .map((shard) => `| ${shard.name} | ${shard.conclusion ?? 'not finished'} |\n`)
+    .map(
+      (shard) =>
+        `| ${shard.name} | ${shard.notRun ? 'not run, no runner in time' : (shard.conclusion ?? 'not finished')} |\n`,
+    )
     .join('');
   return `${shards.length} jobs:\n\n| Job | Conclusion |\n| --- | --- |\n${rows}`;
 }
@@ -129,5 +138,18 @@ export function result(inputs: ResultInputs, shards: Shards | null): Result {
       `A shard failed, was cancelled or skipped (staging-checks: ${inputs.checks || 'none'}): see the table and that job's summary.`,
     );
   }
-  return verdict(true, 'passed', 'Every shard passed.');
+  const notRun = shards?.listed ? shards.shards.filter((shard) => shard.notRun) : [];
+  if (notRun.length === 0) return verdict(true, 'passed', 'Every shard passed.');
+  const names = notRun.map((shard) => shard.name).join(', ');
+  const why = `got a runner only when too little of the preview's job was left, so ${notRun.length === 1 ? 'it was' : 'they were'} not run: ${names}. Nothing of the code was found wrong; the next run of develop checks them`;
+  if (shards?.listed && notRun.length === shards.shards.length)
+    return verdict(false, 'FAILED, no check ran', `Every check ${why}.`);
+  return {
+    ...verdict(
+      true,
+      `passed, ${notRun.length} not run`,
+      `Every shard that ran passed. ${notRun.length} ${why}.`,
+    ),
+    annotation: `::warning::browser checks on ${where}: ${notRun.length} not run for want of a runner: ${names}`,
+  };
 }

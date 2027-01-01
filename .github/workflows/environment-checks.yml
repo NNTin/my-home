@@ -416,8 +416,24 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: node tools/ci/perf-wait.mjs
+      - name: Is enough of the preview left for this check?
+        id: fits
+        if: steps.token.outputs.present == 'true' && env.CHECK_ENV == 'preview'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          CHECK_SECONDS: ${{ matrix.seconds }}
+        run: tools/ci/preview-hold.sh --fits "$CHECK_SECONDS"
+      - name: Not run, no time left on the preview for this check
+        if: steps.fits.outputs.fits == 'false'
+        env:
+          NAME: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
+          WAITED: ${{ steps.fits.outputs.waited }}
+        run: |
+          echo "### $NAME on the preview: not run, it got its runner $WAITED s after the run started, too late for the preview" >> "$GITHUB_STEP_SUMMARY"
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
-        if: steps.token.outputs.present == 'true'
+        if: steps.token.outputs.present == 'true' && steps.fits.outputs.fits != 'false'
         uses: ./.github/actions/staging-check
         with:
           check: ${{ matrix.check }}
