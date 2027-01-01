@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { findings, jobs, main, MOST_MINUTES } from './check-timeouts.mjs';
+import { findings, jobs, LONGER, main, MOST_MINUTES } from './check-timeouts.mjs';
 
 const workflow = (...jobTexts) =>
   ['name: CI', '', 'on:', '  push:', '', 'jobs:', ...jobTexts, ''].join('\n');
@@ -129,6 +129,27 @@ describe('the check', () => {
     assert.equal(result.status, 1);
     assert.match(result.errors, /checks\.yml:7 {2}the job actual-runner has no timeout-minutes/);
     assert.doesNotMatch(result.errors, /ci\.yml/);
+  });
+
+  it('gives the one job it names, with a reason, its longer limit and no more, and no other job', () => {
+    const file = '.github/workflows/environment-checks.yml';
+    const { minutes, why } = LONGER[`${file}#preview`];
+    assert.ok(minutes > MOST_MINUTES && why.length > 0);
+    assert.deepEqual(
+      findings(file, workflow(job('preview', `    timeout-minutes: ${minutes}`))),
+      [],
+    );
+    assert.deepEqual(
+      findings(file, workflow(job('preview', `    timeout-minutes: ${minutes + 1}`))),
+      [`${file}:7  the job preview has timeout-minutes: ${minutes + 1}`],
+    );
+    assert.deepEqual(findings(file, workflow(job('perf', `    timeout-minutes: ${minutes}`))), [
+      `${file}:7  the job perf has timeout-minutes: ${minutes}`,
+    ]);
+    assert.deepEqual(
+      findings('ci.yml', workflow(job('preview', `    timeout-minutes: ${minutes}`))),
+      [`ci.yml:7  the job preview has timeout-minutes: ${minutes}`],
+    );
   });
 
   it("holds for this repository's workflows", () => {

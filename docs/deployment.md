@@ -493,8 +493,9 @@ result, pass, fail or not counted, from every job and the lane each job on stagi
 
 The run is as long as its longest shard (about 6 minutes after the deploy). Every job of every workflow has
 `timeout-minutes` of at most 30 and is aborted after that; `pnpm lint` fails on a job without one
-(`tools/ci/check-timeouts.mjs`). The one exception is `${{ matrix.timeout }}` from a matrix whose plan keeps it
-within 30, as the rendering benchmark's (`docs/ci.md` § The rendering benchmark). A job near the limit is made faster or split, never given more time. When a shard
+(`tools/ci/check-timeouts.mjs`). The exceptions are `${{ matrix.timeout }}` from a matrix whose plan keeps it
+within 30, as the rendering benchmark's (`docs/ci.md` § The rendering benchmark), and the job `preview`'s 60 minutes
+(§ The preview of develop). A job near the limit is made faster or split, never given more time. When a shard
 grows:
 
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
@@ -509,9 +510,9 @@ grows:
    over recent runs of `develop`, refreshed with the weights. The account's 20 runners are shared with every pull
    request's CI and with the owner's other repositories. On a busy day the rows wait for a runner and start in
    their order, over 10 minutes or more; they queue while `perf` runs, so most of that wait passes before they
-   may start. Started first, the long rows finish inside the preview's hold. Started last, they keep it open past
-   its end, and the hold names a row that never got a runner "(no runner yet)". `tools/ci/preview-scripts.test.mjs` holds the order, each check once
-   and each shard complete.
+   may start. Started first, the long rows finish inside the preview's hold. `tools/ci/preview-scripts.test.mjs`
+   holds the order, each check once and each shard complete. A row that gets its runner too late for its
+   `seconds` times 1.5 is not run, and fails as such (below).
 5. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
 6. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
@@ -591,6 +592,14 @@ theirs.
    the pages, and then reads the commit and the release before and after itself, as on staging.
 5. `preview-hold.sh` keeps the job until the last shard of this run attempt has finished, then the tunnel, its
    DNS record and the cluster are destroyed, also when the job failed or was cancelled.
+6. The preview lives no longer than its job's 60 minutes, whatever the queue for runners. So each shard first
+   runs `preview-hold.sh --fits <its seconds>`: when less of the `preview` job is left than its `seconds` times
+   1.5, or the job has ended, the shard's check is not run and its step "Not run, no time left on the preview for
+   this check" fails, saying that no runner came before the preview's time ran out and that it is no failure of
+   the code. The hold does not time out for shards that never got a runner: at its end it names them and fails
+   (exit 3), so that "Re-run failed jobs" builds the preview again for them. `staging-checks-result` fails on a
+   shard not run, with its own message and the seconds each waited for a runner, apart from the FAIL lines of the
+   shards that ran: a run of `develop` with a check not run is never green, so it never reaches `main`.
 
 - **Re-run failed jobs works.** When a shard does not pass, the `preview` job fails with it (the hold's exit 3),
   so "Re-run failed jobs" runs it again together with the shards, on a new host (the attempt is in its name).
@@ -604,16 +613,17 @@ theirs.
   fails a superseded commit, should a pull request ever publish again.
 - **A newer push to `develop` waits for the run before it** and replaces a push that waits already. The shards
   run with `!cancelled()`, not `always()`: a job that runs "always" ignores a cancel.
-- **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` holds until that limit, less 2
-  minutes to take the preview down, counted from the job's own start as GitHub lists it. A wait for a runner
-  cannot be given more time, so the checks queue for theirs once the preview answers, together with `perf`'s
-  shards, and wait on them until those have finished: on a busy day the wait for a runner falls into `perf`'s 10
-  to 12 minutes instead of after them. A quicker build leaves the checks more time, never the job. The hold
-  fails when the checks need longer: the slowest check is then made faster or split into more shards (§ Changing
-  the shards), never given more time. A hold that timed out says so, in its error and in the job's last step, and
-  names the checks that were still open: the preview is destroyed under them, so what they report afterwards is
-  the missing preview. The cluster is up about 2.5 minutes after the job starts, `perf`'s slower shard takes 10
-  to 12 minutes, and the slowest check after it up to 10.
+- **60 minutes at most.** The `preview` job alone has 60 minutes (`LONGER` in `tools/ci/check-timeouts.mjs`): the
+  preview lives as long as its job, and its checks queue for the account's runners, shared with every pull
+  request. The worst queue measured is 25 minutes (run 53190005172), the slowest shard takes up to 14 and the
+  cluster is up about 3 minutes after the job starts: 42 minutes, and 60 leave a queue of about 40. `preview-hold.sh`
+  holds until that limit, less 2 minutes to take the preview down, counted from the job's own start as GitHub lists
+  it, and returns as soon as the last check has finished, so a day without a queue costs nothing more. The checks
+  queue for their runners once the preview answers, together with `perf`'s shards, and wait on them until those
+  have finished. A check that started and does not finish in time times the hold out: the slowest check is then
+  made faster or split into more shards (§ Changing the shards), never given more time. A hold that timed out says
+  so, in its error and in the job's last step, and names the checks that were still open: the preview is destroyed
+  under them, so what they report afterwards is the missing preview.
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
   real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D
   pictures there); the database is new and holds no photo, no generated image and no history; the
