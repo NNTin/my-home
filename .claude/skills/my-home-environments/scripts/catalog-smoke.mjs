@@ -7,6 +7,7 @@ import { loadingScreenGone, missedTouchAtRest, missedTouches, SCENE } from './sc
 import { TIMEOUT } from './timeouts.mjs';
 import { chunkLoaded, reacted, settled, until } from './waits.mjs';
 import { launch } from './browser.mjs';
+import { watchServerAnswers } from './server-line.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -132,6 +133,7 @@ async function smoke(out, homeId) {
     for (const { label, viewport, across, ...device } of SCREENS) {
       const open = async ({ fake } = {}) => {
         const context = await browser.newContext({ viewport, ...device });
+        const answeredHere = new Set();
         await context.route('**/*', (route) => {
           const request = route.request();
           const url = new URL(request.url());
@@ -142,6 +144,7 @@ async function smoke(out, homeId) {
             const answer = fake?.(method, url.pathname, request.postData());
             if (answer) {
               faked.push(`${method} ${url.pathname}`);
+              answeredHere.add(request.url());
               if (answer.status >= 400) browser.answeredWithFailure(request.url());
               return route.fulfill(answer);
             }
@@ -153,14 +156,7 @@ async function smoke(out, homeId) {
           });
         });
         const page = await context.newPage();
-        page.on('response', (response) => {
-          const url = new URL(response.url());
-          if (url.host === host && response.status() >= 500) {
-            console.log(
-              `server  ${label}: ${response.status()} ${response.request().resourceType()} ${redact(url.pathname)}`,
-            );
-          }
-        });
+        watchServerAnswers(page, { host, label, answeredHere, redact });
         const errors = [];
         const failed = [];
         page.on('requestfailed', (request) => {

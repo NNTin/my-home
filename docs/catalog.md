@@ -231,6 +231,11 @@ checks that an unknown `/api/…` path is still the api's 404.
 Behind the sign-on, forward auth returns to the address that was asked for after a login. If a deep link lands
 on `/` after the login instead, that is a setting of the sign-on (infrastructure), not of the app.
 
+A page's code loads when the page is first opened. When it does not load (the sign-in ended, so the edge sends
+the request to the sign-on, or the connection dropped), `overlay/PageFailed.tsx` asks the session again: signed
+out, the signed-out notice shows and the page reloads once signed in; otherwise the page says it did not load,
+with a Reload button, instead of staying blank.
+
 ## Testing on an environment
 
 CI runs `catalog-smoke.sh` on every preview of `develop`: the job `staging-checks (catalog)`

@@ -4,6 +4,7 @@ import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress, type Plan } from './loading/loading';
 import { useRoute } from './routing';
 import { NotFound } from './overlay/NotFound';
+import { PageBoundary } from './overlay/PageFailed';
 import { inScope } from './scope/scope';
 import { androidMeasureRequested } from './routing/androidMeasureRequested';
 import { saveWalkSession } from './walk/walkSession';
@@ -77,7 +78,9 @@ export function App() {
   return (
     <>
       <SignedOutNotice />
-      <Page />
+      <PageBoundary>
+        <Page />
+      </PageBoundary>
     </>
   );
 }
