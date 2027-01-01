@@ -26,12 +26,30 @@ import {
 } from './furnitureBatches';
 import { furnitureDraws } from './FurnitureLayer';
 import { furnitureViews } from './furnitureViews';
-import { Mesh, Object3D, PerspectiveCamera, Vector3 } from 'three';
-import { farChosen, farDetailOf, farFor, pixelsPerMetre } from '../graphics/farDetail';
+import {
+  Group,
+  Mesh,
+  Object3D,
+  PerspectiveCamera,
+  Vector2,
+  Vector3,
+  type BufferGeometry,
+} from 'three';
+import {
+  drawFarBy,
+  FAR_HOOKS,
+  farChosen,
+  farDetailOf,
+  farFor,
+  pixelsPerMetre,
+} from '../graphics/farDetail';
 import { edgeTufts, meshTriangles } from '../beautiful/tufts';
 import { initialCamera } from './SceneCanvas';
 import { modelRow } from '../models/assets';
 import type { Batch } from './batches';
+import { walkVisibility } from '../walk/visibility';
+import { roomDraw } from './roomSight';
+import { visibilityRooms } from './roomVisibility';
 
 const DRAW_CALLS = BUDGETS.drawCalls;
 const TRIANGLES_WHOLE = BUDGETS.trianglesWhole;
@@ -125,6 +143,42 @@ function modelTriangles() {
 
 const TUFT_TRIANGLES = 8;
 
+const SIZED = { getDrawingBufferSize: (v: Vector2) => v.set(VIEW.width, VIEW.height) };
+
+function drawnTriangles(geometry: BufferGeometry, camera: PerspectiveCamera): number {
+  const mesh = new Mesh(geometry);
+  const args = [
+    SIZED as never,
+    undefined as never,
+    camera,
+    geometry,
+    mesh.material as never,
+    new Group(),
+  ] as const;
+  FAR_HOOKS.onBeforeRender.call(mesh, ...args);
+  const triangles = (geometry.index?.count ?? 0) / 3;
+  FAR_HOOKS.onAfterRender.call(mesh, ...args);
+  return triangles;
+}
+
+function walkCameras(room: { outline: readonly (readonly [number, number])[]; floor: number }) {
+  const xs = room.outline.map(([x]) => x);
+  const zs = room.outline.map(([, z]) => z);
+  const eye = new Vector3(
+    (Math.min(...xs) + Math.max(...xs)) / 2,
+    room.floor + 1.6,
+    (Math.min(...zs) + Math.max(...zs)) / 2,
+  );
+  return [...Array(8).keys()].map((k) => {
+    const camera = new PerspectiveCamera(60, VIEW.width / VIEW.height, 0.05, 100);
+    camera.position.copy(eye);
+    const yaw = (k * Math.PI) / 4;
+    camera.lookAt(eye.clone().add(new Vector3(Math.cos(yaw), 0, Math.sin(yaw))));
+    camera.updateMatrixWorld();
+    return camera;
+  });
+}
+
 const edgeTuftTriangles = () =>
   shell
     .filter((b) => b.finish === 'grass.lawn')
@@ -216,6 +270,28 @@ describe('draw-call and triangle budgets of "Our home"', () => {
       frame(v).placementParts;
     expect(before).toBeGreaterThan(600);
     expect(frame(v).drawCalls * 5).toBeLessThan(before);
+  });
+
+  it('a walk through the souterrain draws the furniture of the rooms it sees: fewer triangles, no more draw calls', () => {
+    const v = walkVisibility(scene, defaultVisibility(scene), 'first', 'souterrain');
+    const { merged } = furnitureDraws(furnitureViews(ctx, items, scene, v), furnitureMerger());
+    const rooms = visibilityRooms(scene);
+    const souterrain = rooms.rooms.filter((r) => r.levelId === 'souterrain');
+    expect(souterrain.length).toBe(8);
+    for (const room of souterrain) {
+      const shares = walkCameras(room).map((camera) => {
+        drawFarBy(undefined);
+        const counted = merged.map((m) => drawnTriangles(m.geometry, camera));
+        drawFarBy(roomDraw(rooms, camera));
+        const culled = merged.map((m) => drawnTriangles(m.geometry, camera));
+        drawFarBy(undefined);
+        culled.forEach((n, i) => expect(n, room.id).toBeLessThanOrEqual(counted[i] ?? 0));
+        expect(culled.filter((n) => n > 0).length).toBeLessThanOrEqual(merged.length);
+        const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+        return sum(culled) / sum(counted);
+      });
+      expect(Math.min(...shares), room.id).toBeLessThan(0.6);
+    }
   });
 
   it("the Agent HQ's floors with their agents' figures are within the draw-call budget of a phone", () => {

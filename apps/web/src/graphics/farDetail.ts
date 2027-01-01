@@ -78,6 +78,7 @@ export function beforeFarDraw(
   geometry: BufferGeometry,
   camera: Camera,
   bufferHeight: number,
+  farIndex?: BufferAttribute,
 ): void {
   const far = farDetailOf(geometry);
   if (!far) return;
@@ -85,13 +86,24 @@ export function beforeFarDraw(
   chosen.set(object, isFar);
   if (!isFar) return;
   nearIndex.set(geometry, geometry.index);
-  geometry.setIndex(far.index);
+  geometry.setIndex(farIndex ?? far.index);
 }
 
 export function afterFarDraw(geometry: BufferGeometry): void {
   if (!nearIndex.has(geometry)) return;
   geometry.setIndex(nearIndex.get(geometry) ?? null);
   nearIndex.delete(geometry);
+}
+
+export interface FarDraw {
+  before(object: Object3D, geometry: BufferGeometry, camera: Camera, bufferHeight: number): void;
+  after(geometry: BufferGeometry): void;
+}
+
+let instead: FarDraw | undefined;
+
+export function drawFarBy(next: FarDraw | undefined): void {
+  instead = next;
 }
 
 function beforeDraw(
@@ -101,7 +113,12 @@ function beforeDraw(
   camera: Camera,
   geometry: BufferGeometry,
 ) {
-  beforeFarDraw(this, geometry, camera, renderer.getDrawingBufferSize(buffer).y);
+  (instead?.before ?? beforeFarDraw)(
+    this,
+    geometry,
+    camera,
+    renderer.getDrawingBufferSize(buffer).y,
+  );
 }
 
 function afterDraw(
@@ -111,7 +128,7 @@ function afterDraw(
   _camera: Camera,
   geometry: BufferGeometry,
 ) {
-  afterFarDraw(geometry);
+  (instead?.after ?? afterFarDraw)(geometry);
 }
 
 export const FAR_HOOKS = {

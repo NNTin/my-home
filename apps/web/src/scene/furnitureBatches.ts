@@ -6,6 +6,19 @@ import { farDetailOf, setFarDetail } from '../graphics/farDetail';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
 
+export interface PieceRange {
+  box: Box3;
+  near: readonly [number, number];
+  far?: readonly [number, number];
+}
+
+export type CutIndices = Record<string, BufferAttribute>;
+
+function freeCut(this: BufferGeometry) {
+  const { cut } = this.userData as { cut?: CutIndices };
+  for (const [name, index] of Object.entries(cut ?? {})) this.setAttribute(name, index);
+}
+
 export interface PlacedBatch {
   batch: Batch;
   matrix: Matrix;
@@ -86,6 +99,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
       : new Uint16Array(farIndices)
     : undefined;
   const bounds = new Box3();
+  const pieces: PieceRange[] = [];
   let v = 0;
   let i = 0;
   let f = 0;
@@ -96,6 +110,11 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
       world.fromArray(source.matrix);
       bounds.union(turned.copy(source.geometry.boundingBox).applyMatrix4(world));
     }
+    pieces.push({
+      box: source.geometry.boundingBox ? turned.clone() : new Box3(),
+      near: [i, source.index.length],
+      ...(farIndex && { far: [f, source.far.length] as const }),
+    });
     place(
       from.array,
       source.geometry.getAttribute('normal').array,
@@ -117,6 +136,8 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
+  geometry.userData = { ...geometry.userData, pieces };
+  geometry.addEventListener('dispose', freeCut);
   if (farIndex)
     setFarDetail(geometry, {
       index: new BufferAttribute(farIndex, 1),

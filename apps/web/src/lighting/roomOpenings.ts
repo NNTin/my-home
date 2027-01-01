@@ -12,10 +12,10 @@ export interface OutlinedRoom {
 export type LevelWall = Box & { levelId: string };
 
 const EPS = 0.01;
-const STEP = 0.05;
+export const STEP = 0.05;
 export const OPEN_LENGTH = 0.3;
 
-function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
+export function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
   return walls.some(({ center, size, rotationY }) => {
     const [dx, dz] = [x - center[0], z - center[2]];
     const [c, s] = [Math.cos(rotationY), Math.sin(rotationY)];
@@ -26,10 +26,10 @@ function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
   });
 }
 
-const edges = (outline: readonly Vec2[]): [Vec2, Vec2][] =>
+export const edges = (outline: readonly Vec2[]): [Vec2, Vec2][] =>
   outline.map((corner, i) => [corner, outline[(i + 1) % outline.length] ?? corner]);
 
-function shared([a, b]: [Vec2, Vec2], [c, d]: [Vec2, Vec2]): [Vec2, Vec2] | undefined {
+export function shared([a, b]: [Vec2, Vec2], [c, d]: [Vec2, Vec2]): [Vec2, Vec2] | undefined {
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
   const length = Math.hypot(dx, dz);
   if (length < EPS) return undefined;
