@@ -216,7 +216,15 @@ export function ArHome({ home, frame }: { home: ArHomeScene; frame: ArFrame }) {
     [home],
   );
   return (
-    <FrameLoop governor={governor} phone rig={rig} emitters={emitters} eye beautiful={false}>
+    <FrameLoop
+      governor={governor}
+      phone
+      rig={rig}
+      emitters={emitters}
+      eye
+      beautiful={false}
+      pacedByXr
+    >
       <ShellMeshes scene={home.scene} visibility={home.visibility} />
       <FurnitureLayer items={home.furniture} handlers={IDLE} touch editable={false} />
       <ArDoors home={home} frame={frame} />

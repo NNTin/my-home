@@ -252,6 +252,7 @@ const perfLine = z.object({
   viewerPixelRatio: z.number().nullable(),
   arFrames: z.number(),
   arMs: z.number(),
+  arOnGpu: z.object({ mean: z.number(), most: z.number() }).nullable().exactOptional(),
   overlayChanges: z.number(),
   pixelRatio: z.number(),
   layer: z.object({ width: z.number(), height: z.number() }).nullable(),
