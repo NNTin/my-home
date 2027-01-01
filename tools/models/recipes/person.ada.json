@@ -1,0 +1,69 @@
+{
+  "id": "person.ada",
+  "kind": "person",
+  "name": "Ada",
+  "file": "person.ada.glb",
+  "source": {
+    "file": "Exports/Godot - UE/Female.glb",
+    "sha256": "234776fe8e9a939642f80120153ae4c7287ae7f43ed15bc14a23bde3db79a184",
+    "meshes": { "body": "F_Human_Body", "hair": "F_Hair_Long", "eyes": "F_Eyes" }
+  },
+  "clips": {
+    "file": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
+    "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+    "standing": "Idle_Loop",
+    "seated": "Sitting_Idle_Loop",
+    "from": {
+      "idle": "Idle_Loop",
+      "walk": "Walk_Loop",
+      "sit-down": "Sitting_Enter",
+      "sit-idle": "Sitting_Idle_Loop",
+      "stand-up": "Sitting_Exit",
+      "meet": "Sitting_Talking_Loop"
+    },
+    "walkStrideMetres": 1.3,
+    "seatedClips": ["sit-down", "sit-idle", "stand-up", "meet", "type", "read", "nod"]
+  },
+  "triangles": { "body": 4150, "hair": 450 },
+  "waistAbovePelvis": 0.1,
+  "palette": {
+    "skin": "#b98363",
+    "top": "#5b7fa6",
+    "trousers": "#3c4452",
+    "shoes": "#2a2d33",
+    "hair": "#3b2a22",
+    "shell": "#d9dde3",
+    "lens": "#1b232c",
+    "accent": "#7fb2e6",
+    "strap": "#3a4048"
+  },
+  "states": {
+    "idle": { "pose": "stand", "clip": "idle" },
+    "walk": { "pose": "stand", "clip": "walk" },
+    "sit": { "pose": "stand", "clip": "sit-idle" },
+    "lie": { "pose": "stand", "clip": "lie-down" }
+  },
+  "collision": { "radius": 0.25, "height": 1.8 },
+  "provenance": {
+    "tool": "tools/models/lib/person.mjs: Quaternius' base body cut to the house rig, simplified, goggles and a palette of our own; Quaternius' clips retargeted, and clips of our own",
+    "licence": "CC0 1.0",
+    "sources": [
+      {
+        "name": "Quaternius, Universal Base Characters (Standard)",
+        "version": "the Standard zip of 2026-12-30",
+        "url": "https://quaternius.itch.io/universal-base-characters",
+        "licence": "CC0 1.0",
+        "zipSha256": "8b1e799844051f6606b4239600895f0cee493cb5dc724abb37a1297c90bd1287",
+        "file": "Exports/Godot - UE/Female.glb"
+      },
+      {
+        "name": "Quaternius, Universal Animation Library (Standard)",
+        "version": "v3.0",
+        "url": "https://quaternius.itch.io/universal-animation-library",
+        "licence": "CC0 1.0",
+        "zipSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+        "file": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"
+      }
+    ]
+  }
+}

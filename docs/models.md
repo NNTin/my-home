@@ -1,7 +1,7 @@
 # Models: GLB files and the home's actors
 
-Most of the home is drawn from parameters. A GLB model is for what parameters cannot say: a pet today, decorative
-objects and people later. The plan, its measurements and what is still to come are in
+Most of the home is drawn from parameters. A GLB model is for what parameters cannot say: the pets, a device whose parts
+turn, and Agent HQ's people. The plan, its measurements and what is still to come are in
 [design/glb-models.md](design/glb-models.md); this page says what is built.
 
 ## An actor
@@ -248,8 +248,7 @@ browser. A rigid model is drawn at rest, panned, tilted and both.
 6. Quantize, meshopt, check the limits (`tools/models/lib/limits.mjs`).
 7. A pose with `far` in its recipe gets a far mesh after the vertices are reordered ([A far mesh](#a-far-mesh)).
 
-A source that already has a skeleton and clips needs the rig step replaced by a renaming of its clips; that is
-not built.
+A source that already has a skeleton and clips takes another way: [A person](#a-person).
 
 ## A rigid model with nodes
 
@@ -279,6 +278,42 @@ disc, about the vertical through the base's centre), `tilt` (the head about its 
 and `lens`, midway between the two lenses because which one captures is not known. At rest the lens looks
 along `-z`. Within the default limits it has 3,944 triangles and 35 kB.
 
+## A person
+
+Agent HQ's people are skinned models made from a rigged source, Ada first (`person.ada.glb`, row `person.ada`,
+recipe `tools/models/recipes/person.ada.json`). The design, the sources and their licences are in
+[design/people.md](design/people.md). No viewer draws a person yet: the row and the file are there for the person
+page and the agents.
+
+`pnpm models:build person.ada <Female.glb> <UAL1_Standard.glb>` (through the heavy queue) takes
+Quaternius' base body and animation library, the two files of their Standard zips named in the recipe; it refuses
+files whose checksum is not the recipe's. `tools/models/lib/person.mjs` imports the rigged source:
+
+1. **The house rig.** The body's 65 joints are cut to 27 (`HOUSE_RIG`, `tools/models/lib/humanoid.mjs`): the trunk,
+   head, arms and legs, and per hand one finger bone and the thumb. A dropped joint's weights go to the kept joint it
+   merges into (a finger chain into `index_01`, the thumb into `thumb_01`, a leaf into its parent).
+2. **The mesh.** The body (to 4,150 triangles) and its hair (to 450) are welded and simplified; the eye, lash and
+   brow meshes are dropped. The model is turned to face `-z` with its soles on the floor.
+3. **The goggles** (`tools/models/lib/goggles.mjs`) are built from primitives and fitted to the head at eye height:
+   a shell, a dark lens with two round eye lights, two brows and a line in the accent colour, a strap round the head
+   and one over it, about 210 triangles, weighted wholly to `Head`.
+4. **The palette.** Each triangle takes one cell of a 32² lossless WebP by what it is: skin, top, trousers and shoes
+   by the joint that moves it most (top and trousers cut at 0.1 m above the pelvis), the hair, and the goggles' four
+   colours. A triangle's three corners share one cell, so no colour bleeds; the recipe gives the colours.
+5. **Quaternius' clips** are retargeted, not copied: each joint turns from its own rest as the library's joint turned
+   from the library's rest, and the pelvis moves by the ratio of the two pelvis heights. `idle`, `walk`, `sit-down`,
+   `sit-idle`, `stand-up` and `meet` (seated talking) come from the library.
+6. **Our clips** (`tools/models/lib/desk-motion.mjs`) are posed from those frames with a two-bone reach for the
+   hands: `type` (the hands on the keys of a 0.75 m desk, tapping in turn), `read`, `nod`, `wave` and `lie-down`
+   (turn, sit on the daybed's edge, lie back).
+7. Redundant keys are dropped, then quantize, meshopt and the limits of a person: those of every model, with 32
+   joints.
+
+The row gives each clip where it came from (`from`), the walk's `strideMetres` (the library's 1.3 m scaled to the
+body), the `seatMetres` a seated clip sits on (measured: the lowest point of the hips in `sit-idle`) or the daybed's
+0.5 m for `lie-down`, and `type`'s `keyboardMetres`, the height of the hands at that seat. A viewer lifts the hips by
+a seat's height minus `seatMetres`.
+
 ## A far mesh
 
 Seen from the first view, a cat is about 12 pixels long, and her 18,672 triangles were a quarter of the frame.
@@ -301,6 +336,13 @@ A pose with `"far": { "share": 0.15, "error": 0.02 }` in its recipe also has a l
 
 ## Tests
 
+- `tools/models/person.test.mjs`: the rig cut and its merges, the palette, the reach, the retargeting and the
+  goggles by themselves; then Ada's file: CC0 sources with their URL, version and checksums, one material and one
+  palette image of the recipe's colours, the 27 joints, the soles on the floor and the feet over the pivot, a walk
+  whose planted feet match its stride within 6% and stray less than 5 cm from the ground they stand on (the
+  library's walk does not plant a foot exactly), the seated hips at `seatMetres`, the typing hands at
+  `keyboardMetres`, lying flat on the daybed, loops that join and one-off clips that start and end where the next
+  begins.
 - `tools/models/build.test.mjs`: each step by itself, the whole pipeline on a made-up sheet of two boxes, a
   rigid recipe on two named boxes, and the primitives' windings.
 - `tools/models/build.test.mjs` and `assets.test.mjs`: a far mesh uses its pose's vertices with at most its share of
