@@ -35,13 +35,19 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
-import { farChosen, farDetailOf, farFor, pixelsPerMetre } from '../graphics/farDetail';
+import {
+  drawFarBy,
+  FAR_HOOKS,
+  farChosen,
+  farDetailOf,
+  farFor,
+  pixelsPerMetre,
+} from '../graphics/farDetail';
 import { edgeTufts, meshTriangles } from '../beautiful/tufts';
 import { initialCamera } from './SceneCanvas';
 import { modelRow } from '../models/assets';
 import type { Batch } from './batches';
 import { walkVisibility } from '../walk/visibility';
-import { cullRooms, ROOM_HOOKS } from './roomCulling';
 import { roomDraw } from './roomSight';
 import { visibilityRooms } from './roomVisibility';
 
@@ -149,9 +155,9 @@ function drawnTriangles(geometry: BufferGeometry, camera: PerspectiveCamera): nu
     mesh.material as never,
     new Group(),
   ] as const;
-  ROOM_HOOKS.onBeforeRender.call(mesh, ...args);
+  FAR_HOOKS.onBeforeRender.call(mesh, ...args);
   const triangles = (geometry.index?.count ?? 0) / 3;
-  ROOM_HOOKS.onAfterRender.call(mesh, ...args);
+  FAR_HOOKS.onAfterRender.call(mesh, ...args);
   return triangles;
 }
 
@@ -274,11 +280,11 @@ describe('draw-call and triangle budgets of "Our home"', () => {
     expect(souterrain.length).toBe(8);
     for (const room of souterrain) {
       const shares = walkCameras(room).map((camera) => {
-        cullRooms(undefined);
+        drawFarBy(undefined);
         const counted = merged.map((m) => drawnTriangles(m.geometry, camera));
-        cullRooms(roomDraw(rooms, camera));
+        drawFarBy(roomDraw(rooms, camera));
         const culled = merged.map((m) => drawnTriangles(m.geometry, camera));
-        cullRooms(undefined);
+        drawFarBy(undefined);
         culled.forEach((n, i) => expect(n, room.id).toBeLessThanOrEqual(counted[i] ?? 0));
         expect(culled.filter((n) => n > 0).length).toBeLessThanOrEqual(merged.length);
         const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);

@@ -95,6 +95,17 @@ export function afterFarDraw(geometry: BufferGeometry): void {
   nearIndex.delete(geometry);
 }
 
+export interface FarDraw {
+  before(object: Object3D, geometry: BufferGeometry, camera: Camera, bufferHeight: number): void;
+  after(geometry: BufferGeometry): void;
+}
+
+let instead: FarDraw | undefined;
+
+export function drawFarBy(next: FarDraw | undefined): void {
+  instead = next;
+}
+
 function beforeDraw(
   this: Object3D,
   renderer: WebGLRenderer,
@@ -102,7 +113,12 @@ function beforeDraw(
   camera: Camera,
   geometry: BufferGeometry,
 ) {
-  beforeFarDraw(this, geometry, camera, renderer.getDrawingBufferSize(buffer).y);
+  (instead?.before ?? beforeFarDraw)(
+    this,
+    geometry,
+    camera,
+    renderer.getDrawingBufferSize(buffer).y,
+  );
 }
 
 function afterDraw(
@@ -112,7 +128,7 @@ function afterDraw(
   _camera: Camera,
   geometry: BufferGeometry,
 ) {
-  afterFarDraw(geometry);
+  (instead?.after ?? afterFarDraw)(geometry);
 }
 
 export const FAR_HOOKS = {

@@ -1,10 +1,10 @@
 import { BufferAttribute, Vector3, type Box3, type BufferGeometry, type Camera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
-import { afterFarDraw, beforeFarDraw, farDetailOf } from '../graphics/farDetail';
+import { afterFarDraw, beforeFarDraw, farDetailOf, type FarDraw } from '../graphics/farDetail';
 import { outsideBy, type LampRoom } from '../lighting/lamps';
 import { viewPlanes } from '../lighting/viewRegion';
 import { chunkLoaded } from '../published/states';
-import type { PieceRange, RoomDraw } from './roomCulling';
+import { piecesOf, type PieceRange } from './furnitureBatches';
 import { visibilityRooms, visibleRooms, type VisibilityRooms } from './roomVisibility';
 
 chunkLoaded('roomSight');
@@ -157,13 +157,14 @@ function shownOf(
 
 export const sightOf = (scene: HomeScene): VisibilityRooms => visibilityRooms(scene);
 
-export function roomDraw(rooms: VisibilityRooms, camera: Camera): RoomDraw {
+export function roomDraw(rooms: VisibilityRooms, camera: Camera): FarDraw {
   const watch: Watch = { camera, rooms, seen: new Float64Array(32).fill(NaN), view: undefined };
   const full = new WeakMap<BufferGeometry, BufferAttribute | null>();
   return {
-    before(object, geometry, drawn, height, pieces) {
-      const v = drawn === camera ? viewOf(watch) : undefined;
-      const shown = v ? shownOf(geometry, pieces, culledOf(geometry), v) : undefined;
+    before(object, geometry, drawn, height) {
+      const pieces = piecesOf(geometry);
+      const v = pieces && drawn === camera ? viewOf(watch) : undefined;
+      const shown = pieces && v ? shownOf(geometry, pieces, culledOf(geometry), v) : undefined;
       if (shown) {
         full.set(geometry, geometry.index);
         geometry.setIndex(shown.near);

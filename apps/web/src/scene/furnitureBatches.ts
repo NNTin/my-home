@@ -5,7 +5,15 @@ import { materialKey } from '../builder/materialKey';
 import { farDetailOf, setFarDetail } from '../graphics/farDetail';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
-import { cullByRoom, type PieceRange } from './roomCulling';
+
+export interface PieceRange {
+  box: Box3;
+  near: readonly [number, number];
+  far?: readonly [number, number];
+}
+
+export const piecesOf = (geometry: BufferGeometry): readonly PieceRange[] | undefined =>
+  (geometry.userData as { pieces?: readonly PieceRange[] }).pieces;
 
 export interface PlacedBatch {
   batch: Batch;
@@ -124,7 +132,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
-  cullByRoom(geometry, pieces);
+  geometry.userData = { ...geometry.userData, pieces };
   if (farIndex)
     setFarDetail(geometry, {
       index: new BufferAttribute(farIndex, 1),

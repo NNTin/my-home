@@ -356,21 +356,21 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 
 ## Code
 
-| Part                                  | Where                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| Walkable world, collision, start pose | `apps/web/src/walk/world.ts`                                             |
-| Figure, input mapping, pose maths     | `apps/web/src/walk/figure.ts`                                            |
-| Frame loop, keyboard, follow easing   | `apps/web/src/walk/useWalk.ts`                                           |
-| Sensor maths, camera modes            | `apps/web/src/walk/orientation.ts`, `useCompass.ts`, `calibration.ts`    |
-| Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                            |
-| Controls                              | `apps/web/src/walk/WalkHud.tsx`, `WalkControls.tsx`, `Joystick.tsx`      |
-| Requests list, what Escape closes     | `apps/web/src/walk/WalkRequests.tsx`, `walkLayers.ts`                    |
-| Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                                  |
-| The model's picture of a photo        | `apps/web/src/capture/poseRender.ts`, `scene/useModelShot.ts`            |
-| Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                    |
-| Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                       |
-| Figure and camera in the 3D scene     | `apps/web/src/scene/WalkRig.tsx`                                         |
-| Rooms seen, furniture left out        | `apps/web/src/scene/roomVisibility.ts`, `roomSight.ts`, `roomCulling.ts` |
+| Part                                  | Where                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| Walkable world, collision, start pose | `apps/web/src/walk/world.ts`                                              |
+| Figure, input mapping, pose maths     | `apps/web/src/walk/figure.ts`                                             |
+| Frame loop, keyboard, follow easing   | `apps/web/src/walk/useWalk.ts`                                            |
+| Sensor maths, camera modes            | `apps/web/src/walk/orientation.ts`, `useCompass.ts`, `calibration.ts`     |
+| Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                             |
+| Controls                              | `apps/web/src/walk/WalkHud.tsx`, `WalkControls.tsx`, `Joystick.tsx`       |
+| Requests list, what Escape closes     | `apps/web/src/walk/WalkRequests.tsx`, `walkLayers.ts`                     |
+| Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                                   |
+| The model's picture of a photo        | `apps/web/src/capture/poseRender.ts`, `scene/useModelShot.ts`             |
+| Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                     |
+| Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                        |
+| Figure and camera in the 3D scene     | `apps/web/src/scene/WalkRig.tsx`                                          |
+| Rooms seen, furniture left out        | `apps/web/src/scene/roomVisibility.ts`, `roomSight.ts`, `RoomCulling.tsx` |
 
 The frame loop runs outside the canvas and only the controls re-render while the figure moves; the 3D scene
 reads the figure from a ref every frame.
