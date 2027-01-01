@@ -31,6 +31,7 @@ const PAGE_GLOBALS = {
     'ShadowRoot',
   ],
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
+  'compass-view.mjs': ['document', 'window'],
   'gl-tally.mjs': [
     'window',
     'document',
