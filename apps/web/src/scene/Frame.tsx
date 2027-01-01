@@ -14,7 +14,7 @@ import {
   useEnvironments,
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
-import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
+import { FrameOutput, gpuIdle } from './output';
 import { frameTurn } from './frameTurn';
 import { adaptationAsked } from './adaptation';
 import { FrameContext as Context, type FrameControl } from './frameControl';
@@ -234,7 +234,7 @@ export function FrameLoop({
       onStepDown: () => notice.current?.(STEPPED_DOWN),
       whenDrawn: (done) => {
         const idle = async () => {
-          await gpuIdle(gl.getContext(), DRAWN_WAIT_MS);
+          await gpuIdle(gl.getContext());
           done();
         };
         void idle();

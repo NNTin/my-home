@@ -27,7 +27,7 @@ import { FxaaPass } from './fxaa';
 import { outputSwitches } from './outputSwitches';
 import { STILL_SAMPLES, STILL_SAMPLES_PER_FRAME, StillSamples } from './still';
 import { stillDrawn } from '../quality/stillReport';
-import { gpuIdle } from './gpuIdle';
+import { gpuIdle, GPU_WAIT_MS } from './gpuIdle';
 import { cameraInset } from './cameraInset';
 import { NO_BLOOM, OUTPUT_FRAGMENT } from './outputFragment';
 import { EyeAdaptation, type AdaptationReadout } from './adaptation';
@@ -72,10 +72,6 @@ export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): 
 
 export const usesFxaa = (tier: Tier, antialiasing: Antialiasing = 'best'): boolean =>
   outputSwitches.fxaa && antialiasing !== 'off' && targetSamples(tier, antialiasing) === 0;
-
-export const DRAWN_WAIT_MS = 1000;
-export const FRAME_FENCE_MS = 10_000;
-const WARM_UP_WAIT_MS = 10_000;
 
 export class FrameOutput {
   private readonly targets = new Map<TargetKind, WebGLRenderTarget>();
@@ -140,7 +136,7 @@ export class FrameOutput {
     private readonly renderer: WebGLRenderer,
     { adapts = true, now = () => performance.now() }: { adapts?: boolean; now?: () => number } = {},
   ) {
-    this.fence = frameFence(renderer.getContext(), FRAME_FENCE_MS);
+    this.fence = frameFence(renderer.getContext(), GPU_WAIT_MS);
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
@@ -401,7 +397,7 @@ export class FrameOutput {
     const { sum: frame, done } = this.still.draw(camera, size, this.camera, sample, count);
     if (!done) return { frame, tier: 'beautiful', shadedMoving: false, done };
     const measured = async () => {
-      await gpuIdle(this.renderer.getContext(), WARM_UP_WAIT_MS);
+      await gpuIdle(this.renderer.getContext());
       stillDrawn(STILL_SAMPLES, performance.now() - started);
     };
     void measured();
@@ -420,13 +416,13 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
-    const idle = () => gpuIdle(renderer.getContext(), WARM_UP_WAIT_MS);
+    const idle = () => gpuIdle(renderer.getContext());
     if (steps) await warmUp(renderer, scene, camera, paced(steps, idle), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.addBloom(this.draw(scene, camera, 'beautiful').frame, true);
       renderer.setRenderTarget(null);
-      await gpuIdle(renderer.getContext(), WARM_UP_WAIT_MS);
+      await gpuIdle(renderer.getContext());
     }
   }
 

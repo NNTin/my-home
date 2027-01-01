@@ -194,14 +194,16 @@ to a new height. The walk [minimap](walking.md#minimap) is SVG outside the canva
 nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame governor
 (`apps/web/src/quality/governor.ts`) marks the canvas with `data-frame="moving|settled"` and
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
-settled frame. Settled means the GPU has drawn it. At most two frames are on the GPU at once (fences,
+settled frame. Settled means the GPU has drawn it: the settle waits for a fence placed after the view's last frame
+(`gpuIdle`), not for a set time. At most two frames are on the GPU at once (fences,
 `FRAMES_IN_FLIGHT` in `apps/web/src/scene/frameFence.ts`): a drag, a walk or an orbit draws at once while the last
 frame is still being drawn, and the one after waits for the older one to finish, however long that takes. A frame
 at rest (a refine, a frame the settle owes, a live agent's idle loop) waits for an idle GPU, so the second place is
-always free for the first frame of a move, even when the settle's wait ended before the GPU did. So a slow GPU
-holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
-GPU's current frame still open after 10 s (`FRAME_FENCE_MS`), lets another frame through; a cap of a second let
-SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame. The AR home view
+always free for the first frame of a move. So a slow GPU holds two frames of work, and closing the page waits for
+no more than that. Every wait for the GPU (a frame's fence, the settle, the warm-up, the still's time) ends on a
+lost context or after 10 s (`GPU_WAIT_MS` in `apps/web/src/scene/gpuIdle.ts`), so only a lost context, or the
+GPU's current frame still open after 10 s, lets another frame through; a cap of a second let SwiftShader fall a
+minute behind, and one frame in flight left a drag on it without a frame. The AR home view
 ([android.md](android.md#locate-the-measurement)) waits for no fence (`pacedByXr`): the XR compositor paces its frames, and a frame it
 skips shows the simple shapes instead of the home. Its diagnostics count the frames still on the GPU after each.
 
@@ -244,7 +246,8 @@ settings, remembered on the device (`docs/graphics.md`), and `?quality=` sets it
 - **Fast** draws fast frames always.
 - **Auto** (a phone's default) draws fast frames while a finger moves the view, and **one beautiful frame**
   200 ms after the last frame, when nothing moves any more: ambient occlusion, 4 samples of anti-aliasing, a
-  softer sun shadow, and grass tufts on the lawns (along their edges and within 6 m of the camera). Then it stops; at rest nothing is drawn.
+  softer sun shadow, and grass tufts on the lawns (along their edges and within 6 m of the camera). Then it stops:
+  at rest only a live agent's idle loop draws, at the tier on screen.
 - **Beautiful** (a desktop's default) draws every frame that way.
 
 The beautiful tier's code is a **lazy chunk** (`render-beautiful`), asked for after the first frame; until it

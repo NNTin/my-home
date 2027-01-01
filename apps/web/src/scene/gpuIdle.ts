@@ -1,6 +1,7 @@
 import { createScope } from '../scope/scope';
 
 const GPU_POLL_MS = 25;
+export const GPU_WAIT_MS = 10_000;
 export type GpuFence = Pick<
   WebGL2RenderingContext,
   | 'fenceSync'
@@ -11,7 +12,7 @@ export type GpuFence = Pick<
   | 'TIMEOUT_EXPIRED'
 >;
 
-export function gpuIdle(gl: WebGLRenderingContext | GpuFence, maxMs: number): Promise<void> {
+export function gpuIdle(gl: WebGLRenderingContext | GpuFence, maxMs = GPU_WAIT_MS): Promise<void> {
   if (!('fenceSync' in gl)) return Promise.resolve();
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!sync) return Promise.resolve();

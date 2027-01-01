@@ -5,13 +5,7 @@ import { FrameGovernor, type FrameState, type Tier } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import type { FrameFenceContext } from '../scene/frameFence';
 import { frameTurn } from '../scene/frameTurn';
-import {
-  DRAWN_WAIT_MS,
-  FrameOutput,
-  gpuIdle,
-  type Antialiasing,
-  type GpuFence,
-} from '../scene/output';
+import { FrameOutput, gpuIdle, type Antialiasing, type GpuFence } from '../scene/output';
 import { createScope } from '../scope/scope';
 import { report } from './governorRig';
 
@@ -275,7 +269,7 @@ function startModel(options: ModelOptions) {
     beforeSettle: () => sunFollowsMove || output.owesSettle(),
     whenDrawn: (done) => {
       const idle = async () => {
-        await gpuIdle(gpu.gl, DRAWN_WAIT_MS);
+        await gpuIdle(gpu.gl);
         done();
       };
       void idle();
