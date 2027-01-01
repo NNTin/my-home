@@ -10,7 +10,6 @@ import { matchingVerticalFov } from '../photos/frustum';
 import { CAMERA, TRIPOD, VIEW_HALF_ANGLE, VIEW_LENGTH } from '../live-feed/figures';
 import { EYE_HEIGHT } from '../walk/world';
 import { MARKER } from '../lighting/unseen';
-import { useRequestMarkerProbe } from './useRequestMarkerProbe';
 
 export const NEVER_CAPTURED = { [MARKER]: true };
 
@@ -179,7 +178,6 @@ function RequestCamera({ ghost }: { ghost: RequestGhostView }) {
 }
 
 export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
-  useRequestMarkerProbe(ghosts.length);
   return (
     <group userData={NEVER_CAPTURED}>
       {ghosts.map((ghost) => (

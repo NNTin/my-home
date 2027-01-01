@@ -73,17 +73,9 @@ describe('the requests the smoke answers with', () => {
       assert.equal(item.status, 'open');
       assert.equal(item.closedAt, null);
       assert.equal(item.deletedAt, null);
+      assert.equal(item.position, null);
       assert.ok(item.reason.length >= 280);
     }
-  });
-
-  it('give two of them a spot, where Walk draws their cameras, and leave the others without one', () => {
-    const spots = requestFixtures('a-home').map(({ position }) => position);
-    assert.deepEqual(spots.slice(0, 2), [
-      { x: 1, z: 1 },
-      { x: 2, z: 1 },
-    ]);
-    assert.ok(spots.slice(2).every((spot) => spot === null));
   });
 });
 

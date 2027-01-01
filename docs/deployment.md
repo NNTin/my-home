@@ -412,9 +412,8 @@ with the home it runs in; a test fails on one that has none.
   `/thumbnail`) answers 404 and the list of photo requests is empty, as on a pull request's preview, whose database
   is new. Staging's store holds the seed's textures (a rug, the curtains) and its open requests draw cameras in
   walk mode, so without this staging's shots of a commit differ from the baseline that `develop`'s preview shot of
-  the same commit. Other checks see both: the `mobile` check `textures` asks that each seed texture the store serves
-  is loaded and arrives as an image, and `walk-requests` that Walk draws a camera at each open request with a spot
-  (`window.__myHomeRequestMarkers`).
+  the same commit. Other checks see the store: the `mobile` check `textures` asks that each seed texture the store
+  serves is loaded and arrives as an image.
 - A pull request from a fork is not deployed and so not checked.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts

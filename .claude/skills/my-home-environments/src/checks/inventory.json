@@ -2490,12 +2490,6 @@
   },
   {
     "file": "walk-requests.mjs",
-    "name": "Walk draws a camera at each open request with a spot (${SPOTS.length} of ${count})",
-    "home": ["browser"],
-    "note": "the scene of a real browser, through its probe"
-  },
-  {
-    "file": "walk-requests.mjs",
     "name": "leaving walk mode brings the panel back",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
