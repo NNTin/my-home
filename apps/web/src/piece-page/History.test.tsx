@@ -53,11 +53,13 @@ const rows = () =>
 describe('the history of a use', () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     window.location.hash = '';
   });
 
   it('lists who, when and what, newest first', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-01-02T00:00:00.000Z') });
     const api = openPiece('/catalog/openings/window.casement', {
       history: [ownerEntry],
       actor: 'agent',
