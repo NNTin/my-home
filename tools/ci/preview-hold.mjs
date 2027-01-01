@@ -19,9 +19,9 @@ should GitHub list perf's shards alone and finished, none cancelled nor skipped,
 A check still open but not running names itself "(no runner yet)": on a busy day it waits for one of the
 account's runners.
 The hold ends where its own job's time does: at the start of this attempt's job "preview", as GitHub lists it, plus
-PREVIEW_JOB_SECONDS (1800, the job's timeout-minutes), less PREVIEW_AFTER_HOLD_SECONDS (120) for taking the preview
+PREVIEW_JOB_SECONDS (3600, the job's timeout-minutes), less PREVIEW_AFTER_HOLD_SECONDS (120) for taking the preview
 down. So the wait for perf's shards and a quick build leave the checks more, never the job: until its own job is
-listed, the hold ends PREVIEW_HOLD_SECONDS (1320) after it started.
+listed, the hold ends PREVIEW_HOLD_SECONDS (3120) after it started.
 Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_JOB_SECONDS,
 PREVIEW_AFTER_HOLD_SECONDS, PREVIEW_HOLD_SECONDS and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
@@ -29,18 +29,20 @@ Exit 3 when one failed, was cancelled or was skipped: the job then fails too, so
 runs it again with the checks and they find a preview. Exit 1 when the hold timed out: a check that ran did not
 finish in time. It says so, names the checks still open, and writes timed-out=true, seconds= and open= (their
 names) to GITHUB_OUTPUT for the job's last step (failed-checks.sh). Checks that never got a runner do not time it
-out: at its end it warns and names them, and each reports itself not run when it starts (--fits below). A check suite that does not fit is made faster or split
+out: at its end it names them and exits 3, since each fails as not run when it starts (--fits below), so that
+"Re-run failed jobs" builds the preview again for them. A check suite that does not fit is made faster or split
 into shards, never given a longer limit.
 
 preview-hold.sh --fits SECONDS, run by a check before it starts: the preview ends where the hold does, so a check
 that waited for a runner until too little of the preview's job is left would fail on a preview that is taken down
 under it. It reads the start of this attempt's job "preview" and writes fits=false and waited= (the seconds since the
 attempt started) to GITHUB_OUTPUT when less is left than SECONDS times ${FIT_FACTOR_TEXT}, or the job has ended; the
-check is then not run, and says so, instead of failing. Exit 0 whether it fits or not, 2 without SECONDS.`;
+check is then not run: its next step says so and fails, as no failure of the code. Exit 0 whether it fits or
+not, 2 without SECONDS.`;
 
-export const JOB_SECONDS = 1800;
+export const JOB_SECONDS = 3600;
 export const AFTER_HOLD_SECONDS = 120;
-export const HOLD_SECONDS = 1320;
+export const HOLD_SECONDS = 3120;
 export const FIT_FACTOR = Number(FIT_FACTOR_TEXT);
 
 /**
@@ -223,9 +225,9 @@ export async function main(args, env, deps) {
     }
     if (deps.now() >= deadline && queuedOnly(state)) {
       deps.out(
-        `::warning::The preview's time is up after ${deps.now() - started} s with ${state.open} of ${state.all} checks still waiting for a runner: ${state.openNames.join(', ')}. Each finds the preview gone when it starts and reports itself not run (preview-hold.sh --fits); the ${state.all - state.open} that ran have finished.`,
+        `::error::The preview's time is up after ${deps.now() - started} s with ${state.open} of ${state.all} checks still waiting for a runner: ${state.openNames.join(', ')}. Each finds the preview gone when it starts and fails as not run (preview-hold.sh --fits), no failure of the code; this job fails with them so that "Re-run failed jobs" builds the preview again for them.`,
       );
-      return state.bad > 0 ? 3 : 0;
+      return 3;
     }
     if (deps.now() >= deadline) {
       const held = deps.now() - started;
@@ -280,7 +282,7 @@ async function fits(seconds, env, deps) {
   const waited = Math.max(0, deps.now() - Math.floor(Date.parse(since) / 1000));
   const gone = left === 0 ? 'the preview was already taken down' : `the preview had ${left} s left`;
   deps.out(
-    `::warning::Not run: this check got its runner ${waited} s after the run attempt started, and ${gone}, less than the ${need} s it needs (${seconds} s measured, times ${FIT_FACTOR}). Nothing of the code was found wrong: the check waited for a runner while the preview's job ran out (docs/deployment.md § The preview of develop).`,
+    `Not run: this check got its runner ${waited} s after the run attempt started, and ${gone}, less than the ${need} s it needs (${seconds} s measured, times ${FIT_FACTOR}). Nothing of the code was found wrong: the check waited for a runner while the preview's job ran out (docs/deployment.md § The preview of develop).`,
   );
   deps.output('fits', 'false');
   deps.output('waited', String(waited));

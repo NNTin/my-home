@@ -62,7 +62,7 @@ jobs:
     needs: preview-head
     if: needs.preview-head.outputs.current == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     outputs:
       built: ${{ steps.public.outputs.built }}
     permissions:
@@ -431,7 +431,9 @@ jobs:
           NAME: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
           WAITED: ${{ steps.fits.outputs.waited }}
         run: |
-          echo "### $NAME on the preview: not run, it got its runner $WAITED s after the run started, too late for the preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "### $NAME on the preview: not run, no runner before the preview's time ran out ($WAITED s after the run started); not a code failure" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$NAME not run: no runner before the preview's time ran out, $WAITED s after the run started; not a code failure. Re-run the failed jobs: they build the preview again."
+          exit 1
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
         if: steps.token.outputs.present == 'true' && steps.fits.outputs.fits != 'false'
         uses: ./.github/actions/staging-check
