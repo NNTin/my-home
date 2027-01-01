@@ -42,7 +42,8 @@ eye-fast and eye-beautiful (?view=eye in the kitchen, or the first room of a hom
 one). interior-beautiful is eye-beautiful with the Interior preset (?preset=interior), its lamps and
 windows baked. walk-fast is eye level in the first room of walk mode. All of these turn stepping down off
 (?stepdown=off): a software renderer is slow, and the tier asked for must be the tier shot. Every shot waits
-for the settled frame.
+for the settled frame. Every shot runs with SCREENSHOT_STORED=none: generated images answer 404 and the photo
+requests are empty, as on a preview, so staging draws what the preview draws.
 The deployed commit is read before and after: a deploy in between fails the shoot (exit 1), shoot again.
 \`compare\` reports per view whether the PNGs are identical (sha256) or how many pixels differ, and writes
 DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). With --common it compares the
@@ -143,7 +144,7 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
       deps.spawnToFile,
       path.join(deps.scripts, 'screenshot.sh'),
       [site.env, '--canvas', '--out', png, ...args],
-      deps.env,
+      { ...deps.env, SCREENSHOT_STORED: 'none' },
     );
     if (shot.code !== 0) throw new CheckError(`screenshot of ${view} failed: ${shot.text.trim()}`);
     const ran = browserOf(shot.text);

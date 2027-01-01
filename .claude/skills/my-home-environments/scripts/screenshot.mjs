@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { storedAnswer, withoutStore } from './stored-content.mjs';
 import { costMeter, shuffler } from './load-costs.mjs';
 import { cpuProfile, longTaskLog, longTasks } from './page-profile.mjs';
 import { siteBase } from './site-base.mjs';
@@ -174,6 +175,8 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (new URL(request.url()).host !== host) return route.continue();
       if (answeredInfrastructure(route, host)) return;
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+      const stored = withoutStore() && storedAnswer(request.method(), request.url());
+      if (stored) return route.fulfill(stored);
       const headers = { ...request.headers(), authorization: `Bearer ${token}` };
       if (!JITTER_MS) return route.continue({ headers });
       return shuffle.pass(route, { headers });

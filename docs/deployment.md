@@ -407,6 +407,11 @@ with the home it runs in; a test fails on one that has none.
 - **The data on staging is shared too.** `visual-diff` also counts only if the placements, overrides and notes
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
+- **The image store and the photo requests are left out.** `visual-diff` shoots with `SCREENSHOT_STORED=none`:
+  every generated image (`/api/generated-images/<id>/image`) answers 404 and the list of photo requests is empty,
+  as on a pull request's preview, whose database is new. Staging's store holds the seed's textures (a rug, the
+  curtains) and its open requests draw cameras in walk mode, so without this staging's shots of a commit differ
+  from the baseline that `develop`'s preview shot of the same commit.
 - A pull request from a fork is not deployed and so not checked.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
