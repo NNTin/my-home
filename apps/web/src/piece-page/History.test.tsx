@@ -53,11 +53,14 @@ const rows = () =>
 describe('the history of a use', () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     window.location.hash = '';
   });
 
   it('lists who, when and what, newest first', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-01T00:05:00.000Z'));
     const api = openPiece('/catalog/openings/window.casement', {
       history: [ownerEntry],
       actor: 'agent',
@@ -70,7 +73,7 @@ describe('the history of a use', () => {
     ]);
     const time = document.querySelector('.history-list time')!;
     expect(time.getAttribute('title')).toMatch(/2026/);
-    expect(time.textContent).toMatch(/ago|now|in /);
+    expect(time.textContent).toBe('5 minutes ago');
     expect(screen.getByTitle('Declared by the client, not from the sign-on')).toBeInTheDocument();
     expect(api.history).toHaveLength(2);
   });
