@@ -114,13 +114,20 @@ them. They are not the finished features of the design.
   android-browser-helper; the picture goes through a `FileProvider` that shares nothing else). The
   launcher binds the browser's service first and waits for nothing else: the services (the ledger's
   database, transfers, bundles, drafts) are built on the thread that answers the page, before its
-  first message. The log screen reads the kept file on the log's thread.
+  first message. Every call into Chrome's service that waits for Chrome (the warm-up, the session,
+  the verification, asking for the channel and the first message on it) is made on a thread of its
+  own (`BrowserLink`, with its tests): Chrome serves such a call under the caller's `StrictMode`
+  policy and reports its own storage access back to the caller. The log screen reads the kept file
+  on the log's thread.
 - **The main thread is watched.** The launcher, the log screen and the camera read and write no
   storage on the main thread. `MyHomeApp` sets `StrictMode` for the main thread (storage and the network): a
   debug build crashes on a violation. A release build, the only
   one the origin trusts, counts each in the channel log instead, as
   `N × main thread: DiskReadViolation at Class.method:line` with the app's own frame nearest to
   the violation (`MainThread`, with its tests), so a start on the phone shows whether it was clean.
+  A violation with no frame of the app is named by the call another process was serving
+  (`in another process, serving Class.method:line`), or by the first frame past the storage access
+  and the library that made it (`at Class.method:line from Class.method:line`).
 - **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `measure.captures`,
   `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
   contracts, and until then the app keeps nothing but measurements.
@@ -133,6 +140,8 @@ them. They are not the finished features of the design.
   detector runs in stream mode on 640 × 480 analysis frames, at most ten a second; after the photo,
   the labeler and the detector run once on the still. The ledger keeps counts and timings, never a
   label, a box or a frame. With Objects off the measurement says the stream was not measured.
+  The detectors are made on the analysis thread at the first frame, not with the camera screen
+  (`VisionMeter`, whose test makes and closes one without ML Kit).
 - **The measurement page,** `/?android=measure`: a lazy page that asks the app, measures round
   trips of several payload sizes, prepares the camera, asks the API without following a redirect,
   and runs a WebXR session that reads the camera image back under a Sakuga DOM overlay. It prints
@@ -174,7 +183,9 @@ the launcher's first step, one cold start and the warm starts of that process.
 - **The main thread on 0.8.1.** The release's channel log still counted disk reads on the main
   thread: 10 at `VisionMeter.<init>:30`, over three camera opens, and 8 named only by
   `StrictMode$AndroidBlockGuardPolicy.onReadFromDisk:1677`, with no frame of the app, over two
-  starts.
+  starts. The first were ML Kit's detector, made with the camera screen; the second fit Chrome's
+  own reads during the launcher's calls into its service. Both are off the main thread from the
+  release after 0.8.1, whose channel log says whether a start is clean.
 
 ## Who the app serves: the signed context
 
