@@ -1424,7 +1424,7 @@
   },
   "apps/web/src/scene/batches.ts": {
     "escapes/no-non-null": {
-      "count": 8
+      "count": 5
     }
   },
   "apps/web/src/scene/budgets.test.ts": {

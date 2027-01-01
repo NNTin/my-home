@@ -55,6 +55,7 @@
     {
       "name": "stand",
       "at": [-0.02, 0.195, -0.196],
+      "far": { "share": 0.15, "error": 0.02 },
       "turns": [],
       "metres": {
         "axis": "y",

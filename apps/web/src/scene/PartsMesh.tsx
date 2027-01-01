@@ -6,6 +6,7 @@ import type { Glow } from '../finishes/glow';
 import { MERGED_MESH, MERGED_PIECE, mergeable } from './furnitureBatches';
 import { useFrameControl } from './frameControl';
 import type { Part, PartState } from '../catalog/types';
+import { drawFarWhenSmall } from '../graphics/farDetail';
 import { useFrameRequest } from '../graphics/frameRequests';
 
 export const COLLISION_COLOR = '#ff2d2d';
@@ -44,6 +45,7 @@ export function MergedMeshes({ meshes }: { meshes: readonly Batch[] }) {
       {meshes.map((m) => (
         <mesh
           key={m.key}
+          ref={drawFarWhenSmall}
           geometry={m.geometry}
           material={material(m)}
           userData={MERGED_MESH}
@@ -91,6 +93,7 @@ export function BatchMeshes({
       {meshes.map((m) => (
         <mesh
           key={m.key}
+          ref={drawFarWhenSmall}
           geometry={m.geometry}
           material={material(m, glow)}
           visible={!hidden && (!merged || !mergeable(m))}

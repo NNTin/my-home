@@ -11,6 +11,7 @@ import {
   type Object3D,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { drawFarWhenSmall } from '../graphics/farDetail';
 import type { ModelRow } from './assets';
 import { CROSS_FADE_SECONDS, playingFor, clipTime, type Motion, type Playing } from './clips';
 
@@ -38,7 +39,10 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
   const root = clone(loaded.scene);
   const poses = new Map<string, Object3D>();
   root.traverse((object) => {
-    if (object instanceof Mesh) object.material = loaded.material;
+    if (object instanceof Mesh) {
+      object.material = loaded.material;
+      drawFarWhenSmall(object);
+    }
     if (object.name.startsWith(POSE_PREFIX))
       poses.set(object.name.slice(POSE_PREFIX.length), object);
   });

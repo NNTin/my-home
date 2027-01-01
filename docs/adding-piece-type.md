@@ -214,6 +214,9 @@ export default definePiece({
   - **Small round parts take fewer triangles:** a cylinder or a lathe up to 5 cm across has 12 sides instead of
     24, and a rounded box with a radius up to 2 cm one step a quarter round instead of two (`segmentsAround`,
     `roundingSegments` in `builder/segments.ts`). The eye cannot tell them apart at that size.
+  - **A round part has a far version:** a cylinder or a lathe also gets the fewest sides (at least 6) that keep it
+    within 5 mm of a circle (`farSegments`), drawn while that is under half a pixel on screen
+    ([realistic-render.md](design/realistic-render.md#104-far-meshes)). Nothing else in the type changes.
   - **`extrude`** takes its turn as an argument, because the outline turns about `origin`, not about the middle
     of its box: `-Math.PI / 2` lays the outline's x along the piece's z, for a side view that runs along x (the
     hooks of `kitchen.wall-shelf`). The outline may wind either way.

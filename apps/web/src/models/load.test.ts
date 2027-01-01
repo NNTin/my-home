@@ -1,9 +1,26 @@
-import { RepeatWrapping, SkinnedMesh, SRGBColorSpace, TextureLoader } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  RepeatWrapping,
+  SkinnedMesh,
+  SRGBColorSpace,
+  TextureLoader,
+} from 'three';
 import type { GLTFParser } from 'three/addons/loaders/GLTFLoader.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testModel } from '../test/models';
 import { createInstance } from './instance';
-import { embeddedCoat, forgetModels, loadModel, PHONE_COAT } from './load';
+import { FAR_HOOKS, farDetailOf } from '../graphics/farDetail';
+import {
+  embeddedCoat,
+  FAR_PREFIX,
+  foldFarMeshes,
+  forgetModels,
+  loadModel,
+  PHONE_COAT,
+} from './load';
 
 vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
   GLTFLoader: class {
@@ -130,4 +147,31 @@ it('decodes the coat inside a GLB off the main thread, at the phone’s size', a
     wrapT: RepeatWrapping,
   });
   expect(plugin.loadTexture?.(1)).toBeNull();
+});
+
+it('folds a far mesh into the index of its pose, keeps one skinned mesh per pose, and an instance draws it when small', () => {
+  const { scene, clips, material } = testModel();
+  const pose = scene.getObjectByName('pose_stand') as SkinnedMesh;
+  const vertices = pose.geometry.getAttribute('position').count;
+  const index = new BufferAttribute(new Uint16Array([0, 1, 2]), 1);
+  const light = new Mesh(new BufferGeometry().setIndex(index), new MeshBasicMaterial());
+  light.name = `${FAR_PREFIX}stand`;
+  light.userData = { farError: 0.003 };
+  const stray = new Mesh(new BufferGeometry().setIndex([0, 1, 2]));
+  stray.name = `${FAR_PREFIX}gone`;
+  stray.userData = { farError: 0.003 };
+  scene.add(light, stray);
+  foldFarMeshes(scene);
+  expect(scene.getObjectByName(`${FAR_PREFIX}stand`)).toBeUndefined();
+  expect(scene.getObjectByName(`${FAR_PREFIX}gone`)).toBeUndefined();
+  expect(scene.getObjectByName('pose_stand')).toBe(pose);
+  expect(farDetailOf(pose.geometry)).toEqual({ index, error: 0.003, triangles: 1 });
+  expect(pose.geometry.getAttribute('position').count).toBe(vertices);
+  const sit = scene.getObjectByName('pose_sit') as SkinnedMesh;
+  expect(farDetailOf(sit.geometry)).toBeUndefined();
+
+  const instance = createInstance({ row: testModel().row, scene, clips, material });
+  const drawn = instance.root.getObjectByName('pose_stand') as SkinnedMesh;
+  expect(drawn.onBeforeRender).toBe(FAR_HOOKS.onBeforeRender);
+  expect(drawn.onAfterRender).toBe(FAR_HOOKS.onAfterRender);
 });

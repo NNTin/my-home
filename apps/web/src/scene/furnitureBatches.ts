@@ -2,6 +2,7 @@ import { Box3, BufferAttribute, BufferGeometry, Matrix4 } from 'three';
 import { customTextureKey } from '@my-home/shared';
 import type { DrawGroup, Matrix } from '../builder/drawList';
 import { materialKey } from '../builder/materialKey';
+import { farDetailOf, setFarDetail } from '../graphics/farDetail';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
 
@@ -64,18 +65,30 @@ function place(
 function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferGeometry {
   const sources = placed.flatMap(({ batch: { geometry }, matrix }) => {
     const index = geometry.getIndex();
-    return index ? [{ geometry, index: index.array, matrix }] : [];
+    const far = farDetailOf(geometry);
+    return index
+      ? [{ geometry, index: index.array, far: far?.index.array ?? index.array, matrix }]
+      : [];
   });
+  const hasFar = placed.some(({ batch }) => farDetailOf(batch.geometry));
   const vertices = sources.reduce((n, s) => n + s.geometry.getAttribute('position').count, 0);
   const indices = sources.reduce((n, s) => n + s.index.length, 0);
+  const farIndices = sources.reduce((n, s) => n + s.far.length, 0);
   const position = new Float32Array(vertices * 3);
   const normal = new Float32Array(vertices * 3);
   const color = new Float32Array(vertices * 3);
   const uv = textured ? new Float32Array(vertices * 2) : undefined;
-  const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  const wide = vertices > 65535;
+  const index = wide ? new Uint32Array(indices) : new Uint16Array(indices);
+  const farIndex = hasFar
+    ? wide
+      ? new Uint32Array(farIndices)
+      : new Uint16Array(farIndices)
+    : undefined;
   const bounds = new Box3();
   let v = 0;
   let i = 0;
+  let f = 0;
   for (const source of sources) {
     const from = source.geometry.getAttribute('position');
     if (!source.geometry.boundingBox) source.geometry.computeBoundingBox();
@@ -94,6 +107,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
     color.set(source.geometry.getAttribute('color').array, v * 3);
     uv?.set(source.geometry.getAttribute('uv').array, v * 2);
     for (let k = 0; k < source.index.length; k++) index[i++] = at(source.index, k) + v;
+    if (farIndex) for (let k = 0; k < source.far.length; k++) farIndex[f++] = at(source.far, k) + v;
     v += from.count;
   }
   const geometry = new BufferGeometry();
@@ -103,6 +117,12 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
+  if (farIndex)
+    setFarDetail(geometry, {
+      index: new BufferAttribute(farIndex, 1),
+      error: Math.max(...placed.map(({ batch }) => farDetailOf(batch.geometry)?.error ?? 0)),
+      triangles: farIndices / 3,
+    });
   return geometry;
 }
 

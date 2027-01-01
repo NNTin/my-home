@@ -1,4 +1,5 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { drawFarWhenSmall } from '../graphics/farDetail';
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { Raycaster } from 'three';
 import type { HomeScene } from '../builder/buildHome';
@@ -139,6 +140,7 @@ export function ShellMeshes({
         {shell.map((b) => (
           <mesh
             key={b.key}
+            ref={drawFarWhenSmall}
             name={b.key}
             geometry={b.geometry}
             material={materials.material(b.finish, b.material, undefined, b.texture)}

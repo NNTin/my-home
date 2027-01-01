@@ -20,6 +20,7 @@ import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mj
 import { bounds, closeEyes, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
 import { addWhiskers } from './lib/whiskers.mjs';
 import { quadrupedClips } from './lib/motion.mjs';
+import { addFarNode } from './lib/far.mjs';
 import { buildRigidModel } from './lib/rigid.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
@@ -332,6 +333,12 @@ export async function buildModel({ recipe, source, paint }) {
     reorder({ encoder: MeshoptEncoder }),
     meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
+  const { posedVertices } = await import('./preview.mjs');
+  for (const { pose, node } of poses) {
+    if (!pose.far) continue;
+    const { positions } = posedVertices(document, pose.name, undefined, 0);
+    row.poses[pose.name].far = addFarNode(document, node, positions, pose.far);
+  }
   const glb = await io.writeBinary(document);
   row.bytes = glb.length;
   row.sha256 = sha256(glb);

@@ -17,7 +17,6 @@ import {
 } from 'three';
 import { finishes, type CustomTexture } from '@my-home/shared';
 import { slopeY, type PlaneSlope } from '../builder/buildHome';
-import type { UvFrame } from '../builder/types';
 import type { Vec2, Vec3 } from '../geom/types';
 import {
   batchKey,
@@ -28,10 +27,12 @@ import {
 } from '../builder/drawList';
 import { materialKey } from '../builder/materialKey';
 import type { DrawShape } from '../builder/partShape';
-import { roundingSegments, segmentsAround } from '../builder/segments';
+import { farSegments, roundError, roundingSegments, segmentsAround } from '../builder/segments';
+import { setFarDetail } from '../graphics/farDetail';
 import { SECTION_PLANES } from '../finishes/planes';
 import { glowOfMaterial, type Glow } from '../finishes/glow';
-import { at, placeVertices, rawBox, rawCylinder, rawGeometry, type RawShape } from './rawShapes';
+import { at, rawBox, rawCylinder, rawGeometry, type RawShape } from './rawShapes';
+import { placeWithUvs } from './batchUvs';
 
 const toShape = (outline: Vec2[], holes: Vec2[][] = [], flipZ = false) => {
   const v = ([x, z]: Vec2) => new Vector2(x, flipZ ? -z : z);
@@ -141,7 +142,10 @@ function roundedBoxGeometry([w, h, d]: Vec3, radius: number): BufferGeometry {
   return g;
 }
 
-export function shapeGeometry(shape: DrawShape): BufferGeometry {
+const latheRadius = (profile: readonly (readonly [number, number])[]) =>
+  Math.max(...profile.map(([r]) => r));
+
+export function shapeGeometry(shape: DrawShape, around?: number): BufferGeometry {
   switch (shape.kind) {
     case 'box':
       return new BoxGeometry(...shape.size);
@@ -150,14 +154,14 @@ export function shapeGeometry(shape: DrawShape): BufferGeometry {
         shape.diameter / 2,
         shape.diameter / 2,
         shape.height,
-        segmentsAround(shape.diameter),
+        around ?? segmentsAround(shape.diameter),
       );
     case 'roundedBox':
       return roundedBoxGeometry(shape.size, shape.radius);
     case 'lathe':
       return new LatheGeometry(
         shape.profile.map(([r, y]) => new Vector2(r, y)),
-        segmentsAround(2 * Math.max(...shape.profile.map(([r]) => r))),
+        around ?? segmentsAround(2 * latheRadius(shape.profile)),
       );
     case 'profile': {
       const outline = new Shape(shape.outline.map(([x, y]) => new Vector2(x, y)));
@@ -215,94 +219,49 @@ export interface Batch {
   triangles: number;
 }
 
-type Project = (px: number, py: number, pz: number, nx: number, ny: number, nz: number) => Vec2;
-
-export const boxProjection: Project = (px, py, pz, nx, ny, nz) => {
-  const [ax, ay, az] = [Math.abs(nx), Math.abs(ny), Math.abs(nz)];
-  if (ay >= ax && ay >= az) return [px, pz];
-  return ax >= az ? [pz, py] : [px, py];
-};
-
-export const planar = ({ origin: [ox, oy, oz], u, v }: UvFrame): Project => {
-  const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const length = Math.hypot(...cross) || 1;
-  const w = cross.map((value) => value / length);
-  const along = (a: readonly number[], x: number, y: number, z: number) =>
-    x * a[0]! + y * a[1]! + z * a[2]!;
-  return (px, py, pz, nx, ny, nz) => {
-    const [x, y, z] = [px - ox, py - oy, pz - oz];
-    const [pu, pv, pw] = [along(u, x, y, z), along(v, x, y, z), along(w, x, y, z)];
-    if (Math.abs(along(w, nx, ny, nz)) >= 0.5) return [pu, pv];
-    return Math.abs(along(u, nx, ny, nz)) >= Math.abs(along(v, nx, ny, nz)) ? [pw, pv] : [pu, pw];
-  };
-};
-
-function projectUvs(
-  position: Float32Array,
-  normal: Float32Array,
-  uv: Float32Array,
-  start: number,
-  count: number,
-  project: Project,
-) {
-  for (let i = start; i < start + count; i++) {
-    const k = i * 3;
-    const [u, v] = project(
-      at(position, k),
-      at(position, k + 1),
-      at(position, k + 2),
-      at(normal, k),
-      at(normal, k + 1),
-      at(normal, k + 2),
-    );
-    uv[i * 2] = u;
-    uv[i * 2 + 1] = v;
-  }
-}
-
-const projectsInWorld = (shape: DrawShape) => shape.kind === 'prism' || shape.kind === 'surface';
-
 export const finishHasTexture = (finish: string) => finishes.get(finish)?.texture !== undefined;
 
-function rawShape(shape: DrawShape): RawShape {
+function rawShape(shape: DrawShape, around?: number): RawShape {
   const direct =
     shape.kind === 'box'
       ? rawBox(shape.size)
       : shape.kind === 'cylinder'
-        ? rawCylinder(shape.diameter / 2, shape.height)
+        ? rawCylinder(shape.diameter / 2, shape.height, around)
         : undefined;
-  return direct ?? rawGeometry(shapeGeometry(shape), shape.kind === 'sheet');
+  return direct ?? rawGeometry(shapeGeometry(shape, around), shape.kind === 'sheet');
 }
 
-function placeWithUvs(
-  item: DrawItem,
-  raw: RawShape,
-  {
-    position,
-    normal,
-    uv,
-  }: { position: Float32Array; normal: Float32Array; uv: Float32Array | undefined },
-  v: number,
-) {
-  const count = raw.vertices;
-  const own = raw.uv;
-  const local = !own && !item.uv && !projectsInWorld(item.shape);
-  if (uv && own) for (let k = 0; k < count * 2; k++) uv[v * 2 + k] = at(own, k);
-  if (uv && local) projectUvs(position, normal, uv, v, count, boxProjection);
-  placeVertices(position, normal, v, count, item.matrix);
-  if (uv && !local && !own) {
-    projectUvs(position, normal, uv, v, count, item.uv ? planar(item.uv) : boxProjection);
-  }
+const roundRadius = (shape: DrawShape): number | undefined =>
+  shape.kind === 'cylinder'
+    ? shape.diameter / 2
+    : shape.kind === 'lathe'
+      ? latheRadius(shape.profile)
+      : undefined;
+
+export function farShape(shape: DrawShape): { raw: RawShape; error: number } | undefined {
+  const radius = roundRadius(shape);
+  if (radius === undefined || !(radius > 0)) return undefined;
+  const near = segmentsAround(radius * 2);
+  const around = farSegments(radius, near);
+  if (around >= near) return undefined;
+  return { raw: rawShape(shape, around), error: roundError(radius, around) };
 }
+
+const indexCount = (raw: RawShape) => (raw.index ? raw.index.length : raw.vertices);
 
 function merge(
   items: DrawItem[],
   transparent: boolean,
   textured: boolean,
 ): { geometry: BufferGeometry; triangles: number } {
-  const raws = items.map((item) => ({ item, raw: rawShape(item.shape) }));
-  const vertices = raws.reduce((n, { raw }) => n + raw.vertices, 0);
-  const indices = raws.reduce((n, { raw }) => n + (raw.index ? raw.index.length : raw.vertices), 0);
+  const raws = items.map((item) => ({
+    item,
+    raw: rawShape(item.shape),
+    far: farShape(item.shape),
+  }));
+  const vertices = raws.reduce((n, { raw, far }) => n + raw.vertices + (far?.raw.vertices ?? 0), 0);
+  const indices = raws.reduce((n, { raw }) => n + indexCount(raw), 0);
+  const farIndices = raws.reduce((n, { raw, far }) => n + indexCount(far?.raw ?? raw), 0);
   const colorSize = transparent ? 4 : 3;
   const position = new Float32Array(vertices * 3);
   const normal = new Float32Array(vertices * 3);
@@ -311,10 +270,18 @@ function merge(
   const backlight = items.some((item) => item.material?.backlit)
     ? new Float32Array(vertices)
     : undefined;
-  const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+  const wide = vertices > 65535;
+  const index = wide ? new Uint32Array(indices) : new Uint16Array(indices);
+  const hasFar = raws.some(({ far }) => far);
+  const farIndex = hasFar
+    ? wide
+      ? new Uint32Array(farIndices)
+      : new Uint16Array(farIndices)
+    : undefined;
   let v = 0;
   let i = 0;
-  for (const { item, raw } of raws) {
+  let f = 0;
+  const put = (item: DrawItem, raw: RawShape, into: Uint16Array | Uint32Array, from: number) => {
     const count = raw.vertices;
     raw.write(position, normal, v);
     placeWithUvs(item, raw, { position, normal, uv }, v);
@@ -327,10 +294,29 @@ function merge(
       color[to + 2] = b;
       if (transparent) color[to + 3] = item.material?.opacity ?? 1;
     }
-    if (raw.index) for (let k = 0; k < raw.index.length; k++) index[i++] = at(raw.index, k) + v;
-    else for (let k = 0; k < count; k++) index[i++] = v + k;
+    let n = from;
+    if (raw.index) for (let k = 0; k < raw.index.length; k++) into[n++] = at(raw.index, k) + v;
+    else for (let k = 0; k < count; k++) into[n++] = v + k;
     v += count;
-  }
+    return { written: n - from };
+  };
+  const nearAt = raws.map(({ item, raw }) => {
+    const from = i;
+    i += put(item, raw, index, i).written;
+    return from;
+  });
+  let error = 0;
+  if (farIndex)
+    raws.forEach(({ item, far }, n) => {
+      if (far) {
+        f += put(item, far.raw, farIndex, f).written;
+        error = Math.max(error, far.error);
+        return;
+      }
+      const near = index.subarray(nearAt[n], nearAt[n + 1] ?? i);
+      farIndex.set(near, f);
+      f += near.length;
+    });
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(position, 3));
   geometry.setAttribute('normal', new BufferAttribute(normal, 3));
@@ -338,6 +324,12 @@ function merge(
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   if (backlight) geometry.setAttribute('backlight', new BufferAttribute(backlight, 1));
   geometry.setIndex(new BufferAttribute(index, 1));
+  if (farIndex)
+    setFarDetail(geometry, {
+      index: new BufferAttribute(farIndex, 1),
+      error,
+      triangles: farIndices / 3,
+    });
   return { geometry, triangles: indices / 3 };
 }
 
