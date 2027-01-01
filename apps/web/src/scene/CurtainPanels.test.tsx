@@ -73,6 +73,7 @@ describe('curtain meshes in the scene', () => {
     beautifulReady: () => Promise.resolve(false),
     drawNow: vi.fn(),
     askLights: vi.fn(),
+    baking: () => false,
   };
   const attribute = () => document.documentElement.getAttribute('data-app-curtains');
 

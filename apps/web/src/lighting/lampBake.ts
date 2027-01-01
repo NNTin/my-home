@@ -174,17 +174,19 @@ function addNode(
   });
 }
 
-function bakeVolume(
+export type BakeSteps = Iterator<undefined, BoxBake, undefined>;
+
+function* bakeVolume(
   box: BakeBox,
   lamps: readonly BakeLamp[],
   sky: readonly SkyPatch[],
   [nx, ny, nz]: Vec3,
-): Float32Array {
+): Generator<undefined, Float32Array, undefined> {
   const volume = new Float32Array(nx * ny * nz * NODE_FLOATS);
   const [x0, y0, z0] = box.min;
   const [sx, sy, sz] = sub(box.max, box.min);
   for (let z = 0; z < nz; z++)
-    for (let y = 0; y < ny; y++)
+    for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
         const p: Vec3 = [
           x0 + (sx * x) / (nx - 1),
@@ -195,29 +197,29 @@ function bakeVolume(
         for (const lamp of lamps) addNode(volume, base, lamp, p, box.doors);
         addSkyNode(volume, base + SKY_CHANNEL * 4, sky, p, VOLUME_NEAR);
       }
+      yield;
+    }
   return volume;
 }
 
-function bakePlane(
+function* bakePlane(
   box: BakeBox,
   lamps: readonly BakeLamp[],
   sky: readonly SkyPatch[],
   [tx, tz]: [number, number],
   ceiling: boolean,
-): Float32Array {
+): Generator<undefined, Float32Array, undefined> {
   const map = new Float32Array(tx * tz * 4);
   const y = ceiling ? box.max[1] : box.min[1];
   const extent: [number, number] = [tx * MAP_TEXEL, tz * MAP_TEXEL];
   const origin: Vec3 = [box.min[0], y, box.min[2]];
-  const seen = lamps.map((lamp) =>
-    seenGrid(
-      origin,
-      extent,
-      lamp.position,
-      ceiling ? [] : shadesFor(lamp.position, box.blockers, y),
-    ),
-  );
-  for (let z = 0; z < tz; z++)
+  const seen: ((x: number, z: number) => number)[] = [];
+  for (const lamp of lamps) {
+    const shades = ceiling ? [] : shadesFor(lamp.position, box.blockers, y);
+    seen.push(seenGrid(origin, extent, lamp.position, shades));
+    yield;
+  }
+  for (let z = 0; z < tz; z++) {
     for (let x = 0; x < tx; x++) {
       const p: Vec3 = [box.min[0] + (x + 0.5) * MAP_TEXEL, y, box.min[2] + (z + 0.5) * MAP_TEXEL];
       const at = (z * tx + x) * 4;
@@ -230,11 +232,16 @@ function bakePlane(
         const shade = seen[index]?.(p[0], p[2]) ?? 1;
         addLight(map, at, lamp.color, light * beamed * facing * shade);
       });
+      yield;
     }
+  }
   return map;
 }
 
-export function bakeBox(box: BakeBox, lamps: readonly BakeLamp[]): BoxBake {
+export function* bakeBoxSteps(
+  box: BakeBox,
+  lamps: readonly BakeLamp[],
+): Generator<undefined, BoxBake, undefined> {
   const [sx, sy, sz] = sub(box.max, box.min);
   const nodes: Vec3 = [
     nodeCount(sx, BAKE_CELL),
@@ -244,13 +251,18 @@ export function bakeBox(box: BakeBox, lamps: readonly BakeLamp[]): BoxBake {
   const tile: [number, number] = [texelCount(sx, MAP_TEXEL), texelCount(sz, MAP_TEXEL)];
   const reaching = lamps.filter((lamp) => reaches(lamp, box));
   const sky = skyPatches(box.windows ?? []);
-  return {
-    nodes,
-    tile,
-    volume: bakeVolume(box, reaching, sky, nodes),
-    floor: bakePlane(box, reaching, sky, tile, false),
-    ceiling: bakePlane(box, reaching, sky, tile, true),
-  };
+  const volume = yield* bakeVolume(box, reaching, sky, nodes);
+  const floor = yield* bakePlane(box, reaching, sky, tile, false);
+  const ceiling = yield* bakePlane(box, reaching, sky, tile, true);
+  return { nodes, tile, volume, floor, ceiling };
+}
+
+export function bakeBox(box: BakeBox, lamps: readonly BakeLamp[]): BoxBake {
+  const steps = bakeBoxSteps(box, lamps);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
 }
 
 export function boxKey(box: BakeBox, lamps: readonly BakeLamp[]): string {

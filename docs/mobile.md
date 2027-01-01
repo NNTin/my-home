@@ -297,6 +297,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   frame loop for that graphics setting, which the lights the view has show at once
   ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row says what the
   change cost in its first frame and how many shader programs were linked from the change to the start of its run.
+  A run waits for the lamp bake the change started to end (at most 60 s), and its row gives the bake's slices on
+  the main thread: how many, their time in all and the longest (**none** for a change that bakes nothing).
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**, its first rows the commit, the device, the GPU,

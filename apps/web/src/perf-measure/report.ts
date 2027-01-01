@@ -20,6 +20,7 @@ import { loads, PHASES, wanted, type Phase, type Planned, type Scenes } from './
 
 export const NOT_AVAILABLE = 'not available';
 const SAME = '—';
+const NONE = 'none';
 
 export interface PerfContext {
   commit: string | undefined;
@@ -131,6 +132,13 @@ function pathRow(tier: PerfTier, path: PerfPath, run: PerfRun | undefined): stri
   ];
 }
 
+function baked(run: PerfRun | undefined): string {
+  if (!run) return NOT_AVAILABLE;
+  const { bake } = run;
+  if (!bake) return NONE;
+  return `${count(bake.count)} slices, ${ms(bake.ms)} in all, the longest ${ms(bake.slowestMs)}`;
+}
+
 function whatIfRow(
   name: string,
   run: PerfRun | undefined,
@@ -149,6 +157,7 @@ function whatIfRow(
     same ? SAME : delta(baseGpu?.median, gpu?.median),
     same ? SAME : ms(run?.switchMs),
     same ? SAME : counted(run?.switchLinks),
+    same ? SAME : baked(run),
   ];
 }
 
@@ -160,6 +169,7 @@ const WHAT_IF_HEAD = [
   'Against now',
   'First frame after the change',
   'Programs linked by the change',
+  'Lamp bake of the change',
 ];
 
 function whatIfTable(
@@ -356,7 +366,7 @@ export function perfReport(context: PerfContext, kept: PerfKept, scenes?: Scenes
     '',
     ...longFrames(kept),
     '',
-    'Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.',
+    'Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. Lamp bake of the change: the slices the lamp bake ran on the main thread before the run, which waits for the bake to end. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.',
   ].join('\n');
 }
 

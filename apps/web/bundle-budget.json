@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 527450,
+      "maxGzipBytes": 527749,
       "fromThePage": true
     },
     "/catalog": {
@@ -76,7 +76,7 @@
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
     "roomSight": { "maxGzipBytes": 3000, "required": true },
-    "perf-measure": { "maxGzipBytes": 10350, "required": true },
+    "perf-measure": { "maxGzipBytes": 10549, "required": true },
     "thumbnail-worker": { "maxGzipBytes": 100000, "required": true },
     "thumbnail-renderer": { "maxGzipBytes": 165000, "required": true },
     "android-locate": { "maxGzipBytes": 36000, "required": true },
@@ -100,5 +100,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 513850 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 514049 }
 }

@@ -68,6 +68,7 @@ const Run = z.object({
   gpuMs: z.array(z.number()),
   switchMs: z.number().exactOptional(),
   switchLinks: z.number().exactOptional(),
+  bake: z.object({ count: z.number(), ms: z.number(), slowestMs: z.number() }).exactOptional(),
   drawCalls: z.number(),
   triangles: z.number(),
   pointLights: z.number(),

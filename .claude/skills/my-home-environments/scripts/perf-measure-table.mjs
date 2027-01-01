@@ -37,7 +37,7 @@ export const MEASURE_TABLES = [
   },
   {
     heading: '#### What if (fast tier, the first view turning)',
-    width: 7,
+    width: 8,
     rows: [
       ['Now'],
       ['Shadows off'],
@@ -57,7 +57,7 @@ export const MEASURE_TABLES = [
   },
   {
     heading: '#### What if (beautiful tier, the first view turning)',
-    width: 7,
+    width: 8,
     rows: [
       ['Now'],
       ['Contact hardening off'],
@@ -68,7 +68,7 @@ export const MEASURE_TABLES = [
   },
   ...['fast', 'beautiful'].map((tier) => ({
     heading: `#### What if (${tier} tier, a walk)`,
-    width: 7,
+    width: 8,
     rows: [['Now'], ...SCALE_ROWS],
   })),
   {

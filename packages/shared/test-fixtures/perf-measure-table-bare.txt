@@ -25,49 +25,49 @@
 
 #### What if (fast tier, the first view turning)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | not available | — | not available | — | — | — |
-| Shadows off | not available | not available | not available | not available | not available | not available |
-| Two lamps instead of the pool | not available | not available | not available | not available | not available | not available |
-| No lamps | not available | not available | not available | not available | not available | not available |
-| Pixel ratio 1 | not available | not available | not available | not available | not available | not available |
-| Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Moving frames at full size | not available | not available | not available | not available | not available | not available |
-| Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available |
-| Environment light off | not available | not available | not available | not available | not available | not available |
-| Output grading off | not available | not available | not available | not available | not available | not available |
-| Surface noise off | not available | not available | not available | not available | not available | not available |
-| Room reflections off | not available | not available | not available | not available | not available | not available |
-| Room light probe off | not available | not available | not available | not available | not available | not available |
-| Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — | — |
+| Shadows off | not available | not available | not available | not available | not available | not available | not available |
+| Two lamps instead of the pool | not available | not available | not available | not available | not available | not available | not available |
+| No lamps | not available | not available | not available | not available | not available | not available | not available |
+| Pixel ratio 1 | not available | not available | not available | not available | not available | not available | not available |
+| Render scale 0.5 | not available | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available | not available |
+| Antialiasing (FXAA) off | not available | not available | not available | not available | not available | not available | not available |
+| Environment light off | not available | not available | not available | not available | not available | not available | not available |
+| Output grading off | not available | not available | not available | not available | not available | not available | not available |
+| Surface noise off | not available | not available | not available | not available | not available | not available | not available |
+| Room reflections off | not available | not available | not available | not available | not available | not available | not available |
+| Room light probe off | not available | not available | not available | not available | not available | not available | not available |
+| Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, the first view turning)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | not available | — | not available | — | — | — |
-| Contact hardening off | not available | not available | not available | not available | not available | not available |
-| Bloom off | not available | not available | not available | not available | not available | not available |
-| Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available |
-| Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Moving frames at full size | not available | not available | not available | not available | not available | not available |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — | — |
+| Contact hardening off | not available | not available | not available | not available | not available | not available | not available |
+| Bloom off | not available | not available | not available | not available | not available | not available | not available |
+| Lamp light baked (Interior) | not available | not available | not available | not available | not available | not available | not available |
+| Render scale 0.5 | not available | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available | not available |
 
 #### What if (fast tier, a walk)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | not available | — | not available | — | — | — |
-| Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Moving frames at full size | not available | not available | not available | not available | not available | not available |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — | — |
+| Render scale 0.5 | not available | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available | not available |
 
 #### What if (beautiful tier, a walk)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | not available | — | not available | — | — | — |
-| Render scale 0.5 | not available | not available | not available | not available | not available | not available |
-| Moving frames at full size | not available | not available | not available | not available | not available | not available |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | not available | — | not available | — | — | — | — |
+| Render scale 0.5 | not available | not available | not available | not available | not available | not available | not available |
+| Moving frames at full size | not available | not available | not available | not available | not available | not available | not available |
 
 #### After continuous motion (fast tier, the first view turning)
 
@@ -90,4 +90,4 @@
 
 Not available in this browser.
 
-Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.
+Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. Lamp bake of the change: the slices the lamp bake ran on the main thread before the run, which waits for the bake to end. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.
