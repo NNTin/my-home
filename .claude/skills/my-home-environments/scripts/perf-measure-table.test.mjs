@@ -122,7 +122,7 @@ describe('whether the table of the measure page is complete', () => {
   it('names a row with a cell too few, one too many or an empty one', () => {
     const short = full.replace('| Shadows off | 15.0 ms |', '| Shadows off |');
     assert.deepEqual(measureGaps(short), [
-      '#### What if (fast tier, the first view turning): the row "Shadows off" has 6 cells, not 7',
+      '#### What if (fast tier, the first view turning): the row "Shadows off" has 7 cells, not 8',
     ]);
     const long = full.replace('| Before |', '| Before | 1 |');
     assert.deepEqual(measureGaps(long), [

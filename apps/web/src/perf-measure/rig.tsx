@@ -34,6 +34,7 @@ export const bridge = {
   setLights: (_asked: LightsAsked | undefined) => {},
   pixelRatio: () => 1,
   programs: () => 0,
+  baking: () => false,
 };
 
 const ORBIT_SPEED = 1;
@@ -105,11 +106,13 @@ export function MeasureRig({ governor, setWhole }: MeasureRigProps) {
     };
     bridge.setLights = (asked) => frame?.askLights(asked);
     bridge.pixelRatio = () => gl.getPixelRatio();
+    bridge.baking = () => frame?.baking() ?? false;
     bridge.programs = () => (gl.info.programs ?? []).filter((p) => !probeProgram(p)).length;
     bridge.ready = true;
     return () => {
       bridge.ready = false;
       bridge.setLights = () => {};
+      bridge.baking = () => false;
       frame?.askLights(undefined);
       bridge.shadows = undefined;
       bridge.probe = () => undefined;

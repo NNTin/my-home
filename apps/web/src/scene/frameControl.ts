@@ -28,6 +28,7 @@ export interface FrameControl {
   beautifulReady(): Promise<boolean>;
   drawNow(tier: Tier): void;
   askLights(asked: LightsAsked | undefined): void;
+  baking(): boolean;
 }
 
 export const FrameContext = createContext<FrameControl | undefined>(undefined);

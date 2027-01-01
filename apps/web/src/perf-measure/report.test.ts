@@ -194,7 +194,7 @@ describe('the table of the measure page', () => {
       'Room light probe off',
       'Lamp light baked (Interior)',
     ]);
-    expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—']);
+    expect(rows[0]).toEqual(['Now', '20.0 ms', '—', '10.0 ms', '—', '—', '—', '—']);
     expect(rows[1]).toEqual([
       'Shadows off',
       '15.0 ms',
@@ -203,6 +203,7 @@ describe('the table of the measure page', () => {
       '−4.0 ms (−40%)',
       '420.0 ms',
       '3',
+      'none',
     ]);
     expect(rows[3]?.slice(1, 5)).toEqual([
       '10.0 ms',
@@ -210,8 +211,8 @@ describe('the table of the measure page', () => {
       NOT_AVAILABLE,
       NOT_AVAILABLE,
     ]);
-    expect(rows[2]?.slice(1)).toEqual(Array.from({ length: 6 }, () => NOT_AVAILABLE));
-    expect(rows[3]?.at(-1)).toBe(NOT_AVAILABLE);
+    expect(rows[2]?.slice(1)).toEqual(Array.from({ length: 7 }, () => NOT_AVAILABLE));
+    expect(rows[3]?.slice(-2)).toEqual([NOT_AVAILABLE, 'none']);
   });
 
   it('ranks the contact-hardening what-if against the beautiful tier, not the fast one', () => {
@@ -232,7 +233,7 @@ describe('the table of the measure page', () => {
     );
     const rows = rowsOf(report, '#### What if (beautiful tier, the first view turning)');
     expect(rows).toEqual([
-      ['Now', '24.0 ms', '—', '12.0 ms', '—', '—', '—'],
+      ['Now', '24.0 ms', '—', '12.0 ms', '—', '—', '—', '—'],
       [
         'Contact hardening off',
         '18.0 ms',
@@ -241,11 +242,12 @@ describe('the table of the measure page', () => {
         '−3.0 ms (−25%)',
         '3.0 ms',
         '0',
+        'none',
       ],
-      ['Bloom off', ...Array<string>(6).fill('not available')],
-      ['Lamp light baked (Interior)', ...Array<string>(6).fill('not available')],
-      ['Render scale 0.5', ...Array<string>(6).fill('not available')],
-      ['Moving frames at full size', ...Array<string>(6).fill('not available')],
+      ['Bloom off', ...Array<string>(7).fill('not available')],
+      ['Lamp light baked (Interior)', ...Array<string>(7).fill('not available')],
+      ['Render scale 0.5', ...Array<string>(7).fill('not available')],
+      ['Moving frames at full size', ...Array<string>(7).fill('not available')],
     ]);
     expect(
       rowsOf(report, '#### What if (fast tier, the first view turning)').map((cells) => cells[0]),
@@ -407,7 +409,14 @@ describe('the table of the measure page', () => {
             ),
           ),
           ...PERF_FAST_WHAT_IFS.map((whatIf) =>
-            run({ whatIf, frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420, switchLinks: 0 }),
+            run({
+              whatIf,
+              frameMs: [15, 15, 15],
+              gpuMs: [6, 6],
+              switchMs: 420,
+              switchLinks: 0,
+              ...(whatIf === 'lamps-baked' && { bake: { count: 361, ms: 3168, slowestMs: 15.8 } }),
+            }),
           ),
           ...PERF_BEAUTIFUL_WHAT_IFS.map((whatIf) =>
             run({
@@ -417,6 +426,7 @@ describe('the table of the measure page', () => {
               gpuMs: [6, 6],
               switchMs: 420,
               switchLinks: 0,
+              ...(whatIf === 'lamps-baked' && { bake: { count: 361, ms: 3168, slowestMs: 15.8 } }),
             }),
           ),
           ...PERF_TIERS.flatMap((tier) =>
