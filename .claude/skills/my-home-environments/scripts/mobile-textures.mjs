@@ -1,6 +1,7 @@
 import { heldBack } from './cold-start.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { SCENE } from './scene.mjs';
+import { watchStoreTextures } from './store-textures.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { reacted, settled as viewSettled, until } from './waits.mjs';
 
@@ -40,6 +41,7 @@ export async function textureChecks(browser, { device, base, host, homeId, token
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   const page = await context.newPage();
+  const store = watchStoreTextures(page);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   try {
     const query = new URLSearchParams({
@@ -105,6 +107,15 @@ export async function textureChecks(browser, { device, base, host, homeId, token
       () => false,
     );
     check(`${where}: the view settles once the textures are here`, settled);
+    const stored = await store.settled(TIMEOUT.SETTLE);
+    if (stored.expected.length === 0)
+      console.log(`skip  store textures ${where}: the image store serves none the seed names`);
+    else
+      check(
+        `${where}: each seed texture the image store serves is asked for and arrives as an image`,
+        stored.failed.length === 0,
+        stored.detail,
+      );
     check(
       `${where}: every texture asked for arrived`,
       after.textureFiles === requested.length && after.textureFailures === 0,

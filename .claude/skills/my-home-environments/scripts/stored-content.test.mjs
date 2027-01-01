@@ -11,14 +11,22 @@ describe("a visual-diff shot without the environment's stored content", () => {
     assert.equal(withoutStore({ [STORED_VARIABLE]: 'all' }), false);
   });
 
-  it('answers a generated image as the preview does, which stores none: 404, so the finish draws its fallback', () => {
-    const answer = storedAnswer(
-      'GET',
-      at('api/generated-images/ai-444aaf47-8def-4b71-9a9b-d41d96525908/image'),
-    );
-    assert.equal(answer?.status, 404);
-    assert.equal(answer?.contentType, 'application/json');
-    assert.equal(storedAnswer('HEAD', at('api/generated-images/ai-1/image'))?.status, 404);
+  it('lists no generated image, as the preview does, which stores none: the viewer asks for no store texture', () => {
+    const answer = storedAnswer('GET', at('api/homes/home-1/generated-images?limit=100&offset=0'));
+    assert.equal(answer?.status, 200);
+    assert.deepEqual(JSON.parse(answer?.body ?? ''), { items: [], total: 0 });
+  });
+
+  it('answers each file of a generated image with 404, so a surface keeps its finish', () => {
+    for (const file of ['texture', 'image', 'thumbnail']) {
+      const answer = storedAnswer(
+        'GET',
+        at(`api/generated-images/ai-444aaf47-8def-4b71-9a9b-d41d96525908/${file}`),
+      );
+      assert.equal(answer?.status, 404, file);
+      assert.equal(answer?.contentType, 'application/json', file);
+    }
+    assert.equal(storedAnswer('HEAD', at('api/generated-images/ai-1/texture'))?.status, 404);
   });
 
   it('lists no photo request, so a walk shows no request camera', () => {
@@ -39,5 +47,6 @@ describe("a visual-diff shot without the environment's stored content", () => {
     ])
       assert.equal(storedAnswer('GET', at(path)), undefined, path);
     assert.equal(storedAnswer('POST', at('api/generated-images/ai-1/image')), undefined);
+    assert.equal(storedAnswer('POST', at('api/homes/home-1/generated-images')), undefined);
   });
 });

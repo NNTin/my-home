@@ -1702,6 +1702,12 @@
   },
   {
     "file": "mobile-textures.mjs",
+    "name": "${where}: each seed texture the image store serves is asked for and arrives as an image",
+    "home": ["browser"],
+    "note": "the environment's image store, over the network"
+  },
+  {
+    "file": "mobile-textures.mjs",
     "name": "${where}: every texture asked for arrived",
     "home": ["browser"],
     "note": "real routing, input, export or requests through the edge"
@@ -2481,6 +2487,12 @@
     "name": "the movement pad is there",
     "home": ["browser"],
     "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-requests.mjs",
+    "name": "Walk draws a camera at each open request with a spot (${SPOTS.length} of ${count})",
+    "home": ["browser"],
+    "note": "the scene of a real browser, through its probe"
   },
   {
     "file": "walk-requests.mjs",

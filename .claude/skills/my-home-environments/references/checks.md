@@ -72,8 +72,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   named views in both tiers (`cutaway-fast`, `cutaway-beautiful`: `?view=cutaway`; `section-fast`,
   `section-beautiful`: `?view=section`; `eye-fast`, `eye-beautiful`: `?view=eye` in the kitchen; `interior-beautiful`: `eye-beautiful` with `preset=interior`)) into `DIR/<view>.png` plus `DIR/manifest.json`
   (deployed commit, view arguments, sha256). It reads the deployed commit before and after and fails if a
-  deploy happened in between. It shoots with `SCREENSHOT_STORED=none` (`scripts/stored-content.mjs`): generated
-  images answer 404 and the photo requests are empty, as on a preview, so every environment draws the same picture. `visual-diff.sh compare DIR_A DIR_B` prints a Markdown table per view:
+  deploy happened in between. It shoots with `SCREENSHOT_STORED=none` (`scripts/stored-content.mjs`): the image
+  store lists nothing, its files answer 404 and the photo requests are empty, as on a preview, so every environment draws the same picture. `visual-diff.sh compare DIR_A DIR_B` prints a Markdown table per view:
   identical (same sha256) or the number of differing pixels, how many of them differ by more than 2 levels of
   255 in a channel, the largest difference, and `DIR_B/diff-<view>.png` (those larger differences red, the smaller
   ones, which are rounding, amber, over a faded copy of A), decoded in headless Chromium. Exit 0 all identical, 5 some differ, 1 on an error.
