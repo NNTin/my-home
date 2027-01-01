@@ -113,7 +113,7 @@ A cat is not a placement: it has no place of its own, it moves, and nobody arran
 - It is not a piece of the catalogue page and not a subject of the furniture editor.
 - Where a cat is, and why it goes there (paths, wandering, orders, whether every viewer sees the same cat through
   the live feed's reserved `pet` category), is the design of the walking work, on top of this one.
-- A human figure is the same kind of actor with another asset. Nothing more is designed for it here.
+- A human figure is the same kind of actor with another asset: [people.md](people.md) designs it.
 
 ## 3. The asset pipeline
 
@@ -367,7 +367,7 @@ with and without the cats were drawn in turn, 20 pairs, and the difference of ea
 | **Cats that walk:** navigation, paths, wandering, orders, `run` and the jumps                              | built                                                         |
 | Pepper                                                                                                     | built: a recipe and an entry of hers                          |
 | the first model as a catalogue type: `electric.emeet-pixy`, a rigid model                                  | built ([catalog.md](../catalog.md#a-type-drawn-from-a-model)) |
-| human figures                                                                                              | a plan                                                        |
+| human figures                                                                                              | a plan: [people.md](people.md)                                |
 
 ### Cats that walk
 
