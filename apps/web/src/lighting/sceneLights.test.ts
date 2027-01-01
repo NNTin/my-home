@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, type Light } from 'three';
+import {
+  BoxGeometry,
+  DirectionalLight,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  Vector3,
+  type Light,
+} from 'three';
 import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
@@ -15,6 +26,7 @@ import {
   SceneLights,
   shadowDrawn,
   SUN_SHADOW_RADIUS_BEAUTIFUL,
+  visibleLights,
 } from './sceneLights';
 
 const OUTLINES: Record<string, [number, number][]> = {
@@ -606,5 +618,24 @@ describe('the sun’s shadow map', () => {
     l.setShadowFilter(false);
     expect(l.sun.shadow.radius).toBe(SUN_SHADOW_RADIUS_BEAUTIFUL);
     expect(l.sun.shadow.normalBias / texelOf(l)).toBeCloseTo(CONTACT_REACH, 12);
+  });
+});
+
+describe('the lights a frame reports', () => {
+  it('counts the visible lights that draw a shadow, and the lit ones at the eye', () => {
+    const sun = new DirectionalLight();
+    sun.castShadow = true;
+    const atEye = new PointLight();
+    atEye.position.set(1, 1.6, 2);
+    const darkAtEye = new PointLight(0xffffff, 0);
+    darkAtEye.position.copy(atEye.position);
+    const hidden = new PointLight();
+    hidden.castShadow = true;
+    hidden.visible = false;
+    const scene = new Scene().add(sun, atEye, darkAtEye, hidden);
+    expect(visibleLights(scene, new Vector3(1, 1.6, 2.01))).toEqual({
+      shadowLights: 1,
+      lightsAtEye: 1,
+    });
   });
 });
