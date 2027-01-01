@@ -5,6 +5,7 @@ import { materialKey } from '../builder/materialKey';
 import { farDetailOf, setFarDetail } from '../graphics/farDetail';
 import type { Batch } from './batches';
 import { at } from './rawShapes';
+import { cullByRoom, type PieceRange } from './roomCulling';
 
 export interface PlacedBatch {
   batch: Batch;
@@ -86,6 +87,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
       : new Uint16Array(farIndices)
     : undefined;
   const bounds = new Box3();
+  const pieces: PieceRange[] = [];
   let v = 0;
   let i = 0;
   let f = 0;
@@ -96,6 +98,11 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
       world.fromArray(source.matrix);
       bounds.union(turned.copy(source.geometry.boundingBox).applyMatrix4(world));
     }
+    pieces.push({
+      box: source.geometry.boundingBox ? turned.clone() : new Box3(),
+      near: [i, source.index.length],
+      ...(farIndex && { far: [f, source.far.length] as const }),
+    });
     place(
       from.array,
       source.geometry.getAttribute('normal').array,
@@ -117,6 +124,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
   if (uv) geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
+  cullByRoom(geometry, pieces);
   if (farIndex)
     setFarDetail(geometry, {
       index: new BufferAttribute(farIndex, 1),

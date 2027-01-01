@@ -8,6 +8,7 @@ import { useFrameControl } from './frameControl';
 import type { Part, PartState } from '../catalog/types';
 import { drawFarWhenSmall } from '../graphics/farDetail';
 import { useFrameRequest } from '../graphics/frameRequests';
+import { drawByRoom } from './roomCulling';
 
 export const COLLISION_COLOR = '#ff2d2d';
 export const SELECTION_COLOR = '#3d8bff';
@@ -45,7 +46,7 @@ export function MergedMeshes({ meshes }: { meshes: readonly Batch[] }) {
       {meshes.map((m) => (
         <mesh
           key={m.key}
-          ref={drawFarWhenSmall}
+          ref={drawByRoom}
           geometry={m.geometry}
           material={material(m)}
           userData={MERGED_MESH}

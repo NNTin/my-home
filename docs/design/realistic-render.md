@@ -325,6 +325,10 @@ One layer lies between the builder and three.js.
   Its bounding box is the union of the pieces' turned boxes, which the sun's shadow is fitted to.
   What reads the scene mesh by mesh takes the piece's hidden mesh for the piece: the lawn's tufts stay out
   from under a mat because its hidden mesh says `userData.cover`, and the merged mesh says it is no cover.
+- **In a first-person walk the merged furniture draws only the rooms the view can see** (§10.5): each merged
+  mesh knows the index range and box of every piece in it, and the view's draw leaves out the pieces of rooms
+  behind walls. The draw calls stay the same; the shell, the openings and everything outside the rooms are
+  drawn whole.
 - **Furniture being dragged** is out of the merged mesh: a selected or colliding piece draws its own meshes,
   which glow, and a drag starts by selecting. So a drag moves a group and rebuilds nothing. Selecting a piece
   and releasing it rebuild the merged meshes of that piece's materials only.
@@ -1435,6 +1439,38 @@ and the loaded models (a third, of that 37,344 for the two cats), in the first v
 
 The unit test of §10.2 counts the whole house as the first view's camera sees it (1280 × 800, 45°), with the
 cats, the PIXYs and the lawn's edge tufts: within 150,000 triangles in both tiers.
+
+### 10.5 Rooms the view cannot see
+
+In a first-person walk, a frame draws the furniture of the rooms the eye can see and leaves out the rest, which
+walls hide. The claim is the walk: at eye level most of the house's furniture stands behind walls.
+
+- **The rooms seen** (`scene/roomVisibility.ts`), a pure function of the eye, the camera's frustum and the house:
+  the room of the eye and every room within 0.6 m of it, then every room behind an opening whose rectangle is
+  in the frustum, again from each room added (cells and portals). An opening is a door, a doorway, a window in
+  an inner wall or a stretch of shared outline without a wall, and it counts at full size whatever angle its door
+  stands at. Through a window or an outer door in the frustum the eye sees outside, and then every room with
+  a window or an outer door in the frustum too. **From the staircase** (the rooms a stair's steps stand in, on
+  every level of the chain of stairs) the stair's rooms and all their neighbours are seen, whichever way the eye
+  looks. An eye outside every room, in the garden or on a flight between two floors, sees every room.
+- **When in doubt, a room is drawn:** a frustum test keeps an opening unless all its corners are outside one
+  plane, a piece counts for every room its box reaches into, and a piece outside every room is always drawn.
+  Nothing else is culled: the shell, the windows and doors, the outdoors and the pieces drawn on their own
+  (selected, colliding, translucent) are drawn as before, so no doorway turns black and no wall goes missing.
+- **Only the view's draw** (`scene/roomCulling.ts`): before a merged mesh is drawn for the walk's camera, its
+  index is swapped for one that holds the pieces of the rooms seen from that camera, and taken back after. A
+  shadow map, a room reflection, a light probe, a raycast and any other camera see the full mesh; no program is
+  linked and no draw call added. The index is rebuilt when the set of rooms changes, in the draw that first sees the new
+  set, so a door that comes into view shows its room in the same frame.
+- **Not in the orbit view,** the third-person walk, the cutaway, the named views, the section or an image export:
+  they draw what they drew.
+
+The unit tests of the set run on `home.json`: from both sides of every opening that the view looks at, the room
+behind it is drawn; from every room, the eye's room is drawn in every direction; from each room of the staircase
+its rooms on all three levels and their neighbours are drawn in every direction; a room is left out only when
+every opening into it from a drawn room is outside the frustum; a point outside the house draws every room.
+`budgets.test.ts` walks each room of the souterrain in eight directions: the merged furniture never draws more
+triangles or meshes than without culling, and each room has a direction with under 60 % of them.
 
 ## 11. Testing and verification
 

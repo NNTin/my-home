@@ -193,7 +193,7 @@ export function Scene({
           onOrbit={onOrbit}
           calm={calm}
         />
-        {walk && <WalkRig {...walk} rose={rose} />}
+        {walk && <WalkRig {...walk} rose={rose} scene={scene} />}
         <LiveInScene
           {...liveOf(moving, walk)}
           scene={scene}

@@ -78,6 +78,7 @@ export function beforeFarDraw(
   geometry: BufferGeometry,
   camera: Camera,
   bufferHeight: number,
+  farIndex?: BufferAttribute,
 ): void {
   const far = farDetailOf(geometry);
   if (!far) return;
@@ -85,7 +86,7 @@ export function beforeFarDraw(
   chosen.set(object, isFar);
   if (!isFar) return;
   nearIndex.set(geometry, geometry.index);
-  geometry.setIndex(far.index);
+  geometry.setIndex(farIndex ?? far.index);
 }
 
 export function afterFarDraw(geometry: BufferGeometry): void {

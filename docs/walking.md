@@ -370,6 +370,7 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 | Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                 |
 | Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                    |
 | Figure and camera in the 3D scene     | `apps/web/src/scene/WalkRig.tsx`                                      |
+| Rooms seen, furniture left out        | `apps/web/src/scene/roomVisibility.ts`, `roomCulling.ts`              |
 
 The frame loop runs outside the canvas and only the controls re-render while the figure moves; the 3D scene
 reads the figure from a ref every frame.
@@ -382,6 +383,11 @@ vertical gradient. The sun, the environment and the exposure are the same wherev
 from room to room dims the lamps that fall out of the pool and brightens the ones that come in, by where the
 figure is and never by a timer, so nothing switches at a doorway or on the way out of the house, and no shader
 is compiled (`docs/design/realistic-render.md` §6.4).
+
+**What is drawn.** In first person the furniture of rooms behind walls is left out of the view's draw: the
+eye's room, the rooms it sees through open doors and openings, and from the staircase its rooms on every level
+with their neighbours (`docs/design/realistic-render.md` §10.5). Walls, doors, windows and everything outside
+are drawn as in the orbit view, and shadows and room reflections see every piece.
 
 **Tiers.** Walking moves the view, so in "Automatic" (a phone's default) its frames are fast ones; when the
 figure stops, one beautiful frame refines the view (`docs/mobile.md` § Battery and heat). `walk-smoke.sh` checks

@@ -11,6 +11,8 @@ import { useFrameControl } from './Frame';
 import { useCalmCamera } from '../graphics/calm';
 import type { ShotAccess } from './useModelShot';
 import { useFrameRequest } from '../graphics/frameRequests';
+import type { HomeScene } from '../builder/buildHome';
+import { RoomCulling } from './RoomCulling';
 
 export interface WalkRigProps {
   figure: RefObject<Figure>;
@@ -23,6 +25,7 @@ export const walkEye = (walk: WalkRigProps | undefined) =>
 
 interface Props extends WalkRigProps {
   rose?: RoseTarget;
+  scene?: HomeScene;
 }
 
 const FIRST_PERSON_FOV = 70;
@@ -44,7 +47,7 @@ interface OrbitLike {
   update(): void;
 }
 
-export function WalkRig({ figure, view, rose, draw }: Props) {
+export function WalkRig({ figure, view, rose, draw, scene }: Props) {
   const get = useThree((s) => s.get);
   const group = useRef<Group>(null);
   const feet = useRef(figure.current.y);
@@ -123,6 +126,7 @@ export function WalkRig({ figure, view, rose, draw }: Props) {
   return (
     <group ref={group}>
       {draw && <DrawAccess {...draw} />}
+      {scene && <RoomCulling scene={scene} active={view === 'first'} />}
       <group visible={view === 'third'} userData={FIGURE}>
         <mesh position={[0, FIGURE_RADIUS + body / 2, 0]} castShadow>
           <capsuleGeometry args={[FIGURE_RADIUS, body, 6, 16]} />
