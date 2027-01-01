@@ -45,6 +45,11 @@ object ChannelHost {
 
     val log: ChannelLog = ChannelLog(changed = keeper::changed)
 
+    private val browsing: ExecutorService =
+        Executors.newSingleThreadExecutor { task -> Thread(task, "browser").apply { isDaemon = true } }
+
+    private val link = BrowserLink(browsing, ::note)
+
     fun start(app: Application) {
         application = app
     }
@@ -83,7 +88,7 @@ object ChannelHost {
         val held = session
         if (held != null) {
             note("session: the one of this process is used again")
-            if (gate.needsValidation) validate(held)
+            if (gate.needsValidation) link.call { validate(held) }
             onSession(held)
             return
         }
@@ -95,12 +100,11 @@ object ChannelHost {
                     client: CustomTabsClient,
                 ) {
                     note("service: connected to ${name.packageName}")
-                    note("warm-up: ${client.warmup(0L)}")
-                    val created = client.newSession(callback(bridge))
-                    note(if (created == null) "session: the browser gave none" else "session: created")
-                    remember(created)
-                    if (created != null) validate(created)
-                    onSession(created)
+                    link.connected({ client.warmup(0L) }, { client.newSession(callback(bridge)) }) { created ->
+                        remember(created)
+                        if (created != null) validate(created)
+                        onSession(created)
+                    }
                 }
 
                 override fun onServiceDisconnected(name: ComponentName) {
@@ -146,10 +150,11 @@ object ChannelHost {
         note("validation: asked for use as origin, accepted $asked")
     }
 
-    private fun requestChannel() {
-        val asked = session?.requestPostMessageChannel(origin, origin, Bundle())
-        note("channel: asked, accepted ${asked ?: "no session"}")
-    }
+    private fun requestChannel() =
+        link.call {
+            val asked = session?.requestPostMessageChannel(origin, origin, Bundle())
+            note("channel: asked, accepted ${asked ?: "no session"}")
+        }
 
     private fun answered(
         bridge: Bridge,
@@ -195,8 +200,10 @@ object ChannelHost {
 
             override fun onMessageChannelReady(extras: Bundle?) {
                 note("channel: ready")
-                post("hello", Bridge.HELLO)
-                log.count("hello to the page")
+                link.call {
+                    post("hello", Bridge.HELLO)
+                    log.count("hello to the page")
+                }
             }
 
             override fun onPostMessage(
