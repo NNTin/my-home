@@ -18,6 +18,11 @@ const REASONS = [
   'The lamp above the table: where on the ceiling does it hang? A photo straight up from below the lamp, with two walls of the room at the edge of the picture, and one from the doorway with the table, the lamp and the ceiling in it, so that its height above the table top can be read from it.',
 ];
 
+const SPOTS = [
+  { x: 1, z: 1 },
+  { x: 2, z: 1 },
+];
+
 export const requestFixtures = (homeId) =>
   REASONS.map((reason, index) => ({
     id: `smoke-request-${index + 1}`,
@@ -25,7 +30,7 @@ export const requestFixtures = (homeId) =>
     levelId: null,
     roomId: null,
     roomName: null,
-    position: null,
+    position: SPOTS[index] ?? null,
     yaw: null,
     pitch: null,
     reason,
@@ -230,6 +235,19 @@ export async function walkRequestsChecks(context, check, { base, host, homeId, r
     await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     await loadingScreenGone(page, TIMEOUT.PAGE);
     await hud.waitFor({ timeout: TIMEOUT.ANSWER });
+    const markers = await page
+      .waitForFunction((n) => window.__myHomeRequestMarkers === n, SPOTS.length, {
+        timeout: TIMEOUT.REACTS,
+      })
+      .then(
+        () => SPOTS.length,
+        () => page.evaluate(() => window.__myHomeRequestMarkers),
+      );
+    check(
+      `Walk draws a camera at each open request with a spot (${SPOTS.length} of ${count})`,
+      markers === SPOTS.length,
+      `${markers ?? 'no'} cameras drawn`,
+    );
     for (const { held, viewport } of HELD) {
       await turned(page, held, viewport);
       check(
