@@ -146,7 +146,13 @@ describe('the aggregation', () => {
       ['what-ifs'],
       [
         kept(
-          [run('fast', 'first', 10), run('fast', 'first', 7, { whatIf: 'shadows-off' })],
+          [
+            run('fast', 'first', 10),
+            run('fast', 'first', 7, { whatIf: 'shadows-off' }),
+            run('fast', 'walk', 40),
+            run('fast', 'walk', 30, { whatIf: 'scale-0.5' }),
+            run('fast', 'first', 6, { whatIf: 'scale-0.5' }),
+          ],
           [boot('fast', false)],
         ),
       ],
@@ -171,8 +177,25 @@ describe('the aggregation', () => {
       {
         device: 'desktop',
         tier: 'fast',
+        path: 'first',
         whatIf: 'shadows-off',
         median: { value: 7, min: 7, max: 7 },
+        now: { value: 10, min: 10, max: 10 },
+      },
+      {
+        device: 'desktop',
+        tier: 'fast',
+        path: 'walk',
+        whatIf: 'scale-0.5',
+        median: { value: 30, min: 30, max: 30 },
+        now: { value: 40, min: 40, max: 40 },
+      },
+      {
+        device: 'desktop',
+        tier: 'fast',
+        path: 'first',
+        whatIf: 'scale-0.5',
+        median: { value: 6, min: 6, max: 6 },
         now: { value: 10, min: 10, max: 10 },
       },
     ]);

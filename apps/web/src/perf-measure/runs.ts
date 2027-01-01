@@ -10,12 +10,13 @@ import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
 import { surfaceSwitches } from '../finishes/surface';
 import { PROBE_MEASURE } from '../lighting/probe';
 import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections';
-import { outputSwitches } from '../scene/output';
+import { outputSwitches } from '../scene/outputSwitches';
 import { createScope } from '../scope/scope';
 import type { Phase } from './plan';
 import { intervals } from './report';
 import { bridge } from './rig';
-import { lightsAsked } from './what-if';
+import { walkStart } from '../walk/walkStart';
+import { lightsAsked, scalesAsked } from './what-if';
 
 const WARM_MS = 500;
 const WARM_STEP_MS = 400;
@@ -60,7 +61,7 @@ function change(whatIf: PerfWhatIf | undefined) {
   bridge.setLights(lightsAsked(whatIf));
   bridge.setRatio(whatIf === 'ratio-1' ? 1 : undefined);
   outputSwitches.fxaa = whatIf !== 'fxaa-off';
-  outputSwitches.scale = whatIf === 'scale-0.75' ? 0.75 : 1;
+  Object.assign(outputSwitches, scalesAsked(whatIf));
   outputSwitches.grading = whatIf !== 'grading-off';
   outputSwitches.bloom = whatIf !== 'bloom-off';
   surfaceSwitches.noise = whatIf !== 'surface-noise-off';
@@ -149,6 +150,7 @@ export async function run(
 ): Promise<PerfRun | undefined> {
   bridge.setWhole(path === 'house');
   bridge.relist = true;
+  if (path === 'walk') walkStart.back?.();
   const links = linked();
   const late = lateLinks();
   const switchMs = whatIf ? await changed(whatIf) : undefined;
