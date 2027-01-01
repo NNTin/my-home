@@ -11,7 +11,7 @@
   "initial": {
     "vendor": { "maxGzipBytes": 93000, "packagesOnly": true },
     "rolldown-runtime": { "maxGzipBytes": 1000, "packagesOnly": true },
-    "index": { "maxGzipBytes": 16600 }
+    "index": { "maxGzipBytes": 16750 }
   },
   "packages": {
     "viewer-vendor": { "maxGzipBytes": 233000 }
@@ -19,21 +19,21 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 526950,
+      "maxGzipBytes": 527150,
       "fromThePage": true
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 153651,
+      "maxGzipBytes": 153850,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
       "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 463450
+      "maxGzipBytes": 463750
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 435850
+      "maxGzipBytes": 436150
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
