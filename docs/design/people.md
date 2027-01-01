@@ -3,26 +3,27 @@
 The design of Agent HQ's people (Ada first) as skinned GLB actors, as the owner chose it: Quaternius'
 CC0 **Universal Base Characters** (UBC) for the bodies and **Universal Animation Library** (UAL) for the motion,
 on one shared rig, with our own desk clips on that rig and VR goggles on every person. The numbers below are measured
-from the free Standard tier zips (§1). Nothing is built yet: no asset, recipe or viewer code. Today's capsule figure
+from the free Standard tier zips (§1). Built: the pipeline step, Ada's recipe and her GLB
+([models.md](../models.md#a-person)); the person page and the agents' use of it follow (§9). Today's capsule figure
 is in [agent-hq.md](../agent-hq.md#agents), the GLB pipeline the cats use in [models.md](../models.md), and its
 design in [glb-models.md](glb-models.md).
 
 ## In short
 
 1. **The Standard tiers are enough for Ada.** UBC Standard has a male and a female base body on a 65-joint rig. UAL
-   Standard has 43 clips on the **same rig, with the same 65 joint names**, so the clips play on the bodies without
-   retargeting (§1).
+   Standard has 43 clips on the **same rig, with the same 65 joint names**. The two rests differ by a few degrees a
+   joint, so the clips are retargeted joint by joint from rest to rest, not copied (§1, §3).
 2. **All three bundled licence texts say CC0 1.0**, with no condition. The credit is optional; the manifest gives it
    (§2).
 3. **The house rig keeps 27 of the 65 joints**: the root, 20 body joints, and per hand one finger bone and the thumb
    (§3).
 4. **UAL covers idle, walk, sitting down, sitting, standing up and talking while seated.** It has **no wave, typing,
-   reading or lying down**. Those four are our own clips on the house rig (§4).
+   reading or lying down**. Those four, and a nod, are our own clips on the house rig (§4).
 5. **A person is ≤ 5,000 triangles and one draw**: the body is simplified from about 9,900, the eye, lash and brow
    meshes are dropped, and the goggles and hair are merged into the one skinned mesh with one palette (§6).
-6. **Every person wears VR goggles.** They cover the eyes, as a real headset does, so the minimal face is the brows
-   above them, and the "eyes" are two round lights on the lens in the person's accent colour. That makes a person
-   read as a robot at HQ distances (§7).
+6. **Every person wears VR goggles.** They cover the eyes and brows, as a real headset does, so the minimal face's
+   eyes and brows are drawn on the lens, in the person's accent colour: two round lights and two short bars. That
+   makes a person read as a robot at HQ distances (§7).
 7. **The base bodies wear only underwear and have one hairstyle each.** The clothes are painted into the palette by
    body region, with no extra geometry. Variety for eight people beyond two bodies and two hairstyles needs our own
    work or UBC's paid Source tier: that is phase 3's question, not Ada's (§8, §10).
@@ -121,8 +122,12 @@ One skeleton for every person: UBC's and UAL's joint names, cut from 65 joints t
 - **The joint limit:** `tools/models/lib/limits.mjs` allows 24 joints. Phase 2 adds a `person` limit of 32, as the
   cats have their own, rather than cutting the thumbs or a spine joint. Three.js skins from a bone texture, so a
   joint costs CPU and upload, not uniforms (8 vertex uniform vectors whatever the count).
-- **The clips keep only what moves.** Scale tracks are dropped (UAL's are exactly 1), translation stays on `root`
-  and `pelvis` only, and rotations are resampled and quantised as Chili's are.
+- **The clips keep only what moves.** Scale tracks are dropped (UAL's are exactly 1), translation stays on `pelvis`
+  only, and rotations are resampled and quantised as Chili's are.
+- **Retargeted from rest to rest.** The kits' rests differ by a few degrees a joint (7° at the foot, more at the
+  neck and clavicles), so a UAL rotation copied as it is would tilt UBC's feet. Each joint turns in the world from
+  its own rest as UAL's joint turned from UAL's rest, and the pelvis moves by the ratio of the pelvis heights (0.949
+  over 0.917 m).
 - **Later sources** (MPFB's `game_engine` and `mixamo` rigs, CMU's `cmu_mb`) retarget onto this rig, so the viewer
   only ever sees one rig and one clip vocabulary.
 
@@ -131,18 +136,18 @@ One skeleton for every person: UBC's and UAL's joint names, cut from 65 joints t
 The states stay those of `figureState` ([agent-hq.md](../agent-hq.md#live-agents)); only what draws them changes. A
 clip per state, cross-faded over 0.14 s as the cats' are.
 
-| State or loop                 | Clip in the GLB | Source                               | Played                                                                                                 |
-| ----------------------------- | --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `walk`, `leave`               | `walk`          | UAL `Walk_Loop` (in place)           | by metres walked modulo its **1.3 m** cycle (`strideMetres: 1.3`), so the feet stay planted at 1.2 m/s |
-| arriving at a `sit` spot      | `sit-down`      | UAL `Sitting_Enter` 1.3 s            | once, after the turn to the spot's yaw                                                                 |
-| `sit`                         | `sit-idle`      | UAL `Sitting_Idle_Loop`              | its first frame held: nothing drawn at rest                                                            |
-| leaving a `sit` spot          | `stand-up`      | UAL `Sitting_Exit` 1.03 s            | once, before the walk (UAL has it, so `sit-down` need not be played backwards)                         |
-| `stand` (`wait`, `arrive`)    | `idle`          | UAL `Idle_Loop`                      | its first frame held                                                                                   |
-| `meet` (a Meeting room chair) | `meet`          | UAL `Sitting_Talking_Loop` 2.93 s    | a loop at 10 fps (`LOOP_FPS`), as today's nod                                                          |
-| `type` (`code` at a desk)     | `type`          | **ours**                             | a loop at 10 fps                                                                                       |
-| `read` (Library)              | `read`          | **ours**                             | a loop at 10 fps                                                                                       |
-| `lie` (the Lounge's daybed)   | `lie-down`      | **ours**                             | once, then its last frame held                                                                         |
-| arriving at Reception         | `wave`          | **ours** (missing from UAL Standard) | once, optional                                                                                         |
+| State or loop                 | Clip in the GLB | Source                               | Played                                                                                              |
+| ----------------------------- | --------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `walk`, `leave`               | `walk`          | UAL `Walk_Loop` (in place)           | by metres walked modulo its cycle (`strideMetres`: UAL's 1.3 m scaled to the body, 1.346 m for Ada) |
+| arriving at a `sit` spot      | `sit-down`      | UAL `Sitting_Enter` 1.3 s            | once, after the turn to the spot's yaw                                                              |
+| `sit`                         | `sit-idle`      | UAL `Sitting_Idle_Loop`              | its first frame held: nothing drawn at rest                                                         |
+| leaving a `sit` spot          | `stand-up`      | UAL `Sitting_Exit` 1.03 s            | once, before the walk (UAL has it, so `sit-down` need not be played backwards)                      |
+| `stand` (`wait`, `arrive`)    | `idle`          | UAL `Idle_Loop`                      | its first frame held                                                                                |
+| `meet` (a Meeting room chair) | `meet`          | UAL `Sitting_Talking_Loop` 2.93 s    | a loop at 10 fps (`LOOP_FPS`); `nod` (ours) is the quieter choice                                   |
+| `type` (`code` at a desk)     | `type`          | **ours**                             | a loop at 10 fps                                                                                    |
+| `read` (Library)              | `read`          | **ours**                             | a loop at 10 fps                                                                                    |
+| `lie` (the Lounge's daybed)   | `lie-down`      | **ours**                             | once, then its last frame held                                                                      |
+| arriving at Reception         | `wave`          | **ours** (missing from UAL Standard) | once, optional                                                                                      |
 
 **UAL Standard has no clip for four of them: `wave`, `type`, `read` and `lie-down`.** Its only lying pose is the end
 of `Death01`. `type`, `read` and `lie-down` were always going to be ours; `wave` was expected from UAL. Whether
@@ -150,16 +155,16 @@ UAL's Pro or Source tier has a wave, typing or reading clip cannot be checked wi
 lists no clip names, the tier preview is an unlabelled grid, and the animation viewer is a Godot build. A wave is a
 one-arm gesture of the kind our clips already need, so it is ours too. Buying a tier is not needed for phase 2.
 
-**Our clips** are made by the cats' machinery (`tools/models/lib/motion.mjs`, two-bone IK) on the house rig and
-stored as ordinary glTF tracks beside UAL's:
+**Our clips** (`tools/models/lib/desk-motion.mjs`) are posed from the retargeted UAL frames, with an analytic
+two-bone reach for the hands, and stored as ordinary glTF tracks beside UAL's:
 
-- `type`: from `Sitting_Idle_Loop`'s pose, the hands on the keyboard plane, tapping in turn, the head bent 10°. It is
-  authored at a declared keyboard height (`keyboardMetres`).
-- `read`: seated, both hands holding a book at chest height, the head tilted down and swaying slowly.
-- `lie-down`: from standing beside the daybed to lying on its back, the arms along the body, about 1.5 s.
-- `wave`: from `Idle_Loop`'s first frame, the right arm raised and the hand waving twice, about 1.5 s.
-- `nod` is not needed: `Sitting_Talking_Loop` covers a meeting. It stays the fallback if that loop looks too busy
-  at 10 fps.
+- `type`: from `Sitting_Idle_Loop`'s pose, the hands on the keys of a 0.75 m desk, tapping in turn, the head bent
+  10°, 0.8 s. The row gives the hands' height at the clip's seat (`keyboardMetres`).
+- `read`: seated, both hands holding a book at chest height, the head bent 18° and swaying 4°, 4 s.
+- `nod`: seated, the head and neck nodding 12° twice, then still, 2.4 s.
+- `lie-down`: standing at the daybed's foot, turning round, sitting on its edge and lying back, the legs straight
+  and the arms along the body, the back on the 0.5 m daybed, 2 s.
+- `wave`: from `Idle_Loop`'s first frame, the right arm raised and the hand waving twice, 1.6 s.
 
 Later candidates already in UAL Standard: `Walk_Formal_Loop` (a second walk for variety), `Fixing_Kneeling` (the
 attic's equipment), `PickUp_Table` and `Interact`.
@@ -167,53 +172,55 @@ attic's equipment), `PickUp_Table` and `Interact`.
 ## 5. Sitting and walking at the house's sizes
 
 - **Seats.** All twenty HQ chairs (`furniture.chair`) have a 0.46 m seat, the armchairs 0.44 m, and the daybed
-  (`furniture.bed`) is 0.5 m high. UAL's seated pelvis joint is at 0.542 m. Phase 2 measures the seat height the
-  clip implies (the lowest skinned vertex under the hips in `sit-idle`) and declares it as `seatMetres`; the viewer
-  lifts the hips by the piece's seat minus `seatMetres`.
-- **Desks.** All eight HQ desks (`furniture.desk`) are 0.75 m high. `type` is authored for that height; another
-  height moves the hands by the difference, with an analytic two-bone IK on the arms as the fallback.
+  (`furniture.bed`) is 0.5 m high. The seat a clip implies is measured (the lowest point of the hips in `sit-idle`,
+  0.523 m for Ada) and declared as `seatMetres`; the viewer lifts the hips by the piece's seat minus `seatMetres`.
+- **Desks.** All eight HQ desks (`furniture.desk`) are 0.75 m high. `type` puts the hands 3 cm over a 0.75 m desk
+  when the person sits on a 0.46 m chair; another height moves the hands by the difference, with an analytic
+  two-bone reach on the arms as the fallback.
 - **Where the hips land.** `Sitting_Enter` moves the pelvis 0.24 m back from where the person stood. A `sit` spot
   faces the seat front (`packages/shared/src/catalog/spots.ts`), so the person stands 0.24 m in front of the point
   where the hips should end. Phase 2 places the actor there, and tests it.
-- **Walking.** The nav walks at 1.2 m/s; the clip at 0.975 m/s. Sampling by metres walked plays it about 1.23 times
-  as fast and keeps the feet planted. Today's `STRIDE = 0.7` makes way for the clip's 1.3 m.
+- **Walking.** The nav walks at 1.2 m/s; Ada's clip at 1.01 m/s. Sampling by metres walked plays it about 1.19
+  times as fast. UAL's walk does not plant a foot exactly: against a steady ground speed a planted foot strays up to
+  about 4 cm, which the asset test bounds at 5 cm. Today's `STRIDE = 0.7` makes way for the clip's stride.
 
 ## 6. Budgets
 
-| Budget    | Limit                                  | Plan                                                                                                                                 |
-| --------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Triangles | **≤ 5,000 a body** (`trianglesInPose`) | body about 4,200 (from ~9,900), hair ≤ 500 (from 1,301 or 2,906), goggles ≤ 300; the eye, lash and brow meshes (1,550–1,750) dropped |
-| Draws     | **1 per person**                       | one skinned mesh, one Lambert material, one palette: 8 people take 8 draws, inside the 10 `scene/budgets.test.ts` allows figures     |
-| Programs  | 0 new                                  | the cats' skinned Lambert program (`map`, skinned, no morph, no shadow)                                                              |
-| Joints    | ≤ 32 (a new `person` limit)            | 27 (§3)                                                                                                                              |
-| Texture   | ≤ 1024² (`texturePixels`)              | one palette atlas, 256² or smaller; UBC's 2048² PNGs are never used                                                                  |
-| Bytes     | ≤ 400 kB per GLB                       | about 40–60 kB of meshopt mesh, 60–120 kB for about ten clips at 30 fps, plus the palette: about 120–200 kB                          |
-| Frames    | a person at rest draws none            | walking at 30 fps; `type`, `read` and `meet` at 10 fps, only while the level is shown and the page visible                           |
+| Budget    | Limit                                  | Plan                                                                                                                             |
+| --------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Triangles | **≤ 5,000 a body** (`trianglesInPose`) | Ada: 4,809 (body 4,150 from 9,968, hair 450 from 2,906, goggles about 210); the eye, lash and brow meshes dropped                |
+| Draws     | **1 per person**                       | one skinned mesh, one Lambert material, one palette: 8 people take 8 draws, inside the 10 `scene/budgets.test.ts` allows figures |
+| Programs  | 0 new                                  | the cats' skinned Lambert program (`map`, skinned, no morph, no shadow)                                                          |
+| Joints    | ≤ 32 (a new `person` limit)            | 27 (§3)                                                                                                                          |
+| Texture   | ≤ 1024² (`texturePixels`)              | one 32² lossless WebP palette; UBC's 2048² PNGs are never used                                                                   |
+| Bytes     | ≤ 400 kB per GLB                       | Ada: 141 kB with eleven clips                                                                                                    |
+| Frames    | a person at rest draws none            | walking at 30 fps; `type`, `read` and `meet` at 10 fps, only while the level is shown and the page visible                       |
 
 ## 7. Face and VR goggles
 
 The owner's words: "Face should have an added VR goggle. This will make it apparent it is a robot."
 
-- **The face.** Invented and minimal: the head's own shape (nose, chin, ears) in the skin colour, and **brows**
-  painted into the palette above the goggles. No mouth detail, no face texture, nothing from a photo. UBC's eye,
-  lash and brow meshes and its eye texture are dropped.
+- **The face.** Invented and minimal: the head's own shape (nose, chin, ears) in the skin colour, and the **eyes and
+  brows** drawn on the goggles' lens. No mouth detail, no face texture, nothing from a photo. UBC's eye, lash and
+  brow meshes and its eye texture are dropped; the eye mesh only says where the goggles go.
 - **The goggles.** A simple headset over the eyes, built by the recipe from primitives, not taken from a kit:
-  - a front box with rounded edges, about 0.18 m wide, 0.085 m high and 0.08 m deep, its back following the face;
+  - a shell with rounded edges as wide as the head and hair at eye height plus 2 cm, 0.062 m high and 0.07 m
+    deep, its back 1.8 cm into the face, and a dark lens on its front;
   - a strap band round the head at the goggles' height, about 0.02 m high, and a thin strap over the top of the head;
   - fitted to each body's `Head` joint and head width, **weighted wholly to `Head`**, and merged into the body's
     mesh, so it costs no draw and no joint.
 - **The palette** (cells of the one atlas, lit by the same Lambert material as the body):
 
-  | Part                                                                     | Colour                                                                                                               |
-  | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-  | the shell (front box sides and top)                                      | light grey `#d9dde3`, today's figure's head colour                                                                   |
-  | the lens (the front face)                                                | near-black `#1b232c`, darker than today's visor `#24303d`                                                            |
-  | two round "eye" lights on the lens, and a thin line along its lower edge | the person's **accent colour**, fixed per roster slot (Ada's is `#7fb2e6`, today's figure blue `#5b7fa6` brightened) |
-  | the straps                                                               | dark grey `#3a4048`                                                                                                  |
+  | Part                                                                    | Colour                                                                                                               |
+  | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+  | the shell (front box sides and top)                                     | light grey `#d9dde3`, today's figure's head colour                                                                   |
+  | the lens (the front face)                                               | near-black `#1b232c`, darker than today's visor `#24303d`                                                            |
+  | two round "eye" lights, two short brows and a line along its lower edge | the person's **accent colour**, fixed per roster slot (Ada's is `#7fb2e6`, today's figure blue `#5b7fa6` brightened) |
+  | the straps                                                              | dark grey `#3a4048`                                                                                                  |
 
 - **Why it reads as a robot.** A human face with a dark, featureless band where the eyes would be, and two small
-  lights in the band instead, is the familiar sign of a machine or a person in a headset. The brows above it keep
-  the face friendly and not blank. It follows today's figure, whose dark box visor is already the HQ's mark. At HQ
+  lights in the band instead, is the familiar sign of a machine or a person in a headset. The brows over the lights
+  keep the face friendly and not blank. It follows today's figure, whose dark box visor is already the HQ's mark. At HQ
   distances the goggles are the largest dark shape on the head, so they read at a glance from Orbit as well as in
   Walk.
 - **Checked by** the visual-diff view of phase 2 (the person page at a fixed clip and frame), where the goggles'
@@ -221,11 +228,11 @@ The owner's words: "Face should have an added VR goggle. This will make it appar
 
 ## 8. Clothes and variety
 
-- **Clothes are painted.** The bodies wear underwear only. The recipe colours each vertex by its dominant joint:
-  `spine_*`, `clavicle_*` and `upperarm_*` a top, `pelvis`, `thigh_*` and `calf_*` trousers, `foot_*` and `ball_*`
-  shoes, and the neck, head, forearms and hands skin (a height cut on the arm makes short or long sleeves). No
-  geometry is added, so the triangle budget holds; the silhouette is a fitted outfit, in keeping with the house's
-  flat, low-poly furniture.
+- **Clothes are painted.** The bodies wear underwear only. Each triangle takes the colour of the joint that moves
+  its corners most: `spine_*`, `clavicle_*` and the arms a long-sleeved top, `pelvis`, `thigh_*` and `calf_*`
+  trousers, `foot_*` and `ball_*` shoes, and the neck, head and hands skin; top and trousers are cut by height,
+  0.1 m above the pelvis (`waistAbovePelvis`). No geometry is added, so the triangle budget holds; the silhouette
+  is a fitted outfit, in keeping with the house's flat, low-poly furniture.
 - **The athletic shape softens.** The normal map that sculpts the muscles is dropped, and simplification to about
   4,200 triangles smooths what the mesh keeps.
 - **What Standard gives for eight people:** two bodies, two hairstyles, and whatever the recipe varies: palette
@@ -237,19 +244,18 @@ The owner's words: "Face should have an added VR goggle. This will make it appar
 
 ## 9. Phase 2: Ada
 
-What phase 2 builds, in one pull request or a short stack:
+Built ([models.md](../models.md#a-person)):
 
-- **The pipeline step "import a rigged source"** in `tools/models`, replacing the rig step for a source that has a
-  skeleton and clips: cut the rig to the house rig (§3), merge dropped weights, drop the eye, lash and brow meshes,
-  simplify to the triangle budget, add the goggles (§7), paint the palette (§7, §8), and copy and rename the chosen
-  clips (§4). It reads the Standard zips from outside git by their sha256 and never commits them.
-- **Our clips** `type`, `read`, `lie-down` and `wave` on the house rig, by `motion.mjs` and IK.
-- **A recipe** `tools/models/recipes/person.ada.json`: the female base body, UBC's bob, Ada's palette and accent.
+- **The pipeline step "import a rigged source"**, `tools/models/lib/person.mjs`, for a source that has a skeleton
+  and clips: the house rig (§3), the mesh, the goggles (§7), the palette (§7, §8), UAL's clips retargeted and ours
+  (§4). It reads two files of the Standard zips from outside git, checked by their sha256, and never commits them.
+- **The recipe** `tools/models/recipes/person.ada.json`: the female base body, UBC's bob, Ada's palette and accent.
 - **`person.ada.glb`** with a manifest row `kind: "person"`, its clips and states, `strideMetres`, `seatMetres`,
   `keyboardMetres`, and provenance for both kits (§2).
-- **The limits:** a `person` entry in `limits.mjs` with 32 joints, and asset tests for a person (feet on the
-  floor, planted-foot drift, seat and keyboard heights, loops that join, the licence allow-list, only the palette
-  image).
+- **The limits and tests:** a `person` entry in `limits.mjs` with 32 joints, and `tools/models/person.test.mjs`.
+
+To follow:
+
 - **The viewer:** `apps/web/src/agents/` draws a model instance per track through the `models/` loader with the
   clip map of §4, today's capsule figure while the GLB loads or when it fails; the actor material patched with the
   interior uniforms of the baked interior light ([graphics.md](../graphics.md)), for the cats too.
