@@ -459,8 +459,14 @@ result, pass, fail or not counted, from every job and the lane each job on stagi
 - **The full catalogue**, every piece page, in two shards.
 - **`visual-diff` of every view in both tiers** (`VISUAL_DIFF_VIEWS=all-tiers`: each view pinned to the fast tier
   is shot in the beautiful tier too), in four shards. Shot against shot fails as on a pull request. The shots are
-  judged against the baseline at the commit staging runs (`main`'s head, `git show <commit>:visual-baseline.json`),
-  not at `develop`'s, and the night's summary names that commit. Each shard
+  judged against the baseline of the commit staging runs (`main`'s head), not `develop`'s
+  (`tools/ci/night-baseline.mjs`). A commit that changes a view gets its hashes from `develop`'s own run of it,
+  in the bot's pull request that merges after it ([ci.md](ci.md#a-pull-request-that-changes-views)), so the
+  file at the commit itself can be one merge behind. The night takes the head of `bot/visual-baseline` when the
+  run it names shot that commit, else `develop`'s merge of that shoot, else the file after the baseline commits
+  that follow the commit up to the first other change, else the file at the commit. It never takes a shoot of
+  another commit, so a view staging draws differently still fails. The night's summary names the file's commit
+  and why, and warns when `bot/visual-baseline` holds an unmerged shoot of another commit. Each shard
   also compares its first shoot with the last green night's (`visual-diff.sh compare --common --report`), and reports in
   its summary which views changed, never failing: a changed picture is a change to look at, not an error. A
   night it cannot be compared with, such as one whose manifest has another shape or another browser, reads
