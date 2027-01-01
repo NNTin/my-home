@@ -1702,6 +1702,12 @@
   },
   {
     "file": "mobile-textures.mjs",
+    "name": "${where}: each seed texture the image store serves is asked for and arrives as an image",
+    "home": ["browser"],
+    "note": "the environment's image store, over the network"
+  },
+  {
+    "file": "mobile-textures.mjs",
     "name": "${where}: every texture asked for arrived",
     "home": ["browser"],
     "note": "real routing, input, export or requests through the edge"

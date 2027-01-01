@@ -29,6 +29,7 @@ import {
 
 const SCREENSHOT = `#!/usr/bin/env bash
 echo "$*" >>"$STUB_DIR/shots"
+echo "\${SCREENSHOT_STORED:-}" >>"$STUB_DIR/stored"
 out=''
 while [[ $# -gt 0 ]]; do [[ $1 == --out ]] && out=$2; shift; done
 printf 'png of %s' "$out" >"$out"
@@ -84,6 +85,15 @@ async function run(deps: VisualDiffDeps, args: string[]) {
 }
 
 describe('visual-diff.sh shoot', () => {
+  it("shoots every view without the environment's stored content, so staging draws what the preview draws", async () => {
+    const w = world();
+    const out = path.join(w.scripts, 'out');
+    expect((await run(w.deps, ['staging', 'shoot', '--out', out])).code).toBe(EXIT.ok);
+    const stored = readFileSync(path.join(w.scripts, 'stored'), 'utf8').trim().split('\n');
+    expect(stored).toHaveLength(VIEWS.length);
+    expect(new Set(stored)).toEqual(new Set(['none']));
+  });
+
   it('shoots every view with its arguments into DIR and writes the manifest of the commit', async () => {
     const w = world();
     const out = path.join(w.scripts, 'out');
