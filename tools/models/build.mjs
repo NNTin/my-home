@@ -22,6 +22,7 @@ import { addWhiskers } from './lib/whiskers.mjs';
 import { quadrupedClips } from './lib/motion.mjs';
 import { addFarNode } from './lib/far.mjs';
 import { buildRigidModel } from './lib/rigid.mjs';
+import { buildPerson } from './lib/person.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -377,15 +378,19 @@ function readRecipe(id) {
   return JSON.parse(readFileSync(path.join(RECIPES, `${id}.json`), 'utf8'));
 }
 
-async function main([id, sourcePath]) {
+async function main([id, sourcePath, clipsPath]) {
   if (!id || !sourcePath) {
-    console.error('usage: node tools/models/build.mjs <recipe> <source.glb|coat.webp>');
+    console.error('usage: node tools/models/build.mjs <recipe> <source.glb|coat.webp> [clips.glb]');
     process.exit(2);
   }
   const recipe = readRecipe(id);
   const manifest = readManifest();
   const source = readFileSync(sourcePath);
-  if (recipe.base) {
+  if (recipe.kind === 'person') {
+    const { glb, row } = await buildPerson({ recipe, source, clipsPath, io: await gltfIO() });
+    writeFileSync(path.join(ASSETS, recipe.file), glb);
+    manifest[recipe.id] = row;
+  } else if (recipe.base) {
     const row = await coatRow(recipe, manifest[recipe.base], source);
     writeFileSync(path.join(ASSETS, row.file), source);
     manifest[recipe.id] = row;

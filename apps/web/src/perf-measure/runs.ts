@@ -8,6 +8,7 @@ import type {
 import type { FrameGovernor } from '../quality/governor';
 import { COMPILE_MEASURE, FIRST_FRAME_MARK } from '../scene/Frame';
 import { surfaceSwitches } from '../finishes/surface';
+import { LAMP_BAKE_MEASURE } from '../lighting/bakedLamps';
 import { PROBE_MEASURE } from '../lighting/probe';
 import { REFLECTION_MEASURE, reflectionSwitches } from '../lighting/reflections';
 import { outputSwitches } from '../scene/outputSwitches';
@@ -21,6 +22,7 @@ import { lightsAsked, scalesAsked } from './what-if';
 const WARM_MS = 500;
 const WARM_STEP_MS = 400;
 const WARM_MOST_MS = 15_000;
+const BAKE_MOST_MS = 60_000;
 const FRAME_MOST_MS = 20_000;
 const QUERIES_MS = 1500;
 const LEAST_FRAMES = 4;
@@ -153,9 +155,12 @@ export async function run(
   if (path === 'walk') walkStart.back?.();
   const links = linked();
   const late = lateLinks();
+  const from = performance.now();
   const switchMs = whatIf ? await changed(whatIf) : undefined;
   motion(path, true);
   await warmed();
+  await until(() => !bridge.baking(), BAKE_MOST_MS, 100);
+  const bake = captures(LAMP_BAKE_MEASURE, from);
   const switchLinks = linked() - links;
   const measured = await recorded(tier, ms, late);
   motion(path, false);
@@ -167,6 +172,7 @@ export async function run(
     path,
     ...(whatIf && { whatIf, switchLinks }),
     ...(switchMs !== undefined && { switchMs: rounded(switchMs) }),
+    ...(bake && { bake }),
     ...measured,
   };
 }
@@ -190,8 +196,11 @@ interface Memory {
   memory?: { usedJSHeapSize?: number };
 }
 
-function captures(name: string) {
-  const durations = performance.getEntriesByName(name).map((e) => e.duration);
+function captures(name: string, since = 0) {
+  const durations = performance
+    .getEntriesByName(name)
+    .filter((e) => e.startTime >= since)
+    .map((e) => e.duration);
   if (durations.length === 0) return undefined;
   return {
     count: durations.length,

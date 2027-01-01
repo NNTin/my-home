@@ -53,6 +53,24 @@ function frames(
 }
 
 describe('the frames in flight', () => {
+  it('tells how many frames are on the GPU, the one just placed included, once the finished ones are cleared', () => {
+    const { gl, gpu, submit, now } = slowGpu(40);
+    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    expect(fence.inFlight()).toBe(0);
+    for (let frame = 0; frame < 3; frame += 1) {
+      fence.clear();
+      submit();
+      fence.placed();
+    }
+    expect(fence.inFlight()).toBe(3);
+    gpu.at = 80;
+    fence.clear();
+    expect(fence.inFlight()).toBe(1);
+    gpu.at = 120;
+    fence.clear();
+    expect(fence.inFlight()).toBe(0);
+  });
+
   it('draws a second frame while the first is on the GPU, and holds a third until one has finished', () => {
     const { gl, gpu, live, flush, submit, now } = slowGpu(3000);
     const fence = frameFence(gl, FRAME_FENCE_MS, now);

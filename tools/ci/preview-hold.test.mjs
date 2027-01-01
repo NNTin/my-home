@@ -8,9 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { jobs } from './check-timeouts.mjs';
 import {
   AFTER_HOLD_SECONDS,
+  FIT_FACTOR,
   finished,
   JOB_SECONDS,
   main,
+  previewLeft,
+  queuedOnly,
   stateOf,
   UNKNOWN,
   waitingFor,
@@ -300,12 +303,12 @@ describe('preview-hold', () => {
     const open = listed(ownJob(1000), gate('completed', 'success'), check(1, 'in_progress'));
     const held = await hold([open], { CLOCK: '1140' });
     assert.equal(held.code, 1);
-    assert.equal(1000 + JOB_SECONDS - AFTER_HOLD_SECONDS, 2680);
+    assert.equal(1000 + JOB_SECONDS - AFTER_HOLD_SECONDS, 4480);
     assert.match(
       held.out,
-      /^::error::The hold timed out after 1545 s, where its job's 1680 s end: 1 of 1 checks/m,
+      /^::error::The hold timed out after 3345 s, where its job's 3480 s end: 1 of 1 checks/m,
     );
-    assert.equal(held.outputs.seconds, '1545');
+    assert.equal(held.outputs.seconds, '3345');
     const late = Array.from({ length: 95 }, () => open);
     late.push(listed(ownJob(1000), gate('completed', 'success'), check(1, 'completed', 'success')));
     const passed = await hold(late, { CLOCK: '1140' });
@@ -318,7 +321,7 @@ describe('preview-hold', () => {
       [listed(ownJob(1000), gate('completed', 'success'), check(1, 'in_progress'))],
       { CLOCK: '1600' },
     );
-    assert.match(held.out, /timed out after 1080 s, where its job's 1680 s end/);
+    assert.match(held.out, /timed out after 2880 s, where its job's 3480 s end/);
   });
 
   it('counts with the timeout the workflow gives its job preview', () => {
@@ -372,6 +375,41 @@ describe('preview-hold', () => {
     assert.deepEqual(stateOf(null, SINCE), UNKNOWN);
   });
 
+  it('leaves a check that never got a runner to fail as not run, instead of timing out for it, and fails so that a re-run builds the preview again', async () => {
+    const queued = listed(
+      ownJob(1000),
+      gate('completed', 'success'),
+      check(1, 'completed', 'success'),
+      check(2, 'queued'),
+    );
+    const held = await hold([queued], { CLOCK: '1140' });
+    assert.equal(held.code, 3, held.out);
+    assert.match(
+      held.out,
+      /^::error::The preview's time is up after 3345 s with 1 of 2 checks still waiting for a runner: staging-checks \(mobile 2\/4\) \(no runner yet\)\. Each finds the preview gone when it starts and fails as not run/m,
+    );
+    assert.doesNotMatch(held.out, /timed out/);
+    assert.deepEqual(held.outputs, {});
+    const failed = await hold(
+      [
+        listed(
+          ownJob(1000),
+          gate('completed', 'success'),
+          check(1, 'completed', 'failure'),
+          check(2, 'queued'),
+        ),
+      ],
+      { CLOCK: '1140' },
+    );
+    assert.equal(failed.code, 3);
+    const running = stateOf(
+      JSON.parse(listed(gate('completed', 'success'), check(1, 'in_progress'), check(2, 'queued'))),
+      SINCE,
+    );
+    assert.equal(queuedOnly(running), false);
+    assert.equal(queuedOnly(UNKNOWN), false);
+  });
+
   it('is started by its launcher, which keeps the path the workflow names', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const ran = spawnSync('bash', [path.join(here, 'preview-hold.sh'), '--help'], {
@@ -379,5 +417,124 @@ describe('preview-hold', () => {
     });
     assert.equal(ran.status, 0);
     assert.match(ran.stdout, /^preview-hold\.sh\n/);
+  });
+});
+
+const T0 = Date.parse(SINCE) / 1000;
+/** @param {number} minutes */
+const at = (minutes) => T0 + minutes * 60;
+
+/**
+ * @param {string[]} args
+ * @param {(string | null)} jobs
+ * @param {number} clock
+ */
+async function fit(args, jobs, clock) {
+  /** @type {string[]} */
+  const out = [];
+  /** @type {Record<string, string>} */
+  const outputs = {};
+  const code = await main(
+    args,
+    { GITHUB_REPOSITORY: 'o/r', RUN_ID: '7', RUN_ATTEMPT: '1' },
+    {
+      gh: (path) => (path.includes('/jobs') ? jobs : JSON.stringify({ run_started_at: SINCE })),
+      now: () => clock,
+      sleep: async () => {},
+      out: (line) => out.push(line),
+      output: (name, value) => {
+        outputs[name] = value;
+      },
+    },
+  );
+  return { code, out: out.join('\n'), outputs };
+}
+
+describe('preview-hold --fits, for a check that waited for its runner', () => {
+  const preview = listed(ownJob(at(5)), gate('completed', 'success'));
+
+  it('runs a check that fits in what is left of the preview’s job', async () => {
+    const early = await fit(['--fits', '487'], preview, at(6));
+    assert.equal(early.code, 0);
+    assert.match(early.out, /the preview has 3420 s left and the check needs about 731 s: it runs/);
+    assert.deepEqual(early.outputs, {});
+    const short = await fit(['--fits', '35'], preview, at(60));
+    assert.match(short.out, /the preview has 180 s left and the check needs about 53 s: it runs/);
+  });
+
+  it('runs the checks of the red run 53190005172, which got their runners after 25 min of queue', async () => {
+    const start = at(5);
+    const mobile = await fit(['--fits', '487'], preview, start + 1285);
+    assert.deepEqual(mobile.outputs, {});
+    assert.match(
+      mobile.out,
+      /the preview has 2195 s left and the check needs about 731 s: it runs/,
+    );
+    const mcp = await fit(['--fits', '35'], preview, start + 1669);
+    assert.match(mcp.out, /the preview has 1811 s left and the check needs about 53 s: it runs/);
+  });
+
+  it('does not run a check that got its runner too late even for the longer job, and says it was no failure of the code', async () => {
+    const late = await fit(['--fits', '487'], preview, at(60));
+    assert.equal(late.code, 0);
+    assert.deepEqual(late.outputs, { fits: 'false', waited: '3600' });
+    assert.match(
+      late.out,
+      /^Not run: this check got its runner 3600 s after the run attempt started, and the preview had 180 s left, less than the 731 s it needs \(487 s measured, times 1\.5\)\. Nothing of the code was found wrong/m,
+    );
+    const ended = listed(
+      job(
+        'environment-checks / preview',
+        'completed',
+        'success',
+        new Date(at(5) * 1000).toISOString(),
+      ),
+      gate('completed', 'success'),
+    );
+    const gone = await fit(['--fits', '35'], ended, at(50));
+    assert.equal(gone.outputs.fits, 'false');
+    assert.match(gone.out, /the preview was already taken down, less than the 53 s it needs/);
+  });
+
+  it('runs the check when it cannot tell what is left, and asks for the seconds', async () => {
+    const unread = await fit(['--fits', '100'], null, at(60));
+    assert.equal(unread.code, 0);
+    assert.deepEqual(unread.outputs, {});
+    assert.match(unread.out, /could not be told: the check runs/);
+    assert.equal((await fit(['--fits'], preview, at(6))).code, 2);
+    assert.equal(FIT_FACTOR, 1.5);
+  });
+
+  it('counts only this attempt’s preview: after a re-run the one before has ended but is not the preview', () => {
+    const before = JSON.parse(
+      listed(job('environment-checks / preview', 'completed', 'success', '2026-12-02T09:30:00Z')),
+    );
+    const budget = JOB_SECONDS - AFTER_HOLD_SECONDS;
+    assert.equal(previewLeft(before, SINCE, at(60), budget), null);
+    assert.equal(previewLeft(JSON.parse(preview), SINCE, at(60), budget), 180);
+    assert.equal(previewLeft(JSON.parse(preview), SINCE, at(70), budget), 0);
+  });
+
+  it('is what each check of the preview runs before it starts, with the seconds the matrix gives it', () => {
+    const root = new URL('../../', import.meta.url);
+    const workflow = readFileSync(
+      fileURLToPath(new URL('.github/workflows/environment-checks.yml', root)),
+      'utf8',
+    );
+    const decide = readFileSync(
+      fileURLToPath(new URL('.claude/skills/my-home-environments/src/ci/decide.ts', root)),
+      'utf8',
+    );
+    const step = /NOT_RUN_STEP = '([^']+)'/.exec(decide)?.[1] ?? '';
+    assert.ok(step.length > 0);
+    assert.ok(workflow.includes(`- name: ${step}\n        if: steps.fits.outputs.fits == 'false'`));
+    assert.match(
+      workflow,
+      /CHECK_SECONDS: \$\{\{ matrix\.seconds \}\}\n\s+run: tools\/ci\/preview-hold\.sh --fits "\$CHECK_SECONDS"/,
+    );
+    assert.match(
+      workflow,
+      /if: steps\.token\.outputs\.present == 'true' && steps\.fits\.outputs\.fits != 'false'/,
+    );
   });
 });

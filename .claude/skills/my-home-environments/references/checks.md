@@ -302,7 +302,8 @@ soakSeconds }, commit, reference: { beforeMs, afterMs }, runs: [{ context, kept 
   (`scripts/visual-baseline.json`; a baseline for another browser is named and not judged); it is not counted either when the seed
   export of staging changed between the shoots. Appends a Markdown result (with the shard's parts and the time
   of each part) to `GITHUB_STEP_SUMMARY` when set. `staging-checks-result.sh` is the last job's: every shard passed,
-  or why nothing was checked; when one did not pass, its summary and the end of its log name each such shard with
+  or why nothing was checked; a shard of the preview not run for want of a runner in time fails it, said apart
+  from the FAIL lines of the shards that ran; when one did not pass, its summary and the end of its log name each such shard with
   its FAIL lines, read from the shard's job log. `failed-checks.sh` prints the same at the end of the `preview` job.
 - `raise-env-issue.sh [--dry-run] [--force] <env> <summary> [details-file]`: refuses (exit 3) unless
   `env-status.sh`'s check reports BROKEN (a check that could not run is a refusal too); then comments on the open `environment`-labelled issue titled

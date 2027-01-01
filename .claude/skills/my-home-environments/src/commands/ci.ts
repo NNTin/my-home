@@ -5,6 +5,7 @@ import {
   ArtifactPages,
   chartRelease as releaseOf,
   needsShards,
+  NOT_RUN_STEP,
   result,
   type ResultInputs,
   RunJobs,
@@ -250,7 +251,14 @@ Exit 0 when the jobs could be listed (whether or not one failed), 1 when they co
           await appendFile(run.env.GITHUB_STEP_SUMMARY, told.summary);
         io.out(told.log);
       }
-      if (!(await explainFailures(run, shards.shards, io)) && !hold)
+      if (
+        !(await explainFailures(
+          run,
+          shards.shards.filter((shard) => !shard.notRun),
+          io,
+        )) &&
+        !hold
+      )
         io.out('every staging-checks job of this run that finished passed or was skipped\n');
       return 'ok';
     },
@@ -281,8 +289,10 @@ The one result of a CI run's browser checks (the job \`staging-checks-result\` o
             job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
             preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
-GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed; 1 when a shard failed, was cancelled or
-skipped though staging was deployed, the deploy did not happen, or the token is not set. It runs on a push to
+GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed. Exit 1 when a shard failed, was
+cancelled or skipped though staging was deployed, the deploy did not happen, or the token is not set; and when a
+shard of the preview was not run (its step "${NOT_RUN_STEP}" failed): no runner before the preview's time ran out,
+said on its own with each shard's seconds queued, as no failure of the code, and never counted as passed. It runs on a push to
 develop (the preview, .github/workflows/develop.yml) and on a tag or manual run (staging, main.yml); no pull
 request calls it.`,
     async main(args, io) {
@@ -294,7 +304,12 @@ request calls it.`,
       if (verdict.annotation && verdict.passed) io.out(`${verdict.annotation}\n`);
       await write(run.env.GITHUB_STEP_SUMMARY, verdict.summary, io);
       if (!verdict.passed) io.out(`${verdict.annotation}\n`);
-      if (!verdict.passed && shards?.listed) await explainFailures(run, shards.shards, io);
+      if (!verdict.passed && shards?.listed)
+        await explainFailures(
+          run,
+          shards.shards.filter((shard) => !shard.notRun),
+          io,
+        );
       return verdict.passed ? 'ok' : 'error';
     },
   };

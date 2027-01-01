@@ -55,10 +55,19 @@ describe('packing the bakes into textures', () => {
   });
 });
 
-function queued(): { schedule: (run: () => void) => void; flush: () => number } {
+function queued(): {
+  schedule: (run: () => void) => void;
+  flush: () => number;
+  one: () => boolean;
+} {
   const runs: (() => void)[] = [];
   return {
     schedule: (run) => runs.push(run),
+    one: () => {
+      const run = runs.shift();
+      run?.();
+      return run !== undefined;
+    },
     flush: () => {
       let slices = 0;
       for (let run = runs.shift(); run; run = runs.shift()) {
@@ -172,5 +181,46 @@ describe('the baked lamps of a home', () => {
     expect(lamps.update(more, lit)).toBeUndefined();
     flush();
     expect(lamps.update(more, lit)?.packed.slabs).toHaveLength(4);
+  });
+
+  it('cuts one room’s bake into slices of its time budget, and shows what one whole bake shows', () => {
+    const { schedule, flush } = queued();
+    let clock = 0;
+    const now = () => (clock += BAKE_SLICE_MS);
+    const lamps = new BakedLamps(() => {}, { schedule, now });
+    const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
+    lamps.update(BOXES, lit);
+    const [nx, ny, nz] = bakeBox(A, bakeLamps(lit)).nodes;
+    expect(flush()).toBeGreaterThan(2 * ny * nz);
+    const whole = packBakes(BOXES.map((box) => bakeBox(box, bakeLamps(lit))));
+    const shown = lamps.update(BOXES, lit)?.packed;
+    expect(shown?.volume).toEqual(whole.volume);
+    expect(shown?.map).toEqual(whole.map);
+    expect(nx).toBeGreaterThan(1);
+  });
+
+  it('bakes a room once though the boxes change under its bake, and drops a room no longer asked', () => {
+    const { schedule, one, flush } = queued();
+    let clock = 0;
+    const now = () => (clock += BAKE_SLICE_MS);
+    const lamps = new BakedLamps(() => {}, { schedule, now });
+    const lit = [emitter('a1', 2, A), emitter('b1', 6, B)];
+    lamps.update(BOXES, lit);
+    const alone = queued();
+    const uninterrupted = new BakedLamps(() => {}, { schedule: alone.schedule, now });
+    uninterrupted.update(BOXES, lit);
+    const slices = alone.flush();
+    expect(one()).toBe(true);
+    lamps.update([...BOXES], [...lit]);
+    expect(flush() + 1).toBe(slices);
+    expect(lamps.update([...BOXES], [...lit])?.packed.slabs).toHaveLength(2);
+    const dropping = new BakedLamps(() => {}, { schedule: alone.schedule, now });
+    dropping.update([A], lit);
+    alone.one();
+    dropping.update([B], lit);
+    alone.flush();
+    expect(dropping.update([B], lit)?.packed.slabs).toEqual(
+      packBakes([bakeBox(B, bakeLamps(lit))]).slabs,
+    );
   });
 });

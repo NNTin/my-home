@@ -241,7 +241,7 @@ concurrently against the active preview.
 - **Keep the preview alive.** A failed shard also makes the preview job fail so that rerunning failed
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
   `staging-checks-result` names the failed shard and repeats its FAIL lines.
-- **Take the runners early.** The preview job has the 30 minutes of every job, and the account's runners are
+- **Take the runners early.** The preview job has 60 minutes, and the account's runners are
   shared with every pull request, so a check that waits for a runner after `perf` can miss the preview. The
   checks therefore queue together with `perf`'s shards, once the preview answers, and wait on their runners
   until `perf` has finished (`tools/ci/perf-wait.mjs`): `perf` still measures alone, and a wait for a runner
@@ -250,7 +250,8 @@ concurrently against the active preview.
   day stretch `perf` past them, the gate warns and lets the checks start, and each waits on its runner for the
   rest. The hold never lets a check run longer, and the checks keep their limits. A hold that runs out of time
   says that it timed out and names the checks still open. Those checks then fail against a preview that
-  is gone, so read the hold's message before theirs.
+  is gone, so read the hold's message before theirs. A check whose runner comes too late for its time is not run
+  and fails as such, no failure of the code (`docs/deployment.md` § The preview of develop).
 
 ## Why broad checks still earn their time
 

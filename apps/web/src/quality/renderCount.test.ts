@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { arViewFrames, countViewerFrame, drawsAr, viewerFrames } from './renderCount';
+import {
+  arViewFrames,
+  countViewerFrame,
+  drawsAr,
+  ON_GPU_MOST,
+  onGpuBetween,
+  viewerFrames,
+} from './renderCount';
 
 const renderer = (pixelRatio: number) => ({ domElement: {}, getPixelRatio: () => pixelRatio });
 
@@ -40,5 +47,27 @@ describe('the frames each renderer draws', () => {
     now.mockRestore();
     expect(viewerFrames().count).toBe(before.count + 2);
     expect(viewerFrames().ms - before.ms).toBeCloseTo(15.5);
+  });
+
+  it('counts the frames on the GPU after each drawing with a fence, the AR home view’s apart from the viewer’s', () => {
+    const viewer = renderer(1);
+    const ar = renderer(1);
+    drawsAr(ar.domElement);
+    const home = viewerFrames();
+    const over = arViewFrames();
+    for (const onGpu of [1, 2, 2, ON_GPU_MOST + 3])
+      countViewerFrame(ar, 'fast', () => null, { inFlight: () => onGpu });
+    countViewerFrame(viewer, 'fast', () => null, { inFlight: () => 1 });
+    countViewerFrame(viewer, 'fast', () => null);
+    expect(onGpuBetween(over.onGpu, arViewFrames().onGpu)).toEqual({
+      mean: 3.25,
+      most: ON_GPU_MOST,
+    });
+    expect(onGpuBetween(home.onGpu, viewerFrames().onGpu)).toEqual({ mean: 1, most: 1 });
+  });
+
+  it('has no frames on the GPU to tell of between two counts without a frame drawn', () => {
+    expect(onGpuBetween([0, 4, 2], [0, 4, 2])).toBeNull();
+    expect(onGpuBetween([], [0, 3])).toEqual({ mean: 1, most: 1 });
   });
 });

@@ -11,6 +11,10 @@ export const MODEL_NAMES: Record<ModelId, string> = {
   'cat.pepper': 'Pepper',
 };
 
+export const PERSON_MODEL_IDS = ['person.ada'] as const;
+export const PersonModelId = z.enum(PERSON_MODEL_IDS);
+export type PersonModelId = z.infer<typeof PersonModelId>;
+
 export const ACTOR_STATES = ['idle', 'walk', 'run', 'jump-up', 'jump-down', 'sit', 'lie'] as const;
 export type ActorState = (typeof ACTOR_STATES)[number];
 

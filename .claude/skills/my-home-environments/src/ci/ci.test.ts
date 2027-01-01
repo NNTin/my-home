@@ -9,6 +9,7 @@ import {
   visualDiffShards,
   waitForRelease,
 } from '../commands/ci';
+import { NOT_RUN_STEP } from './decide';
 import { EXIT, execute } from '../exit';
 import { fakeGh, captureIo, fakeFetch } from '../testing';
 
@@ -398,6 +399,54 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
     expect(down.first).toBe(
       '### Browser checks on the preview: not run, the deploy did not happen',
     );
+  });
+
+  it('on the preview: a shard that got no runner before the preview ended fails as not run, said apart from a failure of the code', async () => {
+    const late = (name: string) => ({
+      ...job(name, 'failure'),
+      created_at: '2027-01-01T20:27:45Z',
+      started_at: '2027-01-01T20:46:22Z',
+      steps: [
+        { name: 'Is enough of the preview left for this check?', conclusion: 'success' },
+        { name: NOT_RUN_STEP, conclusion: 'failure' },
+      ],
+    });
+    const preview = { WHERE: 'preview', CLOUDFLARE_SET: 'true', CHECKS: 'failure' };
+    const some = await verdict(preview, {
+      jobs: [job('staging-checks (walk)', 'success'), late('staging-checks (mobile 2/3)')],
+    });
+    expect([some.code, some.first]).toEqual([
+      EXIT.error,
+      '### Browser checks on the preview: FAILED, 1 not run',
+    ]);
+    expect(some.summary).toContain(
+      "Not run: no runner before the preview's time ran out (staging-checks (mobile 2/3), 1117 s queued); not a code failure. Every shard that ran passed.",
+    );
+    expect(some.summary).toContain('| staging-checks (mobile 2/3) | not run, no runner in time |');
+    expect(some.io.output()).toContain(
+      "::error::browser checks on the preview: 1 not run: no runner before the preview's time ran out",
+    );
+    expect(some.io.output()).not.toContain('FAIL lines');
+    const both = await verdict(preview, {
+      jobs: [job('staging-checks (walk)', 'failure'), late('staging-checks (mobile 2/3)')],
+    });
+    expect(both.first).toBe('### Browser checks on the preview: FAILED');
+    expect(both.summary).toContain(
+      "Besides, 1 not run: no runner before the preview's time ran out (staging-checks (mobile 2/3), 1117 s queued); not a code failure.",
+    );
+    const ran = await verdict(
+      { WHERE: 'preview', CLOUDFLARE_SET: 'true' },
+      {
+        jobs: [
+          job('staging-checks (walk)', 'success'),
+          {
+            ...job('staging-checks (mobile 2/3)', 'success'),
+            steps: [{ name: NOT_RUN_STEP, conclusion: 'skipped' }],
+          },
+        ],
+      },
+    );
+    expect([ran.code, ran.first]).toEqual([EXIT.ok, '### Browser checks on the preview: passed']);
   });
 
   it('without the token the checks fail, as an error naming where to set it', async () => {

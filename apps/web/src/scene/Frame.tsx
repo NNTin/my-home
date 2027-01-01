@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { createScope, latestWins, type Runs, type Scope } from '../scope/scope';
-import type { Light, Vector3, WebGLRenderer } from 'three';
+import type { Vector3, WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import type { Emitter } from '../lighting/lamps';
@@ -15,9 +15,10 @@ import {
 } from './frameGraphics';
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { DRAWN_WAIT_MS, FrameOutput, gpuIdle } from './output';
+import { frameTurn } from './frameTurn';
 import { adaptationAsked } from './adaptation';
 import { FrameContext as Context, type FrameControl } from './frameControl';
-import { shadowDrawn } from '../lighting/sceneLights';
+import { visibleLights } from '../lighting/sceneLights';
 import type { SunInterior } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
@@ -27,6 +28,7 @@ import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
 import { useFrameAsks } from './frameReadout';
 import { probeProgram } from './perfGroups';
+import { useCurrent } from './useCurrent';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -35,7 +37,6 @@ export const PHONE_DPR: [number, number] = [1, 1.5];
 export const NEAR = 0.1;
 export const COMPILE_MEASURE = 'frame:compile';
 export const FIRST_FRAME_MARK = 'frame:first';
-const AT_EYE = 0.05;
 const COMPILE_TIMEOUT_MS = 5000;
 
 const BEAUTIFUL_TIMEOUT_MS = 60_000;
@@ -132,6 +133,7 @@ export function FrameLoop({
   beautifulChunk,
   onNotice,
   graphics,
+  pacedByXr = false,
   children,
 }: {
   governor: FrameGovernor;
@@ -144,6 +146,7 @@ export function FrameLoop({
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
   graphics?: Graphics | undefined;
+  pacedByXr?: boolean;
   children: ReactNode;
 }) {
   const settings = graphics ?? graphicsDefaults(phone);
@@ -156,10 +159,7 @@ export function FrameLoop({
   const lit = useFrameLights(settings, ask('lights'), { eye, interior, finishes: finishSet });
   const { lights, askLights, sunShadow, baking } = lit;
   const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
-  const notice = useRef(onNotice);
-  useEffect(() => {
-    notice.current = onNotice;
-  }, [onNotice]);
+  const notice = useCurrent(onNotice);
   const drawn = useRef(false);
   const life = useRef<Scope | undefined>(undefined);
   const compiles = useRef<Runs | undefined>(undefined);
@@ -203,8 +203,9 @@ export function FrameLoop({
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
       askLights,
+      baking,
     }),
-    [governor, ask, finishSet, output, lights, askLights, sunShadow, environments],
+    [governor, ask, finishSet, output, lights, askLights, sunShadow, environments, baking],
   );
   useGraphicsCompiles(lit, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
@@ -244,7 +245,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, ask, sunShadow, output, baking]);
+  }, [gl, governor, get, ask, sunShadow, output, baking, notice]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -275,7 +276,7 @@ export function FrameLoop({
       ask('beautiful-chunk')();
     };
     void load();
-  }, [get, output, phone, ask, beautifulChunk, extras]);
+  }, [get, output, phone, ask, beautifulChunk, extras, notice]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
@@ -370,47 +371,42 @@ export function FrameLoop({
       };
       void compiled();
     }
-    if (p.compiling) return void governor.frameHeld();
-    if (output.gpuBehind(!governor.moving)) return void ask('gpu-behind')();
+    const turn = frameTurn(governor, {
+      compiling: () => p.compiling,
+      gpuBehind: (atRest) => output.gpuBehind(atRest) && !pacedByXr,
+      again: () => ask('gpu-behind')(),
+      draw: (tier) => {
+        const lamps = countViewerFrame(gl, tier, drawFrame, output.fence);
+        lampChanges.current += lamps.reassigned;
 
-    const lamps = countViewerFrame(gl, governor.frameStarted(), drawFrame);
-    lampChanges.current += lamps.reassigned;
-
-    const late = newPrograms(gl, p.programs);
-    p.lateLinks.push(...late);
-    let shadowLights = 0;
-    let lightsAtEye = 0;
-    scene.traverseVisible((o) => {
-      const light = o as Light;
-      if (!light.isLight) return;
-      if (shadowDrawn(light)) shadowLights += 1;
-      if (light.intensity > 0 && light.position.distanceTo(camera.position) < AT_EYE)
-        lightsAtEye += 1;
+        const late = newPrograms(gl, p.programs);
+        p.lateLinks.push(...late);
+        const { shadowLights, lightsAtEye } = visibleLights(scene, camera.position);
+        return {
+          drawCalls: gl.info.render.calls,
+          triangles: gl.info.render.triangles,
+          programs: linked(gl).length,
+          compiles: p.programs.size,
+          compiled: late.length > 0,
+          lateLinks: p.lateLinks,
+          textures: gl.info.memory.textures,
+          textureFiles: finishSet.textures.counts().loaded,
+          textureFailures: finishSet.textures.counts().failed,
+          shadowLights,
+          litLamps: lamps.lit,
+          lampChanges: lampChanges.current,
+          lampOutput: lamps.output,
+          lightsAtEye,
+          sunLight: lights.sun.intensity,
+          environmentLight: scene.environmentIntensity,
+          exposure: rig.exposure,
+        };
+      },
     });
-    governor.frameDrawn({
-      drawCalls: gl.info.render.calls,
-      triangles: gl.info.render.triangles,
-      programs: linked(gl).length,
-      compiles: p.programs.size,
-      compiled: late.length > 0,
-      lateLinks: p.lateLinks,
-      textures: gl.info.memory.textures,
-      textureFiles: finishSet.textures.counts().loaded,
-      textureFailures: finishSet.textures.counts().failed,
-      shadowLights,
-      litLamps: lamps.lit,
-      lampChanges: lampChanges.current,
-      lampOutput: lamps.output,
-      lightsAtEye,
-      sunLight: lights.sun.intensity,
-      environmentLight: scene.environmentIntensity,
-      exposure: rig.exposure,
-    });
-    if (!drawn.current) {
-      drawn.current = true;
-      firstFrameDrawn();
-      loadBeautiful();
-    }
+    if (turn !== 'drawn' || drawn.current) return;
+    drawn.current = true;
+    firstFrameDrawn();
+    loadBeautiful();
   }, 1);
 
   return (

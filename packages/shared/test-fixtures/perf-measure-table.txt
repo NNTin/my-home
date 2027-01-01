@@ -25,49 +25,49 @@
 
 #### What if (fast tier, the first view turning)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | 20.0 ms | — | 10.0 ms | — | — | — |
-| Shadows off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Two lamps instead of the pool | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| No lamps | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Pixel ratio 1 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Render scale 0.5 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Moving frames at full size | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Antialiasing (FXAA) off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Environment light off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Output grading off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Surface noise off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Room reflections off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Room light probe off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
-| Lamp light baked (Interior) | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | 20.0 ms | — | 10.0 ms | — | — | — | — |
+| Shadows off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Two lamps instead of the pool | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| No lamps | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Pixel ratio 1 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Render scale 0.5 | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Moving frames at full size | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Antialiasing (FXAA) off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Environment light off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Output grading off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Surface noise off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Room reflections off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Room light probe off | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | none |
+| Lamp light baked (Interior) | 15.0 ms | −5.0 ms (−25%) | 6.0 ms | −4.0 ms (−40%) | 420.0 ms | 0 | 361 slices, 3168.0 ms in all, the longest 15.8 ms |
 
 #### What if (beautiful tier, the first view turning)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | 17.0 ms | — | 7.0 ms | — | — | — |
-| Contact hardening off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
-| Bloom off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
-| Lamp light baked (Interior) | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
-| Render scale 0.5 | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
-| Moving frames at full size | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | 17.0 ms | — | 7.0 ms | — | — | — | — |
+| Contact hardening off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 | none |
+| Bloom off | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 | none |
+| Lamp light baked (Interior) | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 | 361 slices, 3168.0 ms in all, the longest 15.8 ms |
+| Render scale 0.5 | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 | none |
+| Moving frames at full size | 15.0 ms | −2.0 ms (−12%) | 6.0 ms | −1.0 ms (−14%) | 420.0 ms | 0 | none |
 
 #### What if (fast tier, a walk)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | 24.0 ms | — | 9.0 ms | — | — | — |
-| Render scale 0.5 | 30.0 ms | +6.0 ms (+25%) | 12.0 ms | +3.0 ms (+33%) | 380.0 ms | 0 |
-| Moving frames at full size | 30.0 ms | +6.0 ms (+25%) | 12.0 ms | +3.0 ms (+33%) | 380.0 ms | 0 |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | 24.0 ms | — | 9.0 ms | — | — | — | — |
+| Render scale 0.5 | 30.0 ms | +6.0 ms (+25%) | 12.0 ms | +3.0 ms (+33%) | 380.0 ms | 0 | none |
+| Moving frames at full size | 30.0 ms | +6.0 ms (+25%) | 12.0 ms | +3.0 ms (+33%) | 380.0 ms | 0 | none |
 
 #### What if (beautiful tier, a walk)
 
-| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change |
-| --- | --- | --- | --- | --- | --- | --- |
-| Now | 26.0 ms | — | 11.0 ms | — | — | — |
-| Render scale 0.5 | 40.0 ms | +14.0 ms (+54%) | 16.0 ms | +5.0 ms (+45%) | 390.0 ms | 0 |
-| Moving frames at full size | 40.0 ms | +14.0 ms (+54%) | 16.0 ms | +5.0 ms (+45%) | 390.0 ms | 0 |
+| Change | Median | Against now | GPU time, median | Against now | First frame after the change | Programs linked by the change | Lamp bake of the change |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Now | 26.0 ms | — | 11.0 ms | — | — | — | — |
+| Render scale 0.5 | 40.0 ms | +14.0 ms (+54%) | 16.0 ms | +5.0 ms (+45%) | 390.0 ms | 0 | none |
+| Moving frames at full size | 40.0 ms | +14.0 ms (+54%) | 16.0 ms | +5.0 ms (+45%) | 390.0 ms | 0 | none |
 
 #### After continuous motion (fast tier, the first view turning)
 
@@ -94,4 +94,4 @@ Over 50 ms: 2, 260.0 ms in all. The longest:
 | --- | --- | --- |
 | 180.0 ms | 130.0 ms | compile (index.js) |
 
-Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.
+Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. Lamp bake of the change: the slices the lamp bake ran on the main thread before the run, which waits for the bake to end. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

@@ -43,4 +43,4 @@ Over 50 ms: 0, 0.0 ms in all. The longest:
 | --- | --- | --- |
 | none | none | none |
 
-Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.
+Frame time: from one drawn frame of the view to the next. Programs linked by the change: from the change to the start of its run. Lamp bake of the change: the slices the lamp bake ran on the main thread before the run, which waits for the bake to end. First frame and Settled: from the start of the page. Texture uploads: the calls made after this page attached, as the main thread waited for them. A run that was not drawn in its tier from start to end is left out.

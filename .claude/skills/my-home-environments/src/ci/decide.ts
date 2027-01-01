@@ -31,17 +31,31 @@ export const RunJobs = z.object({
       name: z.string(),
       conclusion: z.string().nullable(),
       html_url: z.string().nullable(),
+      created_at: z.string().nullable().optional(),
+      started_at: z.string().nullable().optional(),
       steps: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })).optional(),
     }),
   ),
 });
+
+export const NOT_RUN_STEP = 'Not run, no time left on the preview for this check';
 
 export interface Shard {
   readonly id: number;
   readonly name: string;
   readonly conclusion: string | null;
   readonly url: string | null;
+  readonly notRun?: boolean;
+  readonly queuedSeconds?: number;
 }
+
+const queued = (created?: string | null, started?: string | null): number | undefined => {
+  const seconds = (Date.parse(started ?? '') - Date.parse(created ?? '')) / 1000;
+  return Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : undefined;
+};
+
+const notRunOf = (seconds: number | undefined): Pick<Shard, 'notRun' | 'queuedSeconds'> =>
+  seconds === undefined ? { notRun: true } : { notRun: true, queuedSeconds: seconds };
 
 export function shardsOf(jobs: z.infer<typeof RunJobs>): Shard[] {
   return jobs.jobs
@@ -50,13 +64,19 @@ export function shardsOf(jobs: z.infer<typeof RunJobs>): Shard[] {
       name: job.name.split(' / ').at(-1) ?? job.name,
       conclusion: job.conclusion,
       url: job.html_url,
+      ...((job.steps ?? []).some(
+        (step) => step.name === NOT_RUN_STEP && step.conclusion === 'failure',
+      ) && notRunOf(queued(job.created_at, job.started_at))),
     }))
     .filter((job) => job.name.startsWith('staging-checks ('));
 }
 
 export function shardTable(shards: readonly Shard[]): string {
   const rows = shards
-    .map((shard) => `| ${shard.name} | ${shard.conclusion ?? 'not finished'} |\n`)
+    .map(
+      (shard) =>
+        `| ${shard.name} | ${shard.notRun ? 'not run, no runner in time' : (shard.conclusion ?? 'not finished')} |\n`,
+    )
     .join('');
   return `${shards.length} jobs:\n\n| Job | Conclusion |\n| --- | --- |\n${rows}`;
 }
@@ -122,11 +142,26 @@ export function result(inputs: ResultInputs, shards: Shards | null): Result {
   } else {
     table = 'The jobs of this run could not be listed.\n';
   }
+  const notRun = shards?.listed ? shards.shards.filter((shard) => shard.notRun) : [];
+  const ran = shards?.listed ? shards.shards.filter((shard) => !shard.notRun) : [];
+  const names = notRun
+    .map((shard) => `${shard.name}, ${shard.queuedSeconds ?? '?'} s queued`)
+    .join('; ');
+  if (notRun.length > 0 && ran.every((shard) => shard.conclusion === 'success')) {
+    return {
+      ...verdict(
+        false,
+        `FAILED, ${notRun.length} not run`,
+        `Not run: no runner before the preview's time ran out (${names}); not a code failure. ${ran.length === 0 ? 'No shard ran' : 'Every shard that ran passed'}. Re-run the failed jobs: they build the preview again and run these.`,
+      ),
+      annotation: `::error::browser checks on ${where}: ${notRun.length} not run: no runner before the preview's time ran out (${names}); not a code failure`,
+    };
+  }
   if (inputs.checks !== 'success' || !everyPassed) {
     return verdict(
       false,
       'FAILED',
-      `A shard failed, was cancelled or skipped (staging-checks: ${inputs.checks || 'none'}): see the table and that job's summary.`,
+      `A shard failed, was cancelled or skipped (staging-checks: ${inputs.checks || 'none'}): see the table and that job's summary.${notRun.length > 0 ? ` Besides, ${notRun.length} not run: no runner before the preview's time ran out (${names}); not a code failure.` : ''}`,
     );
   }
   return verdict(true, 'passed', 'Every shard passed.');

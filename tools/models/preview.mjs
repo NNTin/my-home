@@ -280,6 +280,11 @@ async function main([file, out, clip]) {
         })),
       );
   }
+  if (!rigid) {
+    const { positions } = posedVertices(document, rows[0][0].pose, undefined, 0);
+    const height = Math.max(...positions.map((p) => p[1]));
+    if (height > 1) frame = { span: height * 1.25, centre: [0, height / 2, 0] };
+  }
   await (await renderSheet(document, rows, 320, frame)).png().toFile(out);
 }
 

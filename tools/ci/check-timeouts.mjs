@@ -5,6 +5,12 @@ import { fileURLToPath } from 'node:url';
 export const FOLDER = '.github/workflows';
 export const MOST_MINUTES = 30;
 export const MATRIX_TIMEOUT = '${{ matrix.timeout }}';
+export const LONGER = {
+  '.github/workflows/environment-checks.yml#preview': {
+    minutes: 60,
+    why: "the preview of develop lives as long as its job, and its checks queue for the account's runners: a queue of 25 minutes, the slowest shard's 14 and the set-up",
+  },
+};
 
 const indentOf = (line) => line.length - line.trimStart().length;
 const isContent = (line) => line.trim() !== '' && !line.trimStart().startsWith('#');
@@ -54,7 +60,8 @@ export const findings = (file, text) =>
       ];
     }
     const minutes = Number(timeout);
-    if (minutes < 1 || minutes > MOST_MINUTES) {
+    const most = LONGER[`${file}#${name}`]?.minutes ?? MOST_MINUTES;
+    if (minutes < 1 || minutes > most) {
       return [`${file}:${line}  the job ${name} has timeout-minutes: ${timeout}`];
     }
     return [];
@@ -83,11 +90,13 @@ export const main = ({
   if (found.length > 0) {
     for (const line of found) error(line);
     error(
-      `\nEvery job needs timeout-minutes from 1 to ${MOST_MINUTES}, or ${MATRIX_TIMEOUT} from a planned matrix: a job that runs longer is aborted. Make a job that needs longer faster, or split it into shards (docs/deployment.md § Changing the shards).`,
+      `\nEvery job needs timeout-minutes from 1 to ${MOST_MINUTES}, or ${MATRIX_TIMEOUT} from a planned matrix, or the minutes LONGER gives it with its reason: a job that runs longer is aborted. Make a job that needs longer faster, or split it into shards (docs/deployment.md § Changing the shards).`,
     );
     return 1;
   }
-  log(`timeouts: ${count} jobs in ${FOLDER} stop after at most ${MOST_MINUTES} minutes.`);
+  log(
+    `timeouts: ${count} jobs in ${FOLDER} stop after at most ${MOST_MINUTES} minutes, ${Object.keys(LONGER).join(', ')} after its own.`,
+  );
   return 0;
 };
 
