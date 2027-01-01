@@ -2,6 +2,7 @@ import {
   KeptPerf,
   MeasuredPerf,
   PERF_PATHS,
+  PERF_SCALE_WHAT_IFS,
   PERF_SCENES,
   PERF_BEAUTIFUL_WHAT_IFS,
   PERF_FAST_WHAT_IFS,
@@ -183,7 +184,8 @@ describe('the table of the measure page', () => {
       'Two lamps instead of the pool',
       'No lamps',
       'Pixel ratio 1',
-      'Render scale 0.75',
+      'Render scale 0.5',
+      'Moving frames at full size',
       'Antialiasing (FXAA) off',
       'Environment light off',
       'Output grading off',
@@ -243,6 +245,8 @@ describe('the table of the measure page', () => {
       ],
       ['Bloom off', ...Array<string>(6).fill('not available')],
       ['Lamp light baked (Interior)', ...Array<string>(6).fill('not available')],
+      ['Render scale 0.5', ...Array<string>(6).fill('not available')],
+      ['Moving frames at full size', ...Array<string>(6).fill('not available')],
       ['Depth pre-pass', ...Array<string>(6).fill('not available')],
     ]);
     expect(
@@ -396,8 +400,14 @@ describe('the table of the measure page', () => {
         [
           run({ frameMs: [20, 20, 20, 20], gpuMs: [10, 10] }),
           run({ path: 'house' }),
-          run({ path: 'walk' }),
-          ...PERF_TIERS.slice(1).flatMap((tier) => PERF_PATHS.map((path) => run({ tier, path }))),
+          run({ path: 'walk', frameMs: [24, 24, 24, 24], gpuMs: [9, 9] }),
+          ...PERF_TIERS.slice(1).flatMap((tier) =>
+            PERF_PATHS.map((path) =>
+              path === 'walk'
+                ? run({ tier, path, frameMs: [26, 26, 26, 26], gpuMs: [11, 11] })
+                : run({ tier, path }),
+            ),
+          ),
           ...PERF_FAST_WHAT_IFS.map((whatIf) =>
             run({ whatIf, frameMs: [15, 15, 15], gpuMs: [6, 6], switchMs: 420, switchLinks: 0 }),
           ),
@@ -410,6 +420,19 @@ describe('the table of the measure page', () => {
               switchMs: 420,
               switchLinks: 0,
             }),
+          ),
+          ...PERF_TIERS.flatMap((tier) =>
+            PERF_SCALE_WHAT_IFS.map((whatIf) =>
+              run({
+                tier,
+                path: 'walk',
+                whatIf,
+                frameMs: tier === 'fast' ? [30, 30, 30, 30] : [40, 40, 40, 40],
+                gpuMs: tier === 'fast' ? [12, 12] : [16, 16],
+                switchMs: tier === 'fast' ? 380 : 390,
+                switchLinks: 0,
+              }),
+            ),
           ),
           run({ afterSoak: true, frameMs: [22, 22, 30] }),
         ],
@@ -516,6 +539,36 @@ describe('the table of a run of some scenes', () => {
       '#### Long animation frames',
     ]);
     expect(rowsOf(report, '#### Loading').map((cells) => cells[0])).toEqual(['Fast', 'Beautiful']);
+  });
+
+  it('has a walk what-if table for each tier against its plain walk', () => {
+    const report = perfReport(
+      context,
+      kept([
+        run({ path: 'walk', frameMs: [40, 40, 40] }),
+        run({ path: 'walk', whatIf: 'scale-0.5', frameMs: [20, 20, 20] }),
+        run({ whatIf: 'scale-0.5', frameMs: [5, 5, 5] }),
+      ]),
+      ['walk-what-ifs'],
+    );
+    expect(headings(report)).toEqual([
+      '### Frame time on this device (`/?perf=measure`)',
+      '#### What if (fast tier, a walk)',
+      '#### What if (beautiful tier, a walk)',
+      '#### Loading',
+      '#### Long animation frames',
+    ]);
+    const rows = rowsOf(report, '#### What if (fast tier, a walk)');
+    expect(rows.map((cells) => cells.slice(0, 2))).toEqual([
+      ['Now', '40.0 ms'],
+      ['Render scale 0.5', '20.0 ms'],
+      ['Moving frames at full size', NOT_AVAILABLE],
+    ]);
+    expect(rows[1]?.[2]).toMatch(/50%\)$/);
+    expect(rowsOf(report, '#### Loading').map((cells) => cells[0])).toEqual([
+      'Fast, walking',
+      'Beautiful, walking',
+    ]);
   });
 
   it('prints the full table for no list as before, and only adds the scenes for a list of all', () => {

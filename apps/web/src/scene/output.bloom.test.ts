@@ -11,7 +11,8 @@ import {
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
-import { FrameOutput, outputSwitches } from './output';
+import { FrameOutput } from './output';
+import { outputSwitches } from './outputSwitches';
 import { NO_BLOOM } from './outputFragment';
 
 type Renderer = ConstructorParameters<typeof FrameOutput>[0];

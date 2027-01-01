@@ -2,6 +2,7 @@ import {
   PERF_BEAUTIFUL_WHAT_IFS,
   PERF_FAST_WHAT_IFS,
   PERF_PATHS,
+  PERF_SCALE_WHAT_IFS,
   PERF_SCENES,
   PERF_TIERS,
   type PerfScene,
@@ -61,7 +62,9 @@ describe('the steps of the measure page', () => {
     );
     expect(whatIfs).toEqual([
       ...PERF_FAST_WHAT_IFS.map((id) => `fast first ${id}`),
+      ...PERF_SCALE_WHAT_IFS.map((id) => `fast walk ${id}`),
       ...PERF_BEAUTIFUL_WHAT_IFS.map((id) => `beautiful first ${id}`),
+      ...PERF_SCALE_WHAT_IFS.map((id) => `beautiful walk ${id}`),
     ]);
     expect(all.filter((s) => s.kind === 'soak')).toEqual([{ kind: 'soak', tier: 'fast' }]);
     expect(all.at(-1)).toMatchObject({ kind: 'run', path: 'walk', tier: 'beautiful' });
@@ -69,8 +72,8 @@ describe('the steps of the measure page', () => {
 
   it('adds up how long the runs take', () => {
     const all = { step: 0, scenes: undefined, refused: undefined };
-    expect(seconds({ ...all, runSeconds: 4, soakSeconds: 120 })).toBe(23 * 4 + 120 + 4);
-    expect(seconds({ ...all, runSeconds: 1, soakSeconds: 0 })).toBe(24);
+    expect(seconds({ ...all, runSeconds: 4, soakSeconds: 120 })).toBe(30 * 4 + 120 + 4);
+    expect(seconds({ ...all, runSeconds: 1, soakSeconds: 0 })).toBe(31);
     expect(
       seconds({ ...all, scenes: ['fast-walk', 'soak'], runSeconds: 4, soakSeconds: 120 }),
     ).toBe(4 + 4 + 120 + 4);
@@ -141,12 +144,30 @@ describe('the scenes the measure page is asked for', () => {
       ...PERF_BEAUTIFUL_WHAT_IFS.map((id) => `beautiful first ${id}`),
     ]);
     expect(loads(['what-ifs'])).toEqual([0, 2]);
+    expect(PERF_FAST_WHAT_IFS).toEqual(expect.arrayContaining([...PERF_SCALE_WHAT_IFS]));
+    expect(PERF_BEAUTIFUL_WHAT_IFS).toEqual(expect.arrayContaining([...PERF_SCALE_WHAT_IFS]));
     expect(plan(['soak'])).toEqual(['fast first', 'fast soak']);
     expect(loads(['soak'])).toEqual([0]);
     expect(plan(['fast-first', 'fast-house', 'soak'])).toEqual([
       'fast first',
       'fast house',
       'fast soak',
+    ]);
+  });
+
+  it('runs the render scale what-ifs on the walk of both tiers, against the plain walk', () => {
+    expect(plan(['walk-what-ifs'])).toEqual([
+      'fast walk',
+      ...PERF_SCALE_WHAT_IFS.map((id) => `fast walk ${id}`),
+      'beautiful walk',
+      ...PERF_SCALE_WHAT_IFS.map((id) => `beautiful walk ${id}`),
+    ]);
+    expect(loads(['walk-what-ifs'])).toEqual([1, 3]);
+    expect(plan(['fast-walk', 'walk-what-ifs'])).toEqual([
+      'fast walk',
+      ...PERF_SCALE_WHAT_IFS.map((id) => `fast walk ${id}`),
+      'beautiful walk',
+      ...PERF_SCALE_WHAT_IFS.map((id) => `beautiful walk ${id}`),
     ]);
   });
 

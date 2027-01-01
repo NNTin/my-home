@@ -1030,8 +1030,11 @@ package requires three below 0.188 and would block upgrades of three; the addons
   SMAA, three.js' `SMAAPass`, is not used (D127).
 - **The render scale** (`renderScale`, 0.5 to 1) sizes the targets: the scene, the AO and the still are drawn
   at that share of the canvas's pixels across and down, and the output pass scales the frame up with a linear
-  filter. The canvas keeps its pixel ratio, so the HUD and text stay sharp (D126). The measuring page's
-  what-if `scale-0.75` draws at 0.75 of the setting.
+  filter. The canvas keeps its pixel ratio, so the HUD and text stay sharp (D126). A frame drawn
+  while the view moves is drawn at 0.75 of that again (`MOVING_SCALE`, `scene/outputSwitches.ts`), on every device
+  and tier; the settled frame is drawn whole, as the output owes the settle one more frame once it showed a smaller
+  one. The measuring page's what-ifs `scale-0.5` draws every frame at 0.5 of the setting and `moving-scale-1` the
+  moving frames whole.
 - **The backdrop is laid in by the output pass.** The target is cleared transparent and holds coverage in its
   alpha; the output pass tone-maps the frame and lays it over the backdrop colour. The backdrop so keeps its exact
   colour whatever the tone mapping, and glass or an anti-aliased edge in front of it blends with it as displayed

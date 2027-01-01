@@ -37,7 +37,7 @@ export const ARTIFACT = 'benchmark';
 
 export const SETUP_MINUTES = 6;
 export const COMPARE_SETUP_MINUTES = 2;
-const ONCE = ['what-ifs', 'soak'];
+const ONCE = ['what-ifs', 'walk-what-ifs', 'soak'];
 const LIMITS = JSON.parse(
   readFileSync(
     new URL(
@@ -132,8 +132,10 @@ export function plan(env) {
         add(`${device}-${tier}-walk`, device, TIER_SCENES(tier, ['walk']), true);
       } else add(`${device}-${tier}`, device, TIER_SCENES(tier));
   if (whatIfs)
-    for (const device of /** @type {const} */ (['desktop', 'phone']))
+    for (const device of /** @type {const} */ (['desktop', 'phone'])) {
       add(`${device}-what-ifs`, device, 'what-ifs');
+      add(`${device}-walk-what-ifs`, device, 'walk-what-ifs');
+    }
   if (soakSeconds > 0) add('phone-soak', 'phone', 'soak');
   const long = jobs.filter(({ timeout }) => timeout > MOST_MINUTES);
   if (long.length)

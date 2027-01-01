@@ -119,6 +119,7 @@ export class FrameOutput {
   private stencil = false;
   private antialiasing: Antialiasing = 'best';
   private renderScale = 1;
+  private movingFactor = 1;
   private readonly still: StillSamples;
   private stillStarted = 0;
   private shownTier: Tier = 'fast';
@@ -150,7 +151,7 @@ export class FrameOutput {
   }
 
   owesSettle(): boolean {
-    return this.owesStill() || this.adaptation.pending;
+    return this.owesStill() || this.adaptation.pending || this.movingFactor !== 1;
   }
 
   private adaptExposure(): number {
@@ -165,7 +166,7 @@ export class FrameOutput {
 
   private drawingSize(): Vector2 {
     const size = this.renderer.getDrawingBufferSize(this.size);
-    const scale = this.renderScale * outputSwitches.scale;
+    const scale = this.renderScale * outputSwitches.scale * this.movingFactor;
     if (scale === 1) return size;
     return size.set(
       Math.max(1, Math.round(size.x * scale)),
@@ -325,6 +326,7 @@ export class FrameOutput {
   render(scene: Scene, camera: Camera, tier: Tier, light: FrameLight = {}) {
     const { renderer } = this;
     this.sun = light.sun;
+    this.movingFactor = light.moving?.moving === true ? outputSwitches.movingScale : 1;
     const moving = light.moving?.shadesMoving === true && this.movingWarm;
     const still = this.drawsStill(tier, light);
     if (!still) this.still.drop();

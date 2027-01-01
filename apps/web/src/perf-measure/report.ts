@@ -2,6 +2,7 @@ import {
   PERF_BEAUTIFUL_WHAT_IFS,
   PERF_FAST_WHAT_IFS,
   PERF_PATHS,
+  PERF_SCALE_WHAT_IFS,
   PERF_TIERS,
   MEASURED_PERF_VERSION,
   MeasuredPerf,
@@ -133,14 +134,19 @@ const WHAT_IF_HEAD = [
   'Programs linked by the change',
 ];
 
-function whatIfTable(runs: readonly PerfRun[], tier: PerfTier, ids: readonly PerfWhatIf[]) {
-  const now = found(runs, tier, 'first');
+function whatIfTable(
+  runs: readonly PerfRun[],
+  tier: PerfTier,
+  ids: readonly PerfWhatIf[],
+  path: PerfPath = 'first',
+) {
+  const now = found(runs, tier, path);
   return table(WHAT_IF_HEAD, [
     whatIfRow('Now', now, now, true),
     ...ids.map((id) =>
       whatIfRow(
         WHAT_IF[id],
-        runs.find((run) => run.whatIf === id && run.tier === tier),
+        runs.find((run) => run.whatIf === id && run.tier === tier && run.path === path),
         now,
       ),
     ),
@@ -278,6 +284,14 @@ export function perfReport(context: PerfContext, kept: PerfKept, scenes?: Scenes
             whatIfTable(runs, 'beautiful', PERF_BEAUTIFUL_WHAT_IFS),
           ),
         ]
+      : []),
+    ...(wants('walk-what-ifs')
+      ? PERF_TIERS.flatMap((tier) =>
+          section(
+            `#### What if (${tier} tier, a walk)`,
+            whatIfTable(runs, tier, PERF_SCALE_WHAT_IFS, 'walk'),
+          ),
+        )
       : []),
     ...(wants('soak')
       ? section(

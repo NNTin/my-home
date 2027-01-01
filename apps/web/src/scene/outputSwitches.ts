@@ -10,10 +10,13 @@ export type Antialiasing = 'supersampled' | 'best' | 'fxaa' | 'off';
 export const targetSamples = (tier: Tier, antialiasing: Antialiasing = 'best'): number =>
   tier === 'beautiful' && (antialiasing === 'best' || antialiasing === 'supersampled') ? 4 : 0;
 
+export const MOVING_SCALE = 0.75;
+
 export const outputSwitches = {
   fxaa: true,
   grading: true,
   scale: 1,
+  movingScale: MOVING_SCALE,
   bloom: true,
   depthPrepass: undefined as DepthFirst | undefined,
 };

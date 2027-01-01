@@ -310,7 +310,8 @@ with the home it runs in; a test fails on one that has none.
   staging and in the night, whose timed budgets do, they run one after the other. Each part of a shard has its
   own time limit (`scripts/perf-limits.json`: the desktop 560 s, the phone 440 s, the reference 30 s, 1.7 times
   what a usual runner takes; the measure page 610 s, sized the same way); a part that runs over stops the check, named with the step it was in. The check's first line names the runner (its CPUs, their model, its memory), and the measure part logs each run of the page with the seconds since it opened, so a stop names the run. Last, after
-  its reference scene, the phone's shard runs the measuring page `/?perf=measure` once, with runs of 2 s: its
+  its reference scene, the phone's shard runs the measuring page `/?perf=measure` once, with runs of 2 s and every
+  scene but `walk-what-ifs`: its
   table must be complete, the programs its light what-ifs link are counted, and the first frame after each
   light change is timed (`docs/mobile.md` § Battery and heat). Each shard ends with the
   reference scene, so a time bound to the GPU is judged against its own runner. A counted budget

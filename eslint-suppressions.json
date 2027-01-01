@@ -1673,9 +1673,6 @@
     }
   },
   "apps/web/src/walk/useWalk.ts": {
-    "size/max-component-lines": {
-      "count": 1
-    },
     "size/max-state": {
       "count": 2
     }
