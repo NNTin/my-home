@@ -12,8 +12,12 @@ export interface PieceRange {
   far?: readonly [number, number];
 }
 
-export const piecesOf = (geometry: BufferGeometry): readonly PieceRange[] | undefined =>
-  (geometry.userData as { pieces?: readonly PieceRange[] }).pieces;
+export type CutIndices = Record<string, BufferAttribute>;
+
+function freeCut(this: BufferGeometry) {
+  const { cut } = this.userData as { cut?: CutIndices };
+  for (const [name, index] of Object.entries(cut ?? {})) this.setAttribute(name, index);
+}
 
 export interface PlacedBatch {
   batch: Batch;
@@ -133,6 +137,7 @@ function mergePlaced(placed: readonly PlacedBatch[], textured: boolean): BufferG
   geometry.setIndex(new BufferAttribute(index, 1));
   geometry.boundingBox = bounds;
   geometry.userData = { ...geometry.userData, pieces };
+  geometry.addEventListener('dispose', freeCut);
   if (farIndex)
     setFarDetail(geometry, {
       index: new BufferAttribute(farIndex, 1),

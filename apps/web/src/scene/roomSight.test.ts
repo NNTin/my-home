@@ -11,6 +11,10 @@ import {
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LampRoom } from '../lighting/lamps';
 import { drawFarBy, FAR_HOOKS } from '../graphics/farDetail';
+import { transform } from '../builder/drawList';
+import { box as part } from '../catalog/parts';
+import { furnitureMerger } from './furnitureBatches';
+import { partBatches } from './PartsMesh';
 import { pieceShown, roomDraw, roomsTouched } from './roomSight';
 import type { VisibilityRooms } from './roomVisibility';
 
@@ -142,5 +146,22 @@ describe('the furniture of rooms the view cannot see', () => {
     const camera = looking([2, 1.6, 2], [6, 1.6, 2]);
     drawFarBy(roomDraw({ ...apart, portals: [door] }, camera));
     expect(drawn(geometry, camera)).toHaveLength(12);
+  });
+
+  it('frees its cut index with the merged mesh, before the renderer lets go of the geometry', () => {
+    const body = partBatches([part([0, 0.25, 0], [1, 0.5, 1], '#888888', 'body')]);
+    const [merged] = furnitureMerger().of(
+      [1, 6].flatMap((x) => body.map((batch) => ({ batch, matrix: transform([x, 0, 2], 0) }))),
+    );
+    if (!merged) throw new Error('nothing merged');
+    const { geometry } = merged;
+    const freed: string[] = [];
+    geometry.addEventListener('dispose', () => freed.push(...Object.keys(geometry.attributes)));
+    const camera = looking([2, 1.6, 3], [2, 1.6, 0]);
+    drawFarBy(roomDraw(apart, camera));
+    const full = geometry.index?.count ?? 0;
+    expect(drawn(geometry, camera).length).toBe(full / 2);
+    geometry.dispose();
+    expect(freed).toContain('__roomsNear');
   });
 });

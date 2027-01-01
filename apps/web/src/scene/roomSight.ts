@@ -4,7 +4,7 @@ import { afterFarDraw, beforeFarDraw, farDetailOf, type FarDraw } from '../graph
 import { outsideBy, type LampRoom } from '../lighting/lamps';
 import { viewPlanes } from '../lighting/viewRegion';
 import { chunkLoaded } from '../published/states';
-import { piecesOf, type PieceRange } from './furnitureBatches';
+import type { CutIndices, PieceRange } from './furnitureBatches';
 import { visibilityRooms, visibleRooms, type VisibilityRooms } from './roomVisibility';
 
 chunkLoaded('roomSight');
@@ -52,23 +52,27 @@ export const roomsTouched = (box: Box3, rooms: readonly LampRoom[]): string[] =>
 export const pieceShown = (touched: readonly string[], shown: ReadonlySet<string>): boolean =>
   touched.length === 0 || touched.some((id) => shown.has(id));
 
-const FREED = ['__roomsNear', '__roomsFar'] as const;
-const culled = new WeakMap<BufferGeometry, Culled>();
+const piecesOf = (geometry: BufferGeometry): readonly PieceRange[] | undefined =>
+  (geometry.userData as { pieces?: readonly PieceRange[] }).pieces;
 
-function freeShown(this: BufferGeometry) {
-  const c = culled.get(this);
-  if (c?.near) this.setAttribute(FREED[0], c.near);
-  if (c?.far) this.setAttribute(FREED[1], c.far);
-  culled.delete(this);
-}
+const culled = new WeakMap<BufferGeometry, Culled>();
 
 function culledOf(geometry: BufferGeometry): Culled {
   let c = culled.get(geometry);
   if (c) return c;
   c = { key: '', shown: undefined };
   culled.set(geometry, c);
-  geometry.addEventListener('dispose', freeShown);
   return c;
+}
+
+function freedWith(
+  geometry: BufferGeometry,
+  near: BufferAttribute,
+  far: BufferAttribute | undefined,
+) {
+  const cut: CutIndices = { __roomsNear: near };
+  if (far) cut['__roomsFar'] = far;
+  (geometry.userData as { cut?: CutIndices }).cut = cut;
 }
 
 const at = new Vector3();
@@ -131,7 +135,7 @@ function shownOf(
   c: Culled,
   v: View,
 ): Shown | undefined {
-  if (c.key === v.key) return c.shown;
+  if (c.key === v.key && c.touched?.rooms === v.rooms) return c.shown;
   c.key = v.key;
   if (c.touched?.rooms !== v.rooms)
     c.touched = { rooms: v.rooms, ids: pieces.map((p) => roomsTouched(p.box, v.rooms)) };
@@ -152,6 +156,7 @@ function shownOf(
         drawn.map((p) => p.far),
       )
     : undefined;
+  freedWith(geometry, c.near, c.far);
   return (c.shown = { near: c.near, far: c.far });
 }
 
