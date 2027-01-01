@@ -1,10 +1,23 @@
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, HomeSeed } from '@my-home/shared';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
+import seedJson from '../../../../data/homes/home.seed.json';
+import { defaultVisibility } from '../builder/visibility';
+import { furniture } from '../catalog/furniture';
+import { createContext, defaultSettings } from '../editor/operations';
+import { rigFor } from '../lighting/rig';
+import { deviceLights, SceneLights, shadowDrawn } from '../lighting/sceneLights';
+import { furnitureViews } from './furnitureViews';
 import { buildHome } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
-import { insideLampOutline } from '../lighting/lamps';
+import {
+  insideLampOutline,
+  lampRooms,
+  lampSeen,
+  litEmitters,
+  sceneEmitters,
+} from '../lighting/lamps';
 import { outsideOf, viewPlanes, type Point } from '../lighting/viewRegion';
 import { visibilityRooms, visibleRooms, type VisibilityRooms } from './roomVisibility';
 
@@ -143,5 +156,84 @@ describe('the rooms the view can see', () => {
     const { min, max } = scene.bounds;
     const garden: Vec3 = [min[0] - 5, 1.6, min[2] - 5];
     expect(seen(garden, [max[0], 1.6, max[2]]).shown).toBeUndefined();
+  });
+});
+
+describe('the lamps of the rooms the view can see', () => {
+  const model = HomeModel.parse(structuredClone(homeJson));
+  const seed = HomeSeed.parse(structuredClone(seedJson));
+  const ctx = createContext(model, furniture, defaultSettings);
+  const items = seed.placements.map((p) => ({
+    id: p.id,
+    typeId: p.typeId,
+    name: p.name,
+    levelId: p.levelId,
+    position: p.position,
+    rotationY: p.rotationY,
+    ...(p.mounting !== undefined && p.mounting !== 'floor' && { mounting: p.mounting }),
+    ...(p.elevation !== undefined && p.elevation !== 0 && { elevation: p.elevation }),
+    params: { ...p.params },
+  }));
+  const views = furnitureViews(ctx, items, scene, defaultVisibility(scene));
+  const emitters = sceneEmitters(views, lampRooms(scene));
+  const lampsOf = (id: string) => emitters.filter((e) => e.roomId === id);
+
+  it('keeps the lamps of the room behind an opening the view looks at, from either side', () => {
+    let checked = 0;
+    for (const portal of v.portals)
+      for (const [from, to] of [portal.rooms, [...portal.rooms].reverse()] as const) {
+        const { shown } = seen(eyeIn(from), centre(portal.corners));
+        for (const lamp of lampsOf(to)) {
+          checked += 1;
+          expect(lampSeen(lamp, shown), `${from} → ${lamp.id} in ${to}`).toBe(true);
+        }
+      }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it('from the staircase keeps the lamps of its rooms and their neighbours, in every direction', () => {
+    const [stair = []] = v.stairs;
+    const wanted = [...new Set([...stair, ...stair.flatMap((id) => neighbours(v, id))])];
+    const lamps = wanted.flatMap(lampsOf);
+    expect(lamps.length).toBeGreaterThan(0);
+    for (const id of stair) {
+      const eye = eyeIn(id);
+      for (const target of around(eye)) {
+        const { shown } = seen(eye, target);
+        for (const lamp of lamps) expect(lampSeen(lamp, shown), `${id}: ${lamp.id}`).toBe(true);
+      }
+    }
+  });
+
+  it('turning within a room keeps its lamps lit and on their lights, and casts no shadow from a room out of sight', () => {
+    let rooms = 0;
+    for (const room of v.rooms) {
+      const own = lampsOf(room.id);
+      if (own.length === 0) continue;
+      rooms += 1;
+      const eye = eyeIn(room.id);
+      const l = new SceneLights(deviceLights(false));
+      l.setRig(rigFor({ kind: 'free' }));
+      const nearest = litEmitters(emitters, eye, l.lamps.length).map((w) => w.emitter.id);
+      const kept = own.filter((lamp) => nearest.includes(lamp.id)).map((lamp) => lamp.id);
+      expect(kept.length, room.id).toBeGreaterThan(0);
+      const lights = new Map<string, number>();
+      for (const target of around(eye)) {
+        const { shown } = seen(eye, target);
+        l.update({ emitters, focus: eye, seen: shown });
+        for (const id of kept) {
+          const light = l.assignment.indexOf(id);
+          expect(light, `${room.id}: ${id}`).toBeGreaterThanOrEqual(0);
+          expect(lights.get(id) ?? light, `${room.id}: ${id} moved`).toBe(light);
+          lights.set(id, light);
+        }
+        l.lamps.forEach((lamp, i) => {
+          const emitter = emitters.find((e) => e.id === l.assignment[i]);
+          if (emitter && shadowDrawn(lamp) && lamp.intensity > 0)
+            expect(lampSeen(emitter, shown), `${room.id}: ${emitter.id}`).toBe(true);
+        });
+      }
+    }
+    expect(rooms).toBeGreaterThan(3);
   });
 });

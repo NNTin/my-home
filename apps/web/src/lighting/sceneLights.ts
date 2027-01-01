@@ -10,7 +10,7 @@ import {
 import { SunFit, type FitKind, type SunView } from './sunShadow';
 import { CONTACT_RADIUS, installContactChunks } from './contactShadow';
 import type { Vec3 } from '../geom/types';
-import { assignPool, litEmitters, type Emitter } from './lamps';
+import { assignPool, litEmitters, roomsSeen, type Emitter } from './lamps';
 import type { LightRig } from './rig';
 import { graphicsDefaults, type Graphics } from '../graphics/defaults';
 import { clearRoomBounds, setLampBeam, setRoomBounds } from '../graphics/roomBounds';
@@ -29,6 +29,7 @@ const LAMP_SHADOW_NEAR = 0.1;
 export interface LampFrame {
   emitters: readonly Emitter[];
   focus: Vec3;
+  seen?: ReadonlySet<string> | undefined;
 }
 
 export interface LightOptions {
@@ -221,11 +222,18 @@ export class SceneLights {
   update(frame: LampFrame): LampState {
     const emitters = this.lampIntensity > 0 ? frame.emitters : [];
     const focus = this.options.dynamic ? frame.focus : (this.heldFocus ??= frame.focus);
-    const wanted = litEmitters(emitters, focus, Math.min(this.options.lamps, this.lamps.length));
+    const wanted = litEmitters(
+      emitters,
+      focus,
+      Math.min(this.options.lamps, this.lamps.length),
+      'seen' in frame ? frame.seen : roomsSeen(),
+    );
     const before = this.slots;
     this.slots = assignPool(
       before,
       wanted.map((w) => w.emitter),
+      this.options.shadowLamps,
+      new Set(wanted.filter((w) => !w.seen).map((w) => w.emitter.id)),
     );
     const reassigned = this.slots.filter((id, index) => id !== before[index]).length;
     const byId = new Map(wanted.map((w) => [w.emitter.id, w]));

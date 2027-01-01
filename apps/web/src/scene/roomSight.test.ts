@@ -148,6 +148,16 @@ describe('the furniture of rooms the view cannot see', () => {
     expect(drawn(geometry, camera)).toHaveLength(12);
   });
 
+  it('tells the lamps the rooms its camera sees, as the camera moves, and none outside every room', () => {
+    const camera = looking([2, 1.6, 3], [2, 1.6, 0]);
+    const sight = roomDraw(apart, camera);
+    expect([...(sight.seen() ?? [])]).toEqual(['west']);
+    camera.position.set(6, 1.6, 3);
+    expect([...(sight.seen() ?? [])]).toEqual(['east']);
+    camera.position.set(30, 1.6, 3);
+    expect(sight.seen()).toBeUndefined();
+  });
+
   it('frees its cut index with the merged mesh, before the renderer lets go of the geometry', () => {
     const body = partBatches([part([0, 0.25, 0], [1, 0.5, 1], '#888888', 'body')]);
     const [merged] = furnitureMerger().of(

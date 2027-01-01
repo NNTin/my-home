@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { HomeScene } from '../builder/buildHome';
 import { inScope } from '../scope/scope';
 import { drawFarBy } from '../graphics/farDetail';
+import { seeRoomsBy } from '../lighting/lamps';
 
 export function RoomCulling({ scene, active }: { scene: HomeScene; active: boolean }) {
   const camera = useThree((s) => s.camera);
@@ -11,8 +12,13 @@ export function RoomCulling({ scene, active }: { scene: HomeScene; active: boole
     return inScope(async (scope) => {
       const { roomDraw, sightOf } = await import('./roomSight');
       if (scope.ended) return;
-      drawFarBy(roomDraw(sightOf(scene), camera));
-      scope.onEnd(() => drawFarBy(undefined));
+      const sight = roomDraw(sightOf(scene), camera);
+      drawFarBy(sight);
+      seeRoomsBy(() => sight.seen());
+      scope.onEnd(() => {
+        drawFarBy(undefined);
+        seeRoomsBy(undefined);
+      });
     });
   }, [camera, scene, active]);
   return null;

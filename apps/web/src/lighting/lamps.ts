@@ -67,6 +67,7 @@ export interface Emitter {
   range: number;
   beam?: Beam;
   roomId?: string;
+  reaches?: readonly string[];
   outline?: readonly Vec2[];
   bounds?: readonly RoomBounds[];
 }
@@ -111,7 +112,12 @@ export function sceneEmitters(
         intensity: e.intensity,
         range: roomRange(position, e.range, room),
         ...(e.beam && { beam: e.beam }),
-        ...(room && { roomId: room.id, outline: room.outline, bounds: roomBounds(room, rooms) }),
+        ...(room && {
+          roomId: room.id,
+          reaches: [room.id, ...(room.open ?? [])],
+          outline: room.outline,
+          bounds: roomBounds(room, rooms),
+        }),
       };
     }),
   );
@@ -158,30 +164,57 @@ const smooth = (t: number) => {
 export interface Lit {
   emitter: Emitter;
   share: number;
+  seen: boolean;
 }
 
-export function litEmitters(emitters: readonly Emitter[], focus: Vec3, slots: number): Lit[] {
+let sight: (() => ReadonlySet<string> | undefined) | undefined;
+
+export function seeRoomsBy(next: (() => ReadonlySet<string> | undefined) | undefined): void {
+  sight = next;
+}
+
+export const roomsSeen = (): ReadonlySet<string> | undefined => sight?.();
+
+export const lampSeen = (emitter: Emitter, seen: ReadonlySet<string> | undefined): boolean =>
+  !seen || !emitter.roomId || (emitter.reaches ?? [emitter.roomId]).some((id) => seen.has(id));
+
+export function litEmitters(
+  emitters: readonly Emitter[],
+  focus: Vec3,
+  slots: number,
+  seen?: ReadonlySet<string>,
+): Lit[] {
   const ranked = emitters
-    .map((emitter) => ({ emitter, key: priority(emitter, focus) }))
-    .sort((a, b) => a.key - b.key || (a.emitter.id < b.emitter.id ? -1 : 1));
-  const cut = ranked[slots]?.key ?? Infinity;
-  return ranked
-    .slice(0, slots)
-    .map(({ emitter, key }) => ({ emitter, share: smooth((cut - key) / FADE) }));
+    .map((emitter) => ({ emitter, key: priority(emitter, focus), seen: lampSeen(emitter, seen) }))
+    .sort(
+      (a, b) =>
+        Number(b.seen) - Number(a.seen) || a.key - b.key || (a.emitter.id < b.emitter.id ? -1 : 1),
+    );
+  const left = ranked.slice(slots);
+  const cut = (group: boolean) => left.find((r) => r.seen === group)?.key ?? Infinity;
+  const [seenCut, unseenCut] = [cut(true), cut(false)];
+  return ranked.slice(0, slots).map(({ emitter, key, seen: shown }) => ({
+    emitter,
+    share: smooth(((shown ? seenCut : unseenCut) - key) / FADE),
+    seen: shown,
+  }));
 }
 
 export function assignPool(
   previous: readonly (string | undefined)[],
   wanted: readonly Emitter[],
+  shadowSlots = 0,
+  shadowless: ReadonlySet<string> = new Set(),
 ): (string | undefined)[] {
   const wantedIds = new Set(wanted.map((e) => e.id));
-  const next = previous.map((id) => (id !== undefined && wantedIds.has(id) ? id : undefined));
+  const keeps = (id: string | undefined, slot: number) =>
+    id !== undefined && wantedIds.has(id) && !(slot < shadowSlots && shadowless.has(id));
+  const next = previous.map((id, slot) => (keeps(id, slot) ? id : undefined));
   const held = new Set(next);
   for (const emitter of wanted) {
     if (held.has(emitter.id)) continue;
-    const free = next.indexOf(undefined);
-    if (free < 0) break;
-    next[free] = emitter.id;
+    const free = next.indexOf(undefined, shadowless.has(emitter.id) ? shadowSlots : 0);
+    if (free >= 0) next[free] = emitter.id;
   }
   return next;
 }

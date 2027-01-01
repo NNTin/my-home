@@ -162,10 +162,18 @@ function shownOf(
 
 export const sightOf = (scene: HomeScene): VisibilityRooms => visibilityRooms(scene);
 
-export function roomDraw(rooms: VisibilityRooms, camera: Camera): FarDraw {
+export interface RoomSight extends FarDraw {
+  seen(): ReadonlySet<string> | undefined;
+}
+
+export function roomDraw(rooms: VisibilityRooms, camera: Camera): RoomSight {
   const watch: Watch = { camera, rooms, seen: new Float64Array(32).fill(NaN), view: undefined };
   const full = new WeakMap<BufferGeometry, BufferAttribute | null>();
   return {
+    seen() {
+      camera.updateMatrixWorld();
+      return viewOf(watch)?.shown;
+    },
     before(object, geometry, drawn, height) {
       const pieces = piecesOf(geometry);
       const v = pieces && drawn === camera ? viewOf(watch) : undefined;

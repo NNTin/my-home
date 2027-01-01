@@ -946,11 +946,22 @@ drawn.
   intensity is a smooth step of how far its priority is ahead of the first emitter left out, over `FADE` (3 m):
   1 when it is that far ahead, 0 when they are level. A light therefore changes its emitter only while both
   are dark, and a step of a metre changes no share by more than `STEEPEST` (3: at most 0.075 in a frame of
-  walking at 60 frames a second). With a light for every emitter, every share is 1. The share is a function
-  of the focus alone: the same in both tiers, the same after a step out and back, and nothing to animate once
-  the view rests. A light keeps its emitter while that emitter is lit, so the four that cast shadows stay with
+  walking at 60 frames a second). With a light for every emitter, every share is 1. Outside a first-person
+  walk the share is a function of the focus alone: the same in both tiers, the same after a step out and back,
+  and nothing to animate once the view rests. A light keeps its emitter while that emitter is lit, so the four that cast shadows stay with
   theirs. The bias and the fade are a trade: a stronger bias or a shorter fade keeps more of a room's own
   lamps at full light, and makes the lamps of the next room come up faster on the way to its door.
+- **In a first-person walk, the lamps of the rooms the view can see come first** (`lighting/lamps.ts`
+  `litEmitters`, `lampSeen`). The walk's room set of §10.5 (`scene/roomSight`) is handed to `SceneLights.update`.
+  A lamp counts as seen when its light reaches a seen room: its own room or a room it is open to, so the light
+  through a doorway in view stays on, and the staircase's rooms and their neighbours keep theirs. A lamp
+  without a room, outdoors, always counts as seen. The seen lamps are ranked by priority before every unseen
+  one, and each group fades against the first lamp of its own group left out. A lamp of an unseen room is lit
+  only while a light is left for it, and never holds one of the lights that cast a shadow (`assignPool`), so no
+  shadow map is drawn for a lamp behind a wall. A lamp that drops out of sight moves off its shadow light to a
+  free light without one. The pool's size and its programs stay. A room that comes into view switches its lamps
+  up in that frame: the set changes only at an opening's edge, where the lamps behind it first light anything
+  the view can see. Outside the walk, and in a walk outside every room, every room counts as seen.
 - **No light through a wall (D29, D130).** An emitter's range is the distance to its room's farthest corner, or
   the type's own range when that is shorter, and its light stays inside its room's box: the bounding box of the
   outline from floor to ceiling, grown by `ROOM_BOUNDS_MARGIN` (1 cm). Each pool light holds its emitter's box in
