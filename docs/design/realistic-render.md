@@ -1457,7 +1457,8 @@ walls hide. The claim is the walk: at eye level most of the house's furniture st
   plane, a piece counts for every room its box reaches into, and a piece outside every room is always drawn.
   Nothing else is culled: the shell, the windows and doors, the outdoors and the pieces drawn on their own
   (selected, colliding, translucent) are drawn as before, so no doorway turns black and no wall goes missing.
-- **Only the view's draw** (`scene/roomCulling.ts`): before a merged mesh is drawn for the walk's camera, its
+- **Only the view's draw** (`scene/roomCulling.ts`, the rest in the lazy chunk `scene/roomSight`, loaded when a
+  walk starts; until it is there every room is drawn): before a merged mesh is drawn for the walk's camera, its
   index is swapped for one that holds the pieces of the rooms seen from that camera, and taken back after. A
   shadow map, a room reflection, a light probe, a raycast and any other camera see the full mesh; no program is
   linked and no draw call added. The index is rebuilt when the set of rooms changes, in the draw that first sees the new

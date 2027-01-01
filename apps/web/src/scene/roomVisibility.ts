@@ -1,10 +1,45 @@
 import type { HomeScene } from '../builder/buildHome';
-import type { Vec3 } from '../geom/types';
+import type { Vec2, Vec3 } from '../geom/types';
 import { insideLampOutline, lampRooms, outsideBy, type LampRoom } from '../lighting/lamps';
-import { openSpans } from '../lighting/roomOpenings';
+import {
+  edges,
+  shared,
+  STEP,
+  underWall,
+  type LevelWall,
+  type OutlinedRoom,
+} from '../lighting/roomOpenings';
 import { outsideOf, type HalfSpace, type Point } from '../lighting/viewRegion';
 
 export const NEAR_ROOM = 0.6;
+
+export function openSpans(
+  a: OutlinedRoom,
+  b: OutlinedRoom,
+  walls: readonly LevelWall[],
+): [Vec2, Vec2][] {
+  if (a.levelId !== b.levelId) return [];
+  const level = walls.filter((w) => w.levelId === a.levelId);
+  const spans: [Vec2, Vec2][] = [];
+  for (const edge of edges(a.outline))
+    for (const other of edges(b.outline)) {
+      const stretch = shared(edge, other);
+      if (!stretch) continue;
+      const [[x0, z0], [x1, z1]] = stretch;
+      const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / STEP));
+      const point = (t: number): Vec2 => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+      let from: number | undefined;
+      for (let i = 0; i <= steps; i += 1) {
+        const open = i < steps && !underWall(level, point((i + 0.5) / steps));
+        if (open && from === undefined) from = i;
+        if (!open && from !== undefined) {
+          spans.push([point(from / steps), point(i / steps)]);
+          from = undefined;
+        }
+      }
+    }
+  return spans;
+}
 
 export interface Portal {
   rooms: readonly [string, string];

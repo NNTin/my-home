@@ -45,6 +45,7 @@ export const LAZY_CHUNKS = [
   'thumbnail-renderer',
   'hud-measure',
   'perf-measure',
+  'roomSight',
   'piece-page',
   'pet-page',
   'connect-page',

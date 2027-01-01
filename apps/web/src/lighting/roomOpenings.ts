@@ -12,10 +12,10 @@ export interface OutlinedRoom {
 export type LevelWall = Box & { levelId: string };
 
 const EPS = 0.01;
-const STEP = 0.05;
+export const STEP = 0.05;
 export const OPEN_LENGTH = 0.3;
 
-function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
+export function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
   return walls.some(({ center, size, rotationY }) => {
     const [dx, dz] = [x - center[0], z - center[2]];
     const [c, s] = [Math.cos(rotationY), Math.sin(rotationY)];
@@ -26,10 +26,10 @@ function underWall(walls: readonly Box[], [x, z]: Vec2): boolean {
   });
 }
 
-const edges = (outline: readonly Vec2[]): [Vec2, Vec2][] =>
+export const edges = (outline: readonly Vec2[]): [Vec2, Vec2][] =>
   outline.map((corner, i) => [corner, outline[(i + 1) % outline.length] ?? corner]);
 
-function shared([a, b]: [Vec2, Vec2], [c, d]: [Vec2, Vec2]): [Vec2, Vec2] | undefined {
+export function shared([a, b]: [Vec2, Vec2], [c, d]: [Vec2, Vec2]): [Vec2, Vec2] | undefined {
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
   const length = Math.hypot(dx, dz);
   if (length < EPS) return undefined;
@@ -60,34 +60,6 @@ export function openLength(a: OutlinedRoom, b: OutlinedRoom, walls: readonly Lev
       }
     }
   return open;
-}
-
-export function openSpans(
-  a: OutlinedRoom,
-  b: OutlinedRoom,
-  walls: readonly LevelWall[],
-): [Vec2, Vec2][] {
-  if (a.levelId !== b.levelId) return [];
-  const level = walls.filter((w) => w.levelId === a.levelId);
-  const spans: [Vec2, Vec2][] = [];
-  for (const edge of edges(a.outline))
-    for (const other of edges(b.outline)) {
-      const stretch = shared(edge, other);
-      if (!stretch) continue;
-      const [[x0, z0], [x1, z1]] = stretch;
-      const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / STEP));
-      const point = (t: number): Vec2 => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
-      let from: number | undefined;
-      for (let i = 0; i <= steps; i += 1) {
-        const open = i < steps && !underWall(level, point((i + 0.5) / steps));
-        if (open && from === undefined) from = i;
-        if (!open && from !== undefined) {
-          spans.push([point(from / steps), point(i / steps)]);
-          from = undefined;
-        }
-      }
-    }
-  return spans;
 }
 
 export function openNeighbours(

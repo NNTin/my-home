@@ -64,6 +64,7 @@ export const packages = [
       'catalog-page/thumbnail-renderer',
       'hud-measure/hud-measure',
       'perf-measure/perf-measure',
+      'scene/roomSight',
       'piece-page/PiecePage',
       'piece-page/pet-page',
       'connect-page/ConnectPage',

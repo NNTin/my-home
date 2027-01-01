@@ -10,7 +10,8 @@ import {
 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LampRoom } from '../lighting/lamps';
-import { cullByRoom, cullRooms, pieceShown, ROOM_HOOKS, roomsTouched } from './roomCulling';
+import { cullByRoom, cullRooms, ROOM_HOOKS } from './roomCulling';
+import { pieceShown, roomDraw, roomsTouched } from './roomSight';
 import type { VisibilityRooms } from './roomVisibility';
 
 const room = (id: string, x0: number, x1: number): LampRoom => ({
@@ -80,7 +81,7 @@ function drawn(geometry: BufferGeometry, camera: PerspectiveCamera): number[] {
   return shown;
 }
 
-afterEach(() => cullRooms(new PerspectiveCamera(), undefined));
+afterEach(() => cullRooms(undefined));
 
 describe('the furniture of rooms the view cannot see', () => {
   it('names the rooms a piece reaches into, none for a piece outside every room', () => {
@@ -99,7 +100,7 @@ describe('the furniture of rooms the view cannot see', () => {
     const geometry = merged();
     const full = geometry.index;
     const camera = looking([2, 1.6, 3], [2, 1.6, 0]);
-    cullRooms(camera, apart);
+    cullRooms(roomDraw(apart, camera));
     expect(drawn(geometry, camera)).toEqual([0, 1, 2, 6, 7, 8, 9, 10, 11]);
     expect(geometry.index).toBe(full);
     expect(geometry.index?.count).toBe(12);
@@ -108,14 +109,14 @@ describe('the furniture of rooms the view cannot see', () => {
   it('is drawn for every other camera: the reflections, the probes and a second view', () => {
     const geometry = merged();
     const view = looking([2, 1.6, 3], [2, 1.6, 0]);
-    cullRooms(view, apart);
+    cullRooms(roomDraw(apart, view));
     expect(drawn(geometry, looking([2, 1.6, 3], [2, 1.6, 0]))).toHaveLength(12);
   });
 
   it('is drawn again once the view stops culling or stands outside every room', () => {
     const geometry = merged();
     const camera = looking([2, 1.6, 3], [2, 1.6, 0]);
-    cullRooms(camera, apart);
+    cullRooms(roomDraw(apart, camera));
     expect(drawn(geometry, camera)).toHaveLength(9);
     camera.position.set(30, 1.6, 3);
     camera.updateMatrixWorld();
@@ -123,7 +124,7 @@ describe('the furniture of rooms the view cannot see', () => {
     camera.position.set(2, 1.6, 3);
     camera.updateMatrixWorld();
     expect(drawn(geometry, camera)).toHaveLength(9);
-    cullRooms(camera, undefined);
+    cullRooms(undefined);
     expect(drawn(geometry, camera)).toHaveLength(12);
   });
 
@@ -139,7 +140,7 @@ describe('the furniture of rooms the view cannot see', () => {
       ] as const,
     };
     const camera = looking([2, 1.6, 2], [6, 1.6, 2]);
-    cullRooms(camera, { ...apart, portals: [door] });
+    cullRooms(roomDraw({ ...apart, portals: [door] }, camera));
     expect(drawn(geometry, camera)).toHaveLength(12);
   });
 });

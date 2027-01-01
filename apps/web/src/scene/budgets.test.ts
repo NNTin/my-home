@@ -42,6 +42,7 @@ import { modelRow } from '../models/assets';
 import type { Batch } from './batches';
 import { walkVisibility } from '../walk/visibility';
 import { cullRooms, ROOM_HOOKS } from './roomCulling';
+import { roomDraw } from './roomSight';
 import { visibilityRooms } from './roomVisibility';
 
 const DRAW_CALLS = BUDGETS.drawCalls;
@@ -273,11 +274,11 @@ describe('draw-call and triangle budgets of "Our home"', () => {
     expect(souterrain.length).toBe(8);
     for (const room of souterrain) {
       const shares = walkCameras(room).map((camera) => {
-        cullRooms(camera, undefined);
+        cullRooms(undefined);
         const counted = merged.map((m) => drawnTriangles(m.geometry, camera));
-        cullRooms(camera, rooms);
+        cullRooms(roomDraw(rooms, camera));
         const culled = merged.map((m) => drawnTriangles(m.geometry, camera));
-        cullRooms(camera, undefined);
+        cullRooms(undefined);
         culled.forEach((n, i) => expect(n, room.id).toBeLessThanOrEqual(counted[i] ?? 0));
         expect(culled.filter((n) => n > 0).length).toBeLessThanOrEqual(merged.length);
         const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
