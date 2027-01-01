@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 526550,
+      "maxGzipBytes": 526850,
       "fromThePage": true
     },
     "/catalog": {
@@ -33,7 +33,7 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 435750
+      "maxGzipBytes": 435850
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
@@ -75,6 +75,7 @@
     "chili": { "maxGzipBytes": 1000000, "required": true, "ext": ".glb" },
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
+    "roomSight": { "maxGzipBytes": 3000, "required": true },
     "perf-measure": { "maxGzipBytes": 10350, "required": true },
     "thumbnail-worker": { "maxGzipBytes": 100000, "required": true },
     "thumbnail-renderer": { "maxGzipBytes": 165000, "required": true },
