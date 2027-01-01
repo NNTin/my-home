@@ -201,7 +201,9 @@ at rest (a refine, a frame the settle owes, a live agent's idle loop) waits for 
 always free for the first frame of a move, even when the settle's wait ended before the GPU did. So a slow GPU
 holds two frames of work, and closing the page waits for no more than that. Only a lost context, or the
 GPU's current frame still open after 10 s (`FRAME_FENCE_MS`), lets another frame through; a cap of a second let
-SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame.
+SwiftShader fall a minute behind, and one frame in flight left a drag on it without a frame. The AR home view
+([android.md](android.md#locate-the-measurement)) waits for no fence (`pacedByXr`): the XR compositor paces its frames, and a frame it
+skips shows the simple shapes instead of the home. Its diagnostics count the frames still on the GPU after each.
 
 The sun's **shadow map is static**: it is drawn again only when what casts shadows changed (the home, what is
 shown, a furniture item, the walking figure in the overview) or when its fit changed. A settled view fits it to
@@ -295,6 +297,8 @@ untouched. It is a lazy chunk (`perf-measure`) and changes nothing for a visit t
   frame loop for that graphics setting, which the lights the view has show at once
   ([graphics.md](graphics.md#what-each-option-changes)). Each is put back after its run, and its row says what the
   change cost in its first frame and how many shader programs were linked from the change to the start of its run.
+  A run waits for the lamp bake the change started to end (at most 60 s), and its row gives the bake's slices on
+  the main thread: how many, their time in all and the longest (**none** for a change that bakes nothing).
 - Then the view turns for 120 s without a pause (`soak=`, 0 to 600) and is run once more: a device that
   throttles when warm shows it there.
 - The page ends with a **markdown table** and **Copy the table**, its first rows the commit, the device, the GPU,

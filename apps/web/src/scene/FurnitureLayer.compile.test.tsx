@@ -53,6 +53,7 @@ function control() {
     beautifulReady: () => Promise.resolve(false),
     drawNow: vi.fn(),
     askLights: vi.fn(),
+    baking: () => false,
   };
   const layer = (items: FurnitureView[]) => (
     <FrameContext.Provider value={frame}>

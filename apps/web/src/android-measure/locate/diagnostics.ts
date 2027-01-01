@@ -17,7 +17,12 @@ import { deployedCommit } from '../../api';
 import { diagnosticsApi } from '../../api/diagnostics';
 import { graphicsNow } from '../../graphics/settings';
 import { nativePort } from '../../native/port';
-import { arViewFrames, viewerFrames, type ViewerFrames } from '../../quality/renderCount';
+import {
+  arViewFrames,
+  onGpuBetween,
+  viewerFrames,
+  type ViewerFrames,
+} from '../../quality/renderCount';
 import { attempt } from '../../save';
 import type { Scope } from '../../scope/scope';
 import { nativeClient } from '../client';
@@ -158,6 +163,7 @@ export function startCapture(
       viewerPixelRatio: now.home.pixelRatio,
       arFrames: now.ar.count - at.ar.count,
       arMs: Math.round(now.ar.ms - at.ar.ms),
+      arOnGpu: onGpuBetween(at.ar.onGpu, now.ar.onGpu),
       overlayChanges: second.overlayChanges,
       pixelRatio: system.pixelRatio(),
       layer,

@@ -29,6 +29,8 @@ export interface DiagnosticsDigest {
   viewerBeautiful: number;
   arFrames: number[];
   arMs: number[];
+  arOnGpu: number[];
+  arOnGpuMost: number | null;
   pageFrames: number[];
   overlayChanges: number[];
   thermal: string[];
@@ -69,6 +71,7 @@ export function viewDigest(shown: readonly ShownLine[]): ViewDigest {
 }
 
 const p95Of = (times: PerfLine['frameMs']) => times?.p95 ?? 0;
+const mostOf = (values: readonly number[]) => (values.length ? Math.max(...values) : null);
 
 export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
   const perf = linesOf(recording, 'perf') as Timed<PerfLine>[];
@@ -89,6 +92,8 @@ export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
     viewerBeautiful: perf.reduce((sum, l) => sum + l.viewerBeautiful, 0),
     arFrames: perf.map((l) => l.arFrames),
     arMs: perf.map((l) => l.arMs),
+    arOnGpu: perf.flatMap((l) => (l.arOnGpu ? [l.arOnGpu.mean] : [])),
+    arOnGpuMost: mostOf(perf.flatMap((l) => (l.arOnGpu ? [l.arOnGpu.most] : []))),
     pageFrames: perf.map((l) => l.pageFrames),
     overlayChanges: perf.map((l) => l.overlayChanges),
     thermal,
@@ -134,7 +139,7 @@ function renderLines(d: DiagnosticsDigest, last: PerfLine | undefined): string[]
   return [
     `- AR frame callbacks, p95 of each second: started late ${spread(d.late, 1)} ms, worked ${spread(d.work, 1)} ms; busy ${spread(d.busy)} ms a second`,
     `- the home viewer under AR, a second: ${spread(d.viewerFrames)} frames, drawing ${spread(d.viewerMs)} ms${tier}; ${d.viewerBeautiful} beautiful frames in all`,
-    `- the AR home view, a second: ${spread(d.arFrames)} frames, drawing ${spread(d.arMs)} ms`,
+    `- the AR home view, a second: ${spread(d.arFrames)} frames, drawing ${spread(d.arMs)} ms; frames on the GPU after each, itself included: ${spread(d.arOnGpu, 1)}, at most ${or(d.arOnGpuMost, 'unknown')}`,
   ];
 }
 

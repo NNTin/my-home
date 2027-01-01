@@ -12,8 +12,9 @@ import type { Vec3 } from '../geom/types';
 import { createScope, type Scope } from '../scope/scope';
 import type { Emitter } from './lamps';
 import {
-  bakeBox,
+  bakeBoxSteps,
   boxKey,
+  type BakeSteps,
   NODE_FLOATS,
   type BakeBox,
   type BakeLamp,
@@ -23,6 +24,13 @@ import {
 const NODE_CHANNELS = NODE_FLOATS / 4;
 
 export type Baker = (box: BakeBox, lamps: readonly BakeLamp[]) => BoxBake;
+export type Stepper = (box: BakeBox, lamps: readonly BakeLamp[]) => BakeSteps;
+
+export const LAMP_BAKE_MEASURE = 'my-home:lamp-bake';
+
+const whole = (bake: () => BoxBake): BakeSteps => ({
+  next: () => ({ done: true, value: bake() }),
+});
 
 interface Owed {
   box: BakeBox;
@@ -147,6 +155,11 @@ const layoutOf = (boxes: readonly BakeBox[]): string =>
 
 export const BAKE_SLICE_MS = 8;
 
+interface Running {
+  owed: Owed;
+  steps: BakeSteps;
+}
+
 export interface BakePace {
   readonly baker?: Baker;
   readonly schedule?: (run: () => void) => void;
@@ -156,7 +169,8 @@ export interface BakePace {
 export class BakedLamps {
   private readonly bakes = new Map<string, BoxBake>();
   private readonly scope: Scope = createScope();
-  private readonly baker: Baker;
+  private readonly stepper: Stepper;
+  private running: Running | undefined;
   private readonly schedule: (run: () => void) => void;
   private readonly now: () => number;
   private slicing = false;
@@ -173,7 +187,8 @@ export class BakedLamps {
     private readonly baked: () => void,
     pace: BakePace = {},
   ) {
-    this.baker = pace.baker ?? bakeBox;
+    const { baker } = pace;
+    this.stepper = baker ? (box, lamps) => whole(() => baker(box, lamps)) : bakeBoxSteps;
     this.schedule = pace.schedule ?? ((run) => this.scope.after(0, run));
     this.now = pace.now ?? (() => performance.now());
   }
@@ -193,12 +208,14 @@ export class BakedLamps {
       this.layout = layoutOf(boxes);
       this.emitters = emitters;
       this.keys = boxes.map((box) => boxKey(box, lamps));
+      const running = this.running?.owed.key;
+      if (running !== undefined && !this.keys.includes(running)) this.running = undefined;
       this.owed = boxes.flatMap((box, index) => {
         const key = this.keys[index] ?? '';
-        return this.bakes.has(key) ? [] : [{ box, lamps, key }];
+        return this.bakes.has(key) || key === running ? [] : [{ box, lamps, key }];
       });
     }
-    if (this.owed.length > 0 && !this.slicing) {
+    if ((this.owed.length > 0 || this.running) && !this.slicing) {
       this.slicing = true;
       this.schedule(() => this.slice());
     }
@@ -207,14 +224,24 @@ export class BakedLamps {
 
   private slice(): void {
     if (this.scope.ended) return;
-    const until = this.now() + BAKE_SLICE_MS;
-    do {
-      const next = this.owed.shift();
-      if (next) this.bakes.set(next.key, this.baker(next.box, next.lamps));
-    } while (this.owed.length > 0 && this.now() < until);
-    if (this.owed.length > 0) return this.schedule(() => this.slice());
+    const start = this.now();
+    const until = start + BAKE_SLICE_MS;
+    do this.step();
+    while ((this.owed.length > 0 || this.running) && this.now() < until);
+    performance.measure(LAMP_BAKE_MEASURE, { start, end: this.now() });
+    if (this.owed.length > 0 || this.running) return this.schedule(() => this.slice());
     this.slicing = false;
     this.baked();
+  }
+
+  private step(): void {
+    const next = this.running ?? this.owed.shift();
+    if (!next) return;
+    const running =
+      'steps' in next ? next : { owed: next, steps: this.stepper(next.box, next.lamps) };
+    const step = running.steps.next();
+    this.running = step.done ? undefined : running;
+    if (step.done) this.bakes.set(running.owed.key, step.value);
   }
 
   private show(): ShownBake | undefined {

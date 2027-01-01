@@ -28,6 +28,7 @@ import { countViewerFrame } from '../quality/renderCount';
 import { screenOf, useFrameSampler } from './frameSampler';
 import { useFrameAsks } from './frameReadout';
 import { probeProgram } from './perfGroups';
+import { useCurrent } from './useCurrent';
 
 export { useFrameControl, type FrameControl } from './frameControl';
 
@@ -132,6 +133,7 @@ export function FrameLoop({
   beautifulChunk,
   onNotice,
   graphics,
+  pacedByXr = false,
   children,
 }: {
   governor: FrameGovernor;
@@ -144,6 +146,7 @@ export function FrameLoop({
   beautifulChunk?: BeautifulChunk | undefined;
   onNotice?: ((message: string) => void) | undefined;
   graphics?: Graphics | undefined;
+  pacedByXr?: boolean;
   children: ReactNode;
 }) {
   const settings = graphics ?? graphicsDefaults(phone);
@@ -156,10 +159,7 @@ export function FrameLoop({
   const lit = useFrameLights(settings, ask('lights'), { eye, interior, finishes: finishSet });
   const { lights, askLights, sunShadow, baking } = lit;
   const environments = useEnvironments(gl, get, rig, finishSet, sunShadow);
-  const notice = useRef(onNotice);
-  useEffect(() => {
-    notice.current = onNotice;
-  }, [onNotice]);
+  const notice = useCurrent(onNotice);
   const drawn = useRef(false);
   const life = useRef<Scope | undefined>(undefined);
   const compiles = useRef<Runs | undefined>(undefined);
@@ -203,8 +203,9 @@ export function FrameLoop({
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
       askLights,
+      baking,
     }),
-    [governor, ask, finishSet, output, lights, askLights, sunShadow, environments],
+    [governor, ask, finishSet, output, lights, askLights, sunShadow, environments, baking],
   );
   useGraphicsCompiles(lit, output, settings, control);
   const extras = useBeautifulExtras(settings, { output, governor, phone, get, changes: control });
@@ -244,7 +245,7 @@ export function FrameLoop({
       remark.current = undefined;
       marks.clear();
     };
-  }, [gl, governor, get, ask, sunShadow, output, baking]);
+  }, [gl, governor, get, ask, sunShadow, output, baking, notice]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');
   const wanted = useRef(beautiful);
@@ -275,7 +276,7 @@ export function FrameLoop({
       ask('beautiful-chunk')();
     };
     void load();
-  }, [get, output, phone, ask, beautifulChunk, extras]);
+  }, [get, output, phone, ask, beautifulChunk, extras, notice]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
@@ -372,10 +373,10 @@ export function FrameLoop({
     }
     const turn = frameTurn(governor, {
       compiling: () => p.compiling,
-      gpuBehind: (atRest) => output.gpuBehind(atRest),
+      gpuBehind: (atRest) => output.gpuBehind(atRest) && !pacedByXr,
       again: () => ask('gpu-behind')(),
       draw: (tier) => {
-        const lamps = countViewerFrame(gl, tier, drawFrame);
+        const lamps = countViewerFrame(gl, tier, drawFrame, output.fence);
         lampChanges.current += lamps.reassigned;
 
         const late = newPrograms(gl, p.programs);

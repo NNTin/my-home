@@ -1394,7 +1394,7 @@
       "count": 136
     },
     "size/max-state": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/scene/RoomLabels.test.tsx": {
