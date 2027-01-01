@@ -8,13 +8,33 @@ export const LIMITS = {
 
 const CHILI = { ...LIMITS, bytes: 1_000_000, trianglesInPose: 20_000, texturePixels: 2048 };
 
-export const limitsFor = (id) => (id === 'cat.chili' ? CHILI : LIMITS);
+const PERSON = { ...LIMITS, joints: 32 };
+
+export const limitsFor = (id) => {
+  if (id === 'cat.chili') return CHILI;
+  if (id.startsWith('person.')) return PERSON;
+  return LIMITS;
+};
 
 export const ALL_ASSETS_BYTES = 3_000_000;
 
 export const FAR_SHARE = 0.2;
 
 export const PET_REST_CLIPS = ['sit', 'lie', 'lounge', 'groom', 'fold'];
+
+export const PERSON_CLIPS = [
+  'idle',
+  'walk',
+  'sit-down',
+  'sit-idle',
+  'stand-up',
+  'meet',
+  'type',
+  'read',
+  'nod',
+  'lie-down',
+  'wave',
+];
 
 function poseIssues(row, limits) {
   const issues = [];
@@ -26,8 +46,26 @@ function poseIssues(row, limits) {
         `the far mesh of ${pose} has ${far.triangles} triangles, over ${FAR_SHARE} of its pose`,
       );
   }
+  if (row.kind === 'person')
+    for (const clip of PERSON_CLIPS)
+      if (!row.clips[clip]) issues.push(`a person without the clip ${clip}`);
   return issues;
 }
+
+const missing = (row, clips, what) =>
+  clips.filter((clip) => !row.clips[clip]).map((clip) => `${what} the clip ${clip}`);
+
+const KIND_CHECKS = {
+  pet: (row) => [
+    ...['idle', 'walk']
+      .filter((state) => !row.states[state]?.clip)
+      .map((state) => `a pet without a clip for ${state}`),
+    ...missing(row, PET_REST_CLIPS, 'a pet without').map(
+      (issue) => `${issue}, which its resting behaviour plays`,
+    ),
+  ],
+  person: (row) => missing(row, PERSON_CLIPS, 'a person without'),
+};
 
 export function limitIssues(row, limits = LIMITS) {
   const issues = [];
@@ -46,12 +84,6 @@ export function limitIssues(row, limits = LIMITS) {
     if (clip !== undefined && !row.clips[clip])
       issues.push(`state ${state} names the clip ${clip}, which is not there`);
   }
-  if (row.kind === 'pet')
-    for (const state of ['idle', 'walk'])
-      if (!row.states[state]?.clip) issues.push(`a pet without a clip for ${state}`);
-  if (row.kind === 'pet')
-    for (const clip of PET_REST_CLIPS)
-      if (!row.clips[clip])
-        issues.push(`a pet without the clip ${clip}, which its resting behaviour plays`);
+  issues.push(...(KIND_CHECKS[row.kind]?.(row) ?? []));
   return issues;
 }

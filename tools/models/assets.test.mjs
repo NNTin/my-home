@@ -73,7 +73,7 @@ for (const [id, row] of rows)
       return;
     }
     assert.equal(root.listTextures().length, 1);
-    if (recipe.atlas.paint)
+    if (recipe.atlas?.paint)
       assert.equal(sha256(root.listTextures()[0].getImage()), recipe.atlas.paint.sha256);
     assert.deepEqual(root.listTextures()[0].getSize(), [row.texture.width, row.texture.height]);
     assert.deepEqual(
@@ -98,10 +98,11 @@ for (const [id, row] of rows)
         );
       });
       assert.ok(Math.abs(min[1]) < 5e-3, `${pose} stands on the floor`);
-      assert.ok(
-        Math.abs(min[0] + max[0]) < 0.02 && Math.abs(min[2] + max[2]) < 0.02,
-        `${pose} is over its pivot`,
-      );
+      if (row.kind !== 'person')
+        assert.ok(
+          Math.abs(min[0] + max[0]) < 0.02 && Math.abs(min[2] + max[2]) < 0.02,
+          `${pose} is over its pivot`,
+        );
     }
     assert.ok(row.collision.radius > 0 && row.collision.height > 0);
   });

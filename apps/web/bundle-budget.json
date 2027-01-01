@@ -73,6 +73,7 @@
     "model-layer": { "maxGzipBytes": 34000, "required": true },
     "light-layers": { "maxGzipBytes": 1000, "required": true },
     "chili": { "maxGzipBytes": 1000000, "required": true, "ext": ".glb" },
+    "person.ada": { "maxGzipBytes": 400000, "required": true, "ext": ".glb" },
     "pepper-coat": { "maxGzipBytes": 350000, "required": true, "ext": ".webp" },
     "android-measure": { "maxGzipBytes": 23000, "required": true },
     "roomSight": { "maxGzipBytes": 3000, "required": true },

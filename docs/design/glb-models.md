@@ -367,7 +367,7 @@ with and without the cats were drawn in turn, 20 pairs, and the difference of ea
 | **Cats that walk:** navigation, paths, wandering, orders, `run` and the jumps                              | built                                                         |
 | Pepper                                                                                                     | built: a recipe and an entry of hers                          |
 | the first model as a catalogue type: `electric.emeet-pixy`, a rigid model                                  | built ([catalog.md](../catalog.md#a-type-drawn-from-a-model)) |
-| human figures                                                                                              | a plan: [people.md](people.md)                                |
+| human figures: Ada's model ([models.md](../models.md#a-person)); in the viewer                             | built; the viewer a plan ([people.md](people.md))             |
 
 ### Cats that walk
 

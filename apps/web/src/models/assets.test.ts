@@ -2,6 +2,7 @@ import {
   EMEET_PIXY_CAMERA,
   HomeModel,
   MODEL_IDS,
+  PERSON_MODEL_IDS,
   PIECE_MODEL_IDS,
   PIECE_MODEL_SIZES,
 } from '@my-home/shared';
@@ -13,7 +14,9 @@ import { playingFor } from './clips';
 
 describe('the model assets', () => {
   it('are the models the shared schema names, each with its file', () => {
-    expect(Object.keys(manifest).sort()).toEqual([...MODEL_IDS, ...PIECE_MODEL_IDS].sort());
+    expect(Object.keys(manifest).sort()).toEqual(
+      [...MODEL_IDS, ...PERSON_MODEL_IDS, ...PIECE_MODEL_IDS].sort(),
+    );
     expect(modelRows().map(([id]) => id)).toEqual([...MODEL_IDS]);
     expect(modelUrl('cat.chili')).toMatch(/chili\.glb$/);
     expect(modelUrl('cat.pepper')).toMatch(/pepper-coat\.webp$/);
