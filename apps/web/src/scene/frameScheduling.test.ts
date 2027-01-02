@@ -122,8 +122,8 @@ describe.each(GPUS)('the frame loop on %s', (_, costs) => {
   });
 });
 
-describe('the frame loop, where it falls short', () => {
-  it.fails('marks a view settled only once the GPU has drawn it', async () => {
+describe('the frame loop at rest', () => {
+  it('marks a view settled only once the GPU has drawn it', async () => {
     await withFrameModel({ ...PHONE, costs: SWIFTSHADER, seed: 1 }, async (model) => {
       await model.load(loadMs(1));
       await settled(model, SWIFTSHADER);
@@ -133,6 +133,24 @@ describe('the frame loop, where it falls short', () => {
     });
   });
 
+  it('refines a phone’s view while live agents loop, and keeps it beautiful', async () => {
+    await withFrameModel({ ...PHONE, costs: PHONE_GPU, seed: 1 }, async (model) => {
+      await model.load(loadMs(1));
+      model.agents();
+      await settled(model, PHONE_GPU);
+      const from = performance.now();
+      await model.pass(10_000);
+      const looped = model.drawn.filter((f) => f.at > from);
+      for (let at = from; at < from + 10_000; at += 2000)
+        expect(looped.some((f) => f.at >= at && f.at < at + 2000)).toBe(true);
+      expect(new Set(looped.map((f) => f.tier))).toEqual(new Set(['beautiful']));
+      const marks = model.marks.filter((m) => m.at > from).map((m) => `${m.state}/${m.tier}`);
+      expect(new Set(marks)).toEqual(new Set(['settled/beautiful']));
+    });
+  });
+});
+
+describe('the frame loop, where it falls short', () => {
   it.fails('keeps a slot free for a walk while a pet walks', async () => {
     await withFrameModel({ ...PHONE, costs: SLOW_GPU, seed: 1 }, async (model) => {
       await model.load(loadMs(1));
@@ -154,19 +172,6 @@ describe('the frame loop, where it falls short', () => {
       await model.walk(2000);
       const exported = model.drawn.find((frame) => frame.export);
       expect(exported?.onGpu).toBe(0);
-    });
-  });
-
-  it.fails('refines a phone’s view while live agents loop', async () => {
-    await withFrameModel({ ...PHONE, costs: PHONE_GPU, seed: 1 }, async (model) => {
-      await model.load(loadMs(1));
-      model.agents();
-      await settled(model, PHONE_GPU);
-      const from = performance.now();
-      await model.pass(10_000);
-      const beautiful = model.drawn.filter((f) => f.at > from && f.tier === 'beautiful');
-      for (let at = from; at < from + 10_000; at += 2000)
-        expect(beautiful.some((f) => f.at >= at && f.at < at + 2000)).toBe(true);
     });
   });
 });

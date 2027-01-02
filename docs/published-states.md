@@ -37,8 +37,9 @@ What each one means:
 - **`boot` ending:** the bar is full (the viewer drew its first frame, or a page's chunk arrived), and the page
   can be used while the card plays its end and leaves. What waits for the loading screen (the pets, the toggle's
   frames) waits for `gone`.
-- **`view` settled:** no frame is pending, no source moves the view (orbit, a view's flight, the walk, a drag,
-  a section cut, the measuring HUD) and every texture asked for has been uploaded and drawn, or has failed: one
+- **`view` settled:** the GPU has drawn the view's last frame, no frame is pending, no source moves the view
+  (orbit, a view's flight, the walk, a drag, a section cut, the measuring HUD) and every texture asked for has
+  been uploaded and drawn, or has failed: one
   that arrives waits for its turn to be uploaded, one per task between frames
   ([loading.md](loading.md#it-shows-real-progress-only)). The camera moves only by
   drawing frames, so a settled view is also a camera at rest. A step down to "Fast" after a slow refined frame
@@ -46,8 +47,9 @@ What each one means:
   as typing, and its walk draw ambient frames at their own rates (`LOOP_FPS`, `WALK_FPS`): they neither unsettle a
   settled view nor put off a settle; while something moves the view, and for the frame a new setting or the
   beautiful chunk asks for, they are frames like any other. Each ambient frame marks the view anew, so a settle
-  told while a frame was still to come is told again once it is drawn. In `auto` they are fast frames, and the
-  view refines again 200 ms after the last one. A keepalive that repeats what a figure shows asks for no frame.
+  told while a frame was still to come is told again once it is drawn. They are drawn at the tier on screen: in
+  `auto`, fast until the refine, which they do not put off, and beautiful after it, so a looping agent keeps a
+  refined view beautiful. A keepalive that repeats what a figure shows asks for no frame.
 - **`view` settled on a piece page:** the inspector's canvas drew a frame and the next animation frame passed
   without another one asked for (orbit damping asks for one each frame). A texture that arrives later draws again.
 - **`figure` still:** the figure did not change in the last frame, and the walk HUD's `data-x`, `data-z`,

@@ -266,9 +266,8 @@ export class FrameGovernor {
     const ambient = this.ambient && !this.moving && !this.refining && !this.owed && !this.forced;
     this.ambient = false;
     if (ambient) {
-      const tier = this.tier();
-      this.drawing = { tier, at: this.clock.now(), refined: false, ambient: true };
-      return tier;
+      this.drawing = { tier: this.shown, at: this.clock.now(), refined: false, ambient: true };
+      return this.shown;
     }
     this.owed = false;
     this.forced = false;
@@ -287,10 +286,7 @@ export class FrameGovernor {
       this.frames += 1;
       this.last = report;
       this.lastCounted = false;
-      this.shown = drawing.tier;
       queueMicrotask(() => this.loop?.onChange(this.frameState, this.shown));
-      if (this.frameState === 'settled' && this.effective === 'auto' && this.ready)
-        this.armSettle();
       return;
     }
     const counted = this.lastFrameAt !== undefined && this.lastCounted && !report.compiled;

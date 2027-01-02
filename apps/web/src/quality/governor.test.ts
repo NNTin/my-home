@@ -190,7 +190,7 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     expect(tiers.slice(-1)).toEqual(['beautiful']);
   });
 
-  it('draw `fast` in `auto` once refined, ask for no refine while they come, and refine again 200 ms after the last', async () => {
+  it('keep a refined `auto` view beautiful while they come, and ask for no refine', async () => {
     const { governor, advance, seen, frame, loop, tiers, drawRequested } = setup({
       setting: 'auto',
       ready: true,
@@ -200,16 +200,34 @@ describe('ambient frames, a figure that loops at its own low rate', () => {
     drawRequested();
     expect(seen.at(-1)).toBe('settled/beautiful');
     for (let i = 0; i < 30; i++) ambient(governor, frame, 100);
-    expect(tiers.slice(-30)).toEqual(Array(30).fill('fast'));
+    expect(tiers.slice(-30)).toEqual(Array(30).fill('beautiful'));
     await Promise.resolve();
     expect(governor.state).toBe('settled');
-    expect(seen.at(-1)).toBe('settled/fast');
-    expect(loop.requests).toBe(0);
+    expect(new Set(seen.slice(-30))).toEqual(new Set(['settled/beautiful']));
     advance(SETTLE_MS);
+    expect(loop.requests).toBe(0);
+  });
+
+  it('come at the fast tier in `auto` while a move’s frames are on screen, until the refine they do not put off', () => {
+    const { governor, advance, frame, loop, tiers, drawRequested } = setup({
+      setting: 'auto',
+      ready: true,
+    });
+    frame(0);
+    advance(SETTLE_MS);
+    drawRequested();
+    governor.setMoving('orbit', true);
+    frame(16);
+    governor.setMoving('orbit', false);
+    for (let i = 0; i < 3; i++) ambient(governor, frame, 50);
+    expect(tiers.slice(-3)).toEqual(['fast', 'fast', 'fast']);
+    expect(loop.requests).toBe(0);
+    advance(SETTLE_MS - 150);
     expect(loop.requests).toBe(1);
     drawRequested();
-    expect(tiers.at(-1)).toBe('beautiful');
-    expect(seen.at(-1)).toBe('settled/beautiful');
+    ambient(governor, frame, 100);
+    expect(tiers.slice(-2)).toEqual(['beautiful', 'beautiful']);
+    expect(governor.state).toBe('settled');
   });
 
   it('let `auto` settle and refine after an orbit, without putting off the settle under way', () => {

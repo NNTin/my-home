@@ -79,7 +79,6 @@ vi.mock('./output', () => ({
     onDrawn = () => undefined;
   },
   gpuIdle: () => Promise.resolve(),
-  DRAWN_WAIT_MS: 0,
 }));
 
 const rig = rigFor({ kind: 'free' });

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRAMES_IN_FLIGHT, frameFence, type FrameFenceContext } from './frameFence';
-import { DRAWN_WAIT_MS, FRAME_FENCE_MS } from './output';
+import { GPU_WAIT_MS } from './gpuIdle';
 
 const SIGNALED = 0x9119;
 const UNSIGNALED = 0x9118;
 const RAF_MS = 16;
+const SECOND = 1000;
 
 function slowGpu(cost: number) {
   const gpu = { at: 0, busyUntil: 0, lost: false, queued: 0 };
@@ -35,7 +36,7 @@ function slowGpu(cost: number) {
 }
 
 function frames(
-  { cost, cap = FRAME_FENCE_MS, inFlight = FRAMES_IN_FLIGHT }: Record<string, number>,
+  { cost, cap = GPU_WAIT_MS, inFlight = FRAMES_IN_FLIGHT }: Record<string, number>,
   asked: (ms: number) => boolean,
   untilMs: number,
   atRest: (ms: number) => boolean = () => false,
@@ -55,7 +56,7 @@ function frames(
 describe('the frames in flight', () => {
   it('tells how many frames are on the GPU, the one just placed included, once the finished ones are cleared', () => {
     const { gl, gpu, submit, now } = slowGpu(40);
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    const fence = frameFence(gl, GPU_WAIT_MS, now);
     expect(fence.inFlight()).toBe(0);
     for (let frame = 0; frame < 3; frame += 1) {
       fence.clear();
@@ -73,7 +74,7 @@ describe('the frames in flight', () => {
 
   it('draws a second frame while the first is on the GPU, and holds a third until one has finished', () => {
     const { gl, gpu, live, flush, submit, now } = slowGpu(3000);
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    const fence = frameFence(gl, GPU_WAIT_MS, now);
     expect(FRAMES_IN_FLIGHT).toBe(2);
     for (let frame = 0; frame < FRAMES_IN_FLIGHT; frame += 1) {
       expect(fence.clear()).toBe(true);
@@ -88,14 +89,14 @@ describe('the frames in flight', () => {
     expect(live.size).toBe(1);
   });
 
-  it('holds while both frames take the GPU seconds past the settle’s wait, so a slow GPU never runs ahead', () => {
+  it('holds a third frame while both take the GPU seconds, so a slow GPU never runs ahead', () => {
     const { gl, gpu, submit, now } = slowGpu(9000);
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    const fence = frameFence(gl, GPU_WAIT_MS, now);
     submit();
     fence.placed();
     submit();
     fence.placed();
-    for (const ms of [DRAWN_WAIT_MS, 3000, 8999]) {
+    for (const ms of [SECOND, 3000, 8999]) {
       gpu.at = ms;
       expect(fence.clear(), `${ms} ms`).toBe(false);
     }
@@ -103,17 +104,17 @@ describe('the frames in flight', () => {
 
   it('lets a frame through once a fence was open for the cap, or at once when the context is lost', () => {
     const capped = slowGpu(Infinity);
-    const fence = frameFence(capped.gl, FRAME_FENCE_MS, capped.now, 1);
+    const fence = frameFence(capped.gl, GPU_WAIT_MS, capped.now, 1);
     capped.gpu.at = 5000;
     capped.submit();
     fence.placed();
-    capped.gpu.at = 5000 + FRAME_FENCE_MS - 1;
+    capped.gpu.at = 5000 + GPU_WAIT_MS - 1;
     expect(fence.clear()).toBe(false);
-    capped.gpu.at = 5000 + FRAME_FENCE_MS;
+    capped.gpu.at = 5000 + GPU_WAIT_MS;
     expect(fence.clear()).toBe(true);
     expect(capped.live.size).toBe(0);
     const lost = slowGpu(Infinity);
-    const held = frameFence(lost.gl, FRAME_FENCE_MS, lost.now, 1);
+    const held = frameFence(lost.gl, GPU_WAIT_MS, lost.now, 1);
     lost.submit();
     held.placed();
     expect(held.clear()).toBe(false);
@@ -132,7 +133,7 @@ describe('the frames in flight', () => {
 
   it('keeps a frame at rest to an idle GPU, so the second slot waits for the first frame of a move', () => {
     const { gl, gpu, submit, now } = slowGpu(3000);
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    const fence = frameFence(gl, GPU_WAIT_MS, now);
     expect(fence.clear(true)).toBe(true);
     submit();
     fence.placed();
@@ -161,14 +162,14 @@ describe('the frames in flight', () => {
     },
   );
 
-  it('let the GPU run tens of seconds ahead with one frame capped at the settle’s wait: the queue a leave waited for', () => {
-    const { queued } = frames({ cost: 3000, cap: DRAWN_WAIT_MS, inFlight: 1 }, () => true, 60_000);
+  it('would let the GPU run tens of seconds ahead with one frame in flight and a cap of a second: the queue a leave waited for', () => {
+    const { queued } = frames({ cost: 3000, cap: SECOND, inFlight: 1 }, () => true, 60_000);
     expect(queued).toBeGreaterThan(30_000);
   });
 
   it('deletes every open fence on dispose', () => {
     const { gl, live, submit, now } = slowGpu(3000);
-    const fence = frameFence(gl, FRAME_FENCE_MS, now);
+    const fence = frameFence(gl, GPU_WAIT_MS, now);
     submit();
     fence.placed();
     submit();
@@ -179,11 +180,11 @@ describe('the frames in flight', () => {
   });
 
   it('never skips without fences: on WebGL 1, or when the context makes none', () => {
-    const webgl1 = frameFence({ flush: () => undefined }, FRAME_FENCE_MS, () => 0);
+    const webgl1 = frameFence({ flush: () => undefined }, GPU_WAIT_MS, () => 0);
     webgl1.placed();
     expect(webgl1.clear()).toBe(true);
     const { gl, flush } = slowGpu(3000);
-    const none = frameFence({ ...gl, fenceSync: () => null }, FRAME_FENCE_MS, () => 0, 1);
+    const none = frameFence({ ...gl, fenceSync: () => null }, GPU_WAIT_MS, () => 0, 1);
     none.placed();
     none.placed();
     expect(none.clear()).toBe(true);
