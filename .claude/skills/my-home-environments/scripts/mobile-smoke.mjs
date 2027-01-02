@@ -7,6 +7,7 @@ import { firstRunHintsChecks, phoneLayoutChecks, pieceBarChecks } from './phone-
 import { catalogueSignedOut, looksFinished, shownAgain } from './signed-out-look.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { answerWithoutCookies } from './signed-out-proxy.mjs';
+import { copiedTable } from './perf-copy.mjs';
 import {
   fingerUnderToolbar,
   interceptMobileLayout,
@@ -272,16 +273,14 @@ async function copyReadout(page, { device, where, draws, perf }) {
     .getByRole('button', { name: 'Copied' })
     .count();
   const text = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-  const lines = text.trimEnd().split('\n');
+  const counters = Array.isArray((await perf())?.moves);
+  const table = copiedTable(text, device, { counters });
+  const { lines } = table;
   const row = (name) => lines.find((line) => line.startsWith(`| ${name} |`)) ?? '';
   check(
     `${where}: Copy puts the readout on the clipboard as a markdown table and says so`,
-    copied === 1 &&
-      lines[0] === `| \`?perf=1\` | Measured | Budget (${device}) |` &&
-      lines[1] === '| --- | --- | --- |' &&
-      lines.filter((l) => !/^\| Model /.test(l)).length === (row('Texture files') ? 29 : 28) &&
-      lines.every((line) => line.startsWith('| ') && line.endsWith(' |')),
-    `${lines.length} lines, "${lines[0] ?? ''}"`,
+    copied === 1 && table.ok,
+    table.detail,
   );
   check(
     `${where}: the copy names the commit, the mode, the viewport and the browser`,

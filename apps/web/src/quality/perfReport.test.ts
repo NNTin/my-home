@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { noGpuTimes } from './frameWork';
 import type { PerfData } from './governor';
@@ -13,6 +15,18 @@ import {
   moveRow,
   sceneRow,
 } from './perfReport';
+
+const PERF_COPY = pathToFileURL(
+  join(process.cwd(), '../../.claude/skills/my-home-environments/scripts/perf-copy.mjs'),
+).href;
+const { copiedTable, REPORT_ONLY_ROWS } = (await import(/* @vite-ignore */ PERF_COPY)) as {
+  copiedTable(
+    text: string,
+    device: string,
+    build: { counters: boolean },
+  ): { ok: boolean; detail: string };
+  REPORT_ONLY_ROWS: readonly string[];
+};
 
 const data: PerfData = {
   setting: 'auto',
@@ -244,6 +258,20 @@ describe('perfReport', () => {
     const shown = perfRows(data, true).map((row) => row.name);
     expect(shown).not.toContain('GPU time of a frame, by kind');
     expect(shown).not.toContain('Last move');
+  });
+
+  it('is the table the mobile smoke checks, with the rows the readout leaves to the report', () => {
+    for (const phone of [true, false]) {
+      const copied = copiedTable(
+        perfReport(data, { ...context, phone }),
+        phone ? 'phone' : 'desktop',
+        { counters: Array.isArray(data.moves) },
+      );
+      expect(copied.ok, copied.detail).toBe(true);
+    }
+    const shown = perfRows(data, true).map((row) => row.name);
+    expect(REPORT_ONLY_ROWS).toEqual([gpuRow(data).name, moveRow(data).name]);
+    expect(REPORT_ONLY_ROWS.filter((name) => shown.includes(name))).toEqual([]);
   });
 
   it('starts with the context to compare runs', () => {
