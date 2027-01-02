@@ -18,8 +18,8 @@ export const VIEWS = [
   'section-beautiful',
   'eye-fast',
   'interior-beautiful',
-  'eye-beautiful',
   'person-ada',
+  'eye-beautiful',
 ] as const;
 
 export type View = (typeof VIEWS)[number];
