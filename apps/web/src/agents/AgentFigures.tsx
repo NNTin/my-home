@@ -1,3 +1,4 @@
+import type { DeviceClass } from '@my-home/shared';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   BoxGeometry,
@@ -9,6 +10,8 @@ import {
   type Mesh,
 } from 'three';
 import type { LevelView } from '../actors/levels';
+import type { LoadedModel } from '../models/instance';
+import { RestingPerson, usePersonModel } from './person-figure';
 import {
   agentPose,
   FIGURE,
@@ -161,10 +164,12 @@ function AgentFigure({
   pose,
   materials,
   geometries,
+  person,
 }: {
   pose: AgentPose;
   materials: Materials;
   geometries: Geometries;
+  person: LoadedModel | undefined;
 }) {
   const [meshes] = useState<PartMeshes>(() => ({}));
   useLayoutEffect(() => {
@@ -178,7 +183,11 @@ function AgentFigure({
       userData={{ agent: pose.id, overlay: true }}
       name={pose.name}
     >
-      <FigureMeshes materials={materials} geometries={geometries} meshes={meshes} />
+      {person ? (
+        <RestingPerson loaded={person} posture={pose.posture} />
+      ) : (
+        <FigureMeshes materials={materials} geometries={geometries} meshes={meshes} />
+      )}
     </group>
   );
 }
@@ -187,13 +196,16 @@ export function AgentFigures({
   agents,
   levels,
   visibility,
+  device,
 }: {
   agents: readonly PlacedAgent[] | undefined;
   levels: LevelView['levels'];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
+  device?: DeviceClass | undefined;
 }) {
   const materials = useFigureMaterials();
   const geometries = useFigureGeometries();
+  const person = usePersonModel(device);
   const view: LevelView = {
     levels,
     maxLevelIndex: visibility?.maxLevelIndex ?? levels.length,
@@ -204,7 +216,13 @@ export function AgentFigures({
   return (
     <group name="agents">
       {poses.map((pose) => (
-        <AgentFigure key={pose.id} pose={pose} materials={materials} geometries={geometries} />
+        <AgentFigure
+          key={pose.id}
+          pose={pose}
+          materials={materials}
+          geometries={geometries}
+          person={person}
+        />
       ))}
     </group>
   );

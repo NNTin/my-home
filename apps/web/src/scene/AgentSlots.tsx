@@ -4,6 +4,7 @@ import type { EditorContext } from '../editor/operations';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { loadingGone } from '../loading/loading';
 import type { WalkWorld } from '../walk/world';
+import { useFrameControl } from './frameControl';
 
 type Layer = typeof import('../agents/agent-layer');
 type LayerProps = ComponentProps<Layer['default']>;
@@ -14,14 +15,18 @@ const AgentLayer = lazy(async () => {
   return import('../agents/agent-layer');
 });
 
-export function AgentsInScene({
-  staff,
-  ...view
-}: Omit<LayerProps, 'staff'> & { staff?: AgentStaff | undefined }) {
+type ViewProps = Omit<LayerProps, 'staff' | 'device'>;
+
+function AgentLayerOnDevice(props: ViewProps & { staff: AgentStaff }) {
+  const device = useFrameControl()?.finishes.device;
+  return <AgentLayer device={device} {...props} />;
+}
+
+export function AgentsInScene({ staff, ...view }: ViewProps & { staff?: AgentStaff | undefined }) {
   if (!staff) return null;
   return (
     <Suspense fallback={null}>
-      <AgentLayer staff={staff} {...view} />
+      <AgentLayerOnDevice staff={staff} {...view} />
     </Suspense>
   );
 }

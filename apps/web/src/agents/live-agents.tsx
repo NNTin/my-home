@@ -1,4 +1,4 @@
-import type { HomeModel } from '@my-home/shared';
+import type { DeviceClass, HomeModel } from '@my-home/shared';
 import { activitySpots } from '@my-home/shared/activity-spots';
 import { AGENT_SLOTS, type LiveEntity } from '@my-home/shared/live';
 import { useFrame } from '@react-three/fiber';
@@ -25,6 +25,9 @@ import { createFigureDrawer } from './figure-drawer';
 import { exitOf, figureLayout, type FigureLayout } from './figure-layout';
 import { fading, followAgents, settle, shownKey, type Track } from './live-tracks';
 import { useFrameRequest } from '../graphics/frameRequests';
+import type { LoadedModel } from '../models/instance';
+import { PersonFigure, usePersonModel } from './person-figure';
+import type { FigureDrawer } from './figure-drawer';
 
 export interface AgentNavInputs {
   model: HomeModel;
@@ -93,6 +96,7 @@ interface LiveAgentsProps {
   frame?: { ambientFrame?(): void } | undefined;
   named?: boolean | undefined;
   walker?: Walker | undefined;
+  device?: DeviceClass | undefined;
 }
 
 function useFollowed(
@@ -132,22 +136,55 @@ function useFollowed(
   return tracks;
 }
 
+function TrackPerson({
+  loaded,
+  track,
+  drawer,
+}: {
+  loaded: LoadedModel;
+  track: Track;
+  drawer: FigureDrawer;
+}) {
+  const { entityId } = track;
+  return (
+    <PersonFigure
+      loaded={loaded}
+      faded={
+        fading(track)
+          ? (material) => {
+              if (material) drawer.personFades.set(entityId, material);
+              else drawer.personFades.delete(entityId);
+            }
+          : undefined
+      }
+      onInstance={(made) => {
+        if (made) drawer.people.set(entityId, made);
+        else drawer.people.delete(entityId);
+      }}
+    />
+  );
+}
+
 export function LiveAgents(props: LiveAgentsProps) {
-  const { visibility, frame, named = false, scene, walker } = props;
+  const { visibility, frame, named = false, scene, walker, device } = props;
   const materials = useFigureMaterials();
   const geometries = useFigureGeometries();
   const invalidate = useFrameRequest('live-agents');
   const [drawer] = useState(createFigureDrawer);
+  const person = usePersonModel(device);
   const [layout, setLayout] = useState<FigureLayout>(() => figureLayout([]));
   const lay = useCallback(
     (all: Iterable<Track>) => {
-      const next = figureLayout(all);
+      const next = figureLayout(all, person !== undefined);
       if (!drawer.relaid(next.key)) return;
       drawer.keep(new Set(next.plain.map(({ entityId }) => entityId)));
       setLayout(next);
     },
-    [drawer],
+    [drawer, person],
   );
+  useEffect(() => {
+    if (person) invalidate();
+  }, [person, invalidate]);
   const tracks = useFollowed(props, lay);
   const ambient = useCallback(() => frame?.ambientFrame?.(), [frame]);
   const wake = useLoopFrames(invalidate, ambient);
@@ -162,14 +199,15 @@ export function LiveAgents(props: LiveAgentsProps) {
     const now = performance.now();
     const all = tracks.current as Map<string, Track>;
     const busy = settle(all, now);
-    const { looping } = drawer.draw(all.values(), now, {
+    const { looping, moving } = drawer.draw(all.values(), now, {
       view,
       camera,
       size,
       nameLevel: walker?.current?.levelId,
+      clips: person?.row.clips,
     });
     lay(all.values());
-    if (busy) wake(WALK_FPS);
+    if (busy || moving) wake(WALK_FPS);
     else if (looping) wake();
   });
 
@@ -186,7 +224,9 @@ export function LiveAgents(props: LiveAgentsProps) {
             else drawer.groups.delete(track.entityId);
           }}
         >
-          {fading(track) ? (
+          {person && layout.people ? (
+            <TrackPerson loaded={person} track={track} drawer={drawer} />
+          ) : fading(track) ? (
             <FadingFigure
               materials={materials}
               geometries={geometries}

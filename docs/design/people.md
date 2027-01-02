@@ -4,7 +4,7 @@ The design of Agent HQ's people (Ada first) as skinned GLB actors, as the owner 
 CC0 **Universal Base Characters** (UBC) for the bodies and **Universal Animation Library** (UAL) for the motion,
 on one shared rig, with our own desk clips on that rig and VR goggles on every person. The numbers below are measured
 from the free Standard tier zips (§1). Built: the pipeline step, Ada's recipe and her GLB
-([models.md](../models.md#a-person)) with its page; the agents' use of it follows (§9). Today's capsule figure
+([models.md](../models.md#a-person)) with its page, and the agents drawn with it (§9). The capsule figure that stands in while she loads
 is in [agent-hq.md](../agent-hq.md#agents), the GLB pipeline the cats use in [models.md](../models.md), and its
 design in [glb-models.md](glb-models.md).
 
@@ -134,7 +134,7 @@ One skeleton for every person: UBC's and UAL's joint names, cut from 65 joints t
 ## 4. Clips
 
 The states stay those of `figureState` ([agent-hq.md](../agent-hq.md#live-agents)); only what draws them changes. A
-clip per state, cross-faded over 0.14 s as the cats' are.
+clip per state; the viewer cuts from one to the next, and plays no `stand-up` (§9).
 
 | State or loop                 | Clip in the GLB | Source                               | Played                                                                                              |
 | ----------------------------- | --------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
@@ -256,11 +256,15 @@ Built ([models.md](../models.md#a-person)):
 - **The person page** `/catalog/people/ada`, with the pet page's playground, `?animation=<clip>&frame=<t>`, the
   licence and sources, and the visual-diff view `person-ada` (Ada at `idle`'s first frame).
 
+- **The viewer:** `apps/web/src/agents/` draws a model instance per track through the `models/` loader with the
+  clip map of §4, the capsule figure while the GLB loads or when it fails
+  ([agent-hq.md](../agent-hq.md#live-agents)). A clip follows the last without the cross-fade of §4, and
+  `stand-up` is not played: the walk starts at once.
+
 To follow:
 
-- **The viewer:** `apps/web/src/agents/` draws a model instance per track through the `models/` loader with the
-  clip map of §4, today's capsule figure while the GLB loads or when it fails; the actor material patched with the
-  interior uniforms of the baked interior light ([graphics.md](../graphics.md)), for the cats too.
+- **The actor material** patched with the interior uniforms of the baked interior light
+  ([graphics.md](../graphics.md)), for the cats too.
 
 ## 10. What is open
 

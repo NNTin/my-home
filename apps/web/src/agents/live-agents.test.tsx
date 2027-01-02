@@ -8,11 +8,20 @@ import { buildHome } from '../builder/buildHome';
 import { furniture } from '../catalog/furniture';
 import { createContext } from '../editor/operations';
 import { seedItem } from '../test/fixtures';
-import { InstancedMesh, Mesh, type MeshStandardMaterial } from 'three';
+import { InstancedMesh, Mesh, SkinnedMesh, type MeshStandardMaterial } from 'three';
+import { modelRow } from '../models/assets';
+import { loadModel } from '../models/load';
+import { testModel } from '../test/models';
 import { FIGURE, LOOP_FPS, WALK_FPS } from './figure';
 import { figureDrawCalls, figureLayout } from './figure-layout';
 import { LiveAgents } from './live-agents';
 import type { Track } from './live-tracks';
+
+vi.mock('../models/load', () => ({
+  loadModel: vi.fn(async () => {
+    throw new Error('no model in a test');
+  }),
+}));
 
 const home = HomeModel.parse(structuredClone(realHomeJson));
 const items = HomeSeed.parse(realSeedJson).placements.map(seedItem);
@@ -51,6 +60,35 @@ describe('the live agents', () => {
     expect(renderer.scene.children[0]?.children[0]?.instance.position.toArray()).toEqual([
       4.74, 0, -3.83,
     ]);
+    await renderer.unmount();
+  });
+
+  it('draws each agent as Ada once her model has loaded: one skinned mesh a person, none instanced', async () => {
+    const ada = modelRow('person.ada');
+    if (!ada) throw new Error('Missing Ada');
+    vi.mocked(loadModel).mockResolvedValueOnce({ ...testModel(), row: ada });
+    const props = { snapshot: 1, inputs, scene };
+    const three = [
+      agent('ground-floor-desk-1:1', 3.6, -9.53),
+      agent('ground-floor-desk-2:1', 5, -9.5, 2),
+      agent('ground-floor-desk-3:1', 6, -9.5, 3),
+    ];
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveAgents entities={three} device="phone" {...props} />,
+    );
+    await renderer.advanceFrames(2, 16);
+    expect(vi.mocked(loadModel)).toHaveBeenCalledWith('person.ada', 'phone');
+    const layer = renderer.scene.children[0]?.children ?? [];
+    expect(layer.map(({ instance }) => instance.name)).toEqual(['Ada', 'Bo', 'Cy']);
+    for (const person of layer) {
+      let skinned = 0;
+      person.instance.traverse((node) => {
+        if (node instanceof SkinnedMesh) skinned += 1;
+        expect(node).not.toBeInstanceOf(InstancedMesh);
+      });
+      expect(skinned).toBeGreaterThan(0);
+      expect(person.children.map(({ instance }) => instance.name)).not.toContain('body');
+    }
     await renderer.unmount();
   });
 
@@ -169,5 +207,16 @@ describe('the draw calls of the figures', () => {
     expect(draws([1, 2, 3].map((n) => track(n)))).toBe(5);
     expect(draws([1, 2, 3, 4, 5, 6, 7, 8].map((n) => track(n)))).toBe(5);
     expect(draws([...[1, 2, 3].map((n) => track(n)), track(4, 0)])).toBe(10);
+  });
+
+  it("are one a person once Ada's model is there, fading or not, and never instanced", () => {
+    const people = (tracks: Track[]) => figureLayout(tracks, true);
+    expect(figureDrawCalls(people([]))).toBe(0);
+    expect(figureDrawCalls(people([track(1)]))).toBe(1);
+    const eight = people([1, 2, 3, 4, 5, 6, 7, 8].map((n) => track(n)));
+    expect(eight.instanced).toEqual([]);
+    expect(figureDrawCalls(eight)).toBe(8);
+    expect(figureDrawCalls(people([track(1), track(2, 0)]))).toBe(2);
+    expect(people([track(1)]).key).not.toBe(figureLayout([track(1)]).key);
   });
 });
