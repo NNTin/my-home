@@ -59,7 +59,7 @@ describe('a cause of the environment in a failed check’s log', () => {
     ).toContain('the page /catalog never answered');
     expect(
       environmentCause(
-        'FAILED: page.goto: Timeout 60000ms exceeded.\nstill unanswered: GET / 60 s (sent)\nthe page never answered: document /\nanswers by protocol: none',
+        'FAILED: page.goto: Timeout 60000ms exceeded.\nstill unanswered: 1\n  document GET /, open 60.0 s, sent, no answer\nthe page never answered: document /\nanswers by protocol: none',
       ),
     ).toContain('the page / never answered');
   });
@@ -71,7 +71,8 @@ describe('a cause of the environment in a failed check’s log', () => {
     'browser error  console: the server responded with a status of 404 ()',
     'browser error  pageerror: Cannot read properties of undefined | at app.js:1:5200',
     'FAILED: locator.click: Timeout 15000ms exceeded.',
-    'FAILED: page.goto: Timeout 60000ms exceeded.\nstill unanswered: GET /api/homes 60 s (sent)',
+    'FAILED: page.goto: Timeout 60000ms exceeded.\nstill unanswered: 1\n  fetch GET /api/homes, open 60.0 s, sent, no answer',
+    'FAILED: page.goto: Timeout 60000ms exceeded.\nstill unanswered: 1\n  document GET /frame, open 60.0 s, sent, no answer\nanswers by protocol: h2 ×40',
     'FAILED: desktop: page.goto: Timeout 60000ms exceeded. Opening /, unanswered: script /assets/a.js',
     'FAIL  the marker is gone within 1500 ms: 2904 ms',
   ])('what the app or its own api produces is none: %s', (line) => {

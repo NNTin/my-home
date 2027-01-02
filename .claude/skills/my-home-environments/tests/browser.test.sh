@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const dir = process.env.SCRIPTS_DIR;
 const lib = pathToFileURL(path.join(dir, 'browser.mjs')).href;
-const { browserErrors, watched, petsAtRest, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, OUTSIDE, PROBES } =
+const { browserErrors, watched, petsAtRest, siteScript, probeOrigin, reachedInBrowser, neverAnswered, openRequests, explainedLoad, explainLoads, BROWSER_CHECK, OUTSIDE, PROBES, OPEN_SHOWN } =
   await import(lib);
 let passed = 0;
 const check = async (name, run) => {
@@ -271,6 +271,181 @@ await check('a check that passed fails when the browser logged an error', () => 
   const ok = spawnSync(process.execPath, ['--input-type=module', '-e', clean], { encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /^ok    no console, page or request errors in the browser$/m);
+});
+
+const loadRequest = (url, type, { navigation = false } = {}) => ({
+  method: () => 'GET',
+  url: () => url,
+  resourceType: () => type,
+  isNavigationRequest: () => navigation,
+  frame: () => 'main',
+});
+const loadPage = (url, cdp) =>
+  Object.assign(new EventEmitter(), {
+    url: () => url,
+    mainFrame: () => 'main',
+    context: () => ({
+      newCDPSession: async () => {
+        if (!cdp) throw new Error('no CDP here');
+        return cdp;
+      },
+    }),
+  });
+const failedLoad = (promise) =>
+  promise.then(
+    () => assert.fail('the load passed'),
+    (failure) => failure,
+  );
+
+await check("the requests still open when a load runs out: oldest first, each with its type, method, path without the query, another origin's host, its age and how far it got", () => {
+  const lines = openRequests(
+    [
+      { method: 'GET', url: 'https://site.test/api/homes/home/photos?limit=50&key=abc', type: 'fetch', since: 48_000, sent: false },
+      { method: 'GET', url: 'https://static.cloudflareinsights.com/beacon.min.js/v8c78df?token=abc#x', type: 'script', since: 100, sent: true },
+      { method: 'GET', url: 'https://site.test/api/bootstrap?home=home', type: 'fetch', since: 30_000, sent: true, answered: true },
+      { method: 'POST', url: 'https://site.test/p/secret-token-123/eyJhbGciOi.eyJzdWIi.c2lnbmF0dXJl', type: 'xhr', since: 59_000 },
+      { method: 'GET', url: 'data:image/png;base64,iVBORw0KGgo=', type: 'image', since: 59_500, sent: false },
+    ],
+    { now: 60_000, host: 'site.test', token: 'secret-token-123' },
+  );
+  assert.deepEqual(lines, [
+    'script GET static.cloudflareinsights.com/beacon.min.js/v8c78df, open 59.9 s, sent, no answer',
+    'fetch GET /api/bootstrap, open 30.0 s, answer started, not finished',
+    'fetch GET /api/homes/home/photos, open 12.0 s, not sent',
+    'xhr POST /p/[redacted]/[redacted-jwt], open 1.0 s, not known if sent',
+    'image GET data:, open 0.5 s, not sent',
+  ]);
+});
+
+await check(`at most ${OPEN_SHOWN} open requests are listed, then how many more, and a long path is cut`, () => {
+  const long = `/assets/${'a'.repeat(200)}.webp`;
+  const many = Array.from({ length: OPEN_SHOWN + 2 }, (_, i) => ({
+    method: 'GET',
+    url: `https://site.test${i === 0 ? long : `/assets/t${i}.webp`}`,
+    type: 'image',
+    since: i,
+    sent: true,
+  }));
+  const lines = openRequests(many, { now: 1_000, host: 'site.test' });
+  assert.equal(lines.length, OPEN_SHOWN + 1);
+  assert.equal(lines[0], `image GET ${long.slice(0, 120)}…, open 1.0 s, sent, no answer`);
+  assert.equal(lines[1], 'image GET /assets/t1.webp, open 1.0 s, sent, no answer');
+  assert.equal(lines.at(-1), '… and 2 more');
+});
+
+await check('a load that runs out names the requests still open: an answer that started and never ended, a script on another host that went out, an api call that never did, each with its age', async () => {
+  let clock = 1_000;
+  const cdp = Object.assign(new EventEmitter(), { send: async () => {}, detach: async () => {} });
+  const page = loadPage('https://site.test/?walk=first&hints=off', cdp);
+  const document = loadRequest('https://site.test/?walk=first&hints=off', 'document', { navigation: true });
+  const app = loadRequest('https://site.test/assets/index.js', 'script');
+  const bootstrap = loadRequest('https://site.test/api/bootstrap', 'fetch');
+  const beacon = loadRequest('https://static.cloudflareinsights.com/beacon.min.js/v8c78df', 'script');
+  const photos = loadRequest('https://site.test/api/homes/home/photos?limit=50', 'fetch');
+  const sent = (id, request) => {
+    cdp.emit('Network.requestWillBeSent', { requestId: id, request: { method: 'GET', url: request.url() } });
+    cdp.emit('Network.requestWillBeSentExtraInfo', { requestId: id });
+  };
+  const answered = (request) => {
+    page.emit('response', { request: () => request });
+    cdp.emit('Network.responseReceived', { response: { protocol: 'h2' } });
+  };
+  const error = await failedLoad(
+    explainedLoad(
+      page,
+      async () => {
+        page.emit('request', document);
+        sent('1', document);
+        answered(document);
+        page.emit('requestfinished', document);
+        clock = 1_400;
+        page.emit('request', app);
+        page.emit('request', bootstrap);
+        sent('2', bootstrap);
+        answered(bootstrap);
+        page.emit('request', beacon);
+        sent('3', beacon);
+        page.emit('requestfinished', app);
+        clock = 31_000;
+        page.emit('request', photos);
+        cdp.emit('Network.requestWillBeSent', { requestId: '4', request: { method: 'GET', url: photos.url() } });
+        clock = 61_000;
+        throw new Error(
+          'page.goto: Timeout 60000ms exceeded.\nCall log:\n  - navigating to "https://site.test/?walk=first&hints=off", waiting until "networkidle"',
+        );
+      },
+      () => clock,
+    ),
+  );
+  assert.equal(
+    error.message,
+    [
+      'page.goto: Timeout 60000ms exceeded.',
+      'requests during the wait: 5 in 60 s, most asked GET / ×1, GET /assets/index.js ×1, GET /api/bootstrap ×1, GET static.cloudflareinsights.com/beacon.min.js/v8c78df ×1, GET /api/homes/home/photos ×1',
+      'still unanswered: 3',
+      '  fetch GET /api/bootstrap, open 59.6 s, answer started, not finished',
+      '  script GET static.cloudflareinsights.com/beacon.min.js/v8c78df, open 59.6 s, sent, no answer',
+      '  fetch GET /api/homes/home/photos, open 30.0 s, not sent',
+      'answers by protocol: h2 ×2',
+    ].join('\n'),
+  );
+  assert.match(error.cause.message, /waiting until "networkidle"/);
+  assert.deepEqual(
+    ['request', 'response', 'requestfinished', 'requestfailed'].map((name) => page.listenerCount(name)),
+    [0, 0, 0, 0],
+  );
+});
+
+await check('a load whose document never came names it open, and says the page never answered in the line the night reads', async () => {
+  let clock = 0;
+  const page = loadPage('about:blank');
+  const error = await failedLoad(
+    explainedLoad(
+      page,
+      async () => {
+        page.emit('request', loadRequest('https://site.test/catalog?shard=1', 'document', { navigation: true }));
+        clock = 60_000;
+        throw new Error('page.goto: Timeout 60000ms exceeded.');
+      },
+      () => clock,
+    ),
+  );
+  assert.equal(
+    error.message,
+    [
+      'page.goto: Timeout 60000ms exceeded.',
+      'requests during the wait: 1 in 60 s, most asked GET site.test/catalog ×1',
+      'still unanswered: 1',
+      '  document GET site.test/catalog, open 60.0 s, not known if sent',
+      'the page never answered: document /catalog',
+      'answers by protocol: none',
+    ].join('\n'),
+  );
+});
+
+await check("explainLoads explains a page's goto and reload, and passes their answers through", async () => {
+  const page = loadPage('https://site.test/');
+  const loads = [];
+  Object.assign(page, {
+    goto: async (url, options) => {
+      loads.push(['goto', url, options.waitUntil]);
+      page.emit('request', loadRequest('https://site.test/assets/late.js', 'script'));
+      throw new Error('page.goto: Timeout 60000ms exceeded.');
+    },
+    reload: async (options) => {
+      loads.push(['reload', options.waitUntil]);
+      return 'answered';
+    },
+  });
+  assert.equal(explainLoads(page), page);
+  const error = await failedLoad(page.goto('https://site.test/?walk=first', { waitUntil: 'networkidle' }));
+  assert.match(error.message, /^page\.goto: Timeout 60000ms exceeded\.\n/);
+  assert.match(error.message, /\nstill unanswered: 1\n {2}script GET \/assets\/late\.js, open \d+\.\d s, not known if sent\n/);
+  assert.equal(await page.reload({ waitUntil: 'networkidle' }), 'answered');
+  assert.deepEqual(loads, [
+    ['goto', 'https://site.test/?walk=first', 'networkidle'],
+    ['reload', 'networkidle'],
+  ]);
 });
 
 console.log(`${passed} passed, 0 failed`);

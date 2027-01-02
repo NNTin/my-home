@@ -252,27 +252,75 @@ export function addSiteScript(context, run, arg) {
   return context.addInitScript({ content: siteScript(run, arg) });
 }
 
-const pathOf = (request) => `${request.method()} ${new URL(request.url()).pathname}`;
+export const OPEN_SHOWN = 8;
+const PLACE_SHOWN = 120;
 
-export async function explainedLoad(page, load) {
+const hostOf = (url) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return '';
+  }
+};
+
+function placeOf(url, host) {
+  let asked;
+  try {
+    asked = new URL(url);
+  } catch {
+    return 'a URL that does not parse';
+  }
+  if (asked.protocol !== 'http:' && asked.protocol !== 'https:') return asked.protocol;
+  const place = asked.host === host ? asked.pathname : `${asked.host}${asked.pathname}`;
+  return place.length > PLACE_SHOWN ? `${place.slice(0, PLACE_SHOWN)}…` : place;
+}
+
+const howFar = ({ sent, answered }) => {
+  if (answered) return 'answer started, not finished';
+  if (sent === undefined) return 'not known if sent';
+  return sent ? 'sent, no answer' : 'not sent';
+};
+
+export function openRequests(requests, { now, host, token } = {}) {
+  const lines = [...requests]
+    .sort((a, b) => a.since - b.since)
+    .map((request) =>
+      redact(
+        `${request.type} ${request.method} ${placeOf(request.url, host)}, open ${((now - request.since) / 1000).toFixed(1)} s, ${howFar(request)}`,
+        token,
+      ),
+    );
+  if (lines.length <= OPEN_SHOWN) return lines;
+  return [...lines.slice(0, OPEN_SHOWN), `… and ${lines.length - OPEN_SHOWN} more`];
+}
+
+const wireKey = (method, url) => {
+  const { origin, pathname } = new URL(url);
+  return `${method} ${origin}${pathname}`;
+};
+
+export async function explainedLoad(page, load, now = () => performance.now()) {
   const asked = [];
   const open = new Map();
   const ask = (request) => {
     asked.push(request);
-    open.set(request, performance.now());
+    open.set(request, now());
   };
   const done = (request) => open.delete(request);
+  const answered = new Set();
+  const began = (response) => answered.add(response.request());
   page.on('request', ask);
+  page.on('response', began);
   page.on('requestfinished', done);
   page.on('requestfailed', done);
-  const wire = { paths: new Map(), sent: new Set(), protocols: new Map() };
+  const wire = { keys: new Map(), sent: new Set(), protocols: new Map() };
   const cdp = await page
     .context()
     .newCDPSession(page)
     .catch(() => undefined);
   if (cdp) {
     cdp.on('Network.requestWillBeSent', ({ requestId, request }) =>
-      wire.paths.set(requestId, `${request.method} ${new URL(request.url).pathname}`),
+      wire.keys.set(requestId, wireKey(request.method, request.url)),
     );
     cdp.on('Network.requestWillBeSentExtraInfo', ({ requestId }) => wire.sent.add(requestId));
     cdp.on('Network.responseReceived', ({ response }) =>
@@ -280,12 +328,17 @@ export async function explainedLoad(page, load) {
     );
     await cdp.send('Network.enable').catch(() => undefined);
   }
-  const onWire = (path) =>
-    [...wire.paths].some(([id, sent]) => sent === path && wire.sent.has(id)) ? 'sent' : 'not sent';
-  const from = performance.now();
+  const onWire = (request) => {
+    const key = wireKey(request.method(), request.url());
+    return [...wire.keys].some(([id, sent]) => sent === key && wire.sent.has(id));
+  };
+  const from = now();
   try {
     return await load();
   } catch (error) {
+    const at = now();
+    const host = hostOf(page.url());
+    const pathOf = (request) => `${request.method()} ${placeOf(request.url(), host)}`;
     const counts = new Map();
     for (const request of asked)
       counts.set(pathOf(request), (counts.get(pathOf(request)) ?? 0) + 1);
@@ -293,20 +346,25 @@ export async function explainedLoad(page, load) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8)
       .map(([path, n]) => `${path} ×${n}`);
-    const waiting = [...open]
-      .slice(0, 8)
-      .map(
-        ([request, at]) =>
-          `${pathOf(request)} ${((performance.now() - at) / 1000).toFixed(0)} s (${cdp ? onWire(pathOf(request)) : 'unknown'})`,
-      );
-    const seconds = ((performance.now() - from) / 1000).toFixed(0);
+    const waiting = openRequests(
+      [...open].map(([request, since]) => ({
+        method: request.method(),
+        url: request.url(),
+        type: request.resourceType(),
+        since,
+        sent: cdp ? onWire(request) : undefined,
+        answered: answered.has(request),
+      })),
+      { now: at, host },
+    );
+    const seconds = ((at - from) / 1000).toFixed(0);
     const navigation = [...open.keys()].find(
       (request) => request.isNavigationRequest() && request.frame() === page.mainFrame(),
     );
     throw new Error(
       `${error.message.split('\n')[0]}\n` +
         `requests during the wait: ${asked.length} in ${seconds} s, most asked ${busiest.join(', ') || 'none'}\n` +
-        `still unanswered: ${waiting.join(', ') || 'none'}\n` +
+        `still unanswered: ${waiting.length ? `${open.size}${waiting.map((line) => `\n  ${line}`).join('')}` : 'none'}\n` +
         (navigation
           ? `the page never answered: document ${new URL(navigation.url()).pathname}\n`
           : '') +
@@ -315,6 +373,7 @@ export async function explainedLoad(page, load) {
     );
   } finally {
     page.off('request', ask);
+    page.off('response', began);
     page.off('requestfinished', done);
     page.off('requestfailed', done);
     await cdp?.detach().catch(() => undefined);
