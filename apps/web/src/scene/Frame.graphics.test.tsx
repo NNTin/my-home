@@ -45,7 +45,12 @@ vi.mock('../lighting/environment', () => {
 });
 
 const grading = vi.hoisted(() => ({ given: [] as unknown[], links: false }));
-const gpu = vi.hoisted(() => ({ behind: false, renders: 0, atRest: [] as boolean[], onGpu: 1 }));
+const gpu = vi.hoisted(() => ({
+  behind: false,
+  renders: 0,
+  background: [] as boolean[],
+  onGpu: 1,
+}));
 
 vi.mock('./output', () => ({
   FrameOutput: class {
@@ -69,8 +74,8 @@ vi.mock('./output', () => ({
         if (shadow) shadow.needsUpdate = false;
       });
     };
-    gpuBehind = (atRest: boolean) => {
-      gpu.atRest.push(atRest);
+    gpuBehind = (background: boolean) => {
+      gpu.background.push(background);
       return gpu.behind;
     };
     fence = { inFlight: () => gpu.onGpu };
@@ -250,18 +255,22 @@ describe('the frame loop with the graphics settings', () => {
     expect(onGpuBetween(before, viewerFrames().onGpu)).toEqual({ mean: 2, most: 2 });
   });
 
-  it('asks the GPU for an idle slot at rest and for any slot while the view moves', async () => {
+  it('asks the GPU for an idle slot at rest and while only a pet walks, and for any slot while the view moves', async () => {
     const governor = new FrameGovernor(undefined, { stepDown: false });
     const drawn = await ReactThreeTestRenderer.create(loop(governor, desktop, <Asked />));
+    const asked = async () => {
+      gpu.background = [];
+      await frames(drawn, 2);
+      return new Set(gpu.background);
+    };
     await frames(drawn, 3);
-    gpu.atRest = [];
-    await frames(drawn, 2);
-    expect(new Set(gpu.atRest)).toEqual(new Set([true]));
+    expect(await asked()).toEqual(new Set([true]));
+    governor.setMoving('actors', true);
+    expect(await asked()).toEqual(new Set([true]));
     governor.setMoving('walk', true);
-    gpu.atRest = [];
-    await frames(drawn, 2);
-    expect(new Set(gpu.atRest)).toEqual(new Set([false]));
+    expect(await asked()).toEqual(new Set([false]));
     governor.setMoving('walk', false);
+    governor.setMoving('actors', false);
   });
 
   it('fits the shadows of a frame before the room light reads whether they are drawn', async () => {

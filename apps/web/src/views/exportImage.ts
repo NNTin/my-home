@@ -6,6 +6,7 @@ import { exportSize, imageName } from './named';
 
 export async function exportImage(state: RootState, frame: FrameControl): Promise<Blob> {
   if (!(await frame.beautifulReady())) throw new Error('the beautiful tier is not available');
+  await frame.idle();
   const { gl, scene, size } = state;
   const ratio = gl.getPixelRatio();
   const hidden: Object3D[] = [];

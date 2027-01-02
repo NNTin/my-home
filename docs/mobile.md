@@ -196,14 +196,20 @@ nothing is drawn. The frame loop is `apps/web/src/scene/Frame.tsx`; the frame go
 `data-tier="fast|beautiful"` (the tier of the frame on screen), so a smoke or a screenshot can wait for a
 settled frame. Settled means the GPU has drawn it: the settle waits for a fence placed after the view's last frame
 (`gpuIdle`), not for a set time. At most two frames are on the GPU at once (fences,
-`FRAMES_IN_FLIGHT` in `apps/web/src/scene/frameFence.ts`): a drag, a walk or an orbit draws at once while the last
-frame is still being drawn, and the one after waits for the older one to finish, however long that takes. A frame
-at rest (a refine, a frame the settle owes, a live agent's idle loop) waits for an idle GPU, so the second place is
-always free for the first frame of a move. So a slow GPU holds two frames of work, and closing the page waits for
-no more than that. Every wait for the GPU (a frame's fence, the settle, the warm-up, the still's time) ends on a
-lost context or after 10 s (`GPU_WAIT_MS` in `apps/web/src/scene/gpuIdle.ts`), so only a lost context, or the
-GPU's current frame still open after 10 s, lets another frame through; a cap of a second let SwiftShader fall a
-minute behind, and one frame in flight left a drag on it without a frame. The AR home view
+`FRAMES_IN_FLIGHT` in `apps/web/src/scene/frameFence.ts`): a frame that answers input (a walk, an orbit, a drag,
+a measurement, the cut, a view change, a curtain: `INTERACTIVE` in `apps/web/src/quality/governor.ts`) draws at
+once while the last frame is still being drawn, and the one after waits for the older one to finish, however long
+that takes. Every other frame waits for an idle GPU: a frame at rest (a refine, a frame the settle owes, a live
+agent's idle loop) and a frame of what moves by itself (a walking pet or live agent, the lapse, textures and
+models loading). So the second place is always free for the first frame of a move, and on a slow GPU what moves by
+itself runs at the GPU's pace. An image export, a capture of the MCP App and a model's picture from a pose wait
+for an idle GPU too (`FrameControl.idle`) and hold back every other frame meanwhile, a move's too, so they wait
+only for the frames already on the GPU and never stack on them. So a slow GPU holds two frames of work, and
+closing the page waits for no more than that. Every wait for the GPU (a frame's fence, the settle, the warm-up,
+the still's time, an export's wait) ends on a lost context or after 10 s (`GPU_WAIT_MS` in
+`apps/web/src/scene/gpuIdle.ts`), so only a lost context, or the GPU's current frame still open after 10 s, lets
+another frame through; a cap of a second let SwiftShader fall a minute behind, and one frame in flight left a drag
+on it without a frame. The AR home view
 ([android.md](android.md#locate-the-measurement)) waits for no fence (`pacedByXr`): the XR compositor paces its frames, and a frame it
 skips shows the simple shapes instead of the home. Its diagnostics count the frames still on the GPU after each.
 

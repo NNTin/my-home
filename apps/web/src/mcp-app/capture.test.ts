@@ -33,6 +33,10 @@ function picture(dataUrl = 'data:image/jpeg;base64,QUJD') {
     domElement: { toDataURL: vi.fn(() => dataUrl) },
   };
   const frame = {
+    idle: () => {
+      calls.push('idle');
+      return Promise.resolve();
+    },
     drawNow: (tier: string) => {
       calls.push(`draw ${tier}`);
       drawn.push({
@@ -42,7 +46,7 @@ function picture(dataUrl = 'data:image/jpeg;base64,QUJD') {
         overlays: [marker.visible, hiddenMarker.visible, wall.visible],
       });
     },
-  } as unknown as Pick<FrameControl, 'drawNow'>;
+  } as unknown as Pick<FrameControl, 'idle' | 'drawNow'>;
   const state = {
     gl,
     scene,
@@ -69,10 +73,10 @@ const SHOWN = {
 };
 
 describe("the view's capture", () => {
-  it('draws once at the asked size without markers, reads the canvas, and puts the view back', () => {
+  it('waits for an idle GPU, draws once at the asked size without markers, reads the canvas, and puts the view back', async () => {
     const p = picture();
     const before = { at: p.camera.position.toArray(), turn: p.camera.quaternion.toArray() };
-    const captured = captureView(p.state, p.frame, { width: 768, height: 576 }, SHOWN);
+    const captured = await captureView(() => p.state, p.frame, { width: 768, height: 576 }, SHOWN);
     expect(captured).toEqual({
       mimeType: 'image/jpeg',
       data: 'QUJD',
@@ -83,6 +87,7 @@ describe("the view's capture", () => {
     expect(p.gl.domElement.toDataURL).toHaveBeenCalledWith('image/jpeg', 0.85);
     expect(p.drawn[0]).toMatchObject({ size: [768, 576], fov: 20, overlays: [false, false, true] });
     expect(p.calls).toEqual([
+      'idle',
       'ratio 1',
       'size 768x576 false',
       'draw fast',
@@ -97,15 +102,34 @@ describe("the view's capture", () => {
     expect(p.ratio()).toBe(1.5);
   });
 
-  it('draws from the camera it is given, and comes back from it', () => {
+  it('reads the view and touches nothing until the GPU is idle', async () => {
+    const p = picture();
+    let idle: () => void = () => undefined;
+    const frame: Pick<FrameControl, 'idle' | 'drawNow'> = {
+      idle: () =>
+        new Promise<void>((resolve) => {
+          idle = () => resolve();
+        }),
+      drawNow: (tier) => p.frame.drawNow(tier),
+    };
+    const drawn = vi.fn(() => p.state);
+    const captured = captureView(drawn, frame, { width: 640, height: 480 }, SHOWN);
+    expect(drawn).not.toHaveBeenCalled();
+    expect(p.calls).toEqual([]);
+    idle();
+    await captured;
+    expect(p.calls[0]).toBe('ratio 1');
+  });
+
+  it('draws from the camera it is given, and comes back from it', async () => {
     const p = picture();
     const asked = {
       position: [1, 2, 3] as [number, number, number],
       target: [0, 1, 0] as [number, number, number],
       fov: 45,
     };
-    const captured = captureView(
-      p.state,
+    const captured = await captureView(
+      () => p.state,
       p.frame,
       { width: 640, height: 480, camera: asked },
       SHOWN,
@@ -116,7 +140,7 @@ describe("the view's capture", () => {
     expect(p.camera.aspect).toBe(1.5);
   });
 
-  it("sets the near plane for the camera it draws from, and puts the view's own back", () => {
+  it("sets the near plane for the camera it draws from, and puts the view's own back", async () => {
     const p = picture();
     p.camera.near = 12;
     const nears: number[] = [];
@@ -124,12 +148,18 @@ describe("the view's capture", () => {
       ...p.frame,
       drawNow: () => void nears.push(p.camera.near),
     } as typeof p.frame;
-    captureView(p.state, frame, { width: 640, height: 480 }, SHOWN, ([x]) => x / 10);
+    await captureView(
+      () => p.state,
+      frame,
+      { width: 640, height: 480 },
+      SHOWN,
+      ([x]) => x / 10,
+    );
     expect(nears).toEqual([1]);
     expect(p.camera.near).toBe(12);
   });
 
-  it('turns the orbit controls to the camera it draws from, so they do not turn it back, and returns them', () => {
+  it('turns the orbit controls to the camera it draws from, so they do not turn it back, and returns them', async () => {
     const p = picture();
     const target = new Vector3(2, 0, -3);
     const aims: number[][] = [];
@@ -143,16 +173,16 @@ describe("the view's capture", () => {
       target: [0, 1, 0] as [number, number, number],
       fov: 45,
     };
-    captureView(state, frame, { width: 640, height: 480, camera: asked }, SHOWN);
+    await captureView(() => state, frame, { width: 640, height: 480, camera: asked }, SHOWN);
     expect(aims).toEqual([[0, 1, 0]]);
     expect(target.toArray()).toEqual([2, 0, -3]);
   });
 
-  it('puts the view back and says so when the canvas gives no picture', () => {
+  it('puts the view back and says so when the canvas gives no picture', async () => {
     const p = picture('data:,');
-    expect(() => captureView(p.state, p.frame, { width: 640, height: 480 }, SHOWN)).toThrow(
-      'The canvas gave no picture',
-    );
+    await expect(
+      captureView(() => p.state, p.frame, { width: 640, height: 480 }, SHOWN),
+    ).rejects.toThrow('The canvas gave no picture');
     expect(p.calls.slice(-3)).toEqual(['ratio 1.5', 'size 600x400 false', 'invalidate']);
     expect(p.marker.visible).toBe(true);
     expect(p.hiddenMarker.visible).toBe(false);

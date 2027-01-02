@@ -36,6 +36,10 @@ function fake({ ready = true, width = 1440, height = 900 } = {}) {
   const frame = {
     governor: { shownTier: 'fast' },
     beautifulReady: vi.fn(() => Promise.resolve(ready)),
+    idle: () => {
+      log.push('idle');
+      return Promise.resolve();
+    },
     drawNow: (tier: string) =>
       log.push(`draw ${tier} at ${ratio}, letters ${letters.visible ? 'shown' : 'hidden'}`),
   } as unknown as FrameControl;
@@ -43,10 +47,11 @@ function fake({ ready = true, width = 1440, height = 900 } = {}) {
 }
 
 describe('the image export', () => {
-  it('draws one beautiful frame at twice the canvas size, without overlays, and puts the view back', async () => {
+  it('waits for an idle GPU, draws one beautiful frame at twice the canvas size, without overlays, and puts the view back', async () => {
     const f = fake();
     await expect(exportImage(f.state, f.frame)).resolves.toBe(f.png);
     expect(f.log).toEqual([
+      'idle',
       'ratio 2',
       'draw beautiful at 2, letters hidden',
       'toBlob at 2',
@@ -61,7 +66,7 @@ describe('the image export', () => {
   it('is at most 3840 px wide', async () => {
     const f = fake({ width: 2560, height: 1300 });
     await exportImage(f.state, f.frame);
-    expect(f.log[0]).toBe('ratio 1.5');
+    expect(f.log[1]).toBe('ratio 1.5');
   });
 
   it('fails without touching the canvas when the beautiful tier does not come', async () => {

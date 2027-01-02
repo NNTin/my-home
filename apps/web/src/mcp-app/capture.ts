@@ -24,13 +24,15 @@ export function cameraOf(
 
 export type NearOf = (position: readonly [number, number, number]) => number;
 
-export function captureView(
-  state: Drawn,
-  frame: Pick<FrameControl, 'drawNow'>,
+export async function captureView(
+  drawn: () => Drawn,
+  frame: Pick<FrameControl, 'idle' | 'drawNow'>,
   request: CaptureRequest,
   shown: ViewerCamera,
   nearOf?: NearOf,
-): Captured {
+): Promise<Captured> {
+  await frame.idle();
+  const state = drawn();
   const { gl, scene, size } = state;
   const camera = state.camera as PerspectiveCamera;
   const ratio = gl.getPixelRatio();

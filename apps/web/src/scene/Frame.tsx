@@ -52,6 +52,11 @@ function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
 
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
+async function afterGpu(gl: WebGLRenderer, done: () => void) {
+  await gpuIdle(gl.getContext());
+  done();
+}
+
 function useFrameOutput(gl: WebGLRenderer, governor: FrameGovernor) {
   const output = useMemo(
     () =>
@@ -201,6 +206,7 @@ export function FrameLoop({
         ask('stencil')();
       },
       beautifulReady: () => still.current.ready(),
+      idle: () => output.fence.idle(),
       drawNow: (tier) => still.current.draw(tier),
       askLights,
       baking,
@@ -232,13 +238,7 @@ export function FrameLoop({
       beforeSettle: () => sunShadow.owesSettle(get().camera) || output.owesSettle(),
       onStill: () => pending.current.lampShadows && ask('lamp-shadows')(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
-      whenDrawn: (done) => {
-        const idle = async () => {
-          await gpuIdle(gl.getContext());
-          done();
-        };
-        void idle();
-      },
+      whenDrawn: (done) => void afterGpu(gl, done),
     });
     return () => {
       detach();
@@ -373,7 +373,7 @@ export function FrameLoop({
     }
     const turn = frameTurn(governor, {
       compiling: () => p.compiling,
-      gpuBehind: (atRest) => output.gpuBehind(atRest) && !pacedByXr,
+      gpuBehind: (background) => output.gpuBehind(background) && !pacedByXr,
       again: () => ask('gpu-behind')(),
       draw: (tier) => {
         const lamps = countViewerFrame(gl, tier, drawFrame, output.fence);

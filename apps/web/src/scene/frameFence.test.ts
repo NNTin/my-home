@@ -167,6 +167,57 @@ describe('the frames in flight', () => {
     expect(queued).toBeGreaterThan(30_000);
   });
 
+  it('holds back every frame while a draw waits for an idle GPU, a move’s too', async () => {
+    vi.useFakeTimers();
+    try {
+      const { gl, gpu, submit, now } = slowGpu(100);
+      const fence = frameFence(gl, GPU_WAIT_MS, now);
+      submit();
+      fence.placed();
+      let idle = false;
+      const waiting = (async () => {
+        await fence.idle();
+        idle = true;
+      })();
+      expect(fence.clear()).toBe(false);
+      gpu.at = 100;
+      expect(fence.clear(true)).toBe(false);
+      await vi.advanceTimersByTimeAsync(RAF_MS * 2);
+      await waiting;
+      expect(idle).toBe(true);
+      expect(fence.clear(true)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each(['a lost context', 'a frame open for GPU_WAIT_MS'])(
+    'ends a wait for an idle GPU on %s',
+    async (ending) => {
+      vi.useFakeTimers();
+      try {
+        const { gl, gpu, submit, now } = slowGpu(60_000);
+        const fence = frameFence(gl, GPU_WAIT_MS, now);
+        submit();
+        fence.placed();
+        let idle = false;
+        const waiting = (async () => {
+          await fence.idle();
+          idle = true;
+        })();
+        await vi.advanceTimersByTimeAsync(SECOND);
+        expect(idle).toBe(false);
+        if (ending === 'a lost context') gpu.lost = true;
+        else gpu.at = GPU_WAIT_MS;
+        await vi.advanceTimersByTimeAsync(RAF_MS * 2);
+        await waiting;
+        expect(idle).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('deletes every open fence on dispose', () => {
     const { gl, live, submit, now } = slowGpu(3000);
     const fence = frameFence(gl, GPU_WAIT_MS, now);
@@ -179,10 +230,11 @@ describe('the frames in flight', () => {
     expect(live.size).toBe(0);
   });
 
-  it('never skips without fences: on WebGL 1, or when the context makes none', () => {
+  it('never skips without fences: on WebGL 1, or when the context makes none', async () => {
     const webgl1 = frameFence({ flush: () => undefined }, GPU_WAIT_MS, () => 0);
     webgl1.placed();
     expect(webgl1.clear()).toBe(true);
+    await expect(webgl1.idle()).resolves.toBeUndefined();
     const { gl, flush } = slowGpu(3000);
     const none = frameFence({ ...gl, fenceSync: () => null }, GPU_WAIT_MS, () => 0, 1);
     none.placed();

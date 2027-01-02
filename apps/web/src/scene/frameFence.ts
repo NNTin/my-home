@@ -1,3 +1,6 @@
+import { createScope } from '../scope/scope';
+import { GPU_POLL_MS } from './gpuIdle';
+
 export type FrameFenceContext = Pick<
   WebGL2RenderingContext,
   | 'fenceSync'
@@ -14,12 +17,19 @@ type NoFences = Pick<WebGLRenderingContext, 'flush'>;
 
 export interface FrameFence {
   placed(): void;
-  clear(atRest?: boolean): boolean;
+  clear(background?: boolean): boolean;
+  idle(): Promise<void>;
   inFlight(): number;
   dispose(): void;
 }
 
-const NO_FENCE: FrameFence = { placed() {}, clear: () => true, inFlight: () => 0, dispose() {} };
+const NO_FENCE: FrameFence = {
+  placed() {},
+  clear: () => true,
+  idle: () => Promise.resolve(),
+  inFlight: () => 0,
+  dispose() {},
+};
 
 export const FRAMES_IN_FLIGHT = 2;
 
@@ -32,8 +42,19 @@ export function frameFence(
   if (!('fenceSync' in gl)) return NO_FENCE;
   let fences: WebGLSync[] = [];
   let headSince = 0;
+  const waits = new Set<object>();
+  const polls = createScope();
   const signalled = (sync: WebGLSync) =>
     gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.SIGNALED || gl.isContextLost();
+  const open = () => {
+    const head = fences[0];
+    const left = fences.filter((sync) => !signalled(sync));
+    if (head && left[0] === head && now() - headSince >= maxMs) left.shift();
+    for (const sync of fences) if (!left.includes(sync)) gl.deleteSync(sync);
+    if (left[0] !== head) headSince = now();
+    fences = left;
+    return fences.length;
+  };
   return {
     placed() {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -42,14 +63,16 @@ export function frameFence(
       if (!fences.length) headSince = now();
       fences.push(sync);
     },
-    clear(atRest = false) {
-      const head = fences[0];
-      const open = fences.filter((sync) => !signalled(sync));
-      if (head && open[0] === head && now() - headSince >= maxMs) open.shift();
-      for (const sync of fences) if (!open.includes(sync)) gl.deleteSync(sync);
-      if (open[0] !== head) headSince = now();
-      fences = open;
-      return fences.length < (atRest ? 1 : inFlight);
+    clear(background = false) {
+      const left = open();
+      return waits.size === 0 && left < (background ? 1 : inFlight);
+    },
+    async idle() {
+      const wait = {};
+      const since = now();
+      waits.add(wait);
+      while (open() > 0 && now() - since < maxMs) await polls.sleep(GPU_POLL_MS);
+      waits.delete(wait);
     },
     inFlight: () => fences.length,
     dispose() {

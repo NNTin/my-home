@@ -71,6 +71,7 @@ describe('curtain meshes in the scene', () => {
     cameraJumped: vi.fn(),
     useStencil: vi.fn(),
     beautifulReady: () => Promise.resolve(false),
+    idle: () => Promise.resolve(),
     drawNow: vi.fn(),
     askLights: vi.fn(),
     baking: () => false,

@@ -317,7 +317,7 @@ of view and in its shape, so the two can be compared side by side in the gallery
 - **In Automatic the same render runs while the AR session goes on.** The session draws into a canvas and a
   WebGL context of its own (`android-locate`), so the viewer's renderer is free under it. The shot is drawn
   into the viewer's canvas by one direct call (`drawNow`), not by a page frame, which a browser may hold back
-  during AR; nothing of the session is touched. The alternatives were worse: a render after AR ends would
+  during AR; its wait for the viewer's GPU polls a timer for the same reason; nothing of the session is touched. The alternatives were worse: a render after AR ends would
   come minutes later or never (a closed tab), and a second renderer would build the whole home twice in a
   phone's memory. A render that fails says so in the sheet; the session and the photo stay.
 - **A failure is shown, the photo is kept:** in the sheet with **Try the model's picture again**, and in the
