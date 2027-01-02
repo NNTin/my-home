@@ -190,7 +190,7 @@ attic's equipment), `PickUp_Table` and `Interact`.
 | --------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Triangles | **≤ 5,000 a body** (`trianglesInPose`) | Ada: 4,809 (body 4,150 from 9,968, hair 450 from 2,906, goggles about 210); the eye, lash and brow meshes dropped                |
 | Draws     | **1 per person**                       | one skinned mesh, one Lambert material, one palette: 8 people take 8 draws, inside the 10 `scene/budgets.test.ts` allows figures |
-| Programs  | 0 new                                  | the cats' skinned Lambert program (`map`, skinned, no morph, no shadow)                                                          |
+| Programs  | 0 new                                  | the cats' skinned Lambert program (`map`, skinned, no morph, no shadow), lit as the room around it                               |
 | Joints    | ≤ 32 (a new `person` limit)            | 27 (§3)                                                                                                                          |
 | Texture   | ≤ 1024² (`texturePixels`)              | one 32² lossless WebP palette; UBC's 2048² PNGs are never used                                                                   |
 | Bytes     | ≤ 400 kB per GLB                       | Ada: 141 kB with eleven clips                                                                                                    |
@@ -261,10 +261,9 @@ Built ([models.md](../models.md#a-person)):
   ([agent-hq.md](../agent-hq.md#live-agents)). A clip follows the last without the cross-fade of §4, and
   `stand-up` is not played: the walk starts at once.
 
-To follow:
-
-- **The actor material** patched with the interior uniforms of the baked interior light
-  ([graphics.md](../graphics.md)), for the cats too.
+- **The light:** the actor material, the cats' too, takes the surfaces' diffuse light of the room it stands in:
+  with `baked` (the Interior preset) the room's night ambient, its lamp bake and the sky through its windows
+  ([models.md](../models.md#the-lazy-layer)).
 
 ## 10. What is open
 

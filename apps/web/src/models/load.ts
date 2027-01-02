@@ -17,6 +17,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
 import { modelRow, modelUrl, type ActorModelId } from './assets';
 import { setFarDetail } from '../graphics/farDetail';
+import { litAsInterior } from '../graphics/interiorLit';
 import { POSE_PREFIX, type LoadedModel } from './instance';
 
 export const FAR_PREFIX = 'far_';
@@ -109,7 +110,7 @@ async function load(id: ActorModelId, device: DeviceClass): Promise<LoadedModel>
       loadModel(row.base, device),
       loadCoat(url, device, row.texture?.width),
     ]);
-    const material = new MeshLambertMaterial({ name: id, map: texture });
+    const material = litAsInterior(new MeshLambertMaterial({ name: id, map: texture }));
     modelLoaded({ id, bytes: row.bytes, fetchMs, parseMs: 0, triangles });
     return { ...rig, row, material, texture };
   }
@@ -134,7 +135,7 @@ async function load(id: ActorModelId, device: DeviceClass): Promise<LoadedModel>
     Array.isArray(first.material) ? first.material[0] : first.material
   ) as MeshStandardMaterial;
   const texture = authored.map ?? undefined;
-  const material = new MeshLambertMaterial({ name: id, map: texture ?? null });
+  const material = litAsInterior(new MeshLambertMaterial({ name: id, map: texture ?? null }));
   for (const mesh of meshes) {
     mesh.castShadow = false;
     mesh.receiveShadow = false;

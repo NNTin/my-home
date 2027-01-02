@@ -77,11 +77,17 @@ function lightNums(source: string, { points, pointShadows, shadows }: Lights): s
   return counts.reduce((text, [name, n]) => text.replaceAll(name, String(n)), source);
 }
 
-function fragment(patched: boolean, lights: Lights, defines: readonly string[]): string {
+function fragment(
+  patched: boolean,
+  lights: Lights,
+  defines: readonly string[],
+  lambert = false,
+): string {
+  const lib = lambert ? ShaderLib.lambert : ShaderLib.physical;
   const shader = {
     uniforms: {},
-    vertexShader: ShaderLib.physical.vertexShader,
-    fragmentShader: ShaderLib.physical.fragmentShader,
+    vertexShader: lib.vertexShader,
+    fragmentShader: lib.fragmentShader,
   };
   if (patched) {
     patchSurface(shader, surfaceOf(new MeshStandardMaterial()));
@@ -132,6 +138,7 @@ const ENVIRONMENT = [
   'ENVMAP_MAX_LOD 8.0',
   'ENVMAP_SIZE 256.0',
 ];
+const ACTOR = ['LAMBERT', 'USE_MAP', ...ENVIRONMENT.slice(1)];
 const MATERIALS: [string, string[]][] = [
   ['standard', STANDARD],
   ['standard with a map', ['STANDARD', 'USE_MAP']],
@@ -211,4 +218,26 @@ describe('the standard shader as three compiles it for WebGL 2, checked by glsla
       setBakedLamps(false);
     }
   });
+
+  it.each([false, true])(
+    'compiles the actors’ Lambert with the patches, its map and the environment, baked %s',
+    (baked) => {
+      setBakedLamps(baked);
+      try {
+        for (const [name, lights] of LIGHTS) {
+          const source = fragment(true, lights, ACTOR, true);
+          expect(source).toContain('interiorRoomAt()');
+          expect(compiles(source, `actor-${String(baked)}-${name}`), name).toBe('');
+        }
+        const broken = fragment(true, PHONE, ACTOR, true).replace(
+          'iblIrradiance *= interiorScale',
+          'iblIrradianceTypo *= interiorScale',
+        );
+        expect(broken).toContain('iblIrradianceTypo');
+        expect(compiles(broken, `broken-actor-${String(baked)}`)).toMatch(/undeclared identifier/);
+      } finally {
+        setBakedLamps(false);
+      }
+    },
+  );
 });
