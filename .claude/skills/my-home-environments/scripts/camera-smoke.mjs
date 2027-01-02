@@ -3,7 +3,7 @@ import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
-import { addSiteScript, launch } from './browser.mjs';
+import { addSiteScript, explainLoads, launch } from './browser.mjs';
 import { parseMultipart, storedPhoto, storedRender } from './camera-uploads.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
@@ -143,7 +143,7 @@ async function open(browser, label, { denyCamera = false } = {}) {
         Promise.reject(new DOMException('refused', 'NotAllowedError'));
     });
   }
-  const page = await context.newPage();
+  const page = explainLoads(await context.newPage());
   page.on('pageerror', (error) => errors.push(`${label}: pageerror: ${error.message}`));
   await page.goto(new URL('/?walk=first&hints=off', base).href, {
     waitUntil: 'networkidle',
@@ -225,7 +225,7 @@ async function viewCheckWithoutAr(browser) {
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await context.newPage();
+  const page = explainLoads(await context.newPage());
   page.on('pageerror', (error) => errors.push(`measurement page: pageerror: ${error.message}`));
   await page.goto(new URL('/?android=measure', base).href, {
     waitUntil: 'domcontentloaded',
