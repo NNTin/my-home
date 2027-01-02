@@ -144,6 +144,8 @@ export function replayTrajectory(
 
 const seconds = (t: number) => (t / 1000).toFixed(1);
 const value = (score: number | undefined) => score?.toFixed(3) ?? '–';
+const corrected = ({ adjustment }: ReplayDecision) =>
+  adjustment ? `${adjustment.distanceM.toFixed(2)} m, ${adjustment.turnDeg.toFixed(1)}°` : '–';
 
 export function trajectoryMarkdown(replay: TrajectoryReplay): string {
   const first = replay.decisions.find(({ position }) => position && position.status !== 'start');
@@ -161,11 +163,11 @@ export function trajectoryMarkdown(replay: TrajectoryReplay): string {
       : []),
     `Largest between-frame alignment correction during continuous tracking ${replay.maxFrameCorrectionM.toFixed(3)} m.`,
     '',
-    '| Time | Decision | Room | Score | Position margin |',
-    '| --- | --- | --- | --- | --- |',
+    '| Time | Decision | Room | Score | Position margin | Correction | Verification |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...replay.decisions.map(
       (row) =>
-        `| ${seconds(row.t)} s | ${row.status} | ${row.position?.room ?? '–'} | ${value(row.best?.score)} | ${value(row.margin)} |`,
+        `| ${seconds(row.t)} s | ${row.status} | ${row.position?.room ?? '–'} | ${value(row.best?.score)} | ${value(row.margin)} | ${corrected(row)} | ${row.verification ?? '–'} |`,
     ),
     '',
     '| Time | Room change | Reason |',

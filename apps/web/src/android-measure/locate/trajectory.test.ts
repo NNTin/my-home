@@ -254,7 +254,7 @@ describe('continuous Android localization', () => {
     for (let search = 1; search <= 20; search++) {
       const floor = start.wantsFloor();
       if (floor) floorWide.push(search);
-      start.judge(model(), [fit], hint.pose, floor);
+      start.judge(model(), [fit], hint.pose, floor, null);
     }
     expect(floorWide).toEqual([2, 4, 10, 15, 20]);
   });
@@ -273,7 +273,7 @@ describe('continuous Android localization', () => {
     expect(Math.hypot(tracked.x - end.x, tracked.z - end.z)).toBeLessThan(0.3);
   }, 30_000);
 
-  it('keeps a refined start while the phone stands still and its depth fits nowhere in the home', () => {
+  it('hands a settled start over to tracking, which keeps the position while the phone stands still', () => {
     const tracker = new TrajectoryTracker(model());
     tracker.setHint(composePlan(NEAR_START, invertPlan(SESSION)), view(stepAt(0), 0).pose);
     walkedAndSettled(tracker);
@@ -282,7 +282,7 @@ describe('continuous Android localization', () => {
     const decisions = searched(tracker, SETTLED_MS, 16, () => here, NOWHERE);
     expect(decisions.length).toBeGreaterThan(8);
     expect(new Set(decisions.map(({ verification }) => verification))).toEqual(
-      new Set(['held while standing still']),
+      new Set(['retained on later views']),
     );
     expect(new Set(decisions.map(({ status }) => status))).toEqual(new Set(['tracking']));
     const tracked = decisions.at(-1)?.position;
@@ -290,25 +290,35 @@ describe('continuous Android localization', () => {
     expect(Math.hypot(tracked.x - here.x, tracked.z - here.z)).toBeLessThan(0.3);
   }, 30_000);
 
-  it('still drops a start that depth contradicts once the phone has moved, or when it fits elsewhere', () => {
+  it('drops a start that has not settled when depth contradicts it, or when it fits elsewhere', () => {
     const begin = () => {
       const tracker = new TrajectoryTracker(model());
       tracker.setHint(composePlan(NEAR_START, invertPlan(SESSION)), view(stepAt(0), 0).pose);
-      walkedAndSettled(tracker);
       return tracker;
     };
-    const walking = searched(
-      begin(),
-      SETTLED_MS,
-      8,
-      (n) => stepAt(Math.max(0, 16 - 2 * n)),
-      NOWHERE,
-    );
+    const walking = searched(begin(), 0, 8, (n) => stepAt(2 * n), NOWHERE);
     expect(walking.at(-1)?.status).toBe('pending');
     const elsewhere = [{ ...NOWHERE[0], plan: ELSEWHERE, score: 0.6, depth: 0.7, conflicts: 0.05 }];
-    const still = searched(begin(), SETTLED_MS, 8, () => stepAt(18), elsewhere);
+    const still = searched(begin(), 0, 8, (n) => stepAt(2 * n), elsewhere);
     expect(still.at(-1)?.status).toBe('pending');
   }, 30_000);
+
+  it('hands a start over only once it has settled and its refinement stays within the spread', () => {
+    const hint = { plan: SESSION, pose: view(stepAt(0), 0).pose };
+    const start = new WalkStart(hint);
+    const fit = { plan: SESSION, score: 0.8, depth: 0.7, outside: 0, conflicts: 0, crossings: 0 };
+    const rival = { ...fit, plan: ELSEWHERE, score: 0.5 };
+    const turned = { ...SESSION, yaw: SESSION.yaw + 0.5 };
+    const handOver = (current: typeof SESSION) => {
+      const verdict = start.judge(model(), [fit, rival], hint.pose, start.wantsFloor(), current);
+      expect(verdict.margin).toBeCloseTo(0.3);
+      return verdict.kind === 'refined' && verdict.settled;
+    };
+    const early = Array.from({ length: 4 }, () => handOver(SESSION));
+    expect(early).toEqual([false, false, false, false]);
+    expect(handOver(turned)).toBe(false);
+    expect(handOver(SESSION)).toBe(true);
+  });
 
   it('keeps a verified position without a start through a still spell of unusable depth', () => {
     const tracker = new TrajectoryTracker(model());
