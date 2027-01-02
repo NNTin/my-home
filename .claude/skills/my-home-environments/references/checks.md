@@ -107,7 +107,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   other lamps (a phone), and the shader program count and the compile counter are what they were. The readout's
   **Copy** is clicked once per device at rest: the clipboard holds the markdown table (commit, mode, viewport,
   browser, this device's budgets), the button says "Copied", nothing is drawn, and the copied idle count is 0; the
-  table is printed, to paste into a pull request.
+  table is printed, to paste into a pull request. The table holds its fixed rows, a row per loaded model and, on a
+  build with the move counters, the report's own rows "GPU time of a frame, by kind" and "Last move" once each,
+  and no other line (`perf-copy.mjs`; the web's `perfReport.test.ts` runs the same rule on the app's copy).
   Then the **named views**
   (`docs/views.md`), on a phone and on a desktop: `?view=cutaway` and `?view=eye` open from their links, settle,
   keep their address and show no room names, the cutaway has no focus switch and no `apartment=` in its address, the level button moves the cutaway to another level (the address follows) and "Free" then "Cutaway" opens on that level again, and "Free" and "Cutaway" switch back and forth without a compile (the cutaway opened again after eye level prints a trace of leaving that page: the longest task, what the GPU process did meanwhile and what its longest span held, such as destroying the old page's WebGL context); `?view=section` stays within the whole house's draw-call budget,
