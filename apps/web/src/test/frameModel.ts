@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Scene, type Object3D, type Vector2, type WebGLExtensions } from 'three';
 import { vi } from 'vitest';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
+import { roomCaptured } from '../lighting/captures';
 import { FrameGovernor, type FrameState, type Tier } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import type { FrameFenceContext } from '../scene/frameFence';
@@ -30,6 +31,8 @@ export interface GpuCosts {
   jitter?: number;
 }
 
+export type Gate = 'app' | 'anySlot' | 'oneSlot';
+
 export interface ModelOptions {
   costs: GpuCosts;
   quality: Quality;
@@ -37,7 +40,14 @@ export interface ModelOptions {
   seed?: number;
   adapts?: boolean;
   capturesAfterWalk?: boolean;
+  gate?: Gate;
 }
+
+const GATES: Record<Gate, (background: boolean) => boolean> = {
+  app: (background) => background,
+  anySlot: () => false,
+  oneSlot: () => true,
+};
 
 export interface Drawn {
   at: number;
@@ -205,6 +215,7 @@ function startModel(options: ModelOptions) {
     const captured = !moving && capturesStale;
     if (captured) {
       capturesStale = false;
+      roomCaptured();
       gpu.submit(jittered(costs.captures));
     }
     drawing = tier;
@@ -223,11 +234,13 @@ function startModel(options: ModelOptions) {
     sunFollowsMove = moving;
     return report();
   };
+  const gate = GATES[options.gate ?? 'app'];
   const turn = () =>
     frameTurn(governor, {
       compiling: () => false,
-      gpuBehind: (background) => output.gpuBehind(background),
+      gpuBehind: (background) => output.gpuBehind(gate(background)),
       again: () => invalidate(),
+      onGpu: () => output.fence.onGpu(),
       draw: (tier) => draw(tier, false),
     });
   function vsyncFrame() {

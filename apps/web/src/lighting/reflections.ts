@@ -1,6 +1,7 @@
 import type { GraphicsChoice } from '@my-home/shared';
 import { Color, type Scene, type Texture, type Vector3, type WebGLRenderTarget } from 'three';
 import type { Vec3 } from '../geom/types';
+import { roomCaptured } from './captures';
 import type { SceneEnvironment } from './environment';
 import { insideLampOutline, roomAt, type LampRoom, type RoomSpace } from './lamps';
 import { RoomCubes, type RoomCubeUniforms } from './roomCubes';
@@ -124,6 +125,7 @@ export class RoomReflections {
       const bounds = roomBounds(room, view.at);
       const start = performance.now();
       const target = this.environment.room(scene, bounds.at, this.background.set(view.background));
+      roomCaptured();
       performance.measure(REFLECTION_MEASURE, { start, end: performance.now() });
       this.room?.target.dispose();
       this.room = { key, id: room.id, target, bounds };

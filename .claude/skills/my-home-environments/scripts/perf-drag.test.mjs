@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import { linksTold, noLinks } from './drag-profile.mjs';
-import { dragRun } from './perf-drag.mjs';
+import { DRAG_BEHIND_DRAG, DRAG_BEHIND_REST, WALK_AT_ONCE } from './move-records.mjs';
+import { dragMoves, dragRun } from './perf-drag.mjs';
 
-function page({ onMove = () => {}, tallied = true, drawEvery = 1 } = {}) {
-  const state = { frames: 0, programs: 40, late: [], at: [1, 2] };
+const spent = (frames) => ({
+  moving: { frames, ms: frames * 1100 },
+  refine: { frames: 0, ms: 0 },
+  rest: { frames: 1, ms: 900 },
+  captures: { frames: 0, ms: 0 },
+});
+
+function page({ onMove = () => {}, tallied = true, drawEvery = 1, counted = false } = {}) {
+  const state = { frames: 0, programs: 40, late: [], at: [1, 2], moves: [{ ...WALK_AT_ONCE }] };
   const tally = { links: 7, linked: ['MeshStandardMaterial [USE_MAP]'] };
   globalThis.requestAnimationFrame = (run) => {
     state.frames++;
@@ -17,9 +25,13 @@ function page({ onMove = () => {}, tallied = true, drawEvery = 1 } = {}) {
       compileRuns: 0,
       heldFrames: 0,
       lateLinks: state.late,
+      ...(counted ? { moves: state.moves, gpu: spent(state.frames) } : {}),
     }),
     __myHomeDrag: {
-      begin: () => 'item-1',
+      begin: () => {
+        state.moves = [...state.moves, { ...DRAG_BEHIND_DRAG, n: state.moves.length + 1 }];
+        return 'item-1';
+      },
       where: () => [...state.at],
       move: ([dx, dz]) => {
         state.at = [1 + dx, 2 + dz];
@@ -116,5 +128,72 @@ describe('one drag of the drag profile, in the page', () => {
     const run = await dragRun([PATH, 20]);
     assert.equal(run.frames, 0);
     assert.equal(run.shown, undefined);
+  });
+});
+
+describe('the first frame of each drag, on the move counters', () => {
+  afterEach(() => {
+    delete globalThis.window;
+    delete globalThis.requestAnimationFrame;
+  });
+
+  it('takes the moves the drag started and the GPU time of its frames from the page', async () => {
+    page({ counted: true });
+    const run = await dragRun([PATH, 1000]);
+    assert.deepEqual(run.moves, [{ ...DRAG_BEHIND_DRAG, n: 2 }]);
+    assert.ok(run.gpu.after.moving.frames > run.gpu.before.moving.frames);
+  });
+
+  it('has no moves to tell from a build before the counters', async () => {
+    page();
+    const run = await dragRun([PATH, 1000]);
+    assert.equal(run.moves, null);
+    assert.deepEqual(run.gpu, { before: null, after: null });
+  });
+
+  const profiled = (runs) => {
+    const checks = [];
+    const log = mock.method(console, 'log', () => undefined);
+    try {
+      dragMoves('desktop', runs, (name, ok, detail) => checks.push({ name, ok, detail }));
+      return { checks, logged: log.mock.calls.map((call) => call.arguments[0]) };
+    } finally {
+      log.mock.restore();
+    }
+  };
+  const run = (moves) => ({
+    moves,
+    gpu: { before: spent(2), after: spent(5) },
+  });
+
+  it('passes drags whose first frame came at once or behind the frames of a drag, and tells their GPU time', () => {
+    const { checks, logged } = profiled([
+      run([{ ...WALK_AT_ONCE, source: 'drag', tier: 'beautiful' }]),
+      run([DRAG_BEHIND_DRAG]),
+    ]);
+    assert.deepEqual(
+      checks.map(({ name, ok }) => ({ name, ok })),
+      [{ name: 'on a desktop: no drag waited for the GPU behind frames at rest', ok: true }],
+    );
+    assert.deepEqual(logged, [
+      'drag   on a desktop: GPU time of a frame while dragging moving 6 × 1100.0 ms',
+    ]);
+  });
+
+  it('fails a drag held for the GPU behind a frame at rest, and a drag that started no move', () => {
+    const held = profiled([run([DRAG_BEHIND_DRAG]), run([DRAG_BEHIND_REST])]).checks[0];
+    assert.equal(held.ok, false);
+    assert.match(held.detail, /; drag: first frame in 114 turns.*no frame of a move on it$/);
+    assert.equal(profiled([run([])]).checks[0].ok, false);
+    assert.equal(profiled([run([DRAG_BEHIND_DRAG]), run(null)]).checks[0].ok, false);
+  });
+
+  it('skips the check for a build before the move counters', () => {
+    const { checks, logged } = profiled([{ moves: null, gpu: { before: null, after: null } }]);
+    assert.deepEqual(checks, []);
+    assert.deepEqual(logged, [
+      'drag   on a desktop: GPU time of a frame while dragging not measured',
+      "skip  on a desktop: the drags' move counters: a build before them",
+    ]);
   });
 });

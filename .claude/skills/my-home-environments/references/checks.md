@@ -260,7 +260,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   give drag events, committed updates, world rebuilds, the static and dynamic rebuild, the collision checks, frame
   intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame). A drag must link
   no shader program: the calls of `linkProgram` during the drag are counted, so a program released and another
-  linked in one drag still counts.
+  linked in one drag still counts. No drag may wait for the GPU behind frames at rest: by `?perf=1`'s moves,
+  each drag's first frame is held for the GPU only while a frame of a move (the drag before's) is on it; the
+  `drag` lines give the GPU time of a frame of each kind while dragging, and a build without the moves skips this.
 - `node $S/benchmark-summary.mjs --jobs DIR --out DIR --commit SHA --branch NAME [--baseline FILE] [--baseline-run ID]`:
   the rendering benchmark's jobs (every `job.json` under `--jobs`) merged into `benchmark.json`, and its short
   `summary.md`. Per device × scene, the median across runs of each run's median, p95, worst and GPU median, with
@@ -287,9 +289,12 @@ soakSeconds }, commit, reference: { beforeMs, afterMs }, runs: [{ context, kept 
   minimap tracks the figure, that the pad walks it from the Bath room door to the toilet, and, after putting
   the figure at the stair from the enlarged map, that the pad walks it up and the minimap switches level; and
   in `auto` walking draws fast frames and one beautiful frame follows when the figure stops (the walk starts as
-  soon as the view is settled, as a person's would; the check prints each mark's count, when the first fast
-  frame came, what held the frames, the walk's frames, held frames and compiles and the last still's time,
-  `walk-tiers.mjs`); and held sideways
+  soon as the view is settled, as a person's would). By `?perf=1`'s moves, the walk's first frame is drawn fast
+  and held for the GPU only while a frame of a move is on it, and every mark after it is fast; a build without
+  the moves is checked by its marks alone, a fast frame while walking and no beautiful one after it. The check
+  prints each mark's count, when the first fast frame came, what held the frames, the walk's frames, held
+  frames and compiles, the last still's time, the GPU time of a frame of each kind and the walk's moves
+  (`walk-tiers.mjs`, `move-counters.mjs`); and held sideways
   (844x390) the `?perf=1` readout starts folded, covers no
   walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright is a dependency of the workspace
   package `@my-home/skills` (`pnpm install`; its version is the one in `pnpm-lock.yaml`), Chromium is in

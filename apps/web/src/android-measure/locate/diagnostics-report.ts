@@ -1,5 +1,6 @@
 import type { DiagnosticsMeta } from '@my-home/shared/diagnostics';
 import type { CorrectionLine, PerfLine, ShownLine, ShownWhy } from '@my-home/shared/locate';
+import { gpuTimes, gpuTimesAdded, noGpuTimes, type GpuTimes } from '../../quality/frameWork';
 import { quantile } from '../hands/stats';
 import type { Recording, RecordingLine } from './recording';
 
@@ -31,6 +32,8 @@ export interface DiagnosticsDigest {
   arMs: number[];
   arOnGpu: number[];
   arOnGpuMost: number | null;
+  viewerGpu: GpuTimes | null;
+  arGpu: GpuTimes | null;
   pageFrames: number[];
   overlayChanges: number[];
   thermal: string[];
@@ -72,6 +75,10 @@ export function viewDigest(shown: readonly ShownLine[]): ViewDigest {
 
 const p95Of = (times: PerfLine['frameMs']) => times?.p95 ?? 0;
 const mostOf = (values: readonly number[]) => (values.length ? Math.max(...values) : null);
+const gpuSummed = (times: readonly PerfLine['viewerGpu'][]) =>
+  times.some((t) => t !== undefined)
+    ? times.reduce<GpuTimes>((sum, t) => (t ? gpuTimesAdded(sum, t) : sum), noGpuTimes())
+    : null;
 
 export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
   const perf = linesOf(recording, 'perf') as Timed<PerfLine>[];
@@ -94,6 +101,8 @@ export function digestDiagnostics(recording: Recording): DiagnosticsDigest {
     arMs: perf.map((l) => l.arMs),
     arOnGpu: perf.flatMap((l) => (l.arOnGpu ? [l.arOnGpu.mean] : [])),
     arOnGpuMost: mostOf(perf.flatMap((l) => (l.arOnGpu ? [l.arOnGpu.most] : []))),
+    viewerGpu: gpuSummed(perf.map((l) => l.viewerGpu)),
+    arGpu: gpuSummed(perf.map((l) => l.arGpu)),
     pageFrames: perf.map((l) => l.pageFrames),
     overlayChanges: perf.map((l) => l.overlayChanges),
     thermal,
@@ -111,6 +120,7 @@ const or = (value: string | number | null, missing: string) =>
   value === null ? missing : String(value);
 const times = (t: PerfLine['frameMs']) =>
   t ? `median ${t.p50} ms, p95 ${t.p95} ms, max ${t.max} ms` : 'none';
+const gpuOr = (gpu: GpuTimes | null) => (gpu ? gpuTimes(gpu) : 'not recorded');
 const whys = (counts: Partial<Record<ShownWhy, number>>) =>
   Object.entries(counts)
     .map(([why, n]) => `${why} ${n}`)
@@ -140,6 +150,7 @@ function renderLines(d: DiagnosticsDigest, last: PerfLine | undefined): string[]
     `- AR frame callbacks, p95 of each second: started late ${spread(d.late, 1)} ms, worked ${spread(d.work, 1)} ms; busy ${spread(d.busy)} ms a second`,
     `- the home viewer under AR, a second: ${spread(d.viewerFrames)} frames, drawing ${spread(d.viewerMs)} ms${tier}; ${d.viewerBeautiful} beautiful frames in all`,
     `- the AR home view, a second: ${spread(d.arFrames)} frames, drawing ${spread(d.arMs)} ms; frames on the GPU after each, itself included: ${spread(d.arOnGpu, 1)}, at most ${or(d.arOnGpuMost, 'unknown')}`,
+    `- GPU time of a frame, by kind: the home viewer ${gpuOr(d.viewerGpu)}; the AR home view ${gpuOr(d.arGpu)}`,
   ];
 }
 

@@ -375,13 +375,13 @@ export function FrameLoop({
       compiling: () => p.compiling,
       gpuBehind: (background) => output.gpuBehind(background) && !pacedByXr,
       again: () => ask('gpu-behind')(),
+      onGpu: () => output.fence.onGpu(),
       draw: (tier) => {
         const lamps = countViewerFrame(gl, tier, drawFrame, output.fence);
         lampChanges.current += lamps.reassigned;
 
         const late = newPrograms(gl, p.programs);
         p.lateLinks.push(...late);
-        const { shadowLights, lightsAtEye } = visibleLights(scene, camera.position);
         return {
           drawCalls: gl.info.render.calls,
           triangles: gl.info.render.triangles,
@@ -392,11 +392,10 @@ export function FrameLoop({
           textures: gl.info.memory.textures,
           textureFiles: finishSet.textures.counts().loaded,
           textureFailures: finishSet.textures.counts().failed,
-          shadowLights,
+          ...visibleLights(scene, camera.position),
           litLamps: lamps.lit,
           lampChanges: lampChanges.current,
           lampOutput: lamps.output,
-          lightsAtEye,
           sunLight: lights.sun.intensity,
           environmentLight: scene.environmentIntensity,
           exposure: rig.exposure,

@@ -9,6 +9,7 @@ import {
   table,
   verdict,
 } from './drag-profile.mjs';
+import { firstFrames, gpuAdded, gpuBetween, gpuTold } from './move-counters.mjs';
 
 const { GITHUB_STEP_SUMMARY: summary } = process.env;
 const DRAG_RUNS = 5;
@@ -30,6 +31,8 @@ export async function dragRun([path, shownMs]) {
       late: [...(perf?.lateLinks ?? [])],
     };
   };
+  const perfBefore = window.__myHomePerf?.();
+  const movedBefore = perfBefore?.moves?.at(-1)?.n ?? 0;
   const id = drag.begin();
   if (id === undefined) return null;
   const start = drag.where(id);
@@ -65,6 +68,10 @@ export async function dragRun([path, shownMs]) {
   const waited = performance.now();
   while (drawn() <= afterLast && performance.now() - waited < shownMs) await frame();
   const shown = drawn() > afterLast ? performance.now() - waited : undefined;
+  const perfAfter = window.__myHomePerf?.();
+  const moves = Array.isArray(perfAfter?.moves)
+    ? perfAfter.moves.filter((move) => move.n > movedBefore)
+    : null;
   drag.cancel();
   await frame();
   await frame();
@@ -83,6 +90,8 @@ export async function dragRun([path, shownMs]) {
     held,
     late,
     stamps,
+    moves,
+    gpu: { before: perfBefore?.gpu ?? null, after: perfAfter?.gpu ?? null },
   };
 }
 
@@ -98,6 +107,22 @@ async function idleRun(steps) {
 }
 
 const same = (a, b) => a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
+
+export function dragMoves(device, dragged, check) {
+  const gpu = gpuAdded(dragged.map((run) => gpuBetween(run.gpu?.before, run.gpu?.after)));
+  console.log(`drag   on a ${device}: GPU time of a frame while dragging ${gpuTold(gpu)}`);
+  const counted = dragged.filter((run) => Array.isArray(run.moves));
+  if (!counted.length) {
+    console.log(`skip  on a ${device}: the drags' move counters: a build before them`);
+    return;
+  }
+  const verdicts = counted.map((run) => firstFrames(run.moves));
+  check(
+    `on a ${device}: no drag waited for the GPU behind frames at rest`,
+    counted.length === dragged.length && verdicts.every((v) => v.ok),
+    verdicts.map((v) => v.detail).join('; '),
+  );
+}
 
 export async function dragProfile(device, { context, page }, check) {
   const there = await page.evaluate(() => window.__myHomeDrag !== undefined);
@@ -137,6 +162,7 @@ export async function dragProfile(device, { context, page }, check) {
       )
       .join('; '),
   );
+  dragMoves(device, dragged, check);
   check(`on a ${device}: a drag links no shader program`, noLinks(dragged), linksTold(dragged));
   check(
     `on a ${device}: cancelling the drag put the item back where it started`,

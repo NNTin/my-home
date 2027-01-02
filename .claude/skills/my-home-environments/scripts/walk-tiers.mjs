@@ -1,3 +1,5 @@
+import { admittedAt, firstFrames, gpuBetween, gpuTold, movesSince } from './move-counters.mjs';
+
 export const FAST = 'moving/fast';
 
 export function walkTiers(samples) {
@@ -31,10 +33,24 @@ export function walkTiersDetail(tiers, before, after) {
   const perf = after
     ? `frames ${change(before, after, 'frames')}, held frames ${change(before, after, 'heldFrames')}, ` +
       `compile runs ${change(before, after, 'compileRuns')}, last still ${ms(after.stillMs)} ` +
-      `(${after.stills ?? '?'} stills), median frame ${ms(after.medianFrameMs)}`
+      `(${after.stills ?? '?'} stills), median frame ${ms(after.medianFrameMs)}, ` +
+      `GPU time of a frame ${gpuTold(gpuBetween(before?.gpu, after.gpu))}`
     : 'no perf readout';
   const held = tiers.held.length > 0 ? `held by ${tiers.held.join(', ')}` : 'held by nothing';
   return `${counts}; ${first}; ${held}; ${perf}`;
+}
+
+export function walkVerdict(samples, before, after) {
+  const tiers = walkTiers(samples);
+  const detail = walkTiersDetail(tiers, before, after);
+  const moves = movesSince(before, after);
+  if (moves === undefined)
+    return { ok: tiers.ok, detail: `${detail}; a build before the move counters: the window kept` };
+  const first = firstFrames(moves, 'fast');
+  const from = moves[0] && admittedAt(moves[0]);
+  const late = samples.filter((s) => from !== undefined && s.t >= from && s.mark !== FAST);
+  const stayed = late.length ? `; after its first frame ${late[0].mark}` : '';
+  return { ok: first.ok && late.length === 0, detail: `${detail}; ${first.detail}${stayed}` };
 }
 
 const perfOf = (page) => page.evaluate(() => window.__myHomePerf?.());
@@ -48,6 +64,7 @@ export async function walkStarts(page) {
       const scene = document.querySelector(selector);
       window.__marks.push({
         at: performance.now() - from,
+        t: performance.now(),
         mark: `${scene?.dataset.frame}/${scene?.dataset.tier}`,
         held: document.documentElement.getAttribute('data-app-held') ?? '',
       });
@@ -57,6 +74,6 @@ export async function walkStarts(page) {
 }
 
 export async function walkEnds(page, before) {
-  const tiers = walkTiers(await page.evaluate(() => window.__marks));
-  return { ok: tiers.ok, detail: walkTiersDetail(tiers, before, await perfOf(page)) };
+  const samples = await page.evaluate(() => window.__marks);
+  return walkVerdict(samples, before, await perfOf(page));
 }

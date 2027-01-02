@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
+import { roomCaptured } from '../lighting/captures';
+import { FRAME_KINDS, noGpuTimes } from '../quality/frameWork';
+import type { Clock } from '../scope/scope';
+import { manualClock } from '../test/manualClock';
 import { FRAMES_IN_FLIGHT, frameFence, type FrameFenceContext } from './frameFence';
-import { GPU_WAIT_MS } from './gpuIdle';
+import { GPU_POLL_MS, GPU_WAIT_MS } from './gpuIdle';
 
 const SIGNALED = 0x9119;
 const UNSIGNALED = 0x9118;
@@ -235,11 +239,102 @@ describe('the frames in flight', () => {
     webgl1.placed();
     expect(webgl1.clear()).toBe(true);
     await expect(webgl1.idle()).resolves.toBeUndefined();
+    expect(webgl1.onGpu()).toEqual([]);
+    expect(webgl1.gpu()).toEqual(noGpuTimes());
     const { gl, flush } = slowGpu(3000);
     const none = frameFence({ ...gl, fenceSync: () => null }, GPU_WAIT_MS, () => 0, 1);
     none.placed();
     none.placed();
     expect(none.clear()).toBe(true);
     expect(flush).not.toHaveBeenCalled();
+  });
+});
+
+function watchedGpu(cost: number) {
+  const slow = slowGpu(cost);
+  const { clock, advance, pending } = manualClock();
+  const watch: Clock = {
+    setTimeout: (run, ms) => {
+      const due = slow.gpu.at + ms;
+      return clock.setTimeout(() => {
+        slow.gpu.at = due;
+        run();
+      }, ms);
+    },
+    clearTimeout: (id) => clock.clearTimeout(id),
+  };
+  const to = (ms: number) => {
+    advance(ms - slow.gpu.at);
+    slow.gpu.at = ms;
+  };
+  return { ...slow, watch, to, pending };
+}
+
+describe('the GPU time of each kind of frame', () => {
+  it.each([1, 8, 40, 300, 1500])(
+    'reads a GPU taking %i ms a frame within half a frame turn, from the fences a move looks at',
+    (cost) => {
+      const { gl, gpu, submit, now } = slowGpu(cost);
+      const fence = frameFence(gl, GPU_WAIT_MS, now);
+      for (gpu.at = 0; gpu.at < 30_000; gpu.at += RAF_MS) {
+        if (!fence.clear()) continue;
+        submit();
+        fence.placed({ frameKind: 'moving', interactive: true });
+      }
+      const { frames, ms } = fence.gpu().moving;
+      expect(frames).toBeGreaterThan(10);
+      expect(Math.abs(ms / frames - cost)).toBeLessThanOrEqual(RAF_MS / 2);
+      expect(fence.gpu().rest).toEqual({ frames: 0, ms: 0 });
+    },
+  );
+
+  it('tells each frame’s kind, a frame during which a room was captured as a capture, and which are on the GPU', () => {
+    const { gl, gpu, submit, now } = slowGpu(40);
+    const fence = frameFence(gl, GPU_WAIT_MS, now, 4);
+    submit();
+    fence.placed({ frameKind: 'moving', interactive: true });
+    roomCaptured();
+    submit();
+    fence.placed({ frameKind: 'refine' });
+    submit();
+    fence.placed();
+    const busy = fence.onGpu();
+    expect(busy).toEqual([
+      expect.objectContaining({ kind: 'moving', interactive: true, ms: undefined }),
+      expect.objectContaining({ kind: 'captures', interactive: false, ms: undefined }),
+      expect.objectContaining({ kind: 'rest', interactive: false, ms: undefined }),
+    ]);
+    for (gpu.at = RAF_MS; gpu.at <= 200; gpu.at += RAF_MS) fence.clear();
+    expect(fence.onGpu()).toEqual([]);
+    for (const { ms } of busy) expect(Math.abs((ms ?? 0) - 40)).toBeLessThanOrEqual(RAF_MS / 2);
+    const spent = fence.gpu();
+    expect(FRAME_KINDS.map((kind) => spent[kind].frames)).toEqual([1, 0, 1, 1]);
+    expect(spent.moving.ms + spent.rest.ms + spent.captures.ms).toBe(120);
+  });
+
+  it('times the frames on the GPU while no frame turn looks, every GPU_POLL_MS, and stops looking once none is left', () => {
+    const watched = watchedGpu(30);
+    const fence = frameFence(watched.gl, GPU_WAIT_MS, watched.now, FRAMES_IN_FLIGHT, watched.watch);
+    const unwatched = slowGpu(30);
+    const blind = frameFence(unwatched.gl, GPU_WAIT_MS, unwatched.now);
+    for (let frame = 0; frame < 2; frame += 1) {
+      watched.submit();
+      fence.placed();
+      unwatched.submit();
+      blind.placed();
+    }
+    expect(watched.pending()).toBe(1);
+    watched.to(100);
+    unwatched.gpu.at = 100;
+    expect(fence.inFlight()).toBe(0);
+    expect(fence.gpu().rest).toEqual({ frames: 2, ms: 62.5 });
+    expect(watched.pending()).toBe(0);
+    expect(blind.gpu().rest.frames).toBe(0);
+    expect(GPU_POLL_MS).toBe(25);
+    watched.submit();
+    fence.placed();
+    expect(watched.pending()).toBe(1);
+    fence.dispose();
+    expect(watched.pending()).toBe(0);
   });
 });

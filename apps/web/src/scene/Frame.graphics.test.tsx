@@ -78,7 +78,7 @@ vi.mock('./output', () => ({
       gpu.background.push(background);
       return gpu.behind;
     };
-    fence = { inFlight: () => gpu.onGpu };
+    fence = { inFlight: () => gpu.onGpu, onGpu: () => [] };
     compile = () => Promise.resolve();
     dispose = () => undefined;
     onDrawn = () => undefined;

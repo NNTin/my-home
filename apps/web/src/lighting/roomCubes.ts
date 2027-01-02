@@ -1,5 +1,6 @@
 import type { Scene, Texture, Vector3, WebGLRenderTarget } from 'three';
 import type { Vec3 } from '../geom/types';
+import { roomCaptured } from './captures';
 import { insideLampOutline, roomAt, type LampRoom } from './lamps';
 
 export const ROOM_CUBE_SLOTS = 3;
@@ -97,6 +98,7 @@ export class RoomCubes {
   private captureRoom(scene: Scene, room: LampRoom, version: number): void {
     const at = capturePoint(room);
     const target = this.capture(scene, at);
+    roomCaptured();
     this.cubes.get(room.id)?.target.dispose();
     this.cubes.delete(room.id);
     this.cubes.set(room.id, { version, target, bounds: { ...boxOf(room), at } });
