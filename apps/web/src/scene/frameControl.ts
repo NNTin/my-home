@@ -26,6 +26,7 @@ export interface FrameControl {
   cameraJumped(): void;
   useStencil(): void;
   beautifulReady(): Promise<boolean>;
+  idle(): Promise<void>;
   drawNow(tier: Tier): void;
   askLights(asked: LightsAsked | undefined): void;
   baking(): boolean;

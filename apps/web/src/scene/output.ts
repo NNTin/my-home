@@ -372,8 +372,8 @@ export class FrameOutput {
     this.bloomed.bloomStrength.value = bloom?.strength ?? 0;
   }
 
-  gpuBehind(atRest = false): boolean {
-    return !this.fence.clear(atRest);
+  gpuBehind(background = false): boolean {
+    return !this.fence.clear(background);
   }
 
   private drawsStill(tier: Tier, light: FrameLight): boolean {

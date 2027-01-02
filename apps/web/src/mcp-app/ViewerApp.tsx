@@ -97,8 +97,8 @@ function Watch({
             }
             const camera = request.camera ?? shot?.camera;
             try {
-              return captureView(
-                get(),
+              return await captureView(
+                get,
                 frame,
                 { ...request, ...(camera && { camera }) },
                 shown(),

@@ -19,7 +19,7 @@ export interface PoseDraw {
     size: { width: number; height: number };
     invalidate(): void;
   };
-  frame: { drawNow(tier: Tier): void };
+  frame: { idle(): Promise<void>; drawNow(tier: Tier): void };
 }
 
 const JPEG_QUALITY = 0.92;
@@ -52,6 +52,7 @@ function aim(camera: PerspectiveCamera, shot: ModelShot) {
 }
 
 export async function renderPose(draw: PoseDraw, shot: ModelShot): Promise<Blob> {
+  await draw.frame.idle();
   const { gl, scene, size, camera, invalidate } = draw.state();
   if (!(camera instanceof PerspectiveCamera)) throw new Error(NO_CAMERA);
   if (gl.getContext().isContextLost()) throw new Error(CONTEXT_LOST);

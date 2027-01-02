@@ -22,6 +22,20 @@ describe('the frame governor', () => {
     expect(still).toBe(1);
   });
 
+  it('tells the sources a person moves from those that move the view on their own', () => {
+    const { governor } = setup();
+    for (const source of ['actors', 'models', 'piece-models', 'live', 'lapse', 'textures'])
+      governor.setMoving(source, true);
+    expect(governor.moving).toBe(true);
+    expect(governor.interactive).toBe(false);
+    for (const source of ['walk', 'orbit', 'drag', 'measure', 'cut', 'view', 'curtains']) {
+      governor.setMoving(source, true);
+      expect(governor.interactive, source).toBe(true);
+      governor.setMoving(source, false);
+    }
+    expect(governor.interactive).toBe(false);
+  });
+
   it.each(['fast', 'auto', 'beautiful'] as const)(
     'asks for no frame while the view rests, in the setting `%s`',
     (setting) => {

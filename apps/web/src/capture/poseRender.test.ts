@@ -61,6 +61,7 @@ function stage({
       invalidate,
     }),
     frame: {
+      idle: () => Promise.resolve(),
       drawNow(tier) {
         if (lost) throw new Error('context lost');
         seen.push({
@@ -94,6 +95,29 @@ describe('the model rendered from a pose', () => {
     const vertical = ((drawn?.fov ?? 0) * Math.PI) / 180;
     expect(2 * Math.atan(Math.tan(vertical / 2) * (4 / 3))).toBeCloseTo(1.1);
     expect(sizes[0]).toEqual([1440, 1080]);
+  });
+
+  it('waits for an idle GPU before it touches the view', async () => {
+    const { draw, seen, sizes } = stage();
+    const drawing = draw();
+    let idle: () => void = () => undefined;
+    const rendered = renderPose(
+      {
+        ...drawing,
+        frame: {
+          idle: () =>
+            new Promise<void>((resolve) => {
+              idle = () => resolve();
+            }),
+          drawNow: (tier) => drawing.frame.drawNow(tier),
+        },
+      },
+      shot,
+    );
+    expect(sizes).toEqual([]);
+    idle();
+    await rendered;
+    expect(seen).toHaveLength(1);
   });
 
   it('shows the model only: no markers, no tripods and no figure', async () => {

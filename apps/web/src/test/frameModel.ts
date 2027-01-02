@@ -23,15 +23,6 @@ const AGENT_FRAME_MS = 100;
 const WALK_STEP = 0.02;
 const MOST_FRAMES_ASKED = 60;
 
-export const INTERACTIVE: ReadonlySet<string> = new Set([
-  'walk',
-  'orbit',
-  'drag',
-  'measure',
-  'cut',
-  'view',
-]);
-
 export interface GpuCosts {
   fast: number;
   beautiful: number;
@@ -205,7 +196,6 @@ function startModel(options: ModelOptions) {
     else sources.delete(source);
     governor.setMoving(source, on);
   };
-  const interactive = () => [...sources].some((source) => INTERACTIVE.has(source));
   const onGpu = () => drawn.filter((frame) => frame.done > now()).length;
 
   const draw = (tier: Tier, still: boolean) => {
@@ -225,7 +215,7 @@ function startModel(options: ModelOptions) {
       tier,
       export: still,
       moving,
-      interactive: interactive(),
+      interactive: governor.interactive,
       sources: [...sources],
       onGpu: before,
       captured,
@@ -236,7 +226,7 @@ function startModel(options: ModelOptions) {
   const turn = () =>
     frameTurn(governor, {
       compiling: () => false,
-      gpuBehind: (atRest) => output.gpuBehind(atRest),
+      gpuBehind: (background) => output.gpuBehind(background),
       again: () => invalidate(),
       draw: (tier) => draw(tier, false),
     });
@@ -415,7 +405,8 @@ function startModel(options: ModelOptions) {
       invalidate();
     },
 
-    drawNow(tier: Tier = 'beautiful') {
+    async drawNow(tier: Tier = 'beautiful') {
+      await output.fence.idle();
       draw(tier, true);
     },
 

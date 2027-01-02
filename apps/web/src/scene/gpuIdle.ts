@@ -1,6 +1,6 @@
 import { createScope } from '../scope/scope';
 
-const GPU_POLL_MS = 25;
+export const GPU_POLL_MS = 25;
 export const GPU_WAIT_MS = 10_000;
 export type GpuFence = Pick<
   WebGL2RenderingContext,

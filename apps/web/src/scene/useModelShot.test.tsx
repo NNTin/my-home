@@ -23,6 +23,7 @@ const draw = (unsettled = 0): ShotDraw => ({
     throw new Error('nothing is drawn in this test');
   },
   frame: {
+    idle: () => Promise.resolve(),
     drawNow: () => undefined,
     finishes: { textures: { unsettled, subscribe: () => () => undefined } },
   },

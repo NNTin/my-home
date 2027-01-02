@@ -21,6 +21,8 @@ export const STEP_DOWN_FRAMES = 30;
 export const SLOW_FRAME_MS = 40;
 export const SLOW_REFINE_MS = 1000;
 
+const INTERACTIVE = new Set(['walk', 'orbit', 'drag', 'measure', 'cut', 'view', 'curtains']);
+
 export interface FrameReport {
   drawCalls: number;
   triangles: number;
@@ -210,6 +212,10 @@ export class FrameGovernor {
 
   get moving(): boolean {
     return this.sources.size > 0;
+  }
+
+  get interactive(): boolean {
+    return [...this.sources].some((source) => INTERACTIVE.has(source));
   }
 
   get held(): string {

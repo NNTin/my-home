@@ -10,6 +10,7 @@ import {
   type Move,
 } from '../test/frameModel';
 import { FRAMES_IN_FLIGHT } from './frameFence';
+import { GPU_WAIT_MS } from './gpuIdle';
 
 const PHONE_GPU: GpuCosts = { fast: 60, beautiful: 120, captures: 180, jitter: 0.2 };
 const SLOW_GPU: GpuCosts = { fast: 300, beautiful: 600, captures: 900, jitter: 0.2 };
@@ -44,8 +45,8 @@ const walkTiersPass = (samples: readonly string[]) => {
 };
 
 function slotsKept(drawn: readonly Drawn[]) {
-  for (const frame of drawn.filter((f) => !f.export)) {
-    const slots = frame.moving ? FRAMES_IN_FLIGHT : 1;
+  for (const frame of drawn) {
+    const slots = frame.interactive && !frame.export ? FRAMES_IN_FLIGHT : 1;
     expect(frame.onGpu, `frames on the GPU when one was drawn at ${frame.at} ms`).toBeLessThan(
       slots,
     );
@@ -61,10 +62,11 @@ describe.each(GPUS)('the frame loop on %s', (_, costs) => {
         await settled(model, costs, 'any');
         model.pet(2000);
         await model.walk(WALK_MS);
-        model.drawNow('fast');
+        void model.drawNow('fast');
         await model.walk(WALK_MS);
         await model.pass(10 * costs.beautiful);
         slotsKept(model.drawn);
+        expect(model.drawn.filter((frame) => frame.export)).toHaveLength(1);
       });
     }
   });
@@ -150,8 +152,8 @@ describe('the frame loop at rest', () => {
   });
 });
 
-describe('the frame loop, where it falls short', () => {
-  it.fails('keeps a slot free for a walk while a pet walks', async () => {
+describe('the frame loop beside work that serves no input', () => {
+  it('keeps a slot free for a walk while a pet walks', async () => {
     await withFrameModel({ ...PHONE, costs: SLOW_GPU, seed: 1 }, async (model) => {
       await model.load(loadMs(1));
       await settled(model, SLOW_GPU);
@@ -164,14 +166,55 @@ describe('the frame loop, where it falls short', () => {
     });
   });
 
-  it.fails('draws an export only on an idle GPU, like a frame at rest', async () => {
+  it('draws an export only on an idle GPU, like a frame at rest', async () => {
     await withFrameModel({ ...PHONE, costs: SLOW_GPU, seed: 1 }, async (model) => {
       await model.load(loadMs(1));
       await settled(model, SLOW_GPU);
-      model.after(500, () => model.drawNow());
+      model.after(500, () => void model.drawNow());
       await model.walk(2000);
+      await model.until(() => model.drawn.some((frame) => frame.export), GPU_WAIT_MS);
       const exported = model.drawn.find((frame) => frame.export);
       expect(exported?.onGpu).toBe(0);
+    });
+  });
+
+  it('draws an export during a walk once the walk’s frames on the GPU are drawn', async () => {
+    await withFrameModel({ ...PHONE, costs: SLOW_GPU, seed: 1 }, async (model) => {
+      await model.load(loadMs(1));
+      await settled(model, SLOW_GPU);
+      const asked: number[] = [];
+      for (const at of [500, 1130, 1770])
+        model.after(at, () => {
+          asked.push(performance.now());
+          void model.drawNow('fast');
+        });
+      await model.walk(2500);
+      await model.until(() => model.drawn.filter((f) => f.export).length === 3, GPU_WAIT_MS);
+      const exports = model.drawn.filter((frame) => frame.export);
+      expect(exports).toHaveLength(3);
+      exports.forEach((frame, i) => {
+        expect(frame.onGpu).toBe(0);
+        expect(frame.at - (asked[i] ?? 0)).toBeLessThanOrEqual(
+          FRAMES_IN_FLIGHT * 1.25 * SLOW_GPU.fast,
+        );
+      });
+    });
+  });
+
+  it('draws an export within a frame while a pet walks', async () => {
+    await withFrameModel({ ...PHONE, costs: SLOW_GPU, seed: 1 }, async (model) => {
+      await model.load(loadMs(1));
+      await settled(model, SLOW_GPU);
+      model.pet(20_000);
+      for (const wait of [1000, 1130, 1270, 1410, 1550]) {
+        await model.pass(wait);
+        const asked = performance.now();
+        const exported = () => model.drawn.find((frame) => frame.export && frame.at >= asked);
+        void model.drawNow('fast');
+        await model.until(() => exported() !== undefined, GPU_WAIT_MS);
+        expect(exported()?.onGpu).toBe(0);
+        expect((exported()?.at ?? Infinity) - asked).toBeLessThanOrEqual(1.5 * SLOW_GPU.fast);
+      }
     });
   });
 });
