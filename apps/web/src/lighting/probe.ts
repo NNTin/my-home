@@ -8,6 +8,7 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import type { Vec3 } from '../geom/types';
+import { roomCaptured } from './captures';
 import { outsideBy, type RoomSpace } from './lamps';
 import { roomBounds, type ReflectionView } from './reflections';
 import { shTarget } from './shProjection';
@@ -117,6 +118,7 @@ export class RoomProbe {
     try {
       const at = roomBounds(room, view.at).at;
       this.capture.irradiance(scene, at, this.background.set(view.background), captured.target);
+      roomCaptured();
       performance.measure(PROBE_MEASURE, { start, end: performance.now() });
       captured.lit = true;
       this.uniforms.probeRevision.value += 1;

@@ -20,8 +20,9 @@ import {
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import type { Tier } from '../quality/governor';
+import { realClock } from '../scope/scope';
 import { paced, warmedState, warmUp, type PacedSteps } from './warm-up';
-import { frameFence, type FrameFence } from './frameFence';
+import { frameFence, FRAMES_IN_FLIGHT, type FrameFence, type FramePlaced } from './frameFence';
 import { FULL_SCREEN_VERTEX, fullScreenTriangle } from './fullScreen';
 import { FxaaPass } from './fxaa';
 import { outputSwitches } from './outputSwitches';
@@ -48,7 +49,7 @@ export type Antialiasing = 'supersampled' | 'best' | 'fxaa' | 'off';
 
 export type TargetKind = Tier | 'moving';
 
-export interface MovingShade {
+export interface MovingShade extends FramePlaced {
   readonly moving?: boolean;
   readonly shadesMoving: boolean;
   movingShaded(shaded: boolean): void;
@@ -136,7 +137,7 @@ export class FrameOutput {
     private readonly renderer: WebGLRenderer,
     { adapts = true, now = () => performance.now() }: { adapts?: boolean; now?: () => number } = {},
   ) {
-    this.fence = frameFence(renderer.getContext(), GPU_WAIT_MS);
+    this.fence = frameFence(renderer.getContext(), GPU_WAIT_MS, now, FRAMES_IN_FLIGHT, realClock);
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
@@ -334,7 +335,7 @@ export class FrameOutput {
     const drawnStill = still ? this.drawStill(scene, camera, light.still === true) : undefined;
     if (drawnStill?.done === false) {
       light.moving?.movingShaded(false);
-      this.fence.placed();
+      this.fence.placed(light.still === true ? undefined : light.moving);
       return light.invalidate?.();
     }
     const {
@@ -361,7 +362,7 @@ export class FrameOutput {
     this.warmMoving(scene, camera, drawn, light);
     this.afterDraw?.(camera, drawn);
     if (this.adaptation.pending) light.invalidate?.();
-    this.fence.placed();
+    this.fence.placed(light.still === true ? undefined : light.moving);
   }
 
   private addBloom(frame: WebGLRenderTarget, shaded: boolean) {

@@ -34,6 +34,7 @@ camera at 10 frames a second.
 | each second                     | `perf`: AR frames, dropped frames, frame times, how late each AR frame's callback started and how long it ran, the time it took in all       |
 |                                 | long tasks, the page's frames; the home viewer's frames under AR, its drawing time, its beautiful frames, its tier and pixel ratio           |
 |                                 | the AR home view's frames, drawing time and frames on the GPU (`arOnGpu`), the DOM overlay's changes, the pixel ratio, the layer, heat, heap |
+|                                 | the GPU time of each kind of frame of either view (`viewerGpu`, `arGpu`)                                                                     |
 | each change of the view shown   | `shown`: the home, the simple shapes or the camera alone, why, and how many AR frames the view before it lasted                              |
 | the app, the commit, the device | `diagnostics.json`: the app's version (inside the app), the deployed commit, the user agent, cores, memory and screen                        |
 
@@ -48,6 +49,10 @@ camera at 10 frames a second.
   of a frame, not the GPU's. The AR home view draws every AR frame the compositor paces, without waiting for the GPU to
   finish the last one; **frames on the GPU** (`arOnGpu`, a second's mean and most) counts the frames not yet finished
   after each, itself included, so a growing queue shows as a mean above 2. A run recorded before it has none.
+- **GPU time** (`viewerGpu`, `arGpu`) gives a second's frames of each kind, moving, refined, at rest and one that
+  captured a room's light probe or reflections, with the GPU's time for them: from when the GPU could start a frame
+  to when its fence was seen done, halfway between the look before and that one. A run recorded before it has none,
+  and its report says "not recorded".
 - **Why the view** is not the home: `no tracking` (the frame has no viewer pose and nothing is drawn), `no pose` (the
   localization gives no trusted position), `loading` (the home view is not mounted yet), `nothing drawn` (the home view
   drew nothing, as while its shaders compile) or `off` (no home view: the start is outdoors, or it failed).

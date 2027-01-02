@@ -224,6 +224,14 @@ const search = {
 
 const frameTimes = z.object({ p50: z.number(), p95: z.number(), max: z.number() });
 
+const gpuSpent = z.object({ frames: z.number(), ms: z.number() });
+const gpuByKind = z.object({
+  moving: gpuSpent,
+  refine: gpuSpent,
+  rest: gpuSpent,
+  captures: gpuSpent,
+});
+
 export const CORRECTION_SOURCES = ['first fix', 'check', 'walk search', 'reset'] as const;
 export const SHOWN_WHY = [
   'drawn',
@@ -253,6 +261,8 @@ const perfLine = z.object({
   arFrames: z.number(),
   arMs: z.number(),
   arOnGpu: z.object({ mean: z.number(), most: z.number() }).nullable().exactOptional(),
+  viewerGpu: gpuByKind.nullable().exactOptional(),
+  arGpu: gpuByKind.nullable().exactOptional(),
   overlayChanges: z.number(),
   pixelRatio: z.number(),
   layer: z.object({ width: z.number(), height: z.number() }).nullable(),

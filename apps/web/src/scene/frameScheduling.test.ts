@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { starved, type MoveRecord } from '../quality/frameWork';
 import type { Tier } from '../quality/governor';
 import {
   RAF_MS,
   withFrameModel,
   type Drawn,
   type FrameModel,
+  type Gate,
   type GpuCosts,
   type ModelOptions,
   type Move,
@@ -43,6 +45,36 @@ const walkTiersPass = (samples: readonly string[]) => {
   const first = samples.indexOf('moving/fast');
   return first >= 0 && samples.slice(first).every((mark) => mark === 'moving/fast');
 };
+
+async function movesOf<T>(model: FrameModel, moving: () => Promise<T>) {
+  const last = model.governor.moves.read().at(-1)?.n ?? 0;
+  const moved = await moving();
+  return { moved, moves: model.governor.moves.read().filter((move) => move.n > last) };
+}
+
+const firstFast = (moves: readonly MoveRecord[]) =>
+  moves[0]?.tier === 'fast' && !moves.some(starved);
+
+async function walkChecked(costs: GpuCosts, seed: number, gate: Gate) {
+  return withFrameModel({ ...PHONE, costs, seed, gate }, async (model) => {
+    await model.load(loadMs(seed));
+    model.agents();
+    await settled(model, costs);
+    await model.pass(80 + ((seed * 37) % 140));
+    const { moved, moves } = await movesOf(model, () => model.walk(WALK_MS));
+    return { window: walkTiersPass(moved.samples), counters: firstFast(moves), moves };
+  });
+}
+
+async function dragsChecked(costs: GpuCosts, seed: number, gate: Gate) {
+  return withFrameModel({ ...DESKTOP, costs, seed, gate }, async (model) => {
+    await model.load(loadMs(seed));
+    await settled(model, costs);
+    const drags: MoveRecord[][] = [];
+    for (let run = 0; run <= 5; run++) drags.push((await movesOf(model, model.drag)).moves);
+    return drags.slice(1);
+  });
+}
 
 function slotsKept(drawn: readonly Drawn[]) {
   for (const frame of drawn) {
@@ -109,6 +141,18 @@ describe.each(GPUS)('the frame loop on %s', (_, costs) => {
           expect(firstFrameMs(walk), `with ${busy} on the GPU`).toBeLessThanOrEqual(RAF_MS);
         }
       });
+    }
+  });
+
+  it('starts the walk check’s move at its first turn, and no drag of the perf check waits behind frames at rest', async () => {
+    for (const seed of SEEDS.slice(0, 3)) {
+      const walk = await walkChecked(costs, seed, 'app');
+      expect(walk.moves[0]).toMatchObject({ source: 'walk', turns: 1, tier: 'fast' });
+      expect(walk).toMatchObject({ window: true, counters: true });
+      for (const drag of await dragsChecked(costs, seed, 'app')) {
+        expect(drag[0]?.tier).not.toBeNull();
+        expect(drag.filter(starved)).toEqual([]);
+      }
     }
   });
 
@@ -216,5 +260,28 @@ describe('the frame loop beside work that serves no input', () => {
         expect((exported()?.at ?? Infinity) - asked).toBeLessThanOrEqual(1.5 * SLOW_GPU.fast);
       }
     });
+  });
+});
+
+describe('the move counters the staging checks assert', () => {
+  it('fail every walk the window of the walk check failed while frames at rest held both slots, and more', async () => {
+    let windows = 0;
+    let counters = 0;
+    for (const [name, costs] of GPUS)
+      for (const seed of SEEDS) {
+        const walk = await walkChecked(costs, seed, 'anySlot');
+        if (!walk.window) expect(walk.counters, `${name}, seed ${seed}`).toBe(false);
+        windows += walk.window ? 0 : 1;
+        counters += walk.counters ? 0 : 1;
+      }
+    expect(windows).toBeGreaterThan(0);
+    expect(counters).toBeGreaterThan(windows);
+  });
+
+  it('fail drags that wait behind a frame at rest when every frame has one slot', async () => {
+    for (const costs of [SLOW_GPU, SWIFTSHADER]) {
+      const drags = await dragsChecked(costs, 2, 'oneSlot');
+      expect(drags.filter((moves) => moves.some(starved)).length).toBeGreaterThan(0);
+    }
   });
 });

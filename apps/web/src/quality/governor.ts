@@ -1,9 +1,13 @@
 import { createScope, latestWins, realClock as scopeClock, type Runs } from '../scope/scope';
-import { viewerRenders } from './renderCount';
+import { viewerFrames, viewerRenders } from './renderCount';
 import { sceneSteps, type SceneSteps } from '../loading/sceneSteps';
 import type { Quality } from './setting';
 import { movingShadeGate } from './movingShade';
 import { stillReport, type StillReport } from './stillReport';
+import { blankFrameReport, type FrameReport } from './frameReport';
+import { MoveTrack, type FrameKind, type GpuTimes, type MoveRecord } from './frameWork';
+
+export type { FrameReport } from './frameReport';
 
 export type Tier = 'fast' | 'beautiful';
 
@@ -23,26 +27,6 @@ export const SLOW_REFINE_MS = 1000;
 
 const INTERACTIVE = new Set(['walk', 'orbit', 'drag', 'measure', 'cut', 'view', 'curtains']);
 
-export interface FrameReport {
-  drawCalls: number;
-  triangles: number;
-  programs: number;
-  compiles: number;
-  compiled: boolean;
-  lateLinks: readonly string[];
-  textures: number;
-  textureFiles: number;
-  textureFailures: number;
-  shadowLights: number;
-  litLamps: number;
-  lampChanges: number;
-  lampOutput: number;
-  lightsAtEye: number;
-  sunLight: number;
-  environmentLight: number;
-  exposure: number;
-}
-
 export interface PerfData extends FrameReport, StillReport {
   setting: Quality;
   tier: Tier;
@@ -61,6 +45,8 @@ export interface PerfData extends FrameReport, StillReport {
   stepsDown: readonly StepDown[];
   viewerRenders: number;
   sceneSteps: SceneSteps;
+  gpu: GpuTimes;
+  moves: readonly MoveRecord[];
 }
 
 export interface GovernorLoop {
@@ -116,27 +102,10 @@ export class FrameGovernor {
   private refinedMs: number | undefined;
   private refinedCount = 0;
   private recent: { at: number; drawCalls: number }[] = [];
-  private last: FrameReport = {
-    drawCalls: 0,
-    triangles: 0,
-    programs: 0,
-    compiles: 0,
-    compiled: false,
-    lateLinks: [],
-    textures: 0,
-    textureFiles: 0,
-    textureFailures: 0,
-    shadowLights: 0,
-    litLamps: 0,
-    lampChanges: 0,
-    lampOutput: 0,
-    lightsAtEye: 0,
-    sunLight: 0,
-    environmentLight: 0,
-    exposure: 0,
-  };
+  private last: FrameReport = blankFrameReport();
   private loop: GovernorLoop | undefined;
   readonly clock: GovernorClock;
+  readonly moves = new MoveTrack(() => this.clock.now());
   private stepDown: boolean;
 
   constructor(clock: GovernorClock = realClock, options: { stepDown?: boolean } = {}) {
@@ -218,6 +187,11 @@ export class FrameGovernor {
     return [...this.sources].some((source) => INTERACTIVE.has(source));
   }
 
+  get frameKind(): FrameKind {
+    if (this.drawing?.refined) return 'refine';
+    return this.moving ? 'moving' : 'rest';
+  }
+
   get held(): string {
     if (this.frameState === 'settled') return '';
     const held = [...this.sources].sort();
@@ -242,6 +216,7 @@ export class FrameGovernor {
 
   setMoving(source: string, moving: boolean) {
     const was = this.moving;
+    if (moving && INTERACTIVE.has(source) && !this.interactive) this.moves.started(source);
     if (moving) this.sources.add(source);
     else this.sources.delete(source);
     if (moving) {
@@ -436,6 +411,8 @@ export class FrameGovernor {
       ...stillReport(),
       viewerRenders: viewerRenders(),
       sceneSteps: sceneSteps(),
+      gpu: viewerFrames().gpu,
+      moves: this.moves.read(),
     };
   }
 

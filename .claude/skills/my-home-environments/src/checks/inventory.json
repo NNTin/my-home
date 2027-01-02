@@ -2715,7 +2715,7 @@
     "file": "walk-smoke.mjs",
     "name": "walking draws fast frames",
     "home": ["vitest"],
-    "note": "the frame governor with a fake clock"
+    "note": "the frame governor with a fake clock, and the walk's first frame by its move's counters with the frame model (frameScheduling.test.ts)"
   },
   {
     "file": "walk-smoke.mjs",
@@ -2892,6 +2892,12 @@
     "name": "on a ${device}: the drag moved an item, rebuilt the walking world and drew its last step",
     "home": ["perf"],
     "note": "counted: the measurement itself dragged and drew, so its times are never a false zero; the times are drag lines, reported; a slow GPU draws the last step after the drag, which the run waits for up to LAST_STEP_SHOWN_MS"
+  },
+  {
+    "file": "perf-drag.mjs",
+    "name": "on a ${device}: no drag waited for the GPU behind frames at rest",
+    "home": ["perf"],
+    "note": "counted: by ?perf=1's moves, each drag's first frame is held for the GPU only while a frame of a move is on it; the gate's rule is in vitest with the frame model (frameScheduling.test.ts), and a build without the moves skips it"
   },
   {
     "file": "perf-drag.mjs",

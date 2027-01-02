@@ -1391,7 +1391,7 @@
   },
   "apps/web/src/scene/Frame.tsx": {
     "size/max-component-lines": {
-      "count": 131
+      "count": 130
     },
     "size/max-state": {
       "count": 1

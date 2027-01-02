@@ -271,7 +271,11 @@ clipboard as a markdown table, with the commit, the mode, the viewport, the grap
 (`docs/graphics.md`), this device's budgets and how often
 the `Viewer` component has rendered (a camera move renders it never) and what each step of the scene's build
 cost (`Scene build`: runs and milliseconds of the house, the furniture, the shell, the walking world and the
-collision flags; each run is also a `scene:` measure of `performance.measure` for the browser's own tools), to
+collision flags; each run is also a `scene:` measure of `performance.measure` for the browser's own tools), the
+GPU time of a frame of each kind (moving, refined, at rest, and one that captured a room's light probe or
+reflections; timed by each frame's fence, to within half the time between two looks at it, a frame turn or
+25 ms at rest) and the last move a person made (the frame loop's turns to its first frame, what held them, and
+the frames on the GPU at its start; `window.__myHomePerf` keeps the last 16 moves), to
 paste into an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of
 the walk controls).
 

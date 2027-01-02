@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { noGpuTimes } from './frameWork';
 import type { PerfData } from './governor';
 import {
   BUDGETS,
@@ -8,6 +9,8 @@ import {
   perfView,
   shortUserAgent,
   type PerfContext,
+  gpuRow,
+  moveRow,
   sceneRow,
 } from './perfReport';
 
@@ -53,6 +56,8 @@ const data: PerfData = {
   sunLight: 1.6,
   environmentLight: 0.15,
   exposure: 1,
+  gpu: noGpuTimes(),
+  moves: [],
 };
 
 const PIXEL =
@@ -157,6 +162,42 @@ describe('perfRows', () => {
     expect(perfRows(data, false).find((r) => r.name === 'Stepped down')?.value).toBe('no');
   });
 
+  it('says what a frame of each kind took on the GPU, and what the last move waited for', () => {
+    const value = (shown: PerfData, name: string) =>
+      [gpuRow(shown), moveRow(shown)].find((r) => r.name === name)?.value;
+    expect(value(data, 'GPU time of a frame, by kind')).toBe('none measured');
+    expect(value(data, 'Last move')).toBe('none yet');
+    const gpu = {
+      ...noGpuTimes(),
+      moving: { frames: 1200, ms: 9840 },
+      rest: { frames: 3, ms: 36.9 },
+      captures: { frames: 1, ms: 61.25 },
+    };
+    const walk = {
+      n: 3,
+      source: 'walk',
+      at: 5120,
+      onGpu: [
+        { kind: 'captures' as const, interactive: false, ms: 61.3 },
+        { kind: 'moving' as const, interactive: true, ms: null },
+      ],
+      turns: 1,
+      held: { compile: 0, gpu: 0 },
+      tier: 'fast',
+      firstMs: 15.9,
+    };
+    expect(value({ ...data, gpu }, 'GPU time of a frame, by kind')).toBe(
+      'moving 1,200 × 8.2 ms, at rest 3 × 12.3 ms, captures 1 × 61.3 ms',
+    );
+    expect(value({ ...data, moves: [walk] }, 'Last move')).toBe(
+      'walk: first frame in 1 turn, fast; 2 on the GPU at its start (captures, 61.3 ms; moving, interactive, drawing)',
+    );
+    const waiting = { ...walk, turns: 40, tier: null, held: { compile: 3, gpu: 37 }, onGpu: [] };
+    expect(value({ ...data, moves: [walk, waiting] }, 'Last move')).toBe(
+      'walk: no frame yet after 40 turns, 37 held for the GPU, 3 held by a compile; none on the GPU at its start',
+    );
+  });
+
   it('says what the last supersampled still took, and how many were drawn', () => {
     const still = (shown: PerfData) =>
       perfRows(shown, false).find((r) => r.name === 'Supersampled still')?.value;
@@ -187,12 +228,22 @@ describe('perfReport', () => {
   });
 
   it('says what each step of the scene build cost, in the order they run', () => {
-    expect(lines.at(-1)).toEqual([
+    expect(lines.at(-3)).toEqual([
       'Scene build',
       'house 1 × 204 ms, shell 80 × 150 ms, collisions 2 × 50 ms',
       'the house once for a load',
     ]);
     expect(sceneRow({ ...data, sceneSteps: {} }).value).toBe('none');
+  });
+
+  it('ends with the GPU time of a frame of each kind and the last move, off the readout', () => {
+    expect(lines.slice(-2)).toEqual([
+      ['GPU time of a frame, by kind', 'none measured', ''],
+      ['Last move', 'none yet', 'its first frame held for the GPU only behind a frame of a move'],
+    ]);
+    const shown = perfRows(data, true).map((row) => row.name);
+    expect(shown).not.toContain('GPU time of a frame, by kind');
+    expect(shown).not.toContain('Last move');
   });
 
   it('starts with the context to compare runs', () => {
@@ -217,8 +268,8 @@ describe('perfReport', () => {
       name: 'Texture files',
       value: '9, 2 failed',
     });
-    expect(lines.slice(10, -2)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
-    expect(lines.at(-2)).toEqual(['Viewer renders', '4', 'none for a camera move']);
+    expect(lines.slice(10, -4)).toEqual(rows.map((r) => [r.name, r.value, r.budget ?? '']));
+    expect(lines.at(-4)).toEqual(['Viewer renders', '4', 'none for a camera move']);
     expect(lines).toContainEqual(['Setting', 'auto', '']);
     expect(lines).toContainEqual(['Tier', 'beautiful', '']);
     expect(lines).toContainEqual([

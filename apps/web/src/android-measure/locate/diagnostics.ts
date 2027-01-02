@@ -17,6 +17,7 @@ import { deployedCommit } from '../../api';
 import { diagnosticsApi } from '../../api/diagnostics';
 import { graphicsNow } from '../../graphics/settings';
 import { nativePort } from '../../native/port';
+import { gpuTimesBetween } from '../../quality/frameWork';
 import {
   arViewFrames,
   onGpuBetween,
@@ -164,6 +165,8 @@ export function startCapture(
       arFrames: now.ar.count - at.ar.count,
       arMs: Math.round(now.ar.ms - at.ar.ms),
       arOnGpu: onGpuBetween(at.ar.onGpu, now.ar.onGpu),
+      viewerGpu: gpuTimesBetween(at.home.gpu, now.home.gpu),
+      arGpu: gpuTimesBetween(at.ar.gpu, now.ar.gpu),
       overlayChanges: second.overlayChanges,
       pixelRatio: system.pixelRatio(),
       layer,

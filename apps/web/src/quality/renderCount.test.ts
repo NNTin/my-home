@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { gpuTimesBetween, noGpuTimes, type GpuTimes } from './frameWork';
 import {
   arViewFrames,
   countViewerFrame,
@@ -64,6 +65,31 @@ describe('the frames each renderer draws', () => {
       most: ON_GPU_MOST,
     });
     expect(onGpuBetween(home.onGpu, viewerFrames().onGpu)).toEqual({ mean: 1, most: 1 });
+  });
+
+  it('sums the GPU time of each kind of frame its fences measured, also of a fence replaced', () => {
+    const viewer = renderer(1);
+    const ar = renderer(1);
+    drawsAr(ar.domElement);
+    const home = viewerFrames().gpu;
+    const over = arViewFrames().gpu;
+    let first: GpuTimes = { ...noGpuTimes(), moving: { frames: 2, ms: 16 } };
+    countViewerFrame(viewer, 'fast', () => null, { inFlight: () => 1, gpu: () => first });
+    expect(gpuTimesBetween(home, viewerFrames().gpu)).toEqual({
+      ...noGpuTimes(),
+      moving: { frames: 2, ms: 16 },
+    });
+    first = { ...noGpuTimes(), moving: { frames: 3, ms: 24 }, captures: { frames: 1, ms: 60 } };
+    const next = { ...noGpuTimes(), rest: { frames: 1, ms: 5 } };
+    countViewerFrame(viewer, 'fast', () => null, { inFlight: () => 1, gpu: () => next });
+    countViewerFrame(ar, 'fast', () => null, { inFlight: () => 1 });
+    expect(gpuTimesBetween(home, viewerFrames().gpu)).toEqual({
+      ...noGpuTimes(),
+      moving: { frames: 3, ms: 24 },
+      rest: { frames: 1, ms: 5 },
+      captures: { frames: 1, ms: 60 },
+    });
+    expect(gpuTimesBetween(over, arViewFrames().gpu)).toBeNull();
   });
 
   it('has no frames on the GPU to tell of between two counts without a frame drawn', () => {

@@ -1,3 +1,5 @@
+import { gpuTimesAdded, noGpuTimes, type GpuTimes } from './frameWork';
+
 let viewer = 0;
 
 export function countViewerRender(): void {
@@ -13,7 +15,10 @@ export interface ViewerFrames {
   tier: string | null;
   pixelRatio: number | null;
   onGpu: number[];
+  gpu: GpuTimes;
 }
+
+type Counted = Omit<ViewerFrames, 'gpu'>;
 
 export const ON_GPU_MOST = 8;
 
@@ -22,7 +27,7 @@ interface Drawing {
   getPixelRatio(): number;
 }
 
-const blankFrames = (): ViewerFrames => ({
+const blankFrames = (): Counted => ({
   count: 0,
   beautiful: 0,
   ms: 0,
@@ -40,9 +45,31 @@ export function drawsAr(canvas: object): void {
 
 interface Fence {
   inFlight(): number;
+  gpu?(): GpuTimes;
 }
 
-function countOnGpu({ onGpu }: ViewerFrames, fence: Fence) {
+interface Timing {
+  fence: Fence & { gpu(): GpuTimes };
+  before: GpuTimes;
+}
+
+const timing = new Map<Counted, Timing>();
+
+const timesGpu = (fence: Fence): fence is Timing['fence'] => typeof fence.gpu === 'function';
+
+function timedBy(frames: Counted, fence: Timing['fence']) {
+  const was = timing.get(frames);
+  if (was?.fence === fence) return;
+  const before = was ? gpuTimesAdded(was.before, was.fence.gpu()) : noGpuTimes();
+  timing.set(frames, { fence, before });
+}
+
+function gpuOf(frames: Counted): GpuTimes {
+  const timed = timing.get(frames);
+  return timed ? gpuTimesAdded(timed.before, timed.fence.gpu()) : noGpuTimes();
+}
+
+function countOnGpu({ onGpu }: Counted, fence: Fence) {
   const at = Math.min(fence.inFlight(), ON_GPU_MOST);
   while (onGpu.length <= at) onGpu.push(0);
   onGpu[at] = (onGpu[at] ?? 0) + 1;
@@ -65,12 +92,19 @@ export function countViewerFrame<T extends string, R>(
     frames.tier = tier;
     frames.pixelRatio = gl.getPixelRatio();
     if (fence) countOnGpu(frames, fence);
+    if (fence && timesGpu(fence)) timedBy(frames, fence);
   }
 }
 
-export const viewerFrames = (): ViewerFrames => ({ ...home, onGpu: [...home.onGpu] });
+const framesOf = (frames: Counted): ViewerFrames => ({
+  ...frames,
+  onGpu: [...frames.onGpu],
+  gpu: gpuOf(frames),
+});
 
-export const arViewFrames = (): ViewerFrames => ({ ...ar, onGpu: [...ar.onGpu] });
+export const viewerFrames = (): ViewerFrames => framesOf(home);
+
+export const arViewFrames = (): ViewerFrames => framesOf(ar);
 
 export interface OnGpu {
   mean: number;

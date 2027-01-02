@@ -2,6 +2,7 @@ import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData, StepDown } from './governor';
 import { SCENE_STEPS } from '../loading/sceneSteps';
 import { BUDGETS } from './budgets';
+import { gpuTimes, KIND_NAMES, type MoveRecord } from './frameWork';
 
 export { BUDGETS };
 
@@ -28,6 +29,28 @@ const stepped = (step: StepDown) =>
 
 const steppedDown = (steps: readonly StepDown[]) =>
   steps.length ? `yes, ${steps.map(stepped).join(', then ')}` : 'no';
+
+const onGpuAt = ({ onGpu }: MoveRecord) =>
+  onGpu.length
+    ? `${onGpu.length} on the GPU at its start (${onGpu
+        .map(
+          (f) =>
+            `${KIND_NAMES[f.kind]}${f.interactive ? ', interactive' : ''}, ${f.ms === null ? 'drawing' : ms(f.ms)}`,
+        )
+        .join('; ')})`
+    : 'none on the GPU at its start';
+
+export const moveTold = (move: MoveRecord | undefined): string => {
+  if (!move) return 'none yet';
+  const turns = `${move.turns} turn${move.turns === 1 ? '' : 's'}`;
+  const first =
+    move.tier === null ? `no frame yet after ${turns}` : `first frame in ${turns}, ${move.tier}`;
+  const held = [
+    move.held.gpu ? `, ${move.held.gpu} held for the GPU` : '',
+    move.held.compile ? `, ${move.held.compile} held by a compile` : '',
+  ].join('');
+  return `${move.source}: ${first}${held}; ${onGpuAt(move)}`;
+};
 
 export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
   const device = phone ? 'phone' : 'desktop';
@@ -96,6 +119,17 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
     { name: 'Frames', value: String(data.frames) },
   ];
 }
+
+export const gpuRow = (data: PerfData): PerfRow => ({
+  name: 'GPU time of a frame, by kind',
+  value: gpuTimes(data.gpu),
+});
+
+export const moveRow = (data: PerfData): PerfRow => ({
+  name: 'Last move',
+  value: moveTold(data.moves.at(-1)),
+  budget: 'its first frame held for the GPU only behind a frame of a move',
+});
 
 export const viewerRow = (data: PerfData): PerfRow => ({
   name: 'Viewer renders',
@@ -184,6 +218,8 @@ export function perfReport(data: PerfData, context: PerfContext): string {
       ...perfRows(data, context.phone),
       viewerRow(data),
       sceneRow(data),
+      gpuRow(data),
+      moveRow(data),
       ...modelRows(),
     ].map((row) =>
       `| ${[row.name, row.value, row.budget ?? ''].map(cell).join(' | ')} |`.replace(/ {2,}/g, ' '),
