@@ -22,6 +22,14 @@ const PIECE_HELPERS = /[\\/]web[\\/]src[\\/]catalog[\\/][^\\/]+[\\/](?!size\.ts$
 const REGISTRY =
   /(?:[\\/]web[\\/]src[\\/]catalog[\\/](?:registry|parts|cabinet|gate|fence)|[\\/]web[\\/]src[\\/]geom[\\/]plan|[\\/]shared[\\/]src[\\/]catalog[\\/]effective)\.ts$/;
 
+const TOGETHER = {
+  problem:
+    /[\\/]web[\\/]src[\\/](?:problem[\\/](?:problem\.ts|ProblemNote\.tsx)|hud[\\/]Sk(?:Panel|Checkbox|Field)\.tsx|save[\\/](?:attempt|loop|index)\.ts)$/,
+  'edit-toggle':
+    /[\\/]web[\\/]src[\\/](?:keys[\\/](?:actions|closeLayers)\.ts|hud[\\/](?:SkIconButton|SkClose|SkBadge|SkToggle|SavingTag)\.tsx|editMode[\\/](?:editMode\.ts|EditToggle\.tsx)|photos[\\/](?:filters|requests)\.ts)$/,
+  SkSegmented: /[\\/]web[\\/]src[\\/](?:hud[\\/]SkSegmented\.tsx|scope[\\/]useRuns\.ts)$/,
+};
+
 const SHARED_IS_PURE = {
   moduleSideEffects: [{ test: /\/packages\/shared\/src\//, sideEffects: false }],
   manualPureFunctions: ['z'],
@@ -77,6 +85,12 @@ export default defineConfig(({ mode }) => {
                 priority: 0,
                 includeDependenciesRecursively: false,
               },
+              ...Object.entries(TOGETHER).map(([name, test]) => ({
+                name,
+                test,
+                priority: 0,
+                includeDependenciesRecursively: false,
+              })),
             ],
           },
         },
