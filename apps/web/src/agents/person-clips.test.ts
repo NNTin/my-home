@@ -27,7 +27,7 @@ const since = (state: FigureState, from?: FigureState, at = 0): StateSince => ({
   from,
 });
 
-const play = (input: Omit<PlayInput, 'since'> & { from?: FigureState }) =>
+const play = (input: Omit<PlayInput, 'since'> & { from?: FigureState | undefined }) =>
   personPlay(clips, { ...input, since: since(input.state, input.from) });
 
 describe("Ada's clip for each state of a figure", () => {
