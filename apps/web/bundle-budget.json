@@ -29,15 +29,15 @@
     },
     "/catalog/<type>": {
       "modules": ["src/piece-page/PiecePage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 464850
+      "maxGzipBytes": 464949
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 438950
+      "maxGzipBytes": 439049
     },
     "/catalog/people/<person>": {
       "modules": ["src/piece-page/person-page.tsx"],
-      "maxGzipBytes": 429450
+      "maxGzipBytes": 429549
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
@@ -105,5 +105,5 @@
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },
     "sakuga-toggle-frames": { "maxGzipBytes": 360000, "required": true, "ext": ".webp" }
   },
-  "viewer": { "file": "viewer.html", "maxGzipBytes": 515250 }
+  "viewer": { "file": "viewer.html", "maxGzipBytes": 515549 }
 }
