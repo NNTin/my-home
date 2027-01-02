@@ -9,10 +9,10 @@ import {
   bakeLampLight,
   interiorUniforms,
   probeUniforms,
-  SURFACE_NOISE,
   surfaceOf,
   surfaceSwitches,
 } from '../finishes/surface';
+import { SURFACE_NOISE } from '../finishes/surfaceNoise';
 import { graphicsDefaults, type Graphics } from '../graphics/settings';
 import type { Emitter } from '../lighting/lamps';
 import { rigFor, type LightRig } from '../lighting/rig';

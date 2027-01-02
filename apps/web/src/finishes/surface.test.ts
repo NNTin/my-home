@@ -37,15 +37,13 @@ import {
   reflectionUniforms,
   shadeSurface,
   shareSurface,
-  SURFACE_NOISE,
-  surfaceNoiseData,
   surfaceOf,
-  surfaceNoiseTexture,
   surfaceSwitches,
   surfaceUniforms,
   type SurfaceUniforms,
 } from './surface';
 import { FinishTextures } from './textures';
+import { SURFACE_NOISE, surfaceNoiseData, surfaceNoiseTexture } from './surfaceNoise';
 
 const finish = (id: string) => {
   const found = finishes.get(id);

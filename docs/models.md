@@ -144,6 +144,12 @@ placed type that names a model never asks for it.
 - **A Lambert material:** the model's own PBR material is replaced by one Lambert material with its atlas. Fur
   has no highlight, and the Lambert program is a fraction of the standard one's to link, which counts where the
   shaders are compiled in software.
+- **Lit as the room around it:** the actor's material is marked (`graphics/interiorLit.ts`), and
+  `finishes/surface.ts` gives it the surfaces' own diffuse light: inside a room box the studio's light by the room's
+  factor and its probe, with `baked` the room's night ambient, its lamp bake and the sky through its windows, and
+  lamps lighting only their own room. It reads the surfaces' uniforms, so no bake or capture is made for it; its
+  program key is three's with `|interior` (and `|baked`), one program for every actor of the same attributes, linked
+  again with the surfaces when `lampLight` switches. A placed model's Lambert material stays three's.
 - **No shadow map:** the shadow maps are drawn once and kept. An oval under the actor fades to transparent at its edge.
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,

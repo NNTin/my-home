@@ -335,6 +335,10 @@ meeting (`meet`; the placeholder nods). They draw at most 10 frames a second, on
 shown and the page is visible, each person's loop shifted by a phase of its own. The souterrain, the first view,
 has no agent, so the first view comes to rest.
 
+**Light.** Ada is lit as the room she stands in, as the cats are ([models.md](models.md#the-lazy-layer)): with the
+Interior preset at night by the room's lamps and night ambient, darker in a room without a lit lamp; by day by
+the sky through its windows.
+
 **Draw calls.** Ada is one skinned mesh with one Lambert material: one draw call a person, eight for the eight
 roster slots; a fading person has a transparent copy of the material. The placeholder figure is five meshes (body,
 head, visor, two arms) sharing three materials. Up to two are drawn as their own meshes; beyond two, all of them are
