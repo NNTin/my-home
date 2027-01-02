@@ -18,6 +18,7 @@ export const VIEWS = [
   'section-beautiful',
   'eye-fast',
   'interior-beautiful',
+  'person-ada',
   'eye-beautiful',
 ] as const;
 
@@ -86,6 +87,7 @@ const FIXED: Readonly<Record<string, readonly string[]>> = {
     '--path',
     '/?view=eye&room=souterrain-kitchen&hints=off&graphics=default&preset=interior&quality=beautiful&stepdown=off',
   ],
+  'person-ada': ['--viewport', '1280x800', '--path', '/catalog/people/ada?animation=idle&frame=0'],
 };
 
 const fixedArgs = (view: string): string[] | null => {

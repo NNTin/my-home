@@ -114,7 +114,7 @@ describe('visual-diff.sh shoot', () => {
     ]);
     expect(manifest.views.map((view) => view.view)).toEqual([...VIEWS]);
     expect(manifest.views[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(io.output()).toContain('shooting 17 views of staging at commit abc into');
+    expect(io.output()).toContain(`shooting ${VIEWS.length} views of staging at commit abc into`);
     expect(io.output()).toContain('time  default/settle 2.0 s');
     expect(io.output()).toContain(`manifest ${out}/manifest.json`);
   });
@@ -149,7 +149,7 @@ describe('visual-diff.sh shoot', () => {
       .output()
       .split('\n')
       .find((text) => text.startsWith('shard  visual-diff 1/4: '));
-    expect(line).toMatch(/^shard {2}visual-diff 1\/4: \d+ of 17 parts: /);
+    expect(line).toMatch(new RegExp(`^shard {2}visual-diff 1/4: \\d+ of ${VIEWS.length} parts: `));
     expect(w.shots().length).toBeGreaterThan(0);
     expect((await run(w.deps, ['staging', 'shoot', '--out', out, '--shard', '5/4'])).code).toBe(
       EXIT.usage,

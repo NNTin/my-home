@@ -149,6 +149,20 @@ it('decodes the coat inside a GLB off the main thread, at the phone’s size', a
   expect(plugin.loadTexture?.(1)).toBeNull();
 });
 
+it('keeps a phone’s texture at its own size when it is no larger than the phone’s coat', async () => {
+  const decode = vi.fn(async (_blob: Blob, _options: ImageBitmapOptions) => ({ width: 32 }));
+  vi.stubGlobal('createImageBitmap', decode);
+  const glb = parser([{ bufferView: 0, mimeType: 'image/webp', name: 'person.ada' }]);
+  await embeddedCoat('phone', 32)(glb).loadTexture?.(0);
+  await embeddedCoat('phone', PHONE_COAT)(glb).loadTexture?.(0);
+  await embeddedCoat('phone', 2048)(glb).loadTexture?.(0);
+  expect(decode.mock.calls.map(([, options]) => 'resizeWidth' in options)).toEqual([
+    false,
+    false,
+    true,
+  ]);
+});
+
 it('folds a far mesh into the index of its pose, keeps one skinned mesh per pose, and an instance draws it when small', () => {
   const { scene, clips, material } = testModel();
   const pose = scene.getObjectByName('pose_stand') as SkinnedMesh;

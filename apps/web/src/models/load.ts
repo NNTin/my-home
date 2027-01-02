@@ -1,4 +1,4 @@
-import type { DeviceClass, ModelId } from '@my-home/shared';
+import type { DeviceClass } from '@my-home/shared';
 import {
   MeshLambertMaterial,
   RepeatWrapping,
@@ -15,7 +15,7 @@ import {
 } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
-import { modelRow, modelUrl } from './assets';
+import { modelRow, modelUrl, type ActorModelId } from './assets';
 import { setFarDetail } from '../graphics/farDetail';
 import { POSE_PREFIX, type LoadedModel } from './instance';
 
@@ -25,11 +25,13 @@ export const PHONE_COAT = 1024;
 
 const loading = new Map<string, Promise<LoadedModel>>();
 
-async function decodeCoat(blob: Blob, device: DeviceClass) {
+const shrinks = (device: DeviceClass, width = Infinity) => device === 'phone' && width > PHONE_COAT;
+
+async function decodeCoat(blob: Blob, device: DeviceClass, width?: number) {
   const bitmap = await createImageBitmap(blob, {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
-    ...(device === 'phone'
+    ...(shrinks(device, width)
       ? { resizeWidth: PHONE_COAT, resizeHeight: PHONE_COAT, resizeQuality: 'high' as const }
       : {}),
   });
@@ -40,11 +42,11 @@ async function decodeCoat(blob: Blob, device: DeviceClass) {
   return texture;
 }
 
-async function loadCoat(url: string, device: DeviceClass) {
+async function loadCoat(url: string, device: DeviceClass, width?: number) {
   const started = performance.now();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const texture = await decodeCoat(await response.blob(), device);
+  const texture = await decodeCoat(await response.blob(), device, width);
   return { texture, fetchMs: performance.now() - started };
 }
 
@@ -55,7 +57,7 @@ const at = (list: unknown, index: number): unknown =>
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
 export const embeddedCoat =
-  (device: DeviceClass) =>
+  (device: DeviceClass, width?: number) =>
   (parser: Pick<GLTFParser, 'json' | 'getDependency'>): GLTFLoaderPlugin => ({
     name: 'EXT_texture_webp',
     loadTexture(index) {
@@ -70,7 +72,7 @@ export const embeddedCoat =
         const bytes: unknown = await parser.getDependency('bufferView', view);
         if (!(bytes instanceof ArrayBuffer)) throw new Error(`no buffer view ${view}`);
         const type = text(field(image, 'mimeType')) ?? 'image/webp';
-        const texture = await decodeCoat(new Blob([bytes], { type }), device);
+        const texture = await decodeCoat(new Blob([bytes], { type }), device, width);
         texture.name = text(field(image, 'name')) ?? '';
         texture.wrapS = RepeatWrapping;
         texture.wrapT = RepeatWrapping;
@@ -97,7 +99,7 @@ export function foldFarMeshes(scene: Object3D): void {
   }
 }
 
-async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
+async function load(id: ActorModelId, device: DeviceClass): Promise<LoadedModel> {
   const row = modelRow(id);
   const url = modelUrl(id);
   if (!row || !url) throw new Error(`no model ${id}`);
@@ -105,7 +107,7 @@ async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
   if (row.base) {
     const [rig, { texture, fetchMs }] = await Promise.all([
       loadModel(row.base, device),
-      loadCoat(url, device),
+      loadCoat(url, device, row.texture?.width),
     ]);
     const material = new MeshLambertMaterial({ name: id, map: texture });
     modelLoaded({ id, bytes: row.bytes, fetchMs, parseMs: 0, triangles });
@@ -118,7 +120,7 @@ async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
   const fetched = performance.now();
   const gltf = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .register(embeddedCoat(device))
+    .register(embeddedCoat(device, row.texture?.width))
     .parseAsync(bytes, '');
   foldFarMeshes(gltf.scene);
   const meshes: Mesh[] = [];
@@ -149,7 +151,7 @@ async function load(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
   return { row, scene: gltf.scene, clips: gltf.animations, material, texture };
 }
 
-export function loadModel(id: ModelId, device: DeviceClass): Promise<LoadedModel> {
+export function loadModel(id: ActorModelId, device: DeviceClass): Promise<LoadedModel> {
   const key = `${id} ${device}`;
   let wanted = loading.get(key);
   if (!wanted) {

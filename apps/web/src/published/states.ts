@@ -48,6 +48,7 @@ export const LAZY_CHUNKS = [
   'roomSight',
   'piece-page',
   'pet-page',
+  'person-page',
   'connect-page',
   'home-viewer',
   'mcp-app',

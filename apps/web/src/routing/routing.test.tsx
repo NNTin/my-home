@@ -22,6 +22,7 @@ describe('parseRoute', () => {
     ['', { page: 'viewer' }],
     ['/catalog', { page: 'catalog' }],
     ['/catalog/pets/cat.chili', { page: 'pet', model: 'cat.chili' }],
+    ['/catalog/people/ada', { page: 'person', model: 'person.ada' }],
     ['/catalog/', { page: 'catalog' }],
     [
       '/catalog/furniture/furniture.bed',
@@ -66,6 +67,9 @@ describe('parseRoute', () => {
     '/catalog//',
     '/catalog/pets/furniture.bed',
     '/catalog/pets/cat.unknown',
+    '/catalog/people/person.ada',
+    '/catalog/people/bob',
+    '/catalog/pets/ada',
     '/catalog/furniture',
     '/catalog/furniture/',
     '/catalog/furniture/Furniture.Bed',

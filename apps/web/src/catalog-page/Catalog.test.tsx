@@ -393,3 +393,13 @@ it.each(['Chili', 'Pepper'])('finds %s in Pets and keeps the selected home on th
   expect(pet.querySelector('img')).toHaveAttribute('src', `/icons/${id}.webp`);
   expect(screen.queryByText(/Nothing matches/)).toBeNull();
 });
+
+it('finds Ada in People, with no picture, and keeps the selected home on the link', () => {
+  window.history.replaceState(null, '', '/catalog?home=mock-home');
+  fakeApi();
+  render(<CatalogPage />);
+  fireEvent.change(search(), { target: { value: 'ada' } });
+  const ada = section('People').getByRole('link', { name: 'Ada' });
+  expect(ada).toHaveAttribute('href', '/catalog/people/ada?home=mock-home');
+  expect(ada.querySelector('.catalog-thumb')).toBeEmptyDOMElement();
+});

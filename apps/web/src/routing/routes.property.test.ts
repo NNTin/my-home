@@ -14,6 +14,7 @@ const route: fc.Arbitrary<Route> = fc.oneof(
     { page: 'catalog' },
     { page: 'agent-spots' },
     { page: 'pet', model: 'cat.chili' },
+    { page: 'person', model: 'person.ada' },
     { page: 'connect' },
     { page: 'connect-allow' },
   ),

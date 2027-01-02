@@ -67,6 +67,7 @@ export const packages = [
       'scene/roomSight',
       'piece-page/PiecePage',
       'piece-page/pet-page',
+      'piece-page/person-page',
       'connect-page/ConnectPage',
       'home-viewer/home-viewer',
       'mcp-app/main',

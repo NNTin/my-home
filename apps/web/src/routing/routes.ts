@@ -1,10 +1,11 @@
-import { CatalogKind, ModelId, TypeId } from '@my-home/shared';
+import { CatalogKind, ModelId, PersonModelId, TypeId } from '@my-home/shared';
 
 export type Route =
   | { page: 'viewer' }
   | { page: 'catalog' }
   | { page: 'agent-spots' }
   | { page: 'pet'; model: ModelId }
+  | { page: 'person'; model: PersonModelId }
   | { page: 'piece'; kind: CatalogKind; typeId: TypeId }
   | { page: 'connect' }
   | { page: 'connect-allow' }
@@ -12,12 +13,29 @@ export type Route =
 
 const notFound: Route = { page: 'not-found' };
 
+const PERSON = 'person.';
+
 function segment(raw: string): string | undefined {
   try {
     return decodeURIComponent(raw);
   } catch {
     return undefined;
   }
+}
+
+function catalogRoute(kind: string | undefined, typeId: string | undefined): Route {
+  if (kind === 'pets') {
+    const pet = ModelId.safeParse(typeId);
+    return pet.success ? { page: 'pet', model: pet.data } : notFound;
+  }
+  if (kind === 'people') {
+    const person = PersonModelId.safeParse(`${PERSON}${typeId ?? ''}`);
+    return person.success ? { page: 'person', model: person.data } : notFound;
+  }
+  const k = CatalogKind.safeParse(kind);
+  const t = TypeId.safeParse(typeId);
+  if (!k.success || !t.success) return notFound;
+  return { page: 'piece', kind: k.data, typeId: t.data };
 }
 
 export function parseRoute(pathname: string): Route {
@@ -34,14 +52,7 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1) return { page: 'catalog' };
   if (parts.length !== 3) return notFound;
   const [kind, typeId] = parts.slice(1).map(segment);
-  if (kind === 'pets') {
-    const pet = ModelId.safeParse(typeId);
-    return pet.success ? { page: 'pet', model: pet.data } : notFound;
-  }
-  const k = CatalogKind.safeParse(kind);
-  const t = TypeId.safeParse(typeId);
-  if (!k.success || !t.success) return notFound;
-  return { page: 'piece', kind: k.data, typeId: t.data };
+  return catalogRoute(kind, typeId);
 }
 
 export function pathOf(route: Route): string {
@@ -59,6 +70,8 @@ export function pathOf(route: Route): string {
       return '/connect/allow';
     case 'pet':
       return `/catalog/pets/${encodeURIComponent(route.model)}`;
+    case 'person':
+      return `/catalog/people/${encodeURIComponent(route.model.slice(PERSON.length))}`;
     case 'piece':
       return `/catalog/${route.kind}/${encodeURIComponent(route.typeId)}`;
   }

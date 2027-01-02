@@ -19,6 +19,15 @@ const labels: Record<string, string> = {
   fold: 'Fold into loaf',
   lounge: 'Lounge',
   groom: 'Groom',
+  'sit-down': 'Sit down',
+  'sit-idle': 'Sit',
+  'stand-up': 'Stand up',
+  type: 'Type',
+  read: 'Read',
+  nod: 'Nod',
+  meet: 'Meet',
+  wave: 'Wave',
+  'lie-down': 'Lie down',
 };
 
 export function animationsFor(row: ModelRow): AnimationChoice[] {

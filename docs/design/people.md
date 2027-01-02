@@ -4,7 +4,7 @@ The design of Agent HQ's people (Ada first) as skinned GLB actors, as the owner 
 CC0 **Universal Base Characters** (UBC) for the bodies and **Universal Animation Library** (UAL) for the motion,
 on one shared rig, with our own desk clips on that rig and VR goggles on every person. The numbers below are measured
 from the free Standard tier zips (§1). Built: the pipeline step, Ada's recipe and her GLB
-([models.md](../models.md#a-person)); the person page and the agents' use of it follow (§9). Today's capsule figure
+([models.md](../models.md#a-person)) with its page; the agents' use of it follows (§9). Today's capsule figure
 is in [agent-hq.md](../agent-hq.md#agents), the GLB pipeline the cats use in [models.md](../models.md), and its
 design in [glb-models.md](glb-models.md).
 
@@ -253,14 +253,14 @@ Built ([models.md](../models.md#a-person)):
 - **`person.ada.glb`** with a manifest row `kind: "person"`, its clips and states, `strideMetres`, `seatMetres`,
   `keyboardMetres`, and provenance for both kits (§2).
 - **The limits and tests:** a `person` entry in `limits.mjs` with 32 joints, and `tools/models/person.test.mjs`.
+- **The person page** `/catalog/people/ada`, with the pet page's playground, `?animation=<clip>&frame=<t>`, the
+  licence and sources, and the visual-diff view `person-ada` (Ada at `idle`'s first frame).
 
 To follow:
 
 - **The viewer:** `apps/web/src/agents/` draws a model instance per track through the `models/` loader with the
   clip map of §4, today's capsule figure while the GLB loads or when it fails; the actor material patched with the
   interior uniforms of the baked interior light ([graphics.md](../graphics.md)), for the cats too.
-- **A person page** `/catalog/people/ada`, like the pet page, with `?animation=<clip>&frame=<t>`, and its
-  visual-diff view.
 
 ## 10. What is open
 

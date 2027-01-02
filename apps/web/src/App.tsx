@@ -41,6 +41,7 @@ const viewerChunk = loadPage(() => import('./home-viewer/home-viewer'), 'viewer'
 type ViewerPage = Awaited<ReturnType<typeof viewerChunk>>['default'];
 const CatalogPage = lazy(loadPage(() => withTypes(import('./catalog-page/CatalogPage'))));
 const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
+const PersonPage = lazy(loadPage(() => import('./piece-page/person-page')));
 const AgentSpotsPage = lazy(loadPage(() => import('./agent-spots/AgentSpotsPage')));
 const PiecePage = lazy(loadPage(() => withTypes(import('./piece-page/PiecePage'))));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
@@ -108,6 +109,8 @@ function Page() {
         <AgentSpotsPage />
       ) : route.page === 'pet' ? (
         <PetPage key={route.model} model={route.model} />
+      ) : route.page === 'person' ? (
+        <PersonPage key={route.model} model={route.model} />
       ) : route.page === 'piece' ? (
         <PiecePage key={route.typeId} kind={route.kind} typeId={route.typeId} />
       ) : route.page === 'connect' || route.page === 'connect-allow' ? (
