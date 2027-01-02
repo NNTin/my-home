@@ -664,13 +664,17 @@ asks for one (`photos`, [walking.md](walking.md#the-hud-in-automatic)).
   whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
   and bathroom placements add weak supporting evidence.
   - _The walk-mode start_ is where the owner says they stand: "I am here, refine it". Its position
-    and heading are published at once, marked as coming from the start (`start`), and held for the
-    whole session. Searches then look only near it, within 1.6 m and 50°, from four views and 0.6 m
-    walked or 120° turned. Two searches in a row that agree refine it into a tracked position
-    (`tracking`), and each later agreeing pair corrects it, blended in. Every second search also
-    looks at the whole floor; once the start has been refined four times and two such searches
-    found no better place, every fifth does. The start is dropped, and the floor-wide search below takes over, when
-    three searches in a row find no plausible pose near it, or when a pose elsewhere scores 0.4
+    and heading are published at once, marked as coming from the start (`start`). Searches then look
+    only near it, within 1.6 m and 50°, from four views and 0.6 m walked or 120° turned. Two searches
+    in a row that agree refine it into a tracked position (`tracking`), and each later agreeing pair
+    corrects it, blended in. Every second search also looks at the whole floor; once the start has
+    been refined four times and two such searches found no better place, it has settled, and every
+    fifth does. The first refinement of a settled start that moves the phone no further than two
+    searches may differ (1.15 m, or 0.55 m into another room, and 18°) hands it over: the position
+    is verified from then on, as below, with its margin over a rival and its check on later views.
+    A larger one, as when ARCore moves its frame, is applied and the start refines on. Each search logs the margin of the pose near the start
+    over the best place elsewhere. The start is dropped, and the floor-wide search below takes over,
+    when three searches in a row find no plausible pose near it, or when a pose elsewhere scores 0.4
     more than the best one near it on two floor-wide searches in a row.
   - _Without a start, or after it is dropped, the first position_ needs a second, consistent search
     and agreement with depth views the search did not use, after 0.55 m walked or 60° turned.
@@ -867,7 +871,7 @@ feature IDs, with a compact summary of what changed in replay.
 For continuous walking, run `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip --map current --trajectory`.
 This reads the current home and its catalogue placements, runs the walking tracker over the recording
 in time order with the recorded walk-mode start, and reports the first verified position followed by
-sampled positions. It includes depth
+sampled positions, and each search's decision with its margin, the correction it made and how that was verified. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
 

@@ -373,7 +373,8 @@ export class TrajectoryTracker {
       const held = startDecision(capture.t, this.status, fits[0], this.locate(at));
       return { ...held, verification: 'held while standing still' };
     }
-    const verdict = start.judge(this.map, fits, capture, input.global);
+    const current = this.trusted?.fit.plan ?? null;
+    const verdict = start.judge(this.map, fits, capture, input.global, current);
     let adjustment: AlignmentAdjustment | undefined;
     if (verdict.kind === 'drop') {
       this.hint = this.start = null;
@@ -385,9 +386,10 @@ export class TrajectoryTracker {
       this.trackingStatus = 'tracking';
       this.locatedBefore = true;
       adjustment = this.alignment.accept(verdict.fit.plan, at, now, kind);
+      if (verdict.settled) this.start = null;
     }
     const position = this.locate(at);
-    return startDecision(capture.t, this.status, fits[0], position, adjustment);
+    return startDecision(capture.t, this.status, fits[0], position, adjustment, verdict.margin);
   }
 
   position(raw: WalkingPose): TrackedPose | null {

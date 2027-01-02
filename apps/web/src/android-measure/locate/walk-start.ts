@@ -1,5 +1,6 @@
 import { angleDiff } from '@my-home/shared';
 import type { TrackedPose, TrackingDecision, TrackingStatus } from './trajectory-types';
+import type { PlanTransform } from './frame';
 import type { TrajectoryFit } from './trajectory-fit';
 import {
   plausible,
@@ -21,8 +22,9 @@ const SETTLED_REFINED = 4;
 const SETTLED_PASSED = 2;
 const RIVAL_MARGIN = 0.4;
 
-export type StartVerdict =
-  { kind: 'hold' } | { kind: 'drop' } | { kind: 'refined'; fit: TrajectoryFit };
+export type StartVerdict = (
+  { kind: 'hold' } | { kind: 'drop' } | { kind: 'refined'; fit: TrajectoryFit; settled: boolean }
+) & { margin: number | undefined };
 
 export const startProposal = ({ plan, pose }: StartHint): Proposal => ({
   fit: { plan, score: 0, depth: 0, outside: 0, conflicts: 0, crossings: 0 },
@@ -37,14 +39,30 @@ export const startDecision = (
   best?: TrajectoryFit,
   position: TrackedPose | null = null,
   adjustment?: AlignmentAdjustment,
+  margin?: number,
 ): TrackingDecision => ({
   t,
   status,
   best,
-  margin: undefined,
+  margin,
   position,
   ...(adjustment && { adjustment, verification: 'the start refined' as const }),
 });
+
+function marginOver(
+  map: TrajectoryMap,
+  fits: readonly TrajectoryFit[],
+  best: TrajectoryFit,
+  capture: WalkingPose,
+) {
+  const at = project(best.plan, capture);
+  const rival = fits.find((fit) => positionDiffers(map, at, project(fit.plan, capture)));
+  return best.score - (rival?.score ?? 0);
+}
+
+const moves = (map: TrajectoryMap, from: PlanTransform, to: PlanTransform, at: WalkingPose) =>
+  positionDiffers(map, project(from, at), project(to, at)) ||
+  Math.abs(angleDiff(from.yaw, to.yaw)) > TURN_SPREAD_RAD;
 
 export class WalkStart {
   private previous: TrajectoryFit | null = null;
@@ -56,9 +74,12 @@ export class WalkStart {
 
   constructor(readonly hint: StartHint) {}
 
+  get settled(): boolean {
+    return this.refined >= SETTLED_REFINED && this.passed >= SETTLED_PASSED;
+  }
+
   wantsFloor(): boolean {
-    const settled = this.refined >= SETTLED_REFINED && this.passed >= SETTLED_PASSED;
-    return ++this.searches % (settled ? FLOOR_EVERY_SETTLED : FLOOR_EVERY) === 0;
+    return ++this.searches % (this.settled ? FLOOR_EVERY_SETTLED : FLOOR_EVERY) === 0;
   }
 
   private rivalled(fits: readonly TrajectoryFit[], best: TrajectoryFit | undefined) {
@@ -71,6 +92,7 @@ export class WalkStart {
     fits: readonly TrajectoryFit[],
     capture: WalkingPose,
     floor: boolean,
+    current: PlanTransform | null,
   ): StartVerdict {
     const best = fits.find((fit) => plausible(fit) && hintAgrees(this.hint, fit.plan));
     const previous = this.previous;
@@ -78,14 +100,16 @@ export class WalkStart {
     this.bad = best ? 0 : this.bad + 1;
     if (floor) this.beaten = this.rivalled(fits, best) ? this.beaten + 1 : 0;
     if (floor) this.passed = this.beaten ? 0 : this.passed + 1;
-    if (this.bad >= DROP_AFTER || this.beaten >= DROP_BEATEN) return { kind: 'drop' };
+    const margin = best && marginOver(map, fits, best, capture);
+    if (this.bad >= DROP_AFTER || this.beaten >= DROP_BEATEN) return { kind: 'drop', margin };
     const agrees =
       best &&
       previous &&
       !positionDiffers(map, project(previous.plan, capture), project(best.plan, capture)) &&
       Math.abs(angleDiff(previous.plan.yaw, best.plan.yaw)) <= TURN_SPREAD_RAD;
-    if (!agrees || !best) return { kind: 'hold' };
+    if (!agrees || !best) return { kind: 'hold', margin };
     this.refined++;
-    return { kind: 'refined', fit: best };
+    const settled = this.settled && !!current && !moves(map, current, best.plan, capture);
+    return { kind: 'refined', fit: best, settled, margin };
   }
 }
