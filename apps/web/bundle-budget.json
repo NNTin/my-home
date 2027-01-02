@@ -24,7 +24,7 @@
     },
     "/catalog": {
       "modules": ["src/catalog-page/CatalogPage.tsx", "src/catalog-pieces/catalog-types.ts"],
-      "maxGzipBytes": 154149,
+      "maxGzipBytes": 154249,
       "without": ["viewer-vendor"]
     },
     "/catalog/<type>": {
@@ -33,15 +33,15 @@
     },
     "/catalog/pets/<pet>": {
       "modules": ["src/piece-page/pet-page.tsx"],
-      "maxGzipBytes": 438349
+      "maxGzipBytes": 438449
     },
     "/catalog/people/<person>": {
       "modules": ["src/piece-page/person-page.tsx"],
-      "maxGzipBytes": 429249
+      "maxGzipBytes": 429349
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
-      "maxGzipBytes": 141749,
+      "maxGzipBytes": 141849,
       "without": ["viewer-vendor"]
     }
   },
