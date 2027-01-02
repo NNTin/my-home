@@ -1,4 +1,10 @@
-import { MODEL_IDS, MODEL_NAMES, type DescribedType } from '@my-home/shared';
+import {
+  MODEL_IDS,
+  MODEL_NAMES,
+  PERSON_MODEL_IDS,
+  type DescribedType,
+  type PersonModelId,
+} from '@my-home/shared';
 import { describedTypes } from '@my-home/shared/catalog-descriptions';
 import { useMemo, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
@@ -72,6 +78,11 @@ function Cards({
   );
 }
 
+const personName = (id: PersonModelId) => {
+  const slug = id.slice(id.indexOf('.') + 1);
+  return slug.charAt(0).toUpperCase() + slug.slice(1);
+};
+
 export default function CatalogPage() {
   useDocumentTitle('Catalogue');
   useRestoredScroll();
@@ -80,10 +91,13 @@ export default function CatalogPage() {
   const usage = useUsage();
   const sections = useMemo(() => catalogSections(describedTypes(), query), [query]);
   const home = keptQuery();
+  const matches = (values: string[]) =>
+    values.some((value) => value.toLowerCase().includes(query.trim().toLowerCase()));
   const pets = MODEL_IDS.filter((id) =>
-    [MODEL_NAMES[id], id, 'Pets', 'Cat', 'Animations'].some((value) =>
-      value.toLowerCase().includes(query.trim().toLowerCase()),
-    ),
+    matches([MODEL_NAMES[id], id, 'Pets', 'Cat', 'Animations']),
+  );
+  const people = PERSON_MODEL_IDS.filter((id) =>
+    matches([personName(id), id, 'People', 'Agent HQ', 'Animations']),
   );
 
   const kindSection = (section: CatalogSection) => (
@@ -157,11 +171,36 @@ export default function CatalogPage() {
             </ul>
           </section>
         )}
+        {people.length > 0 && (
+          <section aria-labelledby="kind-people">
+            <h2 id="kind-people">People</h2>
+            <ul className="catalog-cards">
+              {people.map((model) => (
+                <li className="catalog-card" key={model}>
+                  <SkCard
+                    label={personName(model)}
+                    href={href({ page: 'person', model }, home)}
+                    data-model-id={model}
+                  >
+                    <span className="catalog-thumb" aria-hidden="true" />
+                    <span className="catalog-text">
+                      <span className="catalog-name">{personName(model)}</span>
+                      <span className="catalog-description">Agent HQ · Animations</span>
+                    </span>
+                  </SkCard>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <FinishesSection query={query} device={layout === 'desktop' ? 'desktop' : 'phone'} />
         {sections.filter((s) => s.kind === 'described').map(kindSection)}
-        {sections.length === 0 && pets.length === 0 && listedFinishes(query).length === 0 && (
-          <p role="status">Nothing matches “{query.trim()}”.</p>
-        )}
+        {sections.length === 0 &&
+          pets.length === 0 &&
+          people.length === 0 &&
+          listedFinishes(query).length === 0 && (
+            <p role="status">Nothing matches “{query.trim()}”.</p>
+          )}
       </main>
     </div>
   );

@@ -35,6 +35,10 @@
       "modules": ["src/piece-page/pet-page.tsx"],
       "maxGzipBytes": 437050
     },
+    "/catalog/people/<person>": {
+      "modules": ["src/piece-page/person-page.tsx"],
+      "maxGzipBytes": 437050
+    },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
       "maxGzipBytes": 143000,

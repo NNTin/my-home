@@ -9,7 +9,7 @@ turn, and Agent HQ's people. The plan, its measurements and what is still to com
 Chili and Pepper move through the home as actors. Select either cat in the inspector or search under Pets
 in the catalogue. Each playground (`/catalog/pets/cat.chili` and `/catalog/pets/cat.pepper`) copies the skeleton
 and plays movement in place. Choose a clip to play it, pause, slow down or scrub to a frame. The URL keeps
-the choice, for example `?animation=groom`. Petting layers the viewer’s reaction onto the seated pose.
+the choice, for example `?animation=groom`, and `&frame=1.2` opens it paused 1.2 s in. Petting layers the viewer’s reaction onto the seated pose.
 
 The cats have separate notes and photo links under `type:cat.chili` and `type:cat.pepper`. They are read-only
 until **Edit** in the page's header is on, as on a piece page.
@@ -282,8 +282,15 @@ along `-z`. Within the default limits it has 3,944 triangles and 35 kB.
 
 Agent HQ's people are skinned models made from a rigged source, Ada first (`person.ada.glb`, row `person.ada`,
 recipe `tools/models/recipes/person.ada.json`). The design, the sources and their licences are in
-[design/people.md](design/people.md). No viewer draws a person yet: the row and the file are there for the person
-page and the agents.
+[design/people.md](design/people.md). No view of the home draws a person yet; the row and the file are there for
+the agents.
+
+**The person page** `/catalog/people/ada` is found under People in the catalogue. It plays Ada's clips in place like
+a pet's playground, without a chair, desk or daybed, and the note under it gives the seat and keyboard heights a clip
+was made for. `?animation=<clip>&frame=<seconds>` opens a clip paused at that time, as the pet pages do too;
+visual-diff's view `person-ada` shoots it at `idle`'s first frame. The page names the licence, CC0 1.0, and links
+both Quaternius kits the model is made from, with their versions (the row's `provenance`). On a phone the loader
+shrinks only a texture larger than 1,024 pixels (the row's `texture`), so Ada's 32² palette is not enlarged.
 
 `pnpm models:build person.ada <Female.glb> <UAL1_Standard.glb>` (through the heavy queue) takes
 Quaternius' base body and animation library, the two files of their Standard zips named in the recipe; it refuses

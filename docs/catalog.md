@@ -3,12 +3,14 @@
 Next to the 3D viewer the app has pages of its own, each with an address that can be linked to, reloaded and
 reached with the browser's back and forward buttons.
 
-| Address                    | Page                                                    |
-| -------------------------- | ------------------------------------------------------- |
-| `/`                        | the viewer                                              |
-| `/catalog`, `/catalog/`    | the catalogue: every piece type, by kind                |
-| `/catalog/<kind>/<typeId>` | one piece type, e.g. `/catalog/furniture/furniture.bed` |
-| anything else              | "Page not found", with a link home                      |
+| Address                    | Page                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `/`                        | the viewer                                                                           |
+| `/catalog`, `/catalog/`    | the catalogue: every piece type, by kind                                             |
+| `/catalog/<kind>/<typeId>` | one piece type, e.g. `/catalog/furniture/furniture.bed`                              |
+| `/catalog/pets/<model>`    | a pet's playground, e.g. `/catalog/pets/cat.chili` ([models.md](models.md#an-actor)) |
+| `/catalog/people/<person>` | a person's playground, e.g. `/catalog/people/ada` ([models.md](models.md#a-person))  |
+| anything else              | "Page not found", with a link home                                                   |
 
 `<kind>` is a `CatalogKind` (`openings`, `furniture`, `fixtures`, `outdoor`) and `<typeId>` a known type of that kind
 (`packages/shared/src/catalog`); a type under the wrong kind is not found. The piece page is described

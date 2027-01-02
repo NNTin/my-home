@@ -40,7 +40,7 @@ frame). The named views (§7.1), each in fast and in beautiful: cutaway-fast and
 (?view=cutaway), section-fast and section-beautiful (?view=section, looking north through the middle),
 eye-fast and eye-beautiful (?view=eye in the kitchen, or the first room of a home without
 one). interior-beautiful is eye-beautiful with the Interior preset (?preset=interior), its lamps and
-windows baked. walk-fast is eye level in the first room of walk mode. All of these turn stepping down off
+windows baked. walk-fast is eye level in the first room of walk mode. person-ada is Ada's page (/catalog/people/ada) at the idle clip's first frame, where the goggles are judged. All of these turn stepping down off
 (?stepdown=off): a software renderer is slow, and the tier asked for must be the tier shot. Every shot waits
 for the settled frame. Every shot runs with SCREENSHOT_STORED=none: the image store lists nothing, its files answer
 404 and the photo requests are empty, as on a preview, so staging draws what the preview draws.

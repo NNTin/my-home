@@ -1,8 +1,10 @@
 import {
   MODEL_IDS,
+  PERSON_MODEL_IDS,
   PIECE_MODEL_IDS,
   type ActorState,
   ModelId,
+  type PersonModelId,
   type PieceModelId,
 } from '@my-home/shared';
 import manifest from './assets/manifest.json';
@@ -20,15 +22,34 @@ export interface ModelRow {
     >
   >;
   clips: Readonly<
-    Record<string, { pose: string; loop: boolean; seconds: number; strideMetres?: number }>
+    Record<
+      string,
+      {
+        pose: string;
+        loop: boolean;
+        seconds: number;
+        strideMetres?: number;
+        seatMetres?: number;
+        keyboardMetres?: number;
+      }
+    >
   >;
   states: Readonly<Partial<Record<ActorState, { pose: string; clip?: string }>>>;
   collision: { radius: number; height: number };
   nodes?: Readonly<Record<string, { parent?: string; pivot: number[] }>>;
   materials?: readonly string[];
+  texture?: { width: number; height: number };
+  provenance?: Provenance;
 }
 
-export type AnyModelId = ModelId | PieceModelId;
+export interface Provenance {
+  licence: string;
+  sources?: readonly { name: string; version: string; url: string; licence: string }[];
+}
+
+export type ActorModelId = ModelId | PersonModelId;
+
+export type AnyModelId = ActorModelId | PieceModelId;
 
 export function resolveModel(id: ModelId) {
   const row = manifest[id];
@@ -41,6 +62,7 @@ export function resolveModel(id: ModelId) {
 
 const rows: Readonly<Record<string, ModelRow>> = Object.fromEntries([
   ...MODEL_IDS.map((id): [string, ModelRow] => [id, resolveModel(id)]),
+  ...PERSON_MODEL_IDS.map((id): [string, ModelRow] => [id, manifest[id]]),
   ...PIECE_MODEL_IDS.map((id): [string, ModelRow] => [id, manifest[id]]),
 ]);
 

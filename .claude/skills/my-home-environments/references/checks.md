@@ -70,7 +70,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   phone 390x844: `phone`; all with `hints=off&quality=fast`; then, with `stepdown=off`, the tiers
   (`default-beautiful`, `walk-fast`: walk mode's first room at eye level, `phone-auto`: the refined frame) and the
   named views in both tiers (`cutaway-fast`, `cutaway-beautiful`: `?view=cutaway`; `section-fast`,
-  `section-beautiful`: `?view=section`; `eye-fast`, `eye-beautiful`: `?view=eye` in the kitchen; `interior-beautiful`: `eye-beautiful` with `preset=interior`)) into `DIR/<view>.png` plus `DIR/manifest.json`
+  `section-beautiful`: `?view=section`; `eye-fast`, `eye-beautiful`: `?view=eye` in the kitchen; `interior-beautiful`: `eye-beautiful` with `preset=interior`; `person-ada`: `/catalog/people/ada` at the idle clip's first frame)) into `DIR/<view>.png` plus `DIR/manifest.json`
   (deployed commit, view arguments, sha256). It reads the deployed commit before and after and fails if a
   deploy happened in between. It shoots with `SCREENSHOT_STORED=none` (`scripts/stored-content.mjs`): the image
   store lists nothing, its files answer 404 and the photo requests are empty, as on a preview, so every environment draws the same picture. `visual-diff.sh compare DIR_A DIR_B` prints a Markdown table per view:
