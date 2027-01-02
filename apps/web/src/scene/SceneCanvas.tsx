@@ -35,17 +35,7 @@ import { PlacedFurniture } from './PlacedFurniture';
 import { PLAIN_LOOKS, type Looks } from '../quality/viewLooks';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
 import { useOrbitHeld } from './orbitHold';
-
-function PauseFrames({ paused }: { paused: boolean }) {
-  const get = useThree((state) => state.get);
-  useEffect(() => {
-    if (!paused) return;
-    const { frameloop, setFrameloop } = get();
-    setFrameloop('never');
-    return () => setFrameloop(frameloop);
-  }, [paused, get]);
-  return null;
-}
+import { PauseFrames } from './pauseFrames';
 
 export function initialCamera(bounds: HomeScene['bounds'], aspect = 1): Vec3 {
   const [minX, , minZ] = bounds.min;
