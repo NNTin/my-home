@@ -1,4 +1,4 @@
-import type { HomeModel, SpotPlacement } from '@my-home/shared';
+import type { DeviceClass, HomeModel, SpotPlacement } from '@my-home/shared';
 import { useMemo } from 'react';
 import type { LevelView } from '../actors/levels';
 import { chunkLoaded } from '../published/states';
@@ -18,12 +18,14 @@ export default function AgentLayer({
   staff,
   levels,
   visibility,
+  device,
 }: {
   staff: AgentStaff;
   levels: LevelView['levels'];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
+  device?: DeviceClass | undefined;
 }) {
   const { model, placements } = staff;
   const agents = useMemo(() => placedAgents(model, placements), [model, placements]);
-  return <AgentFigures agents={agents} levels={levels} visibility={visibility} />;
+  return <AgentFigures agents={agents} levels={levels} visibility={visibility} device={device} />;
 }

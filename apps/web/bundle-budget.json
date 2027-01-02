@@ -19,7 +19,7 @@
   "routes": {
     "/": {
       "modules": ["src/home-viewer/home-viewer.tsx"],
-      "maxGzipBytes": 529950,
+      "maxGzipBytes": 530050,
       "fromThePage": true
     },
     "/catalog": {
@@ -37,7 +37,7 @@
     },
     "/catalog/people/<person>": {
       "modules": ["src/piece-page/person-page.tsx"],
-      "maxGzipBytes": 429350
+      "maxGzipBytes": 429450
     },
     "/connect": {
       "modules": ["src/connect-page/ConnectPage.tsx"],
@@ -65,7 +65,7 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-status": { "maxGzipBytes": 3000, "required": true },
-    "agent-layer": { "maxGzipBytes": 6000, "required": true },
+    "agent-layer": { "maxGzipBytes": 7150, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
     "walk-hud": { "maxGzipBytes": 14000, "required": true },
     "catalog-types": { "maxGzipBytes": 20000, "required": true },

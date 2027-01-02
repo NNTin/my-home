@@ -302,9 +302,13 @@ describe('draw-call and triangle budgets of "Our home"', () => {
       activity: 'code',
       rest: { x: 0, y: 0, z: 0, yaw: 0, levelId: 'ground-floor', posture: 'sit' },
     });
-    const most = Math.max(
-      ...[1, 2, 3, 8].map((n) => figureDrawCalls(figureLayout([...Array(n).keys()].map(track)))),
+    const counts = [1, 2, 3, 8].flatMap((n) =>
+      [false, true].map((people) =>
+        figureDrawCalls(figureLayout([...Array(n).keys()].map(track), people)),
+      ),
     );
+    const most = Math.max(...counts);
+    expect(counts).toEqual([5, 1, 10, 2, 5, 3, 5, 8]);
     expect(most).toBe(10);
     const first = defaultVisibility(scene);
     const lowest = Math.min(...scene.levels.map(({ index }) => index));

@@ -3,6 +3,7 @@ import type { AgentNavInputs, Walker } from '../agents/live-agents';
 import type { HomeScene } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import { useDoorLayer } from './door-places';
+import { useFrameControl } from './frameControl';
 
 const layer = () => import('../live/live-layer');
 const LiveMarkers = lazy(async () => ({ default: (await layer()).LiveMarkers }));
@@ -33,6 +34,7 @@ export function LiveInScene({
   walker?: Walker | undefined;
 }) {
   const doors = useDoorLayer(scene, visibility);
+  const device = useFrameControl()?.finishes.device;
   return (
     <Suspense fallback={null}>
       <LiveMarkers
@@ -51,6 +53,7 @@ export function LiveInScene({
           frame={frame}
           named={named}
           walker={walker}
+          device={device}
         />
       )}
     </Suspense>

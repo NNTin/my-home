@@ -231,11 +231,14 @@ and the release refuses a home file with either (`homeSpotIssues`).
 ### Agents
 
 The home model's `agents` place the HQ's agents: an `id`, a `name` and the `spot` each is at. The viewer draws each
-as a placeholder figure (`apps/web/src/agents/AgentFigures.tsx`, `figure.ts`): a body, a head, a visor towards its
-yaw and two arms, standing, sitting or lying as its spot says, on the floor of the spot's level and hidden with that level. The
-figures and the spots they stand at are the lazy chunk `agents/agent-layer`, which `scene/AgentSlots.tsx` loads only
-for a home with agents, so the viewer and the piece page carry none of it. The home has no agents yet; the live
-agents use the same figure ([Live agents](#live-agents)).
+as Ada, the HQ's person in VR goggles (`person.ada.glb`, [models.md](models.md#a-person)), held in the first frame
+of standing or sitting, or lying on the daybed, as its spot says, on the floor of the spot's level and hidden with
+that level (`apps/web/src/agents/person-figure.tsx`). Until her model has loaded, or when it fails, each is a
+placeholder figure (`AgentFigures.tsx`, `figure.ts`): a body, a head, a visor towards its yaw and two arms. The
+figures, the model's loader and the spots they stand at are the lazy chunk `agents/agent-layer`, which
+`scene/AgentSlots.tsx` loads only for a home with agents, and the GLB is fetched only then, so the viewer and the
+piece page carry none of it. The home has no agents yet; the live agents are drawn the same way
+([Live agents](#live-agents)).
 
 ### Navigation
 
@@ -297,7 +300,7 @@ request's CI in the Operations room, a heavy job at a Workshop bench, a question
 Lounge), walking in when a session starts and out when it ends ([live.md](live.md#agents-from-orchestrator)).
 
 **In the viewer** the live layer hands the agent entities to the figures' lazy chunk `agents/agent-layer`, loaded only when
-the feed has one. It draws the [placeholder figure](#agents) at the pose, with the spot's posture. When an agent's
+the feed has one. It draws [Ada](#agents) at the pose, with the spot's posture. When an agent's
 `spotId` changes, the figure walks from where it is along `pathBetween` on the `AGENT` nav at 1.2 m/s, standing,
 over the stair when the spots are on two floors, turns to the spot's yaw on the last 0.3 m and then takes the spot's
 posture (`apps/web/src/agents/walk.ts`, `live-tracks.ts`). The nav is built once, on the first walk, in idle
@@ -305,31 +308,39 @@ slices, and kept for the page; until it is ready, or when no path is found, the 
 snapshot (a viewer that joins or reconnects) places every agent without walking. A figure on a hidden or cut-away
 level is hidden, and its walk goes on. The chunk loads after the loading screen.
 
-The figure's **state** comes from its spot and its walk (`figureState`, `figure.ts`):
+The figure's **state** comes from its spot and its walk (`figureState`, `figure.ts`), and picks Ada's clip
+(`personPlay`, `person-clips.ts`):
 
-| State   | When                               | Figure                                                        |
-| ------- | ---------------------------------- | ------------------------------------------------------------- |
-| `walk`  | on the way to a spot               | a step cycle of 0.7 m: the body bobs 4 cm, the arms swing     |
-| `stand` | at a `stand` spot                  | still, the arms down                                          |
-| `sit`   | at a `sit` spot                    | seated, the arms on the lap                                   |
-| `type`  | at a `sit` spot of activity `code` | seated, both hands forward at the desk, the head bent         |
-| `lie`   | at a `lie` spot                    | lying, the arms along the body                                |
-| `leave` | the entity is `gone`               | walks to the Reception's `arrive` spot, then fades over 0.8 s |
+| State   | When                               | Ada's clip                                                                                              |
+| ------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `walk`  | on the way to a spot               | `walk`, by the metres walked, a cycle to her 1.346 m stride                                             |
+| `stand` | at a `stand` spot                  | `idle`, its first frame held; arriving at the Reception's `arrive` spot, `wave` once first              |
+| `sit`   | at a `sit` spot                    | `sit-down` once on arriving, then `sit-idle` held; at a `read` spot `read`, at a `meet` spot `meet`     |
+| `type`  | at a `sit` spot of activity `code` | `sit-down` once on arriving, then `type`: the hands on the keys 3 cm over the 0.75 m desk               |
+| `lie`   | at a `lie` spot                    | `lie-down` once on arriving (turn, sit on the edge, lie back), then its last frame, on the 0.5 m daybed |
+| `leave` | the entity is `gone`               | `walk` to the Reception's `arrive` spot, then `idle` while it fades over 0.8 s                          |
+
+A clip follows the last; there is no cross-fade. A figure found at a spot (a snapshot) takes the spot's clip without
+sitting or lying down. A seated clip lowers the hips from the clip's own seat (`seatMetres`, 0.523 m) onto the HQ's
+0.46 m chairs, and `sit-down` does so as it plays. The placeholder figure keeps the old motion: a step cycle of
+0.7 m with a 4 cm bob and swinging arms, and the arms and head per state.
 
 A gone agent walks from where it is to the ground floor's `arrive` spot, in front of the Reception counter, and
 fades there; until the nav is built it fades where it is. A snapshot or a lost stream clears the figures without a
 walk, and an agent posed again under the same entity appears at its spot.
 
-**Frames.** The scene draws on demand: walking and fading draw every frame. A figure at rest is still, but for three
-idle loops: typing (the hands tap in turn), reading (the arms hold a book, the head sways) and nodding in a
-meeting (`meet`). They draw at most 10 frames a second, only while a looping figure's level is shown and the page is
-visible. The souterrain, the first view, has no agent, so the first view comes to rest.
+**Frames.** The scene draws on demand: walking, fading and a clip played once (`sit-down`, `lie-down`, `wave`) draw
+up to 30 frames a second. A figure at rest is still, but for three idle loops: typing, reading and talking in a
+meeting (`meet`; the placeholder nods). They draw at most 10 frames a second, only while a looping figure's level is
+shown and the page is visible, each person's loop shifted by a phase of its own. The souterrain, the first view,
+has no agent, so the first view comes to rest.
 
-**Instancing.** A figure is five meshes (body, head, visor, two arms) sharing three materials. Up to two figures
-are drawn as their own meshes; beyond two, all of them are one `InstancedMesh` per part, five draws for any number.
-A fading figure is drawn on its own, with transparent copies of the materials. So the figures cost at most ten draw
-calls: `apps/web/src/scene/budgets.test.ts` holds the first view with them to the phone's 150 and every floor's view
-to its 252 for the whole house.
+**Draw calls.** Ada is one skinned mesh with one Lambert material: one draw call a person, eight for the eight
+roster slots; a fading person has a transparent copy of the material. The placeholder figure is five meshes (body,
+head, visor, two arms) sharing three materials. Up to two are drawn as their own meshes; beyond two, all of them are
+one `InstancedMesh` per part, five draws for any number, and a fading one is drawn on its own with transparent
+copies of the materials. So the figures cost at most ten draw calls either way: `apps/web/src/scene/budgets.test.ts`
+holds the first view with them to the phone's 150 and every floor's view to its 252 for the whole house.
 
 **Names.** In Walk each figure on the walker's level has its roster name over its head, a label of the page that
 follows the figure; the floors hide the figures of other levels, so their names are not shown. The label carries

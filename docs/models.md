@@ -282,8 +282,8 @@ along `-z`. Within the default limits it has 3,944 triangles and 35 kB.
 
 Agent HQ's people are skinned models made from a rigged source, Ada first (`person.ada.glb`, row `person.ada`,
 recipe `tools/models/recipes/person.ada.json`). The design, the sources and their licences are in
-[design/people.md](design/people.md). No view of the home draws a person yet; the row and the file are there for
-the agents.
+[design/people.md](design/people.md). Agent HQ's agents are drawn as Ada, a clip per state
+([agent-hq.md](agent-hq.md#live-agents)).
 
 **The person page** `/catalog/people/ada` is found under People in the catalogue. It plays Ada's clips in place like
 a pet's playground, without a chair, desk or daybed, and the note under it gives the seat and keyboard heights a clip
