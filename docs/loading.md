@@ -41,7 +41,12 @@ compiled code, and fetches `index` alone (about a third of the three). The split
 `build.rolldownOptions.output.codeSplitting` in `apps/web/vite.config.ts`; a chunk asked for later is cut as
 before. One more group, `registry`, keeps the catalogue's registry of the web pieces together with `effective`
 from `@my-home/shared`: the agent layer needs `effective` alone, and without the group it would be a chunk of its
-own that the viewer and the piece page load beside the registry.
+own that the viewer and the piece page load beside the registry. Three groups (`TOGETHER`) keep modules together
+that the viewer, the piece and pet pages and `/connect` load together: `problem` (the problem line, the panel,
+checkbox and field, the save loop), `edit-toggle` (the edit toggle, the shortcuts, the close button, the photo
+filters and requests) and `SkSegmented` (with `useRuns`). The person page needs `SkSegmented`, `useRuns` and
+`PieceModelSlots` but none of the others, so without the groups the build cuts them into smaller chunks, and `/`
+loads three more scripts for the same code.
 
 `apps/web/bundle-budget.json` holds them: `main` is the three together, `initial` gives each its own budget, and
 `pnpm check:bundle` fails on an initial chunk without one, on one that `index.html` does not request, and on a
