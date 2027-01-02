@@ -187,14 +187,19 @@ How it works:
   hidden under the enlarged map and, on a phone held upright, under the Requests list.
 - **The figure follows the phone.** Every frame with a tracked position, the session calls `onPose` with the
   figure there: position and heading from the tracking, the tilt from the phone. `walk.track()` puts the figure
-  there and tells the HUD at most every 100 ms, by itself (`walk/figureFeed.ts`): it does not wait for a page
-  frame, which a browser may hold back during AR. The minimap, the place in the bar and the HUD's `data-x`, `data-z` follow. While the
+  there and tells the HUD at most every 250 ms, by itself (`walk/figureFeed.ts`): it does not wait for a page
+  frame, which a browser may hold back during AR. While poses come, the walk's own frame announces nothing, so
+  the HUD renders four times a second, not with every pose. The minimap, the place in the bar and the HUD's
+  `data-x`, `data-z` follow. While the
   position is not tracked the figure stays at the last tracked one. The compass and tilt sensors are held for as
   long as Automatic runs.
 - **Pad in the switch ends the session,** and so does leaving for Orbit. Walk goes on in Pad from where
   the phone was last tracked. A session the browser ends (the back gesture, 15 minutes, an error) does the
   same, and after an error the bar says why it stopped.
 - **Overview ends the session first,** then switches to the overview: the 3D view is not visible during AR.
+- **The 3D view draws nothing during AR.** While an AR session covers the page (`scene/arCovers.ts`, counted from
+  the session's start to its end), the page's viewer holds its frame loop (`scene/pauseFrames.tsx`) as for the
+  camera inside the page, and draws one frame when the session ended.
 - **The camera button takes the photo from the session's camera picture** (`camera-access`, `walk/arPhoto.ts`,
   `android-measure/locate/xr-photo-camera.ts`): one tap, no viewfinder. Its pose is the tracked pose
   at the tap, and its field of view is the one of the session's view, not a guess from the lens. While the

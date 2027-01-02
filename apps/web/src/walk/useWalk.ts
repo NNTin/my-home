@@ -112,7 +112,8 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
       }
       figureRef.current = next;
       let announcedNow = false;
-      if (figureRef.current !== published && now - publishedAt >= PUBLISH_INTERVAL_MS) {
+      const due = now - publishedAt >= PUBLISH_INTERVAL_MS && !feed.tracking(now);
+      if (figureRef.current !== published && due) {
         published = figureRef.current;
         publishedAt = now;
         announcedNow = true;

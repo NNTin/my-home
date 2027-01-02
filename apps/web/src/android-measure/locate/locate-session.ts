@@ -2,6 +2,7 @@ import type { Figure } from '../../walk/figure';
 import { blankLocate, type LocateResult } from '../locate-report';
 import type { LocateMap } from './map';
 import { overlayRoot, type LocateOptions } from './locate-run';
+import { coversWhileLive } from '../../scene/arCovers';
 
 const REQUESTED = [
   'local-floor',
@@ -37,14 +38,18 @@ export const startingResult = (
   ...blankLocate(),
 });
 
-export const requestLocateSession = (xr: XRSystem, options: LocateOptions): Promise<XRSession> =>
-  xr.requestSession('immersive-ar', {
-    requiredFeatures: ['local-floor', 'depth-sensing'],
-    optionalFeatures: ['hit-test', 'dom-overlay', 'plane-detection', 'camera-access'],
-    domOverlay: { root: overlayRoot(options) },
-    depthSensing: {
-      usagePreference: ['cpu-optimized'],
-      dataFormatPreference: ['luminance-alpha', 'float32', 'unsigned-short'],
-      ...(options.depth === 'raw' ? { depthTypeRequest: ['raw', 'smooth'] as XRDepthType[] } : {}),
-    },
-  });
+export const requestLocateSession = async (xr: XRSystem, options: LocateOptions) =>
+  coversWhileLive(
+    await xr.requestSession('immersive-ar', {
+      requiredFeatures: ['local-floor', 'depth-sensing'],
+      optionalFeatures: ['hit-test', 'dom-overlay', 'plane-detection', 'camera-access'],
+      domOverlay: { root: overlayRoot(options) },
+      depthSensing: {
+        usagePreference: ['cpu-optimized'],
+        dataFormatPreference: ['luminance-alpha', 'float32', 'unsigned-short'],
+        ...(options.depth === 'raw'
+          ? { depthTypeRequest: ['raw', 'smooth'] as XRDepthType[] }
+          : {}),
+      },
+    }),
+  );

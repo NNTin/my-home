@@ -18,6 +18,7 @@ import { useWalk, type Walk } from './useWalk';
 import { WalkHud, type WalkView } from './WalkHud';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
 import { discardPhoto } from '../test/ask';
+import { TRACK_INTERVAL_MS } from './figureFeed';
 
 const locate = vi.hoisted(() => vi.fn<(options: LocateOptions) => Promise<unknown>>());
 
@@ -93,7 +94,7 @@ const where = () => screen.getByRole('status', { name: 'Figure location' });
 const figure = () => harness.walk?.figureRef.current;
 const frames = (count = 8) => act(() => pass(count * 16));
 const follow = async (to: Figure, options: LocateOptions) => {
-  await frames();
+  await act(() => pass(TRACK_INTERVAL_MS));
   act(() => options.onPose?.(to));
 };
 

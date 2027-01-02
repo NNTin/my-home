@@ -5,6 +5,7 @@ import { publishedStates } from '../published/states';
 import { mockHome } from '../test/fixtures';
 import { fakeTime, pass } from '../test/time';
 import type { Figure } from './figure';
+import { TRACK_INTERVAL_MS } from './figureFeed';
 import { useWalk } from './useWalk';
 import { buildWalkWorld } from './world';
 
@@ -50,7 +51,7 @@ describe('the walk publishes its figure', () => {
     unmount();
   });
 
-  it('a tracked pose at once, without a frame of its own, at most every 100 ms', async () => {
+  it('a tracked pose at once, without a frame of its own, at most every 250 ms', async () => {
     const { result, unmount } = renderHook(() => useWalk(world, start, false));
     const heard: Figure[] = [];
     result.current.subscribe(() => heard.push(result.current.published()));
@@ -62,10 +63,28 @@ describe('the walk publishes its figure', () => {
     expect(heard).toEqual([first]);
     expect(result.current.levelId).toBe('ground');
     expect(result.current.figureRef.current).toBe(second);
-    await act(() => pass(100));
+    await act(() => pass(TRACK_INTERVAL_MS));
     act(() => result.current.track(third));
     expect(heard).toEqual([first, third]);
     expect(result.current.levelId).toBe('souterrain');
+    unmount();
+  });
+
+  it('while AR poses come each frame, tells the HUD only through them, and the last one once they stop', async () => {
+    const { result, unmount } = renderHook(() => useWalk(world, start, true));
+    await frames(3);
+    const heard: Figure[] = [];
+    result.current.subscribe(() => heard.push(result.current.published()));
+    let last = start;
+    for (let i = 0; i < 60; i += 1) {
+      last = { ...start, x: 0.5 + i * 0.01 };
+      act(() => result.current.track(last));
+      await frames(1);
+    }
+    expect(heard).toHaveLength(4);
+    await frames(20);
+    expect(heard).toHaveLength(5);
+    expect(result.current.published().x).toBeCloseTo(last.x);
     unmount();
   });
 });
